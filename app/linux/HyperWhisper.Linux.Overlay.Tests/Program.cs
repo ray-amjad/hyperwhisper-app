@@ -34,6 +34,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("placement store failures are isolated", PlacementStoreFailuresAreIsolated),
     ("overlay interaction policy cannot activate or focus", OverlayDoesNotActivate),
     ("COSMIC maps the overlay override-redirect; every other desktop keeps the window-manager hints", OverlayStackingFollowsDesktop),
+    ("only Hyprland lets the pointer give the overlay the keyboard focus (#3349)", PointerTakesFocusOnHyprlandOnly),
     ("override-redirect overlay drags by the pointer delta in screen pixels", OverrideRedirectDragFollowsPointer),
     ("error toast message is readable in full", ErrorToastMessageIsFullyReadable),
     ("error toast message can be selected, so a URL in it can be copied (#2632)", ErrorToastSelectableMessageTests.MessageCanBeSelected),
@@ -543,6 +544,15 @@ static Task OverlayStackingFollowsDesktop()
     return Task.CompletedTask;
 }
 
+static Task PointerTakesFocusOnHyprlandOnly()
+{
+    foreach (var desktop in new[] { "Hyprland", "hyprland", "Hyprland:wlroots" })
+        Assert(LinuxOverlayFocusPolicy.PointerTakesFocus(desktop), $"'{desktop}' would keep the focus on the overlay");
+    foreach (var desktop in new[] { null, "", "GNOME", "ubuntu:GNOME", "KDE", "COSMIC", "XFCE", "sway" })
+        Assert(!LinuxOverlayFocusPolicy.PointerTakesFocus(desktop), $"'{desktop}' would hide the overlay before a paste");
+    return Task.CompletedTask;
+}
+
 static Task OverrideRedirectDragFollowsPointer()
 {
     var moved = LinuxOverlayStackingPolicy.DragTo(new(100, 900), new(150, 915), new(1910, 40));
@@ -697,6 +707,7 @@ class FakeSurface : ILinuxRecordingOverlaySurface
     public int DisposeCalls { get; private set; }
     public virtual void ShowBestEffort() => ShowCalls++;
     public virtual void HideBestEffort() => HideCalls++;
+    public virtual bool ReleaseFocusBestEffort() => false;
     public virtual void Dispose() => DisposeCalls++;
 }
 

@@ -10,6 +10,9 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     private readonly LinuxOverlayPlacementPersistence _placement;
     private bool _restoring;
     private readonly bool _overrideRedirect;
+    // Hyprland only: the pointer has been on the overlay since it was shown, so it may have the keyboard focus.
+    private readonly bool _pointerTakesFocus = LinuxOverlayFocusPolicy.FromEnvironment();
+    private bool _pointerSeen;
     private (LinuxOverlayPixelPoint Window, LinuxOverlayPixelPoint Pointer)? _drag;
     public event EventHandler? StopRequested;
     public event EventHandler? ConfirmCancelRequested;
@@ -27,6 +30,7 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         _overrideRedirect = LinuxOverlayStackingPolicy.FromEnvironment() == LinuxOverlayStacking.OverrideRedirect
             && LinuxOverlayWindowPolicy.TryMakeOverrideRedirect(this);
         LinuxOverlayWindowPolicy.TryApply(this);
+        PointerEntered += (_, _) => _pointerSeen = true;
         PointerPressed += BeginNonActivatingMove;
         if (_overrideRedirect)
         {
@@ -53,7 +57,17 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
 
     public void HideBestEffort()
     {
+        _pointerSeen = false;
         try { if (IsVisible) Hide(); } catch { }
+    }
+
+    public bool ReleaseFocusBestEffort()
+    {
+        if (!_pointerTakesFocus || !_pointerSeen || !IsVisible) return false;
+        // Hyprland then focuses the window that had the focus before the overlay. A window it shows again does
+        // not take the focus when it maps (#3339).
+        HideBestEffort();
+        return true;
     }
 
     void IDisposable.Dispose()

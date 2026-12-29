@@ -11,6 +11,19 @@ internal enum LinuxOverlayStacking
     OverrideRedirect,
 }
 
+/// <summary>
+/// Hyprland focuses the window under the pointer (its default follow_mouse = 1), and a clicked one, even when
+/// that window refuses the keyboard as the overlay does. Mutter, KWin and cosmic-comp do not.
+/// </summary>
+internal static class LinuxOverlayFocusPolicy
+{
+    public static bool FromEnvironment() =>
+        PointerTakesFocus(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
+
+    public static bool PointerTakesFocus(string? currentDesktop) =>
+        currentDesktop?.Split(':').Contains("Hyprland", StringComparer.OrdinalIgnoreCase) == true;
+}
+
 internal static class LinuxOverlayStackingPolicy
 {
     public static LinuxOverlayStacking FromEnvironment() =>
