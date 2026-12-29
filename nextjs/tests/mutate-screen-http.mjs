@@ -2,7 +2,7 @@
  * Mutation proof for tests/screen-http.test.ts.
  *
  * Each entry below does ONE exact string replace in one source file behind
- * the tRPC HTTP route, runs the one test file, then puts the source back. A
+ * the screen HTTP routes, runs the one test file, then puts the source back. A
  * mutant that still PASSES means the tests are hollow there.
  *
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
@@ -15,127 +15,119 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/screen-http.test.ts";
 
-const ROUTE = "app/api/trpc/[trpc]/route.ts";
-const ROOT = "server/api/root.ts";
-const ADMIN = "src/lib/portal/admin/index.ts";
 const DEVICES = "src/lib/portal/admin/devices.ts";
 const STATS = "src/lib/portal/admin/stats.ts";
-const TRPC = "server/api/trpc.ts";
 const HARNESS = "tests/screen-http-harness.ts";
 // recordDownload's body (and its outer catch) lives in the appcast module.
 const DOWNLOAD = "server/api/routers/download-appcast.ts";
 
+const SHARED = "src/server/http/app/shared.ts";
+const ROOT = "src/server/http/app/register.ts";
+const ADMIN = "src/server/http/app/admin.ts";
+
 const MUTANTS = [
   {
-    file: ROUTE,
+    file: SHARED,
     name: "build the context from empty headers",
-    from: "    headers: req.headers,",
-    to: "    headers: new Headers(),",
+    from: "screenCaller(c.req.raw)",
+    to: "screenCaller(new Request(c.req.url))",
   },
   {
-    file: ROUTE,
+    file: ROOT,
     name: "serve the router under a different endpoint",
-    from: '    endpoint: "/api/trpc",',
-    to: '    endpoint: "/api/rpc",',
+    from: "\"/api/app/admin\"",
+    to: "\"/api/other/admin\"",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "treat every error as a server error",
-    from: "const isServerError = httpStatus >= 500;",
-    to: "const isServerError = httpStatus >= 400;",
+    from: "status[code] >= 500",
+    to: "status[code] >= 400",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "never log a server error",
-    from: "const isServerError = httpStatus >= 500;",
-    to: "const isServerError = false;",
+    from: "if (serverError || dev)",
+    to: "if (dev)",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "log a dev 4xx as an error",
-    from: "          console.debug(message);",
-    to: "          console.error(message);",
+    from: "console.debug(line)",
+    to: "console.error(line)",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "print the stack in production too",
-    from: "if (isDev && error.stack && !dbError) {",
-    to: "if (error.stack && !dbError) {",
+    from: "if (dev && !dbError && error.stack)",
+    to: "if (!dbError && error.stack)",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "never print the stack",
-    from: "if (isDev && error.stack && !dbError) {",
-    to: "if (false) {",
+    from: "if (dev && !dbError && error.stack)",
+    to: "if (false)",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "drop the path from the log line",
-    from: "${path ?? \"<no-path>\"}",
-    to: "<no-path>",
+    from: "${path}: ${code}",
+    to: "<no-path>: ${code}",
   },
   // #1049: a DB error's params stay out of the log line and the dev stack.
   {
-    file: ROUTE,
+    file: SHARED,
     name: "never recognise a DB error in onError",
-    from: "const dbError = isDbError(error.cause);",
+    from: "const dbError = isDbError(cause);",
     to: "const dbError = false;",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "log a DB error's raw message",
-    from: "${dbError ? DB_ERROR_MESSAGE : error.message}",
-    to: "${error.message}",
+    from: "${dbError ? DB_ERROR_MESSAGE : message}",
+    to: "${failure.message}",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "log the raw DB error beside the line",
-    from: "...(dbError ? [describeDbError(error.cause)] : [])",
-    to: "...(dbError ? [error.cause] : [])",
+    from: "...(dbError ? [describeDbError(cause)] : [])",
+    to: "...(dbError ? [cause] : [])",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "drop the redacted DB diagnosis from the line",
-    from: "...(dbError ? [describeDbError(error.cause)] : [])",
+    from: "...(dbError ? [describeDbError(cause)] : [])",
     to: "",
   },
   {
-    file: ROUTE,
+    file: SHARED,
     name: "print a DB error's stack in development",
-    from: "if (isDev && error.stack && !dbError) {",
-    to: "if (isDev && error.stack) {",
+    from: "if (dev && !dbError && error.stack)",
+    to: "if (dev && error.stack)",
   },
   {
     file: ROOT,
     name: "unmount the admin namespace",
-    from: "  admin: adminRouter,\n",
+    from: "app.route(\"/api/app/admin\", groups.admin);",
     to: "",
   },
   {
     file: ADMIN,
     name: "unmount admin devices",
-    from: "  devices: devicesRouter,\n",
-    to: "",
+    from: "\"/devices/list\"",
+    to: "\"/unmounted/list\"",
   },
   {
-    file: DEVICES,
+    file: SHARED,
     name: "make devices.list public",
-    from: "  list: adminProcedure",
-    to: "  list: publicProcedure",
-    prelude: {
-      from: "import { createTRPCRouter, adminProcedure } from",
-      to: "import { createTRPCRouter, adminProcedure, publicProcedure } from",
-    },
+    from: "if (!hasOperation(c)) return next();",
+    to: "if (!hasOperation(c) || c.req.path.endsWith(\"/devices/list\")) return next();",
   },
   {
-    file: DEVICES,
+    file: SHARED,
     name: "make devices.forLicense signed-in only",
-    from: "  forLicense: adminProcedure",
-    to: "  forLicense: protectedProcedure",
-    prelude: {
-      from: "import { createTRPCRouter, adminProcedure } from",
-      to: "import { createTRPCRouter, adminProcedure, protectedProcedure } from",
-    },
+    from: "if (admin && !caller.isAdmin)",
+    to: "if (admin && !caller.isAdmin && !c.req.path.endsWith(\"/devices/forLicense\"))",
   },
   {
     file: DEVICES,
@@ -146,8 +138,8 @@ const MUTANTS = [
   {
     file: DEVICES,
     name: "ignore the caller's window",
-    from: "const rows = await getDeviceCountsPerLicense(days);",
-    to: "const rows = await getDeviceCountsPerLicense(30);",
+    from: "getDeviceCountsPerLicense(days, {",
+    to: "getDeviceCountsPerLicense(30, {",
   },
   {
     file: DEVICES,
@@ -164,72 +156,68 @@ const MUTANTS = [
   {
     file: DEVICES,
     name: "drop the forLicense window",
-    from: "          input.days,\n",
-    to: "          undefined,\n",
+    from: "input.days,",
+    to: "undefined,",
   },
   {
     file: DEVICES,
     name: "answer 400 instead of 500 on a db failure (list)",
-    from: '      } catch (error) {\n        console.error("Device counts fetch error:", describeDbError(error));\n        throw new TRPCError({\n          code: "INTERNAL_SERVER_ERROR",',
-    to: '      } catch (error) {\n        console.error("Device counts fetch error:", describeDbError(error));\n        throw new TRPCError({\n          code: "BAD_REQUEST",',
+    from: "} catch (error) {\n    console.error(\"Device counts fetch error:\", describeDbError(error));\n    throw new ApiError({\n      code: \"INTERNAL_SERVER_ERROR\",",
+    to: "} catch (error) {\n      console.error(\"Device counts fetch error:\", describeDbError(error));\n      throw new ApiError({\n        code: \"BAD_REQUEST\",",
   },
   {
     file: DEVICES,
     name: "hide the Error message (list)",
-    from: 'message: safeErrorMessage(error, "Failed to fetch device counts"),',
-    to: 'message: "Failed to fetch device counts",',
+    from: "message: safeErrorMessage(error, \"Failed to fetch device counts\"),",
+    to: "message: \"Failed to fetch device counts\",",
   },
   {
     file: DEVICES,
     name: "hide the Error message (forLicense)",
-    from: 'message: safeErrorMessage(error, "Failed to fetch devices for license"),',
-    to: 'message: "Failed to fetch devices for license",',
+    from: "message: safeErrorMessage(error, \"Failed to fetch devices for license\"),",
+    to: "message: \"Failed to fetch devices for license\",",
   },
   {
     file: DEVICES,
     name: "put a DB error's raw message in the throw (list)",
-    from: 'message: safeErrorMessage(error, "Failed to fetch device counts"),',
-    to: 'message: error instanceof Error ? error.message : "Failed to fetch device counts",',
+    from: "message: safeErrorMessage(error, \"Failed to fetch device counts\"),",
+    to: "message: error instanceof Error ? error.message : \"Failed to fetch device counts\",",
   },
   {
     file: DEVICES,
     name: "put a DB error's raw message in the throw (forLicense)",
-    from: 'message: safeErrorMessage(error, "Failed to fetch devices for license"),',
-    to: 'message: error instanceof Error ? error.message : "Failed to fetch devices for license",',
+    from: "message: safeErrorMessage(error, \"Failed to fetch devices for license\"),",
+    to: "message: error instanceof Error ? error.message : \"Failed to fetch devices for license\",",
   },
   {
     file: DEVICES,
     name: "drop the DB error's cause (list)",
-    from: '"Failed to fetch device counts"),\n          // A DB error never enters the message; `cause` keeps it for the server (#1049).\n          cause: error,',
-    to: '"Failed to fetch device counts"),',
+    from: "\"Failed to fetch device counts\"),\n      // A DB error never enters the message; `cause` keeps it for the server (#1049).\n      cause: error,",
+    to: "\"Failed to fetch device counts\"),",
   },
   {
     file: DEVICES,
     name: "drop the DB error's cause (forLicense)",
-    from: '"Failed to fetch devices for license"),\n          cause: error,',
-    to: '"Failed to fetch devices for license"),',
+    from: "\"Failed to fetch devices for license\"),\n      cause: error,",
+    to: "\"Failed to fetch devices for license\"),",
   },
   {
     file: DEVICES,
     name: "log the raw DB error (list)",
-    from: 'console.error("Device counts fetch error:", describeDbError(error));',
-    to: 'console.error("Device counts fetch error:", error);',
+    from: "console.error(\"Device counts fetch error:\", describeDbError(error));",
+    to: "console.error(\"Device counts fetch error:\", error);",
   },
   {
     file: DEVICES,
     name: "log the raw DB error (forLicense)",
-    from: 'console.error("Devices for license fetch error:", describeDbError(error));',
-    to: 'console.error("Devices for license fetch error:", error);',
+    from: "console.error(\"Devices for license fetch error:\", describeDbError(error));",
+    to: "console.error(\"Devices for license fetch error:\", error);",
   },
   {
-    file: STATS,
+    file: SHARED,
     name: "make stats.get signed-in only",
-    from: "  get: adminProcedure.query(",
-    to: "  get: protectedProcedure.query(",
-    prelude: {
-      from: "import { createTRPCRouter, adminProcedure } from",
-      to: "import { createTRPCRouter, adminProcedure, protectedProcedure } from",
-    },
+    from: "if (admin && !caller.isAdmin)",
+    to: "if (admin && !caller.isAdmin && !c.req.path.endsWith(\"/stats/get\"))",
   },
   {
     file: STATS,
@@ -246,44 +234,44 @@ const MUTANTS = [
   {
     file: STATS,
     name: "let a Stripe failure escape",
-    from: "      } catch {\n        // Stripe not configured\n      }",
-    to: "      } finally {\n        // Stripe not configured\n      }",
+    from: "} catch {\n      // Stripe not configured\n    }",
+    to: "} finally {\n      // Stripe not configured\n    }",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "send a DB error's shape unchanged",
-    from: "if (shape.data.httpStatus < 500 || !isDbError(error.cause)) return shape;",
-    to: "return shape;",
+    from: "serverError && dbError ? DB_ERROR_MESSAGE : failure.message",
+    to: "failure.message",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "rewrite a 4xx's own message too",
-    from: "if (shape.data.httpStatus < 500 || !isDbError(error.cause)) return shape;",
-    to: "if (!isDbError(error.cause)) return shape;",
+    from: "serverError && dbError ? DB_ERROR_MESSAGE : failure.message",
+    to: "dbError ? DB_ERROR_MESSAGE : failure.message",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "rewrite every 5xx, DB cause or not",
-    from: "if (shape.data.httpStatus < 500 || !isDbError(error.cause)) return shape;",
-    to: "if (shape.data.httpStatus < 500) return shape;",
+    from: "serverError && dbError ? DB_ERROR_MESSAGE : failure.message",
+    to: "serverError ? DB_ERROR_MESSAGE : failure.message",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "send a DB error's raw message",
-    from: "return { ...shape, message: DB_ERROR_MESSAGE, data };",
-    to: "return { ...shape, data };",
+    from: "serverError && dbError ? DB_ERROR_MESSAGE : failure.message",
+    to: "serverError && dbError ? String(cause) : failure.message",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "send a DB error's stack when isDev",
-    from: "delete data.stack;",
-    to: "",
+    from: "{ error: { code, message, issues } }",
+    to: "{ error: { code, message, issues, stack: dev ? error.stack : undefined } }",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "blank the stack instead of deleting it",
-    from: "delete data.stack;",
-    to: "data.stack = undefined;",
+    from: "{ error: { code, message, issues } }",
+    to: "{ error: { code, message, issues, stack: \"\" } }",
   },
   {
     file: HARNESS,
@@ -294,20 +282,20 @@ const MUTANTS = [
   {
     file: DOWNLOAD,
     name: "log the raw download-request error",
-    from: 'console.error("Error processing download request:", describeDbError(error));',
-    to: 'console.error("Error processing download request:", error);',
+    from: "console.error(\"Error processing download request:\", describeDbError(error));",
+    to: "console.error(\"Error processing download request:\", error);",
   },
   {
     file: "src/lib/session-sign-in-method.ts",
     name: "admin check matches role case-insensitively",
-    from: 'session?.user?.role === "admin" &&',
-    to: 'session?.user?.role?.toLowerCase() === "admin" &&',
+    from: "session?.user?.role === \"admin\" &&",
+    to: "session?.user?.role?.toLowerCase() === \"admin\" &&",
   },
   {
-    file: TRPC,
+    file: SHARED,
     name: "admin gate forgets the admin check",
-    from: "  if (!ctx.isAdmin) {",
-    to: "  if (false) {",
+    from: "if (admin && !caller.isAdmin)",
+    to: "if (false)",
   },
 ];
 
@@ -322,10 +310,7 @@ for (const mutant of MUTANTS) {
     continue;
   }
 
-  let mutated = original.replace(mutant.from, mutant.to);
-  if (mutant.prelude) {
-    mutated = mutated.replace(mutant.prelude.from, mutant.prelude.to);
-  }
+  const mutated = original.replace(mutant.from, mutant.to);
   writeFileSync(mutant.file, mutated);
 
   let killed = false;
