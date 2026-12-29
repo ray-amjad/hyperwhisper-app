@@ -1,3 +1,4 @@
+import { z } from "zod";
 /**
  * Pure logic for the anonymous STT latency ingest — what a row must look like to
  * be stored, and how its timestamp is coarsened. Kept out of route.ts so it is
@@ -123,8 +124,8 @@ function isFailureKind(
 /**
  * Validates one sample against the provider ids the site knows.
  *
- * `knownProviders` is passed in rather than imported so this module keeps no
- * imports at all: `node --test --experimental-strip-types` loads it directly and
+ * `knownProviders` is passed in rather than imported so this module needs no
+ * local imports: `node --test --experimental-strip-types` loads it directly and
  * resolves neither the `@/` alias nor an extensionless relative `.ts` path. The
  * one list the ingest actually runs on is `KNOWN_PROVIDERS` in
  * lib/latency/providers.ts, derived from the page's catalog mirror — route.ts
@@ -206,6 +207,12 @@ export function validateSample(
   };
 }
 
+const batch = z.object({
+  samples: z.array(z.unknown(), {error: "samples must be an array"})
+    .min(1, "samples must not be empty")
+    .max(MAX_SAMPLES_PER_REQUEST, `at most ${MAX_SAMPLES_PER_REQUEST} samples per request`),
+}, { error: "body must be an object" });
+
 /**
  * Validates the whole batch. A malformed sample is skipped and reported by its
  * index — one bad row never costs the caller the good rows beside it. Only a
@@ -215,19 +222,9 @@ export function validateBatch(
   body: unknown,
   knownProviders: readonly string[],
 ): ValidationResult {
-  if (!isRecord(body)) {
-    return { ok: false, error: "body must be an object" };
-  }
-  const samples = body.samples;
-  if (!Array.isArray(samples)) {
-    return { ok: false, error: "samples must be an array" };
-  }
-  if (samples.length === 0) {
-    return { ok: false, error: "samples must not be empty" };
-  }
-  if (samples.length > MAX_SAMPLES_PER_REQUEST) {
-    return { ok: false, error: `at most ${MAX_SAMPLES_PER_REQUEST} samples per request` };
-  }
+  const parsed = batch.safeParse(body);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { samples } = parsed.data;
 
   const valid: ValidSample[] = [];
   const skipped: { index: number; reason: string }[] = [];

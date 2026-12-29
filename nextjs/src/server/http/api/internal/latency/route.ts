@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { latencyIngestRateLimiter } from "@/lib/rate-limit";
 import { countFailOpen } from "@/lib/rate-limit-gate";
@@ -13,7 +11,6 @@ import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 import { MAX_SAMPLES_PER_REQUEST, coarseCreatedAt, validateBatch } from "./validation";
 
-export const dynamic = "force-dynamic";
 
 /** A 20-sample batch is a few KB. Anything larger is not a real report. */
 const MAX_BODY_BYTES = 32 * 1024;
@@ -28,31 +25,31 @@ const MAX_BODY_BYTES = 32 * 1024;
  * internal routes. Rows carry no user id, key, request id, or IP — see
  * src/db/schema/stt-latency-samples.ts for what is deliberately absent.
  */
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   const secret = request.headers.get("x-internal-secret");
   if (!timingSafeEqualSecret(secret, env.HYPERWHISPER_INTERNAL_SECRET)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (declaredLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    return Response.json({ error: "Payload too large" }, { status: 413 });
   }
 
   let body: unknown;
   try {
     const text = await request.text();
     if (text.length > MAX_BODY_BYTES) {
-      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+      return Response.json({ error: "Payload too large" }, { status: 413 });
     }
     body = JSON.parse(text);
   } catch (err) {
     // Our own edge service sent it, so a 400 is a wire-format bug worth a line (#851).
     console.warn("latency ingest: body did not parse", {
-      path: request.nextUrl.pathname,
+      path: new URL(request.url).pathname,
       ...unparseableRequestFields(request, err),
     });
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
   // The page's catalog mirror is the one list of provider ids; a provider it
@@ -61,7 +58,7 @@ export async function POST(request: NextRequest) {
   if (!result.ok) {
     // validateBatch's envelope reasons are fixed strings; none echoes the payload.
     console.warn("latency ingest rejected batch:", { reason: result.error });
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return Response.json({ error: result.error }, { status: 400 });
   }
 
   // A dropped sample is a real signal, not routine noise: it usually means the
@@ -88,11 +85,11 @@ export async function POST(request: NextRequest) {
     "latency ingest",
   );
   if (rateLimit.limited) {
-    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+    return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
   }
 
   if (result.samples.length === 0) {
-    return NextResponse.json({ inserted: 0, skipped: result.skipped });
+    return Response.json({ inserted: 0, skipped: result.skipped });
   }
 
   // Hour granularity, not `defaultNow()`: an exact transaction timestamp shared
@@ -136,10 +133,10 @@ export async function POST(request: NextRequest) {
     // A database failure is transient and worth a retry, so it must not look
     // like a rejected payload.
     console.error("Error in latency ingest:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 
-  return NextResponse.json({
+  return Response.json({
     inserted: result.samples.length,
     skipped: result.skipped,
     max: MAX_SAMPLES_PER_REQUEST,

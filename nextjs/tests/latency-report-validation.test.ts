@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // Imported through a variable specifier inside each test, the way the other
 // tests in this folder do: a static `.ts` import path is a type error under this
 // tsconfig, but `node --test --experimental-strip-types` needs the extension.
-const MODULE_PATH = "../app/api/internal/latency/validation.ts";
+const MODULE_PATH = "../src/server/http/api/internal/latency/validation.ts";
 
 // The clip-length model the ingest and the page both derive from.
 const TYPES_MODULE_PATH = "../lib/latency/types.ts";

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inspect } from "node:util";
-import { NextRequest } from "next/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -13,14 +12,14 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: { HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET } },
 });
 
-let parseInternalEmailRequest: typeof import("../app/api/internal/email-request").parseInternalEmailRequest;
+let parseInternalEmailRequest: typeof import("../src/server/http/api/internal/email-request").parseInternalEmailRequest;
 
 test.before(async () => {
-  ({ parseInternalEmailRequest } = await import("../app/api/internal/email-request"));
+  ({ parseInternalEmailRequest } = await import("../src/server/http/api/internal/email-request"));
 });
 
-function request(body: string, secret = INTERNAL_SECRET): NextRequest {
-  return new NextRequest("http://localhost/api/internal/test", {
+function request(body: string, secret = INTERNAL_SECRET): Request {
+  return new Request("http://localhost/api/internal/test", {
     method: "POST",
     headers: {
       "content-type": "application/json",

@@ -19,9 +19,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { NextRequest } from "next/server";
 
-import { GET as getNearestRegion } from "../app/api/geo/nearest-region/route";
+import { GET as getNearestRegion } from "../src/server/http/api/geo/nearest-region/route";
 import { GET as getInternalModels } from "../src/server/http/api/internal/models/route";
 import { GET as getModels } from "../src/server/http/models/route";
 
@@ -39,7 +38,7 @@ function nearest(
 ): Promise<{ status: number; cache: string | null; body: unknown }> {
   const query = regions === null ? "" : `?regions=${encodeURIComponent(regions)}`;
   const response = getNearestRegion(
-    new NextRequest(`${ORIGIN}/api/geo/nearest-region${query}`, { headers }),
+    new Request(`${ORIGIN}/api/geo/nearest-region${query}`, { headers }),
   );
   return response.json().then((body) => ({
     status: response.status,

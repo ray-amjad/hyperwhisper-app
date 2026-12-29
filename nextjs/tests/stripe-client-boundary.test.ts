@@ -41,7 +41,7 @@ const CONSTRUCTS = /\bnew\s+Stripe\s*\(/;
 const VALUE_IMPORTERS: readonly string[] = [
   BOUNDARY,
   "lib/services/stripe-webhook.ts",
-  "app/api/webhooks/stripe/route.ts",
+  "src/server/http/api/webhooks/stripe/route.ts",
 ];
 
 /** Files the TypeScript parser reads: TypeScript and JavaScript of every module flavour. */
@@ -191,7 +191,7 @@ describe("the Stripe client boundary", () => {
     for (const expected of [
       BOUNDARY,
       "server/api/routers/admin/customers.ts",
-      "app/api/webhooks/stripe/route.ts",
+      "src/server/http/api/webhooks/stripe/route.ts",
     ]) {
       assert.ok(files.includes(expected), `the scan must cover ${expected}`);
     }

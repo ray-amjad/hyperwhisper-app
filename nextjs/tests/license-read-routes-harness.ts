@@ -2,10 +2,10 @@
  * Test harness for the four routes that READ (and, in one case, mint) a
  * customer's Account Keys and their pooled credit balance:
  *
- * - `app/api/internal/grant-license`      — mints a key, or hands back the granted one
- * - `app/api/internal/granted-emails`     — bulk read of every granted email
- * - `app/api/internal/licenses-for-email` — read-only key + credit list for one email
- * - `app/api/customer/profile`            — the same list for the signed-in customer
+ * - `src/server/http/api/internal/grant-license`      — mints a key, or hands back the granted one
+ * - `src/server/http/api/internal/granted-emails`     — bulk read of every granted email
+ * - `src/server/http/api/internal/licenses-for-email` — read-only key + credit list for one email
+ * - `src/server/http/api/customer/profile`            — the same list for the signed-in customer
  *
  * Each route reaches its collaborators at import time: the database layer
  * (`src/lib/db-layer.ts`), for the profile route Better Auth
@@ -26,7 +26,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { accountKeyRowWithDefaults } from "./account-key-fixture";
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
@@ -158,8 +157,8 @@ export function internalPost(
   path: string,
   body: unknown,
   headers: Record<string, string> = { "x-internal-secret": INTERNAL_SECRET },
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -167,8 +166,8 @@ export function internalPost(
 }
 
 /** Builds the signed-in customer's GET, cookie and all. */
-export function customerGet(cookie = "better-auth.session_token=made-up"): NextRequest {
-  return new NextRequest("https://hyperwhisper.test/api/customer/profile", {
+export function customerGet(cookie = "better-auth.session_token=made-up"): Request {
+  return new Request("https://hyperwhisper.test/api/customer/profile", {
     method: "GET",
     headers: { cookie },
   });
@@ -179,10 +178,10 @@ export function customerGet(cookie = "better-auth.session_token=made-up"): NextR
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadGrantLicenseRoute = () =>
-  import("@/app/api/internal/grant-license/route");
+  import("@/src/server/http/api/internal/grant-license/route");
 export const loadGrantedEmailsRoute = () =>
-  import("@/app/api/internal/granted-emails/route");
+  import("@/src/server/http/api/internal/granted-emails/route");
 export const loadLicensesForEmailRoute = () =>
-  import("@/app/api/internal/licenses-for-email/route");
+  import("@/src/server/http/api/internal/licenses-for-email/route");
 export const loadCustomerProfileRoute = () =>
-  import("@/app/api/customer/profile/route");
+  import("@/src/server/http/api/customer/profile/route");

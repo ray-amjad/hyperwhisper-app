@@ -7,7 +7,7 @@ import { Cloud, Laptop, MapPin } from "lucide-react";
 // free of Next and Stripe imports so a client component can read it, which two
 // others already do — the page had its own copy, and changing the rate at
 // source would have repriced checkout while this page kept quoting the old one.
-import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
+import { CREDITS_PER_DOLLAR } from "@/src/server/http/api/checkout/credits/validation";
 import {
   isCloud,
   isDevice,

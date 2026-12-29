@@ -1,5 +1,5 @@
 /**
- * Admin MCP endpoint (`app/api/mcp/admin/route.ts`).
+ * Admin MCP endpoint (`src/server/http/api/mcp/admin/route.ts`).
  *
  * The route is a credits door for an agent gateway, so the tests pin: the
  * bearer gate (401 without, with a wrong, and with no configured token), the
@@ -13,7 +13,6 @@
  */
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { NextRequest } from "next/server";
 
 import { captureConsole, moduleMock, moduleUrl } from "./module-mock";
 
@@ -196,10 +195,10 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
-let route: typeof import("../app/api/mcp/admin/route");
+let route: typeof import("../src/server/http/api/mcp/admin/route");
 
 test.before(async () => {
-  route = await import("../app/api/mcp/admin/route");
+  route = await import("../src/server/http/api/mcp/admin/route");
 });
 
 const ACTIVE_KEY = "HW-TEST-0000-1111";
@@ -256,13 +255,13 @@ beforeEach(() => {
   stripeDisputes.clear();
 });
 
-function post(body: unknown, auth: string | null = `Bearer ${TOKEN}`): NextRequest {
+function post(body: unknown, auth: string | null = `Bearer ${TOKEN}`): Request {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
   };
   if (auth !== null) headers.authorization = auth;
-  return new NextRequest("http://localhost/api/mcp/admin", {
+  return new Request("http://localhost/api/mcp/admin", {
     method: "POST",
     headers,
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -320,10 +319,10 @@ test("401 for the right token when the env var is unset or empty", async () => {
 });
 
 test("GET is 401 unauthenticated and 405 authenticated", async () => {
-  const anon = await route.GET(new NextRequest("http://localhost/api/mcp/admin"));
+  const anon = await route.GET(new Request("http://localhost/api/mcp/admin"));
   assert.equal(anon.status, 401);
   const authed = await route.GET(
-    new NextRequest("http://localhost/api/mcp/admin", {
+    new Request("http://localhost/api/mcp/admin", {
       headers: { authorization: `Bearer ${TOKEN}` },
     }),
   );

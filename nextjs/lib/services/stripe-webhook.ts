@@ -5,7 +5,7 @@ import { emailService } from "@/lib/services/email";
 import { generateLicenseKey } from "@/lib/services/license-key";
 import { emailTag } from "@/lib/shared/redact";
 import { refundedCreditsTotal } from "@/lib/services/credit-refund";
-import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
+import { CREDITS_PER_DOLLAR } from "@/src/server/http/api/checkout/credits/validation";
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
 import {
@@ -44,7 +44,7 @@ const accountKeyId = z.string().uuid();
  * 3. by the session's Stripe customer. Checkouts opened before the id was
  *    written carry only the string, which a rotation kills, but every top-up
  *    checkout runs under the customer cached on its key row
- *    (`app/api/checkout/credits/route.ts`), and a rotation keeps that. Used
+ *    (`src/server/http/api/checkout/credits/route.ts`), and a rotation keeps that. Used
  *    only when every row billed to that customer belongs to one user, since
  *    credits are the user's; the newest granted row wins.
  */

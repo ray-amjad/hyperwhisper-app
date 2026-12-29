@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import {
   getAccountKeysByEmail,
   getCreditBalancesForUsers,
@@ -6,7 +5,7 @@ import {
 import { parseInternalEmailRequest } from "../email-request";
 import { describeDbError } from "@/lib/shared/db-error";
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   const parsed = await parseInternalEmailRequest(request);
   if ("response" in parsed) return parsed.response;
   const { email } = parsed;
@@ -32,9 +31,9 @@ export async function POST(request: NextRequest) {
       credits: balances.get(license.userId) ?? 0,
     }));
 
-    return NextResponse.json({ licenses });
+    return Response.json({ licenses });
   } catch (error) {
     console.error("Error in licenses-for-email:", describeDbError(error));
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }

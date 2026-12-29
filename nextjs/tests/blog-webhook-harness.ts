@@ -1,5 +1,5 @@
 /**
- * Test harness for the Outrank blog webhook, `app/api/webhooks/add-blog-post`.
+ * Test harness for the Outrank blog webhook, `src/server/http/api/webhooks/add-blog-post`.
  *
  * The route reaches two collaborators at import time: the validated server
  * env (`src/env/server.mjs`) and the database (`src/db/index.ts`). Both are
@@ -12,7 +12,6 @@
  * file that imports the route path itself would bind to the real
  * collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -117,8 +116,8 @@ const URL_BASE = "https://hyperwhisper.test/api/webhooks/add-blog-post";
 export function postRaw(
   body: string,
   contentType = "application/json",
-): NextRequest {
-  return new NextRequest(URL_BASE, {
+): Request {
+  return new Request(URL_BASE, {
     method: "POST",
     headers: {
       "content-type": contentType,
@@ -137,14 +136,14 @@ export function postBrokenStream(
   sentChunk: string,
   failure: Error,
   contentType = "application/json",
-): NextRequest {
+): Request {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(new TextEncoder().encode(sentChunk));
       controller.error(failure);
     },
   });
-  return new NextRequest(URL_BASE, {
+  return new Request(URL_BASE, {
     method: "POST",
     headers: {
       "content-type": contentType,
@@ -152,7 +151,7 @@ export function postBrokenStream(
     },
     body: stream,
     duplex: "half",
-  } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
+  } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
 /** Loads the route AFTER the mocks above are installed, so it binds to them. */

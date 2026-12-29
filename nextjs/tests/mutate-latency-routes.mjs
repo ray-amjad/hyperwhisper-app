@@ -16,8 +16,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/latency-routes.test.ts";
 
-const INGEST = "app/api/internal/latency/route.ts";
-const PRUNE = "app/api/internal/latency/prune/route.ts";
+const INGEST = "src/server/http/api/internal/latency/route.ts";
+const PRUNE = "src/server/http/api/internal/latency/prune/route.ts";
 // The prune route's auth gate, shared with the other daily cron routes.
 const CRON_AUTH = "lib/security/internal-cron-auth.ts";
 
@@ -31,8 +31,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "answer 200 instead of 401 on a bad secret",
-    from: 'return NextResponse.json({ error: "Unauthorized" }, { status: 401 });',
-    to: 'return NextResponse.json({ error: "Unauthorized" }, { status: 200 });',
+    from: 'return Response.json({ error: "Unauthorized" }, { status: 401 });',
+    to: 'return Response.json({ error: "Unauthorized" }, { status: 200 });',
   },
   {
     file: INGEST,
@@ -55,8 +55,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "answer 200 to a bad envelope",
-    from: "return NextResponse.json({ error: result.error }, { status: 400 });",
-    to: "return NextResponse.json({ error: result.error }, { status: 200 });",
+    from: "return Response.json({ error: result.error }, { status: 400 });",
+    to: "return Response.json({ error: result.error }, { status: 200 });",
   },
   {
     file: INGEST,
@@ -85,8 +85,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "ignore the rate limiter",
-    from: "  if (rateLimit.limited) {\n    return NextResponse.json({ error: \"Rate limit exceeded\" }, { status: 429 });",
-    to: "  if (false) {\n    return NextResponse.json({ error: \"Rate limit exceeded\" }, { status: 429 });",
+    from: "  if (rateLimit.limited) {\n    return Response.json({ error: \"Rate limit exceeded\" }, { status: 429 });",
+    to: "  if (false) {\n    return Response.json({ error: \"Rate limit exceeded\" }, { status: 429 });",
   },
   {
     file: INGEST,
@@ -121,8 +121,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "answer 400 instead of 500 on a database fault",
-    from: "return NextResponse.json({ error: \"Internal server error\" }, { status: 500 });",
-    to: "return NextResponse.json({ error: \"Internal server error\" }, { status: 400 });",
+    from: "return Response.json({ error: \"Internal server error\" }, { status: 500 });",
+    to: "return Response.json({ error: \"Internal server error\" }, { status: 400 });",
   },
   {
     file: INGEST,
@@ -236,8 +236,8 @@ const MUTANTS = [
   {
     file: PRUNE,
     name: "answer 200 on a database fault",
-    from: 'return NextResponse.json({ error: "Internal server error" }, { status: 500 });',
-    to: 'return NextResponse.json({ error: "Internal server error" }, { status: 200 });',
+    from: 'return Response.json({ error: "Internal server error" }, { status: 500 });',
+    to: 'return Response.json({ error: "Internal server error" }, { status: 200 });',
   },
 ];
 

@@ -23,8 +23,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TESTS = ["tests/public-get-routes.test.ts"];
 
-const NEAREST = "app/api/geo/nearest-region/route.ts";
-const MODELS = "app/api/internal/models/route.ts";
+const NEAREST = "src/server/http/api/geo/nearest-region/route.ts";
+const MODELS = "src/server/http/api/internal/models/route.ts";
 
 const MUTANTS = [
   {

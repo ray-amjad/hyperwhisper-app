@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-
 import { env } from "@/src/env/server.mjs";
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { readBoundedText } from "@/src/lib/bounded-body";
@@ -24,8 +22,8 @@ const MAX_BODY_BYTES = 64 * 1024;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-function unauthorized(): NextResponse {
-  return NextResponse.json(
+function unauthorized(): Response {
+  return Response.json(
     { error: "Unauthorized" },
     {
       status: 401,
@@ -37,7 +35,7 @@ function unauthorized(): NextResponse {
   );
 }
 
-function isAuthorized(request: NextRequest): boolean {
+function isAuthorized(request: Request): boolean {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
   const token = match?.[1]?.trim();
@@ -45,11 +43,11 @@ function isAuthorized(request: NextRequest): boolean {
   return timingSafeEqualSecret(token, env.HYPERWHISPER_ADMIN_MCP_TOKEN);
 }
 
-function methodNotAllowed(request: NextRequest): NextResponse {
+function methodNotAllowed(request: Request): Response {
   if (!isAuthorized(request)) return unauthorized();
 
   // No SSE stream (GET) and no sessions to end (DELETE): POST only.
-  return new NextResponse(null, {
+  return new Response(null, {
     status: 405,
     headers: { ...NO_STORE, Allow: "POST" },
   });
@@ -63,11 +61,11 @@ export const PATCH = methodNotAllowed;
 function json(
   body: JsonRpcResponse | JsonRpcResponse[],
   status = 200,
-): NextResponse {
-  return NextResponse.json(body, { status, headers: NO_STORE });
+): Response {
+  return Response.json(body, { status, headers: NO_STORE });
 }
 
-export async function POST(request: NextRequest): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
   if (!isAuthorized(request)) return unauthorized();
 
   const text = await readBoundedText(request, MAX_BODY_BYTES);
@@ -107,6 +105,6 @@ export async function POST(request: NextRequest): Promise<Response> {
 }
 
 /** Notifications and client responses only: 202, no body. */
-function accepted(): NextResponse {
-  return new NextResponse(null, { status: 202, headers: NO_STORE });
+function accepted(): Response {
+  return new Response(null, { status: 202, headers: NO_STORE });
 }

@@ -2,7 +2,7 @@
  * Mutation proof for tests/stripe-webhook-route.test.ts.
  *
  * Each entry below does ONE exact string replace in
- * app/api/webhooks/stripe/route.ts, runs the one test file, then puts the
+ * src/server/http/api/webhooks/stripe/route.ts, runs the one test file, then puts the
  * source back. A mutant that still PASSES means the tests are hollow there.
  *
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const SOURCE = "app/api/webhooks/stripe/route.ts";
+const SOURCE = "src/server/http/api/webhooks/stripe/route.ts";
 const TEST = "tests/stripe-webhook-route.test.ts";
 
 const MUTANTS = [
@@ -95,7 +95,7 @@ const MUTANTS = [
   {
     name: "answer 500 when the refund handler throws",
     from: '        describeDbError(error),\n      );\n      // Don\'t return error status',
-    to: '        describeDbError(error),\n      );\n      return NextResponse.json({ error: "refund failed" }, { status: 500 });\n      // Don\'t return error status',
+    to: '        describeDbError(error),\n      );\n      return Response.json({ error: "refund failed" }, { status: 500 });\n      // Don\'t return error status',
   },
   {
     name: "drop the async_payment_failed log line",

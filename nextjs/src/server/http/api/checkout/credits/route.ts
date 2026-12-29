@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { stripe } from "@/lib/clients/stripe";
@@ -69,7 +68,7 @@ const MAX_BODY_BYTES = 16 * 1024;
  * The three get the same answer.
  */
 async function findSessionKey(
-  req: NextRequest,
+  req: Request,
   id: unknown,
 ): Promise<AccountKeyRow | null> {
   const parsed = z.string().uuid().safeParse(id);
@@ -89,7 +88,30 @@ async function findSessionKey(
     : null;
 }
 
-export async function POST(req: NextRequest) {
+const purchase = z.object({
+  // Validate amount first, even when both fields are malformed.
+  amount: z.unknown().transform((value, ctx) => {
+    const error = validateCreditPurchaseAmount(value);
+    if (error !== null || typeof value !== "number") {
+      ctx.addIssue({ code: "custom", message: error ?? "amount must be a finite number" });
+      return z.NEVER;
+    }
+    return value;
+  }),
+  accountKeyId: z.unknown().optional(),
+  licenseKey: z.unknown().optional(),
+  email: z.unknown().optional(),
+}).superRefine(({ accountKeyId, licenseKey }, ctx) => {
+    // A present licenseKey must be a string. Anything else (a number, null, an
+    // object) used to fall through to the mint path, so the buyer paid for a
+    // brand-new wallet instead of topping up theirs (#2081). Refuse it before
+    // any database or Stripe call. Never coerce it with String(): that would
+    // look up a key the buyer never typed.
+  if (accountKeyId === undefined && licenseKey !== undefined && typeof licenseKey !== "string")
+    ctx.addIssue({ code: "custom", message: "licenseKey must be a string" });
+});
+
+export async function POST(req: Request) {
   const limited = await rateLimitGate(
     checkoutRateLimiter,
     getClientIPFromHeaders(req.headers),
@@ -111,44 +133,19 @@ export async function POST(req: NextRequest) {
       unparseableRequestFields(req, err),
     );
 
-    return NextResponse.json(
+    return Response.json(
       { error: "Invalid request body" },
       { status: 400 },
     );
   }
 
   try {
-    const { licenseKey, accountKeyId, amount, email } = isRecord(body)
-      ? body
-      : {};
+    const parsed = purchase.safeParse(isRecord(body) && !Array.isArray(body) ? body : {});
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    const { licenseKey, accountKeyId, amount, email } = parsed.data;
     const byId = accountKeyId !== undefined;
-
-    // Validate amount: whole dollars within [MIN, MAX].
-    const amountError = validateCreditPurchaseAmount(amount);
-    if (amountError !== null) {
-      return NextResponse.json({ error: amountError }, { status: 400 });
-    }
-
-    // validateCreditPurchaseAmount already proves this branch. Keep the local
-    // check so TypeScript also narrows the untrusted JSON value.
-    if (typeof amount !== "number") {
-      return NextResponse.json(
-        { error: "amount must be a finite number" },
-        { status: 400 }
-      );
-    }
-
-    // A present licenseKey must be a string. Anything else (a number, null, an
-    // object) used to fall through to the mint path, so the buyer paid for a
-    // brand-new wallet instead of topping up theirs (#2081). Refuse it before
-    // any database or Stripe call. Never coerce it with String(): that would
-    // look up a key the buyer never typed.
-    if (!byId && licenseKey !== undefined && typeof licenseKey !== "string") {
-      return NextResponse.json(
-        { error: "licenseKey must be a string" },
-        { status: 400 },
-      );
-    }
 
     const { creditAmount, creditCents, feeCents } = computeCreditPurchase(
       amount
@@ -194,7 +191,7 @@ export async function POST(req: NextRequest) {
         normalizedLicenseKey !== undefined &&
         !isLookupableLicenseKey(normalizedLicenseKey)
       ) {
-        return NextResponse.json(
+        return Response.json(
           { error: "Invalid license key" },
           { status: 400 }
         );
@@ -210,7 +207,7 @@ export async function POST(req: NextRequest) {
           "License lookup failed for key:",
           normalizedLicenseKey?.substring(0, 7) ?? "(by id)"
         );
-        return NextResponse.json(
+        return Response.json(
           { error: "Invalid license key" },
           { status: 400 }
         );
@@ -220,7 +217,7 @@ export async function POST(req: NextRequest) {
       // be unusable because /api/license/credits refuses to validate or deduct
       // them.
       if (license.status !== "granted") {
-        return NextResponse.json(
+        return Response.json(
           { error: `License is ${license.status}` },
           { status: 400 }
         );
@@ -228,7 +225,7 @@ export async function POST(req: NextRequest) {
 
       const email = license.email;
       if (!email) {
-        return NextResponse.json(
+        return Response.json(
           { error: "License has no email associated" },
           { status: 400 }
         );
@@ -331,7 +328,7 @@ export async function POST(req: NextRequest) {
 
     // Return checkout URL to client
     if (session.url) {
-      return NextResponse.json({
+      return Response.json({
         checkoutUrl: session.url,
       });
     } else {
@@ -344,7 +341,7 @@ export async function POST(req: NextRequest) {
     // DB error's message is its SQL plus the bound key and email (#1049), and a
     // Stripe error's names the customer id and the key mode (#2311). No caller
     // reads the field.
-    return NextResponse.json(
+    return Response.json(
       { error: "Failed to create checkout session" },
       { status: 500 }
     );

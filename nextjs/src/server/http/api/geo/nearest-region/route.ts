@@ -1,9 +1,8 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { NextRequest, NextResponse } from "next/server";
+import { requestScope } from "@/lib/platform/request-scope";
+import { z } from "zod";
 
 import { nearestRegion } from "@/lib/latency/fly-regions";
 
-export const dynamic = "force-dynamic";
 
 const MAX_CANDIDATES = 60;
 
@@ -25,14 +24,7 @@ function parseCoordinate(raw: unknown): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Cloudflare's `request.cf`, or undefined off Workers (node tests, next dev). */
-function requestCf(): Record<string, unknown> | undefined {
-  try {
-    return getCloudflareContext().cf as Record<string, unknown> | undefined;
-  } catch {
-    return undefined;
-  }
-}
+const regionCode = z.string().regex(/^[a-z]{3,12}$/);
 
 /**
  * Reads one visitor coordinate: Cloudflare's `request.cf` first, then the
@@ -40,11 +32,11 @@ function requestCf(): Record<string, unknown> | undefined {
  * headers" managed transform), which is also how the tests feed it.
  */
 function coordinateHeader(
-  request: NextRequest,
+  request: Request,
   name: "cf-iplatitude" | "cf-iplongitude",
 ): number | null {
   const cfKey = name === "cf-iplatitude" ? "latitude" : "longitude";
-  const fromCf = parseCoordinate(requestCf()?.[cfKey]);
+  const fromCf = parseCoordinate((requestScope()?.cf as Record<string, unknown> | undefined)?.[cfKey]);
 
   if (fromCf !== null) {
     return fromCf;
@@ -63,20 +55,20 @@ function coordinateHeader(
  * Candidates are the region codes the matrix actually holds data for, passed by
  * the client, so the highlight can never point at an empty column.
  */
-export function GET(request: NextRequest) {
+export function GET(request: Request) {
   const latitude = coordinateHeader(request, "cf-iplatitude");
   const longitude = coordinateHeader(request, "cf-iplongitude");
 
-  const candidates = (request.nextUrl.searchParams.get("regions") ?? "")
+  const candidates = (new URL(request.url).searchParams.get("regions") ?? "")
     .split(",")
     .map((code) => code.trim().toLowerCase())
-    .filter((code) => /^[a-z]{3,12}$/.test(code))
+    .filter((code) => regionCode.safeParse(code).success)
     .slice(0, MAX_CANDIDATES);
 
   // Off Cloudflare (local dev) there is no location data. Say so plainly
   // rather than highlighting a wrong column.
   if (latitude === null || longitude === null || candidates.length === 0) {
-    return NextResponse.json(
+    return Response.json(
       { region: null, city: null },
       { headers: { "Cache-Control": "private, max-age=300" } },
     );
@@ -84,7 +76,7 @@ export function GET(request: NextRequest) {
 
   const match = nearestRegion({ lat: latitude, lon: longitude }, candidates);
 
-  return NextResponse.json(
+  return Response.json(
     {
       region: match?.region ?? null,
       city: match?.city ?? null,

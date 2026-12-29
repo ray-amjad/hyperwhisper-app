@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-
 import { auth } from "@/src/lib/auth";
 import {
   getAccountKeysByEmail,
@@ -24,10 +22,10 @@ import { accountKeyForSession } from "@/src/lib/session-sign-in-method";
  *
  * Requires authentication via Better Auth session cookie.
  */
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session?.user) {
-    return NextResponse.json(
+    return Response.json(
       { error: "Unauthorized" },
       { status: 401 }
     );
@@ -71,7 +69,7 @@ export async function GET(req: NextRequest) {
       0
     );
 
-    return NextResponse.json({
+    return Response.json({
       user: {
         id: user.id,
         email: user.email,
@@ -81,7 +79,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("Profile API error:", describeDbError(error));
-    return NextResponse.json(
+    return Response.json(
       { error: "Internal server error" },
       { status: 500 }
     );

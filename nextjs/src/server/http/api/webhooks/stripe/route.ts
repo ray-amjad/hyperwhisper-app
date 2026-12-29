@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import Stripe from "stripe";
 import { stripe } from "@/lib/clients/stripe";
 import { env } from "@/src/env/server.mjs";
@@ -35,18 +35,18 @@ import {
 /** Stripe events are a few KB; 1 MB leaves room for any real one. */
 const MAX_BODY_BYTES = 1024 * 1024;
 
-export async function POST(req: NextRequest) {
-  const signature = req.headers.get("stripe-signature");
+export async function POST(req: Request) {
+  const signature = z.string().min(1).safeParse(req.headers.get("stripe-signature"));
 
-  if (!signature) {
+  if (!signature.success) {
     console.error("Stripe webhook: No signature header");
-    return NextResponse.json({ error: "No signature" }, { status: 400 });
+    return Response.json({ error: "No signature" }, { status: 400 });
   }
 
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
     console.error("Stripe webhook: STRIPE_WEBHOOK_SECRET not configured");
-    return NextResponse.json(
+    return Response.json(
       { error: "Webhook secret not configured" },
       { status: 500 }
     );
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   try {
     event = await stripe.webhooks.constructEventAsync(
       body,
-      signature,
+      signature.data,
       webhookSecret,
     );
   } catch (err) {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       "Stripe webhook signature verification failed:",
       err instanceof Error ? err.message : err
     );
-    return NextResponse.json(
+    return Response.json(
       { error: "Webhook signature verification failed" },
       { status: 400 }
     );
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       console.log(
         `Stripe webhook: ${event.type} for ${purchaseType} session ${session.id} is ${session.payment_status}, waiting for payment success`,
       );
-      return NextResponse.json({ received: true });
+      return Response.json({ received: true });
     }
 
     // Route to appropriate handler based on purchase type
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
           "Stripe webhook: Error processing credit purchase:",
           describeDbError(error)
         );
-        return NextResponse.json(
+        return Response.json(
           { error: "Failed to process credit purchase" },
           { status: 500 }
         );
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
       // (#1834). refundCreditGrant is idempotent, so a retry is safe. A fault
       // that keeps throwing stops after Stripe's 3-day retry window and is
       // left in this log.
-      return NextResponse.json(
+      return Response.json(
         { error: "Failed to process refund" },
         { status: 500 }
       );
@@ -171,12 +171,12 @@ export async function POST(req: NextRequest) {
         describeDbError(error),
       );
       // 500 so Stripe retries, as for a refund: the reversal is idempotent.
-      return NextResponse.json(
+      return Response.json(
         { error: "Failed to process dispute" },
         { status: 500 }
       );
     }
   }
 
-  return NextResponse.json({ received: true });
+  return Response.json({ received: true });
 }
