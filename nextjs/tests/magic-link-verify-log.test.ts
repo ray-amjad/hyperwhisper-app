@@ -45,6 +45,14 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
   },
 });
 
+// This file has no database, and the limit would log that. It has its own test.
+moduleMock.module(moduleUrl("../src/lib/sign-in-email-limit.ts"), {
+  namedExports: {
+    takeSignInEmail: async () => true,
+    returnSignInEmail: async () => {},
+  },
+});
+
 const HASH_FAULT_IP = "198.51.100.99";
 
 function realSha256Hex(value: string): string {

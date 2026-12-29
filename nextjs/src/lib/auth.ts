@@ -23,6 +23,7 @@ import {
 } from "./auth-enabled-paths";
 import { refreshedExpiry, signInMethodForPath } from "./session-sign-in-method";
 import { authRateLimitOptions } from "./auth-rate-limit-storage";
+import { returnSignInEmail, takeSignInEmail } from "./sign-in-email-limit";
 
 const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
 
@@ -329,7 +330,25 @@ export const auth = betterAuth({
         // address as given, because an email local-part is case-sensitive per
         // RFC 5321 and rewriting the envelope is not this fix's business.
         const normalisedRecipient = email.trim().toLowerCase();
-        const recipientHash = sha256Hex(normalisedRecipient).slice(0, 12);
+        const emailHash = sha256Hex(normalisedRecipient);
+        const recipientHash = emailHash.slice(0, 12);
+
+        // Same answer whether or not the address has an account.
+        if (!(await takeSignInEmail(emailHash))) {
+          // eslint-disable-next-line no-console
+          console.log(
+            JSON.stringify({
+              event: "auth.magic_link_send",
+              outcome: "limited",
+              recipientHash,
+            }),
+          );
+          throw new APIError("TOO_MANY_REQUESTS", {
+            code: "SIGN_IN_EMAIL_LIMIT",
+            message:
+              "Several sign-in emails were just sent to this address. Use the link in the latest one, or wait 15 minutes and try again.",
+          });
+        }
 
         const result = await sendEmail({
           from: DEFAULT_FROM_EMAIL,
@@ -347,6 +366,8 @@ export const auth = betterAuth({
         // trace of the failure anywhere (#736).
         if (result.error) {
           const { code, message } = result.error;
+
+          await returnSignInEmail(emailHash);
 
           // ONE line from this callback. The recipient appears in it only as a
           // 12-character SHA-256 prefix of the NORMALISED address — enough to
