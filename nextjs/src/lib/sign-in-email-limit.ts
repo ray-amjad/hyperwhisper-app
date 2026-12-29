@@ -1,4 +1,4 @@
-import { eq, inArray, lt, lte, sql } from "drizzle-orm";
+import { eq, lte, sql } from "drizzle-orm";
 
 import { countFailOpen } from "@/lib/rate-limit-gate";
 import { db } from "@/src/db";
@@ -16,30 +16,16 @@ import { signInEmailLimits } from "@/src/db/schema";
  * `REFILL_MS` after a refusal, links already sent keep working, and every
  * email that uses the allowance goes to the address's owner.
  *
+ * The daily session prune deletes rows whose allowance is full again.
+ *
  * FAILS OPEN (`countFailOpen`): with no table or no database, the email goes.
  */
 export const SIGN_IN_EMAIL_BURST = 5;
 export const SIGN_IN_EMAIL_REFILL_MS = 15 * 60 * 1000;
 
-/** Expired rows removed per call. More than the one it can add, so they drain. */
-const CLEANUP_ROWS = 20;
-
 /** Take one email from the address's allowance. One statement, so it is atomic. */
 async function take(emailHash: string, now: number): Promise<boolean> {
   const { fullAt } = signInEmailLimits;
-
-  await db
-    .delete(signInEmailLimits)
-    .where(
-      inArray(
-        signInEmailLimits.emailHash,
-        db
-          .select({ emailHash: signInEmailLimits.emailHash })
-          .from(signInEmailLimits)
-          .where(lt(fullAt, now))
-          .limit(CLEANUP_ROWS),
-      ),
-    );
 
   const taken = await db
     .insert(signInEmailLimits)

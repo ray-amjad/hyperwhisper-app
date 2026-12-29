@@ -16,6 +16,7 @@ import { captureConsole, moduleMock, moduleUrl } from "./module-mock";
 const ORIGIN = "http://localhost:3000";
 
 process.env.SKIP_ENV_VALIDATION = "1";
+process.env.CRON_SECRET = "cron-secret-for-tests";
 process.env.BETTER_AUTH_URL = ORIGIN;
 process.env.BETTER_AUTH_SECRET = "test-secret-for-sign-in-email-limit-0123456789";
 
@@ -88,8 +89,9 @@ test("the sixth email in a row is refused, and the answer says what to do", asyn
   const refused = await ask();
 
   assert.equal(refused.status, 429);
-  const { message } = (await refused.json()) as { message: string };
+  const { code, message } = (await refused.json()) as Record<string, string>;
 
+  assert.equal(code, "SIGN_IN_EMAIL_LIMIT");
   assert.match(message, /latest one, or wait 15 minutes/);
   assert.equal(sent.length, 5);
 });
@@ -151,11 +153,25 @@ test("an email the provider refused does not count", async () => {
   assert.deepEqual(await statuses(6), [200, 200, 200, 200, 200, 429]);
 });
 
-test("only the hash is stored, and it goes once the limit has reset", async () => {
+test("only the hash of the address is stored", async () => {
   await statuses(1);
   assert.deepEqual(await storedHashes(), [sha256Hex(ADDRESS)]);
+});
+
+test("the daily prune deletes a hash once its limit has reset, not before", async () => {
+  const { NextRequest } = await import("next/server");
+  const { GET } = await import("../app/api/internal/sessions/prune/route");
+
+  await statuses(1);
   await pass(16);
   await statuses(1, "other@example.test");
+  const res = await GET(
+    new NextRequest("https://hw.test/api/internal/sessions/prune", {
+      headers: { authorization: "Bearer cron-secret-for-tests" },
+    }),
+  );
+
+  assert.equal(res.status, 200);
   assert.deepEqual(await storedHashes(), [sha256Hex("other@example.test")]);
 });
 

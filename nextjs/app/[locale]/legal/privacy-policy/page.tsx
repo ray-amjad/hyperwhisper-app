@@ -214,7 +214,7 @@ export default async function PrivacyPolicyPage({
           sign-in. A session expires 90 days after it was last refreshed, and
           we delete its session record within a day of it expiring. To limit
           how many sign-in emails one address gets, we also keep a SHA-256 hash
-          of the address, and delete it after the limit has reset.
+          of the address, and delete it within a day of the limit resetting.
         </li>
         <li>
           <strong>Custom vocabulary</strong>: When you use HyperWhisper Cloud,

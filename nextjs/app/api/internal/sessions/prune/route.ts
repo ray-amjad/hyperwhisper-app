@@ -5,6 +5,7 @@ import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
 import { db } from "@/src/db";
 import { rowsAffected } from "@/src/db/dialect";
 import { session } from "@/src/db/schema/auth";
+import { signInEmailLimits } from "@/src/db/schema/sign-in-email-limits";
 
 export const dynamic = "force-dynamic";
 // No maxDuration: a Cloudflare cron invocation gets 15 minutes of wall time.
@@ -27,6 +28,9 @@ const MAX_BATCHES = 20;
  *
  * `expires_at` is the live expiry: Better Auth moves it forward each time it
  * refreshes a session, so a row past it can no longer sign anyone in.
+ *
+ * It also deletes the address hashes of sign-in email limits that have reset
+ * (src/lib/sign-in-email-limit.ts), which the same page promises.
  *
  * Who may run it is lib/security/internal-cron-auth.ts.
  */
@@ -51,6 +55,9 @@ export async function GET(request: NextRequest) {
       deleted += count;
       if (count < BATCH_SIZE) break;
     }
+    await db
+      .delete(signInEmailLimits)
+      .where(lt(signInEmailLimits.fullAt, cutoff.getTime()));
 
     return NextResponse.json({ deleted, cutoff: cutoff.toISOString() });
   } catch (error) {

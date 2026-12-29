@@ -329,6 +329,7 @@ export const auth = betterAuth({
             }),
           );
           throw new APIError("TOO_MANY_REQUESTS", {
+            code: "SIGN_IN_EMAIL_LIMIT",
             message:
               "Several sign-in emails were just sent to this address. Use the link in the latest one, or wait 15 minutes and try again.",
           });
