@@ -171,3 +171,30 @@ test("failed cache reads, writes and eviction leave origin responses available",
   Object.assign(globalThis, { caches: undefined });
   assert.equal(await (await get("/en/blog")).text(), "3");
 });
+
+test("publication evicts canonical pages on either production host and preserves local origins", async (t) => {
+  const { copies } = setup(t);
+  for (const host of [
+    "https://hyperwhisper.com",
+    "http://www.hyperwhisper.com",
+    "https://www.hyperwhisper.com",
+    "http://localhost:8791",
+  ]) {
+    const canonical = host.includes("localhost") ? host : "https://www.hyperwhisper.com";
+    for (const path of ["/en/blog/post", "/en/blog", "/sitemap.xml"]) {
+      copies.set(canonical + path + "?build=first", new Response("old"));
+      assert.equal(await expirePage(new URL(path, host)), true, host + path);
+      assert.equal(copies.size, 0);
+    }
+  }
+});
+
+test("article data neither reads an existing copy nor writes a new one", async (t) => {
+  const { copies, get } = setup(t);
+  const path = "/en/blog/post.data";
+  copies.set(origin + path + "?build=first", new Response("old"));
+  assert.equal(await (await get(path)).text(), "1");
+  copies.clear();
+  assert.equal(await (await get(path)).text(), "2");
+  assert.equal(copies.size, 0);
+});

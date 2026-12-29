@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-metadata";
 import { isSupportedLocale } from "@/src/i18n/locales";
 import { hasSession } from "./i18n";
 
@@ -8,6 +9,7 @@ export { PRIVATE } from "@/lib/cache-control";
 
 // Opt in only pages whose complete output depends on the path alone.
 function lifetime(path: string) {
+  if (path.endsWith(".data")) return;
   if (
     /^\/docs(?:-md)?(?:\/[^.]+)?$/.test(path) ||
     /^\/docs\/llms(?:-full)?\.txt$/.test(path) ||
@@ -29,7 +31,12 @@ function lifetime(path: string) {
   if (/^\/en\/(latency|choosing-a-model)$/.test(path)) return 3600;
 }
 function key(url: URL) {
-  return new Request(url.origin + url.pathname + "?build=" + __BUILD_ID__);
+  // Publication POSTs can arrive on the bare domain even though GETs redirect.
+  const origin =
+    url.hostname === "hyperwhisper.com" || url.hostname === "www.hyperwhisper.com"
+      ? SITE_URL
+      : url.origin;
+  return new Request(origin + url.pathname + "?build=" + __BUILD_ID__);
 }
 
 // The webhook can evict this location's copies. Other locations refresh
