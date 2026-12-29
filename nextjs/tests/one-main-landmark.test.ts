@@ -27,7 +27,7 @@ function mainTags(path: string): number {
 test("marketing pages leave the <main> landmark to LayoutWrapper", () => {
   assert.equal(mainTags("components/layout/LayoutWrapper.tsx"), 1);
   assert.equal(mainTags("app/routes/marketing/home.tsx"), 0);
-  assert.equal(mainTags("app/[locale]/credits/page.tsx"), 0);
+  assert.equal(mainTags("app/routes/marketing/credits.tsx"), 0);
 });
 
 test("the sign-in page renders one <main> as its root", () => {

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -52,7 +52,7 @@ async function render(locale: string, messages: Catalogue): Promise<string> {
   };
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale,
       messages,
       timeZone: "UTC",
@@ -116,7 +116,7 @@ test("English Linux metadata leads with Wispr Flow for Linux", () => {
 
 test("the Linux page serialises FAQPage JSON-LD through serializeJsonLd", () => {
   const source = readFileSync(
-    join(ROOT, "app/[locale]/linux/page.tsx"),
+    join(ROOT, "app/routes/marketing/linux.tsx"),
     "utf8",
   );
 

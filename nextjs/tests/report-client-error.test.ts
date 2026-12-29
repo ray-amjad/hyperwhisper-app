@@ -87,9 +87,9 @@ test("a stubbed captureException that throws is swallowed", async () => {
 const SITES: Array<[string, string]> = [
   ["app/routes/portal/SignInClient.tsx", "sign_in.magic_link"],
   ["components/credits/CreditsPurchase.tsx", "credits.checkout"],
-  ["app/[locale]/download/page.tsx", "download.linux_latest"],
-  ["app/[locale]/older-versions/page.tsx", "older_versions.fetch"],
-  ["app/[locale]/older-versions/page.tsx", "older_versions.format_date"],
+  ["app/routes/marketing/download.tsx", "download.linux_latest"],
+  ["app/routes/marketing/older-versions.tsx", "older_versions.fetch"],
+  ["app/routes/marketing/older-versions.tsx", "older_versions.format_date"],
 ];
 
 for (const [file, operation] of SITES) {

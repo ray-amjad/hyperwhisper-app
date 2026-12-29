@@ -80,12 +80,12 @@ const SURFACES = [
   "components/open-source-banner.tsx",
   "components/layout/LayoutWrapper.tsx",
   "components/open-source-content.tsx",
-  "app/[locale]/open-source/page.tsx",
-  "app/[locale]/download/page.tsx",
-  "app/[locale]/older-versions/page.tsx",
+  "app/routes/marketing/open-source.tsx",
+  "app/routes/marketing/download.tsx",
+  "app/routes/marketing/older-versions.tsx",
   // The legal shell's "On this page" list, and the support page's side cards.
   "components/legal/LegalDocument.tsx",
-  "app/[locale]/support/page.tsx",
+  "app/routes/marketing/support.tsx",
 ];
 
 function text(html: string): string {
@@ -196,14 +196,14 @@ for (const surface of SURFACES) {
     for (const english of ENGLISH) {
       assert.ok(!source.includes(english), `"${english}" is hard-coded`);
     }
-    if (surface === "app/[locale]/open-source/page.tsx") {
+    if (surface === "app/routes/marketing/open-source.tsx") {
       assert.ok(!source.includes("export const metadata"));
-      assert.match(source, /generateMetadata/);
+      assert.match(source, /export async function loader/);
     }
 
     const { namespace, keys } = keysOf(source);
 
-    if (surface.endsWith("open-source/page.tsx")) {
+    if (surface.endsWith("open-source.tsx")) {
       assert.deepEqual(keys.sort(), ["metaDescription", "metaTitle"]);
     } else {
       assert.ok(keys.length > 0);

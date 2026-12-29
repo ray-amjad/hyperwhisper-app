@@ -140,7 +140,7 @@ test("the before_send hook it inits with takes the Account Key out of a $pagevie
 test("no globally-mounted or caller file imports PostHog statically", () => {
   for (const file of [
     "contexts/PostHogProvider.tsx",
-    "app/[locale]/purchase-success/page.tsx",
+    "app/routes/marketing/purchase-success.tsx",
     "components/customer/dashboard/CloudCreditsCard.tsx",
     "src/lib/posthog-client.ts",
     "src/lib/capture-seo-event.ts",

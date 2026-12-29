@@ -43,22 +43,6 @@ function translate(locale: string, namespace: string, key: string): string {
   return value as string;
 }
 
-moduleMock.module("next-intl/server", {
-  namedExports: {
-    setRequestLocale: () => {},
-    getMessages: async () => ({}),
-    getTranslations: async ({
-      locale,
-      namespace,
-    }: {
-      locale: string;
-      namespace: string;
-    }) => {
-      return (key: string) => translate(locale, namespace, key);
-    },
-  },
-});
-
 // Vite handles these imports in a build. The loader reads no font files.
 moduleMock.module(moduleUrl("../app/styles/fonts/mono.css"), {
   defaultExport: {},
@@ -77,75 +61,67 @@ type MetadataModule = {
 };
 
 async function load(file: string): Promise<MetadataModule> {
-  // A VARIABLE specifier: a literal `.tsx` specifier is a TS5097 error here.
-  if (file === "page.tsx") {
-    const home = await import("../app/routes/marketing/home");
-    return {
-      generateMetadata: async ({ params }) =>
-        (await home.loader(loaderArgs(await params))).metadata,
-    };
-  }
-  if (file === "user/sign-in/layout.tsx")
-    return { generateMetadata: signInMetadata };
-  const modulePath = `../app/[locale]/${file}`;
-
-  return (await import(modulePath)) as MetadataModule;
+  if (file === "sign-in") return {generateMetadata: signInMetadata};
+  const page = await import(`../app/routes/marketing/${file}.tsx`);
+  return {
+    generateMetadata: async ({params}) => (await page.loader(loaderArgs(await params))).metadata,
+  };
 }
 
 const PAGES = [
-  { file: "page.tsx", path: "", en: undefined },
+  { file: "home", path: "", en: undefined },
   {
-    file: "credits/page.tsx",
+    file: "credits",
     path: "/credits",
     en: "Cloud Credits - HyperWhisper",
   },
   {
-    file: "download/layout.tsx",
+    file: "download",
     path: "/download",
     en: "Download - HyperWhisper",
   },
   {
-    file: "older-versions/layout.tsx",
+    file: "older-versions",
     path: "/older-versions",
     en: "Older Versions - HyperWhisper",
   },
   {
-    file: "open-source/page.tsx",
+    file: "open-source",
     path: "/open-source",
     en: "Open Source | HyperWhisper",
   },
   {
-    file: "linux/page.tsx",
+    file: "linux",
     path: "/linux",
     en: "Wispr Flow for Linux? Try HyperWhisper Voice Dictation",
   },
   {
-    file: "purchase-success/layout.tsx",
+    file: "purchase-success",
     path: "/purchase-success",
     en: "Purchase Successful - HyperWhisper",
   },
   {
-    file: "support/layout.tsx",
+    file: "support",
     path: "/support",
     en: "Support - HyperWhisper",
   },
   {
-    file: "user/sign-in/layout.tsx",
+    file: "sign-in",
     path: "/user/sign-in",
     en: "Sign In - HyperWhisper",
   },
   {
-    file: "legal/privacy-policy/page.tsx",
+    file: "legal/privacy-policy",
     path: "/legal/privacy-policy",
     en: "Privacy Policy - HyperWhisper",
   },
   {
-    file: "legal/terms-of-service/page.tsx",
+    file: "legal/terms-of-service",
     path: "/legal/terms-of-service",
     en: "Terms of Service - HyperWhisper",
   },
   {
-    file: "legal/refund-policy/page.tsx",
+    file: "legal/refund-policy",
     path: "/legal/refund-policy",
     en: "Refund Policy - HyperWhisper",
   },
