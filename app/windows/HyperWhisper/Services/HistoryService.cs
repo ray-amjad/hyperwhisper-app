@@ -243,6 +243,29 @@ public class HistoryService
     }
 
     /// <summary>
+    /// Whether any row, saved or pending, names an audio file called <paramref name="fileName"/>,
+    /// in any folder. For names with a GUID in them; throws when the database cannot be read.
+    /// </summary>
+    internal bool HasAudioFileNamed(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+            throw new ArgumentException("A file name is required.", nameof(fileName));
+
+        lock (_lock)
+        {
+            if (Pending.GetAll().Any(t =>
+                    t.AudioFilePath?.EndsWith(fileName, StringComparison.OrdinalIgnoreCase) == true ||
+                    t.TrimmedAudioFilePath?.EndsWith(fileName, StringComparison.OrdinalIgnoreCase) == true))
+                return true;
+
+            using var context = new HyperWhisperDbContext();
+            var like = "%" + fileName;
+            return context.Transcripts.Any(t =>
+                EF.Functions.Like(t.AudioFilePath, like) || EF.Functions.Like(t.TrimmedAudioFilePath, like));
+        }
+    }
+
+    /// <summary>
     /// Get transcripts older than the specified cutoff date.
     /// Used by AutoDeleteService to find transcripts eligible for deletion.
     /// </summary>
@@ -387,6 +410,7 @@ public class HistoryService
     {
         var savedLater = false;
         var databaseLocked = false;
+        var heldInMemoryOnly = false;
 
         // WRITE-AHEAD (#1589): the row reaches pending-history.json before the insert can
         // wait for the lock, and before this thread queues on _lock behind another write.
@@ -424,6 +448,7 @@ public class HistoryService
                 {
                     LoggingService.Error(
                         $"HistoryService: Transcript {transcript.Id} is held in memory only (pending-history.json could not be written); it is lost if the app exits before the database takes it");
+                    heldInMemoryOnly = true;
                 }
                 savedLater = true;
             }
@@ -439,7 +464,7 @@ public class HistoryService
         // Fire event outside lock to prevent deadlock. A pending row is announced too:
         // History shows it, and every later write to it lands in the pending store.
         TranscriptAdded?.Invoke(this, transcript);
-        return new HistoryInsertResult(transcript, savedLater, databaseLocked);
+        return new HistoryInsertResult(transcript, savedLater, databaseLocked, heldInMemoryOnly);
     }
 
     // =========================================================================
@@ -1264,5 +1289,7 @@ public enum DateFilter
 /// <paramref name="SavedLater"/>: the database refused the insert, so the row waits in
 /// the pending store; <paramref name="DatabaseLocked"/>: it refused because another
 /// process held its write lock. The transcript is usable either way.
+/// <paramref name="HeldInMemoryOnly"/>: the pending file refused it too, so an exit loses it.
 /// </summary>
-public sealed record HistoryInsertResult(Transcript Transcript, bool SavedLater, bool DatabaseLocked);
+public sealed record HistoryInsertResult(
+    Transcript Transcript, bool SavedLater, bool DatabaseLocked, bool HeldInMemoryOnly = false);
