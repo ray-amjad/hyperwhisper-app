@@ -33,8 +33,8 @@ export const serverSchema = z.object({
   STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
 
-  // Shared secret for internal license endpoints (Agentic Coding School calls
-  // /api/internal/grant-license and /api/internal/licenses-for-email with it)
+  // Shared secret between this site and the transcription service, and for the
+  // /api/internal routes and jobs
   HYPERWHISPER_INTERNAL_SECRET: z.string().optional(),
 
   // Bearer token for the admin MCP endpoint (app/api/mcp/admin/route.ts), the
@@ -121,8 +121,8 @@ export const serverEnv = {
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
 
-  // Shared secret for internal license endpoints (Agentic Coding School calls
-  // /api/internal/grant-license and /api/internal/licenses-for-email with it)
+  // Shared secret between this site and the transcription service, and for the
+  // /api/internal routes and jobs
   HYPERWHISPER_INTERNAL_SECRET: process.env.HYPERWHISPER_INTERNAL_SECRET,
   HYPERWHISPER_CLOUD_URLS: process.env.HYPERWHISPER_CLOUD_URLS,
 

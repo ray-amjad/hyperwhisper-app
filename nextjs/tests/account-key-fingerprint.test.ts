@@ -120,10 +120,6 @@ test("every way a key is made fills its fingerprint and hint", async () => {
   assert.ok(rotated.status === "rotated");
   assert.notEqual(rotated.license.key, first.key);
   await assertFilled(first.id, rotated.license.key);
-
-  const provisioned = await L.provisionAccountKeyForEmail("new@example.test");
-
-  await assertFilled(provisioned.id, provisioned.key);
 });
 
 test("a key is found by its fingerprint, trimmed, case kept", async () => {
