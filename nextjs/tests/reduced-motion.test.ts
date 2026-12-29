@@ -3,7 +3,7 @@
  *
  * Two global guards fix it, and this file pins both:
  *
- * 1. `app/[locale]/providers.tsx` wraps the tree, inside `<LazyMotion>`, in
+ * 1. `app/providers.tsx` wraps the tree, inside `<LazyMotion>`, in
  *    framer-motion's `<MotionConfig reducedMotion="user">`. framer-motion's own
  *    default is "never", so without it every `initial`/`whileInView` entrance
  *    slides in at full strength under reduce.
@@ -28,7 +28,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 
 test("providers wrap the tree in MotionConfig reducedMotion=\"user\" inside LazyMotion", () => {
-  const src = read("app/[locale]/providers.tsx");
+  const src = read("app/providers.tsx");
   // Strip JSX comments so a commented-out wrapper cannot satisfy the check.
   const code = src.replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 

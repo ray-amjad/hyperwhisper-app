@@ -34,7 +34,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { NextRequest } from "next/server";
 import { createElement, type ReactElement } from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
@@ -120,10 +120,12 @@ moduleMock.module("react/jsx-runtime", {
   },
 });
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: () => {} }),
-    useSearchParams: () => searchParams,
+    useNavigate: () => () => {},
+    useSearchParams: () => [searchParams],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -152,7 +154,7 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
   },
 });
 
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 function messages(locale: string): Record<string, Record<string, string>> {
   return JSON.parse(
@@ -172,7 +174,7 @@ async function renderSignIn(locale: string, query: URLSearchParams) {
   };
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale,
       messages: messages(locale),
       timeZone: "UTC",

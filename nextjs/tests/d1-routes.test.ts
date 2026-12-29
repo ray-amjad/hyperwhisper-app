@@ -41,8 +41,8 @@ const allow = {
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: { latencyIngestRateLimiter: allow },
 });
-moduleMock.module("next/cache", {
-  namedExports: { revalidatePath: () => undefined },
+moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
+  namedExports: { expirePage: async () => true },
 });
 
 // `src/content/blog.ts` imports it; outside the bundler it only throws.

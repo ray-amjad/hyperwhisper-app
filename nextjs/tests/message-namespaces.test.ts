@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MESSAGES = join(ROOT, "messages");
-const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "messages", "tests", "public", "drizzle"]);
+const SKIP_DIRS = new Set(["node_modules", ".next", "build", ".react-router", ".git", "messages", "tests", "public", "drizzle"]);
 
 type Catalogue = Record<string, unknown>;
 
@@ -42,6 +42,7 @@ function sourceText(dir: string): string {
 function boundNamespaces(src: string): Set<string> {
   const bound = new Set<string>();
   const patterns = [
+    /\buseMessages\(\)\.(\w+)/g,
     /\b(?:useTranslations|getTranslations)\(\s*["'`]([^"'`]+)["'`]/g,
     /\bnamespace:\s*["'`]([^"'`]+)["'`]/g,
   ];

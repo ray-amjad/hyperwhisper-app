@@ -22,7 +22,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import * as realReact from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -111,10 +111,12 @@ moduleMock.module("react/jsx-runtime", {
 
 let pushed: unknown[] = [];
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: (to: unknown) => pushed.push(to) }),
-    useSearchParams: () => new URLSearchParams(),
+    useNavigate: () => (to: unknown) => pushed.push(to),
+    useSearchParams: () => [new URLSearchParams()],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -138,13 +140,13 @@ moduleMock.module("../src/lib/auth-client", {
   namedExports: { authClient: { signIn: { magicLink } } },
 });
 
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 function renderOnce(SignInClient: () => realReact.ReactElement): string {
   callIndex = 0;
 
   return renderToStaticMarkup(
-    realReact.createElement(NextIntlClientProvider, {
+    realReact.createElement(IntlProvider, {
       locale: "en",
       messages: enMessages,
       timeZone: "UTC",

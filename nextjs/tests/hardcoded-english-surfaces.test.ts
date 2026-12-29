@@ -19,7 +19,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -101,7 +101,7 @@ async function render(path: string, locale: string, props = {}) {
   const Component = mod.default ?? mod.OpenSourceBanner;
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale,
       messages: load(locale),
       timeZone: "UTC",

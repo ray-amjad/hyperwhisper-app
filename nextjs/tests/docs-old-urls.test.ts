@@ -26,6 +26,7 @@ const fixture = JSON.parse(
   readFileSync(new URL("./fixtures/docs-old-urls.json", import.meta.url), "utf8"),
 ) as Fixture;
 
+const resource = (path:string) => new URL(`../src/server/http/${path}`, import.meta.url);
 const app = (path: string) => new URL(`../app/${path}`, import.meta.url);
 
 test("the fixture holds the whole old docs sitemap", () => {
@@ -71,11 +72,11 @@ test("Mintlify's other docs URLs are still served", () => {
   for (const path of fixture.files) {
     const served =
       existsSync(new URL(`../public${path}`, import.meta.url)) ||
-      existsSync(app(`${path.slice(1)}/route.ts`)) ||
-      (path === "/docs/sitemap.xml" && existsSync(app("docs/sitemap.ts"))) ||
+      existsSync(resource(`${path.slice(1)}/route.ts`)) ||
+      (path === "/docs/sitemap.xml" && existsSync(resource("system/sitemap.ts"))) ||
       (path.endsWith(".md") &&
         Boolean(findDocByPath(path.slice(0, -3))) &&
-        existsSync(app("docs-md/[[...slug]]/route.ts")));
+        existsSync(resource("docs/markdown.ts")));
 
     assert.ok(served, `${path} has no file or route`);
   }

@@ -2,7 +2,7 @@
  * #760: a failed sign-in on `/[locale]/user/sign-in` is announced to a screen
  * reader, and the field at fault says so.
  *
- * `app/[locale]/user/sign-in/SignInClient.tsx` used to paint the
+ * `app/routes/portal/SignInClient.tsx` used to paint the
  * failure into a plain `<div>`: no `role="alert"`, no `aria-invalid` on the
  * field, nothing joining the two. A screen reader user pressed the button and
  * heard nothing. This file renders the REAL component
@@ -29,7 +29,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { createElement, type ReactElement } from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,10 +73,12 @@ moduleMock.module("react/jsx-runtime", {
   },
 });
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: () => {} }),
-    useSearchParams: () => searchParams,
+    useNavigate: () => () => {},
+    useSearchParams: () => [searchParams],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -100,7 +102,7 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
 
 // A VARIABLE specifier, and deferred: a static import would bind before the
 // `mock.module` calls above, and a literal `.tsx` specifier is a TS5097 error.
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 const UNEXPECTED = "An unexpected error occurred. Please try again.";
 
@@ -114,7 +116,7 @@ async function render(next: boolean): Promise<string> {
   // so it renders inside the provider `app/[locale]/layout.tsx` gives it.
   return renderToStaticMarkup(
     createElement(
-      NextIntlClientProvider,
+      IntlProvider,
       {
         locale: "en",
         messages: enMessages,

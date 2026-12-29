@@ -18,6 +18,13 @@
  * and the defect in #814 is about the bytes on the wire.
  */
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+import {moduleMock} from "./module-mock";
+
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
+  namedExports:{Links:()=>null,ScrollRestoration:()=>null,Scripts:()=>null}
+});
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 

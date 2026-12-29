@@ -26,14 +26,14 @@ function mainTags(path: string): number {
 
 test("marketing pages leave the <main> landmark to LayoutWrapper", () => {
   assert.equal(mainTags("components/layout/LayoutWrapper.tsx"), 1);
-  assert.equal(mainTags("app/[locale]/page.tsx"), 0);
+  assert.equal(mainTags("app/routes/marketing/home.tsx"), 0);
   assert.equal(mainTags("app/[locale]/credits/page.tsx"), 0);
 });
 
 test("the sign-in page renders one <main> as its root", () => {
-  const src = source("app/[locale]/user/sign-in/SignInClient.tsx");
+  const src = source("app/routes/portal/SignInClient.tsx");
 
-  assert.equal(mainTags("app/[locale]/user/sign-in/SignInClient.tsx"), 1);
+  assert.equal(mainTags("app/routes/portal/SignInClient.tsx"), 1);
   assert.match(src, /return \(\s*<main\b/);
   assert.match(src, /<\/main>\s*\);\s*}\s*$/);
 });

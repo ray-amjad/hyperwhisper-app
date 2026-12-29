@@ -85,7 +85,7 @@ test("a stubbed captureException that throws is swallowed", async () => {
 // The catches #739 names. Each must report, under its own stable
 // operation name, before it shows its message.
 const SITES: Array<[string, string]> = [
-  ["app/[locale]/user/sign-in/SignInClient.tsx", "sign_in.magic_link"],
+  ["app/routes/portal/SignInClient.tsx", "sign_in.magic_link"],
   ["components/credits/CreditsPurchase.tsx", "credits.checkout"],
   ["app/[locale]/download/page.tsx", "download.linux_latest"],
   ["app/[locale]/older-versions/page.tsx", "older_versions.fetch"],
@@ -105,7 +105,7 @@ for (const [file, operation] of SITES) {
 
 test("the sign-in and checkout reports carry no email or Account Key", () => {
   for (const file of [
-    "app/[locale]/user/sign-in/SignInClient.tsx",
+    "app/routes/portal/SignInClient.tsx",
     "components/credits/CreditsPurchase.tsx",
   ]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
