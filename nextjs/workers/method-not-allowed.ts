@@ -13,7 +13,15 @@ export function guardMethods(app: HttpApp) {
   }
   for (const [path, methods] of paths) {
     const Allow = [...methods].sort().join(", ");
-    app.all(path, c => new Response(null, c.req.method === "OPTIONS"
-      ? {status:204, headers: { Allow }} : {status:405}));
+    app.all(
+      path,
+      (c) =>
+        new Response(
+          null,
+          c.req.method === "OPTIONS"
+            ? { status: 204, headers: { Allow } }
+            : { status: 405 },
+        ),
+    );
   }
 }

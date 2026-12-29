@@ -30,7 +30,7 @@ import { sanitizeReturnTo } from "@/src/lib/return-to";
  * cookie-presence check only in the direction that cannot loop: signed-out
  * visitors out of `/user/*`.
  */
-export async function loader({params,request,url}:LoaderFunctionArgs) {
+export async function loader({ params, request, url }: LoaderFunctionArgs) {
   const locale = params.locale!;
   const values = url.searchParams.getAll("returnTo");
   const returnTo = values.length === 1 ? values[0] : null;
@@ -46,10 +46,12 @@ export async function loader({params,request,url}:LoaderFunctionArgs) {
     // still name this very page. Redirecting there would re-enter this branch;
     // send it to the dashboard instead so the hop count is bounded at one.
 
-    throw redirect(target.includes("/user/sign-in") ? fallback : target,307);
+    throw redirect(target.includes("/user/sign-in") ? fallback : target, 307);
   }
 
-  return {metadata:await signInMetadata({params:Promise.resolve({locale})})};
+  return {
+    metadata: await signInMetadata({ params: Promise.resolve({ locale }) }),
+  };
 }
 export default function SignIn() {
   return <SignInClient />;

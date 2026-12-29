@@ -3,7 +3,11 @@ import { reportError } from "@/sentry.server.config";
 import { inner } from "./hono";
 import { withRequestScope, type Bindings } from "./platform/scope";
 
-export async function scheduled(controller: ScheduledController, env: Bindings, ctx: ExecutionContext) {
+export async function scheduled(
+  controller: ScheduledController,
+  env: Bindings,
+  ctx: ExecutionContext,
+) {
   try {
     const path = CRON_JOBS[controller.cron];
 
@@ -17,7 +21,9 @@ export async function scheduled(controller: ScheduledController, env: Bindings, 
     const request = new Request(`https://www.hyperwhisper.com${path}`, {
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
     });
-    const response = await withRequestScope(request,env,ctx,() => inner.fetch(request,env,ctx));
+    const response = await withRequestScope(request, env, ctx, () =>
+      inner.fetch(request, env, ctx),
+    );
     const body = await response.text();
 
     if (!response.ok) {
@@ -35,7 +41,13 @@ export async function scheduled(controller: ScheduledController, env: Bindings, 
       }),
     );
   } catch (error) {
-    reportError(error,"SCHEDULED",CRON_JOBS[controller.cron] ?? "cron","scheduled",ctx);
+    reportError(
+      error,
+      "SCHEDULED",
+      CRON_JOBS[controller.cron] ?? "cron",
+      "scheduled",
+      ctx,
+    );
     throw error;
   }
 }

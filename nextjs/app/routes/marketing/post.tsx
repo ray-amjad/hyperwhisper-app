@@ -26,10 +26,10 @@ function toAbsoluteUrl(url: string) {
   return `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-export async function loader({params}:LoaderFunctionArgs) {
-  if (params.locale !== "en" || !params.slug) throw data(null,{status:404});
+export async function loader({ params }: LoaderFunctionArgs) {
+  if (params.locale !== "en" || !params.slug) throw data(null, { status: 404 });
   const post = await getBlogPost(params.slug);
-  if (!post) throw data(null,{status:404});
+  if (!post) throw data(null, { status: 404 });
   const title = post.frontMatter.title;
   const description = post.frontMatter.description;
   const canonical = `${SITE_URL}/en/blog/${post.slug}`;
@@ -69,11 +69,18 @@ export async function loader({params}:LoaderFunctionArgs) {
       images: image ? [image.url] : TWITTER_IMAGES,
     },
   };
-  return {metadata,post:{slug:post.slug,frontMatter:post.frontMatter,html:post.html}};
+  return {
+    metadata,
+    post: { slug: post.slug, frontMatter: post.frontMatter, html: post.html },
+  };
 }
 
-export default function BlogPostPage({loaderData}: {loaderData: Awaited<ReturnType<typeof loader>>}) {
-  const {post} = loaderData;
+export default function BlogPostPage({
+  loaderData,
+}: {
+  loaderData: Awaited<ReturnType<typeof loader>>;
+}) {
+  const { post } = loaderData;
   const publishedDate = formatLongUTCDate(post.frontMatter.date);
   const canonicalUrl = `${SITE_URL}/en/blog/${post.slug}`;
   const jsonLd = {

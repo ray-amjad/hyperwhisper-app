@@ -3,7 +3,15 @@ import { getTranslations } from "@/src/i18n/server";
 import { isSupportedLocale } from "@/src/i18n/locales";
 import "~/styles/fonts/mono.css";
 import mono from "~/styles/fonts/9a321a2c78eff0b5-s.p.1bkzbscqrt8rl.woff2?url";
-export const links = () => [{rel:"preload",href:mono,as:"font",type:"font/woff2",crossOrigin:"anonymous" as const}];
+export const links = () => [
+  {
+    rel: "preload",
+    href: mono,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous" as const,
+  },
+];
 
 import ClosingSection from "@/components/landing/ClosingSection";
 import FAQSection from "@/components/landing/FAQSection";
@@ -24,9 +32,9 @@ const generateMetadata = localizedPageMetadata({
   path: "",
 });
 
-export async function loader({params}:LoaderFunctionArgs) {
+export async function loader({ params }: LoaderFunctionArgs) {
   const locale = params.locale ?? "";
-  if (!isSupportedLocale(locale)) throw data(null,{status:404});
+  if (!isSupportedLocale(locale)) throw data(null, { status: 404 });
   const tFaq = await getTranslations({ locale, namespace: "faq" });
   const tMeta = await getTranslations({ locale, namespace: "metadata" });
   const jsonLd = buildHomeJsonLd({
@@ -38,10 +46,13 @@ export async function loader({params}:LoaderFunctionArgs) {
     })),
   });
 
-  return {jsonLd,metadata:await generateMetadata({params:Promise.resolve({locale})})};
+  return {
+    jsonLd,
+    metadata: await generateMetadata({ params: Promise.resolve({ locale }) }),
+  };
 }
 export default function Home() {
-  const {jsonLd} = useLoaderData<typeof loader>();
+  const { jsonLd } = useLoaderData<typeof loader>();
   return (
     // fontMono only defines --font-mono-keys (the key caps in "How it works"),
     // so its file loads on this page alone.

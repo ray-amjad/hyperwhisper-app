@@ -12,18 +12,33 @@ import * as config from "../api/config/route";
 import * as models from "../models/route";
 
 export function register(app: HttpApp) {
-  mountRouteModule(app,"/api/auth/*",auth);
-  mountRouteModule(app,"/api/checkout",checkout);
-  mountRouteModule(app,"/api/download",download);
+  mountRouteModule(app, "/api/auth/*", auth);
+  mountRouteModule(app, "/api/checkout", checkout);
+  mountRouteModule(app, "/api/download", download);
   mountRouteModule(app, "/api/config", config);
   mountRouteModule(app, "/api/internal/models", models);
   mountRouteModule(app, "/models", models);
-  mountRouteModule(app,"/api/internal/latency/prune",latency);
-  mountRouteModule(app,"/api/internal/sessions/prune",sessions);
-  mountRouteModule(app,"/api/internal/account-keys/fingerprints",fingerprints);
-  mountRouteModule(app,"/api/webhooks/add-blog-post",publish);
-  for (const path of ["/sitemap.xml","/docs/sitemap.xml"]) {
-    app.get(path,c => edgeCache(c.req.raw,c.executionCtx as ExecutionContext,()=>sitemap(c.req.raw)));
-    app.all(path,()=> new Response(new TextEncoder().encode("Method Not Allowed"),{status:405,headers:{Allow:"GET,HEAD"}}));
+  mountRouteModule(app, "/api/internal/latency/prune", latency);
+  mountRouteModule(app, "/api/internal/sessions/prune", sessions);
+  mountRouteModule(
+    app,
+    "/api/internal/account-keys/fingerprints",
+    fingerprints,
+  );
+  mountRouteModule(app, "/api/webhooks/add-blog-post", publish);
+  for (const path of ["/sitemap.xml", "/docs/sitemap.xml"]) {
+    app.get(path, (c) =>
+      edgeCache(c.req.raw, c.executionCtx as ExecutionContext, () =>
+        sitemap(c.req.raw),
+      ),
+    );
+    app.all(
+      path,
+      () =>
+        new Response(new TextEncoder().encode("Method Not Allowed"), {
+          status: 405,
+          headers: { Allow: "GET,HEAD" },
+        }),
+    );
   }
 }

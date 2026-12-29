@@ -1,68 +1,49 @@
 #!/usr/bin/env node
 // @ts-check
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PLACEHOLDER_MARK = "cf-build-placeholder";
 
-/** Variables some module needs at import time; never real values. */
-export const BUILD_PLACEHOLDERS = Object.freeze({
-  // Not a secret: the real public origin, so nothing rendered at build can
-  // point anywhere else. Override in nextjs-deploy.yml if needed.
-  BETTER_AUTH_URL: "https://www.hyperwhisper.com",
-  STRIPE_SECRET_KEY: `sk_${PLACEHOLDER_MARK}`,
-  STRIPE_WEBHOOK_SECRET: `whsec_${PLACEHOLDER_MARK}`,
-  BETTER_AUTH_SECRET: `${PLACEHOLDER_MARK}-0000000000000000000000000000`,
-  CRON_SECRET: PLACEHOLDER_MARK,
-  OUTRANK_WEBHOOK_TOKEN: PLACEHOLDER_MARK,
-});
-
-// Files under `dir` (recursively) that contain `needle`.
-/**
+/** Inspect the Worker, client, static files and source maps.
  * @param {string} dir
- * @param {string} needle
- * @returns {string[]}
  */
-function filesContaining(dir, needle) {
-  if (!existsSync(dir)) return [];
-  const hits = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    const stat = statSync(path);
-    if (stat.isDirectory()) {
-      if (name === "cache" || name === "node_modules") continue;
-      hits.push(...filesContaining(path, needle));
-    } else if (stat.size < 20_000_000 && readFileSync(path, "latin1").includes(needle)) {
-      hits.push(path);
-    }
+export function checkBuild(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (basename(path).startsWith(".dev.vars"))
+      throw new Error("Local variables file in output: " + path);
+    if (entry.isDirectory()) checkBuild(path);
+    else if (readFileSync(path).includes(PLACEHOLDER_MARK))
+      throw new Error("Build placeholder in output: " + path);
   }
-  return hits;
 }
 
 function main() {
-  /** @type {NodeJS.ProcessEnv} */
-  const env = { NEXT_PUBLIC_SITE_URL: "https://www.hyperwhisper.com", ...process.env, SKIP_ENV_VALIDATION: "1" };
-  for (const [name, value] of Object.entries(BUILD_PLACEHOLDERS)) {
-    if (!env[name]) (/** @type {Record<string, string>} */ (env))[name] = value;
-  }
-
-  const result = spawnSync("react-router", ["build", ...process.argv.slice(2)], {
-    env,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  // No prerendering. Server credentials are needed only when the Worker runs.
+  const env = {
+    NEXT_PUBLIC_SITE_URL: "https://www.hyperwhisper.com",
+    ...process.env,
+  };
+  const collision = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "scripts/check-route-collisions.ts"],
+    { stdio: "inherit" },
+  );
+  if (collision.status !== 0) process.exit(collision.status ?? 1);
+  const result = spawnSync(
+    "react-router",
+    ["build", ...process.argv.slice(2)],
+    {
+      env,
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    },
+  );
   if (result.status !== 0) process.exit(result.status ?? 1);
-
-  // The Vite plugin emits a preview-only copy. Wrangler reads the original
-  // at dev time. No local vars file may ship in either build directory.
-  rmSync("build/server/.dev.vars", { force: true });
-  const leaked = filesContaining("build", PLACEHOLDER_MARK);
-  for (const file of readdirSync("build", { recursive: true, encoding: "utf8" })) {
-    if (/(^|[\\/])\.dev\.vars/.test(file)) leaked.push(file);
-  }
-  if (leaked.length) throw new Error("Unexpected build inputs in output: " + leaked.join(", "));
+  checkBuild("build");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

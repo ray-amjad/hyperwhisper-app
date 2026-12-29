@@ -89,19 +89,26 @@ function PostMeta({ post }: { post: Post }) {
   );
 }
 
-export async function loader({params}:LoaderFunctionArgs) {
-  if (params.locale !== "en") throw data(null,{status:404});
-  const posts = (await getBlogPosts()).map(({slug,frontMatter})=>({slug,frontMatter}));
+export async function loader({ params }: LoaderFunctionArgs) {
+  if (params.locale !== "en") throw data(null, { status: 404 });
+  const posts = (await getBlogPosts()).map(({ slug, frontMatter }) => ({
+    slug,
+    frontMatter,
+  }));
   const metadata = englishStaticPageMetadata({
     path: "/blog",
     title: "Blog",
     description: "Guides, comparisons, and updates about HyperWhisper.",
   });
-  return {posts,metadata};
+  return { posts, metadata };
 }
 
-export default function BlogPage({loaderData}: {loaderData: Awaited<ReturnType<typeof loader>>}) {
-  const {posts} = loaderData;
+export default function BlogPage({
+  loaderData,
+}: {
+  loaderData: Awaited<ReturnType<typeof loader>>;
+}) {
+  const { posts } = loaderData;
   const [featuredPost, ...otherPosts] = posts;
 
   return (

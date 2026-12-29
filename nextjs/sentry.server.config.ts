@@ -122,7 +122,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
       tags[name] = String(value);
     }
   }
-  const {route, method} = tags;
+  const { route, method } = tags;
 
   const scrubbed: ErrorEvent = {
     type: undefined,
@@ -175,10 +175,16 @@ export function initServerErrorTracking(
 
   const client = new Sentry.CloudflareClient({
     stackParser: createStackParser(nodeStackLineParser()),
-    transport: options.transport ?? (opts => Sentry.createTransport(opts, async ({body}) => {
-      const result = await fetch(opts.url,{method: "POST",body:typeof body === "string" ? body : Uint8Array.from(body)});
-      return { statusCode: result.status };
-    })),
+    transport:
+      options.transport ??
+      ((opts) =>
+        Sentry.createTransport(opts, async ({ body }) => {
+          const result = await fetch(opts.url, {
+            method: "POST",
+            body: typeof body === "string" ? body : Uint8Array.from(body),
+          });
+          return { statusCode: result.status };
+        })),
     dsn,
     environment:
       process.env.SENTRY_ENVIRONMENT || process.env.DEPLOY_ENV || "development",
@@ -198,7 +204,6 @@ export function initServerErrorTracking(
       // a rate alert. The SDK already skips an error object captured twice.
     ],
     beforeSend: scrubEvent,
-
   });
   Sentry.setCurrentClient(client);
   client.init();
@@ -208,9 +213,14 @@ export function initServerErrorTracking(
 }
 
 /** Pass only a registered route template, never a request pathname. */
-export function reportError(error: unknown, method: string, route: string, routeType: string,
-  ctx = requestScope()?.ctx) {
+export function reportError(
+  error: unknown,
+  method: string,
+  route: string,
+  routeType: string,
+  ctx = requestScope()?.ctx,
+) {
   if (!initServerErrorTracking()) return;
-  Sentry.captureException(error,{tags:{method,route,routeType}});
+  Sentry.captureException(error, { tags: { method, route, routeType } });
   ctx?.waitUntil(Sentry.flush(2000));
 }
