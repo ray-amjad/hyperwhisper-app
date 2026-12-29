@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "6",
-      "when": 1798506552783,
-      "tag": "0002_temporary_keys",
+      "when": 1798510013023,
+      "tag": "0002_sign_in_email_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798548418193,
+      "tag": "0003_temporary_keys",
       "breakpoints": true
     }
   ]

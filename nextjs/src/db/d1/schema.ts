@@ -293,3 +293,12 @@ export const sttLatencySamples = sqliteTable(
     index("stt_latency_samples_created_at_idx").on(t.createdAt),
   ],
 );
+
+export const signInEmailLimits = sqliteTable(
+  "sign_in_email_limits",
+  {
+    emailHash: text("email_hash").primaryKey(),
+    fullAt: integer("full_at").notNull(),
+  },
+  (t) => [index("idx_sign_in_email_limits_full_at").on(t.fullAt)],
+);

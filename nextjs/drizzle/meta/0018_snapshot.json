@@ -1,5 +1,5 @@
 {
-  "id": "794e5f89-693f-46f4-a117-e5900a41f174",
+  "id": "1db5ac1f-a3c8-4693-af18-14f847bc29e5",
   "prevId": "99ff6c52-c2bc-41a1-8b8a-f1ac2c8ab251",
   "version": "7",
   "dialect": "postgresql",
@@ -82,12 +82,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1362,6 +1356,47 @@
           "columns": [
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sign_in_email_limits": {
+      "name": "sign_in_email_limits",
+      "schema": "",
+      "columns": {
+        "email_hash": {
+          "name": "email_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "full_at": {
+          "name": "full_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "idx_sign_in_email_limits_full_at": {
+          "name": "idx_sign_in_email_limits_full_at",
+          "columns": [
+            {
+              "expression": "full_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
