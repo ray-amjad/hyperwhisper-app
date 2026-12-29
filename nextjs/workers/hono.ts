@@ -19,7 +19,11 @@ function onError(error: Error, c: Context<AppEnv>) {
   return c.json({ error: "Internal Server Error" }, 500);
 }
 
-export const inner = new Hono<AppEnv>({ strict: false });
+export const inner = new Hono<AppEnv>({
+  // Match static segments literally, including the portal sign-out path.
+  // Keep the existing optional trailing slash for API clients.
+  getPath: (request) => new URL(request.url).pathname.replace(/\/$/, "") || "/",
+});
 system(inner);
 license(inner);
 portal(inner);

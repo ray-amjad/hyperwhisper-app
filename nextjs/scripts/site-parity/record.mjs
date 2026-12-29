@@ -89,6 +89,22 @@ for (const path of new Set([...pages, ...sources])) {
 for (const locale of localeCodes) get('/' + locale.toUpperCase() + '/support');
 for (const path of ["/en/DOWNLOAD", "/en/PRICING", "/EN/pricing", "/docs/Windows", "/docs/Models.md", "/docs/models.MD"]) get(path);
 
+// Escape one segment at a time. Static page names are matched literally,
+// while a dynamic blog slug still reaches the article loader decoded.
+for (const path of new Set(cases.map(({ path }) => path))) {
+  if (/[?.%]/.test(path) || !/^\/(?:docs|[a-z]{2}(?:-Hant)?)\//.test(path)) continue;
+  const parts = path.split("/");
+  if (parts[1] !== "docs" && !LOCALIZED.includes("/" + parts.slice(2).join("/"))) continue;
+  for (let i = 2; i < parts.length; i++) {
+    const part = parts[i];
+    if (!/^[a-z]/.test(part)) continue;
+    get(parts.with(i, "%" + part.charCodeAt(0).toString(16) + part.slice(1)).join("/"));
+  }
+}
+for (const path of ["/en/supp%6Frt", "/%65n/support", "/%73upport", "/%64ocs/models",
+  "/docs/api-reference/server-%2B-provider-snapshot", "/en/blog/%76ideo-transcription-software"])
+  get(path);
+
 const complexQuery = "from=abc&b=1&from=x&space=a+b&plus=%2B&none&empty=&escaped=%2f%25%3D&utf=%C3%A9&sp%20ace=x%20y&b=2&punct=~!*()";
 for (const path of new Set([...sources, "/", "/support", "/EN/pricing", "/zh-hant/support",
   "/latency", "/blog/post", "/en/support/", "/docs/models/", "/en//support", "/api/checkout",

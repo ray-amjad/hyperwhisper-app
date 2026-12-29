@@ -42,7 +42,7 @@ export function internationalize(request: Request, headers: Headers, url = pageU
   const raw = url.pathname;
   const data = new URL(request.url).pathname.endsWith(".data");
   if (/^\/(api|models|_next|docs)(\/|$)|\./.test(raw)) return;
-  const path = decodeURI(raw)
+  const path = raw
     .replaceAll("\\", "/")
     .replace(/\/{2,}/g, "/");
   const segment = path.split("/")[1];

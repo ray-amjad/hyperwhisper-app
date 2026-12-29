@@ -17,14 +17,20 @@ import GlobalError from "./global-error";
 import PageError from "./routes/marketing/error";
 import english from "@/messages/en.json";
 
+import { loader as unmatchedPage } from "./routes/system/not-found";
 import { documentHydrated } from "./lib/chunk-recovery";
 import { followRedirect, navigationRedirect } from "./lib/navigation-redirect";
 
 // Run even when a navigation requests only a subset of the matched loaders.
 export const middleware: MiddlewareFunction[] = [
-  ({ context }) => {
-    const response = context.get(navigationRedirect);
+  async (args) => {
+    const response = args.context.get(navigationRedirect);
     if (response) return followRedirect(response);
+    // The router decodes before matching. Static segments (including docs)
+    // used to match literally. Only blog post slugs are dynamic here.
+    const path = args.url.pathname;
+    if (path.includes("%") && !/^\/[^/%]+\/blog\/[^/]+$/.test(path))
+      throw await unmatchedPage({ ...args, params: { "*": path.slice(1) } });
   },
 ];
 
@@ -46,7 +52,13 @@ function Document({ failure }: { failure?: unknown }) {
         | (Partial<LocaleData> & { metadata?: Metadata })
         | undefined,
   );
-  const loaded = values.find((v) => v?.messages) as LocaleData | undefined;
+  const unmatchedError: LocaleData | undefined =
+    isRouteErrorResponse(failure) && failure.data?.unmatched
+      ? failure.data
+      : undefined;
+  const loaded =
+    unmatchedError ??
+    (values.find((v) => v?.messages) as LocaleData | undefined);
   const { locale, messages, unmatched } = loaded ?? {
     locale: "en",
     messages: english,
@@ -54,7 +66,8 @@ function Document({ failure }: { failure?: unknown }) {
   const page = values.at(-1)?.metadata;
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const missing = isRouteErrorResponse(failure) && failure.status === 404;
+  const missing =
+    !unmatchedError && isRouteErrorResponse(failure) && failure.status === 404;
   const mode = missing
     ? loaded
       ? "missing"
@@ -82,7 +95,7 @@ function Document({ failure }: { failure?: unknown }) {
       {shell &&
         (failure || unmatched ? (
           <LocaleLayout locale={locale} messages={messages}>
-            {missing ? (
+            {missing || unmatchedError ? (
               <Missing />
             ) : failure ? (
               <PageError
