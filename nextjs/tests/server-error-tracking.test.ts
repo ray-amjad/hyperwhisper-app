@@ -1,6 +1,6 @@
 /**
- * #2013: server error tracking through the real `onRequestError` in
- * `instrumentation.ts` and the real Sentry SDK. Only Sentry's transport is
+ * #2013: server error tracking through the real reporting hook in
+ * `sentry.server.config.ts` and the real Sentry SDK. Only Sentry's transport is
  * swapped, for one that records the envelopes it would have sent.
  *
  * One error escaping a route handler must reach Sentry as exactly ONE event,
@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/cloudflare";
 
 import {
   LEAKY_EMAIL,
@@ -72,13 +72,15 @@ const routeContext = {
 const savedDsn = process.env.SENTRY_DSN;
 const savedRuntime = process.env.NEXT_RUNTIME;
 let config: typeof import("../sentry.server.config");
-let instrumentation: typeof import("../instrumentation");
+function onRequestError(error: Error, request: ReturnType<typeof leakyRequest>, context: typeof routeContext) {
+  config.reportError(error,request.method,context.routePath,context.routeType);
+}
 
 before(async () => {
   delete process.env.SENTRY_DSN;
   process.env.NEXT_RUNTIME = "nodejs";
   config = await import("../sentry.server.config");
-  instrumentation = await import("../instrumentation");
+
 });
 
 after(async () => {
@@ -90,10 +92,10 @@ after(async () => {
 });
 
 test("with no SENTRY_DSN, register starts nothing and onRequestError sends nothing", async () => {
-  await instrumentation.register();
+  config.initServerErrorTracking();
   assert.equal(config.isErrorTrackingEnabled(), false);
   assert.equal(Sentry.isInitialized(), false);
-  await instrumentation.onRequestError(
+  await onRequestError(
     new Error("boom"),
     leakyRequest(),
     routeContext,
@@ -119,7 +121,7 @@ test("a route-handler error sends exactly one event, with nothing private in it"
   const error = leakyDbError();
 
   assert.ok(String(error.message).includes(LEAKY_EMAIL));
-  await instrumentation.onRequestError(error, leakyRequest(), routeContext);
+  await onRequestError(error, leakyRequest(), routeContext);
   await Sentry.flush(2_000);
 
   const sent = events();
@@ -175,7 +177,7 @@ test("the same route error twice sends two events, one per request", async () =>
   const errors = [1, 2].map(() => new Error("upstream failed"));
 
   for (const error of errors) {
-    await instrumentation.onRequestError(error, leakyRequest(), routeContext);
+    await onRequestError(error, leakyRequest(), routeContext);
   }
   await Sentry.flush(2_000);
   assert.equal(events().length - before, 2);

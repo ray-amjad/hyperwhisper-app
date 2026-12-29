@@ -42,6 +42,7 @@
     "@next/mdx": "16.4.3",
     "@opennextjs/cloudflare": "1.20.13",
     "@sentry/cloudflare": "11.7.0",
+    "@sentry/core": "11.7.0",
     "@sentry/nextjs": "11.7.0",
     "@shikijs/rehype": "4.6.0",
     "@tailwindcss/typography": "^0.5.16",

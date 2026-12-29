@@ -1,11 +1,8 @@
 /**
  * Server error tracking (#2013).
  *
- * Sends errors that escape a route handler, a server component or a server
- * action (Next.js `onRequestError`, wired in `instrumentation.ts`) to Sentry,
- * so they are grouped and alerted on instead of living only in Cloudflare
- * Workers Logs. Inert unless `SENTRY_DSN` is set: with no DSN
- * nothing is started and `onRequestError` does nothing.
+ * Reports failures from HTTP handlers, page rendering and scheduled work.
+ * With no SENTRY_DSN the SDK is never initialized.
  *
  * What leaves the server is an ALLOW-LIST, built fresh in `scrubEvent`: the
  * exception's type, its message (through `scrubMessage`), its stack frames as
@@ -15,9 +12,12 @@
  * the host name and every other context are dropped. Server-only: the browser
  * bundle gets no Sentry SDK from this.
  */
-import type { ErrorEvent, Exception, StackFrame } from "@sentry/nextjs";
+import type { ErrorEvent, Exception, StackFrame } from "@sentry/cloudflare";
 
-import * as Sentry from "@sentry/nextjs";
+import { createStackParser } from "@sentry/core";
+import { nodeStackLineParser } from "@sentry/core/server";
+import { requestScope } from "@/lib/platform/request-scope";
+import * as Sentry from "@sentry/cloudflare";
 
 import { redactAccountKeyFromUrl } from "@/src/lib/account-key-redaction";
 
@@ -104,15 +104,6 @@ function scrubException(exception: Exception): Exception {
   };
 }
 
-function stringField(
-  record: Record<string, unknown> | undefined,
-  name: string,
-): string | undefined {
-  const value = record?.[name];
-
-  return typeof value === "string" ? value : undefined;
-}
-
 /**
  * The `beforeSend` hook: a new event holding only the allow-listed fields.
  * Exported for the tests.
@@ -131,17 +122,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
       tags[name] = String(value);
     }
   }
-  // `captureRequestError` puts the route on the `nextjs` context: the route
-  // template (`router_path`), never the request path.
-  const nextjs = event.contexts?.nextjs as Record<string, unknown> | undefined;
-  const route = stringField(nextjs, "router_path");
-  const routeType = stringField(nextjs, "route_type");
-  // …and names the transaction `<METHOD> <route template>`.
-  const method = event.transaction?.match(/^([A-Z]+) /)?.[1];
-
-  if (route) tags.route = route;
-  if (routeType) tags.routeType = routeType;
-  if (method) tags.method = method;
+  const {route, method} = tags;
 
   const scrubbed: ErrorEvent = {
     type: undefined,
@@ -192,18 +173,23 @@ export function initServerErrorTracking(
 
   if (!dsn || initialized) return initialized;
 
-  Sentry.init({
+  const client = new Sentry.CloudflareClient({
+    stackParser: createStackParser(nodeStackLineParser()),
+    transport: options.transport ?? (opts => Sentry.createTransport(opts, async ({body}) => {
+      const result = await fetch(opts.url,{method: "POST",body});
+      return { statusCode: result.status };
+    })),
     dsn,
     environment:
       process.env.SENTRY_ENVIRONMENT || process.env.DEPLOY_ENV || "development",
     // SENTRY_RELEASE is inlined at build from the commit SHA (nextjs-deploy.yml)
-    // (next.config.mjs `env`).
+
     release: process.env.SENTRY_RELEASE || undefined,
     // Errors only: no performance tracing, no OpenTelemetry setup, no
     // breadcrumbs, no request data, no process-wide handlers.
     enableOpenTelemetrySetup: false,
     maxBreadcrumbs: 0,
-    defaultIntegrations: false,
+
     integrations: [
       Sentry.functionToStringIntegration(),
       Sentry.linkedErrorsIntegration(),
@@ -212,11 +198,19 @@ export function initServerErrorTracking(
       // a rate alert. The SDK already skips an error object captured twice.
     ],
     beforeSend: scrubEvent,
-    ...(options.transport ? { transport: options.transport } : {}),
+
   });
+  Sentry.setCurrentClient(client);
+  client.init();
   initialized = true;
 
   return true;
 }
 
-initServerErrorTracking();
+/** Pass only a registered route template, never a request pathname. */
+export function reportError(error: unknown, method: string, route: string, routeType: string,
+  ctx = requestScope()?.ctx) {
+  if (!initServerErrorTracking()) return;
+  Sentry.captureException(error,{tags:{method,route,routeType}});
+  ctx?.waitUntil(Sentry.flush(2000));
+}

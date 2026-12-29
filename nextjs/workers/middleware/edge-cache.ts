@@ -1,0 +1,63 @@
+import { isSupportedLocale } from "@/src/i18n/locales";
+import { hasSession } from "./i18n";
+
+declare const __BUILD_ID__: string;
+const YEAR = 31536000;
+const DAY = 86400;
+export const PRIVATE = "private, no-cache, no-store, max-age=0, must-revalidate";
+
+// Opt in only pages whose complete output depends on the path alone.
+function lifetime(path: string) {
+  if (isSupportedLocale(path.slice(1))) return YEAR;
+  if (/^\/en\/blog(?:\/[^/]+)?$/.test(path) || path === "/sitemap.xml") return 60;
+  if (/^\/en\/(latency|choosing-a-model)$/.test(path)) return 3600;
+}
+function key(url: URL) {
+  return new Request(url.origin + url.pathname + "?build=" + __BUILD_ID__);
+}
+
+// The webhook can evict this location's copies. Other locations refresh
+// blog pages and the sitemap after 60 seconds.
+export function expirePage(url: URL) {
+  return caches.default.delete(key(url));
+}
+
+const refreshing = new Set<string>();
+export async function edgeCache(request: Request, ctx: ExecutionContext, render: () => Promise<Response>) {
+  const url = new URL(request.url);
+  const ttl = lifetime(url.pathname);
+  if (!ttl) return render();
+  const control = ttl === YEAR ? "s-maxage=31536000" : `s-maxage=${ttl}, stale-while-revalidate=${YEAR-ttl}`;
+  const eligible = request.method === "GET" && !request.headers.has("authorization") &&
+    !hasSession(request.headers) && !url.search;
+  const cacheKey = key(url);
+  const cache = caches.default;
+  async function fresh(background = false) {
+    const res = await render();
+    if (res.status !== 200 || res.headers.has("set-cookie")) return res;
+    const response = new Response(res.body,res);
+    response.headers.set("Cache-Control",control);
+    if (eligible) {
+      const copy = background ? response : response.clone();
+      copy.headers.set("Cache-Control", `public, max-age=${ttl+DAY}`);
+      copy.headers.set("X-Rendered-At", String(Date.now()));
+      const save = cache.put(cacheKey,copy);
+      if (background) await save;
+      else ctx.waitUntil(save);
+    }
+    return response;
+  }
+  if (!eligible) return fresh();
+  const hit = await cache.match(cacheKey);
+  if (!hit) return fresh();
+  const age = (Date.now() - Number(hit.headers.get("X-Rendered-At"))) / 1000;
+  if (age >= ttl + DAY) return fresh();
+  if (age >= ttl && !refreshing.has(cacheKey.url)) {
+    refreshing.add(cacheKey.url);
+    ctx.waitUntil(fresh(true).finally(() => refreshing.delete(cacheKey.url)));
+  }
+  const response = new Response(hit.body,hit);
+  response.headers.delete("X-Rendered-At");
+  response.headers.set("Cache-Control",control);
+  return response;
+}
