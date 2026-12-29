@@ -1,2 +1,2 @@
 import type { RouteConfig } from "@react-router/dev/routes";
-export const portal: RouteConfig = [];
+export const portal: Awaited<RouteConfig> = [];

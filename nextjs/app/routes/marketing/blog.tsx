@@ -157,7 +157,7 @@ export default function BlogPage() {
           {otherPosts.length > 0 ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {otherPosts.map((post, i) => (
-                <article key={`${post.locale}-${post.slug}`}>
+                <article key={post.slug}>
                   <Link
                     className={`${GLASS} ${CARD} pb-[22px]`}
                     href={`/blog/${post.slug}`}

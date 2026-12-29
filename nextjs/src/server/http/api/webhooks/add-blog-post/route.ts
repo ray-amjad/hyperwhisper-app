@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { expirePage } from "@/workers/middleware/edge-cache";
+import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, eq, ne } from "drizzle-orm";
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
@@ -189,7 +189,7 @@ function isSignatureValid(rawBody: string, header: string | null): boolean {
   return timingSafeEqual(providedBuf, expectedBuf);
 }
 
-function isBearerAuthorized(req: NextRequest): boolean {
+function isBearerAuthorized(req: Request): boolean {
   const expected = env.OUTRANK_WEBHOOK_TOKEN;
   if (!expected) return false;
   const header = req.headers.get("authorization");
@@ -350,11 +350,11 @@ const MAX_LOGGED_EVENT_TYPE = 40;
  * or any article text.
  */
 function rejected(
-  req: NextRequest,
+  req: Request,
   reason: RejectionReason,
-  response: NextResponse,
+  response: Response,
   extra: { articleCount?: number | null; eventType?: string } = {},
-): NextResponse {
+): Response {
   console.warn("[add-blog-post] delivery rejected", {
     reason,
     status: response.status,
@@ -376,8 +376,8 @@ function rejected(
  * the 413 / 401 / 400 reply to send instead.
  */
 async function readAuthorizedBody(
-  req: NextRequest,
-): Promise<{ rawBody: string } | NextResponse> {
+  req: Request,
+): Promise<{ rawBody: string } | Response> {
   // A declared oversize body is refused before auth, as it always was.
   // readBoundedText below caps a body that declares no length (#2904).
   if (declaresLengthOver(req, MAX_BODY_BYTES)) {
@@ -397,7 +397,7 @@ async function readAuthorizedBody(
     return rejected(
       req,
       "bearer_refused",
-      NextResponse.json({ error: "Invalid access token" }, { status: 401 }),
+      Response.json({ error: "Invalid access token" }, { status: 401 }),
     );
   }
 
@@ -408,7 +408,7 @@ async function readAuthorizedBody(
     const text = await readBoundedText(req, MAX_BODY_BYTES);
     // The declared length was checked above, so a reply here is the
     // streaming cap.
-    if (text instanceof NextResponse) {
+    if (text instanceof Response) {
       return rejected(req, "streamed_too_large", text);
     }
     rawBody = text;
@@ -419,7 +419,7 @@ async function readAuthorizedBody(
       contentType: req.headers.get("content-type"),
       err,
     });
-    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+    return Response.json({ error: "Invalid body" }, { status: 400 });
   }
 
   // When signing is enabled, prefer HMAC signature verification but still fall
@@ -433,7 +433,7 @@ async function readAuthorizedBody(
       return rejected(
         req,
         "signature_refused",
-        NextResponse.json({ error: "Invalid access token" }, { status: 401 }),
+        Response.json({ error: "Invalid access token" }, { status: 401 }),
       );
     }
   }
@@ -446,9 +446,9 @@ async function readAuthorizedBody(
  * article array, or the 400 / 413 reply to send instead.
  */
 function readArticlesEnvelope(
-  req: NextRequest,
+  req: Request,
   rawBody: string,
-): { rawArticles: unknown[] } | NextResponse {
+): { rawArticles: unknown[] } | Response {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawBody);
@@ -461,7 +461,7 @@ function readArticlesEnvelope(
       bodyBytes: Buffer.byteLength(rawBody, "utf8"),
       errorName: err instanceof Error ? err.name : typeof err,
     });
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
   // The body is third-party JSON of an unproven shape, so read the envelope
@@ -474,7 +474,7 @@ function readArticlesEnvelope(
     return rejected(
       req,
       "unsupported_event_type",
-      NextResponse.json(
+      Response.json(
         { error: `Unsupported event_type: ${shown}` },
         { status: 400 },
       ),
@@ -485,11 +485,11 @@ function readArticlesEnvelope(
   const data = isRecord(parsed) ? parsed.data : undefined;
   const rawArticles = isRecord(data) ? data.articles : undefined;
 
-  if (!Array.isArray(rawArticles) || rawArticles.length === 0) {
+  if (!z.array(z.unknown()).min(1).safeParse(rawArticles).success || !Array.isArray(rawArticles)) {
     return rejected(
       req,
       "no_articles",
-      NextResponse.json({ error: "No articles in payload" }, { status: 400 }),
+      Response.json({ error: "No articles in payload" }, { status: 400 }),
       // null: the payload carried no articles array at all.
       { articleCount: Array.isArray(rawArticles) ? rawArticles.length : null },
     );
@@ -502,7 +502,7 @@ function readArticlesEnvelope(
     return rejected(
       req,
       "too_many_articles",
-      NextResponse.json(
+      Response.json(
         {
           error: `Too many articles: ${rawArticles.length} (max ${MAX_ARTICLES})`,
         },
@@ -624,14 +624,14 @@ async function upsertArticle(
   return inserted;
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const body = await readAuthorizedBody(req);
 
-  if (body instanceof NextResponse) return body;
+  if (body instanceof Response) return body;
 
   const envelope = readArticlesEnvelope(req, body.rawBody);
 
-  if (envelope instanceof NextResponse) return envelope;
+  if (envelope instanceof Response) return envelope;
 
   const { rawArticles } = envelope;
   const processed: Array<{ id: string; slug: string }> = [];
@@ -657,7 +657,7 @@ export async function POST(req: NextRequest) {
 
       processed.push({ id: saved.id, slug: saved.slug });
 
-      revalidatePath(`/en/blog/${saved.slug}`);
+      await expirePage(new URL(`/en/blog/${saved.slug}`,req.url));
     } catch (err) {
       console.error("[add-blog-post] upsert failed", {
         externalId: row.externalId,
@@ -674,8 +674,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (processed.length > 0) {
-    revalidatePath("/en/blog");
-    revalidatePath("/sitemap.xml");
+    await expirePage(new URL("/en/blog",req.url));
+    await expirePage(new URL("/sitemap.xml",req.url));
   }
 
   // If nothing was persisted because of a TRANSIENT failure (a DB upsert
@@ -683,7 +683,7 @@ export async function POST(req: NextRequest) {
   // silent failure as success. Validation-only skips are permanent client/data
   // errors — retrying them never succeeds — so those return 2xx below.
   if (processed.length === 0 && hadTransientFailure) {
-    return NextResponse.json(
+    return Response.json(
       {
         message: "Webhook failed: no articles were persisted",
         processed: 0,
@@ -694,7 +694,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({
+  return Response.json({
     message: "Webhook processed successfully",
     processed: processed.length,
     skipped: skipped.length,

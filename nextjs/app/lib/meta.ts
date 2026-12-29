@@ -54,7 +54,7 @@ export function meta(locale:string,defaults:Defaults,page:Metadata={},mode:"page
   tag("creator",page.creator ?? SITE_NAME);
   if(mode!=="missing" && page.robots !== null) {
     const robots = page.robots ?? {index:true,follow:true,googleBot:{index:true,follow:true,"max-video-preview":-1,"max-image-preview":"large","max-snippet":-1}};
-    tag("robots",typeof robots==="string"?robots:robotsText({...robots}));
+    tag("robots",typeof robots==="string"?robots:robotsText({index:robots.index,follow:robots.follow}));
     if (typeof robots==="object" && robots.googleBot) tag("googlebot",robotsText(robots.googleBot));
   }
   link("icon",page.icons?.icon ?? "/icon/32.png");

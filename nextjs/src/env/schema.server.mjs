@@ -3,7 +3,7 @@
  * SERVER-ONLY. The server env schema: the names of every server secret and the
  * format rule for each. Import it from `server.mjs` alone. A client module that
  * imports it publishes this whole list in the browser bundle, and brings the
- * zod runtime with it (#917). The client schema lives in `schema.client.mjs`.
+ * zod runtime with it (#917). The client schema lives in `client-schema.mjs`.
  */
 import { z } from "zod";
 

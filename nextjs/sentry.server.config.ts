@@ -176,7 +176,7 @@ export function initServerErrorTracking(
   const client = new Sentry.CloudflareClient({
     stackParser: createStackParser(nodeStackLineParser()),
     transport: options.transport ?? (opts => Sentry.createTransport(opts, async ({body}) => {
-      const result = await fetch(opts.url,{method: "POST",body});
+      const result = await fetch(opts.url,{method: "POST",body:typeof body === "string" ? body : Uint8Array.from(body)});
       return { statusCode: result.status };
     })),
     dsn,

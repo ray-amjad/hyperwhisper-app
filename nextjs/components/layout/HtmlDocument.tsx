@@ -60,7 +60,8 @@ function LazyEmbed() {
       const embed = document.createElement("script");
       embed.dataset.agentId = "u0r4QjKQFA1O";
       embed.src = "https://www.agentstack.build/embed.js";
-      document.body.append(init, embed);
+      document.body.appendChild(init);
+      document.body.appendChild(embed);
     }
     function idle() {
       if ("requestIdleCallback" in window) requestIdleCallback(load);

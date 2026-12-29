@@ -1,2 +1,2 @@
 import type { RouteConfig } from "@react-router/dev/routes";
-export const docs: RouteConfig = [];
+export const docs: Awaited<RouteConfig> = [];

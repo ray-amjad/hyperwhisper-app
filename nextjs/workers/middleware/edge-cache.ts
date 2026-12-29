@@ -19,19 +19,19 @@ function key(url: URL) {
 // The webhook can evict this location's copies. Other locations refresh
 // blog pages and the sitemap after 60 seconds.
 export function expirePage(url: URL) {
-  return caches.default.delete(key(url));
+  return (caches as CacheStorage & {default:Cache}).default.delete(key(url));
 }
 
 const refreshing = new Set<string>();
 export async function edgeCache(request: Request, ctx: ExecutionContext, render: () => Promise<Response>) {
   const url = new URL(request.url);
-  const ttl = lifetime(url.pathname);
+  const ttl = lifetime(url.pathname) ?? 0;
   if (!ttl) return render();
-  const control = ttl === YEAR ? "s-maxage=31536000" : `s-maxage=${ttl}, stale-while-revalidate=${YEAR-ttl}`;
+  const control = url.pathname === "/sitemap.xml" ? "public, max-age=0, must-revalidate" : ttl === YEAR ? "s-maxage=31536000" : `s-maxage=${ttl}, stale-while-revalidate=${YEAR-ttl}`;
   const eligible = request.method === "GET" && !request.headers.has("authorization") &&
     !hasSession(request.headers) && !url.search;
   const cacheKey = key(url);
-  const cache = caches.default;
+  const cache = (caches as CacheStorage & {default:Cache}).default;
   async function fresh(background = false) {
     const res = await render();
     if (res.status !== 200 || res.headers.has("set-cookie")) return res;

@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { lt, sql } from "drizzle-orm";
 
 import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
@@ -30,9 +29,9 @@ const MAX_BATCHES = 20;
  *
  * Who may run it is lib/security/internal-cron-auth.ts.
  */
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   if (!isAuthorizedInternalCron(request, "session prune")) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const cutoff = new Date(Date.now());
@@ -52,9 +51,9 @@ export async function GET(request: NextRequest) {
       if (count < BATCH_SIZE) break;
     }
 
-    return NextResponse.json({ deleted, cutoff: cutoff.toISOString() });
+    return Response.json({ deleted, cutoff: cutoff.toISOString() });
   } catch (error) {
     console.error("Error pruning expired sessions:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }
