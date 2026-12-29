@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import DocsLayout from "./layout";
 import { Missing } from "~/lib/layout";
@@ -15,8 +15,9 @@ import { serializeJsonLd } from "@/lib/security/json-ld";
 import { OG_IMAGES, SITE_NAME, SITE_URL } from "@/lib/site-metadata";
 import { defaultLocale } from "@/src/i18n/locales";
 
-// Keep each compiled article in its own chunk. The server awaits Suspense
-// before sending the document, including headings and inactive tab panels.
+// Keep each compiled article in its own chunk. Suspend the whole
+// document until it is ready. A local fallback would stream the article
+// after the footer, leaving an empty body for readers without JavaScript.
 type MdxModule = {
   default: ComponentType<{ components: typeof docsMdxComponents }>;
 };
@@ -45,7 +46,7 @@ export async function loader(args: LoaderFunctionArgs) {
       locale: "en_US",
       url: canonical,
       title: `${title} - ${SITE_NAME}`,
-      description: description,
+      description,
       images: OG_IMAGES,
     },
   };
@@ -125,9 +126,7 @@ export default function DocsPage() {
           {"endpoint" in doc && doc.endpoint ? (
             <EndpointPage {...doc.endpoint} />
           ) : (
-            <Suspense fallback={null}>
-              <Content components={docsMdxComponents} />
-            </Suspense>
+            <Content components={docsMdxComponents} />
           )}
         </div>
       </article>
