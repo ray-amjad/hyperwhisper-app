@@ -12,6 +12,8 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
     private readonly string? _paste;
     private readonly bool _wayland;
     private readonly INativeClipboardOwner? _nativeOwner;
+    // Hyprland drops a clipboard write from an X11 client while no X11 window has the focus, and tells nobody.
+    private readonly bool _nativeWritesCanBeDropped;
 
     public CommandClipboardBackend()
     {
@@ -31,12 +33,16 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
             // selection to native Wayland clients on GNOME and KDE.
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")))
                 _nativeOwner = new NativeX11ClipboardOwner(allowXWayland: true);
+            _nativeWritesCanBeDropped = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")?.Split(':')
+                .Contains("Hyprland", StringComparer.OrdinalIgnoreCase) == true;
         }
         else _nativeOwner = new NativeX11ClipboardOwner();
     }
 
-    internal CommandClipboardBackend(string copy, string paste, bool wayland, INativeClipboardOwner? nativeOwner)
+    internal CommandClipboardBackend(string copy, string paste, bool wayland, INativeClipboardOwner? nativeOwner,
+        bool nativeWritesCanBeDropped = false)
     {
+        _nativeWritesCanBeDropped = nativeWritesCanBeDropped;
         _copy = copy;
         _paste = paste;
         _wayland = wayland;
@@ -92,7 +98,7 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         var validation = ValidateSnapshot(snapshot);
         if (validation.IsFailure) return validation;
         if (_nativeOwner?.IsAvailable == true)
-            return await _nativeOwner.OwnAsync(snapshot, token).ConfigureAwait(false);
+            return await OwnAsync(_nativeOwner, snapshot, token).ConfigureAwait(false);
         if (snapshot.Formats.Count > 1)
             return PlatformResult.Failure("clipboard_restore_partial",
                 "No multi-format clipboard owner is available; the clipboard was left unchanged.");
@@ -116,7 +122,7 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
                 [PrivacyHintMimeType] = "secret"u8.ToArray(),
             };
             foreach (var format in PlainTextFormats) payload[format] = textBytes;
-            return await _nativeOwner.OwnAsync(new ClipboardSnapshot(payload), token).ConfigureAwait(false);
+            return await OwnAsync(_nativeOwner, new ClipboardSnapshot(payload), token).ConfigureAwait(false);
         }
         // No explicit target. Both helpers advertise their whole plain-text alias set when they are
         // not pinned to one: xclip answers STRING, UTF8_STRING, TEXT and text/plain as well as
@@ -127,6 +133,38 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         // time, so a second run would replace the first rather than add to it.
         var result = await WriteAsync(null, textBytes, token).ConfigureAwait(false);
         return result.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(result.Error!.Code, result.Error.Message);
+    }
+
+    /// <summary>
+    /// Takes the clipboard through the X11 owner. Where such a write can be dropped, it reads the clipboard
+    /// back, and writes through wl-copy when the content never arrived: otherwise the paste that follows
+    /// inserts what was on the clipboard before (#3349). wl-copy holds one kind of content, so a restore of
+    /// text with HTML then keeps the text only.
+    /// </summary>
+    private async Task<PlatformResult> OwnAsync(INativeClipboardOwner owner, ClipboardSnapshot snapshot, CancellationToken token)
+    {
+        var owned = await owner.OwnAsync(snapshot, token).ConfigureAwait(false);
+        if (owned.IsFailure || !_nativeWritesCanBeDropped) return owned;
+        var content = snapshot.Formats.Where(pair => pair.Key != PrivacyHintMimeType && pair.Value.Length > 0)
+            .ToDictionary(StringComparer.Ordinal);
+        if (content.Count == 0) return owned;
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            foreach (var (format, bytes) in content)
+            {
+                var read = await RunAsync(_paste!, ReadArguments(format), null, token, MaximumSnapshotBytes).ConfigureAwait(false);
+                if (read.IsSuccess && read.Value.AsSpan().SequenceEqual(bytes)) return owned;
+            }
+            await Task.Delay(40, token).ConfigureAwait(false);
+        }
+        var preferred = SelectPreferred(content);
+        var arguments = WriteArguments(PlainTextFormats.Contains(preferred.Key, StringComparer.Ordinal) ? null : preferred.Key);
+        // --sensitive is the same history hint; wl-copy has it since 2.3 and refuses it before.
+        if (snapshot.Formats.ContainsKey(PrivacyHintMimeType)
+            && (await RunAsync(_copy!, ["--sensitive", .. arguments], preferred.Value, token, discardOutput: true).ConfigureAwait(false)).IsSuccess)
+            return PlatformResult.Success();
+        var written = await RunAsync(_copy!, arguments, preferred.Value, token, discardOutput: true).ConfigureAwait(false);
+        return written.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(written.Error!.Code, written.Error.Message);
     }
 
     /// <summary>

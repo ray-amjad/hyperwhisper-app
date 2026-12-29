@@ -169,6 +169,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland fallback advertises partial multi-MIME restore", CommandClipboardCapability),
     ("Wayland capture reads with --no-newline", CommandClipboardReadArguments),
     ("clipboard write returns when the helper forks a selection server", CommandClipboardWriteForkingHelper),
+    ("a clipboard write Hyprland dropped goes through wl-copy, and one that arrived does not (#3349)", CommandClipboardDroppedNativeWrite),
     ("real wl-copy and xclip writes return at once", CommandClipboardRealWriteReturnsPromptly),
     ("Wayland native owner receives every MIME format", NativeWaylandRestore),
     ("clipboard restore rejects snapshots above 32 MiB", ClipboardSnapshotBound),
@@ -2960,6 +2961,56 @@ static async Task CommandClipboardWriteForkingHelper()
     finally { directory.Delete(true); }
 }
 
+// #3349: Hyprland drops an X11 client's clipboard write while no X11 window has the focus. The fake owner says
+// yes as the real one does; the clipboard is a file that the fake wl-paste reads and the fake wl-copy writes.
+static async Task CommandClipboardDroppedNativeWrite()
+{
+    var directory = Directory.CreateTempSubdirectory("hyperwhisper-clipboard-dropped-");
+    try
+    {
+        var board = Path.Combine(directory.FullName, "board");
+        var arguments = Path.Combine(directory.FullName, "arguments");
+        async Task<string> HelperAsync(string name, string script)
+        {
+            var path = Path.Combine(directory.FullName, name);
+            await File.WriteAllTextAsync(path, "#!/bin/sh\n" + script + "\n");
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            return path;
+        }
+        var paste = await HelperAsync("paste", $"cat '{board}'");
+        var copy = await HelperAsync("copy", $"echo \"[$*]\" >> '{arguments}'; cat > '{board}'");
+        var oldCopy = await HelperAsync("old-copy", $"case \"$*\" in *--sensitive*) exit 1;; esac; exec '{copy}' \"$@\"");
+        var html = new ClipboardSnapshot(new Dictionary<string, byte[]>(StringComparer.Ordinal)
+            { ["text/html"] = "<b>mine</b>"u8.ToArray(), ["text/plain"] = "mine"u8.ToArray() });
+        var image = new ClipboardSnapshot(new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["image/png"] = "PNG"u8.ToArray() });
+
+        async Task CheckAsync(string helper, bool arrives, bool canBeDropped, Func<CommandClipboardBackend, ValueTask<PlatformResult>> write,
+            string expectedBoard, string? expectedArguments)
+        {
+            await File.WriteAllTextAsync(board, "before");
+            File.Delete(arguments);
+            var owner = new FakeNativeClipboardOwner { OnOwn = snapshot =>
+                { if (arrives) File.WriteAllBytes(board, snapshot.Formats["text/plain"]); } };
+            using var backend = new CommandClipboardBackend(helper, paste, true, owner, canBeDropped);
+            Assert.Success(await write(backend));
+            Assert.Equal(expectedBoard, await File.ReadAllTextAsync(board));
+            Assert.Equal(expectedArguments, File.Exists(arguments) ? (await File.ReadAllTextAsync(arguments)).Trim() : null);
+        }
+        ValueTask<PlatformResult> Transcript(CommandClipboardBackend backend) =>
+            backend.SetTextAsync("transcript", ClipboardHistoryPrivacyPolicy.BestEffort, CancellationToken.None);
+
+        await CheckAsync(copy, false, true, Transcript, "transcript", "[--sensitive]");
+        await CheckAsync(oldCopy, false, true, Transcript, "transcript", "[]");
+        await CheckAsync(copy, true, true, Transcript, "transcript", null);
+        await CheckAsync(copy, false, true, backend => backend.RestoreAsync(html, CancellationToken.None), "mine", "[]");
+        await CheckAsync(copy, true, true, backend => backend.RestoreAsync(html, CancellationToken.None), "mine", null);
+        await CheckAsync(copy, false, true, backend => backend.RestoreAsync(image, CancellationToken.None), "PNG", "[--type image/png]");
+        // Every other desktop: the owner's answer stands and nothing is read back.
+        await CheckAsync(copy, false, false, Transcript, "before", null);
+    }
+    finally { directory.Delete(true); }
+}
+
 // With a real compositor (or X server) and its helper, a transcript write returns as soon as the
 // helper has taken the selection, and the text is on the clipboard (#1528).
 static async Task CommandClipboardRealWriteReturnsPromptly()
@@ -5298,11 +5349,13 @@ sealed class FakeNativeClipboardOwner : INativeClipboardOwner
 {
     public bool IsAvailable => true;
     public ClipboardSnapshot? Owned { get; private set; }
+    public Action<ClipboardSnapshot>? OnOwn { get; init; }
     public void Clear() => Owned = null;
     public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Owned = snapshot;
+        OnOwn?.Invoke(snapshot);
         return ValueTask.FromResult(PlatformResult.Success());
     }
     public void Dispose() { }
