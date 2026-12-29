@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { APPCAST_FETCH_TIMEOUT_MS } from "@/lib/shared/appcast";
 
@@ -19,7 +19,7 @@ function getAppcastFilename(platform: Platform) {
  * it can never reach the dynamically-constructed appcast RegExp (ReDoS).
  */
 function parseWindowsArch(input: string | null): WindowsArch | null {
-  return input === "x64" || input === "arm64" ? input : null;
+  return z.enum(["x64","arm64"]).safeParse(input).data ?? null;
 }
 
 /**
@@ -85,7 +85,7 @@ async function getLatestDownloadUrl(
 }
 
 function normalizePlatform(input: string | null): Platform {
-  return input === "windows" ? "windows" : "mac";
+  return z.enum(["windows","mac"]).catch("mac").parse(input);
 }
 
 /**
@@ -113,18 +113,18 @@ export async function GET(request: Request) {
     );
 
     if (!downloadUrl) {
-      return NextResponse.json(
+      return Response.json(
         { error: "Failed to get latest download URL" },
         { status: 500 },
       );
     }
 
     // Redirect to the latest URL
-    return NextResponse.redirect(downloadUrl);
+    return Response.redirect(downloadUrl,307);
   } catch (error) {
     console.error("Error generating download redirect:", error);
 
-    return NextResponse.json(
+    return Response.json(
       { error: "Internal server error" },
       { status: 500 },
     );

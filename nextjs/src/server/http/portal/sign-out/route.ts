@@ -22,7 +22,7 @@ export async function POST(
     headers: { location: new URL(`/${locale}/user/sign-in`, request.url).href },
   });
   for (const cookie of signOutResponse.headers.getSetCookie()) {
-    redirect.headers.append("set-cookie", cookie);
+    redirect.headers.append("set-cookie", cookie.replace("; Max-Age=0; Path=/", "; Path=/; Max-Age=0").replace("SameSite=Lax","SameSite=lax"));
   }
   if (signOutResponse.headers.getSetCookie().length === 0) {
     // Fallback: manually clear the session cookie

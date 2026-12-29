@@ -1,3 +1,6 @@
+import * as auth from "../api/auth/route";
+import * as checkout from "../api/checkout/route";
+import * as download from "../api/download/route";
 import { GET as sitemap } from "./sitemap";
 import { edgeCache } from "@/workers/middleware/edge-cache";
 import * as latency from "../api/internal/latency/prune/route";
@@ -9,6 +12,9 @@ import * as config from "../api/config/route";
 import * as models from "../models/route";
 
 export function register(app: HttpApp) {
+  mountRouteModule(app,"/api/auth/*",auth);
+  mountRouteModule(app,"/api/checkout",checkout);
+  mountRouteModule(app,"/api/download",download);
   mountRouteModule(app, "/api/config", config);
   mountRouteModule(app, "/api/internal/models", models);
   mountRouteModule(app, "/models", models);
@@ -18,6 +24,6 @@ export function register(app: HttpApp) {
   mountRouteModule(app,"/api/webhooks/add-blog-post",publish);
   for (const path of ["/sitemap.xml","/docs/sitemap.xml"]) {
     app.get(path,c => edgeCache(c.req.raw,c.executionCtx as ExecutionContext,()=>sitemap(c.req.raw)));
-    app.all(path,()=> new Response(null,{status:405,headers:{Allow:"GET,HEAD"}}));
+    app.all(path,()=> new Response(new TextEncoder().encode("Method Not Allowed"),{status:405,headers:{Allow:"GET,HEAD"}}));
   }
 }

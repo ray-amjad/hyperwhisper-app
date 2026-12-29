@@ -1,8 +1,9 @@
-import { redirect } from "next/navigation";
+import { redirect, type LoaderFunctionArgs } from "react-router";
+import { signInMetadata } from "~/lib/redirect.server";
 
 import SignInClient from "./SignInClient";
 
-import { getPortalSession } from "@/src/lib/auth";
+import { getPortalSession } from "~/lib/session.server";
 import { sanitizeReturnTo } from "@/src/lib/return-to";
 
 /**
@@ -29,17 +30,11 @@ import { sanitizeReturnTo } from "@/src/lib/return-to";
  * cookie-presence check only in the direction that cannot loop: signed-out
  * visitors out of `/user/*`.
  */
-export default async function UserSignInPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const { locale } = await params;
-  const { returnTo } = await searchParams;
-
-  const session = await getPortalSession();
+export async function loader({params,request,url}:LoaderFunctionArgs) {
+  const locale = params.locale!;
+  const values = url.searchParams.getAll("returnTo");
+  const returnTo = values.length === 1 ? values[0] : null;
+  const session = await getPortalSession(request);
 
   if (session?.user) {
     const fallback = `/${locale}/user/dashboard`;
@@ -51,8 +46,11 @@ export default async function UserSignInPage({
     // still name this very page. Redirecting there would re-enter this branch;
     // send it to the dashboard instead so the hop count is bounded at one.
 
-    redirect(target.includes("/user/sign-in") ? fallback : target);
+    throw redirect(target.includes("/user/sign-in") ? fallback : target,307);
   }
 
+  return {metadata:await signInMetadata({params:Promise.resolve({locale})})};
+}
+export default function SignIn() {
   return <SignInClient />;
 }

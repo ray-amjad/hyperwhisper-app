@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useNavigate, useSearchParams, useParams } from "react-router";
+import { useTranslations } from "use-intl";
 
 import { authClient } from "@/src/lib/auth-client";
 import { withoutAccountKeyParams } from "@/src/lib/account-key-redaction";
@@ -62,8 +62,8 @@ const FIELD_HELP_CLASS_NAME =
  * does NOT live here or in `proxy.ts` — see `page.tsx`.
  */
 export default function SignInClient() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const params = useParams();
   const locale = typeof params.locale === "string" ? params.locale : "en";
   const t = useTranslations("signIn");
@@ -351,7 +351,7 @@ export default function SignInClient() {
                 <button
                   className={BACK_CLASS_NAME}
                   type="button"
-                  onClick={() => router.push(`/${locale}`)}
+                  onClick={() => navigate(`/${locale}`)}
                 >
                   Back to Home
                 </button>

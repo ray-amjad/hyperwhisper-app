@@ -8,6 +8,11 @@ import gfm from "remark-gfm";
 import slug from "rehype-slug";
 import shiki from "@shikijs/rehype";
 
+const docs = mdx({
+        remarkPlugins: [frontmatter, gfm],
+        rehypePlugins: [slug, [shiki, {theme: "github-dark-default", defaultLanguage: "text", fallbackLanguage: "text"}]],
+});
+
 const buildId = Date.now().toString(36);
 export default defineConfig(({ mode }) => {
   const values = loadEnv(mode, process.cwd(), "");
@@ -27,11 +32,14 @@ export default defineConfig(({ mode }) => {
         },
         load(id) { if (id === "\0server-only") return "export {}"; },
       },
-      { ...mdx({
-        exclude: /\?raw/,
-        remarkPlugins: [frontmatter, gfm],
-        rehypePlugins: [slug, [shiki, {theme: "github-dark-default", defaultLanguage: "text", fallbackLanguage: "text"}]],
-      }), enforce: "pre" },
+      {
+        ...docs,
+        enforce:"pre",
+        transform(code,id) {
+          // MDX strips the query before testing its own include/exclude.
+          if (!/[?&]raw(?:&|$)/.test(id)) return docs.transform(code,id);
+        },
+      },
       cloudflare({ viteEnvironment: { name: "ssr" } }),
       reactRouter(),
     ],

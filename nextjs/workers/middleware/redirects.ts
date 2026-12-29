@@ -24,7 +24,7 @@ const markdown = docsMarkdownRewrites.map(rule => ({pattern: compile(rule.source
 export function configuredRedirect(url: URL) {
   const path = url.pathname;
   if (path.includes("//")) return redirect(path.replace(/\/{2,}/g,"/") + url.search,308);
-  if (path !== "/" && path.endsWith("/")) return redirect(path.slice(0,-1)+url.search,308);
+  if (path !== "/" && !path.startsWith("/api/") && path.endsWith("/")) return redirect(path.slice(0,-1)+url.search,308);
   for (const {pattern, target, status} of rules) {
     const to = destination(pattern,target,path);
     if (to) {

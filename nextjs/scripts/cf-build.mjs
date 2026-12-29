@@ -43,7 +43,7 @@ function filesContaining(dir, needle) {
 
 function main() {
   /** @type {NodeJS.ProcessEnv} */
-  const env = { ...process.env, SKIP_ENV_VALIDATION: "1" };
+  const env = { NEXT_PUBLIC_SITE_URL: "https://www.hyperwhisper.com", ...process.env, SKIP_ENV_VALIDATION: "1" };
   for (const [name, value] of Object.entries(BUILD_PLACEHOLDERS)) {
     if (!env[name]) (/** @type {Record<string, string>} */ (env))[name] = value;
   }

@@ -1,3 +1,4 @@
+import { register as docs } from "@/src/server/http/docs/register";
 import { download } from "@/src/server/http/app/download";
 import { Hono, type Context } from "hono";
 import { securityHeaders } from "@/config/security-headers.mjs";
@@ -17,12 +18,13 @@ function onError(error: Error, c: Context<AppEnv>) {
   return c.json({error: "Internal Server Error"},500);
 }
 
-export const inner = new Hono<AppEnv>();
+export const inner = new Hono<AppEnv>({strict:false});
 system(inner);
 license(inner);
 portal(inner);
 inner.route("/api/app/download",download);
 guardMethods(inner);
+docs(inner);
 inner.all("*", async c => {
   const ctx = c.executionCtx as ExecutionContext;
   const request = c.req.raw;
@@ -30,7 +32,7 @@ inner.all("*", async c => {
 });
 inner.onError(onError);
 
-export const outer = new Hono<AppEnv>();
+export const outer = new Hono<AppEnv>({strict:false});
 outer.onError(onError);
 outer.all("*",async c => {
   const request = c.req.raw;
@@ -47,6 +49,9 @@ outer.all("*",async c => {
       response.headers.set("Cache-Control", PRIVATE);
     }
   }
+  // Dynamic page redirects merged the locale cookie twice. Preserve the wire format.
+  const cookie = headers.get("set-cookie");
+  if (cookie && result.status === 307 && result.headers.get("cache-control") === PRIVATE) response.headers.append("set-cookie",cookie);
   headers.forEach((value,key) => response.headers.append(key,value));
   return response;
 });

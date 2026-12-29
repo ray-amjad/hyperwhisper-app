@@ -10,7 +10,7 @@ import { type OpenApiSpec, listOperations, plainText } from "./openapi";
 
 import { SITE_URL } from "@/lib/site-metadata";
 
-// The docs sources, bundled at build time by Turbopack's import.meta.glob, so
+// The docs sources, bundled at build time by Vite's import.meta.glob, so
 // the Worker (which has no filesystem) never reads a file. Each .mdx is
 // imported twice: compiled to a component by the MDX rule in next.config.mjs,
 // and as raw text (`?raw`) for the frontmatter, the .md twins and llms.txt.
@@ -19,7 +19,7 @@ type MdxModule = {
   default: ComponentType<{ components?: Record<string, unknown> }>;
 };
 
-const MODULES = import.meta.glob<MdxModule>("/src/content/docs/**/*.mdx");
+
 const RAW_MODULES = import.meta.glob<unknown>("/src/content/docs/**/*.mdx", {
   query: "?raw",
   eager: true,
@@ -70,7 +70,8 @@ export function loadSpec(): OpenApiSpec {
 }
 
 export function loadPageComponent(page: DocPage): Promise<MdxModule> {
-  return MODULES[keyFor(page.slug, MODULES)]();
+  const modules = import.meta.glob<MdxModule>("/src/content/docs/**/*.mdx");
+  return modules[keyFor(page.slug, modules)]();
 }
 
 /** Title, description and Markdown of any docs entry, page or endpoint. */
