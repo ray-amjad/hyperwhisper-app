@@ -1,11 +1,10 @@
 /**
  * Keeps the Account Key out of analytics (#1897).
  *
- * The macOS app opens `/credits?license_key=HW-…`, and `/credits` redirects to
- * `/user/sign-in?licenseKey=HW-…`. PostHog records the page URL on every event
+ * The apps open `/credits?license_key=HW-…`, and old links to
+ * `/user/sign-in?licenseKey=HW-…` exist. PostHog records the page URL on every event
  * (`$current_url`, `$referrer`, and the `$initial_*` person properties), so
- * without this the key — a bearer credential that signs into the portal and
- * spends Cloud credits — would be sent to PostHog in full.
+ * without this the key — a bearer credential that spends Cloud credits — would be sent to PostHog in full.
  *
  * Pure, with no env or browser import, so it can be tested directly.
  */

@@ -1,7 +1,6 @@
 /**
  * #2638: every `GET /api/auth/magic-link/verify` writes exactly ONE structured
- * `auth.magic_link_verify` line, in the shape `logSignIn` writes for the
- * Account Key path, and that line never carries the email address or the
+ * `auth.magic_link_verify` line, in the shape every auth log line has, and that line never carries the email address or the
  * token.
  *
  * The handler is the REAL Better Auth handler built from `src/lib/auth.ts`'s

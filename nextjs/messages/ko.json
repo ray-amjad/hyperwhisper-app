@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "설정, 단축키, 모델.",
     "chooseModelHint": "작업 방식에 맞게 모델 순위를 매겨 보세요.",
-    "accountHint": "계정 키로 로그인하세요.",
+    "accountHint": "이메일로 로그인하세요.",
     "chooseModelTitle": "모델 선택하기"
   },
   "downloadModal": {

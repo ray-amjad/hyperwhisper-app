@@ -577,8 +577,8 @@ export const customersRouter = createTRPCRouter({
         log.creditsReversed = true;
 
         // Optionally revoke the license. This also drops the owner's web
-        // sessions — a 90-day session minted by license-key sign-in would
-        // otherwise outlive the revoked key. See `revokeAccountKey`.
+        // sessions — one opened with the key would otherwise outlive
+        // it. See `revokeAccountKey`.
         //
         // Except when the owner is the admin running the refund: comped keys are
         // routinely minted against an admin's own email, and signing yourself out

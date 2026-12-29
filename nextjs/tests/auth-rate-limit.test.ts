@@ -90,8 +90,8 @@ beforeEach(() => {
   bindingLimits.set("RATE_LIMIT_AUTH_60S_5", 5);
 });
 
-function licenseSignIn(ip: string): Request {
-  return new Request(`${BASE}/sign-in/license-key`, {
+function linkSignIn(ip: string): Request {
+  return new Request(`${BASE}/sign-in/magic-link`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -120,46 +120,46 @@ describe("the real auth config", () => {
 });
 
 describe("Better Auth sign-in limits count in the Cloudflare binding", () => {
-  test("the 6th license-key sign-in from one IP in a minute gets 429", async () => {
+  test("the 6th magic-link sign-in from one IP in a minute gets 429", async () => {
     const ip = "203.0.113.50";
     for (let i = 0; i < 5; i += 1) {
-      const response = await POST(licenseSignIn(ip));
+      const response = await POST(linkSignIn(ip));
       assert.equal(response.status, 400, `request ${i + 1} reaches validation`);
     }
 
-    const refused = await POST(licenseSignIn(ip));
+    const refused = await POST(linkSignIn(ip));
 
     assert.equal(refused.status, 429);
     const retryAfter = Number(refused.headers.get("X-Retry-After"));
     assert.ok(retryAfter >= 1 && retryAfter <= 60, `X-Retry-After=${retryAfter}`);
 
     // Counted in the plugin rule's own binding, under Better Auth's key.
-    assert.equal(counts.get(`RATE_LIMIT_AUTH_60S_5:${ip}|/sign-in/license-key`), 6);
+    assert.equal(counts.get(`RATE_LIMIT_AUTH_60S_5:${ip}|/sign-in/magic-link`), 6);
 
     // Another IP is unaffected.
-    assert.equal((await POST(licenseSignIn("203.0.113.51"))).status, 400);
+    assert.equal((await POST(linkSignIn("203.0.113.51"))).status, 400);
   });
 
   test("a second Better Auth instance with the same options shares the budget", async () => {
     const { betterAuth } = await import("better-auth");
-    const { licenseKeyPlugin } = await import("@/src/lib/auth-license-key-plugin");
+    const { magicLink } = await import("better-auth/plugins");
     // What a second isolate is: its own storage object, the same binding.
     const otherInstance = betterAuth({
       baseURL: ORIGIN,
       rateLimit: storageModule.authRateLimitOptions(),
-      plugins: [licenseKeyPlugin()],
+      plugins: [magicLink({ sendMagicLink: async () => {} })],
     });
     const ip = "203.0.113.60";
 
     for (let i = 0; i < 3; i += 1) {
-      assert.equal((await POST(licenseSignIn(ip))).status, 400);
+      assert.equal((await POST(linkSignIn(ip))).status, 400);
     }
     for (let i = 0; i < 2; i += 1) {
-      assert.equal((await otherInstance.handler(licenseSignIn(ip))).status, 400);
+      assert.equal((await otherInstance.handler(linkSignIn(ip))).status, 400);
     }
 
-    assert.equal((await POST(licenseSignIn(ip))).status, 429);
-    assert.equal((await otherInstance.handler(licenseSignIn(ip))).status, 429);
+    assert.equal((await POST(linkSignIn(ip))).status, 429);
+    assert.equal((await otherInstance.handler(linkSignIn(ip))).status, 429);
   });
 
   test("no binding: every sign-in is served, with a warning", async () => {
@@ -168,7 +168,7 @@ describe("Better Auth sign-in limits count in the Cloudflare binding", () => {
     const capture = captureConsole(["warn"]);
     const statuses: number[] = [];
     try {
-      for (let i = 0; i < 7; i += 1) statuses.push((await POST(licenseSignIn(ip))).status);
+      for (let i = 0; i < 7; i += 1) statuses.push((await POST(linkSignIn(ip))).status);
     } finally {
       capture.restore();
     }
