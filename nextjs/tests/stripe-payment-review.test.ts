@@ -38,6 +38,9 @@ interface Mail {
 const ADMIN = "admin@example.test";
 const KEY = "HW-AAAA-BBBB-CCCC-DDDD";
 const SESSION = "cs_test_review";
+const OWNER = "buyer@example.test";
+/** The address typed at the checkout. */
+const PAYER = "payer@example.test";
 const mails: Mail[] = [];
 const sentryMessages: string[] = [];
 let mailFails = false;
@@ -122,6 +125,7 @@ after(async () => {
 
 function checkoutSession(metadata: Record<string, string> = {}) {
   return {
+    customer_details: { email: PAYER },
     id: SESSION,
     created: 1_798_000_000,
     payment_status: "paid",
@@ -179,6 +183,15 @@ const setStatus = (status: string) =>
     .set({ status })
     .where(eq(schema.accountKeys.id, keyId));
 
+/** The customer's address is in the email only. */
+function assertNoAddress() {
+  const written = [...logLines, ...sentryMessages].join("\n");
+
+  for (const address of [OWNER, PAYER]) {
+    assert.ok(!written.includes(address), address);
+  }
+}
+
 const reviews = () => db.select().from(schema.stripePaymentReviews);
 const grants = async () => Array.from((await grantsBySource("buyer")).values());
 
@@ -208,12 +221,19 @@ describe("a paid top-up with no working account", () => {
     assert.equal(mails.length, 1);
     assert.equal(mails[0].to, ADMIN);
     for (const body of [mails[0].text, mails[0].html]) {
-      for (const fact of [SESSION, "$10.60", "10,000", "revoked", "HW-AAAA…"]) {
+      for (const fact of [SESSION, "$10.60", "10,000", "revoked", "HW-AAAA…", OWNER]) {
         assert.ok(body.includes(fact), fact);
       }
       assert.ok(body.includes("dashboard.stripe.com/payments/pi_review"));
+      assert.ok(body.includes("Credits only work once the customer has a working key"));
       assert.ok(!body.includes(KEY));
+      assert.ok(!body.includes(PAYER));
     }
+    assert.equal(
+      logLines.filter((line) => line.includes("payment_needs_review")).length,
+      1,
+    );
+    assertNoAddress();
     assert.ok(!logLines.join("\n").includes(KEY));
     assert.deepEqual(sentryMessages, []);
   });
@@ -237,6 +257,9 @@ describe("a paid top-up with no working account", () => {
     assert.equal(review.reason, "account_not_found");
     assert.equal(review.keyHint, "HW-AAAA…");
     assert.match(mails[0].text, /no account was found/);
+    assert.ok(mails[0].text.includes(`Customer: ${PAYER}`));
+    assert.ok(mails[0].html.includes(PAYER));
+    assertNoAddress();
     assert.ok(!(mails[0].text + logLines.join("\n")).includes(KEY));
   });
 
@@ -263,6 +286,7 @@ describe("telling a person", () => {
     assert.equal((await reviews())[0].alertedAt, null);
     assert.equal(sentryMessages.length, 1);
     assert.match(sentryMessages[0], new RegExp(`${SESSION}, 10000 credits, key HW-AAAA…, revoked`));
+    assertNoAddress();
   });
 
   test("with no admin account, Sentry is told too", async () => {
@@ -284,6 +308,7 @@ describe("telling a person", () => {
 
     assert.equal((await pay()).status, 200);
     assert.equal(mails.length, 1);
+    assert.ok(mails[0].text.includes(`Customer: ${OWNER}`));
     assert.ok((await reviews())[0].alertedAt);
   });
 

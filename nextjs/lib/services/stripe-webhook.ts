@@ -202,7 +202,7 @@ async function handleCreditTopUp(
   // Already in a person's hands (#3020): they refund or grant it themselves, so
   // a key that works again meanwhile must not be credited as well.
   const held = await findPaymentReview(session.id);
-  const license = held ? null : await findTopUpAccount(session);
+  const license = await findTopUpAccount(session);
 
   // The money is taken and there is nowhere to put the credits: no account, or
   // a key whose credits could not be spent. Asking Stripe to try again would
@@ -223,7 +223,14 @@ async function handleCreditTopUp(
           ? maskAccountKey(license.key)
           : `${licenseKey.substring(0, 7)}…`,
       },
-      stripeId(session.payment_intent),
+      {
+        paymentIntentId: stripeId(session.payment_intent),
+        customerEmail:
+          license?.email ??
+          session.customer_details?.email ??
+          session.customer_email ??
+          null,
+      },
     );
 
     return;

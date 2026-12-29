@@ -64,6 +64,25 @@ test("a repeated parameter whose first value is not a key shows the purchase pag
   assert.equal(result.redirectedTo, null);
 });
 
+test("a key in any case, with spaces, never gets a page (#2936)", async () => {
+  for (const key of ["hw-kbbb-3456-789a-bbbb", "Hw-A", " HW-A", "\thw-a "]) {
+    for (const params of [
+      { license_key: key },
+      { id: key },
+      // Beside a value that is not a key, the key is still in the address.
+      { id: "x", license_key: key },
+      { id: "", license_key: key },
+      { license_key: ["x", key] },
+    ]) {
+      assert.equal(
+        (await renderCredits(params)).redirectedTo,
+        SIGN_IN,
+        JSON.stringify(params),
+      );
+    }
+  }
+});
+
 test("single values behave as before", async () => {
   assert.equal(
     (await renderCredits({ license_key: "HW-A" })).redirectedTo,

@@ -15,6 +15,8 @@ const NOT_FOUND: typeof ACCOUNT_NOT_FOUND = "account_not_found";
 /** To an admin, never to a customer (#3020). */
 export interface PaymentReviewEmailData extends PaymentReview {
   adminEmail: string;
+  /** The account's address, or the checkout's when no account was found. */
+  customerEmail: string | null;
   paymentIntentId: string | null;
 }
 
@@ -38,6 +40,7 @@ function parts(data: PaymentReviewEmailData) {
       ? "A customer paid for a top-up, but no account was found for it. The credits were not added and the payment was not refunded."
       : `A customer paid for a top-up on an Account Key that is ${data.reason}. The credits were not added and the payment was not refunded.`,
     facts: [
+      ["Customer", data.customerEmail ?? "unknown"],
       ["Paid", amountText(data)],
       ["Credits bought", data.creditAmount.toLocaleString("en-US")],
       ["Account Key", data.keyHint ?? "unknown"],
@@ -45,7 +48,7 @@ function parts(data: PaymentReviewEmailData) {
       ["Key row", data.accountKeyId ?? "none"],
       ["Checkout session", data.stripeSessionId],
     ] as const,
-    next: "Refund the payment in Stripe, or add the credits by hand to a working key of the same customer. Nothing more happens by itself, and you get this email once.",
+    next: "Refund the payment in Stripe, or add the credits by hand. Credits only work once the customer has a working key, so grant one first if they have none. Nothing more happens by itself, and you get this email once.",
     // A test-mode payment opens under the same address once test mode is on.
     url: data.paymentIntentId
       ? `https://dashboard.stripe.com/payments/${encodeURIComponent(data.paymentIntentId)}`

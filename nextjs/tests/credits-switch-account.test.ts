@@ -113,7 +113,7 @@ async function open(searchParams: Record<string, string>, locale = "en") {
   const next = first.redirectedTo && new URL(first.redirectedTo, "http://x");
 
   // No page is rendered at the link's own URL, so its HTML cannot repeat it.
-  if (Object.values(searchParams).some((v) => v.startsWith("HW-"))) {
+  if (Object.values(searchParams).some((v) => /^\s*HW-/i.test(v))) {
     assert.ok(next, "a URL with a key is never a page");
     assert.doesNotMatch(next.href, /HW-/i);
   }
@@ -183,12 +183,32 @@ describe("a signed-in visitor opens an app's top-up link", () => {
     assert.ok((await open({ license_key: THEIR_KEY })).html.includes("n***@example.test"));
   });
 
-  test("their own key goes straight to their dashboard, typed in any case", async () => {
+  test("a key in lower case or with spaces is handled like the usual spelling", async () => {
+    for (const name of ["license_key", "id"]) {
+      for (const spell of [
+        (key: string) => key.toLowerCase(),
+        (key: string) => ` ${key} `,
+        (key: string) => `\t${key.toLowerCase()}\n`,
+      ]) {
+        counted.clear();
+        assert.equal(
+          (await open({ [name]: spell(MY_KEY) })).redirectedTo,
+          SIGN_IN,
+        );
+        const { html } = await open({ [name]: spell(THEIR_KEY) });
+
+        assert.ok(html.includes("j***@example.test"));
+        assert.ok(
+          (await open({ [name]: spell(UNKNOWN_KEY) })).html.includes(
+            EN.unconfirmed,
+          ),
+        );
+      }
+    }
+  });
+
+  test("their own key goes straight to their dashboard", async () => {
     assert.equal((await open({ license_key: MY_KEY })).redirectedTo, SIGN_IN);
-    assert.equal(
-      (await open({ license_key: `HW-${MY_KEY.slice(3).toLowerCase()}` })).redirectedTo,
-      SIGN_IN,
-    );
   });
 
   test("a key their dashboard lists by its address is theirs", async () => {

@@ -13,6 +13,7 @@ import {
   describeLinkedAccount,
   findLinkedAccount,
 } from "@/src/lib/account-link";
+import { startsLikeAccountKey } from "@/src/lib/account-key-redaction";
 import { getPortalSession } from "@/src/lib/auth";
 
 type Props = {
@@ -61,14 +62,17 @@ export default async function CreditsPage({
 }) {
   const { locale } = await params;
   const { id, license_key, account } = await searchParams;
-  const raw = firstParam(id) ?? firstParam(license_key) ?? "";
+  // Every value counts: one left unread would stay in the page's address.
+  const key = [id, license_key]
+    .flat()
+    .find((value) => value !== undefined && startsLikeAccountKey(value));
 
   const linkedId = firstParam(account);
   const toDashboard = `/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`;
 
-  if (raw.startsWith("HW-")) {
+  if (key) {
     const visitor = (await getPortalSession())?.user;
-    const other = visitor ? await findLinkedAccount(raw, visitor) : null;
+    const other = visitor ? await findLinkedAccount(key, visitor) : null;
 
     redirect(other ? `/${locale}/credits?account=${other}` : toDashboard);
   }

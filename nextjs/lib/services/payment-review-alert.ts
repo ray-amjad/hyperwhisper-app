@@ -1,3 +1,4 @@
+import type { PaymentReviewEmailData } from "@/lib/templates/payment-review-email";
 import type { PaymentReview } from "@/src/lib/payment-reviews";
 
 import { emailService } from "@/lib/services/email";
@@ -8,27 +9,33 @@ import {
   recordPaymentReview,
 } from "@/src/lib/payment-reviews";
 
+type EmailOnlyFacts = Pick<
+  PaymentReviewEmailData,
+  "customerEmail" | "paymentIntentId"
+>;
+
 /**
  * Save a paid top-up that cannot be credited, and tell the admins once (#3020).
  *
  * Throws only when it could not be saved, so the webhook answers 500 and Stripe
  * sends the event again. A failed alert is not a reason to: the row is there
  * with `alerted_at` empty, and Sentry gets the same facts instead.
+ *
+ * `emailOnly` holds the customer's address: never save, log or report it.
  */
 export async function holdPaymentForReview(
   review: PaymentReview,
-  paymentIntentId: string | null,
+  emailOnly: EmailOnlyFacts,
 ): Promise<void> {
-  const mustAlert = await recordPaymentReview(review);
+  if (!(await recordPaymentReview(review))) return;
 
   // Workers Logs keep this line whatever happens to the alert.
   console.error(
     JSON.stringify({ event: "stripe.payment_needs_review", ...review }),
   );
-  if (!mustAlert) return;
 
   try {
-    if (await emailAdmins(review, paymentIntentId)) {
+    if (await emailAdmins(review, emailOnly)) {
       await markPaymentReviewAlerted(review.stripeSessionId);
     } else {
       await reportToSentry(review);
@@ -45,11 +52,11 @@ export async function holdPaymentForReview(
 /** True when at least one admin's email was accepted. */
 async function emailAdmins(
   review: PaymentReview,
-  paymentIntentId: string | null,
+  emailOnly: EmailOnlyFacts,
 ): Promise<boolean> {
   const results = await Promise.all(
     (await getAdminEmails()).map((adminEmail) =>
-      emailService.sendPaymentReview({ ...review, adminEmail, paymentIntentId }),
+      emailService.sendPaymentReview({ ...review, ...emailOnly, adminEmail }),
     ),
   );
 
