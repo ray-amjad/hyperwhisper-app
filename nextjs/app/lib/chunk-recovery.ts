@@ -34,10 +34,10 @@ function retry() {
   return false;
 }
 
-export function recoverChunk(error: unknown) {
+export function recoverChunk(error: unknown, article = false) {
   // A lazy article can fail while hydrating the initial document. Suspend
   // hydration so a persistent failure leaves the server HTML readable.
-  if (!hydrated) {
+  if (article && !hydrated) {
     retry();
     return new Promise<never>(() => {});
   }
@@ -49,7 +49,11 @@ export function recoverChunk(error: unknown) {
     const navigation = useNavigation();
     const [failed, setFailed] = useState(false);
     useEffect(() => {
-      if (navigation.state !== "idle" || target.key !== history.state?.key) return;
+      if (
+        navigation.state !== "idle" ||
+        target.key !== (history.state?.key ?? "default")
+      )
+        return;
       if (!retry()) setFailed(true);
     }, [navigation.state, target.key]);
     if (failed) throw error;

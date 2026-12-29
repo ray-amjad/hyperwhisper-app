@@ -61,9 +61,16 @@ export default defineConfig(({ mode }) => {
         // Optional imports (such as analytics) have their own error handlers.
         renderDynamicImport({ moduleId, targetModuleId }) {
           if (
-            moduleId.endsWith("/react-router/dist/production/lib/dom/ssr/routeModules.js") ||
-            targetModuleId?.endsWith(".mdx")
-          ) return { left: "import(", right: ").catch(window.recoverChunk)" };
+            moduleId.endsWith(
+              "/react-router/dist/production/lib/dom/ssr/routeModules.js",
+            )
+          )
+            return { left: "import(", right: ").catch(window.recoverChunk)" };
+          if (targetModuleId?.endsWith(".mdx"))
+            return {
+              left: "import(",
+              right: ").catch(error => window.recoverChunk(error, true))",
+            };
         },
       },
       {

@@ -8,6 +8,22 @@ const browser = await chromium.launch();
 try {
   for (const width of [1280, 390]) {
     const errors = [];
+    async function waitForLink(page, target) {
+      // A lazy article can still be hydrating after the router and header
+      // are ready. Wait for the actual link to have a React click handler.
+      await page.waitForFunction((href) => {
+        const link = document.querySelector(`a[href="${href}"]`);
+        return (
+          window.__reactRouterDataRouter?.state.initialized &&
+          link &&
+          Object.keys(link).some(
+            (key) =>
+              key.startsWith("__reactProps") &&
+              typeof link[key]?.onClick === "function",
+          )
+        );
+      }, target);
+    }
     async function open(path, target) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.on("pageerror", (e) => errors.push(e.message));
@@ -24,20 +40,7 @@ try {
           : route.fulfill({ body: "" }),
       );
       await page.goto(origin + path, { waitUntil: "networkidle" });
-      // A lazy article can still be hydrating after the router and header
-      // are ready. Wait for the actual link to have a React click handler.
-      await page.waitForFunction((href) => {
-        const link = document.querySelector(`a[href="${href}"]`);
-        return (
-          window.__reactRouterDataRouter?.state.initialized &&
-          link &&
-          Object.keys(link).some(
-            (key) =>
-              key.startsWith("__reactProps") &&
-              typeof link[key]?.onClick === "function",
-          )
-        );
-      }, target);
+      await waitForLink(page, target);
       return page;
     }
     for (const [source, target] of [
@@ -55,20 +58,28 @@ try {
     }
 
     // Hold the real import until the visitor has typed in a form.
-    for (const path of ["/en/user/sign-in", "/en/credits", "/en", "/en/support"]) {
-      const abandoned = path === "/en/support";
+    for (const [path, source, asset] of [
+      ["/en/user/sign-in", null, "module"],
+      ["/en/credits", null, "module"],
+      ["/en", null, "module"],
+      ["/en/support", "/en", "support"],
+      ["/docs/models", "/docs", "models"],
+    ]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.on("pageerror", (e) => errors.push(e.message));
       page.setDefaultTimeout(10000);
       const documents = [];
       const held = Promise.withResolvers();
-      const timeout = setTimeout(() => held.reject(new Error("Import did not start: " + path)), 15000);
+      const timeout = setTimeout(
+        () => held.reject(new Error("Import did not start: " + path)),
+        15000,
+      );
       await page.route("**/*", async (route) => {
         const request = route.request();
         const url = new URL(request.url());
         if (url.origin !== origin) return route.fulfill({ body: "" });
         if (request.isNavigationRequest()) documents.push(url.pathname);
-        if (!abandoned && url.pathname.startsWith("/assets/posthog-client-")) {
+        if (!source && url.pathname.startsWith("/assets/posthog-client-")) {
           // Exercise the optional import even in builds without analytics.
           const response = await route.fetch();
           const body = (await response.text()).replace(
@@ -77,19 +88,32 @@ try {
           );
           return route.fulfill({ response, body });
         }
-        if (url.pathname.startsWith(abandoned ? "/assets/support-" : "/assets/module-") &&
-            url.pathname.endsWith(".js")) {
+        if (
+          url.pathname.startsWith(`/assets/${asset}-`) &&
+          url.pathname.endsWith(".js")
+        ) {
           held.resolve(route);
           return;
         }
         return route.continue();
       });
-      await page.goto(origin + (abandoned ? "/en" : path), { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => window.__reactRouterDataRouter?.state.initialized);
-      const click = (href) => page.locator(`a[href="${href}"]`).first().evaluate((a) => a.click());
-      if (abandoned) await click(path);
+      await page.goto(origin + (source ?? path), {
+        waitUntil: "domcontentloaded",
+      });
+      await page.waitForFunction(
+        () => window.__reactRouterDataRouter?.state.initialized,
+      );
+      const click = (href) =>
+        page
+          .locator(`a[href="${href}"]`)
+          .first()
+          .evaluate((a) => a.click());
+      if (source) {
+        await waitForLink(page, path);
+        await click(path);
+      }
       const delayed = await held.promise.finally(() => clearTimeout(timeout));
-      if (abandoned) await click("/en/user");
+      if (source) await click("/en/user");
       if (path === "/en") await click("/en/download?platform=windows");
       const email = page.locator('input[type="email"]:visible').first();
       await email.fill("typing@example.test");
@@ -107,7 +131,8 @@ try {
     const resource = await open("/en", "/en/user");
     const [models] = await Promise.all([
       resource.waitForResponse(
-        (r) => r.url() === origin + "/models" && r.request().isNavigationRequest(),
+        (r) =>
+          r.url() === origin + "/models" && r.request().isNavigationRequest(),
       ),
       resource.evaluate(() => {
         void window.__reactRouterDataRouter.navigate("/models/");
@@ -147,9 +172,16 @@ try {
       if (persistent) {
         await page.waitForTimeout(1000);
         assert.ok(failures >= 2);
-        assert.equal(await page.evaluate(() => sessionStorage.getItem("chunk-retry")), target);
+        assert.equal(
+          await page.evaluate(() => sessionStorage.getItem("chunk-retry")),
+          target,
+        );
       } else {
-        await page.waitForFunction(() => sessionStorage.getItem("chunk-retry") === null, null, { timeout: 5000 });
+        await page.waitForFunction(
+          () => sessionStorage.getItem("chunk-retry") === null,
+          null,
+          { timeout: 5000 },
+        );
       }
       assert.equal(page.url(), origin + target);
       assert.ok(failures > 0);
@@ -165,9 +197,14 @@ try {
         documents.length = 0;
         await Promise.all([
           page.waitForEvent("domcontentloaded"),
-          page.locator(`a[href="${target}"]`).first().evaluate((link) => link.click()),
+          page
+            .locator(`a[href="${target}"]`)
+            .first()
+            .evaluate((link) => link.click()),
         ]);
-        await page.waitForFunction(() => sessionStorage.getItem("chunk-retry") === null);
+        await page.waitForFunction(
+          () => sessionStorage.getItem("chunk-retry") === null,
+        );
         assert.deepEqual(documents, [origin + target]);
         assert.equal(failures, 2);
         console.log(width, target, "recovered again in the same tab");
