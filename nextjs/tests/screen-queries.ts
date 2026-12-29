@@ -11,16 +11,23 @@ export function mockScreenQueries(
     const [group, name, input] = options.queryKey;
     return Reflect.apply(responses[group + "." + name], null, [input, options]);
   }
-  moduleMock.module(createRequire(import.meta.url).resolve("@tanstack/react-query"), {
-    namedExports: {
-      ...reactQuery,
-      useQuery: query,
-      useInfiniteQuery: query,
-      useMutation: ({ mutationFn }: {mutationFn: {name: string}}) => {
-        const name = mutationFn.name;
-        return responses[name === "stripePortalUrl" ? "customer." + name : "admin.customers." + name]();
+  moduleMock.module(
+    createRequire(import.meta.url).resolve("@tanstack/react-query"),
+    {
+      namedExports: {
+        ...reactQuery,
+        useQuery: query,
+        useInfiniteQuery: query,
+        useMutation: ({ mutationFn }: { mutationFn: { name: string } }) => {
+          const name = mutationFn.name;
+          return responses[
+            name === "stripePortalUrl"
+              ? "customer." + name
+              : "admin.customers." + name
+          ]();
+        },
+        useQueryClient: () => ({ invalidateQueries: responses.invalidate }),
       },
-      useQueryClient: () => ({invalidateQueries: responses.invalidate}),
     },
-  });
+  );
 }

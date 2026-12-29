@@ -13,12 +13,15 @@ export async function screenRequest(request: Request) {
 
 export async function callScreen(
   group: { request(request: Request): Response | Promise<Response> },
-  path: string, type: "query" | "mutation", input?: unknown,
+  path: string,
+  type: "query" | "mutation",
+  input?: unknown,
   headers = new Headers(),
 ) {
   const url = new URL("/" + path, "https://hyperwhisper.test");
   const post = type === "mutation";
-  if (!post && input !== undefined) url.searchParams.set("input", JSON.stringify(encode(input)));
+  if (!post && input !== undefined)
+    url.searchParams.set("input", JSON.stringify(encode(input)));
   const request = new Request(url, {
     method: post ? "POST" : "GET",
     headers,
@@ -29,8 +32,11 @@ export async function callScreen(
     request.headers.set("content-type", "application/json");
   }
   const res = await group.request(request);
-  return read(Promise.resolve({
-    ok: res.ok,
-    json: () => res.json() as Promise<Serialized<unknown> | { error: Failure }>,
-  }));
+  return read(
+    Promise.resolve({
+      ok: res.ok,
+      json: () =>
+        res.json() as Promise<Serialized<unknown> | { error: Failure }>,
+    }),
+  );
 }
