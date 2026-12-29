@@ -1,3 +1,4 @@
+import { edgeCache } from "@/workers/middleware/edge-cache";
 import { findDocBySlug, slugFromSegments } from "@/lib/docs/nav";
 import type { HttpApp } from "../mount";
 import { GET as markdown } from "./markdown";
@@ -10,21 +11,19 @@ export function register(app: HttpApp) {
     const slug = path ? path.slice(1).split("/") : [];
     if (path === "/index" || !findDocBySlug(slugFromSegments(slug)))
       return next();
-    const response = await markdown(c.req.raw, {
-      params: Promise.resolve({ slug }),
-    });
-    response.headers.set("Cache-Control", "s-maxage=31536000");
-    return response;
+    return edgeCache(c.req.raw, c.executionCtx as ExecutionContext, () =>
+      markdown(c.req.raw, { params: Promise.resolve({ slug }) }),
+    );
   });
   for (const [path, handler] of [
     ["/docs/llms.txt", llms],
     ["/docs/llms-full.txt", full],
   ] as const) {
-    app.get(path, () => {
-      const response = handler();
-      response.headers.set("Cache-Control", "s-maxage=31536000");
-      return response;
-    });
+    app.get(path, (c) =>
+      edgeCache(c.req.raw, c.executionCtx as ExecutionContext, async () =>
+        handler(),
+      ),
+    );
     app.all(
       path,
       () =>

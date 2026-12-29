@@ -55,6 +55,14 @@ function setup(t: TestContext) {
 for (const [path, lifetime] of [
   ["/en", 31536000],
   ["/ar", 31536000],
+  ["/ja/download", 31536000],
+  ["/ar/legal/privacy-policy", 31536000],
+  ["/docs", 31536000],
+  ["/docs/models", 31536000],
+  ["/docs-md/models", 31536000],
+  ["/docs/llms-full.txt", 31536000],
+  ["/docs/sitemap.xml", 31536000],
+  ["/robots.txt", 31536000],
   ["/sitemap.xml", 60],
   ["/en/blog", 60],
   ["/en/blog/post", 60],
@@ -122,6 +130,9 @@ test("private requests, data loads, unknown queries and cookies never read or re
   for (const path of [
     "/en?unknown=yes",
     "/en.data",
+    "/docs/models.data",
+    "/en/credits",
+    "/en/checkout",
     "/en/user/dashboard",
     "/de/blog",
   ])

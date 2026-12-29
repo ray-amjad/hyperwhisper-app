@@ -9,7 +9,13 @@ export const PRIVATE =
 
 // Opt in only pages whose complete output depends on the path alone.
 function lifetime(path: string) {
-  if (/^\/docs(?:\/[^.]+)?$/.test(path)) return YEAR;
+  if (
+    /^\/docs(?:-md)?(?:\/[^.]+)?$/.test(path) ||
+    /^\/docs\/llms(?:-full)?\.txt$/.test(path) ||
+    path === "/docs/sitemap.xml" ||
+    path === "/robots.txt"
+  )
+    return YEAR;
   if (isSupportedLocale(path.slice(1))) return YEAR;
   const [, locale, ...parts] = path.split("/");
   if (
@@ -42,12 +48,13 @@ export async function edgeCache(
   const url = new URL(request.url);
   const ttl = lifetime(url.pathname) ?? 0;
   if (!ttl) return render();
-  const control =
-    url.pathname === "/sitemap.xml"
-      ? "public, max-age=0, must-revalidate"
-      : ttl === YEAR
-        ? "s-maxage=31536000"
-        : `s-maxage=${ttl}, stale-while-revalidate=${ttl === 3600 ? 2592000 : YEAR - ttl}`;
+  const control = ["/sitemap.xml", "/docs/sitemap.xml", "/robots.txt"].includes(
+    url.pathname,
+  )
+    ? "public, max-age=0, must-revalidate"
+    : ttl === YEAR
+      ? "s-maxage=31536000"
+      : `s-maxage=${ttl}, stale-while-revalidate=${ttl === 3600 ? 2592000 : YEAR - ttl}`;
   const eligible =
     request.method === "GET" &&
     !request.headers.has("authorization") &&
