@@ -4,8 +4,26 @@
  * All database operations go through Drizzle ORM (Neon/PlanetScale).
  */
 
-import { eq, ne, and, or, asc, desc, gte, count, countDistinct, sql } from "drizzle-orm";
+import {
+  eq,
+  ne,
+  and,
+  or,
+  asc,
+  desc,
+  gte,
+  count,
+  countDistinct,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { generateLicenseKey } from "@/lib/services/license-key";
+import {
+  accountKeyColumns,
+  accountKeyFingerprint,
+  maskAccountKey,
+  showsAccountKey,
+} from "@/src/lib/account-key-fingerprint";
 import {
   ACCOUNT_KEY_DELETED_STATUS,
   MAX_ACCOUNT_KEYS_ISSUED_PER_DAY,
@@ -67,7 +85,9 @@ export interface UserResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function drizzleAccountKeyToRow(row: typeof accountKeys.$inferSelect): AccountKeyRow {
+function drizzleAccountKeyToRow(
+  row: Omit<typeof accountKeys.$inferSelect, "keyHash" | "keyHint">,
+): AccountKeyRow {
   return {
     id: row.id,
     key: row.key,
@@ -93,7 +113,7 @@ export async function insertAccountKey(
   const [row] = await executor
     .insert(accountKeys)
     .values({
-      key: data.key,
+      ...accountKeyColumns(data.key),
       email: data.email,
       userId: data.userId,
       status: data.status ?? "granted",
@@ -232,7 +252,8 @@ export type RotateAccountKeyResult =
  *      lists keys by email; both move together in `updateCustomerEmail`);
  *   2. status: only a `granted` key rotates — a revoked or refunded key is
  *      already dead, and rotating it would hand out a fresh string for it;
- *   3. `expectedKey`: the caller names the key it is replacing. Two rotations
+ *   3. `expectedKey`: the caller names the key it is replacing, as the page
+ *      showed it (`showsAccountKey`). Two rotations
  *      at once serialise on the lock; the second finds the string changed and
  *      gets `stale`, so neither caller is left showing a key that no longer
  *      works;
@@ -273,7 +294,9 @@ export async function rotateAccountKey(input: {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted") return { status: "not_granted" } as const;
-    if (row.key !== input.expectedKey.trim()) return { status: "stale" } as const;
+    if (!showsAccountKey(input.expectedKey, row.key)) {
+      return { status: "stale" } as const;
+    }
 
     // The same generator and collision check as a mint; `idx_account_keys_key`
     // backs it. The row still holds the old key, so a repeat is a collision.
@@ -281,7 +304,7 @@ export async function rotateAccountKey(input: {
 
     const [updated] = await tx
       .update(accountKeys)
-      .set({ key })
+      .set(accountKeyColumns(key))
       .where(eq(accountKeys.id, row.id))
       .returning();
 
@@ -511,8 +534,9 @@ export async function deleteAccountKey(input: {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted") return { status: "not_granted" } as const;
-    if (row.key !== input.expectedKey.trim())
+    if (!showsAccountKey(input.expectedKey, row.key)) {
       return { status: "stale" } as const;
+    }
 
     const live = await lockLiveKeys(tx, input.userId, email);
 
@@ -593,7 +617,14 @@ export async function revokeAccountKey(
 }
 
 /**
- * The key row holding this exact key string, or null.
+ * The key row holding this exact key string, or null. Found by fingerprint.
+ *
+ * While the readable `key` is still stored, it has the last word, because an
+ * older version of the site writes `key` alone: a row it added has no
+ * fingerprint, and a row it rotated keeps the OLD key's. So a fingerprint
+ * match must also hold the key (or a replaced key would work again), and a miss
+ * asks the unique index on `key`. The daily fingerprint run repairs both, and
+ * the log line shows when the second read is no longer needed.
  *
  * `lockForShare` makes it `SELECT … FOR SHARE`. That read waits for any
  * transaction holding the row's lock (a rotation's `FOR UPDATE`, a
@@ -608,21 +639,51 @@ export async function findAccountByKey(
   executor: DbExecutor = db,
   options: { lockForShare?: boolean } = {},
 ): Promise<AccountKeyRow | null> {
+  const wanted = key.trim();
+  const byHash = await findKeyRow(
+    eq(accountKeys.keyHash, accountKeyFingerprint(wanted)),
+    executor,
+    options.lockForShare,
+  );
+
+  if (byHash?.key === wanted) return drizzleAccountKeyToRow(byHash);
+
+  const byKey = await findKeyRow(
+    eq(accountKeys.key, wanted),
+    executor,
+    options.lockForShare,
+  );
+
+  if (!byKey) return null;
+  console.warn(
+    JSON.stringify({
+      event: "account_key.fingerprint_missing",
+      licenseId: byKey.id,
+    }),
+  );
+
+  return drizzleAccountKeyToRow(byKey);
+}
+
+async function findKeyRow(
+  where: SQL,
+  executor: DbExecutor,
+  lockForShare = false,
+): Promise<typeof accountKeys.$inferSelect | undefined> {
   // D1 needs no lock: a batch commits as a whole, one at a time, and this read
   // goes to the primary, so it sees any change that committed before it.
-  if (options.lockForShare && !USE_D1) {
+  if (lockForShare && !USE_D1) {
     const [locked] = await executor
       .select()
       .from(accountKeys)
-      .where(eq(accountKeys.key, key.trim()))
+      .where(where)
       .limit(1)
       .for("share");
-    return locked ? drizzleAccountKeyToRow(locked) : null;
+
+    return locked;
   }
-  const row = await executor.query.accountKeys.findFirst({
-    where: eq(accountKeys.key, key.trim()),
-  });
-  return row ? drizzleAccountKeyToRow(row) : null;
+
+  return executor.query.accountKeys.findFirst({ where });
 }
 
 /**
@@ -796,21 +857,36 @@ export type GrantToGrantedKeyResult =
   | { status: "license_not_found" }
   | { status: "license_not_granted"; license: AccountKeyRow };
 
+/** Which key: by its full string, or by its row id when only that is known. */
+export type AccountKeyTarget = { key: string } | { id: string };
+
 /**
- * Grant a credit lot to the account that owns `key`, only while that key is
+ * Grant a credit lot to the account that owns a key, only while that key is
  * `granted`, in ONE transaction. The key row is read `FOR SHARE`, so a
  * revocation or refund (an `UPDATE` of its status) either committed first and
  * is seen here, or waits until this grant commits. A status checked outside
  * the transaction could change between the check and the grant (#3054).
  */
 export async function grantCreditLotToGrantedKey(
-  key: string,
+  target: AccountKeyTarget,
   grant: Omit<CreditGrantInsert, "userId">,
 ): Promise<GrantToGrantedKeyResult> {
-  if (USE_D1) return d1.grantCreditLotToGrantedKey(key, grant);
+  if (USE_D1) {
+    // Only finds the row; its status is checked inside the write. A rotation
+    // in between changes nothing: the credits are the user's.
+    const id =
+      "id" in target ? target.id : (await findAccountByKey(target.key))?.id;
+
+    return id
+      ? d1.grantCreditLotToGrantedKey(id, grant)
+      : { status: "license_not_found" };
+  }
 
   return db.transaction(async (tx) => {
-    const license = await findAccountByKey(key, tx, { lockForShare: true });
+    const license =
+      "id" in target
+        ? await findKeyRow(eq(accountKeys.id, target.id), tx, true)
+        : await findAccountByKey(target.key, tx, { lockForShare: true });
 
     if (!license) return { status: "license_not_found" };
     if (license.status !== "granted") {
@@ -1147,9 +1223,9 @@ export const ACCOUNT_KEYS_PAGE_SIZE = 50;
  *
  * - `sinceDays` counts only devices validated inside that window, and a key
  *   with none in it is left out.
- * - `search` matches the key's email or the key itself, case-insensitive, as
- *   literal text (LIKE wildcards in it are escaped), so a key paging would
- *   hide can still be found.
+ * - `search` matches the key's email or its hint, case-insensitive, as literal
+ *   text (LIKE wildcards in it are escaped), or the whole key exactly, so a
+ *   key paging would hide can still be found.
  * - Ordered by device count, biggest first, then by key id, so two keys with
  *   the same count never swap places between two requests (a page boundary
  *   would otherwise repeat one key and skip the other).
@@ -1161,6 +1237,7 @@ export async function getDeviceCountsPerLicense(
   rows: Array<{
     licenseKeyId: string;
     email: string;
+    /** The mask, never the key. */
     licenseKey: string;
     deviceCount: number;
   }>;
@@ -1173,12 +1250,17 @@ export async function getDeviceCountsPerLicense(
     conditions.push(gte(deviceValidations.lastValidatedAt, since));
   }
 
-  const search = page.search?.trim();
+  // An admin can paste the hint as the list shows it, "…" included.
+  const search = page.search?.trim().replace(/…$/, "");
 
   if (search) {
+    // The full key only as a whole: matching part of it would let a reader of
+    // this list spell out, letter by letter, a key the list hides.
     const match = or(
       containsText(accountKeys.email, search),
-      containsText(accountKeys.key, search),
+      containsText(accountKeys.keyHint, search),
+      eq(accountKeys.keyHash, accountKeyFingerprint(search)),
+      eq(accountKeys.key, search),
     );
 
     if (match) conditions.push(match);
@@ -1213,7 +1295,11 @@ export async function getDeviceCountsPerLicense(
   ]);
 
   return {
-    rows: rows.map((r) => ({ ...r, deviceCount: Number(r.deviceCount) })),
+    rows: rows.map((r) => ({
+      ...r,
+      licenseKey: maskAccountKey(r.licenseKey),
+      deviceCount: Number(r.deviceCount),
+    })),
     total: Number(countRows[0]?.total ?? 0),
   };
 }

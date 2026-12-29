@@ -28,6 +28,7 @@ import {
   updateCustomerEmail,
 } from "@/src/lib/db-layer";
 import { generateLicenseKey } from "@/lib/services/license-key";
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 import {
   cloudPurgeConfirmed,
   purgeCloudLicenseCache,
@@ -237,7 +238,8 @@ export const customersRouter = createTRPCRouter({
           if (created < customer.created) customer.created = created;
           customer.licenses.push({
             id: l.id,
-            key: l.key,
+            // Never the key: it was shown once, when it was made (#2012).
+            key: maskAccountKey(l.key),
             status: l.status,
             credits: l.credits,
             stripeSessionId: l.stripeSessionId,

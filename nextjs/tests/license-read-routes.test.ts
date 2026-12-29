@@ -299,7 +299,7 @@ test("licenses-for-email answers 500 when the read fails", async () => {
 /** A session proven by the magic link. */
 const EMAIL_SESSION = { signInMethod: "email" };
 
-test("profile gives a key session its own key in full and masks the rest", async () => {
+test("profile never carries a full key, whatever the session", async () => {
   const own = "HW-LIVE-0000-0001-WXYZ";
   const other = "HW-REST-0000-0002-WXYZ";
 
@@ -310,7 +310,7 @@ test("profile gives a key session its own key in full and masks the rest", async
   const { GET } = await loadCustomerProfileRoute();
 
   for (const [session, expected] of [
-    [{ signInMethod: "account_key", signInLicenseId: "row_1" }, [own, "HW-REST…"]],
+    [{ signInMethod: "account_key", signInLicenseId: "row_1" }, ["HW-LIVE…", "HW-REST…"]],
     [{ signInMethod: "account_key", signInLicenseId: null }, ["HW-LIVE…", "HW-REST…"]],
     [{ signInMethod: null, signInLicenseId: null }, ["HW-LIVE…", "HW-REST…"]],
   ] as const) {
@@ -320,7 +320,7 @@ test("profile gives a key session its own key in full and masks the rest", async
     };
 
     assert.deepEqual(body.licenses.map((l) => l.key), expected);
-    assert.deepEqual(body.licenses.map((l) => l.masked), expected.map((k) => k.endsWith("…")));
+    assert.deepEqual(body.licenses.map((l) => l.masked), [true, true]);
     assert.deepEqual(body.licenses.map((l) => l.stripe_customer_id), [null, null]);
     assert.deepEqual(body.licenses.map((l) => l.polar_customer_id), [null, null]);
   }
@@ -401,8 +401,8 @@ test("profile returns the whole license shape the account page reads", async () 
     licenses: [
       {
         id: "row_1",
-        key: "HW-LIVE-0000-0001",
-        masked: false,
+        key: "HW-LI…",
+        masked: true,
         status: "granted",
         created_at: "2026-01-01T00:00:00.000Z",
         stripe_customer_id: "cus_made_up",

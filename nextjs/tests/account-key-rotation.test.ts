@@ -370,7 +370,7 @@ describe("what a session may read, end to end", () => {
     return { keyId: row.id, key };
   }
 
-  test("a key session reads its own key only; an email session reads them all", async () => {
+  test("no session reads a full key, whatever it was proven by", async () => {
     const owner = await seedOwner("owner");
     const second = await seedSecondKey(owner.userId, "owner");
 
@@ -396,23 +396,18 @@ describe("what a session may read, end to end", () => {
     assert.equal(stored.signInLicenseId, owner.keyId);
 
     for (const raw of await keyLists(cookie)) {
-      assert.ok(raw.includes(owner.key), "its own key is shown in full");
-      assert.ok(!raw.includes(second.key), "the other key is not");
-      assert.ok(raw.includes(`${second.key.slice(0, 7)}…`), "the other key is listed masked");
+      for (const { key } of [owner, second]) {
+        assert.ok(!raw.includes(key), "no key in full, not even its own");
+        assert.ok(raw.includes(`${key.slice(0, 7)}…`), "each key by its mask");
+      }
       assert.ok(!raw.includes("cus_owner"), "no payment customer id");
-    }
-
-    // A session older than the column reads masks only.
-    await db.update(schema.session).set({ signInLicenseId: null });
-    for (const raw of await keyLists(cookie)) {
-      assert.ok(!raw.includes(owner.key) && !raw.includes(second.key));
     }
 
     const emailCookie = await signInByEmail("owner@example.test");
     const rows = await db.select().from(schema.session);
     assert.equal(rows.find((r) => r.signInMethod === "email")?.signInLicenseId, null);
     for (const raw of await keyLists(emailCookie)) {
-      assert.ok(raw.includes(owner.key) && raw.includes(second.key));
+      assert.ok(!raw.includes(owner.key) && !raw.includes(second.key));
       assert.ok(raw.includes("cus_owner"));
     }
   });

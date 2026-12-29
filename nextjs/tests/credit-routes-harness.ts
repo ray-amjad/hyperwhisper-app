@@ -76,6 +76,8 @@ export const behaviour = {
   creditBalance: 4_200,
   /** Balance left after a successful `deductCreditBalance`. */
   balanceAfterDeduct: 3_200,
+  /** What `auth.api.getSession` answers. */
+  session: null as unknown,
   /** Customers `stripe.customers.list` finds for the queried email. */
   existingCustomers: [] as Array<{ id: string }>,
   /** Id `stripe.customers.create` hands back. */
@@ -126,6 +128,7 @@ export function resetHarness(): void {
   behaviour.balanceError = null;
   behaviour.creditBalance = 4_200;
   behaviour.balanceAfterDeduct = 3_200;
+  behaviour.session = null;
   behaviour.existingCustomers = [];
   behaviour.createdCustomerId = "cus_created";
   behaviour.customerEmails = {};
@@ -161,6 +164,8 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       if (behaviour.lookupError) throw behaviour.lookupError;
       return behaviour.rows.get(key) ?? null;
     },
+    findAccountById: async (id: string): Promise<AccountKeyRow | null> =>
+      Array.from(behaviour.rows.values()).find((row) => row.id === id) ?? null,
     updateAccountKey: async (
       id: string,
       updates: Record<string, unknown>,
@@ -180,6 +185,13 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       if (behaviour.deductError) throw behaviour.deductError;
       return behaviour.balanceAfterDeduct;
     },
+  },
+});
+
+// Asked by the checkout route only when a key is named by its row id.
+moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
+  namedExports: {
+    auth: { api: { getSession: async () => behaviour.session } },
   },
 });
 
