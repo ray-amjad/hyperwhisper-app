@@ -5,8 +5,10 @@ import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
 import { canonicalAccountKey } from '../lib/account-key';
 import { cacheLicense, getCachedLicense } from '../lib/redis';
 import type { CachedLicense } from '../lib/redis-core';
-import { invalidLicenseResponse, licenseRequiredResponse } from '../lib/responses';
+import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
+import { invalidLicenseResponse, licenseCheckBusyResponse, licenseRequiredResponse } from '../lib/responses';
 import { isRecord } from '../lib/utils';
+import { licenseLookupLimitResponse } from './rate-limit';
 
 export interface AuthContext {
   identifier: string; // license key
@@ -28,14 +30,27 @@ export function readCreditPoolId(value: unknown): string | undefined {
   return typeof value === 'string' && CREDIT_POOL_ID_PATTERN.test(value) ? value : undefined;
 }
 
+/** The end of a temporary test key, from the licence API's `expires_at`; nothing for any other key. */
+export function readExpiry(reply: unknown): { expiresAtMs?: number } {
+  const value = isRecord(reply) ? reply.expires_at : undefined;
+  const expiresAtMs = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isNaN(expiresAtMs) ? {} : { expiresAtMs };
+}
+
 export interface AuthInput {
   licenseKey?: string;
+  /**
+   * `getClientIP` of the request. Lookups the cache cannot answer are counted
+   * against it; without one they share the `unknown` bucket.
+   */
+  clientIP?: string;
 }
 
 export type AuthOutcome =
   | 'accepted'
   | 'missing_key'
   | 'cached_invalid'
+  | 'lookup_rate_limited'
   | 'api_invalid'
   | 'api_invalid_json'
   | 'api_status_body_mismatch'
@@ -45,7 +60,7 @@ export type AuthOutcome =
   | 'api_network_error';
 
 export interface AuthDiagnostics {
-  source: 'missing' | 'cache' | 'api';
+  source: 'missing' | 'cache' | 'api' | 'rate_limit';
   outcome: AuthOutcome;
   cacheHit: boolean;
   elapsedMs: number;
@@ -101,6 +116,9 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
   const startedAt = performance.now();
   const apiBase = licenseApiBaseUrl();
   const validateUrl = `${apiBase}/api/license/validate`;
+  // Proves the call is this service's, so the site counts it on the cloud's own
+  // allowance. Unset: the site answers it on the public per-IP one.
+  const secret = internalSecret();
 
   try {
     // Taken BEFORE the request goes out: the pool balance cache orders replies
@@ -110,6 +128,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(secret ? { [INTERNAL_SECRET_HEADER]: secret } : {}),
       },
       body: JSON.stringify({
         license_key: licenseKey,
@@ -119,7 +138,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     });
 
     const responseText = await response.text();
-    let data: { valid?: boolean; credits?: number; creditPoolId?: string } = {};
+    let data: { valid?: boolean; credits?: number; creditPoolId?: string; expiresAtMs?: number } = {};
 
     let parsedResponse = true;
     try {
@@ -131,6 +150,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
             ? parsed.credits
             : undefined,
           creditPoolId: readCreditPoolId(parsed.credit_pool_id),
+          ...readExpiry(parsed),
         };
       } else {
         parsedResponse = false;
@@ -163,6 +183,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
         ...verdict,
         cachedAt: new Date().toISOString(),
         issuedAtMs,
+        ...(accepted && data.expiresAtMs !== undefined ? { expiresAtMs: data.expiresAtMs } : {}),
       });
     }
 
@@ -273,6 +294,22 @@ export async function validateAuth(
     }
   }
 
+  // The site's allowance is shared by every caller in the region, so each
+  // lookup it is asked for, forced refreshes included, counts on the caller's.
+  const limited = await licenseLookupLimitResponse(input.clientIP ?? 'unknown');
+  if (limited) {
+    return {
+      ok: false,
+      response: limited,
+      diagnostics: {
+        source: 'rate_limit',
+        outcome: 'lookup_rate_limited',
+        cacheHit: false,
+        elapsedMs: Math.round(performance.now() - startedAt),
+      },
+    };
+  }
+
   const validation = await validateLicenseViaApi(licenseKey);
   const diagnostics: AuthDiagnostics = {
     source: 'api',
@@ -285,7 +322,9 @@ export async function validateAuth(
     upstreamStatus: validation.upstreamStatus,
   };
   if (!validation.isValid) {
-    return { ok: false, response: invalidLicenseResponse(), diagnostics };
+    // A 429 says the site is busy, nothing about the key.
+    const response = validation.upstreamStatus === 429 ? licenseCheckBusyResponse() : invalidLicenseResponse();
+    return { ok: false, response, diagnostics };
   }
 
   return {

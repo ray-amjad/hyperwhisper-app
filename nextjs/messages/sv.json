@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Installation, kortkommandon och modeller.",
     "chooseModelHint": "Rangordna modellerna efter hur du arbetar.",
-    "accountHint": "Logga in med din kontonyckel.",
+    "accountHint": "Logga in med din e-postadress.",
     "chooseModelTitle": "Välj en modell"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Byter…",
     "rotated": "Nyckeln har bytts. Ange den nya nyckeln i HyperWhisper på var och en av dina enheter.",
     "errorRateLimited": "För många nyckelbyten. Försök igen senare.",
-    "errorStale": "Den här nyckeln har redan bytts. Den aktuella nyckeln visas ovan.",
+    "errorStale": "Den här nyckeln har redan bytts. Om du inte har den nya nyckeln kan du lägga till en annan.",
+    "errorNoReply": "Den här nyckeln kan redan ha bytts. Om du inte har den nya nyckeln kan du lägga till en annan.",
     "errorGeneric": "Det gick inte att byta nyckeln. Försök igen.",
     "verifyTitle": "Bekräfta via e-post att det är du",
     "verifyBody": "Om du vill byta nyckel måste du först bekräfta via e-post att det är du. Vi skickar en inloggningslänk till e-postadressen för ditt konto. Öppna den och byt sedan nyckeln från den här sidan.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Du får ytterligare en nyckel för det här kontot. Den använder samma krediter som dina andra nycklar, som fortsätter att fungera.",
     "issueConfirm": "Lägg till nyckel",
     "issuing": "Lägger till…",
-    "issued": "Ny nyckel tillagd. Använd 'Visa' för att se och kopiera den.",
+    "issued": "Ny nyckel tillagd.",
     "issueCap": "Du har {max} aktiva nycklar, vilket är max för ett konto. Ta bort en för att lägga till en ny.",
     "issueVerifyBody": "Om du vill lägga till en nyckel måste du först bekräfta via e-post att det är du. Vi skickar en inloggningslänk till e-postadressen för ditt konto. Öppna den och lägg sedan till nyckeln från den här sidan.",
     "issueLinkSent": "Inloggningslänken har skickats. Öppna den från din inkorg och lägg sedan till nyckeln.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "Det gick inte att lägga till en nyckel. Försök igen.",
     "manageErrorRateLimited": "För många nyckeländringar. Försök igen om en minut.",
     "cloudPurgePending": "Den gamla nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme.",
-    "deleteCloudPurgePending": "Den här nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme."
+    "deleteCloudPurgePending": "Den här nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme.",
+    "hiddenNote": "Bara början av varje nyckel visas. Om du behöver en hel nyckel lägger du till en ny: dina andra nycklar fortsätter att fungera.",
+    "newKeyTitle": "Kopiera din nya nyckel nu",
+    "newKeyBody": "Det här är enda gången den visas i sin helhet. Spara den på ett säkert ställe och ange den sedan i HyperWhisper.",
+    "newKeyCopy": "Kopiera nyckel",
+    "newKeyCopied": "Kopierad",
+    "newKeyCopyFailed": "Det gick inte att kopiera. Markera nyckeln ovan och kopiera den för hand.",
+    "newKeyDone": "Jag har sparat den",
+    "topUpNeedsEmail": "Om du vill köpa krediter här loggar du ut och loggar sedan in med en länk som skickas till din e-post.",
+    "billingNeedsEmail": "Om du vill öppna Stripes faktureringsportal loggar du ut och loggar sedan in med en länk som skickas till din e-post."
   },
   "openSource": {
     "heading": "Öppen källkod. Inget att dölja.",

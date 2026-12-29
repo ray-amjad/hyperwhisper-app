@@ -23,6 +23,8 @@ interface IssueAccountKeyControlProps {
    * disabled with the reason.
    */
   liveKeyCount: number;
+  /** Hands over the new key, for the one time it is shown. */
+  onIssued: (made: { id: string; key: string }) => void;
   /**
    * The card's one success line, if this control posted it (see
    * `key-card-notice.ts`), and how to post or clear it.
@@ -36,9 +38,9 @@ interface IssueAccountKeyControlProps {
  * confirmation, the `customer.issueAccountKey` mutation, the email step-up
  * and the translated copy. The markup is `RotateAccountKeyView`.
  *
- * After an issue the new row is added to the `licensesWithCredits` cache at
- * once (it shares the account balance of the rows already there), then the
- * list is refetched.
+ * After an issue the full new key goes to the dashboard (`onIssued`), which
+ * shows it once, and the list, which holds only the start of each key, is
+ * refetched.
  *
  * What each refusal leaves on screen is `issueRefusal` in the view.
  */
@@ -46,6 +48,7 @@ export default function IssueAccountKeyControl({
   emailProven,
   email,
   liveKeyCount,
+  onIssued,
   notice,
   onNotice,
 }: IssueAccountKeyControlProps) {
@@ -60,27 +63,10 @@ export default function IssueAccountKeyControl({
 
   const issue = api.customer.issueAccountKey.useMutation({
     onSuccess: (data) => {
-      utils.customer.licensesWithCredits.setData(undefined, (prev) => {
-        if (!prev || prev.licenses.length === 0) return prev;
-        const [sibling] = prev.licenses;
-
-        return {
-          ...prev,
-          licenses: [
-            {
-              ...sibling,
-              id: data.id,
-              key: data.key,
-              status: data.status,
-              createdAt: data.createdAt,
-            },
-            ...prev.licenses,
-          ],
-        };
-      });
       void utils.customer.licensesWithCredits.invalidate();
       setPhase("idle");
       onNotice(t("issued"));
+      onIssued({ id: data.id, key: data.key });
     },
     onError: (err) => {
       onRefusal(issueRefusal(err.data?.code), { max: MAX_LIVE_ACCOUNT_KEYS });

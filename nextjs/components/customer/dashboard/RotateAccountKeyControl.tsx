@@ -17,8 +17,8 @@ interface RotateAccountKeyControlProps {
   emailProven: boolean;
   /** The account's address, where that link is sent. */
   email: string;
-  /** Called after a rotation lands, so the card can show the new key. */
-  onRotated: () => void;
+  /** Hands over the new key, for the one time it is shown. */
+  onRotated: (made: { id: string; key: string }) => void;
   /**
    * The card's one success line, if this control posted it (see
    * `key-card-notice.ts`), and how to post or clear it.
@@ -33,9 +33,9 @@ interface RotateAccountKeyControlProps {
  * copy. The markup is `RotateAccountKeyView`, which holds no hooks; the
  * step-up state is `useKeyAction`.
  *
- * After a rotation the dashboard's `licensesWithCredits` cache is patched with
- * the new key at once (so the card shows it with no flash of the dead one) and
- * then refetched.
+ * After a rotation the full new key goes to the dashboard (`onRotated`), which
+ * shows it once, and the `licensesWithCredits` list, which holds only the start
+ * of each key, is refetched.
  *
  * What each refusal leaves on screen is `rotateRefusal` in the view.
  */
@@ -58,16 +58,6 @@ export default function RotateAccountKeyControl({
 
   const rotate = api.customer.rotateAccountKey.useMutation({
     onSuccess: (data) => {
-      utils.customer.licensesWithCredits.setData(undefined, (prev) =>
-        prev
-          ? {
-              ...prev,
-              licenses: prev.licenses.map((l) =>
-                l.id === data.id ? { ...l, key: data.key } : l,
-              ),
-            }
-          : prev,
-      );
       void utils.customer.licensesWithCredits.invalidate();
       setPhase("idle");
       // Not every cloud app confirmed the purge: the old key may still
@@ -77,7 +67,7 @@ export default function RotateAccountKeyControl({
           ? t("rotated")
           : `${t("rotated")} ${t("cloudPurgePending")}`,
       );
-      onRotated();
+      onRotated({ id: data.id, key: data.key });
     },
     onError: (err) => {
       onRefusal(rotateRefusal(err.data?.code));

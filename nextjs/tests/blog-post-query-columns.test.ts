@@ -10,6 +10,7 @@
  * exact SQL text and parameters Postgres would receive, and drizzle's own row
  * mapping turns the canned rows back into objects.
  */
+import "./postgres-only";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { before, beforeEach, test } from "node:test";

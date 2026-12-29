@@ -604,6 +604,12 @@
   ],
   "freeText": [
     {
+      "input": "Authorization: Bearer HW-ABCD-EFGH-JKLM-NPQR",
+      "expected": "Authorization: Bearer [redacted]",
+      "decision": "agreed",
+      "note": "The Account Key as the apps send it to HyperWhisper Cloud (#2012); no digit, so the key shape catches it, not the Bearer rule."
+    },
+    {
       "input": "HTTP 503 for https://api.example.com/v1?key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&model=x with Bearer ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12 and sk-test-FAKEKEY123 and HW-AB12-CD34-EF56-GH78",
       "expected": "HTTP 503 for https://api.example.com/v1?key=[redacted]&model=x with Bearer [redacted] and [redacted] and [redacted]",
       "decision": "agreed"
@@ -906,6 +912,12 @@
   "headerValue": [
     {
       "name": "Authorization",
+      "value": "Bearer HW-ABCD-EFGH-JKLM-NPQR",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "Authorization",
       "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
       "expected": "[redacted]",
       "decision": "agreed"
@@ -925,6 +937,12 @@
     {
       "name": "Set-Cookie",
       "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-HyperWhisper-Recording-Id",
+      "value": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
       "expected": "[redacted]",
       "decision": "agreed"
     },
@@ -1140,6 +1158,10 @@
     },
     {
       "name": "cookie",
+      "expected": true
+    },
+    {
+      "name": "X-HyperWhisper-Recording-Id",
       "expected": true
     },
     {

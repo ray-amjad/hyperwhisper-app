@@ -84,13 +84,13 @@ const MUTANTS = [
   },
   {
     name: "findAccountByKey does not trim",
-    from: "    where: eq(accountKeys.key, key.trim()),",
-    to: "    where: eq(accountKeys.key, key),",
+    from: "  const wanted = key.trim();",
+    to: "  const wanted = key;",
   },
   {
     name: "findAccountByKey matches case-insensitively",
-    from: "    where: eq(accountKeys.key, key.trim()),",
-    to: "    where: ilike(accountKeys.key, key.trim()),",
+    from: "    eq(accountKeys.key, wanted),",
+    to: "    sql`lower(${accountKeys.key}) = lower(${wanted})`,",
   },
   {
     name: "findAccountById matches nothing",
@@ -111,21 +111,6 @@ const MUTANTS = [
     name: "getAccountKeysByEmail lists the oldest first",
     from: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [desc(accountKeys.createdAt)],",
     to: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [accountKeys.createdAt],",
-  },
-  {
-    name: "getGrantedEmails includes revoked keys",
-    from: '    .where(eq(accountKeys.status, "granted"));',
-    to: "    ;",
-  },
-  {
-    name: "getGrantedEmails does not normalise",
-    from: "    .map((r) => r.email.toLowerCase().trim())",
-    to: "    .map((r) => r.email)",
-  },
-  {
-    name: "getGrantedEmails keeps blank emails",
-    from: "    .filter((email) => email.length > 0);",
-    to: "    .filter((email) => email.length >= 0);",
   },
   {
     name: "a repeat validation keeps the old device name",
@@ -174,8 +159,8 @@ const MUTANTS = [
   },
   {
     name: "getDeviceCountsPerLicense returns the raw count",
-    from: "    rows: rows.map((r) => ({ ...r, deviceCount: Number(r.deviceCount) })),",
-    to: "    rows: rows.map((r) => ({ ...r, deviceCount: String(r.deviceCount) as unknown as number })),",
+    from: "      deviceCount: Number(r.deviceCount),",
+    to: "      deviceCount: String(r.deviceCount) as unknown as number,",
   },
   {
     name: "getDeviceCountsPerLicense keeps keys with no devices",

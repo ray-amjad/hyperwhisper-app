@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Sąranka, spartieji klavišai ir modeliai.",
     "chooseModelHint": "Surikiuokite modelius pagal tai, kaip dirbate.",
-    "accountHint": "Prisijunkite su paskyros raktu.",
+    "accountHint": "Prisijunkite su savo el. paštu.",
     "chooseModelTitle": "Pasirinkite modelį"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Generuojama…",
     "rotated": "Naujas raktas sugeneruotas. Įveskite jį HyperWhisper kiekviename savo įrenginyje.",
     "errorRateLimited": "Per daug rakto keitimų. Bandykite vėliau.",
-    "errorStale": "Šis raktas jau pakeistas. Dabartinis raktas rodomas aukščiau.",
+    "errorStale": "Šis raktas jau pakeistas. Jei neturite naujo rakto, pridėkite kitą.",
+    "errorNoReply": "Šis raktas galbūt jau pakeistas. Jei neturite naujo rakto, pridėkite kitą.",
     "errorGeneric": "Nepavyko sugeneruoti naujo rakto. Bandykite dar kartą.",
     "verifyTitle": "Patvirtinkite el. paštu, kad tai jūs",
     "verifyBody": "Norėdami sugeneruoti naują raktą, pirmiausia patvirtinkite el. paštu, kad tai jūs. Išsiųsime prisijungimo nuorodą jūsų paskyros el. pašto adresu. Atidarykite ją, tada šiame puslapyje sugeneruokite naują raktą.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Gausite dar vieną šios paskyros raktą. Jis naudoja tuos pačius kreditus kaip ir kiti jūsų raktai, kurie toliau veikia.",
     "issueConfirm": "Pridėti raktą",
     "issuing": "Pridedama…",
-    "issued": "Naujas raktas pridėtas. Paspauskite 'Rodyti', kad jį pamatytumėte ir nukopijuotumėte.",
+    "issued": "Naujas raktas pridėtas.",
     "issueCap": "Aktyvių raktų skaičius: {max}, tai daugiausia, kiek gali turėti paskyra. Ištrinkite vieną, kad galėtumėte pridėti kitą.",
     "issueVerifyBody": "Norėdami pridėti raktą, pirmiausia patvirtinkite el. paštu, kad tai jūs. Išsiųsime prisijungimo nuorodą jūsų paskyros el. pašto adresu. Atidarykite ją, tada šiame puslapyje pridėkite raktą.",
     "issueLinkSent": "Prisijungimo nuoroda išsiųsta. Atidarykite ją iš gautųjų laiškų aplanko, tada pridėkite raktą.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "Nepavyko pridėti rakto. Bandykite dar kartą.",
     "manageErrorRateLimited": "Per daug raktų pakeitimų. Bandykite dar kartą po minutės.",
     "cloudPurgePending": "Senas raktas HyperWhisper Cloud gali veikti dar iki valandos.",
-    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos."
+    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos.",
+    "hiddenNote": "Rodoma tik kiekvieno rakto pradžia. Jei reikia viso rakto, pridėkite naują: kiti jūsų raktai veikia toliau.",
+    "newKeyTitle": "Nukopijuokite naują raktą dabar",
+    "newKeyBody": "Visas jis rodomas tik šį kartą. Išsaugokite jį saugioje vietoje, tada įveskite HyperWhisper.",
+    "newKeyCopy": "Kopijuoti raktą",
+    "newKeyCopied": "Nukopijuota",
+    "newKeyCopyFailed": "Nepavyko nukopijuoti. Pažymėkite raktą viršuje ir nukopijuokite jį patys.",
+    "newKeyDone": "Išsaugojau",
+    "topUpNeedsEmail": "Norėdami čia pirkti kreditų, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
+    "billingNeedsEmail": "Norėdami atidaryti „Stripe“ atsiskaitymo portalą, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą."
   },
   "openSource": {
     "heading": "Atvirasis kodas. Nėra ko slėpti.",

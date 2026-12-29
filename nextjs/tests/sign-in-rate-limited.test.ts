@@ -1,18 +1,16 @@
 /**
- * #2387: an Account Key sign-in that Better Auth's rate limiter turns away
- * says so, instead of "Sign-in failed. Please try again."
+ * #2387: a sign-in link request that Better Auth's rate limiter turns away says
+ * how long to wait.
  *
- * The limiter (5 tries per 60 s per IP, `auth-license-key-plugin.ts`) answers
- * HTTP 429 with `{ message }` and an `X-Retry-After` header. The client read
- * only `data.error`, so the user was told to retry at once into a form that
- * could not succeed until the window passed.
+ * The limiter (5 tries per 60 s per IP, the magic-link plugin's rule) answers
+ * HTTP 429 with an `X-Retry-After` header.
  *
- * HOW. The failure here arrives AFTER an awaited `fetch`, so the render-phase
+ * HOW. The failure here arrives AFTER an awaited request, so the render-phase
  * trick `tests/sign-in-error-announced.test.ts` uses (a synchronous throw
  * caught inside the render) cannot paint it. Instead this file renders twice:
  *
- * 1. The first render fires the Account Key form's own `onSubmit` (through a
- *    wrapped `react/jsx-runtime`), with `fetch` stubbed to resolve the 429.
+ * 1. The first render fires the form's own `onSubmit` (through a
+ *    wrapped `react/jsx-runtime`), with the magic-link call stubbed to answer the 429.
  *    `useState` is wrapped too, so every setter the REAL handler calls after
  *    its awaits is recorded against the hook slot it belongs to.
  * 2. The second render replays those recorded values as the slots' initial
@@ -85,7 +83,7 @@ function fireSubmit(type: unknown, rawProps: unknown): void {
   const props = rawProps as Props;
 
   if (type === "input") lastInputId = props.id;
-  if (!submitted && type === "form" && lastInputId === "license-key") {
+  if (!submitted && type === "form" && lastInputId === "email") {
     submitted = true;
     props.onSubmit?.();
   }
@@ -121,30 +119,31 @@ moduleMock.module("next/navigation", {
   },
 });
 
+type OnError = (context: { response: Response }) => void;
+
+let answer: {
+  status: number;
+  code?: string;
+  message: string;
+  headers: Record<string, string>;
+} = { status: 200, message: "", headers: {} };
+
+/** What Better Auth's client does with a refusal: the hook, then `{ error }`. */
+async function magicLink(_body: unknown, options: { onError: OnError }) {
+  const { status, code, message, headers } = answer;
+
+  afterAwait = true;
+  options.onError({ response: new Response(null, { status, headers }) });
+
+  return { error: { status, code, message } };
+}
+
 // Keeps Better Auth's client (which reads `window` at import) out of the graph.
 moduleMock.module("../src/lib/auth-client", {
-  namedExports: { authClient: { signIn: { magicLink: () => ({}) } } },
+  namedExports: { authClient: { signIn: { magicLink } } },
 });
 
 const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
-
-const GENERIC = "Sign-in failed. Please try again.";
-
-const realFetch = globalThis.fetch;
-
-let fetchCalls: string[] = [];
-
-function stubFetch(status: number, body: unknown, headers: Record<string, string>) {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    fetchCalls.push(String(input));
-    afterAwait = true;
-
-    return new Response(typeof body === "string" ? body : JSON.stringify(body), {
-      status,
-      headers: { "Content-Type": "application/json", ...headers },
-    });
-  }) as typeof fetch;
-}
 
 function renderOnce(SignInClient: () => realReact.ReactElement): string {
   callIndex = 0;
@@ -159,7 +158,7 @@ function renderOnce(SignInClient: () => realReact.ReactElement): string {
   );
 }
 
-/** Submits the Account Key form once, lets the handler finish, and renders the result. */
+/** Submits the form once, lets the handler finish, and renders the result. */
 async function submitAndRender(): Promise<string> {
   const { default: SignInClient } = (await import(COMPONENT_PATH)) as {
     default: () => realReact.ReactElement;
@@ -168,23 +167,23 @@ async function submitAndRender(): Promise<string> {
   firing = true;
   renderOnce(SignInClient);
   firing = false;
-  assert.ok(submitted, "the Account Key form was never submitted");
+  assert.ok(submitted, "the form was never submitted");
 
-  // The handler awaits `fetch` and then `res.json()`: let it run to the end.
+  // Let the handler run to the end.
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 
   replay = recorded;
   return renderOnce(SignInClient);
 }
 
-/** The text of the Account Key alert. */
+/** The text of the alert. */
 function alertText(html: string): string {
   const match =
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="license-key-error"[^>]*>([^<]*)<\/p>/.exec(
+    /<div [^>]*role="alert"[^>]*><p [^>]*id="email-error"[^>]*>([^<]*)<\/p>/.exec(
       html,
     );
 
-  assert.ok(match, "no Account Key alert in the markup");
+  assert.ok(match, "no alert in the markup");
 
   return match[1].replace(/&#x27;/g, "'");
 }
@@ -197,35 +196,27 @@ beforeEach(() => {
   replay = null;
   afterAwait = false;
   pushed = [];
-  fetchCalls = [];
 });
 
-test.after(() => {
-  globalThis.fetch = realFetch;
-});
-
-const RATE_LIMITED = { message: "Too many requests. Please try again later." };
+const RATE_LIMITED = "Too many requests. Please try again later.";
 
 test("a 429 with X-Retry-After shows the too-many-attempts copy with the wait", async () => {
-  stubFetch(429, RATE_LIMITED, { "X-Retry-After": "42" });
+  answer = { status: 429, message: RATE_LIMITED, headers: { "X-Retry-After": "42" } };
   const html = await submitAndRender();
 
-  assert.deepEqual(fetchCalls, ["/api/auth/sign-in/license-key"]);
-  const text = alertText(html);
   assert.equal(
-    text,
+    alertText(html),
     "Too many sign-in attempts. Please wait 42 seconds and try again.",
   );
-  assert.notEqual(text, GENERIC);
   assert.match(
-    /<input [^>]*id="license-key"[^>]*>/.exec(html)?.[0] ?? "",
+    /<input [^>]*id="email"[^>]*>/.exec(html)?.[0] ?? "",
     /aria-invalid="true"/,
   );
   assert.deepEqual(pushed, []);
 });
 
 test("a 429 with a one-second wait reads in the singular", async () => {
-  stubFetch(429, RATE_LIMITED, { "X-Retry-After": "1" });
+  answer = { status: 429, message: RATE_LIMITED, headers: { "X-Retry-After": "1" } };
 
   assert.equal(
     alertText(await submitAndRender()),
@@ -234,33 +225,21 @@ test("a 429 with a one-second wait reads in the singular", async () => {
 });
 
 test("a 429 without a usable X-Retry-After still says why, without a count", async () => {
-  stubFetch(429, RATE_LIMITED, {});
+  answer = { status: 429, message: RATE_LIMITED, headers: {} };
 
   assert.equal(alertText(await submitAndRender()), enMessages.signIn.tooManyAttemptsLater);
 });
 
-test("a 429 whose body is not JSON (a proxy's HTML page) still says why", async () => {
-  stubFetch(429, "<html><body>Too Many Requests</body></html>", {
-    "Content-Type": "text/html",
-    "X-Retry-After": "30",
-  });
+test("the limit per address shows its own message", async () => {
+  const message = "Use the link in the latest one, or wait 15 minutes.";
 
-  assert.equal(
-    alertText(await submitAndRender()),
-    "Too many sign-in attempts. Please wait 30 seconds and try again.",
-  );
+  answer = { status: 429, code: "SIGN_IN_EMAIL_LIMIT", message, headers: {} };
+
+  assert.equal(alertText(await submitAndRender()), message);
 });
 
-test("the server's raw message is not shown for other statuses (control)", async () => {
-  // A bad key still reaches the client as `{ error }`; anything else without
-  // `error` keeps the generic copy, never the server's `message`.
-  stubFetch(500, { message: "Internal details" }, {});
+test("another refusal shows its own message (control)", async () => {
+  answer = { status: 400, message: "Invalid email address", headers: {} };
 
-  assert.equal(alertText(await submitAndRender()), GENERIC);
-});
-
-test("a rejected key still shows the server's own error (control)", async () => {
-  stubFetch(200, { error: "Invalid or inactive license key." }, {});
-
-  assert.equal(alertText(await submitAndRender()), "Invalid or inactive license key.");
+  assert.equal(alertText(await submitAndRender()), "Invalid email address");
 });

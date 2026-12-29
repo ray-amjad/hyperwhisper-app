@@ -11,6 +11,10 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     private bool _restoring;
     private PixelPoint? _requestedPosition;
     private readonly bool _overrideRedirect;
+    // Hyprland only: the pointer has been on the overlay since it was shown, so it may have the keyboard focus.
+    private readonly bool _pointerTakesFocus = LinuxOverlayFocusPolicy.FromEnvironment();
+    private bool _pointerSeen;
+    private readonly bool _movesItself;
     private (LinuxOverlayPixelPoint Window, LinuxOverlayPixelPoint Pointer)? _drag;
 
     /// <summary>Where the overlay is, or was just asked to go: once the window is mapped, X11 keeps the
@@ -32,8 +36,12 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         // COSMIC ignores _NET_WM_STATE_ABOVE but stacks override-redirect windows above everything else.
         _overrideRedirect = LinuxOverlayStackingPolicy.FromEnvironment() == LinuxOverlayStacking.OverrideRedirect
             && LinuxOverlayWindowPolicy.TryMakeOverrideRedirect(this);
+        _movesItself = _overrideRedirect || LinuxOverlayStackingPolicy.IgnoresMoveRequests(
+            Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
+        LinuxOverlayWindowPolicy.TryApply(this);
+        PointerEntered += (_, _) => _pointerSeen = true;
         PointerPressed += BeginNonActivatingMove;
-        if (_overrideRedirect)
+        if (_movesItself)
         {
             PointerMoved += ContinueSelfMove;
             PointerReleased += (_, _) => _drag = null;
@@ -62,7 +70,17 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
 
     public void HideBestEffort()
     {
+        _pointerSeen = false;
         try { if (IsVisible) Hide(); } catch { }
+    }
+
+    public bool ReleaseFocusBestEffort()
+    {
+        if (!_pointerTakesFocus || !_pointerSeen || !IsVisible) return false;
+        // Hyprland then focuses the window that had the focus before the overlay. A window it shows again does
+        // not take the focus when it maps (#3339).
+        HideBestEffort();
+        return true;
     }
 
     void IDisposable.Dispose()
@@ -119,9 +137,9 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
             args.Handled = true;
             return;
         }
-        if (_overrideRedirect)
+        if (_movesItself)
         {
-            // No window manager owns this window, so nobody would answer BeginMoveDrag.
+            // Nobody would answer BeginMoveDrag: no window manager owns this window, or it ignores the request.
             _drag = (new(Position.X, Position.Y), ScreenPoint(args));
             args.Pointer.Capture(this);
             args.Handled = true;

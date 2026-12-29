@@ -49,6 +49,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
         _dismiss = new DispatcherTimer { Interval = DisplayDuration };
         _dismiss.Tick += (_, _) => { _dismiss.Stop(); DismissWithAnimation(); };
 
+        LinuxOverlayWindowPolicy.TryApply(this);
         Opened += (_, _) =>
         {
             LinuxOverlayWindowPolicy.TryApply(this);

@@ -92,16 +92,6 @@ public class GpuInfoService
             : DedicatedVramBytes;
 
         /// <summary>
-        /// Backwards-compatible property: returns EffectiveVramBytes.
-        /// This ensures existing code continues to work.
-        /// </summary>
-        public long VramBytes
-        {
-            get => EffectiveVramBytes;
-            set => DedicatedVramBytes = value;  // For backwards compatibility with WMI fallback
-        }
-
-        /// <summary>
         /// Dedicated video memory (VRAM) in gigabytes.
         /// </summary>
         public double VramGB => EffectiveVramBytes / (1024.0 * 1024.0 * 1024.0);

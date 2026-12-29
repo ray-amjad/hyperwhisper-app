@@ -133,6 +133,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
         _countdown.Tick += OnCountdownTick;
 
         SetOpacityTransition(TimeSpan.FromMilliseconds(200), new QuadraticEaseOut());
+        LinuxOverlayWindowPolicy.TryApply(this);
         Opened += (_, _) =>
         {
             LinuxOverlayWindowPolicy.TryApply(this);

@@ -1,6 +1,7 @@
 import { describe, expect, test, afterEach } from 'bun:test';
 import { PROVIDER_AUDIO_CAPS, preBufferMaxBytes } from './audio-limits';
 import {
+  ASSEMBLYAI_DICTATION_MAX_BYTES,
   AZURE_MAI_MAX_BYTES,
   GEMINI_INLINE_MAX_BYTES,
   GEMINI_TRANSCRIBE_INLINE_MAX_BYTES,
@@ -45,6 +46,11 @@ describe('preBufferMaxBytes', () => {
     for (const provider of ALL_STT_PROVIDER_IDS.filter((p) => !capped.has(p))) {
       expect(preBufferMaxBytes(provider)).toBeNull();
     }
+  });
+
+  test('a model on its own endpoint brings its own cap', () => {
+    expect(preBufferMaxBytes('assemblyai', 'dictation')).toBe(ASSEMBLYAI_DICTATION_MAX_BYTES);
+    expect(preBufferMaxBytes('assemblyai', 'universal-3-5-pro')).toBeNull();
   });
 
   test('lifts the Chirp cap when a GCS scratch bucket is configured', () => {

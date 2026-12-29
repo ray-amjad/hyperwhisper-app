@@ -7,6 +7,7 @@ import {
 } from "@/src/lib/db-layer";
 import { describeDbError } from "@/lib/shared/db-error";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
+import { accountKeyForSession } from "@/src/lib/session-sign-in-method";
 
 /**
  * Customer Profile API
@@ -18,6 +19,8 @@ import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
  * - user: { id, email }
  * - licenses: Array of license objects with credits
  * - totalCredits: Sum of all credits across licenses
+ *
+ * A license carries the start of its key only (`accountKeyForSession`).
  *
  * Requires authentication via Better Auth session cookie.
  */
@@ -46,15 +49,20 @@ export async function GET(req: NextRequest) {
     // listed, as on the dashboard (`customer.licensesWithCredits`).
     const licensesWithCredits = licenses
       .filter((license) => license.status !== ACCOUNT_KEY_DELETED_STATUS)
-      .map((license) => ({
-        id: license.id,
-        key: license.key,
-        status: license.status,
-        created_at: license.createdAt.toISOString(),
-        stripe_customer_id: license.stripeCustomerId,
-        polar_customer_id: license.polarCustomerId,
-        credits: creditMap.get(license.userId) || 0,
-      }));
+      .map((license) => {
+        const visible = accountKeyForSession(license, session.session);
+
+        return {
+          id: license.id,
+          key: visible.key,
+          masked: visible.masked,
+          status: license.status,
+          created_at: license.createdAt.toISOString(),
+          stripe_customer_id: visible.stripeCustomerId,
+          polar_customer_id: visible.polarCustomerId,
+          credits: creditMap.get(license.userId) || 0,
+        };
+      });
 
     // Total credits = the sum of the DISTINCT account balances (not a per-license
     // sum, which would double-count a multi-key account's pooled balance).

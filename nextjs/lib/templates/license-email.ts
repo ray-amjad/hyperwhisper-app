@@ -22,7 +22,7 @@ export interface LicenseEmailData {
 }
 
 /** The license email links the portal to the receipt as well as the key. */
-const PORTAL_NOTE = " to access your Account Key, receipt, and invoice";
+const PORTAL_NOTE = " to manage your Account Key, receipt, and invoice";
 
 export const licenseEmailHtml = (data: LicenseEmailData) => {
   const { licenseKey, productName, downloadUrl, supportEmail } = data;
@@ -38,7 +38,7 @@ export const licenseEmailHtml = (data: LicenseEmailData) => {
 
 ${infoPanel(`            <p style="margin: 0; color: #1e40af; font-weight: 600;">Your Account Key</p>
 ${accountKeyBlock(licenseKey)}
-            <p style="margin: 12px 0 0 0; color: #1e40af; font-size: 14px;">Keep this key safe - you'll need it to activate ${productName}</p>`)}
+            <p style="margin: 12px 0 0 0; color: #1e40af; font-size: 14px;">You need this key to activate ${productName}. Keep this email or save the key somewhere safe. The website does not show it again.</p>`)}
 
         <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 24px 0;">
             <p style="margin: 0 0 12px 0; color: #374151; font-weight: 600; font-size: 18px;">Quick Start Guide</p>
@@ -75,6 +75,7 @@ Hi ${customerName},
 Thank you for purchasing ${productName}! Your Account Key is ready:
 
 ACCOUNT KEY: ${licenseKey}
+Keep this email or save the key somewhere safe. The website does not show it again.
 
 Quick Start Guide:
 1. Open ${productName} on your Mac

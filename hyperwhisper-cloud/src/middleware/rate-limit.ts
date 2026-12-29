@@ -1,6 +1,6 @@
 // REQUEST RATE LIMITS (issue #2010)
 //
-// Upstash sliding windows on the cloud's own Upstash database, in three buckets
+// Upstash sliding windows on the cloud's own Upstash database, in four buckets
 // (Ray, 2026-10-19):
 //
 //   - `ip`         120 requests / 60 s per client IP, BEFORE auth. A Hono
@@ -14,6 +14,10 @@
 //                  a junk key never gets a bucket and a 429 holds no credits.
 //   - `ws_upgrade` 10 `/ws/streaming-*` upgrades / 60 s per account key, on top
 //                  of the `key` bucket (an upgrade counts against both).
+//   - `license_lookup` 20 licence lookups / 60 s per client network, counted
+//                  only when `validateAuth` is about to ask the site (a cache
+//                  miss or a forced refresh). Every machine in a Fly region
+//                  shares the site's allowance, so no one caller may use it up.
 //
 // The IP comes from `getClientIP` — the same helper `isIPBlocked` uses — so an
 // off-edge caller lands in the shared `unknown` bucket rather than choosing its
@@ -48,6 +52,7 @@ export const RATE_LIMITS = {
   ip: 120,
   key: 60,
   ws_upgrade: 10,
+  license_lookup: 20,
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
@@ -55,7 +60,7 @@ export type RateLimitBucket = keyof typeof RATE_LIMITS;
 /**
  * How long one Upstash check may take before the request is served anyway.
  * Upstash's own default is 5 s; a brownout should cost a dictation well under
- * that, and a request runs at most three checks (ip, ws_upgrade, key).
+ * that, and a request runs at most four checks (ip, license_lookup, ws_upgrade, key).
  */
 export const RATE_LIMIT_TIMEOUT_MS = 1_000;
 
@@ -155,7 +160,9 @@ export function createUpstashRateLimitStore(
   // The library's own memory of full buckets: until the window it was refused in
   // ends, an identifier is refused again without a Redis call. Shared, so the
   // combined checks below keep that rule and see the library's refusals.
-  const fullUntil: Record<RateLimitBucket, Map<string, number>> = { ip: new Map(), key: new Map(), ws_upgrade: new Map() };
+  const fullUntil: Record<RateLimitBucket, Map<string, number>> = {
+    ip: new Map(), key: new Map(), ws_upgrade: new Map(), license_lookup: new Map(),
+  };
   const windowMs = RATE_LIMIT_WINDOW_SECONDS * 1000;
   const prefixOf = (bucket: RateLimitBucket): string => `ratelimit:${bucket}`;
   const knownFull = (bucket: RateLimitBucket, identifier: string): boolean => {
@@ -376,6 +383,32 @@ export function keyIdentifier(licenseKey: string): string {
   // case-insensitively, so ` KEY`, `KEY` and `key` are one account and must be
   // one bucket; otherwise rotating whitespace or case dodges the limit.
   return createHash('sha256').update(licenseKey.trim().toUpperCase()).digest('hex');
+}
+
+/**
+ * The caller's network: an IPv4 address as is, an IPv6 address as its /64, the
+ * block one subscriber is given. Anything else (`unknown`) stays as it is.
+ */
+export function clientNetwork(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head = '', tail] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined
+    ? left
+    : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
+ * Count one licence lookup the site is about to be asked for. Returns the 429
+ * to send instead, or `null` to carry on. `validateAuth` is its one caller.
+ */
+export async function licenseLookupLimitResponse(clientIP: string): Promise<Response | null> {
+  const decision = await checkRateLimit('license_lookup', clientNetwork(clientIP));
+  if (!decision.limited) return null;
+  logRejected('/api/license/validate', 'license_lookup', decision.retryAfterSeconds);
+  return rateLimitedResponse(decision.retryAfterSeconds);
 }
 
 // The block entry `ipRateLimit` read along with the bucket, for the request gate.

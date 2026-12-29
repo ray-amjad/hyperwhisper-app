@@ -35,6 +35,8 @@ export interface DeviceValidationCall {
 /** Everything the routes asked their collaborators to do, in call order. */
 export const calls = {
   rateLimit: [] as string[],
+  /** Checks on the allowance for calls that carry the internal secret. */
+  cloudRateLimit: [] as string[],
   findAccountByKey: [] as string[],
   upsertDeviceValidation: [] as DeviceValidationCall[],
   getCreditBalance: [] as string[],
@@ -55,10 +57,17 @@ export const behaviour = {
   creditBalance: 4_200,
 };
 
+/** The secret the fake env holds. A test may unset it. */
+export const INTERNAL_SECRET = "harness-internal-secret";
+export const fakeEnv: { HYPERWHISPER_INTERNAL_SECRET?: string } = {
+  HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET,
+};
+
 export { accountKeyRow } from "./account-key-fixture";
 
 export function resetHarness(): void {
   calls.rateLimit.length = 0;
+  calls.cloudRateLimit.length = 0;
   calls.findAccountByKey.length = 0;
   calls.upsertDeviceValidation.length = 0;
   calls.getCreditBalance.length = 0;
@@ -66,6 +75,7 @@ export function resetHarness(): void {
 
   behaviour.rateLimitSuccess = true;
   behaviour.rateLimitError = null;
+  fakeEnv.HYPERWHISPER_INTERNAL_SECRET = INTERNAL_SECRET;
   behaviour.rows = new Map();
   behaviour.lookupError = null;
   behaviour.deviceTrackingError = null;
@@ -122,8 +132,18 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   },
 });
 
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: { env: fakeEnv },
+});
+
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
+    licenseValidateCloudRateLimiter: {
+      limit: async (identifier: string) => {
+        calls.cloudRateLimit.push(identifier);
+        return { success: true };
+      },
+    },
     licenseValidateRateLimiter: {
       limit: async (identifier: string) => {
         calls.rateLimit.push(identifier);

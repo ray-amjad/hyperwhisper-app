@@ -143,6 +143,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland changed or lost target copies only with the opt-in on", AtSpiCaptureTests.SettingOnChangedOrLostTargetCopiesOnly),
     ("Wayland node focused only at paste time copies only with the opt-in on", AtSpiCaptureTests.SettingOnNodeAppearedAtPasteCopiesOnly),
     ("Wayland password field is skipped with the opt-in on", AtSpiCaptureTests.SettingOnSecureFieldIsSkipped),
+    ("Wayland paste waits for the focus the overlay gave up, and still pastes only into the captured field (#3349)", AtSpiCaptureTests.PasteWaitsForReleasedFocus),
     ("X11 target path is unchanged by the Wayland capture and opt-in", AtSpiCaptureTests.X11TargetPathUnchanged),
     ("AT-SPI insertion context matches Windows terminators", AtSpiInsertionContextClassification),
     ("AT-SPI insertion context rejects content-bearing output", AtSpiInsertionContextPrivacy),
@@ -168,8 +169,15 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland fallback advertises partial multi-MIME restore", CommandClipboardCapability),
     ("Wayland capture reads with --no-newline", CommandClipboardReadArguments),
     ("clipboard write returns when the helper forks a selection server", CommandClipboardWriteForkingHelper),
+    ("a clipboard write Hyprland dropped goes through wl-copy, and one that arrived does not (#3349)", CommandClipboardDroppedNativeWrite),
+    ("a clipboard readback that fails or hangs keeps every restored format and ends in time (#3349)", CommandClipboardUnreadableReadback),
     ("real wl-copy and xclip writes return at once", CommandClipboardRealWriteReturnsPromptly),
     ("Wayland native owner receives every MIME format", NativeWaylandRestore),
+    ("Hyprland bridge: the user's text survives repeated dictations", HyprlandRepeatedDictationsKeepUserText),
+    ("Hyprland bridge: rich content survives repeated dictations", HyprlandRepeatedDictationsKeepRichContent),
+    ("Hyprland bridge: a user copy in the restore window stays", HyprlandUserCopyStays),
+    ("Hyprland bridge: an empty text type is filled only from other text", HyprlandEmptyTextFilledFromOtherText),
+    ("Hyprland bridge: an empty copy is restored, not replaced by the transcript", HyprlandEmptyCopyIsRestored),
     ("clipboard restore rejects snapshots above 32 MiB", ClipboardSnapshotBound),
     ("native X11 owner receives every MIME format", NativeX11Restore),
     ("native X11 owner serves every MIME format", NativeX11RoundTrip),
@@ -250,6 +258,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
+    ("clipboard restore delay applies when shortcuts cannot start", RestoreDelayWithoutShortcuts),
+    ("clipboard restore delay applies when push-to-talk cannot start", RestoreDelayWithoutPushToTalk),
+    ("clipboard restore delay applies when a new configuration is rejected", RestoreDelayAfterRejectedConfiguration),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
     ("session cancel registration failure restores idle bindings", SessionCancelRegistrationRollback),
@@ -2969,6 +2980,132 @@ static async Task CommandClipboardWriteForkingHelper()
     finally { directory.Delete(true); }
 }
 
+// #3349: Hyprland drops an X11 client's clipboard write while no X11 window has the focus. The fake owner says
+// yes as the real one does. The clipboard is a folder with one file per type, written by the owner and by the
+// fake wl-copy; the fake wl-paste lists and reads it, with the errors of the real one.
+static async Task WithFakeWaylandClipboardAsync(Func<string, Func<string, string, Task<string>>, string, Task> run)
+{
+    var directory = Directory.CreateTempSubdirectory("hyperwhisper-clipboard-dropped-");
+    try
+    {
+        var board = Path.Combine(directory.FullName, "board");
+        async Task<string> HelperAsync(string name, string script)
+        {
+            var path = Path.Combine(directory.FullName, name);
+            await File.WriteAllTextAsync(path, "#!/bin/sh\n" + script + "\n");
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            return path;
+        }
+        var paste = await HelperAsync("paste", $$"""
+            cd '{{board}}' || exit 1
+            if [ "$1" = --list-types ]; then
+              [ -n "$(ls)" ] || { echo "Nothing is copied" >&2; exit 1; }
+              ls | tr '_' '/'; exit 0
+            fi
+            file=$(echo "$3" | tr '/' '_')
+            [ -f "$file" ] || { echo "Clipboard content is not available as requested type" >&2; exit 1; }
+            cat "$file"
+            """);
+        await run(board, HelperAsync, paste);
+    }
+    finally { directory.Delete(true); }
+}
+
+static void FillBoard(string board, params (string Format, string Value)[] formats)
+{
+    if (Directory.Exists(board)) Directory.Delete(board, true);
+    Directory.CreateDirectory(board);
+    foreach (var (format, value) in formats) File.WriteAllText(Path.Combine(board, format.Replace('/', '_')), value);
+}
+
+static ClipboardSnapshot TextSnapshot(params (string Format, string Value)[] formats) =>
+    new(formats.ToDictionary(pair => pair.Format, pair => System.Text.Encoding.UTF8.GetBytes(pair.Value), StringComparer.Ordinal));
+
+static string ShowBoard(string board) => string.Join(" ", Directory.GetFiles(board).Order(StringComparer.Ordinal)
+    .Select(path => $"{Path.GetFileName(path).Replace('_', '/')}={File.ReadAllText(path)}"));
+
+static Task CommandClipboardDroppedNativeWrite() => WithFakeWaylandClipboardAsync(async (board, helperAsync, paste) =>
+{
+    var arguments = board + "-arguments";
+    var copy = await helperAsync("copy", $$"""
+        echo "[$*]" >> '{{arguments}}'
+        rm -f '{{board}}'/*
+        type=text/plain
+        while [ $# -gt 0 ]; do [ "$1" = --type ] && type=$2; shift; done
+        cat > '{{board}}'/"$(echo "$type" | tr '/' '_')"
+        """);
+    var oldCopy = await helperAsync("old-copy", $"case \"$*\" in *--sensitive*) exit 1;; esac; exec '{copy}' \"$@\"");
+    var html = TextSnapshot(("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+    var image = TextSnapshot(("image/png", "PNG"));
+    (string, string)[] text = [("text/plain", "before")];
+
+    // arrives: what the clipboard offers once the owner's write reached it; null when it was dropped.
+    async Task CheckAsync(string helper, (string, string)[] before, (string, string)[]? arrives, bool canBeDropped,
+        Func<CommandClipboardBackend, ValueTask<PlatformResult>> write, string expectedBoard, string? expectedArguments)
+    {
+        FillBoard(board, before);
+        File.Delete(arguments);
+        var owner = new FakeNativeClipboardOwner { OnOwn = _ => { if (arrives is not null) FillBoard(board, arrives); } };
+        using var backend = new CommandClipboardBackend(helper, paste, true, owner, canBeDropped);
+        Assert.Success(await write(backend));
+        Assert.Equal(expectedBoard, ShowBoard(board));
+        Assert.Equal(expectedArguments, File.Exists(arguments) ? (await File.ReadAllTextAsync(arguments)).Trim() : null);
+    }
+    ValueTask<PlatformResult> Transcript(CommandClipboardBackend backend) =>
+        backend.SetTextAsync("transcript", ClipboardHistoryPrivacyPolicy.BestEffort, CancellationToken.None);
+    Func<CommandClipboardBackend, ValueTask<PlatformResult>> Restore(ClipboardSnapshot snapshot) =>
+        backend => backend.RestoreAsync(snapshot, CancellationToken.None);
+
+    // Dropped over text, over an image, and over an empty clipboard.
+    await CheckAsync(copy, text, null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(copy, [("image/png", "old")], null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(copy, [], null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(oldCopy, text, null, true, Transcript, "text/plain=transcript", "[]");
+    await CheckAsync(copy, text, null, true, Restore(html), "text/plain=mine", "[]");
+    await CheckAsync(copy, text, null, true, Restore(image), "image/png=PNG", "[--type image/png]");
+    // Arrived.
+    await CheckAsync(copy, text, [("text/plain", "transcript")], true, Transcript, "text/plain=transcript", null);
+    await CheckAsync(copy, text, [("text/html", "<b>mine</b>"), ("text/plain", "mine")], true, Restore(html),
+        "text/html=<b>mine</b> text/plain=mine", null);
+    // Hyprland offers UTF8_STRING under its MIME name.
+    await CheckAsync(copy, text, [("text/plain;charset=utf-8", "mine")], true, Restore(TextSnapshot(("UTF8_STRING", "mine"))),
+        "text/plain;charset=utf-8=mine", null);
+    // Every other desktop: the owner's answer stands and nothing is read back.
+    await CheckAsync(copy, text, null, false, Transcript, "text/plain=before", null);
+});
+
+// #3349: a read that failed is no proof that the write was dropped. wl-copy would cut the user's text with HTML
+// down to the text, and a hanging wl-paste must not hold the transcript back.
+static Task CommandClipboardUnreadableReadback() => WithFakeWaylandClipboardAsync(async (board, helperAsync, paste) =>
+{
+    var copied = board + "-copied";
+    var copy = await helperAsync("copy", $"touch '{copied}'; cat > /dev/null");
+    var html = TextSnapshot(("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+    async Task KeepsOwnersWriteAsync(string name, string script, Func<CommandClipboardBackend, ValueTask<PlatformResult>> write)
+    {
+        FillBoard(board, ("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+        using var backend = new CommandClipboardBackend(copy, await helperAsync(name, script), true, new FakeNativeClipboardOwner(), true);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Success(await write(backend));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(4), $"{name}: the readback took {clock.Elapsed.TotalSeconds:0.0} s.");
+        Assert.True(!File.Exists(copied), $"{name}: wl-copy replaced the owner's write.");
+    }
+    ValueTask<PlatformResult> Restore(CommandClipboardBackend backend) => backend.RestoreAsync(html, CancellationToken.None);
+    ValueTask<PlatformResult> Transcript(CommandClipboardBackend backend) =>
+        backend.SetTextAsync("transcript", ClipboardHistoryPrivacyPolicy.BestEffort, CancellationToken.None);
+    var list = $"[ \"$1\" = --list-types ] && exec '{paste}' \"$@\"";
+
+    await KeepsOwnersWriteAsync("paste-fails", "echo 'Failed to connect to a Wayland server' >&2; exit 1", Restore);
+    await KeepsOwnersWriteAsync("paste-read-fails", list + "; exit 1", Restore);
+    // The HTML could not be read and the text reads as something else.
+    await KeepsOwnersWriteAsync("paste-html-fails", list + "; [ \"$3\" = text/html ] && exit 1; echo other", Restore);
+    // wl-paste exits 0 with no bytes when the owner refused the read.
+    await KeepsOwnersWriteAsync("paste-reads-nothing", list + "; exit 0", Restore);
+    await KeepsOwnersWriteAsync("paste-hangs", "exec sleep 30", Restore);
+    await KeepsOwnersWriteAsync("paste-read-hangs", list + "; exec sleep 30", Transcript);
+    await KeepsOwnersWriteAsync("paste-hangs-for-transcript", "exec sleep 30", Transcript);
+});
+
 // With a real compositor (or X server) and its helper, a transcript write returns as soon as the
 // helper has taken the selection, and the text is on the clipboard (#1528).
 static async Task CommandClipboardRealWriteReturnsPromptly()
@@ -3022,12 +3159,132 @@ static async Task NativeWaylandRestore()
     });
     Assert.Success(await backend.RestoreAsync(snapshot, CancellationToken.None));
     Assert.True(backend.GetCapabilities().PreservesAllClipboardFormats);
-    Assert.Equal(3, owner.Owned!.Formats.Count);
+    // Every captured format, plus the four plain-text targets it lacked (#3341).
+    Assert.Equal(7, owner.Owned!.Formats.Count);
+    foreach (var format in new[] { "text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT" })
+        Assert.SequenceEqual("text"u8.ToArray(), owner.Owned.Formats[format]);
+    Assert.SequenceEqual(snapshot.Formats["text/html"], owner.Owned.Formats["text/html"]);
     Assert.SequenceEqual(snapshot.Formats["image/png"], owner.Owned.Formats["image/png"]);
     using var cancelled = new CancellationTokenSource();
     cancelled.Cancel();
     await Assert.ThrowsAsync<OperationCanceledException>(async () =>
         await backend.RestoreAsync(snapshot, cancelled.Token));
+}
+
+// #3341: the second dictation used to leave text/plain and text/plain;charset=utf-8 offered but empty.
+static async Task HyprlandRepeatedDictationsKeepUserText()
+{
+    string[] all = ["text/plain", "text/plain;charset=utf-8", "TEXT", "STRING", "UTF8_STRING"];
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var offered in new[] { all, ["text/plain;charset=utf-8"], ["text/plain"] })
+    {
+        using var desktop = new FakeHyprlandClipboard();
+        using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        desktop.UserCopy(offered.ToDictionary(format => format, _ => "MINE-A \u00e9"u8.ToArray()));
+        for (var round = 1; round <= 4; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+                Assert.Equal("MINE-A \u00e9", await desktop.PasteTextAsync(format));
+        }
+    }
+}
+
+static async Task HyprlandRepeatedDictationsKeepRichContent()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    byte[] html = "<b>MINE</b>"u8.ToArray(), png = [0x89, 0x50, 0x00, 0x0a, 0xff];
+    foreach (var withText in new[] { true, false })
+    {
+        var copy = new Dictionary<string, byte[]> { ["text/html"] = html, ["image/png"] = png };
+        if (withText) copy["text/plain"] = "MINE"u8.ToArray();
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.SequenceEqual(html, await desktop.PasteAsync("text/html"));
+            Assert.SequenceEqual(png, await desktop.PasteAsync("image/png"));
+            Assert.Equal(withText ? "MINE" : "", await desktop.PasteTextAsync("text/plain"));
+            // Content with no plain text gains none.
+            if (!withText) Assert.Equal(2, desktop.OfferedCount);
+        }
+    }
+}
+
+static async Task HyprlandUserCopyStays()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+    // The same words are still a copy the user made (#1590) when a type our own write always fills,
+    // or never has, is empty; so is a copy that is empty as a whole.
+    foreach (var copy in new Dictionary<string, byte[]>[]
+    {
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/html"] = [] },
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/plain;charset=utf-8"] = [] },
+        new() { ["text/plain;charset=utf-8"] = "transcript 1"u8.ToArray(), ["text/plain"] = [] },
+        new() { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] },
+    })
+    {
+        desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+        await DictateAsync(service, "transcript 1");
+        desktop.UserCopy(copy);
+        Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+        Assert.Equal(copy.Count, desktop.OfferedCount);
+        foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+    }
+}
+
+static async Task HyprlandEmptyTextFilledFromOtherText()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    // The state an earlier version left behind: both MIME types empty, only STRING with the text.
+    desktop.UserCopy(new()
+    {
+        ["text/plain"] = [], ["text/plain;charset=utf-8"] = [], ["STRING"] = "MINE-A"u8.ToArray(), ["x-app/marker"] = [],
+    });
+    var captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+        Assert.Equal("MINE-A", await desktop.PasteTextAsync(format));
+    // An empty type that is not plain text is still offered, and still empty.
+    Assert.Equal(6, desktop.OfferedCount);
+    Assert.Equal(0, (await desktop.PasteAsync("x-app/marker")).Length);
+
+    // Latin-1 bytes are not UTF-8, so they are not offered as such.
+    desktop.UserCopy(new() { ["STRING"] = [0xe9] });
+    captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    Assert.Equal(1, desktop.OfferedCount);
+}
+
+static async Task HyprlandEmptyCopyIsRestored()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var html in new byte[]?[] { null, "<b>MINE</b>"u8.ToArray() })
+    {
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        var copy = new Dictionary<string, byte[]> { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] };
+        if (html is not null) copy["text/html"] = html;
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.Equal(copy.Count, desktop.OfferedCount);
+            foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+        }
+    }
 }
 
 static async Task ClipboardSnapshotBound()
@@ -4451,6 +4708,96 @@ static Task InteractionX11Rollback()
     return Task.CompletedTask;
 }
 
+static async Task<TimeSpan> RestoreDelayOfNextStop(
+    LinuxInteractionCoordinator coordinator, FakeInteractionTextInjection injection)
+{
+    var before = injection.ScheduledRestoreDelays.Count;
+    await coordinator.StartRecordingAsync();
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(before + 1, injection.ScheduledRestoreDelays.Count);
+    return injection.ScheduledRestoreDelays[^1];
+}
+
+// #3340: without keyboard access nothing starts, and recording still works from the tray.
+static async Task RestoreDelayWithoutShortcuts()
+{
+    var shortcuts = new FakeInteractionShortcutService
+    {
+        StartResult = PlatformResult.Failure("shortcut_permission_denied", "denied"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    foreach (var seconds in new[] { 15, 30 })
+    {
+        Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+        {
+            ClipboardRestoreDelay = TimeSpan.FromSeconds(seconds),
+        }).IsFailure);
+        Assert.Equal(TimeSpan.FromSeconds(seconds), await RestoreDelayOfNextStop(coordinator, injection));
+    }
+
+    // The window sets the delay on its own when a saved shortcut cannot even be parsed.
+    coordinator.SetClipboardRestoreDelay(TimeSpan.FromSeconds(45));
+    Assert.Equal(TimeSpan.FromSeconds(45), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayWithoutPushToTalk()
+{
+    var pushToTalk = new FakeInteractionPushToTalk
+    {
+        StartResult = PlatformResult.Failure("push_to_talk.failed", "failed"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), pushToTalk, injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(15),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(15), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayAfterRejectedConfiguration()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    var original = InteractionConfiguration();
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    Assert.Equal(original.ClipboardRestoreDelay, await RestoreDelayOfNextStop(coordinator, injection));
+
+    // The desktop refuses a shortcut: the old shortcuts come back, the new delay stays.
+    shortcuts.FailNextName = LinuxInteractionCoordinator.ToggleActionName;
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ToggleShortcut = new(ShortcutModifiers.Control, new("F8")),
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(20),
+    }).IsFailure);
+    Assert.Equal(original.ToggleShortcut!,
+        shortcuts.Current.Single(item => item.Name == LinuxInteractionCoordinator.ToggleActionName).Shortcut);
+    Assert.Equal(TimeSpan.FromSeconds(20), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // Two actions share a shortcut: refused before anything is registered.
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ChangeModeShortcut = original.ToggleShortcut,
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(25),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // A negative delay is refused and changes nothing.
+    Assert.Equal("interaction.restore_delay_invalid", coordinator.ConfigureAndStart(original with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(-1),
+    }).Error!.Code);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
 static async Task SessionCancelLifecycle()
 {
     var shortcuts = new FakeInteractionShortcutService();
@@ -4895,7 +5242,7 @@ static async Task UiDispatcherCancellation()
     context.RunOne(); Assert.True(!reached);
 }
 
-static LinuxTextInjectionService NewInjection(FakeClipboard clipboard, IUInputPasteBackend uinput,
+static LinuxTextInjectionService NewInjection(ILinuxClipboardBackend clipboard, IUInputPasteBackend uinput,
     ISecureFieldGuard? guard = null, ICapturedTargetService? targets = null) =>
     new(clipboard, uinput, guard ?? new FakeSecureFieldGuard(SecureFieldState.NotSecure),
         targets ?? new FakeTargetService(TargetFocusState.Ready, TargetFocusState.Ready));
@@ -5307,14 +5654,92 @@ sealed class FakeNativeClipboardOwner : INativeClipboardOwner
 {
     public bool IsAvailable => true;
     public ClipboardSnapshot? Owned { get; private set; }
+    public Action<ClipboardSnapshot>? OnOwn { get; init; }
     public void Clear() => Owned = null;
     public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Owned = snapshot;
+        OnOwn?.Invoke(snapshot);
         return ValueTask.FromResult(PlatformResult.Success());
     }
     public void Dispose() { }
+}
+
+/// <summary>
+/// The clipboard as Hyprland shows it to wl-paste (#3341). A native Wayland copy is served under
+/// its own names. For a selection an X11 owner holds it follows Hyprland's XDataSource.cpp:
+/// UTF8_STRING and TEXT are listed under the MIME names, text/plain is always read from TEXT and
+/// text/plain;charset=utf-8 from UTF8_STRING, and a target the owner lacks reads as empty with exit 0.
+/// </summary>
+sealed class FakeHyprlandClipboard : INativeClipboardOwner
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("hw-hyprland-");
+    private readonly string _paste;
+
+    public FakeHyprlandClipboard()
+    {
+        _paste = Script("paste", """
+            case "$1" in --list-types) cat "$d/types"; exit 0;; esac
+            type="$3"
+            if [ -e "$d/x11" ]; then
+              case "$type" in
+                "text/plain") type=TEXT;;
+                "text/plain;charset=utf-8") type=UTF8_STRING;;
+              esac
+            fi
+            file="$d/data/$(printf %s "$type" | tr / _)"
+            if [ -e "$file" ]; then cat "$file"; fi
+            """);
+        var copy = Script("copy", """
+            rm -rf "$d/data" "$d/x11"; mkdir "$d/data"; : > "$d/types"
+            cat > "$d/text"
+            for type in "text/plain" "text/plain;charset=utf-8" TEXT STRING UTF8_STRING; do
+              printf '%s\n' "$type" >> "$d/types"
+              cp "$d/text" "$d/data/$(printf %s "$type" | tr / _)"
+            done
+            """);
+        Backend = new CommandClipboardBackend(copy, _paste, true, this);
+    }
+
+    public CommandClipboardBackend Backend { get; }
+    public bool IsAvailable => true;
+    public int OfferedCount => File.ReadAllLines(Path.Combine(_directory.FullName, "types")).Length;
+
+    public void UserCopy(Dictionary<string, byte[]> formats) => Publish(formats, x11: false);
+
+    public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        Publish(snapshot.Formats, x11: true);
+        return ValueTask.FromResult(PlatformResult.Success());
+    }
+
+    public async Task<byte[]> PasteAsync(string format) => (await ExternalProcessRunner.RunAsync(_paste,
+        ["--no-newline", "--type", format], null, CancellationToken.None)).Output;
+    public async Task<string> PasteTextAsync(string format) =>
+        System.Text.Encoding.UTF8.GetString(await PasteAsync(format));
+
+    private void Publish(IReadOnlyDictionary<string, byte[]> formats, bool x11)
+    {
+        var data = Path.Combine(_directory.FullName, "data");
+        if (Directory.Exists(data)) Directory.Delete(data, true);
+        Directory.CreateDirectory(data);
+        foreach (var (format, value) in formats) File.WriteAllBytes(Path.Combine(data, format.Replace('/', '_')), value);
+        File.WriteAllLines(Path.Combine(_directory.FullName, "types"), formats.Keys.Select(format => !x11 ? format
+            : format switch { "UTF8_STRING" => "text/plain;charset=utf-8", "TEXT" => "text/plain", _ => format }));
+        var marker = Path.Combine(_directory.FullName, "x11");
+        if (x11) File.WriteAllText(marker, ""); else File.Delete(marker);
+    }
+
+    private string Script(string name, string body)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        File.WriteAllText(path, $"#!/bin/sh\nd='{_directory.FullName}'\n{body}\n");
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return path;
+    }
+
+    public void Dispose() { if (_directory.Exists) try { _directory.Delete(true); } catch (DirectoryNotFoundException) { } }
 }
 
 sealed record DesktopCommandCall(string Executable, IReadOnlyList<string> Arguments, byte[]? Input, TimeSpan Timeout);
@@ -5406,9 +5831,10 @@ sealed class FakeInteractionShortcutService : IGlobalShortcutService
     public string? FailNextName { get; set; }
     public Action<IReadOnlyCollection<NamedShortcut>>? Registering { get; set; }
     public int StartCalls { get; private set; }
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutPressed;
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutReleased;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public IReadOnlyDictionary<string, PlatformResult> RegisterShortcuts(IReadOnlyCollection<NamedShortcut> shortcuts)
     {
         var snapshot = shortcuts.ToArray();
@@ -5452,7 +5878,8 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
     public void Release() => Released?.Invoke(this, EventArgs.Empty);
     public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public void Reset() { }
     public void ResetToIdle() => ResetToIdleCalls++;
     public void Dispose() { }
@@ -5526,12 +5953,13 @@ sealed class FakeInteractionTextInjection : ITextInjectionService
 {
     public int EndSessionCalls { get; private set; }
     public int RestoreClipboardImmediatelyCalls { get; private set; }
+    public List<TimeSpan> ScheduledRestoreDelays { get; } = [];
     public bool IsCapturedTargetAvailable => true;
     public void CaptureTarget() { }
     public void StartSession() { }
     public void EndSession() => EndSessionCalls++;
     public void CancelPendingClipboardRestore() { }
-    public void ScheduleClipboardRestore(TimeSpan delay) { }
+    public void ScheduleClipboardRestore(TimeSpan delay) => ScheduledRestoreDelays.Add(delay);
     public ValueTask<PlatformResult> RestoreClipboardImmediatelyAsync(CancellationToken cancellationToken = default)
     { cancellationToken.ThrowIfCancellationRequested(); RestoreClipboardImmediatelyCalls++; return ValueTask.FromResult(PlatformResult.Success()); }
     public ValueTask<PlatformResult> CopyToClipboardAsync(string text, CancellationToken cancellationToken = default)
