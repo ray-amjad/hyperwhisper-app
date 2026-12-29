@@ -123,16 +123,21 @@ moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-ro
 
 type OnError = (context: { response: Response }) => void;
 
-let answer = { status: 200, message: "", headers: {} as Record<string, string> };
+let answer: {
+  status: number;
+  code?: string;
+  message: string;
+  headers: Record<string, string>;
+} = { status: 200, message: "", headers: {} };
 
 /** What Better Auth's client does with a refusal: the hook, then `{ error }`. */
 async function magicLink(_body: unknown, options: { onError: OnError }) {
-  const { status, message, headers } = answer;
+  const { status, code, message, headers } = answer;
 
   afterAwait = true;
   options.onError({ response: new Response(null, { status, headers }) });
 
-  return { error: { status, message } };
+  return { error: { status, code, message } };
 }
 
 // Keeps Better Auth's client (which reads `window` at import) out of the graph.
@@ -225,6 +230,14 @@ test("a 429 without a usable X-Retry-After still says why, without a count", asy
   answer = { status: 429, message: RATE_LIMITED, headers: {} };
 
   assert.equal(alertText(await submitAndRender()), enMessages.signIn.tooManyAttemptsLater);
+});
+
+test("the limit per address shows its own message", async () => {
+  const message = "Use the link in the latest one, or wait 15 minutes.";
+
+  answer = { status: 429, code: "SIGN_IN_EMAIL_LIMIT", message, headers: {} };
+
+  assert.equal(alertText(await submitAndRender()), message);
 });
 
 test("another refusal shows its own message (control)", async () => {

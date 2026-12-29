@@ -33,7 +33,9 @@ export interface KeyActionDeps {
   /** Refetches the dashboard's `licensesWithCredits` list. */
   refetchKeys: () => void;
   /** Sends the magic link to `email`, back to this page. */
-  sendMagicLink: (email: string) => Promise<{ error: unknown }>;
+  sendMagicLink: (email: string) => Promise<{
+    error: { status?: number; message?: string } | null;
+  }>;
 }
 
 /** The four callbacks `RotateAccountKeyView` takes for the step-up flow. */
@@ -79,7 +81,11 @@ export function keyActionHandlers(deps: KeyActionDeps) {
 
     if (linkError) {
       setPhase("verify");
-      setError(translate("linkFailed"));
+      // A 429 says what to do next, which is not "please try again".
+      setError(
+        (linkError.status === 429 && linkError.message) ||
+          translate("linkFailed"),
+      );
 
       return;
     }

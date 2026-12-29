@@ -15,6 +15,13 @@
       "when": 1798441835475,
       "tag": "0001_account_key_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798510013023,
+      "tag": "0002_sign_in_email_limits",
+      "breakpoints": true
     }
   ]
 }

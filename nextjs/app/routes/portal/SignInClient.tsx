@@ -184,8 +184,12 @@ export default function SignInClient() {
         },
       );
 
-      // Better Auth's rate limiter: say how long to wait (#2387).
-      if (authError?.status === 429) {
+      // Better Auth's rate limiter: say how long to wait (#2387). The limit per
+      // address (`src/lib/sign-in-email-limit.ts`) has its own message, below.
+      if (
+        authError?.status === 429 &&
+        authError.code !== "SIGN_IN_EMAIL_LIMIT"
+      ) {
         const seconds = parseRetryAfterHeader(retryAfter);
 
         setEmailError(
