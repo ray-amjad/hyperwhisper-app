@@ -77,7 +77,7 @@ if (!live) {
     "/api/checkout/credits", "/api/checkout", "/api/config", "/api/customer/profile", "/api/download", "/api/geo/nearest-region",
     "/api/internal/account-keys/fingerprints", "/api/internal/grant-license", "/api/internal/granted-emails", "/api/internal/latency/prune", "/api/internal/latency",
     "/api/internal/licenses-for-email", "/api/internal/models", "/api/internal/sessions/prune", "/api/license/activate", "/api/license/credits", "/api/license/deactivate",
-    "/api/license/validate", "/api/mcp/admin", "/api/trpc/zzz", "/api/webhooks/add-blog-post", "/api/webhooks/stripe", "/docs-md/models", "/docs/llms.txt", "/models",
+    "/api/license/validate", "/api/mcp/admin", "/api/webhooks/add-blog-post", "/api/webhooks/stripe", "/docs-md/models", "/docs/llms.txt", "/models",
     "/en/user/auth/sign-out", "/en/support", "/sitemap.xml", "/robots.txt", "/en/zzz"];
   for (const path of API) for (const method of ["GET", "OPTIONS", "PUT", "DELETE", "PATCH"]) cases.push({ method, path, id: "method" });
   const bodies = { empty: "", bad: "{", array: "[]", nokey: "{}", number: '{"license_key":5}', unknown: '{"license_key":"NOPE-NOPE-NOPE"}', nul: '{"license_key":"a\\u0000b"}',
@@ -117,16 +117,20 @@ if (!live) {
     return `better-auth.session_token=${encodeURIComponent(`${token}.${sig}`)}`;
   };
   const as = { user: cookie("parity-user-token-000000000000000"), admin: cookie("parity-admin-token-00000000000000"), stale: cookie("gone-gone-gone-gone-gone-gone-000") };
-  const queries = ["customer.getProfile", "customer.creditHistory", "admin.stats.get", "download.latest"];
+  // The HTTP suite exercises the portal procedures separately through its transport adapter.
   for (const [who, value] of Object.entries(as)) {
     for (const path of ["/en/user", "/en/user/dashboard", "/de/user/dashboard", "/en/user/sign-in", "/en/user/sign-in?returnTo=/en/user/devices", "/en/user/sign-in?returnTo=https://evil.test/",
       "/en/user/sign-in?returnTo=/en/user/sign-in", "/en/user/customers", "/en/user/devices", "/en/customer", "/en/customer/sign-in", "/en/customer/dashboard", "/en/manage-billing",
-      "/en/credits", "/api/auth/get-session", ...queries.map((q) => `/api/trpc/${q}`)]) get(path, { cookie: value }, `as ${who}`);
+      "/en/credits", "/api/auth/get-session"]) get(path, { cookie: value }, `as ${who}`);
   }
-  cases.push({ method: "POST", path: "/api/auth/sign-in/magic-link", body: '{"email":"new@parity.test","callbackURL":"/en/user/dashboard"}', headers: { ...json, origin: BASE }, id: "magic link" });
+  const callbackURL = "/en/user/dashboard";
+  const errorCallbackURL = `/en/user/sign-in?${new URLSearchParams({ returnTo: callbackURL })}`;
+  cases.push({ method: "POST", path: "/api/auth/sign-in/magic-link",
+    body: JSON.stringify({ email: "new@parity.test", callbackURL, errorCallbackURL }),
+    headers: { ...json, origin: BASE }, id: "magic link" });
   cases.push({ method: "POST", path: "/api/auth/sign-in/magic-link", body: '{"email":"x"}', headers: { ...json, origin: BASE }, id: "bad email" });
   cases.push({ method: "POST", path: "/api/auth/sign-in/magic-link", body: '{"email":"new@parity.test"}', headers: { ...json, origin: "https://evil.test", cookie: "a=b" }, id: "bad origin" });
-  get("/api/auth/magic-link/verify?token=nope&callbackURL=/en/user/dashboard", {}, "bad token");
+  get(`/api/auth/magic-link/verify?${new URLSearchParams({ token: "nope", callbackURL, errorCallbackURL })}`, {}, "bad token");
   cases.push({ method: "POST", path: "/en/user/auth/sign-out", headers: { cookie: as.user, origin: BASE }, id: "as user" });
   get("/en/user/dashboard", { cookie: as.user }, "after sign-out");
 }
