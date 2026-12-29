@@ -2,7 +2,6 @@ import { route } from "@react-router/dev/routes";
 
 export const portal = [
   ...[
-    "checkout",
     "customer",
     "customer/dashboard",
     "customer/sign-in",

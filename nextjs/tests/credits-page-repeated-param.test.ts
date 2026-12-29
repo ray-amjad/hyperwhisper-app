@@ -1,35 +1,32 @@
 /**
  * `/[locale]/credits` with a repeated query parameter (#2061).
  *
- * Next passes `?license_key=HW-A&license_key=HW-B` to the page as an array.
- * The page read it as a string and called `startsWith` on it, which threw and
- * answered 500. These tests call the real page component with the shapes Next
- * hands it and read the redirect Next's `redirect()` throws, so they exercise
- * the same code path as the request.
+ * Read the first value even when an app repeats a parameter.
  */
+import { loaderArgs } from "./loader-args";
 import assert from "node:assert/strict";
 import test from "node:test";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 async function renderCredits(searchParams: SearchParams) {
-  const { default: CreditsPage } = await import(
-    "../app/[locale]/credits/page"
-  );
+  const { loader } = await import("../app/routes/marketing/credits");
+  const args = loaderArgs({ locale: "en" });
+  for (const [key, values] of Object.entries(searchParams)) {
+    for (const value of [values ?? []].flat())
+      args.url.searchParams.append(key, value);
+  }
   try {
-    await CreditsPage({
-      params: Promise.resolve({ locale: "en" }),
-      searchParams: Promise.resolve(searchParams),
-    });
+    const result = await loader(args);
+    assert.equal(result.locale, "en");
+    assert.deepEqual(Object.keys(result).sort(), ["locale", "metadata"]);
     return { redirectedTo: null };
   } catch (error) {
-    // `redirect()` throws an error whose digest is
-    // `NEXT_REDIRECT;<type>;<url>;<status>;`. Anything else is the bug.
-    const digest = (error as { digest?: unknown }).digest;
-    if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT;")) {
-      return { redirectedTo: digest.split(";")[2] };
-    }
-    throw error;
+    if (!(error instanceof Response)) throw error;
+    assert.equal(error.status, 307);
+    const redirectedTo = error.headers.get("location");
+    assert.ok(redirectedTo);
+    return { redirectedTo };
   }
 }
 

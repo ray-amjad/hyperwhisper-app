@@ -1,6 +1,8 @@
 import { index, layout, route } from "@react-router/dev/routes";
 export const marketing = [
   index("routes/marketing/home.tsx"),
+  route("checkout", "routes/marketing/checkout.tsx"),
+  route("credits", "routes/marketing/credits.tsx"),
   route("download", "routes/marketing/download.tsx"),
   route("older-versions", "routes/marketing/older-versions.tsx"),
   route("support", "routes/marketing/support.tsx"),

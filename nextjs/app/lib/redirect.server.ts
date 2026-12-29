@@ -1,3 +1,4 @@
+import { creditsMetadata } from "~/routes/marketing/credits-metadata.server";
 import { renderToReadableStream } from "react-dom/server";
 import { createElement, Fragment } from "react";
 import { loadMessages } from "@/src/i18n/messages";
@@ -29,6 +30,7 @@ export async function redirectDocument(url: URL, response: Response) {
   const messages = await loadMessages(locale);
   const defaults = messages.metadata as { title: string; description: string };
   let page: Metadata = { title: titles[path] };
+  if (path === "credits") page = await creditsMetadata(locale);
   if (path === "checkout")
     page = {
       title: "Checkout",

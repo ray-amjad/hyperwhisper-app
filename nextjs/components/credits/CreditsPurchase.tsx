@@ -5,7 +5,7 @@ import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { Wallet, ShieldCheck, Layers, LogIn } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import {
   MIN_CREDIT_DOLLARS,

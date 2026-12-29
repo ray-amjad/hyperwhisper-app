@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-
-import { firstParam } from "../credits/first-param";
+import { redirect, type LoaderFunctionArgs } from "react-router";
+import { pageLocale } from "./localized";
 
 /**
  * /checkout — legacy purchase entry point (kept as a redirect).
@@ -13,24 +12,16 @@ import { firstParam } from "../credits/first-param";
  * minting a second key; a `code` (promo) param is preserved too. A repeated
  * parameter forwards its first value, not a comma-joined one (#2181).
  */
-export default async function CheckoutPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const { locale } = await params;
-  const { id, license_key, code } = await searchParams;
-
+export function loader({ params, url }: LoaderFunctionArgs) {
+  const locale = pageLocale(params);
   const query = new URLSearchParams();
-  const key = firstParam(id) ?? firstParam(license_key);
-
+  const key = url.searchParams.get("id") ?? url.searchParams.get("license_key");
   if (key) query.set("license_key", key);
-  const promo = firstParam(code);
-
+  const promo = url.searchParams.get("code");
   if (promo) query.set("code", promo);
-  const qs = query.toString();
+  throw redirect(`/${locale}/credits${query.size ? "?" + query : ""}`, 307);
+}
 
-  redirect(`/${locale}/credits${qs ? `?${qs}` : ""}`);
+export default function CheckoutPage() {
+  return null;
 }
