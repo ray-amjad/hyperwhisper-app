@@ -7,7 +7,7 @@
  * error and the BillingCard portal error.
  *
  * HOW. The two page-level blocks are rendered for real: `DevicesClient` and
- * `CustomersClient` go through `renderToStaticMarkup` with the tRPC client
+ * `CustomersClient` go through `renderToStaticMarkup` with the screen API client
  * mocked by the file the components load (see `devices-range-aria-pressed`),
  * once with a failed query and once with a settled empty one. The mutation
  * errors sit behind dialog/form state that a static render cannot open, so a

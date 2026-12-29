@@ -7,7 +7,7 @@
  * that load's first frame still carried the last load's settled classes.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup` with
- * the tRPC client mocked (see `devices-skeleton-crossfade.test.ts`) and
+ * the screen API client mocked (see `devices-skeleton-crossfade.test.ts`) and
  * `useRevealAfterLoad` mocked to return true while the query is loading:
  * exactly the first render of a Refresh after a failed first load (the
  * failed load had ended, so the flag is still true). Every layer must already

@@ -1,5 +1,3 @@
-"use client";
-
 import { ApiError } from "@/src/lib/api/errors";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import * as customer from "@/src/lib/api/customer";

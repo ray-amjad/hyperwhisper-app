@@ -9,7 +9,7 @@
  * rows, so the labels sit over their columns while loading.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup` with
- * the tRPC client mocked (see `devices-range-aria-pressed.test.ts`), once
+ * the screen API client mocked (see `devices-range-aria-pressed.test.ts`), once
  * mid-first-load and once with the rows already cached, and reads the
  * skeleton and the rows. The fade-out after the load runs in effects, which
  * server markup never reaches, so its wiring is read from the source.

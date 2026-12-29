@@ -20,7 +20,7 @@ import { locales } from "../src/i18n/locales";
 
 import { moduleMock } from "./module-mock";
 
-// The blog loader imports "server-only" and the database; only the page list
+// The blog loader imports the database; only the page list
 // is under test here.
 moduleMock.module(new URL("../src/content/blog.ts", import.meta.url).href, {
   namedExports: { getAllBlogPosts: async () => [] },

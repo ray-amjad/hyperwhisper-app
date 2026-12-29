@@ -112,8 +112,8 @@ async function render(next: boolean): Promise<string> {
     default: () => ReactElement;
   };
 
-  // #2070: the component reads its one translated string through next-intl,
-  // so it renders inside the provider `app/[locale]/layout.tsx` gives it.
+  // #2070: the component reads its one translated string through use-intl,
+  // so it renders inside the provider `app/routes/locale.tsx` gives it.
   return renderToStaticMarkup(
     createElement(
       IntlProvider,

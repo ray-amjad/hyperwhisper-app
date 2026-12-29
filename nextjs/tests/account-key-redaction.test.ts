@@ -196,7 +196,7 @@ test("before_send redacts the key from a session recording's network navigation 
     responseStatus: 200,
     timestamp: 1792150000000,
   };
-  const fetchUrl = "https://www.hyperwhisper.com/api/trpc/x?input=%7B%7D";
+  const fetchUrl = "https://www.hyperwhisper.com/api/app/x?input=%7B%7D";
   const fetch = {
     name: fetchUrl,
     entryType: "resource",

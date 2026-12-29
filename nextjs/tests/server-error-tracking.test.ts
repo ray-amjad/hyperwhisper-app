@@ -61,16 +61,11 @@ function leakyRequest() {
 }
 
 const routeContext = {
-  routerKind: "App Router" as const,
   routePath: "/api/license/validate",
   routeType: "route" as const,
-  renderSource: undefined,
-  revalidateReason: undefined,
-  renderType: undefined,
 };
 
 const savedDsn = process.env.SENTRY_DSN;
-const savedRuntime = process.env.NEXT_RUNTIME;
 let config: typeof import("../sentry.server.config");
 function onRequestError(error: Error, request: ReturnType<typeof leakyRequest>, context: typeof routeContext) {
   config.reportError(error,request.method,context.routePath,context.routeType);
@@ -78,7 +73,6 @@ function onRequestError(error: Error, request: ReturnType<typeof leakyRequest>, 
 
 before(async () => {
   delete process.env.SENTRY_DSN;
-  process.env.NEXT_RUNTIME = "nodejs";
   config = await import("../sentry.server.config");
 
 });
@@ -87,8 +81,6 @@ after(async () => {
   await Sentry.close(2_000);
   if (savedDsn === undefined) delete process.env.SENTRY_DSN;
   else process.env.SENTRY_DSN = savedDsn;
-  if (savedRuntime === undefined) delete process.env.NEXT_RUNTIME;
-  else process.env.NEXT_RUNTIME = savedRuntime;
 });
 
 test("with no SENTRY_DSN, register starts nothing and onRequestError sends nothing", async () => {

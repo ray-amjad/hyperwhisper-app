@@ -7,7 +7,7 @@
  * label, so it uses `aria-label`).
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`. The
- * tRPC client is mocked by the file the component loads (see
+ * screen API client is mocked by the file the component loads (see
  * `download-modal-email-wiring.test.ts`): `api.admin.devices.list.useQuery`
  * records its input and answers with an empty, settled query.
  *
@@ -48,7 +48,7 @@ async function render(): Promise<string> {
   };
   const html = renderToStaticMarkup(createElement(DevicesClient));
 
-  assert.ok(queryInputs.length > 0, "the tRPC mock never bound");
+  assert.ok(queryInputs.length > 0, "the screen API mock never bound");
 
   return html;
 }

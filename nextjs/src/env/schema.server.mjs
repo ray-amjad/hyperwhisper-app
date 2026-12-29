@@ -37,7 +37,7 @@ export const serverSchema = z.object({
   // /api/internal/grant-license and /api/internal/licenses-for-email with it)
   HYPERWHISPER_INTERNAL_SECRET: z.string().optional(),
 
-  // Bearer token for the admin MCP endpoint (app/api/mcp/admin/route.ts), the
+  // Bearer token for the admin MCP endpoint (src/server/http/api/mcp/admin/route.ts), the
   // agent-gateway door to customer lookups and credit grants. Its own secret,
   // never HYPERWHISPER_INTERNAL_SECRET. Optional: unset (or empty, so a blank
   // Infisical entry does not fail validation), the endpoint answers 401 to
@@ -63,7 +63,7 @@ export const serverSchema = z.object({
   // (a blank Infisical entry must not fail validation).
   CREDIT_POOL_ID_SECRET: z.union([z.string().min(32), z.literal("")]).optional(),
 
-  // Cron bearer token. The Worker's scheduled() handler (worker.ts) sends
+  // Cron bearer token. The Worker's scheduled() handler (workers/scheduled.ts) sends
   // `Authorization: Bearer $CRON_SECRET` to the jobs in config/cron-jobs.mjs
   // (/api/internal/latency/prune, /api/internal/sessions/prune), which accept
   // it alongside the internal secret. Required, not optional: unset, the
@@ -105,8 +105,6 @@ export const serverSchema = z.object({
 });
 
 /**
- * You can't destruct `process.env` as a regular object in the Next.js
- * middleware, so you have to do it manually here.
  * @type {{ [k in keyof z.input<typeof serverSchema>]: string | undefined }}
  */
 export const serverEnv = {

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useId, useRef } from "react";
 import {
   Modal,

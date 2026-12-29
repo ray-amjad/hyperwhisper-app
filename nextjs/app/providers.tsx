@@ -1,5 +1,3 @@
-"use client";
-
 import type { ThemeProviderProps } from "next-themes";
 
 import * as React from "react";
@@ -23,7 +21,7 @@ export interface ProvidersProps {
 }
 
 // React warns when useLayoutEffect runs during server rendering, and this file
-// is a client component that Next still renders on the server. `window` is the
+// is a client component that React also renders on the server. `window` is the
 // standard discriminator: the branch is evaluated once, at module scope, so the
 // hook identity never changes between renders on either side.
 const useIsomorphicLayoutEffect =
@@ -45,7 +43,7 @@ export function Providers({ children, themeProps }: ProvidersProps) {
   // The language switcher navigates with router.replace, so without this the
   // shell keeps the lang and dir of the locale the tab was first loaded with:
   // switch from /ar to /en and English content keeps rendering right-to-left.
-  // This provider is inside NextIntlClientProvider and already re-renders with
+  // This provider is inside IntlProvider and already re-renders with
   // the new locale, so it is the cheapest place to resync both attributes.
   // <html> carries suppressHydrationWarning, and on a full page load the server
   // already emitted these same values, so this is a no-op there.

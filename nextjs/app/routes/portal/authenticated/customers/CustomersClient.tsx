@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -1022,7 +1020,7 @@ export default function CustomersClient() {
                     onClick={() => setCreditAmount(amount.toString())}
                     className={`flex-1 px-2 py-1.5 rounded-full border border-[var(--dusk-line)] bg-white/[.03] text-[var(--dusk-mute)] text-sm tabular-nums transition-colors hover:border-white/25 hover:bg-white/[.07] hover:text-white ${FOCUS_RING}`}
                   >
-                    {amount.toLocaleString()}
+                    {amount.toLocaleString("en-US")}
                   </button>
                 ))}
               </div>

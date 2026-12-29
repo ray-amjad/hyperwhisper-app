@@ -1,5 +1,5 @@
 /**
- * #1312: the 3 English-only `force-static` routes sent the home page as their
+ * #1312: the 3 English-only cached routes sent the home page as their
  * `og:url`, and `/en/blog` also sent it as its canonical and its `og:title`.
  *
  * Use the real loaders and check each cache lifetime on its response.

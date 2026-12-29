@@ -2,14 +2,14 @@
  * Admin MCP tools: look a customer up, and add HyperWhisper Cloud credits to
  * the account that owns a license key.
  *
- * Served by `app/api/mcp/admin/route.ts` (the protocol lives in
+ * Served by `src/server/http/api/mcp/admin/route.ts` (the protocol lives in
  * `./protocol.ts`). The caller is an agent gateway holding
  * HYPERWHISPER_ADMIN_MCP_TOKEN, so every tool here is admin-only by
  * construction: the route refuses every request without that token.
  *
- * Grants match the admin tRPC `addCredits` (src/lib/portal/admin/
+ * Grants match the admin screen API `addCredits` (src/lib/portal/admin/
  * customers.ts): one credit lot to the license's owning user, sourceType
- * `admin_manual`. Two differences. The source id: the tRPC path draws a random
+ * `admin_manual`. Two differences. The source id: the screen API path draws a random
  * one; here it is derived from the caller's `idempotencyKey`, and (source
  * type, source id) is unique in `credit_grants`, so a retried call can never
  * grant twice. And the key must be `granted`, checked inside the grant's own
@@ -54,7 +54,7 @@ import { describeDbError, dbErrorCode, isDbError } from "@/lib/shared/db-error";
 
 /** Largest grant `add_credits` makes without a human's approval ($30). */
 export const MAX_UNAPPROVED_CREDIT_GRANT = 30_000;
-/** Same ceiling as the admin tRPC `addCredits`. */
+/** Same ceiling as the admin screen API `addCredits`. */
 export const MAX_ADMIN_CREDIT_GRANT = 1_000_000;
 
 /** Grants listed per account in a `find_customer` reply (newest first). */
@@ -64,7 +64,7 @@ export const FIND_CUSTOMER_GRANT_LIMIT_PER_ACCOUNT = 200;
 export const TOTAL_SPEND_NOTE =
   "totalSpentCents is the admin Customers page's \"Total spend\": the net of every succeeded Stripe charge on the Stripe customer(s) recorded on this account's licenses, which covers license purchases AND credit-pack top-ups (and any other charge on those Stripe customers), less refunds; a disputed charge counts only when the dispute was won. It is not license-only (see `charges` for the line items), it does not include Polar-era purchases, and it is null when Stripe could not be read. 0 with hasStripeCustomer false means no Stripe purchase is on record, not a verified $0.";
 
-/** The prefix that keeps MCP source ids apart from the tRPC path's random UUIDs. */
+/** The prefix that keeps MCP source ids apart from the screen API path's random UUIDs. */
 const MCP_SOURCE_ID_PREFIX = "mcp:";
 
 /**

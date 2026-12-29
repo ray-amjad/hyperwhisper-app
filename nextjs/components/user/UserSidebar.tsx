@@ -1,5 +1,3 @@
-"use client";
-
 import { Link, useLocation } from "react-router";
 import { useState } from "react";
 
@@ -133,7 +131,6 @@ export default function UserSidebar({ locale }: UserSidebarProps) {
       // A tap on the logo while already on the dashboard moves no path.
       onClick={(event) => { if (isPageClick(event)) setMenuOpenOn(null); }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized on this site */}
       <img
         alt=""
         className="size-8 rounded-[8px] shadow-[0_0_0_1px_rgba(255,255,255,.1),0_6px_18px_rgba(0,0,0,.45)]"

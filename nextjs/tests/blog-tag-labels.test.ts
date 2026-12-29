@@ -4,7 +4,7 @@
  *
  * The helper is tested on the issue's cases and on the live chip vocabulary;
  * then both real pages are rendered to static markup, with the blog loader
- * and the next-intl Link mocked (neither resolves under node --test).
+ * and the localized Link mocked (neither resolves under node --test).
  */
 import assert from "node:assert/strict";
 import {loaderArgs} from "./loader-args";
@@ -108,7 +108,7 @@ moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
 });
 
 // The post page ends with BlogDownloadCta, which opens the site-wide download
-// modal; the provider is mounted in app/[locale]/providers.tsx, not here.
+// modal; the provider is mounted in app/providers.tsx, not here.
 moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
   namedExports: {
     useDownloadModal: () => ({ openModal() {}, openModalFor() {} }),

@@ -4,7 +4,7 @@
  *
  * `keyActionHandlers` is pure: every state setter and collaborator is passed
  * in, so each transition is driven here with fakes. The last tests render the
- * real `useKeyAction` once (with `use-intl`, the tRPC client and the auth
+ * real `useKeyAction` once (with `use-intl`, the screen API client and the auth
  * client mocked) to pin what the hook wires in: the magic link goes back to
  * this page, and a refusal that asks for it refetches `licensesWithCredits`.
  */

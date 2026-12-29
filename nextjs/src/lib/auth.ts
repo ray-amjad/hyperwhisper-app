@@ -148,7 +148,7 @@ export const auth = betterAuth({
   // with a 1-day `updateAge`, which signed active users out after a hard week.
   // 90 days + a daily rolling refresh keeps an active user signed in
   // indefinitely — but only if the refresh happens somewhere a `Set-Cookie`
-  // can actually be sent, and a Server Component is not such a place.
+  // can actually be sent, and loader reads defer renewal.
   //
   // `deferSessionRefresh` is how that is guaranteed structurally rather than
   // by convention. With it on (`node_modules/better-auth/dist/api/routes/
@@ -156,7 +156,7 @@ export const auth = betterAuth({
   // no writes at all — no `internalAdapter.updateSession`, no
   // `setSessionCookie` — and instead returns a `needsRefresh: true` flag.
   // Server-side `auth.api.getSession()` always goes through `getSessionFromCtx`,
-  // which hard-codes `method: "GET"`, so *no* server read — RSC, tRPC context,
+  // which hard-codes `method: "GET"`, so *no* server read — loader, screen API,
   // or a REST route handler — can consume the once-a-day refresh window. There
   // is nothing left to forget: the hazard is gone, not merely documented.
   //
@@ -188,7 +188,7 @@ export const auth = betterAuth({
   // Deliberately NO `cookieCache`. It would serve the session — including the
   // custom `role` field — from a signed cookie for its whole maxAge without
   // touching the DB, so a demoted admin or a deleted session row would keep
-  // passing every admin gate (`adminProcedure`, the `role !== "admin"` guards
+  // passing every admin gate (`requireAdmin`, the `role !== "admin"` guards
   // in customers/devices) until the cache expired. Revocation has to stay
   // immediate; a per-request session SELECT is a cheap price for that.
   session: {

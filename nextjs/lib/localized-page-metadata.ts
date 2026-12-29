@@ -22,11 +22,11 @@ type LocalizedPageMetadataInput = {
  * header, and that `headers()` call made every route dynamic. A page knows its
  * own path statically, so it states them here instead.
  *
- * Next merges metadata SHALLOWLY per top-level key, so `openGraph` carries
+ * The metadata builder merges metadata SHALLOWLY per top-level key, so `openGraph` carries
  * `localeOpenGraphBase` (the layout's type, locale, site name and images) plus
  * the `url`, or the page would drop the og images.
  *
- * Except og:title and og:description (#2265): with neither set, Next fills
+ * Except og:title and og:description (#2265): with neither set, the metadata builder fills
  * them from the page's own resolved <title> (template applied) and
  * description, and the layout's `twitter` block, which sets no title or
  * description either, from those. The layout's home strings here would send

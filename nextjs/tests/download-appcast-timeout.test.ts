@@ -11,7 +11,7 @@
  *
  * The REAL router runs; only its collaborators are replaced (`mock.module`):
  * the database layer, the email service, the rate limiter and Better Auth
- * (which `server/api/trpc.ts` imports). `fetch` is a hung origin: its promise
+ * (which `src/server/http/app/shared.ts` imports). `fetch` is a hung origin: its promise
  * only settles when the caller aborts it.
  */
 import assert from "node:assert/strict";

@@ -60,7 +60,7 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
 
 /**
  * Work the rotation queues to run after its response (the notice email).
- * Next's `after()` needs its request scope, which a route called directly
+ * Worker `waitUntil()` needs its request scope, which a route called directly
  * does not have; `flushAfterResponse()` runs what was queued.
  */
 const afterResponseTasks: Array<() => Promise<void>> = [];

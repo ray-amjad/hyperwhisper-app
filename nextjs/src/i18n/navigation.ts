@@ -1,4 +1,4 @@
-import { createElement, forwardRef } from "react";
+import { createElement, type Ref } from "react";
 import {
   Link as RouterLink,
   redirect as routerRedirect,
@@ -19,23 +19,20 @@ export function getPathname({ href, locale }: Destination) {
 }
 type Props = Omit<LinkProps, "to" | "prefetch"> & {
   href: string;
+  ref?: Ref<HTMLAnchorElement>;
   locale?: string;
   prefetch?: boolean;
 };
-export const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { href, locale, prefetch, ...props },
-  ref,
-) {
+export function Link({ href, locale, prefetch, ...props }: Props) {
   const current = useLocale();
   return createElement(RouterLink, {
     ...props,
-    ref,
     to: getPathname({ href, locale: locale ?? current }),
     reloadDocument: props.reloadDocument ?? documentPath.test(href),
     hrefLang: locale ?? props.hrefLang,
     prefetch: prefetch ? "intent" : "none",
   });
-});
+}
 export function usePathname() {
   const { pathname } = useLocation();
   const [, locale, ...rest] = pathname.split("/");
@@ -61,7 +58,7 @@ export function useRouter() {
         else location.assign(to);
         return;
       }
-      return navigate(to, { replace, preventScrollReset: !scroll });
+      void navigate(to, { replace, preventScrollReset: !scroll });
     };
   return {
     push: go(false),

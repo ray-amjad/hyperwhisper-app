@@ -14,7 +14,7 @@ export const docsRedirects = [
 ];
 
 /**
- * `/docs/<slug>.md` -> the Markdown twin route (app/docs-md). Mintlify served
+ * `/docs/<slug>.md` -> the Markdown twin route (src/server/http/docs/markdown.ts). Mintlify served
  * these, and agents fetch them. A route cannot end a segment in `.md` next to
  * the page that owns the rest of it, so the twin lives under its own prefix.
  * Dotted paths skip locale detection.

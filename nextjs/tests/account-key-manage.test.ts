@@ -1,7 +1,7 @@
 /**
  * Issuing and deleting Account Keys from the dashboard, end to end:
  * `customer.issueAccountKey` and `customer.deleteAccountKey` reached through
- * the real tRPC route, authenticated by real Better Auth sessions (magic link
+ * the real screen API route, authenticated by real Better Auth sessions (magic link
  * or license-key sign-in), against a real Postgres (PGlite with every
  * migration, see `credit-ledger-harness.ts`). Licence verdicts come from the
  * real `/api/license/validate` and `/api/account/validate` routes, and the

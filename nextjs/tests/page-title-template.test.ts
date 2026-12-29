@@ -5,7 +5,7 @@
  * all, so it showed the home page's title and description.
  *
  * Calls the REAL loaders of the five pages with every locale's real
- * catalogue, then applies the layout's template the way Next does (a string
+ * catalogue, then applies the layout's template the way the metadata builder does (a string
  * title gets it, an `{ absolute }` title skips it).
  */
 import assert from "node:assert/strict";

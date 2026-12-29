@@ -2,8 +2,8 @@
  * The server env boundary, `src/env/schema.server.mjs` + `src/env/server.mjs`
  * (#682).
  *
- * `next.config.mjs` imports `server.mjs`, which parses the schema and throws
- * `Invalid environment variables`, so a bad deploy fails the build. That only
+ * At Worker startup, the server module parses the schema and throws
+ * for invalid bindings. That only
  * protects the variables the schema names, and only the call sites that read
  * them through `env`. So this file proves:
  *
@@ -106,7 +106,7 @@ const run = promisify(execFile);
 
 /**
  * Imports the REAL `src/env/server.mjs` in a fresh process with exactly
- * `vars` set (plus PATH), as `next.config.mjs` does at build time.
+ * `vars` set (plus PATH), as the Worker does at startup.
  */
 async function importServerEnv(vars: Record<string, string>) {
   const modulePath = fileURLToPath(
@@ -130,7 +130,7 @@ async function importServerEnv(vars: Record<string, string>) {
   );
 }
 
-describe("src/env/server.mjs at import (what the build runs)", () => {
+describe("src/env/server.mjs at import (Worker startup)", () => {
   test("imports with the complete env", async () => {
     const result = await importServerEnv(VALID);
     assert.equal(result.code, 0, result.stdout + result.stderr);

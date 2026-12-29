@@ -9,7 +9,7 @@
  * matchMedia), as tests/flip-rows.test.ts does: it pins the old height, starts
  * the tween two frames later, unpins on the box's own `transitionend`, skips
  * the first value after `undefined`, and does nothing under reduced motion.
- * The wiring is read from the real `DevicesClient` server markup (tRPC
+ * The wiring is read from the real `DevicesClient` server markup (screen API
  * mocked) and from the two pages' source.
  *
  * WHAT IT DOES NOT PROVE: the frames a browser paints. The PR's per-frame

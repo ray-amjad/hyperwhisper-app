@@ -4,8 +4,7 @@
  * --dusk-line border), with no white/10 outline stacked on the body images.
  *
  * Renders the real `[slug]` page to static markup. The blog loader and the
- * next-intl Link are mocked: neither resolves under node --test (the loader
- * imports "server-only" and the database).
+ * localized Link are mocked to render the view without a running router.
  *
  * WHAT IT DOES NOT PROVE. That Tailwind compiles `prose-img:` and
  * `[&_iframe]:` into rules a browser applies to the post HTML; the verify
@@ -46,7 +45,7 @@ moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
   },
 });
 // The post page ends with BlogDownloadCta, which opens the site-wide download
-// modal; the provider is mounted in app/[locale]/providers.tsx, not here.
+// modal; the provider is mounted in app/providers.tsx, not here.
 moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
   namedExports: {
     useDownloadModal: () => ({ openModal() {}, openModalFor() {} }),

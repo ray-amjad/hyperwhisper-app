@@ -183,7 +183,7 @@ test("with an error the field is described by the error alert", async () => {
 });
 
 /**
- * #1146: the message tRPC v11 sends when zod v4 rejects `me@gmail` against
+ * #1146: the message the screen API sends when zod v4 rejects `me@gmail` against
  * `z.string().email("Invalid email format")`, captured from a real
  * fetchRequestHandler + TRPCClientError round trip.
  */

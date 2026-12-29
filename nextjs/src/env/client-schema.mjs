@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The client env: 4 optional `NEXT_PUBLIC_` variables, which Next.js inlines
+ * The client env: 4 optional `NEXT_PUBLIC_` variables, which Vite inlines
  * at build time. This module reaches the browser bundle on every route, so it
  * must import nothing from `schema.server.mjs` and must not import zod (#917).
  * The check below is hand-written and rejects exactly what the zod schema it
@@ -101,9 +101,7 @@ export function validateClientEnv(input) {
 }
 
 /**
- * You can't destruct `process.env` as a regular object, so you have to do
- * it manually here. This is because Next.js evaluates this at build time,
- * and only used environment variables are included in the build.
+ * Vite replaces these individual property reads in both bundles.
  * @type {{ [k in keyof ClientEnv]: string | undefined }}
  */
 export const clientEnv = {

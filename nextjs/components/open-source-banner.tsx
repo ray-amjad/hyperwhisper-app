@@ -1,5 +1,3 @@
-"use client";
-
 import { Sparkles, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 

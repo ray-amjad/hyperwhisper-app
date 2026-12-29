@@ -1,6 +1,6 @@
 /**
  * The document shell seam: `HtmlDocument` in `components/layout/HtmlDocument.tsx`
- * (#814), which `app/[locale]/layout.tsx` renders with its `params.locale`.
+ * (#814), which `app/routes/locale.tsx` renders with its `params.locale`.
  *
  * `tests/locale-direction.test.ts` covers the pure helpers in
  * `src/i18n/locales.ts`. It does NOT cover the thing issue #814 actually asks

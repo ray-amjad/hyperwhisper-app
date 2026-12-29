@@ -54,7 +54,7 @@ export interface KeyActionRefusal<M> {
 }
 
 /**
- * What a refused rotation leaves on screen, by tRPC error code. Pure, so the
+ * What a refused rotation leaves on screen, by screen API error code. Pure, so the
  * rules are tested directly:
  * - CONFLICT (rotated elsewhere): the panel CLOSES and the key is refetched,
  *   so a second Confirm can never rotate the key the user just installed.

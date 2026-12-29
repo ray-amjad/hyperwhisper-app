@@ -1,7 +1,7 @@
 /**
  * #1132: the footer Blog link was a dead 404 in every translated locale.
  *
- * The blog is English-only — `app/[locale]/blog/page.tsx` calls `notFound()`
+ * The blog is English-only — `app/routes/marketing/blog.tsx` calls `notFound()`
  * for every locale except `en` — but the footer built the link with the
  * locale-prefixing `Link`, so `/de` linked to `/de/blog`. This file renders the
  * REAL `FooterSection` under a real locale and its real messages, and checks

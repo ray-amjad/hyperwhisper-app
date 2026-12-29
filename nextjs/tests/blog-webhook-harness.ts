@@ -40,7 +40,7 @@ export const dbHandlers: {
   insert?: (...args: unknown[]) => unknown;
 } = {};
 
-/** Every path the route passed to `revalidatePath` (mocked: no Next runtime). */
+/** Every path the route passed to `expirePage`. */
 export const revalidatedPaths: string[] = [];
 
 /** Every `console.error` call the route made, with its raw arguments. */

@@ -55,7 +55,7 @@ type AdminLogFields = Record<
 /**
  * Runs one admin money or access mutation and writes ONE structured line for
  * its outcome (#2177), beside any diagnostic line the mutation already logs, so "who refunded, revoked or granted this, and when" can
- * be read from the logs: `ok` on success, `rejected` with the tRPC code on a
+ * be read from the logs: `ok` on success, `rejected` with the screen API code on a
  * 4xx refusal, `failed` on anything else. `fields` is filled in as the
  * mutation goes, so a failed line shows how far it got. Ids only: never an
  * email address (only its `emailTag`, the same tag `sendMagicLink` logs), a
@@ -300,7 +300,7 @@ export async function list(input: z.output<typeof listInput>) {
     };
   } catch (error) {
     console.error("Customers fetch error:", describeDbError(error));
-    // tRPC's onError logs a 500's message: a drizzle one embeds params.
+    // screen API's onError logs a 500's message: a drizzle one embeds params.
     throw new ApiError({
       code: "INTERNAL_SERVER_ERROR",
       message:

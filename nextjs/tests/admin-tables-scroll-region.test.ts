@@ -8,7 +8,7 @@
  * would be cut off.
  *
  * HOW. Renders the REAL page components through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the components load (see
+ * the screen API client mocked by the file the components load (see
  * `refresh-button-spinner.test.ts`), and reads every `overflow-x-auto` box.
  *
  * WHAT IT DOES NOT PROVE: an axe run on a signed-in page, or that the arrow

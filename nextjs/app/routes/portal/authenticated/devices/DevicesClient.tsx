@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -81,7 +79,7 @@ export function formatCount(n: number): string {
  *
  * Displays device activation counts per license with expandable rows
  * showing individual device details.
- * Admin-only page — server component handles authorization.
+ * Admin-only page — loader handles authorization.
  */
 export default function DevicesClient() {
   const [days, setDays] = useState(30);

@@ -12,10 +12,7 @@ type Props = {
   bodyClassName?: string;
 };
 
-// The single <html>/<body> shell, rendered by app/[locale]/layout.tsx with the
-// locale from its params. It used to live in app/layout.tsx and read the locale
-// from the proxy's x-next-intl-locale header, and that headers() call made every
-// route in the app dynamic (#843).
+// The root reads the locale from the matched route params (#843).
 // The site is dark-only, so "dark" is in the server markup: with JavaScript off the next-themes
 // script never runs, and without the class the white text lands on a light page (#1151).
 //

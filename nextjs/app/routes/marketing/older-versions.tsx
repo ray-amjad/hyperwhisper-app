@@ -227,6 +227,7 @@ export default function DownloadsPage() {
       }
 
       return date.toLocaleDateString(intlLocale(locale), {
+        timeZone: "UTC",
         year: "numeric",
         month: "long",
         day: "numeric",

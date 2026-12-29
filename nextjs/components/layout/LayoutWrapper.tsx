@@ -1,5 +1,3 @@
-"use client";
-
 import { useLocation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";

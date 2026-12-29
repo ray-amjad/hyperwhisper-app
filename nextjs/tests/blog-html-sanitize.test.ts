@@ -6,7 +6,7 @@
  *
  * The webhook is driven through the real route (blog-webhook-harness mocks its
  * env and database). The read path is driven through the real getBlogPost():
- * "server-only" and the database are mocked here, because neither resolves
+ * the database is mocked here, because it does not resolve
  * under node --test.
  */
 import assert from "node:assert/strict";

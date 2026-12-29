@@ -2,7 +2,7 @@
  * `lib/clients/stripe.ts` is the app's Stripe boundary: it owns the secret
  * key and every pinned API version. Before #755 the admin customers router
  * built a second client inline, so the version live refunds ran on was set in
- * a tRPC router, and only a comment asked new code not to do the same.
+ * a screen API router, and only a comment asked new code not to do the same.
  *
  * This test enforces the boundary (Ray, inbox ask #94): no file under
  * `nextjs/` other than `lib/clients/stripe.ts` may construct a Stripe client.
@@ -163,7 +163,7 @@ function valueUses(source: ts.SourceFile): string[] {
 }
 
 /** Generated or installed, never authored: the walk does not enter them. */
-const SKIP_DIRS = new Set(["node_modules", ".next", ".open-next", ".wrangler", ".vercel", "out", "build", "coverage"]);
+const SKIP_DIRS = new Set(["node_modules", ".react-router", ".wrangler", ".vercel", "out", "build", "coverage"]);
 
 /**
  * `tests/mutate-stripe-client.mjs` is the mutation tool for the boundary

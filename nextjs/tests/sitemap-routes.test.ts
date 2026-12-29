@@ -10,7 +10,7 @@ import { moduleMock, moduleUrl } from "./module-mock";
 // on disk, so a hand-written path with no page (#735: /pricing, /about,
 // /legal/privacy …) or a locale-gated page in the 40-locale loop goes red here.
 
-// The blog loader imports "server-only" and the database; the posts are not
+// The blog loader imports the database; the posts are not
 // under test here, only the page list.
 moduleMock.module(moduleUrl("../src/content/blog.ts"), {
   namedExports: { getAllBlogPosts: async () => [] },

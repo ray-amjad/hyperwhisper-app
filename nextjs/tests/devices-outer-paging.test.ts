@@ -6,7 +6,7 @@
  * Key search box, so paging never hides a key.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the component loads (the
+ * the screen API client mocked by the file the component loads (the
  * `devices-row-paging.test.ts` pattern). The mocked `list.useInfiniteQuery`
  * records what the page asks for and answers with the pages set per test.
  *

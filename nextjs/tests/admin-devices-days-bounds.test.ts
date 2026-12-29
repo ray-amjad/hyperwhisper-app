@@ -6,7 +6,7 @@
  * out-of-range or fractional window is now a 400 input error that never
  * reaches the database, on both procedures that take one.
  *
- * Drives the real tRPC route over HTTP; see `screen-http-harness.ts` for what is
+ * Drives the real screen API route over HTTP; see `screen-http-harness.ts` for what is
  * mocked (the db-layer among it, so `calls` shows whether the query ran).
  */
 import assert from "node:assert/strict";

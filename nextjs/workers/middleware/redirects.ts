@@ -60,7 +60,7 @@ export function configuredRedirect(url: URL) {
 
 export function rewriteRequest(request: Request) {
   const url = new URL(request.url);
-  // The retired checkout handler forwards its query verbatim. OpenNext
+  // The retired checkout handler forwards its query verbatim. The old Worker
   // grouped repeated keys and encoded spaces as + before calling it.
   if (url.pathname === "/api/checkout" && url.search) {
     const params = new URLSearchParams(url.search);

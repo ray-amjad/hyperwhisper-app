@@ -6,7 +6,7 @@
  * counts.
  *
  * HOW. Renders the REAL `DeviceRow` (expanded) through `renderToStaticMarkup`,
- * with the tRPC client mocked by the file the component loads (the
+ * with the screen API client mocked by the file the component loads (the
  * `devices-row-disclosure-button.test.ts` pattern). The mocked
  * `useInfiniteQuery` records what the row asks for and answers with one page.
  *

@@ -45,7 +45,7 @@ export default function LatencyPage() {
         lead={
           <>
             Every transcription we run times the provider that answered it.
-            These are those timings — {totalSamples.toLocaleString()} provider
+            These are those timings — {totalSamples.toLocaleString("en-US")} provider
             attempts over the last {WINDOW_DAYS} days, grouped by the region
             that made the call.
           </>

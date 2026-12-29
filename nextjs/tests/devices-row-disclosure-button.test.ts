@@ -7,7 +7,7 @@
  * stays for the mouse.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the component loads (the
+ * the screen API client mocked by the file the component loads (the
  * `devices-range-aria-pressed.test.ts` pattern). The list query answers with
  * 2 licence rows so `DeviceRow` renders; the per-licence query answers with
  * an idle query.

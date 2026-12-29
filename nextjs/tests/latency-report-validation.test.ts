@@ -162,7 +162,7 @@ type CatalogFile = {
 /**
  * The real catalog, read as data rather than imported — the point is precisely
  * that the two deployables do not share a module system.
- * shared-app-classification/cloud-stt-catalog.json lives outside the Next.js
+ * shared-app-classification/cloud-stt-catalog.json lives outside the website
  * build root, so lib/latency/providers.ts copies it. If the catalog gains a
  * provider, renames a backend id, or renames a model, the copy goes stale: the
  * page silently stops rendering that provider AND the ingest starts rejecting

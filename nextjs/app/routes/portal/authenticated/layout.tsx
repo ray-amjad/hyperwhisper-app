@@ -29,7 +29,7 @@ import { PANEL_BG } from "@/components/user/panel-styles";
  * - Header with user info and sign-out
  * - UserProvider context for child components
  * - SessionRefresher: browser-side session read so the rolling session cookie
- *   gets re-issued (a Server Component cannot set cookies), and so an open tab
+ *   gets re-issued (loader reads defer refresh), and so an open tab
  *   whose session was revoked server-side leaves the portal instead of showing
  *   a stale, signed-in UI
  *

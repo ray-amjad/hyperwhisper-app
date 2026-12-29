@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Navbar as HeroUINavbar,
   NavbarContent,
@@ -256,8 +254,8 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
       {/*
         IMPORTANT: Use native <a> tags for anchor links (/#features, /#pricing, /#faq).
         The leading "/" ensures navigation to the home page first when on other pages.
-        Do NOT use LocaleLink/Link from next-intl for hash navigation.
-        next-intl's Link breaks anchor scrolling by using client-side routing.
+        Do NOT use a localized Link for hash navigation.
+        The localized Link breaks anchor scrolling by using client-side routing.
       */}
       {/*
         NavbarContent already renders a <ul>, so the links are its <li>s directly. A <ul> nested

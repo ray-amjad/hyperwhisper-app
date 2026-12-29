@@ -1,5 +1,3 @@
-"use client";
-
 import type { CSSProperties } from "react";
 import type { DownloadCtaLocation } from "@/src/lib/capture-seo-event";
 

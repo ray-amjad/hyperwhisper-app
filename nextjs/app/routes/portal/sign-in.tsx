@@ -6,30 +6,10 @@ import SignInClient from "./SignInClient";
 import { getPortalSession } from "~/lib/session.server";
 import { sanitizeReturnTo } from "@/src/lib/return-to";
 
-/**
- * User Sign-In page.
- *
- * The only job of this Server Component is the "already signed in?" decision,
- * and it makes that decision against the DB-backed session. That is what makes
- * the portal's redirect loop structurally impossible.
- *
- * `proxy.ts` used to make this call from cookie *presence* alone, which turned
- * any "cookie survives, session row does not" state into `ERR_TOO_MANY_
- * REDIRECTS`: the proxy waved the request through to `/user/dashboard`, the
- * authenticated layout's real session read came back null and redirected to
- * `/user/sign-in`, and the proxy saw the same still-present cookie and sent it
- * straight back. That state is now reachable on purpose — `revokeAccountKey()`
- * deletes session rows, and a Server Component cannot emit the clearing
- * `Set-Cookie` that Better Auth generates (`next-js.mjs` swallows the write) —
- * so the loop had to be closed at the source rather than made unlikely.
- *
- * Both ends of the bounce now read the same authority. If the session is live,
- * both agree the user belongs in the portal; if it is gone, both agree the user
- * belongs here, and this page renders the form instead of bouncing. There is no
- * input for which they can disagree, so there is no cycle. `proxy.ts` keeps its
- * cookie-presence check only in the direction that cannot loop: signed-out
- * visitors out of `/user/*`.
- */
+// Both sides of the sign-in redirect must consult the database. A revoked
+// session can leave a cookie in the browser. Redirecting on its presence
+// alone would bounce between sign-in and the authenticated layout forever.
+// The Worker can safely redirect in the other direction on cookie absence.
 export async function loader({ params, request, url }: LoaderFunctionArgs) {
   const locale = params.locale!;
   const values = url.searchParams.getAll("returnTo");

@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, Minus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { useState } from "react";

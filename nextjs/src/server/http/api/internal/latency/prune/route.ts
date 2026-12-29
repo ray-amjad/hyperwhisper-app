@@ -17,7 +17,7 @@ const MAX_BATCHES = 20;
 /**
  * Deletes latency samples past the 1-year retention window.
  *
- * Runs daily from a Cloudflare cron trigger (wrangler.jsonc, worker.ts). Without this, "we keep these
+ * Runs daily from a Cloudflare cron trigger (wrangler.jsonc, workers/scheduled.ts). Without this, "we keep these
  * rows for a year" would be a hope rather than a policy — and the privacy page
  * states it as a fact.
  *

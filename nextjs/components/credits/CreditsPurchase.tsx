@@ -1,5 +1,3 @@
-"use client";
-
 import { Fragment, useId, useMemo, useState } from "react";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
@@ -378,7 +376,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
                     <span>{t("summaryCredits")}</span>
                     <span className="font-medium text-white">
-                      <PopValue text={credits.toLocaleString()} />
+                      <PopValue text={credits.toLocaleString("en-US")} />
                     </span>
                   </div>
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">

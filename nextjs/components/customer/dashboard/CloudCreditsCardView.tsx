@@ -1,5 +1,3 @@
-"use client";
-
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -134,7 +132,7 @@ export default function CloudCreditsCardView({
       <div className="mb-5">
         <p className={`${LABEL} mb-2`}>{labels.title}</p>
         <p className="text-[34px] sm:text-[40px] font-semibold leading-none tracking-[-0.035em] text-white tabular-nums">
-          {totalCredits.toLocaleString()}
+          {totalCredits.toLocaleString("en-US")}
         </p>
         {/* No `> 0` test here. The wrapper already made that call and a null
             string IS the answer — same shape as `tier.minutesLabel` below. */}

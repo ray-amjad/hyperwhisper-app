@@ -2,7 +2,7 @@
  * Posts written in the repo (src/content/code-posts) list, render and enter the
  * sitemap like a stored Outrank post, and a code post with the same slug
  * replaces a stored row. Drives the real blog loader and the real sitemap();
- * the database and "server-only" are mocked, as in blog-db-error.test.ts.
+ * the database is mocked, as in blog-db-error.test.ts.
  */
 import assert from "node:assert/strict";
 import { before, test } from "node:test";

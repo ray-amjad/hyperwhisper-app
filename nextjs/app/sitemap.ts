@@ -66,7 +66,7 @@ export default async function sitemap(): Promise<SitemapEntry[]> {
     priority: 0.6,
   });
 
-  // The docs (app/docs): English only with no locale prefix, so no
+  // The docs (app/routes/docs): English only with no locale prefix, so no
   // alternates. One entry per page in lib/docs/nav.ts, the same list
   // /docs/sitemap.xml serves.
   sitemap.push(...docsSitemapEntries());

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate, useSearchParams, useParams } from "react-router";
 import { useTranslations } from "use-intl";
@@ -59,7 +57,7 @@ const FIELD_HELP_CLASS_NAME =
  * email being in the admin allowlist (checked in layout/middleware).
  *
  * The "you are already signed in, go to the dashboard" decision deliberately
- * does NOT live here or in `proxy.ts` — see `page.tsx`.
+ * does NOT live here or in `workers/middleware/i18n.ts` — see `page.tsx`.
  */
 export default function SignInClient() {
   const navigate = useNavigate();

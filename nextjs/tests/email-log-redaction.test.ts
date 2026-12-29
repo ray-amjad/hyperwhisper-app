@@ -6,7 +6,7 @@
  * caller logs the text it gets back in `EmailResult.error`.
  *
  * Only the collaborators are replaced (`mock.module`): the email client, the
- * database layer, the rate limiter and Better Auth (which `server/api/trpc.ts`
+ * database layer, the rate limiter and Better Auth (which `src/server/http/app/shared.ts`
  * imports). Every `console.*` line is captured while a case runs.
  */
 import assert from "node:assert/strict";

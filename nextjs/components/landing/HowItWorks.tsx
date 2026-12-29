@@ -1,5 +1,3 @@
-"use client";
-
 import { Modal, ModalBody, ModalContent } from "@heroui/modal";
 import { useInView, useReducedMotion } from "framer-motion";
 import { Play, X } from "lucide-react";
@@ -88,7 +86,7 @@ export default function HowItWorks() {
         timers.add(id);
       });
 
-    (async () => {
+    void (async () => {
       const parts = chunks(reply);
       const step = reply.includes(" ") ? 38 : 30;
 

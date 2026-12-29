@@ -20,7 +20,7 @@
  *
  * Every outcome past the email check writes one JSON line (`logRotate`), so a
  * refused rotation, above all a key-only session trying to rotate (a leaked
- * key), leaves a server record: the tRPC `onError` logs only 5xx.
+ * key), leaves a server record: the screen API `onError` logs only 5xx.
  *
  * No log line here carries a key.
  */

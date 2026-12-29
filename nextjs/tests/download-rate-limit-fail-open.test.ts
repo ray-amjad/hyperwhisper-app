@@ -6,7 +6,7 @@
  * The REAL `src/server/http/app/download.ts` and `lib/rate-limit-gate.ts` run,
  * driven through Hono's request helper. Only the collaborators are
  * replaced (`mock.module`): the rate limiter, the database layer, the email
- * service and Better Auth (which `server/api/trpc.ts` imports).
+ * service and Better Auth (which `src/server/http/app/shared.ts` imports).
  */
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";

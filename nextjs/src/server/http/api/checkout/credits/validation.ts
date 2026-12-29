@@ -1,7 +1,7 @@
 /**
  * Pure validation + pricing helpers for credit purchases.
  *
- * Kept free of Next/Stripe imports so they can be unit-tested directly (see
+ * Kept free of router or Stripe imports so they can be unit-tested directly (see
  * tests/credit-purchase-validation.test.ts) and reused by the checkout route.
  */
 

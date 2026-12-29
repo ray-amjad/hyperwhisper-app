@@ -1,5 +1,3 @@
-"use client";
-
 import type { KeyActionRefusal, RotatePhase } from "./RotateAccountKeyView";
 
 import { useState } from "react";

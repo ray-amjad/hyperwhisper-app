@@ -4,7 +4,7 @@
  * /latency and /choosing-a-model for the rest of the 90-day window. buildMatrix
  * drops every row of a region with no recent attempt.
  *
- * "server-only" and the database are mocked, as in blog-db-error.test.ts,
+ * the database is mocked, as in blog-db-error.test.ts,
  * because neither resolves under node --test.
  */
 import assert from "node:assert/strict";

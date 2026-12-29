@@ -6,7 +6,7 @@
  * the old spinning arrow still and the button enabled.
  *
  * HOW. Renders the REAL page components through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the components load (see
+ * the screen API client mocked by the file the components load (see
  * `authenticated-error-alerts.test.ts`). The list query answers with data,
  * `isLoading: false`, and `isFetching` flipped per test: a refetch in flight.
  *
