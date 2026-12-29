@@ -31,7 +31,17 @@ internal sealed class InterruptedRecordingHistory : IInterruptedRecordingHistory
             AudioFilePath = audioPath,
         };
         HistoryService.MarkInterrupted(transcript);
-        return !History.InsertProcessingTranscript(transcript).HeldInMemoryOnly;
+        try
+        {
+            return !History.InsertProcessingTranscript(transcript).HeldInMemoryOnly;
+        }
+        catch (Exception ex) when (History.PendingTranscriptCount == 0 && History.GetTranscript(id) != null)
+        {
+            // The database has the row; a TranscriptAdded subscriber failed after that. Go on,
+            // or its audio stays under an unfinished header and plays nothing until the next start.
+            LoggingService.Warn($"InterruptedRecordingHistory: recording {id} is stored, but announcing it failed ({ex.GetType().Name})");
+            return true;
+        }
     }
 
     // A row still waiting in pending-history.json keeps its path until the database has it:

@@ -141,13 +141,18 @@ internal static class InterruptedRecordingRecovery
             try
             {
                 CopyToDisk(path, target);
-                moved = history.MoveTo(id, target);
             }
-            finally
+            catch
             {
-                // The row keeps the temp file, which plays and retries as well.
-                if (!moved) File.Delete(target);
+                File.Delete(target);
+                throw;
             }
+
+            // When this throws, the row can name either file (a subscriber can fail after the
+            // save), so both stay and the next start goes by the path the row has.
+            moved = history.MoveTo(id, target);
+            // The row keeps the temp file, which plays and retries as well.
+            if (!moved) File.Delete(target);
         }
 
         if (moved) File.Delete(path);

@@ -232,6 +232,32 @@ Check("audio that cannot be moved plays from the temp file, and is moved at a la
     Assert(rig.History.Rows.Single().AudioPath != path && !File.Exists(path), "never moved");
 });
 
+// "after-": the History write is committed, and then a subscriber to its event throws.
+foreach (var step in new[] { "after-row", "before-move", "after-move" })
+{
+    Check($"an error {step} never leaves the row without its audio, and the next start finishes it", rig =>
+    {
+        var path = rig.Killed(Second);
+        var audioBytes = (new FileInfo(path).Length - 46) / 2 * 2;
+        rig.Run(history: new FileHistory(rig.HistoryFile, rig.Recordings)
+        {
+            AtStep = reached => { if (reached == step) throw new InvalidOperationException("a subscriber failed"); },
+        });
+        var row = rig.History.Rows.Single();
+        Assert((row.AudioPath == path) == (step != "after-move"), $"the error did not hit the step: the row names {row.AudioPath}");
+        Assert(File.Exists(row.AudioPath), "the row names a missing file");
+        Assert(File.Exists(path), "the temp file is gone, so the next start cannot finish the row");
+        if (step != "after-row") AssertPlays(row.AudioPath, audioBytes);
+
+        Assert(rig.Run() == 0, "the next start added a second row");
+        var recovered = rig.History.Rows.Single();
+        Assert(Path.GetDirectoryName(recovered.AudioPath) == rig.Recordings, "the audio was not moved");
+        Assert(!File.Exists(path), "the temp file is still there");
+        Assert(Directory.GetFiles(rig.Recordings).Length == 1, "an extra copy was left behind");
+        AssertPlays(recovered.AudioPath, audioBytes);
+    });
+}
+
 Check("one bad file does not stop the others, and a missing folder is fine", rig =>
 {
     rig.Killed(Second);

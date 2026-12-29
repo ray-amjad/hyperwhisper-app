@@ -141,6 +141,38 @@ internal static class InterruptedRecordingChecks
             AssertMoved(OnlyRow(), path);
         }));
 
+        run("interrupted recording: a History subscriber that throws leaves a row that plays, and the next start finishes it", () => WithCleanHistory(() =>
+        {
+            void Throws(object? sender, Transcript t) => throw new InvalidOperationException("a subscriber failed");
+
+            var path = Interrupted(Second, out _);
+            History.TranscriptAdded += Throws;
+            try { Assert(Recover() == 1, "the stored row was not finished"); }
+            finally { History.TranscriptAdded -= Throws; }
+            AssertMoved(OnlyRow(), path);
+            using (var audio = new WaveFileReader(OnlyRow().AudioFilePath!)) Assert(audio.Length == Second, "the row's audio does not play");
+            History.DeleteTranscript(OnlyRow().Id);
+
+            path = Interrupted(Second, out _);
+            History.TranscriptUpdated += Throws;
+            try { Recover(); }
+            finally { History.TranscriptUpdated -= Throws; }
+            using (var audio = new WaveFileReader(OnlyRow().AudioFilePath!)) Assert(audio.Length == Second, "the moved row's audio does not play");
+            Assert(Recover() == 0, "the next start added a second row");
+            AssertMoved(OnlyRow(), path);
+
+            // Not in the database yet: the untouched file must stay the lasting record.
+            History.DeleteTranscript(OnlyRow().Id);
+            path = Interrupted(Second, out _);
+            var before = File.ReadAllBytes(path);
+            RefuseInserts();
+            History.TranscriptAdded += Throws;
+            try { Assert(Recover() == 0, "a row the database refused counted as stored"); }
+            finally { History.TranscriptAdded -= Throws; }
+            Assert(File.ReadAllBytes(path).SequenceEqual(before), "the file of an unsaved row was changed");
+            AllowInserts();
+        }));
+
         run("interrupted recording: a quit mid-recording is recovered, a stopped recording is not", () => WithCleanHistory(() =>
         {
             var quit = InterruptedRecordingFiles.NewPath(onboarding: false);
