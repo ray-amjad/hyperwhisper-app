@@ -109,7 +109,29 @@ const rateLimitCounts = new Map<string, number>();
 
 export { accountKeyRow } from "./account-key-fixture";
 
+/** The secret the fake env holds. */
+export const INTERNAL_SECRET = "harness-internal-secret";
+
+/** The validated server env. A test may unset the secret, or make reading it throw. */
+export const fakeEnv: { secret: string | undefined; readError: Error | null } = {
+  secret: INTERNAL_SECRET,
+  readError: null,
+};
+
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: {
+    env: {
+      get HYPERWHISPER_INTERNAL_SECRET(): string | undefined {
+        if (fakeEnv.readError) throw fakeEnv.readError;
+        return fakeEnv.secret;
+      },
+    },
+  },
+});
+
 export function resetHarness(): void {
+  fakeEnv.secret = INTERNAL_SECRET;
+  fakeEnv.readError = null;
   calls.findAccountByKey.length = 0;
   calls.updateAccountKey.length = 0;
   calls.getCreditBalance.length = 0;

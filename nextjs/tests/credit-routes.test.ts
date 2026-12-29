@@ -24,7 +24,9 @@ import {
   accountKeyRow,
   behaviour,
   calls,
+  fakeEnv,
   getRequest,
+  INTERNAL_SECRET,
   loadAccountCreditsRoute,
   loadCheckoutCreditsRoute,
   loadLicenseCreditsRoute,
@@ -1076,6 +1078,83 @@ describe("POST /api/license/credits", () => {
   });
 });
 
+describe("POST /api/license/credits logs who called and changes nothing (#2021)", () => {
+  interface Case {
+    name: string;
+    headers: Record<string, string>;
+    result: string;
+    caller: string;
+    secret?: string | null;
+    readError?: Error;
+  }
+
+  const WRONG = "x".repeat(INTERNAL_SECRET.length);
+  const cases: Case[] = [
+    { name: "right", headers: { "x-internal-secret": INTERNAL_SECRET, "user-agent": "Bun/1.3.0" }, result: "right", caller: "service" },
+    { name: "wrong, same length", headers: { "x-internal-secret": WRONG }, result: "wrong", caller: "none" },
+    { name: "wrong, other length", headers: { "x-internal-secret": "nope", "user-agent": "curl/8.0" }, result: "wrong", caller: "other" },
+    { name: "missing", headers: { "user-agent": "HyperWhisper/2.53" }, result: "missing", caller: "app" },
+    { name: "empty", headers: { "x-internal-secret": "" }, result: "missing", caller: "none" },
+    { name: "not configured", headers: { "x-internal-secret": INTERNAL_SECRET }, result: "not_configured", caller: "none", secret: null },
+    {
+      name: "a check that throws",
+      headers: { "x-internal-secret": INTERNAL_SECRET },
+      result: "check_failed",
+      caller: "none",
+      readError: new Error(`cannot compare ${INTERNAL_SECRET}`),
+    },
+  ];
+
+  const callerLines = () => logLines.filter((line) => line.includes("credits.caller_check"));
+
+  const setUp = ({ secret, readError }: Case) => {
+    resetHarness();
+    logLines.length = 0;
+    if (secret === null) fakeEnv.secret = undefined;
+    fakeEnv.readError = readError ?? null;
+    storeRow(accountKeyRow({ key: GRANTED_KEY, userId: "user_42" }));
+    behaviour.balanceAfterDeduct = 90;
+  };
+
+  for (const entry of cases) {
+    test(`${entry.name}: the same answer, one deduction, one line`, async () => {
+      setUp(entry);
+      const { POST } = await loadLicenseCreditsRoute();
+
+      const response = await POST(
+        postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }, entry.headers),
+      );
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(await readJson(response), { credits_remaining: 90, credits_deducted: 10 });
+      assert.deepEqual(calls.deductCreditBalance, [{ userId: "user_42", amount: 10 }]);
+      assert.equal(callerLines().length, 1);
+      assert.ok(
+        callerLines()[0].includes(
+          JSON.stringify({ event: "credits.caller_check", result: entry.result, caller: entry.caller, path: CREDITS_PATH }),
+        ),
+      );
+      for (const hidden of [INTERNAL_SECRET, WRONG, GRANTED_KEY]) {
+        assert.ok(!logLines.join("\n").includes(hidden));
+      }
+    });
+
+    test(`${entry.name}: a refused call is refused the same way`, async () => {
+      setUp(entry);
+      const { POST } = await loadLicenseCreditsRoute();
+
+      const response = await POST(
+        postRequest(CREDITS_PATH, { license_key: SECOND_KEY, amount: 10 }, entry.headers),
+      );
+
+      assert.equal(response.status, 400);
+      assert.equal((await readJson(response)).error, "License key not found");
+      assert.deepEqual(calls.deductCreditBalance, []);
+      assert.equal(callerLines().length, 1);
+    });
+  }
+});
+
 describe("/api/license/credits — a DrizzleQueryError stays out of the log and the body (#1049)", () => {
   /** Nothing leaks, and the redacted diagnosis (the constraint) is still logged. */
   function assertRedacted(text: string): void {
@@ -1218,8 +1297,12 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       assert.deepEqual(calls.deductCreditBalance, []);
       assert.deepEqual(calls.sessionCreate, []);
 
-      assert.equal(logLines.length, 1, logLines.join("\n"));
-      const [line] = logLines;
+      // The deduction also writes its one caller line (#2021), checked for the key too.
+      assertNoFragment(logLines.join("\n"));
+      const lines = logLines.filter((entry) => !entry.includes("credits.caller_check"));
+
+      assert.equal(lines.length, 1, logLines.join("\n"));
+      const [line] = lines;
 
       assert.ok(line.includes(`${label}: request JSON did not parse`), line);
       assert.ok(line.includes("SyntaxError"), line);
