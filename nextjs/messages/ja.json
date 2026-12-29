@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "セットアップ、ショートカット、モデル。",
     "chooseModelHint": "作業スタイルに合わせてモデルをランク付け。",
-    "accountHint": "アカウントキーでサインイン。",
+    "accountHint": "メールアドレスでサインイン。",
     "chooseModelTitle": "モデルを選ぶ"
   },
   "downloadModal": {
