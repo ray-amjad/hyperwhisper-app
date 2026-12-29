@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import SignInClient from "./SignInClient";
 
 import { getPortalSession } from "@/src/lib/auth";
-import { sanitizeReturnTo } from "@/src/lib/license-key-redirect";
+import { sanitizeReturnTo } from "@/src/lib/return-to";
 
 /**
  * User Sign-In page.

@@ -21,8 +21,7 @@ import {
   authPathAllowListPlugin,
   DISABLED_AUTH_PATHS,
 } from "./auth-enabled-paths";
-import { licenseKeyPlugin } from "./auth-license-key-plugin";
-import { sessionProof } from "./session-sign-in-method";
+import { refreshedExpiry, signInMethodForPath } from "./session-sign-in-method";
 import { authRateLimitOptions } from "./auth-rate-limit-storage";
 
 const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
@@ -99,9 +98,8 @@ function classifyMagicLinkVerify(
 
 /**
  * ONE structured line per `GET /api/auth/magic-link/verify` (#2638), in the
- * shape `logSignIn` (`./auth-license-key-plugin.ts`) writes for the Account
- * Key path, so either sign-in method answers "who signed in" and "why did my
- * link not work" from the logs. Every verify failure is a 302, not a thrown
+ * shape every auth log line has (`./auth-event-log.ts`), so the logs answer "who
+ * signed in" and "why did my link not work". Every verify failure is a 302, not a thrown
  * error, so nothing else (Sentry, `onRequestError`) sees one.
  *
  * Logged: opaque ids, a reason code, and the client IP as a 12-character
@@ -141,9 +139,9 @@ function logMagicLinkVerify(ctx: {
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: USE_D1 ? "sqlite" : "pg" }),
-  // Unmount built-in user/session routes the portal does not call. A
-  // license-key session is an ordinary cookie, so leaving them mounted would
-  // let that cookie list, revoke or rewrite sessions and the user record.
+  // Unmount built-in user/session routes the portal does not call. Left
+  // mounted, any session cookie could list, revoke or rewrite sessions and the
+  // user record.
   // The allow-list plugin (first below) 404s anything not in
   // `./auth-enabled-paths.ts`, including dynamic routes this denylist cannot
   // name. `nextCookies()` stays last.
@@ -203,6 +201,7 @@ export const auth = betterAuth({
     // only (`input: false`) and with no default, so the hook below is the one
     // writer. An Account Key rotation needs an "email" session.
     // `signInLicenseId` is the key row that opened an "account_key" session.
+    // No new one is made; both stay until the last of those has run out.
     additionalFields: {
       signInMethod: {
         type: "string",
@@ -220,14 +219,30 @@ export const auth = betterAuth({
     session: {
       create: {
         // Stamp the method from the endpoint creating the session: the magic
-        // link verify or the license-key sign-in. Anything else stays null.
-        // The key's row id comes from that sign-in's `createSession` call.
+        // link verify. Anything else stays null.
         before: async (session, ctx) => ({
           data: {
             ...session,
-            ...sessionProof(ctx?.path, session.signInLicenseId),
+            signInMethod: signInMethodForPath(ctx?.path),
+            signInLicenseId: null,
           },
         }),
+      },
+      update: {
+        // The daily rolling refresh must not extend a session opened with an
+        // Account Key. `/get-session` puts the session it refreshes on ctx.
+        before: async (session, ctx) => {
+          if (!session.expiresAt) return;
+
+          return {
+            data: {
+              expiresAt: refreshedExpiry(
+                ctx?.context.session?.session,
+                session.expiresAt,
+              ),
+            },
+          };
+        },
       },
     },
     user: {
@@ -400,7 +415,6 @@ export const auth = betterAuth({
         );
       },
     }),
-    licenseKeyPlugin(),
     nextCookies(),
   ],
 });
