@@ -5,8 +5,10 @@ import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
  *
  * - `email`: the magic link, so whoever holds the session reads the account's
  *   inbox.
- * - `account_key`: the license-key sign-in, so the session proves only that its
- *   holder has the key string.
+ * - `account_key`: the sign-in with an Account Key, removed on 2026-12-29, so
+ *   the session proves only that its holder has the key string. No new one is
+ *   made, and the ones that were open then are never extended
+ *   (`refreshedExpiry`), so the last is gone 90 days after that release.
  *
  * Better Auth's `session.create.before` hook in `auth.ts` stamps it from the
  * endpoint that created the session; it is never taken from client input.
@@ -23,14 +25,13 @@ import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
  * that opened it (`session.sign_in_license_id`), and does not reach the Stripe
  * billing portal or the admin pages. No session reads a full key.
  */
-export type SignInMethod = "email" | "account_key";
+type SignInMethod = "email";
 
 /** The Better Auth endpoint path that created a session, to its method. */
 export function signInMethodForPath(
   path: string | undefined,
 ): SignInMethod | null {
   if (path === "/magic-link/verify") return "email";
-  if (path === "/sign-in/license-key") return "account_key";
 
   return null;
 }
@@ -46,20 +47,15 @@ export function canRotateAccountKeys(signInMethod: unknown): boolean {
 }
 
 /**
- * The two server-set columns for a session being created. `licenseId` is what
- * the license-key endpoint passed to `createSession`; it is kept only when
- * that endpoint is the one creating the session.
+ * What a rolling refresh writes as a session's new end. An `account_key`
+ * session keeps the end it has, so it runs out; every other one gets the
+ * end the refresh asked for.
  */
-export function sessionProof(path: string | undefined, licenseId: unknown) {
-  const signInMethod = signInMethodForPath(path);
-
-  return {
-    signInMethod,
-    signInLicenseId:
-      signInMethod === "account_key" && typeof licenseId === "string"
-        ? licenseId
-        : null,
-  };
+export function refreshedExpiry(
+  session: { signInMethod?: unknown; expiresAt: Date } | undefined,
+  asked: Date,
+): Date {
+  return session?.signInMethod === "account_key" ? session.expiresAt : asked;
 }
 
 /**

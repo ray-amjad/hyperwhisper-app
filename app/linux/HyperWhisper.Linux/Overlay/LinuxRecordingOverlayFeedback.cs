@@ -58,6 +58,25 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         if (microphone is { } shown) controller.ShowMicSilence(shown);
         else controller.HideMicSilence();
     });
+    /// <summary>
+    /// Gives up the keyboard focus the pointer may have put on the overlay, just before a paste (#3349).
+    /// False when the overlay cannot have it.
+    /// </summary>
+    public ValueTask<bool> ReleaseFocusAsync()
+    {
+        var released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            _dispatcher.Post(() =>
+            {
+                var result = false;
+                try { result = !_disposed && _controller?.ReleaseFocus() == true; } catch { }
+                released.SetResult(result);
+            });
+        }
+        catch { released.TrySetResult(false); }
+        return new(released.Task);
+    }
     internal LinuxRecordingOverlaySnapshot? Snapshot => _controller?.ViewModel.Snapshot;
 
     private void Post(Action<LinuxRecordingOverlayController> action)

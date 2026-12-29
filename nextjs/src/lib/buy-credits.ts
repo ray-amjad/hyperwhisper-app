@@ -1,6 +1,6 @@
 // Relative, not the `@/` alias: `tests/*.test.ts` imports this module directly
 // under `tsx`, and a sibling import that needs no path mapping cannot break
-// there (`auth-license-key-plugin.ts:6-7` does the same).
+// there.
 import { isRecord } from "./type-guards";
 
 /**
