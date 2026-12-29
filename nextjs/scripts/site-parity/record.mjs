@@ -104,6 +104,7 @@ for (const path of new Set(cases.map(({ path }) => path))) {
 for (const path of ["/en/supp%6Frt", "/%65n/support", "/%73upport", "/%64ocs/models",
   "/docs/%6dodels.md", "/docs/%69ndex.md", "/docs/windows%2Ffaq.md",
   "/en/blog/%2Fvideo-transcription-software", "/en/blog/video-transcription-software%2F",
+  "/api/%6eope", "/models/%6eope", "/de/%73upport.html",
   "/docs/api-reference/server-%2B-provider-snapshot", "/en/blog/%76ideo-transcription-software"])
   get(path);
 

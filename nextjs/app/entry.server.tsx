@@ -46,7 +46,12 @@ export default async function handleRequest(
   );
   await body.allReady;
 
-  if (status === 404 && new URL(request.url).pathname.startsWith("/docs/"))
+  const rootError = context.staticHandlerContext.errors?.root;
+  if (
+    status === 404 &&
+    (new URL(request.url).pathname.startsWith("/docs/") ||
+      (isRouteErrorResponse(rootError) && rootError.data?.unmatched))
+  )
     headers.set("Link", missingHeaders().Link);
   headers.set("Content-Type", "text/html; charset=utf-8");
   return new Response(body, { status, headers });

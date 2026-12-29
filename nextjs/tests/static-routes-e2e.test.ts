@@ -264,6 +264,18 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
           assert.match(body, /<meta name="robots" content="noindex"/, route);
         }
       });
+      await t.test("encoded unmatched documents preload the navbar icon", async () => {
+        for (const route of ["/api/%6eope", "/models/%6eope", "/de/%73upport.html"]) {
+          const response = await fetch(base + route, { redirect: "manual" });
+          assert.equal(response.status, 404, route);
+          assert.equal(
+            response.headers.get("link"),
+            '</icon/128.png>; rel=preload; as="image"',
+            route,
+          );
+          await response.body?.cancel();
+        }
+      });
       services.check();
     },
   );
