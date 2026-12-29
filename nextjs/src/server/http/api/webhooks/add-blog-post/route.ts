@@ -505,7 +505,7 @@ function readArticlesEnvelope(
       "too_many_articles",
       Response.json(
         {
-          error: `Too many articles: ${rawArticles.length} (max ${MAX_ARTICLES})`,
+          error: `Too many articles: ${articles.data.length} (max ${MAX_ARTICLES})`,
         },
         { status: 413 },
       ),

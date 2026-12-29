@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   const body = await readBoundedText(req, MAX_BODY_BYTES);
 
-  if (body instanceof NextResponse) {
+  if (body instanceof Response) {
     console.error("Stripe webhook: body over the size cap");
 
     return body;

@@ -19,7 +19,7 @@
  */
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 import {
   behaviour,
@@ -174,7 +174,7 @@ describe("readBoundedText", () => {
     const req = plainRequest(probe.stream, { "content-length": "101" });
     const result = await readBoundedText(req, 100);
 
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
     assert.deepEqual(await result.json(), { error: "Payload too large", code: "payload_too_large" });
     assert.equal(probe.pulls, 0);
@@ -194,7 +194,7 @@ describe("readBoundedText", () => {
   it("refuses one streamed byte over the cap", async () => {
     const probe = countingStream(101, 7);
     const result = await readBoundedText(plainRequest(probe.stream), 100);
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
   });
 
@@ -203,7 +203,7 @@ describe("readBoundedText", () => {
     const text = "€".repeat(40);
     const req = plainRequest(chunkStream([new TextEncoder().encode(text)]));
     const result = await readBoundedText(req, 100);
-    assert.ok(result instanceof NextResponse, "120 bytes must not pass a 100-byte cap");
+    assert.ok(result instanceof Response, "120 bytes must not pass a 100-byte cap");
     assert.equal(result.status, 413);
   });
 
@@ -220,7 +220,7 @@ describe("readBoundedText", () => {
     const probe = countingStream(Infinity, 1024);
     const result = await readBoundedText(plainRequest(probe.stream), 10 * 1024);
 
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
     assert.equal(probe.cancelled, true);
     assert.ok(probe.bytesSent <= 11 * 1024, `pulled ${probe.bytesSent} bytes`);
@@ -240,7 +240,7 @@ describe("readBoundedText", () => {
     const lying = plainRequest(countingStream(1000, 100).stream, {});
     lying.headers.set("content-length", "-1");
     const result = await readBoundedText(lying, 100);
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
   });
 

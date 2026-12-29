@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   try {
     const text = await readBoundedText(req, MAX_BODY_BYTES);
 
-    if (text instanceof NextResponse) return text;
+    if (text instanceof Response) return text;
     body = JSON.parse(text);
   } catch (err) {
     console.error(
