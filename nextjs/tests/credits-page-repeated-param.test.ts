@@ -19,6 +19,7 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
 moduleMock.module(moduleUrl("../src/lib/account-link.ts"), {
   namedExports: {
     findLinkedAccount: async () => assert.fail("no lookup when signed out"),
+    describeLinkedAccount: async () => assert.fail("no lookup when signed out"),
   },
 });
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
-import { withoutAccountKeyParams } from "@/src/lib/account-key-redaction";
 import { authClient } from "@/src/lib/auth-client";
 import { createSignOutHandler } from "@/src/lib/sign-out";
 
@@ -15,20 +15,6 @@ export function SwitchAccountActions({ locale }: { locale: string }) {
   const [switching, setSwitching] = useState(false);
   const [failed, setFailed] = useState(false);
   const dashboard = `/${locale}/user/dashboard`;
-
-  // The key has done its job on the server. It is a credential: take it out of
-  // the address bar and the browser history (#1897). An odd-shaped key in the
-  // legacy `id` is one that `withoutAccountKeyParams` does not recognise.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-
-    url.searchParams.delete("id");
-    window.history.replaceState(
-      window.history.state,
-      "",
-      withoutAccountKeyParams(url.href),
-    );
-  }, []);
 
   const handleSwitch = createSignOutHandler({
     signOut: () => authClient.signOut(),
@@ -62,10 +48,9 @@ export function SwitchAccountActions({ locale }: { locale: string }) {
         >
           {switching ? t("switching") : t("switch")}
         </button>
-        {/* A full page load, so nothing of the link stays in the router. */}
-        <a className={`${BTN_GLASS} ${BTN_LG} w-full`} href={dashboard}>
+        <Link className={`${BTN_GLASS} ${BTN_LG} w-full`} href={dashboard}>
           {t("stay")}
-        </a>
+        </Link>
       </div>
       <p
         className="mt-4 text-center text-[13px] text-[var(--dusk-mute)]"

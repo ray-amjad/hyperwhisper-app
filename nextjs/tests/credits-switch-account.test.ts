@@ -107,8 +107,23 @@ const setEmail = (id: string, email: string) =>
 
 type Element = ReactElement<Record<string, unknown>>;
 
-/** Opens the page: where it redirects, or its HTML and the client's props. */
+/** Opens a link as a browser does, through the page's redirect to itself. */
 async function open(searchParams: Record<string, string>, locale = "en") {
+  const first = await visit(searchParams, locale);
+  const next = first.redirectedTo && new URL(first.redirectedTo, "http://x");
+
+  // No page is rendered at the link's own URL, so its HTML cannot repeat it.
+  if (Object.values(searchParams).some((v) => v.startsWith("HW-"))) {
+    assert.ok(next, "a URL with a key is never a page");
+    assert.doesNotMatch(next.href, /HW-/i);
+  }
+  if (!next || next.pathname !== `/${locale}/credits`) return first;
+
+  return visit(Object.fromEntries(next.searchParams), locale);
+}
+
+/** One request: where it redirects, or its HTML. */
+async function visit(searchParams: Record<string, string>, locale: string) {
   const { default: CreditsPage } = await import("../app/[locale]/credits/page");
   let page: Element;
 
@@ -193,6 +208,22 @@ describe("a signed-in visitor opens an app's top-up link", () => {
       assert.ok(html.includes("me@example.test"));
       assert.ok(!html.includes(EN.linkAccount));
       assert.ok(!html.includes("HW-NONE"));
+    }
+  });
+
+  test("the page's own URL: signed out, or signed in as the link's account", async () => {
+    const { redirectedTo } = await visit({ license_key: THEIR_KEY }, "en");
+    const account = new URL(redirectedTo!, "http://x").searchParams.get("account")!;
+
+    visitor = { id: "them", email: "jane@example.test" };
+    assert.equal((await visit({ account }, "en")).redirectedTo, SIGN_IN);
+    visitor = null;
+    assert.equal((await visit({ account }, "en")).redirectedTo, SIGN_IN);
+  });
+
+  test("an account id nobody has asks in neutral words", async () => {
+    for (const account of ["x", "3f0e4c1a-0000-4000-8000-000000000000"]) {
+      assert.ok((await visit({ account }, "en")).html.includes(EN.unconfirmed));
     }
   });
 
