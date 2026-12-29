@@ -18,7 +18,7 @@ type LocalizedPageMetadataInput = {
  * The per-path metadata of a page that renders in every locale: its canonical,
  * the hreflang map with x-default, and `og:url` (#843).
  *
- * The [locale] layout used to build these from the proxy's `x-pathname`
+ * The locale layout used to build these from the proxy's `x-pathname`
  * header, and that `headers()` call made every route dynamic. A page knows its
  * own path statically, so it states them here instead.
  *
@@ -52,7 +52,7 @@ export function localizedPageMetadata({
   }): Promise<Metadata> {
     const { locale } = await params;
 
-    // Same guard as the [locale] layout: no canonical built from a non-locale (#1853).
+    // Same guard as the locale layout: no canonical built from a non-locale (#1853).
     if (!isSupportedLocale(locale)) throw data(null, {status:404});
 
     const url = `${SITE_URL}/${locale}${path}`;

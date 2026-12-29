@@ -1,6 +1,6 @@
 # Docs content
 
-HyperWhisper's documentation, served by the Next.js site at `/docs` (`nextjs/app/docs`). One `.mdx` file per page, with YAML frontmatter. The path under this folder is the URL under `/docs`: `models.mdx` is `/docs/models`, `windows/faq.mdx` is `/docs/windows/faq`, `index.mdx` is `/docs`.
+HyperWhisper's documentation, served by React Router at `/docs` (`nextjs/app/routes/docs`). One `.mdx` file per page, with YAML frontmatter. The path under this folder is the URL under `/docs`: `models.mdx` is `/docs/models`, `windows/faq.mdx` is `/docs/windows/faq`, `index.mdx` is `/docs`.
 
 <important if="you are adding, moving, or removing a docs page">
 - Add the page to `nextjs/lib/docs/nav.ts` too. It is the one ordered tree for the sidebar, prev/next, the sitemaps and `/docs/llms.txt`; `nextjs/tests/docs-content.test.ts` fails when a file and the nav disagree.

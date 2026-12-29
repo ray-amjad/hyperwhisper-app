@@ -21,7 +21,7 @@ const DESCRIPTION =
  * The model chooser. English only, like /latency and the blog — the page is
  * mostly numbers, and translating 40 copies of them buys nothing.
  *
- * Static with an hourly revalidate. The measured timings behind it are a 90-day
+ * The edge cache refreshes this page hourly. The measured timings behind it are a 90-day
  * aggregate, so an hour-old page tells the same story as a fresh one, and the
  * one thing that really is per-visitor — which region they are closest to — is
  * fetched by the client from a small dynamic endpoint after paint.
@@ -41,8 +41,8 @@ export async function loader({ params }: LoaderFunctionArgs) {
   // Busiest by attempts, not by how many providers cleared the display floor:
   // a region with twenty cells of three calls knows less than one with eight
   // cells of five thousand, and regions[0] is what a reader keeps when the
-  // geolocation call fails. Ties break alphabetically so the static build is
-  // reproducible.
+  // geolocation call fails. Ties break alphabetically so repeated renders
+  // have the same order.
   const regions = Object.keys(byRegion).sort((a, b) => {
     const byVolume = (samplesByRegion[b] ?? 0) - (samplesByRegion[a] ?? 0);
 

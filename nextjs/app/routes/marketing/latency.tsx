@@ -16,9 +16,8 @@ const DESCRIPTION = `How fast each speech-to-text provider actually answers Hype
  * Public latency page. English only, like the blog — the numbers are the point
  * and translating 40 copies of them buys nothing.
  *
- * Static with an hourly revalidate: the aggregate is a 90-day window, so a page
- * up to an hour old tells the same story as a fresh one, and every visitor gets
- * a cached response.
+ * The edge cache refreshes anonymous requests hourly. The aggregate covers
+ * a 90-day window, so a page up to an hour old tells the same story.
  */
 export async function loader({ params }: LoaderFunctionArgs) {
   if (params.locale !== "en") throw data(null, { status: 404 });

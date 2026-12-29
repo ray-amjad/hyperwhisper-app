@@ -47,7 +47,7 @@ function coordinateHeader(
 /**
  * Tells the /latency page which region column to highlight for this visitor.
  *
- * The page itself is static (revalidated hourly), so it cannot know who is
+ * The hourly edge cache is shared, so the page cannot know who is
  * reading it. The client calls this one small dynamic endpoint after paint and
  * highlights the answer. Nothing about the visitor is stored or logged — the
  * coordinates are read from Cloudflare's request.cf data, used once, and dropped.

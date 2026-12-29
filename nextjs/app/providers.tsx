@@ -38,15 +38,8 @@ export function Providers({ children, themeProps }: ProvidersProps) {
   const [client] = React.useState(makeQueryClient);
   const locale = useLocale();
 
-  // The <html> element is rendered by the ROOT layout, which sits above the
-  // [locale] segment and is not re-rendered on a soft client-side navigation.
-  // The language switcher navigates with router.replace, so without this the
-  // shell keeps the lang and dir of the locale the tab was first loaded with:
-  // switch from /ar to /en and English content keeps rendering right-to-left.
-  // This provider is inside IntlProvider and already re-renders with
-  // the new locale, so it is the cheapest place to resync both attributes.
-  // <html> carries suppressHydrationWarning, and on a full page load the server
-  // already emitted these same values, so this is a no-op there.
+  // Keep the document direction in sync with the locale provider during
+  // client navigation. The server already set both attributes on full loads.
   //
   // A LAYOUT effect, not a passive one. React calls the scheduler's
   // requestPaint() at the end of the mutation and layout phase, which is BEFORE

@@ -51,7 +51,7 @@ export function localeOpenGraphBase(locale: string) {
 }
 
 /**
- * The [locale] layout's Open Graph object, without a `url`. A layout cannot
+ * The locale layout's Open Graph object, without a `url`. A layout cannot
  * know the child path without reading the request (#843), so each page sends
  * its own `url` through `localizedPageMetadata`, on top of
  * `localeOpenGraphBase`.

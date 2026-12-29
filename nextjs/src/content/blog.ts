@@ -84,7 +84,7 @@ function normalizeSlug(value: string) {
 }
 
 /**
- * The columns a list, the sitemap or generateStaticParams needs. Neither body
+ * The columns used by the blog index and sitemap. Neither body
  * column is in it: together they are most of the table's bytes (#2989).
  */
 const SUMMARY_COLUMNS = {

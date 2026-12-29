@@ -13,7 +13,7 @@ import {
   typeLabel,
 } from "@/lib/docs/openapi";
 
-// One Local API operation, rendered from openapi.yaml at build time: the
+// One Local API operation, rendered from the bundled openapi.yaml. The
 // page Mintlify generated for it, at the same URL. No "try it" playground:
 // the server only listens on the reader's own 127.0.0.1.
 
