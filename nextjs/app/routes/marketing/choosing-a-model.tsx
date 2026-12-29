@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 
 import ModelPicker from "@/components/choosing-a-model/ModelPicker";
 import { getMeasuredLatency } from "@/src/content/choosing-a-model";
@@ -13,34 +13,9 @@ import Reveal from "@/components/landing/Reveal";
 const PROSE_LINK =
   "rounded text-[var(--dusk-lav)] underline decoration-[rgba(196,181,253,.4)] underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
-
 const TITLE = "Choosing a speech-to-text model";
 const DESCRIPTION =
   "Tell us what matters — accuracy, speed, cost or privacy — and see which of the speech-to-text models HyperWhisper ships actually fits, cloud and on-device ranked side by side.";
-
-// #815: the English-only check runs here too. A notFound() thrown only from the
-// page left this English metadata (and the layout's "index, follow") in the RSC
-// payload, which is what the browser shows on /de/choosing-a-model. Thrown here, Next
-// resolves the [locale] 404's metadata instead.
-export async function generateMetadata({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
-  return englishStaticPageMetadata({
-    path: "/choosing-a-model",
-    title: TITLE,
-    description: DESCRIPTION,
-  });
-}
-
-type Props = {
-  params: Promise<{ locale: string }>;
-};
 
 /**
  * The model chooser. English only, like /latency and the blog — the page is
@@ -51,13 +26,13 @@ type Props = {
  * one thing that really is per-visitor — which region they are closest to — is
  * fetched by the client from a small dynamic endpoint after paint.
  */
-export default async function ChoosingAModelPage({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
+export async function loader({ params }: LoaderFunctionArgs) {
+  if (params.locale !== "en") throw data(null, {status:404});
+  const metadata = englishStaticPageMetadata({
+    path: "/choosing-a-model",
+    title: TITLE,
+    description: DESCRIPTION,
+  });
   const { byRegion, samplesByRegion } = await getMeasuredLatency();
 
   // Busiest regions first, so the default selection is a region we know well
@@ -74,6 +49,11 @@ export default async function ChoosingAModelPage({ params }: Props) {
     return byVolume !== 0 ? byVolume : a.localeCompare(b);
   });
 
+  return { metadata, regions, byRegion };
+}
+
+export default function ChoosingAModelPage() {
+  const { regions, byRegion } = useLoaderData<typeof loader>();
   return (
     <DuskPage>
       {/*

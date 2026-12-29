@@ -11,7 +11,13 @@ export const PRIVATE =
 function lifetime(path: string) {
   if (isSupportedLocale(path.slice(1))) return YEAR;
   const [, locale, ...parts] = path.split("/");
-  if (isSupportedLocale(locale) && /^(download|support|older-versions|linux|open-source|purchase-success|legal\/(privacy-policy|terms-of-service|refund-policy))$/.test(parts.join("/"))) return YEAR;
+  if (
+    isSupportedLocale(locale) &&
+    /^(download|support|older-versions|linux|open-source|purchase-success|legal\/(privacy-policy|terms-of-service|refund-policy))$/.test(
+      parts.join("/"),
+    )
+  )
+    return YEAR;
   if (/^\/en\/blog(?:\/[^/]+)?$/.test(path) || path === "/sitemap.xml")
     return 60;
   if (/^\/en\/(latency|choosing-a-model)$/.test(path)) return 3600;
@@ -40,7 +46,7 @@ export async function edgeCache(
       ? "public, max-age=0, must-revalidate"
       : ttl === YEAR
         ? "s-maxage=31536000"
-        : `s-maxage=${ttl}, stale-while-revalidate=${YEAR - ttl}`;
+        : `s-maxage=${ttl}, stale-while-revalidate=${ttl === 3600 ? 2592000 : YEAR - ttl}`;
   const eligible =
     request.method === "GET" &&
     !request.headers.has("authorization") &&

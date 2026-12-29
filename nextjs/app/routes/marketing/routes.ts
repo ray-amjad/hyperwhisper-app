@@ -17,11 +17,8 @@ export const marketing = [
     ),
     route("legal/refund-policy", "routes/marketing/legal/refund-policy.tsx"),
   ]),
-  ...["latency", "choosing-a-model"].map((path) =>
-    route(path, "routes/marketing/english-only.tsx", {
-      id: "marketing/" + path,
-    }),
-  ),
+  route("latency", "routes/marketing/latency.tsx"),
+  route("choosing-a-model", "routes/marketing/choosing-a-model.tsx"),
   route("blog", "routes/marketing/blog.tsx"),
   route("blog/:slug", "routes/marketing/post.tsx"),
 ];

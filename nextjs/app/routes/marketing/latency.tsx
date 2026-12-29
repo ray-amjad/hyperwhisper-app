@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 
 import LatencyMatrix from "@/components/latency/LatencyMatrix";
 import { getAllLatencyMatrices } from "@/src/content/latency";
@@ -9,33 +9,8 @@ import { WRAP } from "@/components/landing/dusk";
 import { GLASS, LABEL, SECTION } from "@/components/landing/dusk-pages";
 import Reveal from "@/components/landing/Reveal";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
-
 const TITLE = "Speech-to-text latency, measured";
 const DESCRIPTION = `How fast each speech-to-text provider actually answers HyperWhisper Cloud, by region and by model, over the last ${WINDOW_DAYS} days.`;
-
-// #815: the English-only check runs here too. A notFound() thrown only from the
-// page left this English metadata (and the layout's "index, follow") in the RSC
-// payload, which is what the browser shows on /de/latency. Thrown here, Next
-// resolves the [locale] 404's metadata instead.
-export async function generateMetadata({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
-  return englishStaticPageMetadata({
-    path: "/latency",
-    title: TITLE,
-    description: DESCRIPTION,
-  });
-}
-
-type Props = {
-  params: Promise<{ locale: string }>;
-};
 
 /**
  * Public latency page. English only, like the blog — the numbers are the point
@@ -45,14 +20,19 @@ type Props = {
  * up to an hour old tells the same story as a fresh one, and every visitor gets
  * a cached response.
  */
-export default async function LatencyPage({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
+export async function loader({ params }: LoaderFunctionArgs) {
+  if (params.locale !== "en") throw data(null, {status:404});
+  const metadata = englishStaticPageMetadata({
+    path: "/latency",
+    title: TITLE,
+    description: DESCRIPTION,
+  });
   const matrices = await getAllLatencyMatrices();
+  return { metadata, matrices };
+}
+
+export default function LatencyPage() {
+  const { matrices } = useLoaderData<typeof loader>();
   const totalSamples = Object.values(matrices).reduce(
     (sum, matrix) => sum + matrix.totalSamples,
     0,

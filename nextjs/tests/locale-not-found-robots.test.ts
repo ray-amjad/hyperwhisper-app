@@ -36,6 +36,13 @@ moduleMock.module(moduleUrl("../src/content/blog.ts"), {
   namedExports: { getBlogPosts: assert.fail, getBlogPost: assert.fail },
 });
 
+moduleMock.module(moduleUrl("../src/content/latency.ts"), {
+  namedExports: { getAllLatencyMatrices: assert.fail },
+});
+moduleMock.module(moduleUrl("../src/content/choosing-a-model.ts"), {
+  namedExports: { getMeasuredLatency: assert.fail },
+});
+
 async function boundary(pathname: string, fallback = "en") {
   const { loader } = await import("../app/routes/system/not-found");
   const { LocaleLayout, Missing } = await import("../app/lib/layout");
@@ -131,23 +138,11 @@ test("an invalid locale cannot produce a page, canonical or translated layout", 
   }
 });
 test("English-only pages reject a translated route before any content or metadata lookup", async () => {
-  for (const page of ["blog", "post"]) {
+  for (const page of ["blog", "post", "latency", "choosing-a-model"]) {
     const { loader } = await import("../app/routes/marketing/" + page);
     await assert.rejects(
       loader(loaderArgs({ locale: "ja", slug: "missing" })),
       is404,
-    );
-  }
-  for (const page of ["latency", "choosing-a-model"]) {
-    const source = readFileSync(
-      path.join(__dirname, "..", "app", "[locale]", page, "page.tsx"),
-      "utf8",
-    );
-    const start = source.indexOf("export async function generateMetadata");
-    assert.ok(start >= 0);
-    assert.match(
-      source.slice(start, source.indexOf("\n}\n", start)),
-      /if \(locale !== "en"\)[\s{]*notFound\(\)/,
     );
   }
 });

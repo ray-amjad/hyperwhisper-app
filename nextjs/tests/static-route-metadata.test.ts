@@ -2,18 +2,13 @@
  * #1312: the 3 English-only `force-static` routes sent the home page as their
  * `og:url`, and `/en/blog` also sent it as its canonical and its `og:title`.
  *
- * Use the real page loaders for blog pages and the metadata functions on
- * pages still awaiting conversion. Cache lifetimes are exercised separately.
+ * Use the real loaders and check each cache lifetime on its response.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loaderArgs } from "./loader-args";
 
 import { moduleMock, moduleUrl } from "./module-mock";
-
-const unexpected = (name: string) => () => {
-  throw new Error(`unexpected ${name} call in a metadata test`);
-};
 
 // Two posts for the /en/blog/<slug> case (#1316): one with a front-matter
 // image, one without, which must fall back to the site card.
@@ -40,10 +35,12 @@ moduleMock.module(moduleUrl("../src/content/blog.ts"), {
   },
 });
 moduleMock.module(moduleUrl("../src/content/latency.ts"), {
-  namedExports: { getAllLatencyMatrices: unexpected("getAllLatencyMatrices") },
+  namedExports: { getAllLatencyMatrices: async () => ({}) },
 });
 moduleMock.module(moduleUrl("../src/content/choosing-a-model.ts"), {
-  namedExports: { getMeasuredLatency: unexpected("getMeasuredLatency") },
+  namedExports: {
+    getMeasuredLatency: async () => ({ byRegion: {}, samplesByRegion: {} }),
+  },
 });
 
 type PageMetadata = {
@@ -67,13 +64,6 @@ type PageMetadata = {
   };
 };
 
-type PageModule = {
-  dynamic: string;
-  generateMetadata: (props: {
-    params: Promise<{ locale: string }>;
-  }) => Promise<PageMetadata>;
-};
-
 const ROUTES = [
   { route: "blog", title: "Blog - HyperWhisper" },
   {
@@ -92,30 +82,25 @@ for (const { route, title } of ROUTES) {
   test(`/en/${route} states its own canonical and og:url, and keeps the layout's og fields`, async () => {
     // A VARIABLE specifier: a literal `.tsx` specifier is a TS5097 error here.
     const expectedUrl = `${HOME}/${route}`;
-    let metadata: PageMetadata;
-    if (route === "blog") {
-      const page = await import("../app/routes/marketing/blog");
-      const loaded = await page.loader(loaderArgs({ locale: "en" }));
-      metadata = loaded.metadata as PageMetadata;
-      const { edgeCache } = await import("../workers/middleware/edge-cache");
-      Object.assign(globalThis, {
-        __BUILD_ID__: "test",
-        caches: { default: {} },
-      });
-      const result = await edgeCache(
-        new Request(expectedUrl, { method: "HEAD" }),
-        {} as ExecutionContext,
-        async () => new Response(),
-      );
-      assert.match(result.headers.get("cache-control") ?? "", /^s-maxage=60,/);
-    } else {
-      const pagePath = `../app/[locale]/${route}/page.tsx`;
-      const page = (await import(pagePath)) as PageModule;
-      metadata = await page.generateMetadata({
-        params: Promise.resolve({ locale: "en" }),
-      });
-      assert.equal(page.dynamic, "force-static");
-    }
+    const page = await import(`../app/routes/marketing/${route}.tsx`);
+    const { metadata }: { metadata: PageMetadata } = await page.loader(
+      loaderArgs({ locale: "en" }),
+    );
+    const { edgeCache } = await import("../workers/middleware/edge-cache");
+    Object.assign(globalThis, {
+      __BUILD_ID__: "test",
+      caches: { default: {} },
+    });
+    const result = await edgeCache(
+      new Request(expectedUrl, { method: "HEAD" }),
+      {} as ExecutionContext,
+      async () => new Response(),
+    );
+    assert.ok(
+      result.headers
+        .get("cache-control")
+        ?.startsWith(`s-maxage=${route === "blog" ? 60 : 3600},`),
+    );
 
     assert.equal(metadata.alternates.canonical, expectedUrl);
     assert.equal(metadata.openGraph.url, expectedUrl);
