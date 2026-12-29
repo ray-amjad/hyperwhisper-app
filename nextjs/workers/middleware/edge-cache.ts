@@ -34,8 +34,13 @@ function key(url: URL) {
 
 // The webhook can evict this location's copies. Other locations refresh
 // blog pages and the sitemap after 60 seconds.
-export function expirePage(url: URL) {
-  return (caches as CacheStorage & { default: Cache }).default.delete(key(url));
+export async function expirePage(url: URL) {
+  try {
+    return await (caches as CacheStorage & { default: Cache }).default.delete(key(url));
+  } catch {
+    // Publishing already succeeded. The normal 60-second refresh still applies.
+    return false;
+  }
 }
 
 const refreshing = new Set<string>();
@@ -60,23 +65,25 @@ export async function edgeCache(
     !hasSession(request.headers) &&
     !url.search;
   const cacheKey = key(url);
-  const cache = (caches as CacheStorage & { default: Cache }).default;
+  const cache = eligible
+    ? (globalThis.caches as CacheStorage & { default?: Cache } | undefined)?.default
+    : undefined;
   async function fresh(background = false) {
     const res = await render();
     if (res.status !== 200 || res.headers.has("set-cookie")) return res;
     const response = new Response(res.body, res);
     response.headers.set("Cache-Control", control);
-    if (eligible) {
+    if (cache) {
       const copy = background ? response : response.clone();
       copy.headers.set("Cache-Control", `public, max-age=${ttl + DAY}`);
       copy.headers.set("X-Rendered-At", String(Date.now()));
-      const save = cache.put(cacheKey, copy);
+      const save = cache.put(cacheKey, copy).catch(() => undefined);
       if (background) await save;
       else ctx.waitUntil(save);
     }
     return response;
   }
-  if (!eligible) return fresh();
+  if (!cache) return fresh();
   // An unavailable edge cache must not take the origin down with it.
   const hit = await cache.match(cacheKey).catch(() => undefined);
   if (!hit) return fresh();

@@ -158,3 +158,16 @@ test("client data requests follow the destination locale and English-only cookie
     assert.ok(!headers.get("link")?.includes(".data"));
   }
 });
+
+test("failed cache reads, writes and eviction leave origin responses available", async (t) => {
+  const { get } = setup(t);
+  const unavailable = async () => { throw new Error("cache unavailable"); };
+  Object.assign(globalThis, {
+    caches: { default: { match: unavailable, put: unavailable, delete: unavailable } },
+  });
+  assert.equal(await (await get("/en/blog")).text(), "1");
+  assert.equal(await (await get("/en/blog")).text(), "2");
+  assert.equal(await expirePage(new URL("/en/blog", origin)), false);
+  Object.assign(globalThis, { caches: undefined });
+  assert.equal(await (await get("/en/blog")).text(), "3");
+});
