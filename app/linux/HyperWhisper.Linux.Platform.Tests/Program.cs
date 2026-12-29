@@ -173,7 +173,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Hyprland bridge: the user's text survives repeated dictations", HyprlandRepeatedDictationsKeepUserText),
     ("Hyprland bridge: rich content survives repeated dictations", HyprlandRepeatedDictationsKeepRichContent),
     ("Hyprland bridge: a user copy in the restore window stays", HyprlandUserCopyStays),
-    ("a Wayland type that reads empty is not the user's content", WaylandEmptyReadIsNotContent),
+    ("Hyprland bridge: an empty text type is filled only from other text", HyprlandEmptyTextFilledFromOtherText),
+    ("Hyprland bridge: an empty copy is restored, not replaced by the transcript", HyprlandEmptyCopyIsRestored),
     ("clipboard restore rejects snapshots above 32 MiB", ClipboardSnapshotBound),
     ("native X11 owner receives every MIME format", NativeX11Restore),
     ("native X11 owner serves every MIME format", NativeX11RoundTrip),
@@ -3080,35 +3081,68 @@ static async Task HyprlandUserCopyStays()
     using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
     service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
     desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
-    await DictateAsync(service, "transcript 1");
-    // The same words with a rich type whose read fails are still a copy the user made (#1590).
-    desktop.UserCopy(new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/html"] = [] });
-    Assert.Success(await service.RestoreClipboardImmediatelyAsync());
-    Assert.Equal("transcript 1", await desktop.PasteTextAsync("text/plain"));
-    Assert.Equal(2, desktop.OfferedCount);
+    // The same words are still a copy the user made (#1590) when a type our own write always fills,
+    // or never has, is empty; so is a copy that is empty as a whole.
+    foreach (var copy in new Dictionary<string, byte[]>[]
+    {
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/html"] = [] },
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/plain;charset=utf-8"] = [] },
+        new() { ["text/plain;charset=utf-8"] = "transcript 1"u8.ToArray(), ["text/plain"] = [] },
+        new() { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] },
+    })
+    {
+        desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+        await DictateAsync(service, "transcript 1");
+        desktop.UserCopy(copy);
+        Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+        Assert.Equal(copy.Count, desktop.OfferedCount);
+        foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+    }
 }
 
-static async Task WaylandEmptyReadIsNotContent()
+static async Task HyprlandEmptyTextFilledFromOtherText()
 {
     using var desktop = new FakeHyprlandClipboard();
     // The state an earlier version left behind: both MIME types empty, only STRING with the text.
-    desktop.UserCopy(new() { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [], ["STRING"] = "MINE-A"u8.ToArray() });
+    desktop.UserCopy(new()
+    {
+        ["text/plain"] = [], ["text/plain;charset=utf-8"] = [], ["STRING"] = "MINE-A"u8.ToArray(), ["x-app/marker"] = [],
+    });
     var captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
-    Assert.Equal(1, captured.Value!.Formats.Count);
-    Assert.Equal(2, captured.Value.EmptyFormats.Count);
-    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value, CancellationToken.None));
-    Assert.Equal("MINE-A", await desktop.PasteTextAsync("text/plain"));
-    Assert.Equal("MINE-A", await desktop.PasteTextAsync("text/plain;charset=utf-8"));
-
-    desktop.UserCopy(new() { ["text/plain"] = [] });
-    captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
-    Assert.True(captured.IsSuccess && captured.Value is null);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+        Assert.Equal("MINE-A", await desktop.PasteTextAsync(format));
+    // An empty type that is not plain text is still offered, and still empty.
+    Assert.Equal(6, desktop.OfferedCount);
+    Assert.Equal(0, (await desktop.PasteAsync("x-app/marker")).Length);
 
     // Latin-1 bytes are not UTF-8, so they are not offered as such.
     desktop.UserCopy(new() { ["STRING"] = [0xe9] });
     captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
     Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
     Assert.Equal(1, desktop.OfferedCount);
+}
+
+static async Task HyprlandEmptyCopyIsRestored()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var html in new byte[]?[] { null, "<b>MINE</b>"u8.ToArray() })
+    {
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        var copy = new Dictionary<string, byte[]> { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] };
+        if (html is not null) copy["text/html"] = html;
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.Equal(copy.Count, desktop.OfferedCount);
+            foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+        }
+    }
 }
 
 static async Task ClipboardSnapshotBound()
