@@ -13,7 +13,7 @@ const originalConsoleWarn = console.warn;
 let restoreLicenseApiUrl: () => void;
 let restoreInternalSecret: () => void;
 
-type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; issuedAtMs?: number };
+type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; expiresAtMs?: number; issuedAtMs?: number };
 const cacheWrites: Array<{ licenseKey: string; license: CachedLicense }> = [];
 // What `getCachedLicense` reads back, so a charge's cache write can be followed
 // through to the next request's `validateAuth`.
@@ -249,6 +249,16 @@ describe('deductCredits / drainPendingDeductions', () => {
     } finally {
       clock.mockRestore();
     }
+    await expectNoPendingDeductions();
+  });
+
+  test('the cache rewrite after a charge keeps the end of a temporary key', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    captureFetch(() => Response.json({ credits_remaining: 8, expires_at: end }));
+
+    await deductCredits(auth(20), 0.05, { provider: 'test-provider' }).recorded;
+
+    expect(cacheWrites[0]?.license).toMatchObject({ credits: 8, expiresAtMs: Date.parse(end) });
     await expectNoPendingDeductions();
   });
 

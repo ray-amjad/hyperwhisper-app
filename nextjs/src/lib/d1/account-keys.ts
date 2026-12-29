@@ -81,7 +81,7 @@ interface OwnedKey {
  */
 function ownedLiveKey(input: OwnedKey, key: string): SQL {
   return sql`id = ${input.id} AND user_id = ${input.userId}
-    AND email = ${input.email} AND status = 'granted'
+    AND email = ${input.email} AND status = 'granted' AND expires_at IS NULL
     AND "key" = ${key}`;
 }
 
@@ -92,7 +92,7 @@ function refusal(input: OwnedKey, row: AccountKeyRow | null): Refusal | null {
   if (!row || row.userId !== input.userId || row.email !== input.email) {
     return { status: "not_found" };
   }
-  if (row.status !== "granted") return { status: "not_granted" };
+  if (row.status !== "granted" || row.expiresAt) return { status: "not_granted" };
   if (!showsAccountKey(input.expectedKey, row.key)) return { status: "stale" };
 
   return null;
@@ -142,7 +142,7 @@ export async function issueAccountKey(
   const now = Date.now();
   const next = accountKeyColumns(newKey);
   const live = sql`user_id = ${input.userId} AND email = ${input.email}
-    AND status = 'granted'`;
+    AND status = 'granted' AND expires_at IS NULL`;
   const liveCount = sql`(SELECT count(*) FROM account_keys WHERE ${live})`;
   const recentCount = sql`(SELECT count(*) FROM account_keys
     WHERE user_id = ${input.userId} AND created_at >= ${now - DAY_MS})`;
@@ -236,10 +236,10 @@ export async function grantCreditLotToGrantedKey(
   const thisKey = sql`id = ${id}`;
   // The key's row as the batch saw it, so the reason matches what happened.
   const [seen, granted, balance] = await runBatch([
-    sql`SELECT id, status FROM account_keys WHERE ${thisKey}`,
+    sql`SELECT id, status, expires_at FROM account_keys WHERE ${thisKey}`,
     ...grantStatements(
       sql`SELECT user_id FROM account_keys
-        WHERE ${thisKey} AND status = 'granted'`,
+        WHERE ${thisKey} AND status = 'granted' AND expires_at IS NULL`,
       grant,
       now,
     ),
@@ -251,7 +251,7 @@ export async function grantCreditLotToGrantedKey(
     status: String(seen[0].status),
   };
 
-  if (license.status !== "granted") {
+  if (license.status !== "granted" || seen[0].expires_at !== null) {
     return { status: "license_not_granted", license };
   }
   if (granted.length > 0) {
