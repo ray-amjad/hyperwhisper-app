@@ -1,6 +1,7 @@
 import { createPath, type Location } from "react-router";
 
 const retryKey = "chunk-retry";
+const initialDocument = location.href;
 let navigating = false;
 
 declare global {
@@ -37,7 +38,13 @@ export function recoverChunk(error: unknown) {
   } catch {
     // Without a durable guard a retry could loop.
   }
-  if (navigating) return new Promise<never>(() => {});
+  // If the chunk is still unavailable during hydration, keep the complete
+  // server document readable instead of replacing it with an error page.
+  if (
+    navigating ||
+    (url.href === initialDocument && location.href === initialDocument)
+  )
+    return new Promise<never>(() => {});
   // The router itself unconditionally reloads on a rejected route import.
   // Surface a persistent failure through the nearest boundary instead.
   return {

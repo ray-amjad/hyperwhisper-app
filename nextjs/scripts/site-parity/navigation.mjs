@@ -48,9 +48,10 @@ try {
       await page.close();
     }
 
-    for (const [source, target, asset] of [
-      ["/docs", "/docs/models", "models"],
-      ["/en", "/en/support", "support"],
+    for (const [source, target, asset, persistent] of [
+      ["/docs", "/docs/models", "models", false],
+      ["/docs", "/docs/models", "models", true],
+      ["/en", "/en/support", "support", false],
     ]) {
       const page = await open(source);
       let failures = 0;
@@ -59,7 +60,9 @@ try {
         if (request.isNavigationRequest()) documents.push(request.url());
       });
       await page.route(`**/assets/${asset}-*.js`, (route) =>
-        failures++ === 0 ? route.fulfill({ status: 404 }) : route.continue(),
+        failures++ === 0 || persistent
+          ? route.fulfill({ status: 404 })
+          : route.continue(),
       );
       // The documentation sidebar is collapsed on small screens.
       await Promise.all([
@@ -72,6 +75,10 @@ try {
       await page.waitForFunction(
         () => window.__reactRouterDataRouter?.state.initialized,
       );
+      if (persistent) {
+        await page.waitForTimeout(1000);
+        assert.ok(failures >= 2);
+      }
       assert.equal(page.url(), origin + target);
       assert.ok(failures > 0);
       assert.deepEqual(documents, [origin + target]);
@@ -79,7 +86,7 @@ try {
         await page.locator("body").innerText(),
         /Something went wrong/,
       );
-      console.log(width, target, "recovered");
+      console.log(width, target, persistent ? "kept server HTML" : "recovered");
       await page.close();
     }
     assert.deepEqual(errors, []);
