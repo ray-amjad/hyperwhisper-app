@@ -541,6 +541,10 @@ static Task OverlayStackingFollowsDesktop()
                  "sway", "Hyprland", "MATE", "Unity" })
         Assert(LinuxOverlayStackingPolicy.Choose(desktop) == LinuxOverlayStacking.WindowManagerHints,
             $"'{desktop}' left the window-manager hints path");
+    // Of the desktops with a window manager, only Hyprland ignores a request to move the overlay (#3350).
+    Assert(LinuxOverlayStackingPolicy.IgnoresMoveRequests("Hyprland"), "the overlay would not move itself on Hyprland");
+    foreach (var desktop in new[] { null, "", "GNOME", "ubuntu:GNOME", "KDE", "XFCE", "sway" })
+        Assert(!LinuxOverlayStackingPolicy.IgnoresMoveRequests(desktop), $"'{desktop}' no longer moves the overlay itself");
     return Task.CompletedTask;
 }
 

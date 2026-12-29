@@ -1,9 +1,13 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Input;
 using Avalonia.Threading;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 
+// Issue #3350. Hyprland does not answer the X11 request to move a window, so the overlay moves itself there.
+// No window manager runs in the probe's Xvfb, so a request to move the window leaves it where it is.
+//
 // Issue #3349. On Hyprland the pointer gives the overlay the keyboard focus, so the overlay must be gone before
 // a paste. The probe moves the real X pointer of its own Xvfb over the overlay.
 static class OverlayPointerTests
@@ -28,6 +32,8 @@ static class OverlayPointerTests
                     await CheckRelease("Hyprland", releases: true, failures);
                     foreach (var desktop in new[] { "GNOME", "KDE", "COSMIC" })
                         await CheckRelease(desktop, releases: false, failures);
+                    foreach (var (desktop, moves) in new[] { ("Hyprland", true), ("COSMIC", true), ("GNOME", false), ("KDE", false) })
+                        await CheckDrag(desktop, moves, failures);
                     exit = failures.Count == 0 ? 0 : 1;
                 }
                 catch (Exception exception) { Console.Error.WriteLine(exception); }
@@ -55,10 +61,32 @@ static class OverlayPointerTests
         window.Close();
     }
 
-    private static async Task<LinuxRecordingOverlayWindow> ShowOverlay(string desktop)
+    private static async Task CheckDrag(string desktop, bool moves, List<string> failures)
+    {
+        var placement = new NoPlacement();
+        var window = await ShowOverlay(desktop, placement);
+        // The first show may save the place it opened at.
+        await Task.Delay(1_000);
+        var (before, savedBefore) = (window.Position, placement.Saved);
+        var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+        var held = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+        window.RaiseEvent(new PointerPressedEventArgs(window, pointer, window, new Point(130, 20), 0, held, KeyModifiers.None));
+        window.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, window, pointer, window,
+            new Point(80, -130), 0, held, KeyModifiers.None));
+        // Past the save delay.
+        await Task.Delay(1_000);
+        var moved = window.Position - before;
+        var saved = placement.Saved != savedBefore;
+        Console.WriteLine($"{desktop}: dragged by {moved}, saved={saved}");
+        if (moved != (moves ? new PixelPoint(-50, -150) : default)) failures.Add($"{desktop}: a drag by -50,-150 moved the overlay by {moved}");
+        if (saved != moves) failures.Add($"{desktop}: new position saved after the drag: {saved}");
+        window.Close();
+    }
+
+    private static async Task<LinuxRecordingOverlayWindow> ShowOverlay(string desktop, NoPlacement? placement = null)
     {
         Environment.SetEnvironmentVariable("XDG_CURRENT_DESKTOP", desktop);
-        var window = new LinuxRecordingOverlayWindow(new LinuxRecordingOverlayViewModel(), new NoPlacement());
+        var window = new LinuxRecordingOverlayWindow(new LinuxRecordingOverlayViewModel(), placement ?? new NoPlacement());
         window.Show();
         await Task.Delay(300);
         return window;
@@ -74,8 +102,9 @@ static class OverlayPointerTests
 
     private sealed class NoPlacement : ILinuxOverlayPlacementStore
     {
+        public LinuxOverlayPlacement? Saved { get; private set; }
         public LinuxOverlayPlacement? Load() => null;
-        public void Save(LinuxOverlayPlacement placement) { }
+        public void Save(LinuxOverlayPlacement placement) => Saved = placement;
     }
 
     [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr name);

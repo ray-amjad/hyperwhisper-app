@@ -35,6 +35,11 @@ internal static class LinuxOverlayStackingPolicy
             ? LinuxOverlayStacking.OverrideRedirect
             : LinuxOverlayStacking.WindowManagerHints;
 
+    // Hyprland announces _NET_WM_MOVERESIZE as supported but has no handler for it (v0.57.2, src/xwayland/XWM.cpp).
+    // It does move a floating X11 window that asks for a new position (#3350).
+    public static bool IgnoresMoveRequests(string? currentDesktop) =>
+        currentDesktop?.Split(':').Contains("Hyprland", StringComparer.OrdinalIgnoreCase) == true;
+
     // With no window manager, _NET_WM_MOVERESIZE (BeginMoveDrag) has nobody to answer it, so the overlay
     // moves itself: window origin plus how far the pointer moved, all in screen pixels.
     public static LinuxOverlayPixelPoint DragTo(LinuxOverlayPixelPoint windowAtPress,
