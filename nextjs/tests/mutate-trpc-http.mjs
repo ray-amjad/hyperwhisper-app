@@ -17,9 +17,9 @@ const TEST = "tests/trpc-http.test.ts";
 
 const ROUTE = "app/api/trpc/[trpc]/route.ts";
 const ROOT = "server/api/root.ts";
-const ADMIN = "server/api/routers/admin/index.ts";
-const DEVICES = "server/api/routers/admin/devices.ts";
-const STATS = "server/api/routers/admin/stats.ts";
+const ADMIN = "src/lib/portal/admin/index.ts";
+const DEVICES = "src/lib/portal/admin/devices.ts";
+const STATS = "src/lib/portal/admin/stats.ts";
 const TRPC = "server/api/trpc.ts";
 const HARNESS = "tests/trpc-http-harness.ts";
 // recordDownload's body (and its outer catch) lives in the appcast module.

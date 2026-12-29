@@ -103,7 +103,7 @@ function stripeInvalidRequestError(): Error {
 
 /** POSTs the mutation through the real fetch adapter, as the browser does. */
 async function callStripePortalUrl() {
-  const { customerRouter } = await import("@/server/api/routers/customer");
+  const { customerRouter } = await import("@/src/lib/portal/customer");
   const { createTRPCContext } = await import("@/server/api/trpc");
 
   const req = new Request("http://localhost:3000/api/trpc/stripePortalUrl", {
@@ -153,7 +153,7 @@ afterEach(() => {
 
 test("a Stripe failure in stripePortalUrl reaches the customer as fixed copy, not Stripe's text", async () => {
   const { STRIPE_PORTAL_ERROR_MESSAGE } = await import(
-    "@/server/api/routers/customer"
+    "@/src/lib/portal/customer"
   );
   behaviour.portalError = stripeInvalidRequestError();
 

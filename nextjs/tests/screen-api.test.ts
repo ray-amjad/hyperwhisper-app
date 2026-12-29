@@ -10,6 +10,9 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
 moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: {} },
 });
+moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
+  namedExports: {stripe: {}, stripeRefundApi: {}},
+});
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: { upsertEmail: assert.fail },
 });
@@ -58,9 +61,28 @@ test("every mounted screen operation has an explicit access policy and changes c
         ].join(" "),
       );
     }
+  const mounted = (await screens()).routes.filter(r => r.method !== "ALL");
+  assert.deepEqual(new Set(mounted.map(r => r.method + " " + r.path)),
+    new Set([...actual].map(row => row.slice(0, row.lastIndexOf(" ")))));
   assert.deepEqual(
     actual,
     new Set([
+      "GET /api/app/customer/licensesWithCredits user",
+      "GET /api/app/customer/credits user",
+      "GET /api/app/customer/creditHistory user",
+      "GET /api/app/customer/billingProviders user",
+      "POST /api/app/customer/stripePortalUrl user",
+      "POST /api/app/customer/rotateAccountKey user",
+      "POST /api/app/customer/issueAccountKey user",
+      "POST /api/app/customer/deleteAccountKey user",
+      "GET /api/app/admin/stats/get admin",
+      "GET /api/app/admin/devices/list admin",
+      "GET /api/app/admin/devices/forLicense admin",
+      "GET /api/app/admin/customers/list admin",
+      "POST /api/app/admin/customers/updateEmail admin",
+      "POST /api/app/admin/customers/grant admin",
+      "POST /api/app/admin/customers/addCredits admin",
+      "POST /api/app/admin/customers/refund admin",
       "GET /api/app/download/getLatestUrl public",
       "POST /api/app/download/recordDownload public",
     ]),

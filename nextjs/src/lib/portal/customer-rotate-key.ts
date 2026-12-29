@@ -24,7 +24,7 @@
  *
  * No log line here carries a key.
  */
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 import { rotateAccountKey } from "@/src/lib/db-layer";
 import { accountKeyRotateRateLimiter } from "@/lib/rate-limit";
@@ -108,7 +108,7 @@ export async function rotateKeyForCaller(
   const userEmail = ctx.user.email?.toLowerCase();
 
   if (!userEmail) {
-    throw new TRPCError({
+    throw new ApiError({
       code: "BAD_REQUEST",
       message: "User email not found",
     });
@@ -125,7 +125,7 @@ export async function rotateKeyForCaller(
       userId: ctx.user.id,
       licenseId: input.id,
     });
-    throw new TRPCError({
+    throw new ApiError({
       code: "FORBIDDEN",
       message: ROTATE_KEY_ERRORS.needsEmailSignIn,
     });
@@ -143,7 +143,7 @@ export async function rotateKeyForCaller(
       userId: ctx.user.id,
       licenseId: input.id,
     });
-    throw new TRPCError({
+    throw new ApiError({
       code: "TOO_MANY_REQUESTS",
       message: ROTATE_KEY_ERRORS.rateLimited,
     });
@@ -164,7 +164,7 @@ export async function rotateKeyForCaller(
         userId: ctx.user.id,
         licenseId: input.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "NOT_FOUND",
         message: ROTATE_KEY_ERRORS.notFound,
       });
@@ -174,7 +174,7 @@ export async function rotateKeyForCaller(
         userId: ctx.user.id,
         licenseId: input.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "PRECONDITION_FAILED",
         message: ROTATE_KEY_ERRORS.notGranted,
       });
@@ -184,7 +184,7 @@ export async function rotateKeyForCaller(
         userId: ctx.user.id,
         licenseId: input.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "CONFLICT",
         message: ROTATE_KEY_ERRORS.stale,
       });

@@ -711,7 +711,7 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
 describe("admin.devices never puts a DB error's text in its TRPCError (#1049)", () => {
   /** Calls the procedure with no HTTP boundary, so the formatter cannot help. */
   async function callDevices(path: "list" | "forLicense", input: unknown) {
-    const { devicesRouter } = await import("@/server/api/routers/admin/devices");
+    const { devicesRouter } = await import("@/src/lib/portal/admin/devices");
     return callTRPCProcedure({
       router: devicesRouter as unknown as AnyRouter,
       path,

@@ -2,7 +2,7 @@
  * Mutation proof for tests/admin-customers.test.ts.
  *
  * Each entry below does ONE exact string replace in
- * `server/api/routers/admin/customers.ts` (or the entry's own `file`: the
+ * `src/lib/portal/admin/customers.ts` (or the entry's own `file`: the
  * spend reader the router runs for real), runs the one test file, then puts
  * the source back. The access mutants swap `adminProcedure` for
  * `protectedProcedure`, so a signed-in customer who is not an admin gets in.
@@ -17,10 +17,10 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/admin-customers.test.ts";
-const FILE = "server/api/routers/admin/customers.ts";
+const FILE = "src/lib/portal/admin/customers.ts";
 // The list's spend math moved out of the router (#3056); the test still runs it.
-const SPEND = "server/api/routers/admin/customer-spend.ts";
-const STRIPE_SPEND = "server/api/routers/admin/stripe-customer-spend.ts";
+const SPEND = "src/lib/portal/admin/customer-spend.ts";
+const STRIPE_SPEND = "src/lib/portal/admin/stripe-customer-spend.ts";
 
 const MUTANTS = [
   // --- auth -----------------------------------------------------------------

@@ -7,7 +7,7 @@
  * HYPERWHISPER_ADMIN_MCP_TOKEN, so every tool here is admin-only by
  * construction: the route refuses every request without that token.
  *
- * Grants match the admin tRPC `addCredits` (server/api/routers/admin/
+ * Grants match the admin tRPC `addCredits` (src/lib/portal/admin/
  * customers.ts): one credit lot to the license's owning user, sourceType
  * `admin_manual`. Two differences. The source id: the tRPC path draws a random
  * one; here it is derived from the caller's `idempotencyKey`, and (source
@@ -48,8 +48,8 @@ import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 import {
   accountNetSpendCents,
   type CustomerSpendBreakdown,
-} from "@/server/api/routers/admin/customer-spend";
-import { customerSpendReader } from "@/server/api/routers/admin/stripe-customer-spend";
+} from "@/src/lib/portal/admin/customer-spend";
+import { customerSpendReader } from "@/src/lib/portal/admin/stripe-customer-spend";
 import { describeDbError, dbErrorCode, isDbError } from "@/lib/shared/db-error";
 
 /** Largest grant `add_credits` makes without a human's approval ($30). */

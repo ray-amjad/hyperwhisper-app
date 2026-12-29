@@ -1,6 +1,6 @@
 /**
  * Test harness for the admin Customers router
- * (`server/api/routers/admin/customers.ts`).
+ * (`src/lib/portal/admin/customers.ts`).
  *
  * The router is money and entitlement code. An admin uses it to mint a
  * granted license key, to add credits to an account, to refund a license
@@ -334,7 +334,7 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
 
 export const loadTRPC = () => import("@/server/api/trpc");
 export const loadCustomersRouter = () =>
-  import("@/server/api/routers/admin/customers");
+  import("@/src/lib/portal/admin/customers");
 
 export function adminUser(overrides: Record<string, unknown> = {}) {
   return {

@@ -22,7 +22,7 @@ const IMPORT_LINE =
 
 const ADMIN_PAGE =
   "app/[locale]/user/(authenticated)/customers/CustomersClient.tsx";
-const DASHBOARD_ROUTER = "server/api/routers/customer.ts";
+const DASHBOARD_ROUTER = "src/lib/portal/customer.ts";
 const CLOUD_CONSTANTS = "../hyperwhisper-cloud/src/lib/constants.ts";
 
 function source(path: string): string {

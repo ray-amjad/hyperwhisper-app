@@ -6,7 +6,7 @@
  *
  * - `server/api/trpc.ts` — builds the request context from Better Auth and
  *   decides, in two middlewares, who may call a procedure at all.
- * - `server/api/routers/customer.ts` — turns pooled credit grants into the
+ * - `src/lib/portal/customer.ts` — turns pooled credit grants into the
  *   balance, the minutes and the top-up history a customer reads, and mints
  *   the Stripe billing-portal link.
  *
@@ -214,7 +214,7 @@ test("the admin middleware does not trust isAdmin without a user", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — licensesWithCredits
+// src/lib/portal/customer.ts — licensesWithCredits
 // ---------------------------------------------------------------------------
 
 test("two keys on one account report the pooled balance once", async () => {
@@ -429,7 +429,7 @@ test("the email is lowercased before the database is asked", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — credits
+// src/lib/portal/customer.ts — credits
 // ---------------------------------------------------------------------------
 
 test("credits pools the balance across a multi-key account", async () => {
@@ -523,7 +523,7 @@ test("every customer procedure refuses a signed-out caller", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — creditHistory
+// src/lib/portal/customer.ts — creditHistory
 // ---------------------------------------------------------------------------
 
 test("creditHistory reports each paid grant with its expiry state", async () => {
@@ -628,7 +628,7 @@ test("creditHistory skips the grant read for an account with no keys", async () 
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — billingProviders
+// src/lib/portal/customer.ts — billingProviders
 // ---------------------------------------------------------------------------
 
 test("billingProviders flags each provider the account has history with", async () => {
@@ -680,7 +680,7 @@ test("billingProviders answers false for an emailless user without a read", asyn
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — stripePortalUrl
+// src/lib/portal/customer.ts — stripePortalUrl
 // ---------------------------------------------------------------------------
 
 test("stripePortalUrl opens the portal for the first key with a Stripe customer", async () => {

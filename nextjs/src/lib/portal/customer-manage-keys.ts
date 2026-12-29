@@ -26,7 +26,7 @@
  * shape of `logRotate`, so a refusal leaves a server record. No log line here
  * carries a key.
  */
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 import { deleteAccountKey, issueAccountKey } from "@/src/lib/db-layer";
 import { MAX_LIVE_ACCOUNT_KEYS } from "@/lib/account-key-limits";
@@ -124,7 +124,7 @@ async function gate(
   const userEmail = ctx.user.email?.toLowerCase();
 
   if (!userEmail) {
-    throw new TRPCError({
+    throw new ApiError({
       code: "BAD_REQUEST",
       message: "User email not found",
     });
@@ -136,7 +136,7 @@ async function gate(
       userId: ctx.user.id,
       licenseId,
     });
-    throw new TRPCError({
+    throw new ApiError({
       code: "FORBIDDEN",
       message: MANAGE_KEY_ERRORS.needsEmailSignIn,
     });
@@ -153,7 +153,7 @@ async function gate(
       userId: ctx.user.id,
       licenseId,
     });
-    throw new TRPCError({
+    throw new ApiError({
       code: "TOO_MANY_REQUESTS",
       message: MANAGE_KEY_ERRORS.rateLimited,
     });
@@ -185,7 +185,7 @@ export async function issueKeyForCaller(
         reason: "no_live_key",
         userId: ctx.user.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "PRECONDITION_FAILED",
         message: MANAGE_KEY_ERRORS.noLiveKey,
       });
@@ -194,7 +194,7 @@ export async function issueKeyForCaller(
         reason: "cap_reached",
         userId: ctx.user.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "CONFLICT",
         message: MANAGE_KEY_ERRORS.capReached,
       });
@@ -203,7 +203,7 @@ export async function issueKeyForCaller(
         reason: "daily_limit",
         userId: ctx.user.id,
       });
-      throw new TRPCError({
+      throw new ApiError({
         code: "TOO_MANY_REQUESTS",
         message: MANAGE_KEY_ERRORS.dailyLimit,
       });
@@ -280,7 +280,7 @@ export async function deleteKeyForCaller(
 
   const reject = (
     reason: ManageRejectReason,
-    code: TRPCError["code"],
+    code: ApiError["code"],
     message: string,
   ): never => {
     logManage(event, "rejected", {
@@ -288,7 +288,7 @@ export async function deleteKeyForCaller(
       userId: ctx.user.id,
       licenseId: input.id,
     });
-    throw new TRPCError({ code, message });
+    throw new ApiError({ code, message });
   };
 
   switch (result.status) {

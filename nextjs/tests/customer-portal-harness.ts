@@ -1,7 +1,7 @@
 /**
  * Test harness for the authenticated customer portal seam:
  * `server/api/trpc.ts` (the tRPC context and the two authorization
- * middlewares) and `server/api/routers/customer.ts` (the credit arithmetic
+ * middlewares) and `src/lib/portal/customer.ts` (the credit arithmetic
  * the dashboard shows and the Stripe billing-portal link).
  *
  * Both files are money and entitlement code. `trpc.ts` decides who may call a
@@ -195,7 +195,7 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
  * binds to them. Tests call these, never `import` the source paths directly.
  */
 export const loadTRPC = () => import("@/server/api/trpc");
-export const loadCustomerRouter = () => import("@/server/api/routers/customer");
+export const loadCustomerRouter = () => import("@/src/lib/portal/customer");
 
 /**
  * Invokes one procedure of the customer router through tRPC itself, so the

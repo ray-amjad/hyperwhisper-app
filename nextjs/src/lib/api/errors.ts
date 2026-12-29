@@ -5,6 +5,7 @@ export const status = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  PRECONDITION_FAILED: 412,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_SERVER_ERROR: 500,
 } as const;
@@ -18,8 +19,9 @@ export interface Failure {
 export class ApiError extends Error {
   readonly code: Failure["code"];
   readonly issues?: unknown[];
-  constructor({ code, message, issues }: Failure) {
-    super(message);
+  constructor({ code, message, issues, cause }: Failure & { cause?: unknown }) {
+    super(message, { cause });
+    this.name = "ApiError";
     this.code = code;
     this.issues = issues;
   }

@@ -1,4 +1,4 @@
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 export interface CustomerRefundSource {
   retrievePaymentIntent: (
@@ -28,7 +28,7 @@ export function createCustomerPaymentRefunder(
     const paymentIntent = await source.retrievePaymentIntent(stripeSessionId);
 
     if (!paymentIntent) {
-      throw new TRPCError({
+      throw new ApiError({
         code: "BAD_REQUEST",
         message: "No payment intent found for this session",
       });

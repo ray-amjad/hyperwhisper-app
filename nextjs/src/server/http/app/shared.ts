@@ -5,8 +5,12 @@ import superjson from "superjson";
 import { z } from "zod";
 import type { Serialized } from "@/src/lib/api/client";
 import { ApiError, status } from "@/src/lib/api/errors";
-import { getPortalSession } from "@/src/lib/auth";
-import { isAdminSession } from "@/src/lib/session-sign-in-method";
+import { screenCaller, type Caller } from "@/src/lib/portal/caller";
+import {
+  DB_ERROR_MESSAGE,
+  describeDbError,
+  isDbError,
+} from "@/lib/shared/db-error";
 import { reportError } from "@/sentry.server.config";
 import type { AppEnv } from "@/workers/platform/scope";
 
@@ -20,22 +24,24 @@ export const ownOrigin: MiddlewareHandler = async (c, next) => {
   await next();
 };
 
-function requireSession(admin: boolean): MiddlewareHandler {
+export type ScreenEnv = AppEnv & { Variables: { caller: Caller } };
+
+function requireSession(admin: boolean): MiddlewareHandler<ScreenEnv> {
   return async (c, next) => {
-    const session = await getPortalSession(c.req.raw);
-    if (!session?.user)
+    const caller = await screenCaller(c.req.raw);
+    if (!caller.user)
       throw new ApiError({
         code: "UNAUTHORIZED",
         message: admin
           ? "You must be signed in"
           : "You must be signed in to access this resource",
       });
-    if (admin && !isAdminSession(session))
+    if (admin && !caller.isAdmin)
       throw new ApiError({
         code: "FORBIDDEN",
         message: "Admin access required",
       });
-    c.set("session", session);
+    c.set("caller", { ...caller, user: caller.user });
     await next();
   };
 }
@@ -52,6 +58,23 @@ export function jsonBody<S extends z.ZodType>(schema: S) {
         code: "custom",
         message: "Invalid request body",
         input: value,
+      });
+      return z.NEVER;
+    }
+  }, schema);
+}
+
+/** A single encoded query parameter keeps numbers, nulls and strings distinct. */
+export function queryBody<S extends z.ZodType>(schema: S) {
+  return z.preprocess((query: { input?: string }, ctx) => {
+    if (query.input === undefined) return undefined;
+    try {
+      return superjson.parse(query.input);
+    } catch {
+      ctx.issues.push({
+        code: "custom",
+        message: "Invalid query",
+        input: query.input,
       });
       return z.NEVER;
     }
@@ -78,27 +101,36 @@ export function answer<T>(_c: Context, data: T) {
     TypedResponse<Serialized<T>, 200, "json">;
 }
 
-export function screenError(error: Error, c: Context<AppEnv>) {
-  if (error instanceof ApiError) {
-    const { code, message, issues } = error;
-    return Response.json(
-      { error: { code, message, issues } },
-      { status: status[code] },
-    );
+export function screenError(error: Error, c: Context) {
+  const failure =
+    error instanceof ApiError
+      ? error
+      : error instanceof HTTPException && error.status === 400
+        ? new ApiError({ code: "BAD_REQUEST", message: error.message })
+        : new ApiError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Internal server error",
+            cause: error,
+          });
+  const { code, issues, cause } = failure;
+  const serverError = status[code] >= 500;
+  const dbError = isDbError(cause);
+  const message = serverError && dbError ? DB_ERROR_MESSAGE : failure.message;
+
+  // A database error's message and stack can carry bound parameters (#1049).
+  const dev = process.env.NODE_ENV === "development";
+  if (serverError || dev) {
+    const path = c.req.routePath;
+    const line = `Screen API failed on ${c.req.method} ${path}: ${code} - ${dbError ? DB_ERROR_MESSAGE : message}`;
+    if (serverError) {
+      console.error(line, ...(dbError ? [describeDbError(cause)] : []));
+      if (!(error instanceof ApiError))
+        reportError(error, c.req.method, path, "route");
+    } else console.debug(line);
+    if (dev && !dbError && error.stack) console.error(error.stack);
   }
-  if (error instanceof HTTPException && error.status === 400)
-    return Response.json(
-      { error: { code: "BAD_REQUEST", message: error.message } },
-      { status: 400 },
-    );
-  reportError(error, c.req.method, c.req.routePath, "route");
   return Response.json(
-    {
-      error: {
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Internal server error",
-      },
-    },
-    { status: 500 },
+    { error: { code, message, issues } },
+    { status: status[code] },
   );
 }

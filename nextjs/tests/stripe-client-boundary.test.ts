@@ -190,7 +190,7 @@ describe("the Stripe client boundary", () => {
     // boundary, and the pattern matches the constructors that are there.
     for (const expected of [
       BOUNDARY,
-      "server/api/routers/admin/customers.ts",
+      "src/lib/portal/admin/customers.ts",
       "src/server/http/api/webhooks/stripe/route.ts",
     ]) {
       assert.ok(files.includes(expected), `the scan must cover ${expected}`);
@@ -297,7 +297,7 @@ describe("the Stripe client boundary", () => {
       const source = parse(file, readFileSync(join(ROOT, file), "utf8"));
       assert.equal(stripeLoads(source).length, 1, `${file} must load stripe once, through its import`);
     }
-    const typeOnly = "server/api/routers/admin/customer-spend.ts";
+    const typeOnly = "src/lib/portal/admin/customer-spend.ts";
     assert.ok(code.includes(typeOnly), `the scan must cover ${typeOnly}`);
     assert.deepEqual(stripeLoads(parse(typeOnly, readFileSync(join(ROOT, typeOnly), "utf8"))), []);
 

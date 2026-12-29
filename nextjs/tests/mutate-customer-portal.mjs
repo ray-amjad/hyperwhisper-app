@@ -2,7 +2,7 @@
  * Mutation proof for tests/customer-portal.test.ts.
  *
  * Each entry below does ONE exact string replace in `server/api/trpc.ts` or
- * `server/api/routers/customer.ts` (or the rate in `lib/credits-per-minute.ts`), runs the one test file, then puts the
+ * `src/lib/portal/customer.ts` (or the rate in `lib/credits-per-minute.ts`), runs the one test file, then puts the
  * source back. A mutant that still PASSES means the tests are hollow there.
  *
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const TEST = "tests/customer-portal.test.ts";
 
 const TRPC = "server/api/trpc.ts";
-const CUSTOMER = "server/api/routers/customer.ts";
+const CUSTOMER = "src/lib/portal/customer.ts";
 const RATE = "lib/credits-per-minute.ts";
 const SESSION = "src/lib/session-sign-in-method.ts";
 
@@ -89,7 +89,7 @@ const MUTANTS = [
     to: "export const adminProcedure = t.procedure.use(isAuthed);",
   },
 
-  // --- server/api/routers/customer.ts --------------------------------------
+  // --- src/lib/portal/customer.ts --------------------------------------
   {
     file: CUSTOMER,
     name: "bill the dashboard per key, double-counting a pooled balance",
