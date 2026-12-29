@@ -1,10 +1,8 @@
-import { cache } from "react";
-import { headers } from "next/headers";
+import { requestScope } from "@/lib/platform/request-scope";
 import { betterAuth, APIError } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink } from "better-auth/plugins";
-import { nextCookies } from "better-auth/next-js";
 import { db } from "@/src/db";
 import { USE_D1 } from "@/src/db/backend";
 import { env } from "@/src/env/server.mjs";
@@ -144,7 +142,7 @@ export const auth = betterAuth({
   // user record.
   // The allow-list plugin (first below) 404s anything not in
   // `./auth-enabled-paths.ts`, including dynamic routes this denylist cannot
-  // name. `nextCookies()` stays last.
+  // name.
   disabledPaths: [...DISABLED_AUTH_PATHS],
   // Explicit session config: Better Auth's defaults are a 7-day `expiresIn`
   // with a 1-day `updateAge`, which signed active users out after a hard week.
@@ -415,22 +413,22 @@ export const auth = betterAuth({
         );
       },
     }),
-    nextCookies(),
   ],
 });
 
-/**
- * Read the current session inside a portal Server Component, at most once per
- * request.
- *
- * This is a de-duplication convenience, NOT a correctness contract. The portal
- * layout and the page it wraps both need the session, and each `getSession()`
- * is a full session+user SELECT; `cache()` collapses them into one. Calling
- * `auth.api.getSession({ headers: await headers() })` directly is equally
- * correct — `deferSessionRefresh` (see above) already makes it impossible for
- * a server-side read to consume the rolling-refresh window — it just costs an
- * extra query. There is deliberately no "you must use this" rule here.
- */
-export const getPortalSession = cache(async () =>
-  auth.api.getSession({ headers: await headers() }),
-);
+// Each portal loader checks the session independently. Share the in-flight
+// SELECT only within this request, including parallel layout and page loads.
+const sessions = new WeakMap<object, Promise<typeof auth.$Infer.Session | null>>();
+
+export async function getPortalSession(request?: Request) {
+  const scope = requestScope();
+  const current = request ?? scope?.request;
+  if (!current) return null;
+  const key = scope ?? current;
+  let session = sessions.get(key);
+  if (!session) {
+    session = auth.api.getSession({ headers: current.headers });
+    sessions.set(key, session);
+  }
+  return session;
+}
