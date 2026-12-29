@@ -1,4 +1,3 @@
-import { Buffer } from "node:buffer";
 import { expirePage } from "@/workers/middleware/edge-cache";
 import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -457,7 +456,7 @@ function readArticlesEnvelope(
     // in full), so neither the message nor the error object is logged here.
     console.error("[add-blog-post] request body is not valid JSON", {
       contentType: req.headers.get("content-type"),
-      bodyBytes: Buffer.byteLength(rawBody, "utf8"),
+      bodyBytes: new TextEncoder().encode(rawBody).byteLength,
       errorName: err instanceof Error ? err.name : typeof err,
     });
     return Response.json({ error: "Invalid JSON" }, { status: 400 });

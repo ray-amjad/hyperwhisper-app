@@ -23,7 +23,7 @@ const READ_LOG = `    console.error("[add-blog-post] could not read request body
 `;
 const PARSE_LOG = `    console.error("[add-blog-post] request body is not valid JSON", {
       contentType: req.headers.get("content-type"),
-      bodyBytes: Buffer.byteLength(rawBody, "utf8"),
+      bodyBytes: new TextEncoder().encode(rawBody).byteLength,
       errorName: err instanceof Error ? err.name : typeof err,
     });
 `;
@@ -48,13 +48,13 @@ const MUTANTS = [
   },
   {
     name: "count UTF-16 units instead of UTF-8 bytes",
-    from: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),`,
+    from: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,`,
     to: `bodyBytes: rawBody.length,`,
   },
   {
     name: "log the body itself on the parse path",
-    from: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),`,
-    to: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),\n      rawBody,`,
+    from: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,`,
+    to: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,\n      rawBody,`,
   },
   {
     name: "log the parse error whole on the parse path",
