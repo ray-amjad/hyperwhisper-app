@@ -652,11 +652,18 @@ export async function POST(req: Request) {
     const { row } = prepared;
 
     try {
+      const [previous] = await db
+        .select({ slug: blogPosts.slug })
+        .from(blogPosts)
+        .where(eq(blogPosts.externalId, row.externalId))
+        .limit(1);
       const saved = await upsertArticle(row);
 
       processed.push({ id: saved.id, slug: saved.slug });
 
-      await expirePage(new URL(`/en/blog/${saved.slug}`,req.url));
+      await expirePage(new URL(`/en/blog/${saved.slug}`, req.url));
+      if (previous && previous.slug !== saved.slug)
+        await expirePage(new URL(`/en/blog/${previous.slug}`, req.url));
     } catch (err) {
       console.error("[add-blog-post] upsert failed", {
         externalId: row.externalId,
