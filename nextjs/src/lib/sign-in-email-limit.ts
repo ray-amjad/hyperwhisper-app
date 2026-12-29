@@ -28,16 +28,18 @@ const CLEANUP_ROWS = 20;
 async function take(emailHash: string, now: number): Promise<boolean> {
   const { fullAt } = signInEmailLimits;
 
-  await db.delete(signInEmailLimits).where(
-    inArray(
-      signInEmailLimits.emailHash,
-      db
-        .select({ emailHash: signInEmailLimits.emailHash })
-        .from(signInEmailLimits)
-        .where(lt(fullAt, now))
-        .limit(CLEANUP_ROWS),
-    ),
-  );
+  await db
+    .delete(signInEmailLimits)
+    .where(
+      inArray(
+        signInEmailLimits.emailHash,
+        db
+          .select({ emailHash: signInEmailLimits.emailHash })
+          .from(signInEmailLimits)
+          .where(lt(fullAt, now))
+          .limit(CLEANUP_ROWS),
+      ),
+    );
 
   const taken = await db
     .insert(signInEmailLimits)
