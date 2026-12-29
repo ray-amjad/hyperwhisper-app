@@ -23,12 +23,13 @@ try {
           ? route.continue()
           : route.fulfill({ body: "" }),
       );
-      await page.goto(origin + path);
+      await page.goto(origin + path, { waitUntil: "networkidle" });
       // A lazy article can still be hydrating after the router and header
       // are ready. Wait for the actual link to have a React click handler.
       await page.waitForFunction((href) => {
         const link = document.querySelector(`a[href="${href}"]`);
         return (
+          window.__reactRouterDataRouter?.state.initialized &&
           link &&
           Object.keys(link).some(
             (key) =>
