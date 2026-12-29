@@ -1,0 +1,89 @@
+// Run against the local production build with Playwright and Chromium installed.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const origin = "http://localhost:8791";
+const browser = await chromium.launch();
+try {
+  for (const width of [1280, 390]) {
+    const errors = [];
+    async function open(path) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (e) => {
+        if (
+          e.type() === "error" &&
+          !e.text().startsWith("Failed to load resource:")
+        )
+          errors.push(e.text());
+      });
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === origin
+          ? route.continue()
+          : route.fulfill({ body: "" }),
+      );
+      await page.goto(origin + path);
+      await page.waitForFunction(
+        () => window.__reactRouterDataRouter?.state.initialized,
+      );
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll("a[data-discover]")].some((a) =>
+          Object.keys(a).some((key) => key.startsWith("__reactProps")),
+        ),
+      );
+      return page;
+    }
+    for (const [source, target] of [
+      ["/en", "/en/user"],
+      ["/en/purchase-success?type=credits", "/en/user/dashboard"],
+    ]) {
+      const page = await open(source);
+      await page.locator(`a[href="${target}"]:visible`).first().click();
+      await page.waitForURL(
+        origin + "/en/user/sign-in?returnTo=" + encodeURIComponent(target),
+      );
+      await page.locator('input[type="email"]').first().waitFor();
+      console.log(width, source, "reached sign-in");
+      await page.close();
+    }
+
+    for (const [source, target, asset] of [
+      ["/docs", "/docs/models", "models"],
+      ["/en", "/en/support", "support"],
+    ]) {
+      const page = await open(source);
+      let failures = 0;
+      const documents = [];
+      page.on("request", (request) => {
+        if (request.isNavigationRequest()) documents.push(request.url());
+      });
+      await page.route(`**/assets/${asset}-*.js`, (route) =>
+        failures++ === 0 ? route.fulfill({ status: 404 }) : route.continue(),
+      );
+      // The documentation sidebar is collapsed on small screens.
+      await Promise.all([
+        page.waitForEvent("domcontentloaded"),
+        page
+          .locator(`a[href="${target}"]`)
+          .first()
+          .evaluate((link) => link.click()),
+      ]);
+      await page.waitForFunction(
+        () => window.__reactRouterDataRouter?.state.initialized,
+      );
+      assert.equal(page.url(), origin + target);
+      assert.ok(failures > 0);
+      assert.deepEqual(documents, [origin + target]);
+      assert.doesNotMatch(
+        await page.locator("body").innerText(),
+        /Something went wrong/,
+      );
+      console.log(width, target, "recovered");
+      await page.close();
+    }
+    assert.deepEqual(errors, []);
+  }
+} finally {
+  await browser.close();
+}

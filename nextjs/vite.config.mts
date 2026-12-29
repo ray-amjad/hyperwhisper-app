@@ -54,6 +54,16 @@ export default defineConfig(({ mode }) => {
       cloudflare({ viteEnvironment: { name: "ssr" } }),
       reactRouter(),
       {
+        name: "recover-client-imports",
+        apply: "build",
+        applyToEnvironment: (environment) => environment.name === "client",
+        // Include variable imports from the route manifest, which bypass
+        // Vite's preloadError event and otherwise reload the previous page.
+        renderDynamicImport() {
+          return { left: "import(", right: ").catch(window.recoverChunk)" };
+        },
+      },
+      {
         name: "omit-preview-bindings",
         enforce: "post",
         generateBundle(_, bundle) {
