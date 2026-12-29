@@ -228,58 +228,6 @@ export async function revokeAccountKey(
   return { revoked: results[results.length - 1].length > 0 };
 }
 
-/**
- * Mint the internal bundle for `email` unless it already holds a granted key.
- * Every statement hangs off "no granted key yet" or off an id made here, so of
- * several calls at once exactly one mints and the others return its key.
- */
-export async function provisionAccountKey(
-  email: string,
-  newKey: string,
-  credits: number,
-): Promise<AccountKeyRow> {
-  const now = Date.now();
-  const userId = crypto.randomUUID();
-  const keyId = crypto.randomUUID();
-  const next = accountKeyColumns(newKey);
-  const noKeyYet = sql`NOT EXISTS (SELECT 1 FROM account_keys
-    WHERE email = ${email} AND status = 'granted')`;
-
-  await runBatch([
-    // Same rows as `getOrCreateUser`: the address is not proven yet.
-    sql`INSERT INTO user
-        (id, name, email, email_verified, created_at, updated_at, role)
-      SELECT ${userId}, ${email.split("@")[0]}, ${email}, 0, ${now}, ${now}, 'user'
-      WHERE ${noKeyYet}
-      ON CONFLICT (email) DO NOTHING`,
-    sql`INSERT INTO account
-        (id, account_id, provider_id, user_id, created_at, updated_at)
-      SELECT ${`magic-link-${userId}`}, id, 'magic-link', id, ${now}, ${now}
-      FROM user WHERE id = ${userId}`,
-    sql`INSERT INTO account_keys
-        (id, user_id, "key", key_hash, key_hint, email, status, created_at)
-      SELECT ${keyId}, id, ${newKey}, ${next.keyHash}, ${next.keyHint},
-        ${email}, 'granted', ${now}
-      FROM user WHERE email = ${email} AND ${noKeyYet}`,
-    ...grantStatements(
-      sql`SELECT user_id FROM account_keys WHERE id = ${keyId}`,
-      { amount: credits, sourceType: "internal_bundle", sourceId: keyId },
-      now,
-    ),
-  ]);
-
-  const [granted] = await db
-    .select()
-    .from(accountKeys)
-    .where(and(eq(accountKeys.email, email), eq(accountKeys.status, "granted")))
-    .orderBy(desc(accountKeys.createdAt))
-    .limit(1);
-
-  if (!granted) throw new Error("Failed to insert license key");
-
-  return granted;
-}
-
 export async function grantCreditLotToGrantedKey(
   id: string,
   grant: Omit<CreditGrantInsert, "userId">,
