@@ -243,6 +243,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
+    ("clipboard restore delay applies when shortcuts cannot start", RestoreDelayWithoutShortcuts),
+    ("clipboard restore delay applies when push-to-talk cannot start", RestoreDelayWithoutPushToTalk),
+    ("clipboard restore delay applies when a new configuration is rejected", RestoreDelayAfterRejectedConfiguration),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
     ("session cancel registration failure restores idle bindings", SessionCancelRegistrationRollback),
@@ -4570,6 +4573,96 @@ static Task InteractionX11Rollback()
     return Task.CompletedTask;
 }
 
+static async Task<TimeSpan> RestoreDelayOfNextStop(
+    LinuxInteractionCoordinator coordinator, FakeInteractionTextInjection injection)
+{
+    var before = injection.ScheduledRestoreDelays.Count;
+    await coordinator.StartRecordingAsync();
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(before + 1, injection.ScheduledRestoreDelays.Count);
+    return injection.ScheduledRestoreDelays[^1];
+}
+
+// #3340: without keyboard access nothing starts, and recording still works from the tray.
+static async Task RestoreDelayWithoutShortcuts()
+{
+    var shortcuts = new FakeInteractionShortcutService
+    {
+        StartResult = PlatformResult.Failure("shortcut_permission_denied", "denied"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    foreach (var seconds in new[] { 15, 30 })
+    {
+        Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+        {
+            ClipboardRestoreDelay = TimeSpan.FromSeconds(seconds),
+        }).IsFailure);
+        Assert.Equal(TimeSpan.FromSeconds(seconds), await RestoreDelayOfNextStop(coordinator, injection));
+    }
+
+    // The window sets the delay on its own when a saved shortcut cannot even be parsed.
+    coordinator.SetClipboardRestoreDelay(TimeSpan.FromSeconds(45));
+    Assert.Equal(TimeSpan.FromSeconds(45), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayWithoutPushToTalk()
+{
+    var pushToTalk = new FakeInteractionPushToTalk
+    {
+        StartResult = PlatformResult.Failure("push_to_talk.failed", "failed"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), pushToTalk, injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(15),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(15), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayAfterRejectedConfiguration()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    var original = InteractionConfiguration();
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    Assert.Equal(original.ClipboardRestoreDelay, await RestoreDelayOfNextStop(coordinator, injection));
+
+    // The desktop refuses a shortcut: the old shortcuts come back, the new delay stays.
+    shortcuts.FailNextName = LinuxInteractionCoordinator.ToggleActionName;
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ToggleShortcut = new(ShortcutModifiers.Control, new("F8")),
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(20),
+    }).IsFailure);
+    Assert.Equal(original.ToggleShortcut!,
+        shortcuts.Current.Single(item => item.Name == LinuxInteractionCoordinator.ToggleActionName).Shortcut);
+    Assert.Equal(TimeSpan.FromSeconds(20), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // Two actions share a shortcut: refused before anything is registered.
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ChangeModeShortcut = original.ToggleShortcut,
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(25),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // A negative delay is refused and changes nothing.
+    Assert.Equal("interaction.restore_delay_invalid", coordinator.ConfigureAndStart(original with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(-1),
+    }).Error!.Code);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
 static async Task SessionCancelLifecycle()
 {
     var shortcuts = new FakeInteractionShortcutService();
@@ -5527,9 +5620,10 @@ sealed class FakeInteractionShortcutService : IGlobalShortcutService
     public string? FailNextName { get; set; }
     public Action<IReadOnlyCollection<NamedShortcut>>? Registering { get; set; }
     public int StartCalls { get; private set; }
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutPressed;
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutReleased;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public IReadOnlyDictionary<string, PlatformResult> RegisterShortcuts(IReadOnlyCollection<NamedShortcut> shortcuts)
     {
         var snapshot = shortcuts.ToArray();
@@ -5573,7 +5667,8 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
     public void Release() => Released?.Invoke(this, EventArgs.Empty);
     public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public void Reset() { }
     public void ResetToIdle() => ResetToIdleCalls++;
     public void Dispose() { }
@@ -5647,12 +5742,13 @@ sealed class FakeInteractionTextInjection : ITextInjectionService
 {
     public int EndSessionCalls { get; private set; }
     public int RestoreClipboardImmediatelyCalls { get; private set; }
+    public List<TimeSpan> ScheduledRestoreDelays { get; } = [];
     public bool IsCapturedTargetAvailable => true;
     public void CaptureTarget() { }
     public void StartSession() { }
     public void EndSession() => EndSessionCalls++;
     public void CancelPendingClipboardRestore() { }
-    public void ScheduleClipboardRestore(TimeSpan delay) { }
+    public void ScheduleClipboardRestore(TimeSpan delay) => ScheduledRestoreDelays.Add(delay);
     public ValueTask<PlatformResult> RestoreClipboardImmediatelyAsync(CancellationToken cancellationToken = default)
     { cancellationToken.ThrowIfCancellationRequested(); RestoreClipboardImmediatelyCalls++; return ValueTask.FromResult(PlatformResult.Success()); }
     public ValueTask<PlatformResult> CopyToClipboardAsync(string text, CancellationToken cancellationToken = default)

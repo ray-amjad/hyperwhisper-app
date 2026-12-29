@@ -1242,6 +1242,9 @@ public partial class MainWindow : Window
                 ? LF("linux.desktop.context_gnome", capability.Detail)
                 : LF("linux.desktop.context", capability.Detail);
         }
+        // Before the shortcuts are read: one that cannot be parsed returns early below (#3340).
+        var clipboardRestoreDelay = TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds);
+        _interaction.SetClipboardRestoreDelay(clipboardRestoreDelay);
         var toggle = ParseShortcut(settings.ToggleShortcutModifiers, settings.ToggleShortcutKey);
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
@@ -1267,7 +1270,7 @@ public partial class MainWindow : Window
         var result = _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
             toggle.Value,
             new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
-            TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds),
+            clipboardRestoreDelay,
             ChangeModeShortcut: changeMode.Value)
         {
             SessionCancelShortcut = cancel.Value,
