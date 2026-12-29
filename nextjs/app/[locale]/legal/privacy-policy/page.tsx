@@ -51,7 +51,7 @@ export default async function PrivacyPolicyPage({
 
 
   return (
-    <LegalDocument title="Privacy Policy" updated="Last Updated: December 27, 2026">
+    <LegalDocument title="Privacy Policy" updated="Last Updated: December 29, 2026">
 
       <p>
         HyperWhisper is built to keep your data on your device. You can
@@ -212,7 +212,9 @@ export default async function PrivacyPolicyPage({
           account. Each sign-in also creates a session record that keeps you
           signed in, and it holds the IP address and browser user agent of that
           sign-in. A session expires 90 days after it was last refreshed, and
-          we delete its session record within a day of it expiring.
+          we delete its session record within a day of it expiring. To limit
+          how many sign-in emails one address gets, we also keep a SHA-256 hash
+          of the address, and delete it within a day of the limit resetting.
         </li>
         <li>
           <strong>Custom vocabulary</strong>: When you use HyperWhisper Cloud,
