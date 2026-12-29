@@ -199,6 +199,8 @@ public partial class MainWindow : Window
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
             DismissCancelFromOverlay);
+        if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
+            pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
         _interaction = new LinuxInteractionCoordinator(

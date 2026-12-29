@@ -85,6 +85,8 @@ internal interface ILinuxRecordingOverlaySurface : IDisposable
 {
     void ShowBestEffort();
     void HideBestEffort();
+    /// <summary>Hides the surface if the pointer may have given it the keyboard focus (#3349); true if it did.</summary>
+    bool ReleaseFocusBestEffort();
 }
 
 internal interface ILinuxOverlayDispatcher

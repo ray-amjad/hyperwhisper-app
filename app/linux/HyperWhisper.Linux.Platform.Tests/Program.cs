@@ -143,6 +143,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland changed or lost target copies only with the opt-in on", AtSpiCaptureTests.SettingOnChangedOrLostTargetCopiesOnly),
     ("Wayland node focused only at paste time copies only with the opt-in on", AtSpiCaptureTests.SettingOnNodeAppearedAtPasteCopiesOnly),
     ("Wayland password field is skipped with the opt-in on", AtSpiCaptureTests.SettingOnSecureFieldIsSkipped),
+    ("Wayland paste waits for the focus the overlay gave up, and still pastes only into the captured field (#3349)", AtSpiCaptureTests.PasteWaitsForReleasedFocus),
     ("X11 target path is unchanged by the Wayland capture and opt-in", AtSpiCaptureTests.X11TargetPathUnchanged),
     ("AT-SPI insertion context matches Windows terminators", AtSpiInsertionContextClassification),
     ("AT-SPI insertion context rejects content-bearing output", AtSpiInsertionContextPrivacy),
