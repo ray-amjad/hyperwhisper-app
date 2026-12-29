@@ -15,6 +15,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("status reads secure storage and returns account details", StatusReturnsDetails),
     ("status reports an expired account without transport failure", ExpiredStatus),
     ("credit refresh uses the production usage contract", CreditRefresh),
+    ("a stored text that cannot be a key is rejected without a credit request", ImplausibleStoredKeyIsRejected),
     ("invalid credit values fail closed", InvalidCredits),
     ("deactivation removes the key without a network call", Deactivation),
     ("deactivation works offline", OfflineDeactivationRemovesKey),
@@ -200,11 +201,25 @@ static async Task CreditRefresh()
         return Json(HttpStatusCode.OK,
             "{\"credits_remaining\":42.5,\"minutes_remaining\":7,\"credits_per_minute\":5.5,\"is_licensed\":true,\"is_anonymous\":false}");
     });
-    using var service = Service(new MemoryCredentialStore("key with space"), handler);
+    using var service = Service(new MemoryCredentialStore(" stored-key\n"), handler);
     var result = await service.RefreshCreditsAsync();
     Assert(result.IsSuccess && result.Value?.CreditsRemaining == 42.5, "credits mismatch");
-    Assert(seen?.Uri == "https://transcribe-prod-v2.hyperwhisper.com/usage?identifier=key%20with%20space&force_refresh=true", "usage URL mismatch");
+    Assert(seen?.Uri == "https://transcribe-prod-v2.hyperwhisper.com/usage?force_refresh=true", "usage URL mismatch");
+    Assert(seen?.Authorization == "Bearer stored-key", "usage key header mismatch");
     Assert(seen?.Method == "GET", "usage method mismatch");
+}
+
+static async Task ImplausibleStoredKeyIsRejected()
+{
+    var handler = new StubHandler((_, _) => throw new InvalidOperationException("HTTP should not run"));
+    foreach (var stored in new[] { "key with space", "key\r\nX-Evil: 1", "clé-de-compte" })
+    {
+        using var service = Service(new MemoryCredentialStore(stored), handler);
+        var result = await service.RefreshCreditsAsync();
+        Assert(result.Failure?.Code == CloudAccountFailureCode.Rejected, "a text that cannot be a key was not rejected");
+        Assert(!result.Failure!.Message.Contains(stored, StringComparison.Ordinal), "the stored text leaked in the failure");
+    }
+    Assert(handler.CallCount == 0, "a text that cannot be a key reached HTTP");
 }
 
 static async Task InvalidCredits()
@@ -814,10 +829,11 @@ sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpRe
     }
 }
 
-sealed record RequestSnapshot(string Method, string Uri, string Body)
+sealed record RequestSnapshot(string Method, string Uri, string? Authorization, string Body)
 {
     public static async Task<RequestSnapshot> FromAsync(HttpRequestMessage request) => new(
         request.Method.Method,
         request.RequestUri?.AbsoluteUri ?? "",
+        request.Headers.Authorization?.ToString(),
         request.Content is null ? "" : await request.Content.ReadAsStringAsync());
 }

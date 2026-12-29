@@ -76,16 +76,45 @@ struct HyperWhisperCloudCreditFetchTests {
         }
 
         #expect(server.requests.count == 2)
-        let refresh = try #require(server.requests.last?.url)
-        let query = URLComponents(url: refresh, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        #expect(query.contains(URLQueryItem(name: "identifier", value: Self.identifier)))
-        #expect(query.contains(URLQueryItem(name: "force_refresh", value: "true")))
+        // A device id stays in the query and is never sent as an account key.
+        #expect(server.requests.first?.url?.query?.hasPrefix("identifier=") == true)
+        #expect(server.requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
+
+        // The account key is in the header, and nowhere in the URL (#2012).
+        let refresh = try #require(server.requests.last)
+        #expect(refresh.value(forHTTPHeaderField: "Authorization") == "Bearer \(Self.identifier)")
+        #expect(refresh.url?.query == "force_refresh=true")
 
         guard case .invalidResponse(let message) = thrown as? HyperWhisperCloudError else {
             Issue.record("expected invalidResponse, got \(String(describing: thrown))")
             return
         }
         #expect(message == "Server license-cache refresh did not confirm a licensed account")
+    }
+
+    /// The server's answer to an unknown key, with no request and no crash.
+    @Test(arguments: ["two words", "bad\r\nX-Evil: 1", "cl\u{e9}", ""])
+    func textThatCannotBeAKeyIsAnInvalidKey(_ text: String) async {
+        let server = ScriptedCreditServer([])
+        let manager = makeManager(server)
+        do {
+            try await manager.refreshServerLicenseCache(for: text)
+            Issue.record("refreshServerLicenseCache returned instead of throwing")
+        } catch {
+            #expect(serverErrorMessage(error as? HyperWhisperCloudError)
+                == "The provided license key is invalid or expired")
+        }
+        #expect(server.requests.isEmpty)
+    }
+
+    @Test func aRedirectDropsTheAccountKeyAndKeepsTheOtherHeaders() throws {
+        var request = URLRequest(url: try #require(URL(string: "https://elsewhere.invalid/usage")))
+        request.setValue("Bearer \(Self.identifier)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let followed = AccountKeyRedirectGuard.withoutAccountKey(request)
+        #expect(followed.url == request.url)
+        #expect(followed.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(followed.value(forHTTPHeaderField: "Accept") == "application/json")
     }
 
     // MARK: - Helpers

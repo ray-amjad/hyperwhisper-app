@@ -68,8 +68,8 @@ internal static class HyperWhisperRoutedTranscriptionClient
         // response handling now run through the Rust shared core's routed
         // builders (AzureMaiBuildTranscribeRequest / GoogleChirpBuildTranscribeRequest
         // and their parsers), which bake the X-STT-Provider header, pass through
-        // X-STT-Model / X-STT-Domain, build the query (license_key/device_id,
-        // language, initial_prompt), and encode the @raw raw-stream body. This
+        // X-STT-Model / X-STT-Domain, build the Authorization header (account key)
+        // and the query (language, initial_prompt), and encode the @raw raw-stream body. This
         // file keeps only the platform-owned I/O shell: the shared HttpClient, the
         // executor + core retry loop, file preflight, and cancellation.
         // TODO-verify (Windows/CI): Rust shared-core swap.
