@@ -6,7 +6,7 @@ import { signInEmailLimits } from "@/src/db/schema";
 
 /**
  * A limit on sign-in emails per address: `BURST` at once, then one more every
- * `REFILL_MS`. Better Auth's own limiter counts per caller, not per address.
+ * `REFILL_MS`.
  *
  * In the database, not a Cloudflare rate-limit binding: a binding counts for
  * 10 or 60 seconds and per location, and this has to hold for an hour and for
