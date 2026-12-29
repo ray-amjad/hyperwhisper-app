@@ -1,5 +1,5 @@
 -- Fixed rows for a parity run. Local D1 only; every value is made up.
-DELETE FROM session; DELETE FROM device_validations; DELETE FROM credit_grants; DELETE FROM credit_balances;
+DELETE FROM sign_in_email_limits; DELETE FROM session; DELETE FROM device_validations; DELETE FROM credit_grants; DELETE FROM credit_balances;
 DELETE FROM account_keys; DELETE FROM verification; DELETE FROM account; DELETE FROM blog_posts;
 DELETE FROM stt_latency_samples; DELETE FROM stripe_processed_events; DELETE FROM emails; DELETE FROM sent_emails; DELETE FROM user;
 INSERT INTO user (id,name,email,email_verified,role) VALUES

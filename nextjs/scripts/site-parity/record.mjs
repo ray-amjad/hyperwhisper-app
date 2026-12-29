@@ -12,6 +12,8 @@
 import { createHash, createHmac } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
+import { docsRedirects } from "../../config/docs.mjs";
+import { blogLinkRedirects, blogPostRedirects, localeParam } from "../../config/redirects.mjs";
 import { localeCodes } from "../../src/i18n/locale-codes.mjs";
 
 const [origin, out, ...flags] = process.argv.slice(2);
@@ -66,6 +68,33 @@ for (const map of ["/sitemap.xml", "/docs/sitemap.xml"]) {
     if (pathname.startsWith("/docs")) get(`${pathname}.md`);
   }
 }
+// Vary one segment at a time so a case-insensitive parent cannot hide a
+// case-insensitive child. Include dynamic articles and every configured rule.
+const sources = [...docsRedirects, ...blogPostRedirects, ...blogLinkRedirects]
+  .flatMap(({ source }) => source.includes(localeParam)
+    ? localeCodes.map((locale) => source.replace(localeParam, locale))
+    : [source])
+  .flatMap((path) => path.endsWith("/:path*")
+    ? ["", "/models", "/api-reference/local-api"].map((tail) => path.replace("/:path*", tail))
+    : [path]);
+const pages = cases.map(({ path }) => path).filter((path) =>
+  /^\/(?:en|de|docs)(?:\/|$)/.test(path) && !/[?.%]/.test(path));
+for (const path of new Set([...pages, ...sources])) {
+  const parts = path.split("/");
+  for (const [i, part] of parts.entries()) {
+    if (!part || (i === 1 && part !== "docs")) continue;
+    get(parts.with(i, part.replace(/[a-z]/, (letter) => letter.toUpperCase())).join("/"));
+  }
+}
+for (const locale of localeCodes) get('/' + locale.toUpperCase() + '/support');
+for (const path of ["/en/DOWNLOAD", "/en/PRICING", "/EN/pricing", "/docs/Windows", "/docs/Models.md", "/docs/models.MD"]) get(path);
+
+const complexQuery = "from=abc&b=1&from=x&space=a+b&plus=%2B&none&empty=&escaped=%2f%25%3D&utf=%C3%A9&sp%20ace=x%20y&b=2&punct=~!*()";
+for (const path of new Set([...sources, "/", "/support", "/EN/pricing", "/zh-hant/support",
+  "/latency", "/blog/post", "/en/support/", "/docs/models/", "/en//support", "/api/checkout",
+  "/en/customer", "/en/customer/dashboard", "/en/customer/sign-in", "/en/manage-billing",
+  "/en/user", "/en/user/dashboard", "/en/user/devices", "/en/user/customers", "/en/checkout"]))
+  get(path + "?" + complexQuery);
 for (const path of ["/en", "/de/support", "/sitemap.xml", "/robots.txt", "/appcast.xml", "/api/config", "/docs/models", "/zzz", "/en/zzz", "/api/license/validate"])
   cases.push({ method: "HEAD", path });
 
@@ -123,6 +152,8 @@ if (!live) {
       "/en/user/sign-in?returnTo=/en/user/sign-in", "/en/user/customers", "/en/user/devices", "/en/customer", "/en/customer/sign-in", "/en/customer/dashboard", "/en/manage-billing",
       "/en/credits", "/api/auth/get-session"]) get(path, { cookie: value }, `as ${who}`);
   }
+  for (const target of ["/en/support?" + complexQuery, "/docs/models?name=a+b#models", "/en/pricing?" + complexQuery])
+    get("/en/user/sign-in?" + new URLSearchParams({ returnTo: target }), { cookie: as.user }, "as user");
   const callbackURL = "/en/user/dashboard";
   const errorCallbackURL = `/en/user/sign-in?${new URLSearchParams({ returnTo: callbackURL })}`;
   cases.push({ method: "POST", path: "/api/auth/sign-in/magic-link",
