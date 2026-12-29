@@ -20,8 +20,7 @@ import { accountKeyForSession } from "@/src/lib/session-sign-in-method";
  * - licenses: Array of license objects with credits
  * - totalCredits: Sum of all credits across licenses
  *
- * Only an email-proven session gets every key in full (`accountKeyForSession`);
- * a `masked` license carries the start of its key only.
+ * A license carries the start of its key only (`accountKeyForSession`).
  *
  * Requires authentication via Better Auth session cookie.
  */

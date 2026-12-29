@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "6",
-      "when": 1798468395995,
-      "tag": "0001_big_blazing_skull",
+      "when": 1798441835475,
+      "tag": "0001_account_key_fingerprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798506552783,
+      "tag": "0002_temporary_keys",
       "breakpoints": true
     }
   ]

@@ -10,6 +10,7 @@ import { NextRequest } from "next/server";
 
 import { db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
 import { captureConsole, moduleMock, moduleUrl } from "./module-mock";
+import { sha256Hex } from "../lib/shared/sha256";
 import * as schema from "../src/db/schema";
 
 const HOUR = 60 * 60 * 1000;
@@ -93,6 +94,10 @@ test("a new key works for one hour with 500 credits, and says when it ends", asy
   const ends = Date.parse(made.expiresAt);
 
   assert.ok(ends >= started + HOUR && ends <= Date.now() + HOUR);
+  const [stored] = await db.select().from(schema.accountKeys).where(eq(schema.accountKeys.id, made.id));
+
+  // The website finds a key by its fingerprint, so a test key has one from the start.
+  assert.equal(stored.keyHash, sha256Hex(made.key));
   assert.match(made.email, /^temporary-[0-9a-f-]{36}@test\.hyperwhisper\.invalid$/);
 
   const reply = await check(made.accountKey);

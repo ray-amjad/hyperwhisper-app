@@ -56,6 +56,7 @@ import {
   purgeCloudLicenseCache,
 } from "@/lib/services/cloud-license-cache";
 import { sha256Hex } from "@/lib/shared/sha256";
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 import {
   accountNetSpendCents,
   type CustomerSpendBreakdown,
@@ -254,7 +255,8 @@ async function findCustomer(args: unknown): Promise<ToolResult> {
         ...spend,
         licenses: own.map((l) => ({
           id: l.id,
-          key: l.key,
+          // The start of the key only; `id` names it to the grant tools.
+          key: maskAccountKey(l.key),
           status: l.status,
           email: l.email,
           createdAt: isoDate(l.createdAt),
@@ -345,12 +347,18 @@ async function accountSpend(stripeCustomerIds: string[]) {
 
 type GrantBand = "standard" | "large";
 
-const grantInput = z.strictObject({
-  licenseKey: z.string().trim().min(1).max(200),
-  credits: z.number().int(),
-  reason: z.string().trim().min(1).max(500),
-  idempotencyKey: z.string().trim().min(8).max(200),
-});
+const grantInput = z
+  .strictObject({
+    licenseKeyId: z.string().uuid().optional(),
+    licenseKey: z.string().trim().min(1).max(200).optional(),
+    credits: z.number().int(),
+    reason: z.string().trim().min(1).max(500),
+    idempotencyKey: z.string().trim().min(8).max(200),
+  })
+  .refine(
+    (v) => (v.licenseKeyId === undefined) !== (v.licenseKey === undefined),
+    { message: "Pass exactly one of `licenseKeyId` or `licenseKey`" },
+  );
 
 function bandError(band: GrantBand, credits: number): string | null {
   if (band === "standard") {
@@ -376,7 +384,9 @@ async function addCredits(band: GrantBand, args: unknown): Promise<ToolResult> {
   const parsed = grantInput.safeParse(args ?? {});
 
   if (!parsed.success) return validationError(tool, parsed.error);
-  const { licenseKey, credits, reason, idempotencyKey } = parsed.data;
+  const { licenseKeyId, licenseKey, credits, reason, idempotencyKey } =
+    parsed.data;
+  const target = licenseKeyId ? { id: licenseKeyId } : { key: licenseKey ?? "" };
 
   const sourceId = mcpGrantSourceId(idempotencyKey);
   // The reason is free text and may quote a customer's email or key: log a
@@ -401,7 +411,7 @@ async function addCredits(band: GrantBand, args: unknown): Promise<ToolResult> {
     // The key's status is checked inside the grant's own transaction, with the
     // key row locked FOR SHARE, so a revoke or refund cannot land between the
     // check and the grant.
-    const result = await grantCreditLotToGrantedKey(licenseKey, {
+    const result = await grantCreditLotToGrantedKey(target, {
       amount: credits,
       sourceType: "admin_manual",
       sourceId,
@@ -410,7 +420,9 @@ async function addCredits(band: GrantBand, args: unknown): Promise<ToolResult> {
     if (result.status === "license_not_found") {
       logGrant("rejected", { ...log, rejection: "license_not_found" });
 
-      return toolError("License key not found");
+      return toolError(
+        "License key not found. find_customer shows only the start of a key; pass the license's `id` as `licenseKeyId`.",
+      );
     }
     const license = result.license;
 
@@ -587,10 +599,16 @@ async function switchOffTemporaryKey(args: unknown): Promise<ToolResult> {
 const grantInputSchema = (min: number, max: number) => ({
   type: "object",
   properties: {
+    licenseKeyId: {
+      type: "string",
+      format: "uuid",
+      description:
+        "The `id` of one of the customer's licenses, from find_customer. Credits go to the account that owns it. Pass this or `licenseKey`, not both.",
+    },
     licenseKey: {
       type: "string",
       description:
-        "The customer's license (Account) key. Credits go to the account that owns it.",
+        "The customer's full license (Account) key, when they gave it to you.",
     },
     credits: {
       type: "integer",
@@ -612,7 +630,7 @@ const grantInputSchema = (min: number, max: number) => ({
         'A unique key for THIS grant. Retrying with the same key never grants twice (it returns status "duplicate"). Use a new key for every new grant.',
     },
   },
-  required: ["licenseKey", "credits", "reason", "idempotencyKey"],
+  required: ["credits", "reason", "idempotencyKey"],
   additionalProperties: false,
 });
 
@@ -635,7 +653,7 @@ export const ADMIN_MCP_TOOLS: ToolDefinition[] = [
     name: "find_customer",
     title: "Find customer",
     description:
-      "Look up a HyperWhisper customer by email or license key (exactly one). Returns each matching account: its licenses (id, key, status, email, created date, Stripe/Polar purchase ids), the account's pooled Cloud credit balance, its total spend (totalSpentCents, the same figure as the admin Customers page: net Stripe charges for license purchases AND credit packs, less refunds; read totalSpentNote) with the Stripe charges behind it, and its credit grants (source type, original, remaining, refunded, created; newest 200 per account). Read-only.",
+      "Look up a HyperWhisper customer by email or license key (exactly one). Returns each matching account: its licenses (id, the start of the key, status, email, created date, Stripe/Polar purchase ids), the account's pooled Cloud credit balance, its total spend (totalSpentCents, the same figure as the admin Customers page: net Stripe charges for license purchases AND credit packs, less refunds; read totalSpentNote) with the Stripe charges behind it, and its credit grants (source type, original, remaining, refunded, created; newest 200 per account). Read-only.",
     inputSchema: {
       type: "object",
       properties: {

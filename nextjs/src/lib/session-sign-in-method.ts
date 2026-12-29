@@ -1,3 +1,5 @@
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
+
 /**
  * How a web session was proven, stored on `session.sign_in_method`.
  *
@@ -17,10 +19,9 @@
  * minted with the leaked key must not be able to rotate the key and lock the
  * owner out.
  *
- * For the same reason an `account_key` session reads in full only the key that
- * opened it (`session.sign_in_license_id`), and does not reach the Stripe
- * billing portal or the admin pages. An unproven (null) session reads every
- * key masked.
+ * For the same reason an `account_key` session buys credits only for the key
+ * that opened it (`session.sign_in_license_id`), and does not reach the Stripe
+ * billing portal or the admin pages. No session reads a full key.
  */
 export type SignInMethod = "email" | "account_key";
 
@@ -80,38 +81,44 @@ export function isAdminSession(
   );
 }
 
-/** The start of a key, as the notice emails name it. Never the whole key. */
-export function maskAccountKey(key: string): string {
-  return `${key.slice(0, Math.min(7, Math.floor(key.length / 3)))}…`;
-}
-
 /**
- * What a session may read of one of its account's keys. An email session gets
- * the row as stored. An `account_key` session gets the full string of the key
- * that opened it and a mask of any other; every other session gets masks only.
+ * What a session may read of one of its account's keys. The key itself is never
+ * in it: a full key is shown once, by the call that made it (#2012), and after
+ * that every list names it by its mask.
  * The payment-provider customer ids go to an email session only: they belong
  * to the account, not to the key.
  */
 export function accountKeyForSession(
   license: {
-    id: string;
     key: string;
     stripeCustomerId: string | null;
     polarCustomerId: string | null;
   },
-  proof: { signInMethod?: string | null; signInLicenseId?: string | null },
+  proof: { signInMethod?: string | null },
 ) {
   const emailProven = isEmailProven(proof.signInMethod);
-  const readable =
-    emailProven ||
-    (proof.signInMethod === "account_key" &&
-      proof.signInLicenseId === license.id);
 
   return {
-    key: readable ? license.key : maskAccountKey(license.key),
-    /** `key` is a mask: there is nothing to reveal or copy. */
-    masked: !readable,
+    key: maskAccountKey(license.key),
+    /** `key` is a mask. Always, now; pages opened before #2012 read it. */
+    masked: true,
     stripeCustomerId: emailProven ? license.stripeCustomerId : null,
     polarCustomerId: emailProven ? license.polarCustomerId : null,
   };
+}
+
+/**
+ * Whether a session may buy credits for one of its account's keys: any key when
+ * proven by email, only its own when it was opened with a key. The checkout
+ * runs under the account's Stripe customer.
+ */
+export function mayTopUpAccountKey(
+  licenseId: string,
+  proof: { signInMethod?: string | null; signInLicenseId?: string | null },
+): boolean {
+  return (
+    isEmailProven(proof.signInMethod) ||
+    (proof.signInMethod === "account_key" &&
+      proof.signInLicenseId === licenseId)
+  );
 }

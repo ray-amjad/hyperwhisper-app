@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "76a89b02-f0a9-4d7b-81eb-14ddd04ded86",
+  "id": "dfacde4e-80ea-4f63-929a-539aa5bf9187",
   "prevId": "56cb862d-8e44-4638-b9fa-5eaeaa6b7640",
   "tables": {
     "account": {
@@ -153,6 +153,20 @@
           "notNull": true,
           "autoincrement": false
         },
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "key_hint": {
+          "name": "key_hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "email": {
           "name": "email",
           "type": "text",
@@ -203,13 +217,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(cast(unixepoch('subsec') * 1000 as integer))"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -238,6 +245,13 @@
           "name": "idx_account_keys_key",
           "columns": [
             "key"
+          ],
+          "isUnique": true
+        },
+        "idx_account_keys_key_hash": {
+          "name": "idx_account_keys_key_hash",
+          "columns": [
+            "key_hash"
           ],
           "isUnique": true
         },

@@ -1,10 +1,11 @@
 /**
- * #872: the dashboard Account Keys card's copy button when the Clipboard API
- * refuses (insecure context, denied permission, unfocused document).
+ * The dashboard Account Keys card, and the panel that shows a new key once
+ * (#2012), with its copy button when the Clipboard API refuses (#872:
+ * insecure context, denied permission, unfocused document).
  *
  * HOW, with no DOM and no click. This repo has no jsdom and no testing-library,
  * and `renderToStaticMarkup` never runs an event handler. So this file calls the
- * card as a plain function under a tiny `useState` dispatcher installed on
+ * component as a plain function under a tiny `useState` dispatcher installed on
  * React's own internals (`H`, the slot every hook reads its dispatcher from),
  * pulls the REAL `onClick` off the copy button in the element tree it returns,
  * invokes it, and then calls the card again to read the state that click left
@@ -15,9 +16,11 @@
  * screen reader announces the status region.
  */
 import assert from "node:assert/strict";
-import test, { afterEach, beforeEach, mock } from "node:test";
+import test, { afterEach, beforeEach } from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import en from "../messages/en.json";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -25,7 +28,16 @@ import { moduleMock, moduleUrl } from "./module-mock";
 // tsconfig (the same rule the other component tests here document).
 const CARD_PATH = "../components/customer/dashboard/LicenseKeysCard.tsx";
 
-const FAILURE = "Copy failed — reveal the key and copy it by hand";
+const PANEL_PATH = "../components/customer/dashboard/NewAccountKeyPanel.tsx";
+
+const text = en.licenseKeysCard;
+const FAILURE = "Couldn&#x27;t copy it.";
+
+moduleMock.module("next-intl", {
+  namedExports: {
+    useTranslations: () => (key: keyof typeof text) => text[key],
+  },
+});
 
 // Built from parts so no credential-shaped literal sits in the source.
 const SAMPLE = ["AAAA", "BBBB", "CCCC", "DDDD"].join("-");
@@ -76,14 +88,15 @@ interface Element {
 }
 
 type Card = (props: {
-  licenses: { id: string; key: string; status: string; masked?: boolean }[];
-  maskedNote?: string;
+  licenses: { id: string; key: string; status: string }[];
+  hiddenNote?: string;
+  newKeys?: React.ReactNode;
 }) => Element;
 
 /** Calls the real card under the shim and returns its element tree. */
 async function renderCard(
   props: Parameters<Card>[0] = {
-    licenses: [{ id: "l1", key: SAMPLE, status: "granted" }],
+    licenses: [{ id: "l1", key: "HW-AAAA…", status: "granted" }],
   },
 ): Promise<Element> {
   const { default: LicenseKeysCard } = (await import(CARD_PATH)) as {
@@ -100,32 +113,32 @@ async function renderCard(
   }
 }
 
-/** Depth-first search of host elements for the first `title` match. */
-function findByTitle(node: unknown, title: string): Element | undefined {
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const hit = findByTitle(child, title);
+let dismissed = 0;
 
-      if (hit) return hit;
-    }
+/** Calls the real new-key panel under the shim. */
+async function renderPanel(): Promise<Element> {
+  const { default: Panel } = (await import(PANEL_PATH)) as {
+    default: (props: { accountKey: string; onDone: () => void }) => Element;
+  };
 
-    return undefined;
+  cursor = 0;
+  internals.H = dispatcher;
+
+  try {
+    return Panel({ accountKey: SAMPLE, onDone: () => (dismissed += 1) });
+  } finally {
+    internals.H = null;
   }
-
-  if (!node || typeof node !== "object" || !("props" in node)) return undefined;
-
-  const element = node as Element;
-
-  if (element.props.title === title) return element;
-
-  return findByTitle(element.props.children, title);
 }
+
+const panelMarkup = async () =>
+  renderToStaticMarkup((await renderPanel()) as unknown as React.ReactElement);
 
 /** Clicks the copy button and lets the handler's promise settle. */
 async function clickCopy(): Promise<unknown> {
-  const button = findByTitle(await renderCard(), "Copy to clipboard");
+  const [button] = findAll(await renderPanel(), isButton);
 
-  assert.ok(button?.props.onClick, "the card rendered no copy button");
+  assert.ok(button?.props.onClick, "the panel rendered no copy button");
 
   const returned = button.props.onClick();
 
@@ -146,20 +159,13 @@ function stubWriteText(writeText: (text: string) => Promise<void>) {
 }
 
 beforeEach(() => {
-  // The card's 2 s tick-reset timer must not fire into a later test's slots,
-  // nor hold the process open: fake setTimeout and drop pending timers after.
-  // Node 22 reads `{ apis }`; an array is ignored and mocks every timer,
-  // setImmediate too. The installed @types/node still types the array form.
-  mock.timers.enable({ apis: ["setTimeout"] } as unknown as Parameters<
-    typeof mock.timers.enable
-  >[0]);
   slots = [];
+  dismissed = 0;
   rejections.length = 0;
   process.on("unhandledRejection", onRejection);
 });
 
 afterEach(() => {
-  mock.timers.reset();
   process.off("unhandledRejection", onRejection);
 
   if (originalNavigator) {
@@ -167,11 +173,31 @@ afterEach(() => {
   }
 });
 
+test("the new-key panel shows the whole key, and goes when the user says it is saved", async () => {
+  const tree = await renderPanel();
+  const html = await panelMarkup();
+
+  assert.ok(html.includes(SAMPLE));
+  assert.ok(html.includes(text.newKeyBody));
+  const [code] = findAll(tree, isCode);
+
+  // The whole key stays readable on a phone, and one tap selects it.
+  assert.match(classOf(code), /\bbreak-all\b/);
+  assert.match(classOf(code), /\bselect-all\b/);
+  assert.equal((code.props as { dir?: string }).dir, "ltr");
+
+  const [, done] = findAll(tree, isButton);
+
+  assert.equal(textOf(done), text.newKeyDone);
+  done.props.onClick?.();
+  assert.equal(dismissed, 1);
+});
+
 test("a refused copy settles quietly and shows the failure message", async () => {
   const written: string[] = [];
 
-  stubWriteText(async (text) => {
-    written.push(text);
+  stubWriteText(async (value) => {
+    written.push(value);
     throw new DOMException("Document is not focused.", "NotAllowedError");
   });
 
@@ -181,90 +207,36 @@ test("a refused copy settles quietly and shows the failure message", async () =>
   assert.deepEqual(written, [SAMPLE]);
   assert.deepEqual(rejections, []);
 
-  const markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
+  const html = await panelMarkup();
 
-  assert.match(markup, /role="status"/);
-  assert.ok(markup.includes(FAILURE), "the failure message was not rendered");
-  assert.ok(!markup.includes("M5 13l4 4L19 7"), "a refused copy showed the tick");
+  assert.match(html, /role="status"/);
+  assert.ok(html.includes(FAILURE), "the failure message was not rendered");
+  assert.ok(html.includes(SAMPLE), "the key must stay on screen to copy by hand");
+  assert.equal(textOf(findAll(await renderPanel(), isButton)[0]), text.newKeyCopy);
+  // Copying does not count as saved: only the user's own click closes it.
+  assert.equal(dismissed, 0);
 });
 
-test("a successful copy shows the tick and no failure message", async () => {
+test("each copy shows its own result only", async () => {
+  const button = async () => textOf(findAll(await renderPanel(), isButton)[0]);
+
   stubWriteText(async () => {});
-
   await clickCopy();
+  assert.equal(await button(), text.newKeyCopied);
+  assert.ok(!(await panelMarkup()).includes(FAILURE));
 
+  stubWriteText(async () => {
+    throw new Error("denied");
+  });
+  await clickCopy();
+  assert.equal(await button(), text.newKeyCopy);
+  assert.ok((await panelMarkup()).includes(FAILURE));
+
+  stubWriteText(async () => {});
+  await clickCopy();
+  assert.equal(await button(), text.newKeyCopied);
+  assert.ok(!(await panelMarkup()).includes(FAILURE));
   assert.deepEqual(rejections, []);
-
-  const markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
-
-  // The tick glyph the card swaps in on `isCopied`.
-  assert.ok(markup.includes("M5 13l4 4L19 7"), "the copied tick was not rendered");
-  assert.ok(!markup.includes(FAILURE));
-});
-
-test("a successful copy after a refused one clears the message", async () => {
-  stubWriteText(async () => {
-    throw new Error("denied");
-  });
-  await clickCopy();
-
-  stubWriteText(async () => {});
-  await clickCopy();
-
-  const markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
-
-  assert.ok(!markup.includes(FAILURE));
-  assert.ok(markup.includes("M5 13l4 4L19 7"));
-});
-
-test("a second copy keeps its tick for its own full 2 s", async () => {
-  stubWriteText(async () => {});
-  await clickCopy();
-
-  mock.timers.tick(1800);
-  await clickCopy();
-
-  // t = 2.0 s: the first copy's timer would have fired here.
-  mock.timers.tick(200);
-
-  let markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
-
-  assert.ok(markup.includes("M5 13l4 4L19 7"), "the first copy's timer cut the second tick short");
-
-  // t = 3.8 s: the second copy's own 2 s are up.
-  mock.timers.tick(1800);
-
-  markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
-
-  assert.ok(!markup.includes("M5 13l4 4L19 7"), "the second tick never cleared");
-});
-
-test("a refused copy after a successful one drops the tick", async () => {
-  stubWriteText(async () => {});
-  await clickCopy();
-
-  // Within the 2 s the tick would otherwise stay up.
-  stubWriteText(async () => {
-    throw new Error("denied");
-  });
-  await clickCopy();
-
-  const markup = renderToStaticMarkup(
-    (await renderCard()) as unknown as React.ReactElement,
-  );
-
-  assert.ok(markup.includes(FAILURE), "the failure message was not rendered");
-  assert.ok(!markup.includes("M5 13l4 4L19 7"), "the earlier tick sat beside the failure");
 });
 
 /** Depth-first search of the element tree for every node `match` accepts. */
@@ -282,93 +254,34 @@ function findAll(node: unknown, match: (element: Element) => boolean): Element[]
 const classOf = (element: Element) =>
   String((element.props as { className?: string }).className ?? "");
 const isCode = (element: Element) => element.type === "code";
-const isStatus = (element: Element) =>
-  (element.props as { role?: string }).role === "status";
-
-// #1325: on a phone the message shared the key's flex row and squeezed the
-// revealed key to "HW-K…". It now sits on its own line, and a shown key wraps.
-test("a refused copy puts its message under the key's row, not inside it", async () => {
-  stubWriteText(async () => {
-    throw new Error("denied");
-  });
-  await clickCopy();
-
-  const show = findByTitle(await renderCard(), "Show Account Key");
-
-  assert.ok(show?.props.onClick, "the card rendered no show button");
-  show.props.onClick();
-
-  const tree = await renderCard();
-  const [status] = findAll(tree, isStatus);
-
-  assert.ok(status, "the status message was not rendered");
-  assert.equal(status.type, "p");
-  assert.equal((status.props as { "aria-live"?: string })["aria-live"], "polite");
-  assert.match(classOf(status), /\bempty:hidden\b/);
-
-  // The flex row that holds the <code> holds no status message.
-  const rows = findAll(
-    tree,
-    (element) => /\bflex\b/.test(classOf(element)) && findAll(element.props.children, isCode).length > 0,
-  );
-
-  assert.ok(rows.length > 0, "found no flex row around the key");
-  for (const row of rows) {
-    assert.deepEqual(findAll(row.props.children, isStatus), [], "the message shares the key's flex row");
-  }
-
-  const markup = renderToStaticMarkup(tree as unknown as React.ReactElement);
-
-  assert.ok(markup.includes(FAILURE), "the failure message was not rendered");
-  assert.ok(markup.includes(SAMPLE), "the revealed key is not in the markup");
-});
-
-test("a shown key wraps and a masked key truncates", async () => {
-  const masked = findAll(await renderCard(), isCode);
-
-  assert.equal(masked.length, 1);
-  assert.match(classOf(masked[0]), /\btruncate\b/);
-  assert.doesNotMatch(classOf(masked[0]), /\bbreak-all\b/);
-
-  findByTitle(await renderCard(), "Show Account Key")?.props.onClick?.();
-
-  const shown = findAll(await renderCard(), isCode);
-
-  assert.equal(shown.length, 1);
-  assert.match(classOf(shown[0]), /\bbreak-all\b/);
-  assert.doesNotMatch(classOf(shown[0]), /\btruncate\b/);
-  // No min-w-* on the key: that pushes the Active badge off a 320px card.
-  assert.doesNotMatch(classOf(shown[0]), /\bmin-w-/);
-});
-
 // #1664: inactive keys sat between active ones, a 320px phone pushed the page
 // sideways or cut every key to a shared "HW-C…" prefix, and Credit Purchases
 // listed every grant.
 test("active keys come first, each group in the order the server sent", async () => {
   const html = await renderMarkup([
-    { id: "a", key: ["HW", "AAAA", "1111", "1111", "1111"].join("-"), status: "granted" },
-    { id: "b", key: ["HW", "BBBB", "1111", "1111", "1111"].join("-"), status: "revoked" },
-    { id: "c", key: ["HW", "CCCC", "1111", "1111", "1111"].join("-"), status: "granted" },
-    { id: "d", key: ["HW", "DDDD", "1111", "1111", "1111"].join("-"), status: "refunded" },
-    { id: "e", key: ["HW", "EEEE", "1111", "1111", "1111"].join("-"), status: "granted" },
+    { id: "a", key: "HW-AAAA…", status: "granted" },
+    { id: "b", key: "HW-BBBB…", status: "revoked" },
+    { id: "c", key: "HW-CCCC…", status: "granted" },
+    { id: "d", key: "HW-DDDD…", status: "refunded" },
+    { id: "e", key: "HW-EEEE…", status: "granted" },
   ]);
 
-  const order = Array.from(html.matchAll(/HW-([A-Z]{4})-/g)).map((m) => m[1]);
+  const order = Array.from(html.matchAll(/HW-([A-Z]{4})…/g)).map((m) => m[1]);
   assert.deepEqual(order, ["AAAA", "CCCC", "EEEE", "BBBB", "DDDD"]);
 
   const badges = Array.from(html.matchAll(/>(Active|Inactive)</g)).map((m) => m[1]);
   assert.deepEqual(badges, ["Active", "Active", "Active", "Inactive", "Inactive"]);
 });
 
-test("the key row and the key's own group both wrap", async () => {
+test("the key's row wraps on a narrow screen", async () => {
   const tree = await renderCard();
   const rows = findAll(
     tree,
     (element) => /\bflex\b/.test(classOf(element)) && findAll(element.props.children, isCode).length > 0,
   );
 
-  // The outer row (key group + badge) and the key group (key + buttons).
-  assert.equal(rows.length, 2);
+  // One row: the key and its badge.
+  assert.equal(rows.length, 1);
   for (const row of rows) assert.match(classOf(row), /\bflex-wrap\b/);
 });
 
@@ -507,22 +420,24 @@ test("6 grants fold to 5 behind Show all 6", async () => {
   assert.equal(textOf(findAll(tree, isButton)[0].props.children), "Show all 6");
 });
 
-test("a masked key has no show or copy button, and the card says why once", async () => {
-  const maskedNote = "Some keys are partly hidden.";
-  const masked = { id: "l1", key: "HW-AAAA…", status: "granted", masked: true };
-  const card = await renderCard({ licenses: [masked, { ...masked, id: "l2" }], maskedNote });
+test("the list has no way to show or copy a key, and says why once", async () => {
+  const hiddenNote = "Only the start of each key is shown.";
+  const row = { id: "l1", key: "HW-AAAA…", status: "granted" };
+  const card = await renderCard({ licenses: [row, { ...row, id: "l2" }], hiddenNote });
 
-  assert.equal(findByTitle(card, "Copy to clipboard"), undefined);
-  assert.equal(findByTitle(card, "Show Account Key"), undefined);
+  assert.deepEqual(findAll(card, isButton), []);
   const html = renderToStaticMarkup(card as unknown as React.ReactElement);
   assert.equal(html.split("HW-AAAA…").length - 1, 2);
-  assert.equal(html.split(maskedNote).length - 1, 1);
+  assert.equal(html.split(hiddenNote).length - 1, 1);
+});
 
-  slots = [];
-  const full = await renderCard({
-    licenses: [{ id: "l1", key: SAMPLE, status: "granted", masked: false }],
-    maskedNote,
-  });
-  assert.ok(findByTitle(full, "Copy to clipboard"));
-  assert.ok(!renderToStaticMarkup(full as unknown as React.ReactElement).includes(maskedNote));
+test("new keys sit above the list", async () => {
+  const html = renderToStaticMarkup(
+    (await renderCard({
+      licenses: [{ id: "l1", key: "HW-AAAA…", status: "granted" }],
+      newKeys: "NEW KEYS",
+    })) as unknown as React.ReactElement,
+  );
+
+  assert.ok(html.indexOf("NEW KEYS") >= 0 && html.indexOf("NEW KEYS") < html.indexOf("HW-AAAA…"));
 });

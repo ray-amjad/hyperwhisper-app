@@ -11,6 +11,7 @@
  */
 import { and, count, gte, isNotNull, sql } from "drizzle-orm";
 
+import { accountKeyColumns } from "./account-key-fingerprint";
 import { grantCreditLotInTransaction } from "./credit-ledger";
 import { runBatch } from "./d1/client";
 import { grantStatements } from "./d1/ledger";
@@ -79,6 +80,7 @@ async function createOnD1(
   now: number,
 ): Promise<boolean> {
   const userId = crypto.randomUUID();
+  const columns = accountKeyColumns(made.key);
   const [created] = await runBatch([
     sql`INSERT INTO user
         (id, name, email, email_verified, created_at, updated_at, role)
@@ -88,8 +90,10 @@ async function createOnD1(
         < ${TEMPORARY_KEYS_PER_DAY}
       RETURNING id`,
     sql`INSERT INTO account_keys
-        (id, user_id, "key", email, status, created_at, expires_at)
-      SELECT ${made.id}, id, ${made.key}, email, 'granted', ${now},
+        (id, user_id, "key", key_hash, key_hint, email, status, created_at,
+          expires_at)
+      SELECT ${made.id}, id, ${columns.key}, ${columns.keyHash},
+        ${columns.keyHint}, email, 'granted', ${now},
         ${made.expiresAt.getTime()}
       FROM user WHERE id = ${userId}`,
     ...grantStatements(
@@ -126,7 +130,11 @@ async function createOnPostgres(
     const owner = await getOrCreateUser(made.email, { name: label }, tx);
 
     if (!owner) throw new Error("Failed to create the test account");
-    await tx.insert(accountKeys).values({ ...made, userId: owner.id });
+    await tx.insert(accountKeys).values({
+      ...made,
+      ...accountKeyColumns(made.key),
+      userId: owner.id,
+    });
     await grantCreditLotInTransaction(tx, { ...grant, userId: owner.id });
 
     return true;

@@ -18,6 +18,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 
 import {
   accountKeyRow,
@@ -333,8 +334,9 @@ describe("POST /api/checkout/credits — a licenseKey that is not a string (#208
     const metadata = onlySessionCreate().metadata as Record<string, string>;
 
     assert.equal(response.status, 200);
-    assert.equal(metadata.license_key, GRANTED_KEY);
-    // The row id too, so a key rotated mid-checkout still finds its owner.
+    // Stripe keeps what it is sent: only the start of the key (#2012).
+    assert.equal(metadata.license_key, maskAccountKey(GRANTED_KEY));
+    // The webhook finds the row by this, also after a rotation mid-checkout.
     assert.equal(metadata.account_key_id, "key_row_1");
   });
 
@@ -484,7 +486,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
     assert.deepEqual(calls.customerCreate, [
       {
         email: "fresh@example.com",
-        metadata: { license_key: GRANTED_KEY },
+        metadata: { account_key_id: "key_row_1" },
       },
     ]);
     assert.deepEqual(calls.updateAccountKey, [
@@ -493,7 +495,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
     assert.equal(onlySessionCreate().customer, "cus_new");
   });
 
-  test("trims the key before the lookup and before it reaches the metadata", async () => {
+  test("trims the key before the lookup", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY }));
     const { POST } = await loadCheckoutCreditsRoute();
 
@@ -507,9 +509,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(calls.findAccountByKey, [GRANTED_KEY]);
-    // The webhook matches this string against the stored key, so an untrimmed
-    // one would credit nobody.
-    assert.equal(metadata.license_key, GRANTED_KEY);
+    assert.equal(metadata.license_key, maskAccountKey(GRANTED_KEY));
   });
 
   test("ignores a supplied email on a top-up, because the license owns the address", async () => {
@@ -526,6 +526,82 @@ describe("POST /api/checkout/credits — the top-up path", () => {
 
     assert.equal("customer_email" in onlySessionCreate(), false);
     assert.equal(onlySessionCreate().customer, "cus_cached");
+  });
+});
+
+describe("POST /api/checkout/credits — a key named by its row id (#2012)", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const OWNER = { id: "user_1", email: "Buyer@example.com" };
+  const row = () =>
+    accountKeyRow({ id: ID, key: GRANTED_KEY, stripeCustomerId: "cus_cached" });
+  const buy = async () => {
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    // The dashboard's exact body: the null key makes an older server refuse.
+    return POST(
+      postRequest(CHECKOUT_PATH, { accountKeyId: ID, licenseKey: null, amount: 5 }),
+    );
+  };
+
+  test("tops up the signed-in owner's key", async () => {
+    storeRow(row());
+    for (const session of [
+      { signInMethod: "email" },
+      { signInMethod: "account_key", signInLicenseId: ID },
+    ]) {
+      calls.sessionCreate.length = 0;
+      behaviour.session = { user: OWNER, session };
+      assert.equal((await buy()).status, 200);
+      const { metadata, customer } = onlySessionCreate();
+
+      assert.deepEqual(metadata, {
+        purchase_type: "credits",
+        credit_amount: "5000",
+        fee_cents: "30",
+        license_key: maskAccountKey(GRANTED_KEY),
+        account_key_id: ID,
+      });
+      assert.equal(customer, "cus_cached");
+    }
+  });
+
+  test("refuses everyone else the same way, and never mints instead", async () => {
+    storeRow(row());
+    const email = { signInMethod: "email" };
+
+    for (const session of [
+      null,
+      { user: { id: "user_2", email: OWNER.email }, session: email },
+      { user: { id: OWNER.id, email: "moved@example.com" }, session: email },
+      { user: OWNER, session: { signInMethod: "account_key", signInLicenseId: "other" } },
+      { user: OWNER, session: { signInMethod: null, signInLicenseId: ID } },
+    ]) {
+      behaviour.session = session;
+      const response = await buy();
+
+      assert.equal(response.status, 400, JSON.stringify(session));
+      assert.deepEqual(await readJson(response), { error: "Invalid license key" });
+    }
+    behaviour.session = { user: OWNER, session: email };
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    for (const accountKeyId of [null, 7, "", "HW-LIVE", crypto.randomUUID()]) {
+      const response = await POST(
+        postRequest(CHECKOUT_PATH, { accountKeyId, amount: 5 }),
+      );
+
+      assert.equal(response.status, 400, String(accountKeyId));
+    }
+    assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("a revoked key is refused by id too", async () => {
+    storeRow({ ...row(), status: "revoked" });
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+    const response = await buy();
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(calls.sessionCreate, []);
   });
 });
 

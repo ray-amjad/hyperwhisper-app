@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { keepPreviousData } from "@tanstack/react-query";
 import { api } from "@/lib/trpc/client";
 import { errorSentence } from "@/lib/trpc/input-error";
 import { formatDate } from "@/lib/format-date";
-import { ICON_SWAP } from "@/lib/icon-swap";
 import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";
 import { AnimatedDialog } from "@/components/AnimatedDialog";
 import { ErrorReveal } from "@/components/ErrorReveal";
@@ -171,12 +170,10 @@ export default function CustomersClient() {
   // can be cleared on unmount to avoid set-after-unmount warnings and wasted
   // authenticated refetches.
   const refundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (refundTimerRef.current) clearTimeout(refundTimerRef.current);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -320,19 +317,6 @@ export default function CustomersClient() {
     updateEmailMutation.reset();
   }
 
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  async function copyKey(key: string) {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopiedKey(key);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // Clipboard API unavailable (e.g. insecure context) — ignore.
-    }
-  }
-
   const customers = data?.customers ?? [];
   const error = queryError?.message ?? null;
 
@@ -458,6 +442,7 @@ export default function CustomersClient() {
                       >
                         <p className="text-[var(--dusk-lav)] text-sm">Account Key granted to <span className="font-medium">{grantResult.email}</span></p>
                         <p className="text-white font-mono text-sm select-all break-all">{grantResult.licenseKey}</p>
+                        <p className="text-xs text-[var(--dusk-mute)]">Shown once. It is also in the email to the customer.</p>
                       </div>
                     </div>
                   )}
@@ -679,7 +664,7 @@ export default function CustomersClient() {
                         )}
                       </td>
 
-                      {/* License keys (one per license, each copyable + refundable).
+                      {/* License keys (one per license, its start only, each refundable).
                           #1663: one shared grid, each license a `contents` row, so
                           key / status / Refund line up in columns whether or not
                           a row has a Refund. The balance is pooled per account,
@@ -688,63 +673,11 @@ export default function CustomersClient() {
                         <div className="grid grid-cols-[repeat(3,max-content)] items-center gap-x-2 gap-y-2">
                           {customer.licenses.map((license) => (
                             <div key={license.id} className="contents">
-                              <button
-                                type="button"
-                                onClick={() => copyKey(license.key)}
-                                title="Click to copy Account Key"
-                                aria-label={
-                                  copiedKey === license.key
-                                    ? "Account Key copied"
-                                    : "Copy Account Key"
-                                }
-                                className={`group relative inline-flex items-center gap-1.5 rounded-lg ${CODE_BOX} px-2 py-1 font-mono text-xs text-[var(--dusk-ink)] transition-colors hover:border-[rgba(196,181,253,.45)] hover:text-white ${FOCUS_RING}`}
+                              <code
+                                className={`justify-self-start rounded-lg ${CODE_BOX} px-2 py-1 font-mono text-xs text-[var(--dusk-ink)]`}
                               >
-                                <code>{license.key.slice(0, 8)}...</code>
-                                <AnimatePresence
-                                  initial={false}
-                                  mode="popLayout"
-                                >
-                                  <m.span
-                                    key={
-                                      copiedKey === license.key
-                                        ? "copied"
-                                        : "copy"
-                                    }
-                                    className="inline-flex"
-                                    {...ICON_SWAP}
-                                  >
-                                    {copiedKey === license.key ? (
-                                      <svg
-                                        className="h-3.5 w-3.5 text-[var(--dusk-lav)]"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth={1.5}
-                                        stroke="currentColor"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          d="M4.5 12.75l6 6 9-13.5"
-                                        />
-                                      </svg>
-                                    ) : (
-                                      <svg
-                                        className="h-3.5 w-3.5 text-[var(--dusk-dim)] transition-colors group-hover:text-[var(--dusk-lav)]"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth={1.5}
-                                        stroke="currentColor"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m11.25 5.5h-1.875a1.125 1.125 0 01-1.125-1.125v-1.875M18 14.25v-3.75"
-                                        />
-                                      </svg>
-                                    )}
-                                  </m.span>
-                                </AnimatePresence>
-                              </button>
+                                {license.key}
+                              </code>
                               <span
                                 className={`${CHIP} justify-self-start ${
                                   license.status === "revoked"

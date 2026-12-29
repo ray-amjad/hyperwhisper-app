@@ -1,5 +1,5 @@
 {
-  "id": "cec416f6-3e2e-4b16-a18b-1d792edbe52c",
+  "id": "99ff6c52-c2bc-41a1-8b8a-f1ac2c8ab251",
   "prevId": "6d776b02-dca9-4504-bddd-44e9635c3999",
   "version": "7",
   "dialect": "postgresql",
@@ -26,6 +26,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_hint": {
+          "name": "key_hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "email": {
           "name": "email",
@@ -70,12 +82,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -129,6 +135,21 @@
           "columns": [
             {
               "expression": "key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_account_keys_key_hash": {
+          "name": "idx_account_keys_key_hash",
+          "columns": [
+            {
+              "expression": "key_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
