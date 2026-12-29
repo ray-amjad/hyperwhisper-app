@@ -1,55 +1,53 @@
-import { createPath, type Location } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigation } from "react-router";
 
 const retryKey = "chunk-retry";
-const initialDocument = location.href;
-let navigating = false;
+let hydrated = false;
 
 declare global {
   interface Window {
-    recoverChunk: (error: unknown) => Promise<never> | { default: () => never };
+    recoverChunk: typeof recoverChunk;
   }
 }
 
-export function recoverChunk(error: unknown) {
-  // Route imports run before history changes. A lazy article can fail after
-  // the router has committed the new location but before React paints it.
-  const router = (
-    window as Window & {
-      __reactRouterDataRouter?: {
-        state: { navigation: { location?: Location }; location: Location };
-      };
-    }
-  ).__reactRouterDataRouter;
-  const target =
-    router?.state.navigation.location ?? router?.state.location ?? location;
-  const url = new URL(createPath(target), location.origin);
+export function documentHydrated() {
+  hydrated = true;
+}
+
+function retry() {
   try {
     // Keep query strings (which can include keys) out of persistent storage.
-    if (
-      !navigating &&
-      url.origin === location.origin &&
-      sessionStorage.getItem(retryKey) !== url.pathname
-    ) {
-      sessionStorage.setItem(retryKey, url.pathname);
-      navigating = true;
-      if (url.href === location.href) location.reload();
-      else location.assign(url.href);
+    if (sessionStorage.getItem(retryKey) !== location.pathname) {
+      sessionStorage.setItem(retryKey, location.pathname);
+      location.reload();
+      return true;
     }
   } catch {
     // Without a durable guard a retry could loop.
   }
-  // If the chunk is still unavailable during hydration, keep the complete
-  // server document readable instead of replacing it with an error page.
-  if (
-    navigating ||
-    (url.href === initialDocument && location.href === initialDocument)
-  )
+  return false;
+}
+
+export function recoverChunk(error: unknown) {
+  // A lazy article can fail while hydrating the initial document. Suspend
+  // hydration so a persistent failure leaves the server HTML readable.
+  if (!hydrated) {
+    retry();
     return new Promise<never>(() => {});
-  // The router itself unconditionally reloads on a rejected route import.
-  // Surface a persistent failure through the nearest boundary instead.
-  return {
-    default: () => {
-      throw error;
-    },
-  };
+  }
+
+  // Rejecting a route import makes the router reload unconditionally. Return
+  // a component instead. Only the navigation that commits it needs the chunk.
+  function MissingChunk() {
+    const target = useLocation();
+    const navigation = useNavigation();
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (navigation.state !== "idle" || target.key !== history.state?.key) return;
+      if (!retry()) setFailed(true);
+    }, [navigation.state, target.key]);
+    if (failed) throw error;
+    return null;
+  }
+  return { default: MissingChunk };
 }

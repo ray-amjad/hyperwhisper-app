@@ -17,6 +17,7 @@ import GlobalError from "./global-error";
 import PageError from "./routes/marketing/error";
 import english from "@/messages/en.json";
 
+import { documentHydrated } from "./lib/chunk-recovery";
 import { followRedirect, navigationRedirect } from "./lib/navigation-redirect";
 
 // Run even when a navigation requests only a subset of the matched loaders.
@@ -99,6 +100,7 @@ function Document({ failure }: { failure?: unknown }) {
   );
 }
 export default function App() {
+  useEffect(documentHydrated, []);
   return <Document />;
 }
 export function ErrorBoundary() {

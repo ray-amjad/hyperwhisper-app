@@ -57,10 +57,13 @@ export default defineConfig(({ mode }) => {
         name: "recover-client-imports",
         apply: "build",
         applyToEnvironment: (environment) => environment.name === "client",
-        // Include variable imports from the route manifest, which bypass
-        // Vite's preloadError event and otherwise reload the previous page.
-        renderDynamicImport() {
-          return { left: "import(", right: ").catch(window.recoverChunk)" };
+        // Only router modules and lazy docs articles are required to render.
+        // Optional imports (such as analytics) have their own error handlers.
+        renderDynamicImport({ moduleId, targetModuleId }) {
+          if (
+            moduleId.endsWith("/react-router/dist/production/lib/dom/ssr/routeModules.js") ||
+            targetModuleId?.endsWith(".mdx")
+          ) return { left: "import(", right: ").catch(window.recoverChunk)" };
         },
       },
       {

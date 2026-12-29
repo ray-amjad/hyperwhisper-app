@@ -54,6 +54,54 @@ try {
       await page.close();
     }
 
+    // Hold the real import until the visitor has typed in a form.
+    for (const path of ["/en/user/sign-in", "/en/credits", "/en", "/en/support"]) {
+      const abandoned = path === "/en/support";
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.setDefaultTimeout(10000);
+      const documents = [];
+      const held = Promise.withResolvers();
+      const timeout = setTimeout(() => held.reject(new Error("Import did not start: " + path)), 15000);
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== origin) return route.fulfill({ body: "" });
+        if (request.isNavigationRequest()) documents.push(url.pathname);
+        if (!abandoned && url.pathname.startsWith("/assets/posthog-client-")) {
+          // Exercise the optional import even in builds without analytics.
+          const response = await route.fetch();
+          const body = (await response.text()).replace(
+            "NEXT_PUBLIC_POSTHOG_KEY:void 0",
+            'NEXT_PUBLIC_POSTHOG_KEY:"enabled"',
+          );
+          return route.fulfill({ response, body });
+        }
+        if (url.pathname.startsWith(abandoned ? "/assets/support-" : "/assets/module-") &&
+            url.pathname.endsWith(".js")) {
+          held.resolve(route);
+          return;
+        }
+        return route.continue();
+      });
+      await page.goto(origin + (abandoned ? "/en" : path), { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.__reactRouterDataRouter?.state.initialized);
+      const click = (href) => page.locator(`a[href="${href}"]`).first().evaluate((a) => a.click());
+      if (abandoned) await click(path);
+      const delayed = await held.promise.finally(() => clearTimeout(timeout));
+      if (abandoned) await click("/en/user");
+      if (path === "/en") await click("/en/download?platform=windows");
+      const email = page.locator('input[type="email"]:visible').first();
+      await email.fill("typing@example.test");
+      const before = [...documents];
+      await delayed.fulfill({ status: 404 });
+      await page.waitForTimeout(500);
+      assert.deepEqual(documents, before, path);
+      assert.equal(await email.inputValue(), "typing@example.test");
+      console.log(width, path, "kept typed email");
+      await page.close();
+    }
+
     // A redirect to a resource must leave the page router, even if a
     // client navigation started it. Check the actual document response.
     const resource = await open("/en", "/en/user");
