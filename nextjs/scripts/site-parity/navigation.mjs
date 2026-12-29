@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 try {
   for (const width of [1280, 390]) {
     const errors = [];
-    async function open(path) {
+    async function open(path, target) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (e) => {
@@ -24,21 +24,26 @@ try {
           : route.fulfill({ body: "" }),
       );
       await page.goto(origin + path);
-      await page.waitForFunction(
-        () => window.__reactRouterDataRouter?.state.initialized,
-      );
-      await page.waitForFunction(() =>
-        [...document.querySelectorAll("a[data-discover]")].some((a) =>
-          Object.keys(a).some((key) => key.startsWith("__reactProps")),
-        ),
-      );
+      // A lazy article can still be hydrating after the router and header
+      // are ready. Wait for the actual link to have a React click handler.
+      await page.waitForFunction((href) => {
+        const link = document.querySelector(`a[href="${href}"]`);
+        return (
+          link &&
+          Object.keys(link).some(
+            (key) =>
+              key.startsWith("__reactProps") &&
+              typeof link[key]?.onClick === "function",
+          )
+        );
+      }, target);
       return page;
     }
     for (const [source, target] of [
       ["/en", "/en/user"],
       ["/en/purchase-success?type=credits", "/en/user/dashboard"],
     ]) {
-      const page = await open(source);
+      const page = await open(source, target);
       await page.locator(`a[href="${target}"]:visible`).first().click();
       await page.waitForURL(
         origin + "/en/user/sign-in?returnTo=" + encodeURIComponent(target),
@@ -53,7 +58,7 @@ try {
       ["/docs", "/docs/models", "models", true],
       ["/en", "/en/support", "support", false],
     ]) {
-      const page = await open(source);
+      const page = await open(source, target);
       let failures = 0;
       const documents = [];
       page.on("request", (request) => {
