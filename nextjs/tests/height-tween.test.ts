@@ -19,27 +19,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: { pages: [{ devices: [], total: 0, nextCursor: null }] },
               isLoading: false,
               isFetching: false,
               isPlaceholderData: false,
               error: null,
               refetch: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 type Tween = typeof import("../components/ui/HeightTween");
@@ -238,14 +229,14 @@ test("a second change mid-tween starts from where the box is drawn now", async (
 
 const DEVICES = readFileSync(
   new URL(
-    "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx",
+    "../app/routes/portal/authenticated/devices/DevicesClient.tsx",
     import.meta.url,
   ),
   "utf8",
 );
 const CUSTOMERS = readFileSync(
   new URL(
-    "../app/[locale]/user/(authenticated)/customers/CustomersClient.tsx",
+    "../app/routes/portal/authenticated/customers/CustomersClient.tsx",
     import.meta.url,
   ),
   "utf8",
@@ -282,7 +273,7 @@ test("react-query keeps the first page's identity on an append and changes it on
   const { QueryClient, InfiniteQueryObserver } = await import(
     "@tanstack/react-query"
   );
-  // The app's defaults (lib/trpc/query-client): structural sharing is on.
+  // The app's defaults (src/lib/api/query-client): structural sharing is on.
   const client = new QueryClient();
   type Page = { devices: string[]; nextCursor: number | null };
   const observe = (search: string) =>
@@ -326,7 +317,7 @@ test("the Devices card renders with the opacity dim and the height tween, never 
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const COMPONENT_PATH =
-    "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+    "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
   const { default: DevicesClient } = (await import(COMPONENT_PATH)) as {
     default: () => null;
   };

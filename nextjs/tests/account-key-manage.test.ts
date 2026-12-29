@@ -119,24 +119,20 @@ const logging = consoleSilencer(["log", "warn", "error"], logLines);
 type Handler = (request: Request) => Promise<Response>;
 let authPOST: Handler;
 let authGET: Handler;
-let trpcPOST: Handler;
-let trpcGET: Handler;
+import { screenRequest } from "./screen-request";
 let validatePOST: Handler;
 let accountValidatePOST: Handler;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 
 const AUTH_ROUTE = "../src/server/http/api/auth/route.ts";
-const TRPC_ROUTE = "../app/api/trpc/[trpc]/route.ts";
 const VALIDATE_ROUTE = "../src/server/http/api/license/validate/route.ts";
 const ACCOUNT_VALIDATE_ROUTE = "../src/server/http/api/account/validate/route.ts";
-const PROFILE_ROUTE = "../app/api/customer/profile/route.ts";
+const PROFILE_ROUTE = "../src/server/http/api/customer/profile/route.ts";
 
 before(async () => {
   L = await loadDbLayer();
   authPOST = (await import(AUTH_ROUTE)).POST;
   authGET = (await import(AUTH_ROUTE)).GET;
-  trpcPOST = (await import(TRPC_ROUTE)).POST;
-  trpcGET = (await import(TRPC_ROUTE)).GET;
   validatePOST = (await import(VALIDATE_ROUTE)).POST;
   accountValidatePOST = (await import(ACCOUNT_VALIDATE_ROUTE)).POST;
 
@@ -243,7 +239,7 @@ async function signInByEmail(email: string): Promise<string> {
   return cookie.split(";")[0];
 }
 
-interface TrpcReply<T> {
+interface ScreenReply<T> {
   status: number;
   data?: T;
   code?: string;
@@ -253,11 +249,12 @@ async function mutate<T>(
   path: string,
   cookie: string | null,
   input?: unknown,
-): Promise<TrpcReply<T>> {
-  const response = await trpcPOST(
-    new Request(`${ORIGIN}/api/trpc/${path}`, {
+): Promise<ScreenReply<T>> {
+  const response = await screenRequest(
+    new Request(`${ORIGIN}/api/app/${path.replaceAll(".", "/")}`, {
       method: "POST",
       headers: {
+        origin: ORIGIN,
         "content-type": "application/json",
         ...(cookie ? { cookie } : {}),
       },
@@ -265,13 +262,13 @@ async function mutate<T>(
     }),
   );
   const body = (await response.json()) as {
-    result?: { data: { json: T } };
-    error?: { json: { data: { code: string } } };
+    json?: T;
+    error?: { code: string };
   };
   return {
     status: response.status,
-    data: body.result?.data.json,
-    code: body.error?.json.data.code,
+    data: body.json,
+    code: body.error?.code,
   };
 }
 
@@ -286,16 +283,16 @@ const remove = (cookie: string | null, input: { id: string; currentKey: string }
 
 /** The dashboard's list, through the real query. */
 async function dashboardKeys(cookie: string): Promise<Array<{ id: string; status: string }>> {
-  const response = await trpcGET(
-    new Request(`${ORIGIN}/api/trpc/customer.licensesWithCredits`, {
+  const response = await screenRequest(
+    new Request(`${ORIGIN}/api/app/customer/licensesWithCredits`, {
       headers: { cookie },
     }),
   );
   const body = (await response.json()) as {
-    result: { data: { json: { licenses: Array<{ id: string; status: string }> } } };
+    json: { licenses: Array<{ id: string; status: string }> };
   };
   assert.equal(response.status, 200);
-  return body.result.data.json.licenses;
+  return body.json.licenses;
 }
 
 async function validate(

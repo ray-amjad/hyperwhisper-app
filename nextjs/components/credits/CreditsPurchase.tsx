@@ -13,7 +13,7 @@ import {
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
   computeCreditPurchase,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { showEmailError } from "@/src/lib/credits-email";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { createBuyCreditsHandler } from "@/src/lib/buy-credits";

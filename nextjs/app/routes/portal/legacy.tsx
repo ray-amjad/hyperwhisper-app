@@ -1,6 +1,10 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
 
-export function loader({ params, url }: LoaderFunctionArgs) {
+import { getPortalSession } from "~/lib/session.server";
+
+export async function loader({ params, url, request }: LoaderFunctionArgs) {
+  // Legacy account addresses forward regardless of session state.
+  if (!url.pathname.endsWith("/checkout")) await getPortalSession(request);
   const [, locale, ...tail] = url.pathname.split("/");
   const path = tail.join("/");
   const to =

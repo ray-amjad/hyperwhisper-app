@@ -72,7 +72,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
  * out of `buyCredits`, not out of `cloudCreditsCard`, and only the namespace in
  * the echoed string can prove which one the card asked for.
  */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>

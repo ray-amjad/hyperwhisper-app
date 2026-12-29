@@ -17,17 +17,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 const queryInputs: Array<{ days: number }> = [];
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: (input: { days: number }) => {
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": (input: { days: number }) => {
               queryInputs.push(input);
 
               return {
@@ -36,18 +32,13 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
                 error: null,
                 refetch: () => undefined,
               };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 // Variable specifier, and deferred: a static import would bind before the
 // mock above, and a literal `.tsx` specifier is a TS5097 error here.
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

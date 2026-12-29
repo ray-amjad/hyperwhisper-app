@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/blog-webhook.test.ts";
-const ROUTE = "app/api/webhooks/add-blog-post/route.ts";
+const ROUTE = "src/server/http/api/webhooks/add-blog-post/route.ts";
 
 const READ_LOG = `    console.error("[add-blog-post] could not read request body", {
       contentType: req.headers.get("content-type"),
@@ -33,8 +33,8 @@ const MUTANTS = [
   { name: "drop the JSON-parse log line", from: PARSE_LOG, to: "" },
   {
     name: "log the read error as its message only",
-    from: `      contentType: req.headers.get("content-type"),\n      err,\n    });\n    return NextResponse.json({ error: "Invalid body" }`,
-    to: `      contentType: req.headers.get("content-type"),\n      err: String(err),\n    });\n    return NextResponse.json({ error: "Invalid body" }`,
+    from: `      contentType: req.headers.get("content-type"),\n      err,\n    });\n    return Response.json({ error: "Invalid body" }`,
+    to: `      contentType: req.headers.get("content-type"),\n      err: String(err),\n    });\n    return Response.json({ error: "Invalid body" }`,
   },
   {
     name: "drop the content type from the read log",

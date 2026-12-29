@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import CloudCreditsCardView, {
   type CloudCreditsTierView,
@@ -12,7 +12,7 @@ import {
   MAX_CREDIT_DOLLARS,
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { loadPostHog } from "@/src/lib/posthog-client";
 import {

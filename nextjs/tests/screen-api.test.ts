@@ -10,6 +10,9 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
 moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: {} },
 });
+moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
+  namedExports: { stripe: {}, stripeRefundApi: {} },
+});
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: { upsertEmail: assert.fail },
 });
@@ -58,9 +61,30 @@ test("every mounted screen operation has an explicit access policy and changes c
         ].join(" "),
       );
     }
+  const mounted = (await screens()).routes.filter((r) => r.method !== "ALL");
+  assert.deepEqual(
+    new Set(mounted.map((r) => r.method + " " + r.path)),
+    new Set([...actual].map((row) => row.slice(0, row.lastIndexOf(" ")))),
+  );
   assert.deepEqual(
     actual,
     new Set([
+      "GET /api/app/customer/licensesWithCredits user",
+      "GET /api/app/customer/credits user",
+      "GET /api/app/customer/creditHistory user",
+      "GET /api/app/customer/billingProviders user",
+      "POST /api/app/customer/stripePortalUrl user",
+      "POST /api/app/customer/rotateAccountKey user",
+      "POST /api/app/customer/issueAccountKey user",
+      "POST /api/app/customer/deleteAccountKey user",
+      "GET /api/app/admin/stats/get admin",
+      "GET /api/app/admin/devices/list admin",
+      "GET /api/app/admin/devices/forLicense admin",
+      "GET /api/app/admin/customers/list admin",
+      "POST /api/app/admin/customers/updateEmail admin",
+      "POST /api/app/admin/customers/grant admin",
+      "POST /api/app/admin/customers/addCredits admin",
+      "POST /api/app/admin/customers/refund admin",
       "GET /api/app/download/getLatestUrl public",
       "POST /api/app/download/recordDownload public",
     ]),
@@ -90,4 +114,21 @@ test("changes require same Origin and validate the SuperJSON input before doing 
     assert.equal(error.code, allowed ? "BAD_REQUEST" : "FORBIDDEN");
     if (allowed) assert.ok(error.issues?.length);
   }
+});
+
+test("the method guard handles unsupported methods before sign-in or input validation", async () => {
+  const { guardMethods } = await import("../workers/method-not-allowed");
+  const app = await screens();
+  guardMethods(app);
+  for (const [path, allow] of [
+    ["/api/app/admin/stats/get", "GET, HEAD, OPTIONS"],
+    ["/api/app/customer/deleteAccountKey", "OPTIONS, POST"],
+    ["/api/app/download/recordDownload", "OPTIONS, POST"],
+  ]) {
+    const preflight = await app.request(path, { method: "OPTIONS" });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("Allow"), allow);
+    assert.equal((await app.request(path, { method: "PUT" })).status, 405);
+  }
+  assert.equal((await app.request("/api/app/admin/unknown")).status, 404);
 });

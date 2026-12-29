@@ -1,6 +1,6 @@
 /**
  * Test harness for the two credit REST endpoints:
- * `app/api/checkout/credits` (money in — it creates the Stripe Checkout
+ * `src/server/http/api/checkout/credits` (money in — it creates the Stripe Checkout
  * session) and `src/server/http/api/license/credits` (money out — HyperWhisper Cloud reads
  * the balance here and deducts against it).
  *
@@ -22,7 +22,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
@@ -257,8 +256,8 @@ export function postRequest(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -269,8 +268,8 @@ export function postRequest(
 export function getRequest(
   path: string,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "GET",
     headers,
   });
@@ -291,7 +290,7 @@ export function onlySessionCreate(): Record<string, unknown> {
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadCheckoutCreditsRoute = () =>
-  import("@/app/api/checkout/credits/route");
+  import("@/src/server/http/api/checkout/credits/route");
 export const loadLicenseCreditsRoute = () =>
   import("@/src/server/http/api/license/credits/route");
 export const loadAccountCreditsRoute = () =>

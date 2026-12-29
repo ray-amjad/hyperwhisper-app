@@ -15,10 +15,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/license-read-routes.test.ts";
 
-const GRANT = "app/api/internal/grant-license/route.ts";
-const EMAILS = "app/api/internal/granted-emails/route.ts";
-const LIST = "app/api/internal/licenses-for-email/route.ts";
-const PROFILE = "app/api/customer/profile/route.ts";
+const GRANT = "src/server/http/api/internal/grant-license/route.ts";
+const EMAILS = "src/server/http/api/internal/granted-emails/route.ts";
+const LIST = "src/server/http/api/internal/licenses-for-email/route.ts";
+const PROFILE = "src/server/http/api/customer/profile/route.ts";
 
 const MUTANTS = [
   {
@@ -48,8 +48,8 @@ const MUTANTS = [
   {
     file: GRANT,
     name: "answer 200 instead of 500 on a database fault",
-    from: 'return NextResponse.json({ error: "Internal server error" }, { status: 500 });',
-    to: 'return NextResponse.json({ error: "Internal server error" }, { status: 200 });',
+    from: 'return Response.json({ error: "Internal server error" }, { status: 500 });',
+    to: 'return Response.json({ error: "Internal server error" }, { status: 200 });',
   },
   {
     file: EMAILS,
@@ -60,8 +60,8 @@ const MUTANTS = [
   {
     file: EMAILS,
     name: "answer 200 instead of 401 on a bad secret",
-    from: 'return NextResponse.json({ error: "Unauthorized" }, { status: 401 });',
-    to: 'return NextResponse.json({ error: "Unauthorized" }, { status: 200 });',
+    from: 'return Response.json({ error: "Unauthorized" }, { status: 401 });',
+    to: 'return Response.json({ error: "Unauthorized" }, { status: 200 });',
   },
   {
     file: EMAILS,
@@ -88,7 +88,7 @@ const MUTANTS = [
     to: "credits: 0,",
   },
   {
-    // EQUIVALENT MUTANT, kept on the record. `NextResponse.json` serialises a
+    // EQUIVALENT MUTANT, kept on the record. `Response.json` serialises a
     // `Date` through `JSON.stringify`, which emits the same ISO-8601 string
     // `toISOString()` does. The wire bytes do not change, so no test can kill
     // it. The mutant below it changes the value a caller reads, and dies.

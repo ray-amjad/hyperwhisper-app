@@ -1,7 +1,7 @@
 /**
  * #1659: on an RTL locale (/ar/) the portal's English-only fragments must not
  * be reordered by the page's direction. The Account Keys card is rendered for
- * real; the other two components need tRPC data, so their source is checked
+ * real; the other two components need screen API data, so their source is checked
  * for the isolating markup instead.
  *
  * WHAT IT DOES NOT PROVE: how a browser lays the row out; a Playwright run on
@@ -49,7 +49,7 @@ test("credit amounts and their words sit in one isolate", () => {
 
 test("a device name is isolated and the id gap sits on the parent", () => {
   const src = source(
-    "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx",
+    "../app/routes/portal/authenticated/devices/DevicesClient.tsx",
   );
   assert.match(
     src,

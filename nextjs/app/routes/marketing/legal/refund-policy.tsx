@@ -5,7 +5,7 @@ import {
   MAX_CREDIT_DOLLARS,
   MIN_CREDIT_DOLLARS,
   computeCreditPurchase,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import LegalDocument from "@/components/legal/LegalDocument";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 

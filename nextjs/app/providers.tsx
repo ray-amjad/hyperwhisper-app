@@ -11,7 +11,7 @@ import { useLocale } from "use-intl";
 import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { makeQueryClient } from "@/lib/trpc/query-client";
+import { makeQueryClient } from "@/src/lib/api/query-client";
 import { DownloadModalProvider } from "@/contexts/DownloadModalContext";
 import DownloadModal from "@/components/landing/DownloadModal";
 import { PostHogClientProvider } from "@/contexts/PostHogProvider";

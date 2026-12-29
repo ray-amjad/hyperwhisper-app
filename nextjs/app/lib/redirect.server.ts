@@ -1,6 +1,6 @@
 import { creditsMetadata } from "~/routes/marketing/credits-metadata.server";
 import { renderToReadableStream } from "react-dom/server";
-import { createElement, Fragment } from "react";
+import { createElement } from "react";
 import { loadMessages } from "@/src/i18n/messages";
 import { isSupportedLocale } from "@/src/i18n/locales";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
@@ -39,7 +39,10 @@ export async function redirectDocument(url: URL, response: Response) {
   if (path === "user/sign-in")
     page = await signInMetadata({ params: Promise.resolve({ locale }) });
   const body = await renderToReadableStream(
-    createElement(Fragment, null, ...meta(locale, defaults, page, "redirect")),
+    createElement("html", null,
+      createElement("head", null, ...meta(locale, defaults, page, "redirect")),
+      createElement("body"),
+    ),
   );
   await body.allReady;
   return new Response(body, response);

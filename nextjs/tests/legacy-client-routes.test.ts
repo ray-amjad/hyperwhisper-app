@@ -21,7 +21,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { NextRequest } from "next/server";
 
 import { GET as getConfig } from "../src/server/http/api/config/route";
 
@@ -34,7 +33,7 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
 });
 
 /** Loaded after the mock above, so the route binds to the stub. */
-async function getCheckout(request: NextRequest): Promise<Response> {
+async function getCheckout(request: Request): Promise<Response> {
   const { GET } = await import("../src/server/http/api/checkout/route");
   return GET(request);
 }
@@ -78,7 +77,7 @@ describe("GET /api/config (legacy trial caps)", () => {
 
 describe("GET /api/checkout (retired licence checkout)", () => {
   function checkout(pathAndQuery: string): Promise<Response> {
-    return getCheckout(new NextRequest(`${ORIGIN}${pathAndQuery}`));
+    return getCheckout(new Request(`${ORIGIN}${pathAndQuery}`));
   }
 
   test("redirects to /credits on the same origin with every parameter kept", async () => {

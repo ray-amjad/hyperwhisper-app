@@ -10,7 +10,6 @@ import { createRequire } from "node:module";
 import { before, beforeEach, describe, test } from "node:test";
 
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
-import { NextRequest } from "next/server";
 
 import {
   cachedBalance,
@@ -300,9 +299,9 @@ describe("latency", () => {
   }
 
   test("the ingest route stores a full report of 20 samples", async () => {
-    const { POST } = await import("@/app/api/internal/latency/route");
+    const { POST } = await import("@/src/server/http/api/internal/latency/route");
     const { MAX_SAMPLES_PER_REQUEST } = await import(
-      "@/app/api/internal/latency/validation"
+      "@/src/server/http/api/internal/latency/validation"
     );
     const samples = Array.from({ length: MAX_SAMPLES_PER_REQUEST }, (_, i) => ({
       provider: "deepgram",
@@ -315,7 +314,7 @@ describe("latency", () => {
       attempt: 1,
     }));
     const response = await POST(
-      new NextRequest("https://hw.test/api/internal/latency", {
+      new Request("https://hw.test/api/internal/latency", {
         method: "POST",
         headers: { "x-internal-secret": SECRET },
         body: JSON.stringify({ samples }),
@@ -414,7 +413,7 @@ describe("latency", () => {
       await import("@/src/server/http/api/internal/sessions/prune/route"),
     ]) {
       const response = await GET(
-        new NextRequest("https://hw.test/prune", {
+        new Request("https://hw.test/prune", {
           headers: { "x-internal-secret": SECRET },
         }),
       );
@@ -435,7 +434,7 @@ describe("blog", () => {
     const { getBlogPost, getBlogPosts } = await import("@/src/content/blog");
     const publish = (title: string) =>
       POST(
-        new NextRequest("https://hw.test/api/webhooks/add-blog-post", {
+        new Request("https://hw.test/api/webhooks/add-blog-post", {
           method: "POST",
           headers: { authorization: `Bearer ${SECRET}` },
           body: JSON.stringify({

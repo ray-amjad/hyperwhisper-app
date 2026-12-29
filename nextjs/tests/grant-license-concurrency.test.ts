@@ -11,7 +11,6 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 import { eq, sql } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import { db, migrateOnce, resetDatabase, seedUser } from "./credit-ledger-harness";
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -30,10 +29,10 @@ beforeEach(async () => {
 });
 
 async function grantConcurrently(email: string) {
-  const { POST } = await import("@/app/api/internal/grant-license/route");
+  const { POST } = await import("@/src/server/http/api/internal/grant-license/route");
   const post = () =>
     POST(
-      new NextRequest("https://hw.test/api/internal/grant-license", {
+      new Request("https://hw.test/api/internal/grant-license", {
         method: "POST",
         headers: { "content-type": "application/json", "x-internal-secret": SECRET },
         body: JSON.stringify({ email }),

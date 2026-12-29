@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/download-route.test.ts";
 
-const ROUTE = "app/api/download/route.ts";
+const ROUTE = "src/server/http/api/download/route.ts";
 
 const MUTANTS = [
   {

@@ -18,7 +18,6 @@
  */
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { NextRequest } from "next/server";
 
 import { accountKeyRow } from "./account-key-fixture";
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -104,7 +103,7 @@ const OVERSIZE = 17 * 1024;
 interface RouteCase {
   name: string;
   path: string;
-  load: () => Promise<{ POST: (req: NextRequest) => Promise<Response> }>;
+  load: () => Promise<{ POST: (req: Request) => Promise<Response> }>;
   /** A small body that today gets the route's normal success reply. */
   body: Record<string, unknown>;
   /** Asserts the success reply for `body`. */
@@ -142,7 +141,7 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/checkout/credits",
     path: "/api/checkout/credits",
-    load: () => import("@/app/api/checkout/credits/route"),
+    load: () => import("@/src/server/http/api/checkout/credits/route"),
     body: { amount: 5 },
     expectOk: (json) =>
       assert.deepEqual(json, { checkoutUrl: "https://checkout.stripe.test/c/1" }),
@@ -197,17 +196,17 @@ function streamRequest(
   path: string,
   body: ReadableStream<Uint8Array>,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
     duplex: "half",
-  } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
+  } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
-function postRequest(path: string, body: Record<string, unknown>): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+function postRequest(path: string, body: Record<string, unknown>): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
