@@ -181,6 +181,16 @@ describe("keyActionHandlers: the sign-in link", () => {
       "error=t(linkFailed)",
     ]);
   });
+
+  test("a link refused by a limit shows what the server says to do", async () => {
+    const { keyActionHandlers } = await loadHook();
+    const { deps, log } = rig({
+      linkError: { status: 429, message: "Use the latest one." },
+    });
+
+    await keyActionHandlers(deps).sendLink();
+    assert.equal(log.at(-1), "error=Use the latest one.");
+  });
 });
 
 describe("keyActionHandlers: a refusal", () => {

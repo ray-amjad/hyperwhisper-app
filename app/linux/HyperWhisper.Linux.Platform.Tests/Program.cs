@@ -173,6 +173,11 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a clipboard readback that fails or hangs keeps every restored format and ends in time (#3349)", CommandClipboardUnreadableReadback),
     ("real wl-copy and xclip writes return at once", CommandClipboardRealWriteReturnsPromptly),
     ("Wayland native owner receives every MIME format", NativeWaylandRestore),
+    ("Hyprland bridge: the user's text survives repeated dictations", HyprlandRepeatedDictationsKeepUserText),
+    ("Hyprland bridge: rich content survives repeated dictations", HyprlandRepeatedDictationsKeepRichContent),
+    ("Hyprland bridge: a user copy in the restore window stays", HyprlandUserCopyStays),
+    ("Hyprland bridge: an empty text type is filled only from other text", HyprlandEmptyTextFilledFromOtherText),
+    ("Hyprland bridge: an empty copy is restored, not replaced by the transcript", HyprlandEmptyCopyIsRestored),
     ("clipboard restore rejects snapshots above 32 MiB", ClipboardSnapshotBound),
     ("native X11 owner receives every MIME format", NativeX11Restore),
     ("native X11 owner serves every MIME format", NativeX11RoundTrip),
@@ -3144,12 +3149,132 @@ static async Task NativeWaylandRestore()
     });
     Assert.Success(await backend.RestoreAsync(snapshot, CancellationToken.None));
     Assert.True(backend.GetCapabilities().PreservesAllClipboardFormats);
-    Assert.Equal(3, owner.Owned!.Formats.Count);
+    // Every captured format, plus the four plain-text targets it lacked (#3341).
+    Assert.Equal(7, owner.Owned!.Formats.Count);
+    foreach (var format in new[] { "text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT" })
+        Assert.SequenceEqual("text"u8.ToArray(), owner.Owned.Formats[format]);
+    Assert.SequenceEqual(snapshot.Formats["text/html"], owner.Owned.Formats["text/html"]);
     Assert.SequenceEqual(snapshot.Formats["image/png"], owner.Owned.Formats["image/png"]);
     using var cancelled = new CancellationTokenSource();
     cancelled.Cancel();
     await Assert.ThrowsAsync<OperationCanceledException>(async () =>
         await backend.RestoreAsync(snapshot, cancelled.Token));
+}
+
+// #3341: the second dictation used to leave text/plain and text/plain;charset=utf-8 offered but empty.
+static async Task HyprlandRepeatedDictationsKeepUserText()
+{
+    string[] all = ["text/plain", "text/plain;charset=utf-8", "TEXT", "STRING", "UTF8_STRING"];
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var offered in new[] { all, ["text/plain;charset=utf-8"], ["text/plain"] })
+    {
+        using var desktop = new FakeHyprlandClipboard();
+        using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        desktop.UserCopy(offered.ToDictionary(format => format, _ => "MINE-A \u00e9"u8.ToArray()));
+        for (var round = 1; round <= 4; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+                Assert.Equal("MINE-A \u00e9", await desktop.PasteTextAsync(format));
+        }
+    }
+}
+
+static async Task HyprlandRepeatedDictationsKeepRichContent()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    byte[] html = "<b>MINE</b>"u8.ToArray(), png = [0x89, 0x50, 0x00, 0x0a, 0xff];
+    foreach (var withText in new[] { true, false })
+    {
+        var copy = new Dictionary<string, byte[]> { ["text/html"] = html, ["image/png"] = png };
+        if (withText) copy["text/plain"] = "MINE"u8.ToArray();
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.SequenceEqual(html, await desktop.PasteAsync("text/html"));
+            Assert.SequenceEqual(png, await desktop.PasteAsync("image/png"));
+            Assert.Equal(withText ? "MINE" : "", await desktop.PasteTextAsync("text/plain"));
+            // Content with no plain text gains none.
+            if (!withText) Assert.Equal(2, desktop.OfferedCount);
+        }
+    }
+}
+
+static async Task HyprlandUserCopyStays()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+    // The same words are still a copy the user made (#1590) when a type our own write always fills,
+    // or never has, is empty; so is a copy that is empty as a whole.
+    foreach (var copy in new Dictionary<string, byte[]>[]
+    {
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/html"] = [] },
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/plain;charset=utf-8"] = [] },
+        new() { ["text/plain;charset=utf-8"] = "transcript 1"u8.ToArray(), ["text/plain"] = [] },
+        new() { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] },
+    })
+    {
+        desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+        await DictateAsync(service, "transcript 1");
+        desktop.UserCopy(copy);
+        Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+        Assert.Equal(copy.Count, desktop.OfferedCount);
+        foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+    }
+}
+
+static async Task HyprlandEmptyTextFilledFromOtherText()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    // The state an earlier version left behind: both MIME types empty, only STRING with the text.
+    desktop.UserCopy(new()
+    {
+        ["text/plain"] = [], ["text/plain;charset=utf-8"] = [], ["STRING"] = "MINE-A"u8.ToArray(), ["x-app/marker"] = [],
+    });
+    var captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+        Assert.Equal("MINE-A", await desktop.PasteTextAsync(format));
+    // An empty type that is not plain text is still offered, and still empty.
+    Assert.Equal(6, desktop.OfferedCount);
+    Assert.Equal(0, (await desktop.PasteAsync("x-app/marker")).Length);
+
+    // Latin-1 bytes are not UTF-8, so they are not offered as such.
+    desktop.UserCopy(new() { ["STRING"] = [0xe9] });
+    captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    Assert.Equal(1, desktop.OfferedCount);
+}
+
+static async Task HyprlandEmptyCopyIsRestored()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var html in new byte[]?[] { null, "<b>MINE</b>"u8.ToArray() })
+    {
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        var copy = new Dictionary<string, byte[]> { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] };
+        if (html is not null) copy["text/html"] = html;
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.Equal(copy.Count, desktop.OfferedCount);
+            foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+        }
+    }
 }
 
 static async Task ClipboardSnapshotBound()
@@ -5107,7 +5232,7 @@ static async Task UiDispatcherCancellation()
     context.RunOne(); Assert.True(!reached);
 }
 
-static LinuxTextInjectionService NewInjection(FakeClipboard clipboard, IUInputPasteBackend uinput,
+static LinuxTextInjectionService NewInjection(ILinuxClipboardBackend clipboard, IUInputPasteBackend uinput,
     ISecureFieldGuard? guard = null, ICapturedTargetService? targets = null) =>
     new(clipboard, uinput, guard ?? new FakeSecureFieldGuard(SecureFieldState.NotSecure),
         targets ?? new FakeTargetService(TargetFocusState.Ready, TargetFocusState.Ready));
@@ -5529,6 +5654,82 @@ sealed class FakeNativeClipboardOwner : INativeClipboardOwner
         return ValueTask.FromResult(PlatformResult.Success());
     }
     public void Dispose() { }
+}
+
+/// <summary>
+/// The clipboard as Hyprland shows it to wl-paste (#3341). A native Wayland copy is served under
+/// its own names. For a selection an X11 owner holds it follows Hyprland's XDataSource.cpp:
+/// UTF8_STRING and TEXT are listed under the MIME names, text/plain is always read from TEXT and
+/// text/plain;charset=utf-8 from UTF8_STRING, and a target the owner lacks reads as empty with exit 0.
+/// </summary>
+sealed class FakeHyprlandClipboard : INativeClipboardOwner
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("hw-hyprland-");
+    private readonly string _paste;
+
+    public FakeHyprlandClipboard()
+    {
+        _paste = Script("paste", """
+            case "$1" in --list-types) cat "$d/types"; exit 0;; esac
+            type="$3"
+            if [ -e "$d/x11" ]; then
+              case "$type" in
+                "text/plain") type=TEXT;;
+                "text/plain;charset=utf-8") type=UTF8_STRING;;
+              esac
+            fi
+            file="$d/data/$(printf %s "$type" | tr / _)"
+            if [ -e "$file" ]; then cat "$file"; fi
+            """);
+        var copy = Script("copy", """
+            rm -rf "$d/data" "$d/x11"; mkdir "$d/data"; : > "$d/types"
+            cat > "$d/text"
+            for type in "text/plain" "text/plain;charset=utf-8" TEXT STRING UTF8_STRING; do
+              printf '%s\n' "$type" >> "$d/types"
+              cp "$d/text" "$d/data/$(printf %s "$type" | tr / _)"
+            done
+            """);
+        Backend = new CommandClipboardBackend(copy, _paste, true, this);
+    }
+
+    public CommandClipboardBackend Backend { get; }
+    public bool IsAvailable => true;
+    public int OfferedCount => File.ReadAllLines(Path.Combine(_directory.FullName, "types")).Length;
+
+    public void UserCopy(Dictionary<string, byte[]> formats) => Publish(formats, x11: false);
+
+    public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        Publish(snapshot.Formats, x11: true);
+        return ValueTask.FromResult(PlatformResult.Success());
+    }
+
+    public async Task<byte[]> PasteAsync(string format) => (await ExternalProcessRunner.RunAsync(_paste,
+        ["--no-newline", "--type", format], null, CancellationToken.None)).Output;
+    public async Task<string> PasteTextAsync(string format) =>
+        System.Text.Encoding.UTF8.GetString(await PasteAsync(format));
+
+    private void Publish(IReadOnlyDictionary<string, byte[]> formats, bool x11)
+    {
+        var data = Path.Combine(_directory.FullName, "data");
+        if (Directory.Exists(data)) Directory.Delete(data, true);
+        Directory.CreateDirectory(data);
+        foreach (var (format, value) in formats) File.WriteAllBytes(Path.Combine(data, format.Replace('/', '_')), value);
+        File.WriteAllLines(Path.Combine(_directory.FullName, "types"), formats.Keys.Select(format => !x11 ? format
+            : format switch { "UTF8_STRING" => "text/plain;charset=utf-8", "TEXT" => "text/plain", _ => format }));
+        var marker = Path.Combine(_directory.FullName, "x11");
+        if (x11) File.WriteAllText(marker, ""); else File.Delete(marker);
+    }
+
+    private string Script(string name, string body)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        File.WriteAllText(path, $"#!/bin/sh\nd='{_directory.FullName}'\n{body}\n");
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return path;
+    }
+
+    public void Dispose() { if (_directory.Exists) try { _directory.Delete(true); } catch (DirectoryNotFoundException) { } }
 }
 
 sealed record DesktopCommandCall(string Executable, IReadOnlyList<string> Arguments, byte[]? Input, TimeSpan Timeout);

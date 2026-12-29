@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { logCallerCheck } from "./caller-check";
 import { validateCreditDeductionAmount } from "./validation";
 
 import {
@@ -138,6 +139,9 @@ const MAX_BODY_BYTES = 16 * 1024;
  * Deduct credits from a license (record usage).
  */
 export async function POST(req: NextRequest) {
+  // Logs only; every call goes on to the same answer.
+  logCallerCheck(req);
+
   let body: unknown;
 
   try {

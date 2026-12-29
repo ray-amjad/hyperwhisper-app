@@ -65,7 +65,7 @@ export async function resetDatabase(): Promise<void> {
   await migrateOnce();
   await db.execute(sql`
     TRUNCATE credit_grants, credit_balances, stripe_processed_events,
-      account_keys, account, session, "user" CASCADE
+      account_keys, account, session, sign_in_email_limits, "user" CASCADE
   `);
 }
 

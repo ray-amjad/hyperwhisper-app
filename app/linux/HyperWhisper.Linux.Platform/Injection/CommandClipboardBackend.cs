@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Unicode;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Injection;
@@ -99,7 +100,8 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         var validation = ValidateSnapshot(snapshot);
         if (validation.IsFailure) return validation;
         if (_nativeOwner?.IsAvailable == true)
-            return await OwnAsync(_nativeOwner, snapshot, token).ConfigureAwait(false);
+            return await OwnAsync(_nativeOwner, _wayland ? WithBridgedTextFormats(snapshot) : snapshot, token)
+                .ConfigureAwait(false);
         if (snapshot.Formats.Count > 1)
             return PlatformResult.Failure("clipboard_restore_partial",
                 "No multi-format clipboard owner is available; the clipboard was left unchanged.");
@@ -229,6 +231,30 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
     /// </summary>
     private static readonly string[] PlainTextFormats =
         ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"];
+
+    /// <summary>
+    /// Adds the plain-text targets a restored text lacks or holds empty (#3341). Hyprland asks the
+    /// X11 owner for TEXT when a client reads text/plain, and for UTF8_STRING when it reads
+    /// text/plain;charset=utf-8, even when the owner offers those MIME names themselves. It also
+    /// lists the two atoms under the MIME names, so a capture never sees them, and restoring only
+    /// what was captured left both MIME types offered but empty. wl-paste exits 0 with no bytes for
+    /// such a type, exactly as for a really empty one, so an empty plain-text type is filled only
+    /// when another one has the text. Everything else keeps its bytes: a snapshot whose plain text
+    /// is all empty, or that has none, is the user's content and is returned as it is.
+    /// </summary>
+    private static ClipboardSnapshot WithBridgedTextFormats(ClipboardSnapshot snapshot)
+    {
+        byte[]? Find(string name) => snapshot.Formats.FirstOrDefault(pair => pair.Value.Length > 0
+            && string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+        var text = PlainTextFormats.Select(Find).FirstOrDefault(value => value is not null && Utf8.IsValid(value));
+        if (text is null) return snapshot;
+        var formats = snapshot.Formats
+            .Where(pair => pair.Value.Length > 0 || !PlainTextFormats.Contains(pair.Key, StringComparer.OrdinalIgnoreCase))
+            .ToDictionary(StringComparer.Ordinal);
+        foreach (var format in PlainTextFormats)
+            formats.TryAdd(format, format == "TEXT" ? Find("text/plain") ?? text : text);
+        return new ClipboardSnapshot(formats);
+    }
 
     private IReadOnlyList<string> ListArguments() => _wayland
         ? ["--list-types"]
