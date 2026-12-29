@@ -178,12 +178,10 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     /// </summary>
     public async Task<bool> TranscribeOpenedFileAsync(string path, CancellationToken cancellationToken = default)
     {
-        var busyAtHandover = false;
         void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             // The conversion is over and the workflow gets the file now.
             if (e.PropertyName != nameof(IsImporting) || IsImporting) return;
-            busyAtHandover = _workflow.Snapshot.CanCancel;
             OnJobChanged(sender, e);
         }
         // Raised on any thread, by a cancel too, before the job has unwound. A dictation can run beside
@@ -202,15 +200,14 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         try
         {
             // The import reads FilePath, and the progress window its name, before the first await.
-            Task import;
+            Task<PortableTranscriptionResult?> import;
             var typed = _filePath;
             _filePath = path;
-            try { import = TranscribeFileAsync(cancellationToken); }
+            try { import = ImportAndTranscribeAsync(cancellationToken); }
             finally { _filePath = typed; }
-            await import;
-            // A dictation started during the conversion makes the workflow refuse the file, and that is
-            // reported nowhere. Had it been this file's own job, it would be over by now.
-            taken = !(busyAtHandover && _workflow.Snapshot.CanCancel && !HasError);
+            // A dictation that started before the workflow got the file makes it refuse the file, and that
+            // is reported nowhere else.
+            taken = !TranscriptionWorkflow.IsBusyRefusal(await import);
         }
         finally
         {
@@ -220,12 +217,15 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         return taken;
     }
-    public async Task TranscribeFileAsync(CancellationToken cancellationToken = default)
+    public Task TranscribeFileAsync(CancellationToken cancellationToken = default) => ImportAndTranscribeAsync(cancellationToken);
+
+    /// <returns>Null when the import ended before the workflow got the file.</returns>
+    private async Task<PortableTranscriptionResult?> ImportAndTranscribeAsync(CancellationToken cancellationToken)
     {
         if (_importCancellation is not null)
         {
             ReportInputFailure("audio_import.in_progress", "Another audio import is already running.");
-            return;
+            return null;
         }
         var request = _requestFactory().Snapshot();
         var path = FilePath;
@@ -302,17 +302,17 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             if (cancelled)
             {
                 ReportInputFailure("audio_import.cancelled", "Audio import cancelled.");
-                return;
+                return null;
             }
-            if (imported is null) return;
-            if (imported.IsFailure) { ReportInputFailure(imported.Error!.Code, imported.Error.Message); return; }
+            if (imported is null) return null;
+            if (imported.IsFailure) { ReportInputFailure(imported.Error!.Code, imported.Error.Message); return null; }
             // FilePath keeps the user's own file. The imported copy is the workflow's to delete
             // on failure, so writing its path here made a retry fail with "no longer exists"
             // (issue #2911).
             path = imported.Value!;
             ownsImportedAudio = true;
         }
-        _ = ownsImportedAudio
+        return ownsImportedAudio
             ? await _workflow.TranscribeOwnedFileAsync(path, request, cancellationToken)
             : await _workflow.TranscribeFileAsync(path, request, cancellationToken);
     }

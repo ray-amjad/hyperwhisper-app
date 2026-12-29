@@ -29,6 +29,7 @@ try
         ("malformed cloud source returns a stable failure", MalformedSourceIsStable),
         ("an opened file leaves the typed path alone (#656)", () => OpenedFileTests.KeepsTheTypedPath(root)),
         ("a dictation started during the conversion does not lose the opened file (#656)", () => OpenedFileTests.ADictationDoesNotLoseTheFile(root)),
+        ("a dictation started at the handover does not lose the opened file (#656)", () => OpenedFileTests.ADictationAtTheHandoverDoesNotLoseTheFile(root)),
         ("a failed or cancelled opened file is not started again (#656)", () => OpenedFileTests.FailedAndCancelledFilesAreTaken(root)),
         ("an opened file is unfinished until it is transcribed, fails or is cancelled (#656)", () => OpenedFileTests.UnfinishedUntilItsOwnEnd(root)),
         ("terminal failure deletes owned copy only", OwnedFailureCleanup),

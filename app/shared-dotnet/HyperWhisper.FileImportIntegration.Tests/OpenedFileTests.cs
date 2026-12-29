@@ -54,6 +54,31 @@ static class OpenedFileTests
         }
     }
 
+    // The dictation starts in the last moment: the import is over, the workflow does not have the file yet.
+    public static async Task ADictationAtTheHandoverDoesNotLoseTheFile(string root)
+    {
+        var (viewModel, metadata, transcriber, history) = Create(root);
+        using (viewModel)
+        {
+            viewModel.RefreshDevices();
+            var opened = Source(root);
+            var import = viewModel.TranscribeOpenedFileAsync(opened);
+            await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Task? dictation = null;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(viewModel.IsImporting) && !viewModel.IsImporting) dictation ??= viewModel.StartAsync();
+            };
+            metadata.Release.SetResult();
+            Check(!await import.WaitAsync(TimeSpan.FromSeconds(10)), "a file the dictation kept out was reported as taken");
+            Check(transcriber.Path is null && viewModel.IsOpenedFileUnfinished, "a file that was kept out counts as finished");
+            await dictation!;
+            await viewModel.StopAsync();
+            Check(await viewModel.TranscribeOpenedFileAsync(opened) && history.Count == 1,
+                $"the file was lost or doubled: {history.Count} history rows");
+        }
+    }
+
     public static async Task FailedAndCancelledFilesAreTaken(string root)
     {
         var (viewModel, metadata, _, _) = Create(root);
