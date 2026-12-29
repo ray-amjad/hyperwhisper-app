@@ -4,6 +4,7 @@ import sans from "./styles/fonts/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2?url";
 import {
   Outlet,
   type MiddlewareFunction,
+  useLocation,
   useMatches,
   useRouteError,
   isRouteErrorResponse,
@@ -115,7 +116,8 @@ function Document({ failure }: { failure?: unknown }) {
   );
 }
 export default function App() {
-  useEffect(documentHydrated, []);
+  const { pathname } = useLocation();
+  useEffect(() => documentHydrated(pathname), [pathname]);
 
   return <Document />;
 }

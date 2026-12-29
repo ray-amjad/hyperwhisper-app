@@ -146,15 +146,17 @@ try {
       ["/docs", "/docs/models", "models", false],
       ["/docs", "/docs/models", "models", true],
       ["/en", "/en/support", "support", false],
+      ["/en", "/en/support", "support", true],
     ]) {
       const page = await open(source, target);
       let failures = 0;
+      let blocked = persistent;
       const documents = [];
       page.on("request", (request) => {
         if (request.isNavigationRequest()) documents.push(request.url());
       });
       await page.route(`**/assets/${asset}-*.js`, (route) =>
-        failures++ === 0 || persistent
+        failures++ === 0 || blocked
           ? route.fulfill({ status: 404 })
           : route.continue(),
       );
@@ -166,9 +168,12 @@ try {
           .first()
           .evaluate((link) => link.click()),
       ]);
-      await page.waitForFunction(
-        () => window.__reactRouterDataRouter?.state.initialized,
-      );
+      // A missing route module prevents the reloaded router from starting.
+      if (persistent && asset === "support") await page.waitForLoadState("networkidle");
+      else
+        await page.waitForFunction(
+          () => window.__reactRouterDataRouter?.state.initialized,
+        );
       if (persistent) {
         await page.waitForTimeout(1000);
         assert.ok(failures >= 2);
@@ -191,8 +196,27 @@ try {
         /Something went wrong/,
       );
       console.log(width, target, persistent ? "kept server HTML" : "recovered");
-      if (asset === "support") {
+      if (persistent) {
+        blocked = false;
         await page.goto(origin + source, { waitUntil: "networkidle" });
+        await waitForLink(page, target);
+        documents.length = 0;
+        await page
+          .locator(`a[href="${target}"]`)
+          .first()
+          .evaluate((link) => link.click());
+        await page.waitForURL(origin + target);
+        await page.waitForFunction(
+          () => sessionStorage.getItem("chunk-retry") === null,
+          null,
+          { timeout: 5000 },
+        );
+        assert.deepEqual(documents, []);
+        console.log(width, target, "cleared retry on client navigation");
+      }
+      if (persistent || asset === "support") {
+        await page.goto(origin + source, { waitUntil: "networkidle" });
+        await waitForLink(page, target);
         failures = 0;
         documents.length = 0;
         await Promise.all([

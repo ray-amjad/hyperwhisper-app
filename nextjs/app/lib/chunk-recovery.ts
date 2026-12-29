@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useNavigation } from "react-router";
 
 const retryKey = "chunk-retry";
 let hydrated = false;
+let missingChunk = false;
 
 declare global {
   interface Window {
@@ -10,10 +11,11 @@ declare global {
   }
 }
 
-export function documentHydrated() {
+export function documentHydrated(pathname: string) {
+  if (missingChunk) return;
   hydrated = true;
   try {
-    if (sessionStorage.getItem(retryKey) === location.pathname)
+    if (sessionStorage.getItem(retryKey) === pathname)
       sessionStorage.removeItem(retryKey);
   } catch {
     // Recovery is disabled when storage is unavailable.
@@ -51,6 +53,14 @@ export function recoverChunk(error: unknown, article = false) {
     const target = useLocation();
     const navigation = useNavigation();
     const [failed, setFailed] = useState(false);
+
+    // The root also commits when this fallback renders. Keep its retry guard.
+    useLayoutEffect(() => {
+      missingChunk = true;
+      return () => {
+        missingChunk = false;
+      };
+    }, []);
 
     useEffect(() => {
       const state = history.state as { key?: string } | null;
