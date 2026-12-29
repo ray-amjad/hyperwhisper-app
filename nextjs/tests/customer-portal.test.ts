@@ -309,8 +309,9 @@ test("a license row is reported field by field, with an ISO creation time", asyn
 
   assert.deepEqual(result.licenses[0], {
     id: "row_a",
-    key: "HW-AAAA-0000-0001",
-    masked: false,
+    key: "HW-AA…",
+    masked: true,
+    canTopUp: true,
     status: "revoked",
     credits: 42,
     minutesRemaining: 25, // floor(42 / 1.67)
@@ -320,7 +321,7 @@ test("a license row is reported field by field, with an ISO creation time", asyn
   });
 });
 
-test("a session reads in full only the keys its proof covers", async () => {
+test("no session reads a full key; its proof says which it may top up", async () => {
   const KEY_A = "HW-AAAA-0000-0001-WXYZ";
   const KEY_B = "HW-BBBB-0000-0002-WXYZ";
 
@@ -329,15 +330,16 @@ test("a session reads in full only the keys its proof covers", async () => {
     accountKeyRow({ id: "row_b", key: KEY_B, polarCustomerId: "polar_b" }),
   ];
 
-  const cases: Array<[Record<string, unknown>, string[]]> = [
-    [EMAIL_SESSION, [KEY_A, KEY_B]],
-    [{ signInMethod: "account_key", signInLicenseId: "row_a" }, [KEY_A, "HW-BBBB…"]],
+  // Each session, and whether it may buy credits for row_a and for row_b.
+  const cases: Array<[Record<string, unknown>, boolean[]]> = [
+    [EMAIL_SESSION, [true, true]],
+    [{ signInMethod: "account_key", signInLicenseId: "row_a" }, [true, false]],
     // Older than the column, an unknown method, or a key id with no key method.
-    [{ signInMethod: "account_key", signInLicenseId: null }, ["HW-AAAA…", "HW-BBBB…"]],
-    [{ signInMethod: "account_key" }, ["HW-AAAA…", "HW-BBBB…"]],
-    [{ signInMethod: null, signInLicenseId: "row_a" }, ["HW-AAAA…", "HW-BBBB…"]],
-    [{ signInMethod: "other", signInLicenseId: "row_a" }, ["HW-AAAA…", "HW-BBBB…"]],
-    [{}, ["HW-AAAA…", "HW-BBBB…"]],
+    [{ signInMethod: "account_key", signInLicenseId: null }, [false, false]],
+    [{ signInMethod: "account_key" }, [false, false]],
+    [{ signInMethod: null, signInLicenseId: "row_a" }, [false, false]],
+    [{ signInMethod: "other", signInLicenseId: "row_a" }, [false, false]],
+    [{}, [false, false]],
   ];
 
   for (const [session, expected] of cases) {
@@ -347,18 +349,16 @@ test("a session reads in full only the keys its proof covers", async () => {
       licenses: Array<{
         key: string;
         masked: boolean;
+        canTopUp: boolean;
         stripeCustomerId: string | null;
         polarCustomerId: string | null;
       }>;
     };
     const email = session.signInMethod === "email";
 
-    assert.deepEqual(licenses.map((l) => l.key), expected, label);
-    assert.deepEqual(
-      licenses.map((l) => l.masked),
-      expected.map((key) => key.endsWith("…")),
-      label,
-    );
+    assert.deepEqual(licenses.map((l) => l.key), ["HW-AAAA…", "HW-BBBB…"], label);
+    assert.deepEqual(licenses.map((l) => l.masked), [true, true], label);
+    assert.deepEqual(licenses.map((l) => l.canTopUp), expected, label);
     assert.deepEqual(
       licenses.map((l) => [l.stripeCustomerId, l.polarCustomerId]),
       email ? [["cus_1", "polar_a"], ["cus_1", "polar_b"]] : [[null, null], [null, null]],
@@ -368,7 +368,7 @@ test("a session reads in full only the keys its proof covers", async () => {
 });
 
 test("a mask never carries a whole key, however short", async () => {
-  const { maskAccountKey } = await import("@/src/lib/session-sign-in-method");
+  const { maskAccountKey } = await import("@/src/lib/account-key-fingerprint");
 
   for (const key of ["", "A", "ABCD", "HW-ABCD", "HW-AAAA-0000-0001-WXYZ"]) {
     assert.ok(maskAccountKey(key).length - 1 <= key.length / 3, key);

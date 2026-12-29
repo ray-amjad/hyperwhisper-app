@@ -24,8 +24,8 @@ interface CloudCreditsCardProps {
   totalCredits: number;
   totalMinutesRemaining: number;
   creditsPerMinute: number;
-  /** License key to use for purchasing credits (first active license) */
-  activeLicenseKey: string | null;
+  /** Row id of the Account Key to buy credits for (the first usable one). */
+  topUpKeyId: string | null;
 }
 
 const CREDIT_TIERS = [
@@ -70,7 +70,7 @@ export default function CloudCreditsCard({
   totalCredits,
   totalMinutesRemaining,
   creditsPerMinute,
-  activeLicenseKey,
+  topUpKeyId,
 }: CloudCreditsCardProps) {
   const t = useTranslations("cloudCreditsCard");
   // The two failure strings are the sibling `/credits` form's, reused verbatim:
@@ -114,7 +114,7 @@ export default function CloudCreditsCard({
   const handleBuyCredits = createBuyCreditsHandler({
     // Nullable, and passed straight through: the factory owns the no-licence
     // refusal so no component can forget it.
-    licenseKey: activeLicenseKey,
+    accountKeyId: topUpKeyId,
     // NOT the bare global `fetch`. Passed as a value it loses its `this` and
     // throws `Illegal invocation` in the browser.
     fetchImpl: (input, init) => fetch(input, init),
@@ -148,7 +148,7 @@ export default function CloudCreditsCard({
 
   return (
     <CloudCreditsCardView
-      activeLicenseKey={activeLicenseKey}
+      canTopUp={topUpKeyId !== null}
       customAmount={customAmount}
       customValid={customValid}
       error={error}

@@ -29,6 +29,7 @@ import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
 import {
   accountKeyForSession,
   isEmailProven,
+  mayTopUpAccountKey,
 } from "@/src/lib/session-sign-in-method";
 import { createCreditHistoryPresenter } from "./customer-credit-history";
 
@@ -44,8 +45,9 @@ export const STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE =
 
 export const customerRouter = createTRPCRouter({
   /**
-   * Get all licenses with their individual credit balances. Only an
-   * email-proven session gets every key in full; see `accountKeyForSession`.
+   * Get all licenses with their individual credit balances. Every key is a
+   * mask (`accountKeyForSession`); `canTopUp` says whether this session may buy
+   * credits for it.
    */
   licensesWithCredits: protectedProcedure.query(async ({ ctx }) => {
     const userEmail = ctx.user.email?.toLowerCase();
@@ -85,6 +87,7 @@ export const customerRouter = createTRPCRouter({
         return {
           id: license.id,
           ...accountKeyForSession(license, ctx),
+          canTopUp: mayTopUpAccountKey(license.id, ctx),
           status: license.status,
           credits,
           minutesRemaining: Math.floor(credits / CREDITS_PER_MINUTE),
@@ -272,7 +275,9 @@ export const customerRouter = createTRPCRouter({
    * fresh key in the generator's format. The old key stops validating at once
    * on the site; the cloud's cached verdict for it is purged right after.
    *
-   * `currentKey` is the key the dashboard showed. Two rotations racing for one
+   * Returns the new key once, to show it on the dashboard; no later call does.
+   *
+   * `currentKey` is the key as the dashboard showed it, its mask. Two rotations racing for one
    * row serialise on its lock, and the loser gets CONFLICT instead of a key
    * that the winner has already replaced.
    *
@@ -312,7 +317,7 @@ export const customerRouter = createTRPCRouter({
    * one. The key dies everywhere as a rotated-away key does; the row stays as
    * `deleted` (purchase history, the Stripe link) and leaves the dashboard.
    *
-   * `currentKey` is the key the dashboard showed: a key rotated in another
+   * `currentKey` is the key as the dashboard showed it: a key rotated in another
    * tab answers CONFLICT instead of being deleted unseen.
    */
   deleteAccountKey: protectedProcedure

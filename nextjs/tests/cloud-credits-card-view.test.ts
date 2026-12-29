@@ -60,7 +60,7 @@ type BuyCall = [number, CloudCreditsTier];
 
 /**
  * The props of a dashboard's first paint: a licence key present (the buy block,
- * and with it the error region, lives inside `activeLicenseKey && (…)`), no
+ * and with it the error region, lives inside `canTopUp && (…)`), no
  * checkout in flight and nothing refused yet.
  */
 function propsFor(
@@ -68,7 +68,7 @@ function propsFor(
 ): CloudCreditsCardViewProps {
   return {
     totalCredits: 12345,
-    activeLicenseKey: "HW-TEST-0000-1111-2222",
+    canTopUp: true,
     tiers: [
       { amount: 5, creditsLabel: "5,000 credits", minutesLabel: "~50 min" },
       { amount: 10, creditsLabel: "10,000 credits", minutesLabel: "~100 min" },
@@ -205,7 +205,7 @@ test("a card with no licence key paints no buy block and no alert", async () => 
   // There is no button to fail without a key, so the region must not appear —
   // and this is the guard the error region sits inside.
   const markup = await renderView({
-    activeLicenseKey: null,
+    canTopUp: false,
     error: "Amount too large",
   });
 

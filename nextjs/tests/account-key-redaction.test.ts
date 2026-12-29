@@ -359,14 +359,14 @@ test("only a URL with an Account Key parameter counts as carrying the key", () =
   assert.equal(hasAccountKeyParam("https://hyperwhisper.com/en"), false);
 });
 
-test("the sign-in page strips the key from history before it signs in, and PostHog inits with the hook", () => {
+test("the sign-in page strips a key from history, and PostHog inits with the hook", () => {
   const signIn = readFileSync(
     new URL("../app/[locale]/user/sign-in/SignInClient.tsx", import.meta.url),
     "utf8",
   );
   const effect = signIn.slice(
-    signIn.indexOf("if (!licenseKeyParam) return;"),
-    signIn.indexOf("void handleLicenseKeySignInWithKey(licenseKeyParam);"),
+    signIn.indexOf("Old bookmarks and links can still carry an Account Key"),
+    signIn.indexOf("async function handleSendMagicLink("),
   );
   assert.match(effect, /window\.history\.replaceState\(/);
   assert.match(effect, /withoutAccountKeyParams\(window\.location\.href\)/);

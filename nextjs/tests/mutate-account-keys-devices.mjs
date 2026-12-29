@@ -84,13 +84,13 @@ const MUTANTS = [
   },
   {
     name: "findAccountByKey does not trim",
-    from: "    where: eq(accountKeys.key, key.trim()),",
-    to: "    where: eq(accountKeys.key, key),",
+    from: "  const wanted = key.trim();",
+    to: "  const wanted = key;",
   },
   {
     name: "findAccountByKey matches case-insensitively",
-    from: "    where: eq(accountKeys.key, key.trim()),",
-    to: "    where: ilike(accountKeys.key, key.trim()),",
+    from: "    eq(accountKeys.key, wanted),",
+    to: "    sql`lower(${accountKeys.key}) = lower(${wanted})`,",
   },
   {
     name: "findAccountById matches nothing",
@@ -174,8 +174,8 @@ const MUTANTS = [
   },
   {
     name: "getDeviceCountsPerLicense returns the raw count",
-    from: "    rows: rows.map((r) => ({ ...r, deviceCount: Number(r.deviceCount) })),",
-    to: "    rows: rows.map((r) => ({ ...r, deviceCount: String(r.deviceCount) as unknown as number })),",
+    from: "      deviceCount: Number(r.deviceCount),",
+    to: "      deviceCount: String(r.deviceCount) as unknown as number,",
   },
   {
     name: "getDeviceCountsPerLicense keeps keys with no devices",

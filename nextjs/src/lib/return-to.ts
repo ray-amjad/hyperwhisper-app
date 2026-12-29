@@ -1,5 +1,3 @@
-export const DEFAULT_LICENSE_KEY_REDIRECT = "/en/user/dashboard";
-
 /**
  * Returns `returnTo` only when it is a same-origin, path-style redirect target;
  * otherwise returns `fallback`. Rejects protocol-relative ("//evil.com") and
@@ -29,8 +27,4 @@ export function sanitizeReturnTo(
   }
 
   return fallback;
-}
-
-export function sanitizeLicenseKeyRedirect(callbackURL: string | undefined) {
-  return sanitizeReturnTo(callbackURL, DEFAULT_LICENSE_KEY_REDIRECT);
 }

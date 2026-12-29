@@ -123,15 +123,6 @@ test("POST reaches the magic-link plugin and validates its body", async () => {
   assert.equal(emailCalls.length, 0, "a rejected body sends no email");
 });
 
-test("POST reaches the license-key plugin and validates its body", async () => {
-  const response = await POST(postJson("/sign-in/license-key", {}));
-
-  assert.equal(response.status, 400);
-  const body = (await readJson(response)) as { code: string; message: string };
-  assert.equal(body.code, "VALIDATION_ERROR");
-  assert.match(body.message, /^\[body\.licenseKey\]/);
-});
-
 test("a magic-link POST from a foreign origin is refused before the handler runs", async () => {
   const response = await POST(
     postJson(
@@ -149,33 +140,27 @@ test("a magic-link POST from a foreign origin is refused before the handler runs
   assert.equal(emailCalls.length, 0, "a refused request sends no email");
 });
 
-test("a cross-site form POST cannot reach either sign-in endpoint", async () => {
+test("a cross-site form POST cannot reach the sign-in endpoint", async () => {
   // A plain HTML form is the one cross-site request a browser sends with no
-  // CORS preflight. The license-key endpoint has no Origin check of its own
-  // (Better Auth checks Origin on a cookie-less POST only for endpoints that
-  // opt in, and magic-link does), so this content-type refusal is what keeps
-  // a hostile page from signing a visitor in to the attacker's account.
-  for (const path of ["/sign-in/magic-link", "/sign-in/license-key"]) {
-    const response = await POST(
-      new Request(`${BASE}${path}`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          origin: FOREIGN_ORIGIN,
-          "sec-fetch-site": "cross-site",
-          "sec-fetch-mode": "navigate",
-        },
-        body: "email=probe%40example.com&licenseKey=not-a-key",
-      }),
-    );
+  // CORS preflight.
+  const response = await POST(
+    new Request(`${BASE}/sign-in/magic-link`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: FOREIGN_ORIGIN,
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+      },
+      body: "email=probe%40example.com",
+    }),
+  );
 
-    assert.equal(response.status, 415, path);
-    assert.equal(
-      ((await readJson(response)) as { code: string }).code,
-      "UNSUPPORTED_MEDIA_TYPE",
-      path,
-    );
-  }
+  assert.equal(response.status, 415);
+  assert.equal(
+    ((await readJson(response)) as { code: string }).code,
+    "UNSUPPORTED_MEDIA_TYPE",
+  );
   assert.equal(emailCalls.length, 0, "a refused request sends no email");
 });
 
@@ -219,7 +204,7 @@ test("email + password sign-in and sign-up are not routes", async () => {
 });
 
 test("a sign-in endpoint does not answer GET, and an unknown path is a 404", async () => {
-  for (const path of ["/sign-in/magic-link", "/sign-in/license-key", "/nope"]) {
+  for (const path of ["/sign-in/magic-link", "/nope"]) {
     const response = await GET(new Request(`${BASE}${path}`));
     assert.equal(response.status, 404, path);
   }

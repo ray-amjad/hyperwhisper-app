@@ -123,6 +123,15 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     /// </summary>
     internal TimeSpan CaptureStaleLimit { get; set; } = TimeSpan.FromMilliseconds(1500);
 
+    /// <summary>
+    /// Asks the app's own windows to give up the keyboard focus just before a Wayland paste. True when one of
+    /// them may have held it (#3349), so the focus now has to come back to the user's window. Null: none can.
+    /// </summary>
+    public Func<ValueTask<bool>>? ReleaseOwnFocus { get; set; }
+
+    /// <summary>How long a paste waits for a focused field after ReleaseOwnFocus gave the focus up.</summary>
+    internal TimeSpan FocusReturnLimit { get; set; } = TimeSpan.FromSeconds(1);
+
     public bool IsCapturedTargetAvailable
     {
         get
@@ -394,7 +403,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         {
             if (!sessionCaptured || Volatile.Read(ref _pasteWithoutFocusCheck) == 0)
                 return await CopyOnlyAsync(text, cancellationToken).ConfigureAwait(false);
-            var now = await TryQueryFocusedAsync(atSpi, cancellationToken).ConfigureAwait(false);
+            var now = await QueryWithOwnFocusReleasedAsync(atSpi, cancellationToken).ConfigureAwait(false);
             if (now?.SecureState == SecureFieldState.Secure) return TextInjectionOutcome.SecureFieldSkipped;
             if (now is not null) return await CopyOnlyAsync(text, cancellationToken).ConfigureAwait(false);
             if ((await TrySetTextAsync(text, cancellationToken).ConfigureAwait(false)).IsFailure)
@@ -405,7 +414,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
             return unverified;
         }
 
-        var focused = await TryQueryFocusedAsync(atSpi, cancellationToken).ConfigureAwait(false);
+        var focused = await QueryWithOwnFocusReleasedAsync(atSpi, cancellationToken).ConfigureAwait(false);
         var focus = AtSpiCapturedTargetService.Classify(target, focused);
         if (focus == TargetFocusState.Ready && focused!.SecureState == SecureFieldState.Secure)
             return TextInjectionOutcome.SecureFieldSkipped;
@@ -418,6 +427,29 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
             return TextInjectionOutcome.CopiedToClipboard;
         return await TryPasteAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The first focus walk of a paste. When one of the app's own windows gave up the focus for it, the
+    /// compositor hands the focus back and the app under it reports that a moment later, so this asks again
+    /// until a node is focused. It only waits: which node may be pasted into is still the caller's check.
+    /// </summary>
+    private async ValueTask<AtSpiFocusInfo?> QueryWithOwnFocusReleasedAsync(IAtSpiTargetService atSpi, CancellationToken token)
+    {
+        var released = false;
+        try { released = ReleaseOwnFocus is { } release && await release().AsTask().WaitAsync(FocusReturnLimit, token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch { }
+        if (!released) return await TryQueryFocusedAsync(atSpi, token).ConfigureAwait(false);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            await Task.Delay(FocusReturnPoll, token).ConfigureAwait(false);
+            var focused = await TryQueryFocusedAsync(atSpi, token).ConfigureAwait(false);
+            if (focused is not null || waited.Elapsed >= FocusReturnLimit) return focused;
+        }
+    }
+
+    private static readonly TimeSpan FocusReturnPoll = TimeSpan.FromMilliseconds(100);
 
     private async ValueTask<TextInjectionOutcome> CopyOnlyAsync(string text, CancellationToken cancellationToken)
     {

@@ -61,7 +61,7 @@ type RotateRejectReason =
 
 /**
  * One JSON line per rotation outcome, written by `emitAuthEvent`
- * (`src/lib/auth-event-log.ts`) like `logSignIn`'s sign-in lines, but with no
+ * (`src/lib/auth-event-log.ts`) like the sign-in lines, but with no
  * client IP. `userId` and `licenseId` are opaque row ids (`licenseId` is the
  * caller's `input.id`, a validated uuid). Never logs `currentKey`, the new
  * key, the email or the name.
@@ -115,7 +115,7 @@ export async function rotateKeyForCaller(
   }
 
   // Rotation is the remedy for a leaked key, so a session proven only by
-  // that key (license-key sign-in) must not be able to rotate it: it would
+  // that key must not be able to rotate it: it would
   // keep the leaker's session, sweep the owner's and hand the leaker the new
   // key. Only a session proven by the account's inbox may. Checked before the
   // limiter, so a refused session does not spend the owner's budget.
