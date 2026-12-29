@@ -212,7 +212,6 @@ test("a temporary key cannot be topped up, replaced or used to get another key",
   assert.equal(topUp.isError, true);
   assert.match(topUp.content[0].text, /temporary test key/);
   assert.equal(await L.getCreditBalance(row.userId), 500);
-  assert.deepEqual(await L.getGrantedEmails(), []);
 });
 
 test("the log and the account name hold the masked reason, and never the key", async () => {

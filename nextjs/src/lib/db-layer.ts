@@ -800,23 +800,6 @@ export async function getAccountKeysByEmail(
   return rows.map(drizzleAccountKeyToRow);
 }
 
-/**
- * Distinct normalized emails that hold at least one *granted* Account Key (from
- * the internal bundle or a paid purchase). Powers the ACS admin backfill, which
- * reconciles its claim flag against emails that already have a key. Read-only.
- */
-export async function getGrantedEmails(): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ email: accountKeys.email })
-    .from(accountKeys)
-    .where(and(eq(accountKeys.status, "granted"), isNull(accountKeys.expiresAt)));
-  const normalized = new Set(rows.map((r) => normalizeEmail(r.email)));
-
-  normalized.delete("");
-
-  return Array.from(normalized);
-}
-
 export type GrantToGrantedKeyResult =
   | {
       status: "processed" | "duplicate";

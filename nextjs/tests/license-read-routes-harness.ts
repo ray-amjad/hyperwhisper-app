@@ -1,17 +1,12 @@
 /**
- * Test harness for the two routes that READ customers' Account Keys
- * and their pooled credit balance:
+ * Test harness for `app/api/customer/profile`, the route that READS a signed-in
+ * customer's Account Keys and pooled credit balance.
  *
- * - `app/api/internal/granted-emails` — bulk read of every granted email
- * - `app/api/customer/profile`        — the signed-in customer's keys and credits
- *
- * Each route reaches its collaborators at import time: the database layer
- * (`src/lib/db-layer.ts`), for the profile route Better Auth
- * (`src/lib/auth.ts`), and for the internal route the validated server env
- * (`src/env/server.mjs`, which holds the `x-internal-secret`, #682). All are
- * replaced here with `mock.module`, so the tests
- * run the REAL route modules — the `x-internal-secret` gate, the session gate,
- * the pooled-credit arithmetic and the reply shapes — with no database, no Redis and no network.
+ * The route reaches its collaborators at import time: the database layer
+ * (`src/lib/db-layer.ts`) and Better Auth (`src/lib/auth.ts`). Both are replaced
+ * here with `mock.module`, so the tests run the REAL route module (the session
+ * gate, the pooled-credit arithmetic and the reply shape) with no database, no
+ * Redis and no network.
  *
  * Mocking at the module boundary is what the repo's CLAUDE.md asks for: the
  * source keeps enforcing entitlement server-side, and no test license key and
@@ -34,7 +29,6 @@ import type { AccountKeyRow } from "@/src/lib/db-layer";
 export const calls = {
   getAccountKeysByEmail: [] as string[],
   getCreditBalancesForUsers: [] as string[][],
-  getGrantedEmails: 0,
   getSession: 0,
 };
 
@@ -42,14 +36,10 @@ export const calls = {
 export const behaviour = {
   /** Rows the fake database holds for the email under test, newest first. */
   keysByEmail: [] as AccountKeyRow[],
-  /** Distinct granted emails the fake database holds. */
-  grantedEmails: [] as string[],
   /** Pooled credit balance per user id. A missing id models "no grants". */
   balances: new Map<string, number>(),
   /** Thrown by `getAccountKeysByEmail` when set — models a database fault. */
   lookupError: null as unknown,
-  /** Thrown by `getGrantedEmails` when set. */
-  grantedEmailsError: null as unknown,
   /** The session the profile route sees. `null` models a signed-out caller. */
   session: null as {
     user: { id: string; email?: string | null };
@@ -64,14 +54,11 @@ export const accountKeyRow = accountKeyRowWithDefaults({
 export function resetHarness(): void {
   calls.getAccountKeysByEmail.length = 0;
   calls.getCreditBalancesForUsers.length = 0;
-  calls.getGrantedEmails = 0;
   calls.getSession = 0;
 
   behaviour.keysByEmail = [];
-  behaviour.grantedEmails = [];
   behaviour.balances = new Map();
   behaviour.lookupError = null;
-  behaviour.grantedEmailsError = null;
   behaviour.session = null;
 }
 
@@ -105,11 +92,6 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       }
       return map;
     },
-    getGrantedEmails: async (): Promise<string[]> => {
-      calls.getGrantedEmails += 1;
-      if (behaviour.grantedEmailsError) throw behaviour.grantedEmailsError;
-      return behaviour.grantedEmails;
-    },
   },
 });
 
@@ -126,26 +108,6 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   },
 });
 
-/** The secret the fake env holds as `HYPERWHISPER_INTERNAL_SECRET`. */
-export const INTERNAL_SECRET = "harness-internal-secret";
-
-moduleMock.module(moduleUrl("../src/env/server.mjs"), {
-  namedExports: { env: { HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET } },
-});
-
-/** Builds a POST request the way the ACS admin backfill sends one. */
-export function internalPost(
-  path: string,
-  body: unknown,
-  headers: Record<string, string> = { "x-internal-secret": INTERNAL_SECRET },
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-}
-
 /** Builds the signed-in customer's GET, cookie and all. */
 export function customerGet(cookie = "better-auth.session_token=made-up"): NextRequest {
   return new NextRequest("https://hyperwhisper.test/api/customer/profile", {
@@ -158,7 +120,5 @@ export function customerGet(cookie = "better-auth.session_token=made-up"): NextR
  * Loads a route module AFTER the mocks above are installed, so it binds to
  * them. Tests call these, never `import` a route path directly.
  */
-export const loadGrantedEmailsRoute = () =>
-  import("@/app/api/internal/granted-emails/route");
 export const loadCustomerProfileRoute = () =>
   import("@/app/api/customer/profile/route");

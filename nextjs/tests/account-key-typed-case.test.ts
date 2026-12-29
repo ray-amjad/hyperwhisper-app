@@ -213,7 +213,6 @@ describe("a key granted to an address typed with capitals (#2917)", () => {
       await profile(new NextRequest("https://hyperwhisper.test/api/customer/profile"))
     ).json()) as { licenses: Array<{ id: string }> };
     assert.deepEqual(page.licenses.map((l) => l.id).sort(), [old.id, current.id].sort());
-    assert.deepEqual(await L.getGrantedEmails(), [EMAIL]);
     assert.equal(await emailOf(old.id), TYPED);
   });
 

@@ -6,14 +6,15 @@
 //
 // REQUEST FORMAT: Binary streaming POST (raw audio)
 // - Content-Type: audio/wav (or appropriate MIME type)
-// - Query params: device_id OR license_key, language, mode, initial_prompt
+// - Account key in `Authorization: Bearer`, never in the URL
+// - Query params: device_id (no key), language, mode, initial_prompt
 //
 // RESPONSE FORMAT: JSON with original and corrected text
 // { "original": "...", "corrected": "..." }
 //
 // AUTHENTICATION:
 // - Trial users: device_id query parameter (150 device credits)
-// - Licensed users: license_key query parameter (Polar meter billing)
+// - Licensed users: Authorization header (Polar meter billing)
 //
 // RESPONSE HEADERS:
 // - X-Credits-Used: Credits deducted for this request
