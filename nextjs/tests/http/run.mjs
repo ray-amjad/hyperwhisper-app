@@ -15,7 +15,13 @@ assert(Number.isInteger(port) && port > 0 && port < 65536);
 const stripe = fakeServices();
 await withWorker(values["app-dir"], port, stripe.outbound, async (ctx) => {
   const request = http(ctx.origin);
-  for (const name of ["checkout", "webhooks", "licenses", "internal"]) {
+  for (const name of [
+    "checkout",
+    "webhooks",
+    "licenses",
+    "internal",
+    "signin",
+  ]) {
     const { default: test } = await import("./" + name + ".mjs");
     stripe.calls.length = 0;
     const people = await seed(ctx);
