@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import LocaleLayout from "../[locale]/layout";
+import { LocaleLayout } from "~/lib/layout";
+import messages from "@/messages/en.json";
 
 import { DocsSidebar } from "@/components/docs/DocsSidebar";
 import {
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
 
 export default function DocsLayout({ children }: { children: ReactNode }) {
   return (
-    <LocaleLayout params={Promise.resolve({ locale: defaultLocale })}>
+    <LocaleLayout locale={defaultLocale} messages={messages}>
       <div className="docs">
         <DocsSidebar />
         <div className="docs-main">{children}</div>

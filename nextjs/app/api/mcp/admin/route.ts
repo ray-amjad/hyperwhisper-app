@@ -67,7 +67,7 @@ function json(
   return NextResponse.json(body, { status, headers: NO_STORE });
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+export async function POST(request: NextRequest): Promise<Response> {
   if (!isAuthorized(request)) return unauthorized();
 
   const text = await readBoundedText(request, MAX_BODY_BYTES);

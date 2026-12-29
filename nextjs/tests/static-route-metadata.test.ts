@@ -2,21 +2,12 @@
  * #1312: the 3 English-only `force-static` routes sent the home page as their
  * `og:url`, and `/en/blog` also sent it as its canonical and its `og:title`.
  *
- * Under `force-static` the layout's `headers()` is empty, so the layout falls
- * back to `https://www.hyperwhisper.com/en`. Each page now states its own canonical
- * and `openGraph`. Next merges metadata SHALLOWLY per top-level key, so a page
- * `openGraph` replaces the layout's whole object: this file also checks the
- * page still sends the og:image list, site name, type and locale. The same
- * holds for `twitter`, whose card, creator and images the layout sets.
- *
- * It calls the REAL `generateMetadata` of each page. The three content modules
- * they import read the database (and import "server-only"), so those are
- * replaced with `mock.module`. The 3 index routes' `generateMetadata` never
- * calls them; a blog post's reads its post through the mocked `getBlogPost`
- * (#1316).
+ * Use the real page loaders for blog pages and the metadata functions on
+ * pages still awaiting conversion. Cache lifetimes are exercised separately.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { loaderArgs } from "./loader-args";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -44,7 +35,7 @@ const BLOG_POSTS: Record<string, unknown> = {
 
 moduleMock.module(moduleUrl("../src/content/blog.ts"), {
   namedExports: {
-    getBlogPosts: unexpected("getBlogPosts"),
+    getBlogPosts: async () => [],
     getBlogPost: async (slug: string) => BLOG_POSTS[slug] ?? null,
   },
 });
@@ -85,7 +76,10 @@ type PageModule = {
 
 const ROUTES = [
   { route: "blog", title: "Blog - HyperWhisper" },
-  { route: "latency", title: "Speech-to-text latency, measured - HyperWhisper" },
+  {
+    route: "latency",
+    title: "Speech-to-text latency, measured - HyperWhisper",
+  },
   {
     route: "choosing-a-model",
     title: "Choosing a speech-to-text model - HyperWhisper",
@@ -97,15 +91,31 @@ const HOME = "https://www.hyperwhisper.com/en";
 for (const { route, title } of ROUTES) {
   test(`/en/${route} states its own canonical and og:url, and keeps the layout's og fields`, async () => {
     // A VARIABLE specifier: a literal `.tsx` specifier is a TS5097 error here.
-    const pagePath = `../app/[locale]/${route}/page.tsx`;
-    const page = (await import(pagePath)) as PageModule;
-    const metadata = await page.generateMetadata({
-      params: Promise.resolve({ locale: "en" }),
-    });
     const expectedUrl = `${HOME}/${route}`;
-
-    // #843: these are the only cached routes; the fix must not undo that.
-    assert.equal(page.dynamic, "force-static");
+    let metadata: PageMetadata;
+    if (route === "blog") {
+      const page = await import("../app/routes/marketing/blog");
+      const loaded = await page.loader(loaderArgs({ locale: "en" }));
+      metadata = loaded.metadata as PageMetadata;
+      const { edgeCache } = await import("../workers/middleware/edge-cache");
+      Object.assign(globalThis, {
+        __BUILD_ID__: "test",
+        caches: { default: {} },
+      });
+      const result = await edgeCache(
+        new Request(expectedUrl, { method: "HEAD" }),
+        {} as ExecutionContext,
+        async () => new Response(),
+      );
+      assert.match(result.headers.get("cache-control") ?? "", /^s-maxage=60,/);
+    } else {
+      const pagePath = `../app/[locale]/${route}/page.tsx`;
+      const page = (await import(pagePath)) as PageModule;
+      metadata = await page.generateMetadata({
+        params: Promise.resolve({ locale: "en" }),
+      });
+      assert.equal(page.dynamic, "force-static");
+    }
 
     assert.equal(metadata.alternates.canonical, expectedUrl);
     assert.equal(metadata.openGraph.url, expectedUrl);
@@ -139,18 +149,6 @@ for (const { route, title } of ROUTES) {
   });
 }
 
-type BlogPostModule = {
-  generateMetadata: (props: {
-    params: Promise<{ locale: string; slug: string }>;
-  }) => Promise<
-    Omit<PageMetadata, "openGraph"> & {
-      openGraph: Omit<PageMetadata["openGraph"], "images"> & {
-        images: { url: string; alt: string }[];
-      };
-    }
-  >;
-};
-
 for (const { slug, ogImage, ogAlt } of [
   {
     slug: "with-image",
@@ -164,11 +162,8 @@ for (const { slug, ogImage, ogAlt } of [
   },
 ]) {
   test(`/en/blog/${slug} keeps the layout's og:site_name, twitter:creator and an og:image (#1316)`, async () => {
-    const pagePath = "../app/[locale]/blog/[slug]/page.tsx";
-    const page = (await import(pagePath)) as BlogPostModule;
-    const metadata = await page.generateMetadata({
-      params: Promise.resolve({ locale: "en", slug }),
-    });
+    const page = await import("../app/routes/marketing/post");
+    const { metadata } = await page.loader(loaderArgs({ locale: "en", slug }));
     const expectedUrl = `${HOME}/blog/${slug}`;
 
     assert.equal(metadata.alternates.canonical, expectedUrl);

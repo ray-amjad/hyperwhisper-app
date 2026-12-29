@@ -12,6 +12,7 @@
  * round reads the computed style in Chromium.
  */
 import assert from "node:assert/strict";
+import {loaderArgs} from "./loader-args";
 import { before, test } from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -56,7 +57,7 @@ let html: string;
 
 before(async () => {
   const {default: Page,loader} = await import("../app/routes/marketing/post");
-  const loaderData = await loader({params:{locale:"en",slug:post.slug}} as Parameters<typeof loader>[0]);
+  const loaderData = await loader(loaderArgs({locale:"en",slug:post.slug}));
   html = renderToStaticMarkup(createElement(Page,{loaderData}));
 });
 

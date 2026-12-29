@@ -3,33 +3,20 @@
  * og:title and og:description, and the [locale] layout's `twitter` block sent
  * the home title, so a shared /download link unfurled as the home page.
  *
- * Calls the REAL `generateMetadata` of the [locale] layout and of each page,
- * with every locale's real catalogue, then merges them with Next's own
- * `accumulateMetadata`, the function that builds the <head> tags. The fix
- * relies on Next filling og/twitter title and description from the page's
- * resolved <title>, so only Next's real merge can prove it.
+ * Resolve page metadata with the renderer that writes the document head
+ * and the same catalogues used by the locale loader.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import Module, { createRequire } from "node:module";
+import { createRequire } from "node:module";
+import { isValidElement } from "react";
+import { meta, type Metadata } from "../app/lib/meta";
+import { loaderArgs } from "./loader-args";
+import { signInMetadata } from "../app/lib/redirect.server";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { moduleMock, moduleUrl } from "./module-mock";
-
-// Next's metadata resolver requires "server-only", which a Next build aliases
-// to Next's own empty copy and this repo does not install. Find it at that
-// copy, the one thing a build would do differently.
-const serverOnly = createRequire(import.meta.url).resolve(
-  "next/dist/compiled/server-only/empty.js",
-);
-const finder = Module as unknown as {
-  _findPath: (request: string, ...rest: unknown[]) => string | false;
-};
-const findPath = finder._findPath;
-
-finder._findPath = (request, ...rest) =>
-  request === "server-only" ? serverOnly : findPath(request, ...rest);
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -72,37 +59,16 @@ moduleMock.module("next-intl/server", {
   },
 });
 
-const stub = () => null;
-
-// The layout's render imports CSS, next/font and client providers, which node
-// cannot load; its metadata reads none of them.
-moduleMock.module(moduleUrl("../styles/globals.css"), { defaultExport: {} });
-moduleMock.module(moduleUrl("../config/fonts.ts"), {
-  namedExports: { fontSans: { variable: "" } },
+// Vite handles these imports in a build. The loader reads no font files.
+moduleMock.module(moduleUrl("../app/styles/fonts/mono.css"), {
+  defaultExport: {},
 });
-// The homepage's own key-cap font (next/font too).
-moduleMock.module(moduleUrl("../config/fonts-mono.ts"), {
-  namedExports: { fontMono: { variable: "" } },
-});
-moduleMock.module(moduleUrl("../app/[locale]/providers.tsx"), {
-  namedExports: { Providers: stub },
-});
-moduleMock.module(moduleUrl("../components/layout/HtmlDocument.tsx"), {
-  defaultExport: stub,
-});
-moduleMock.module(moduleUrl("../components/layout/LayoutWrapper.tsx"), {
-  defaultExport: stub,
-});
-moduleMock.module("next-intl", {
-  namedExports: { NextIntlClientProvider: stub },
-});
-// The purchase form is a client component with its own imports; the metadata
-// never renders it.
+createRequire(import.meta.url).extensions[".woff2?url="] = (module) => {
+  module.exports = "";
+};
 moduleMock.module(moduleUrl("../components/credits/CreditsPurchase.tsx"), {
-  defaultExport: stub,
+  defaultExport: () => null,
 });
-
-type Metadata = Record<string, unknown>;
 
 type MetadataModule = {
   generateMetadata: (props: {
@@ -110,59 +76,17 @@ type MetadataModule = {
   }) => Promise<Metadata>;
 };
 
-type Resolved = {
-  title: { absolute: string } | null;
-  description: string | null;
-  openGraph: {
-    title: { absolute: string };
-    description?: string;
-    type: string;
-    locale: string;
-    siteName: string;
-    url: URL;
-    images: { url: URL }[];
-  };
-  twitter: {
-    title: { absolute: string };
-    description?: string;
-    card: string;
-    creator: string;
-    images: { url: URL }[];
-  };
-};
-
-type AccumulateMetadata = (
-  route: string,
-  items: [Metadata | null, null][],
-  pathname: Promise<string>,
-  context: { trailingSlash: boolean; isStaticMetadataRouteFile: boolean },
-) => Promise<Resolved>;
-
-// The function Next calls to build a route's metadata. It takes one item per
-// segment of the route tree, root first, and stashes a layout's title template
-// for the segments below it (never for the leaf layout and page), so the items
-// mirror the real tree: the root layout (no metadata), the [locale] layout,
-// one per path segment (its layout.tsx, or null), then the page.
-async function nextResolve(
-  route: string,
-  items: (Metadata | null)[],
-): Promise<Resolved> {
-  // A VARIABLE specifier, so tsc does not type Next's internal module.
-  const internal = "next/dist/lib/metadata/resolve-metadata.js";
-  const { accumulateMetadata } = (await import(internal)) as {
-    accumulateMetadata: AccumulateMetadata;
-  };
-
-  return accumulateMetadata(
-    route,
-    items.map((item) => [item, null]),
-    Promise.resolve(route),
-    { trailingSlash: false, isStaticMetadataRouteFile: false },
-  );
-}
-
 async function load(file: string): Promise<MetadataModule> {
   // A VARIABLE specifier: a literal `.tsx` specifier is a TS5097 error here.
+  if (file === "page.tsx") {
+    const home = await import("../app/routes/marketing/home");
+    return {
+      generateMetadata: async ({ params }) =>
+        (await home.loader(loaderArgs(await params))).metadata,
+    };
+  }
+  if (file === "user/sign-in/layout.tsx")
+    return { generateMetadata: signInMetadata };
   const modulePath = `../app/[locale]/${file}`;
 
   return (await import(modulePath)) as MetadataModule;
@@ -231,36 +155,45 @@ for (const { file, path, en } of PAGES) {
   const route = path === "" ? "/ (home)" : path;
 
   test(`${route}: og and twitter title and description are the page's own, in all ${LOCALES.length} locales`, async () => {
-    const layout = await load("layout.tsx");
     const page = await load(file);
 
     assert.equal(LOCALES.length, 40);
     for (const locale of LOCALES) {
       const params = Promise.resolve({ locale });
       const leaf = await page.generateMetadata({ params });
-      const segments = path
-        .split("/")
-        .filter(Boolean)
-        .map(() => null);
-      const resolved = await nextResolve(
-        `/${locale}${path}`,
-        file.endsWith("/layout.tsx")
-          ? [
-              null,
-              await layout.generateMetadata({ params }),
-              ...segments.slice(1),
-              leaf,
-              null,
-            ]
-          : [
-              null,
-              await layout.generateMetadata({ params }),
-              ...segments,
-              leaf,
-            ],
-      );
+      const defaults = {
+        title: translate(locale, "metadata", "title"),
+        description: translate(locale, "metadata", "description"),
+      };
+      const tags = meta(locale, defaults, leaf);
+      const fields = new Map<string, string[]>();
+      for (const tag of tags) {
+        if (
+          !isValidElement<{
+            name?: string;
+            property?: string;
+            content?: string;
+            children?: string;
+          }>(tag)
+        )
+          continue;
+        const key =
+          tag.type === "title"
+            ? "title"
+            : (tag.props.property ?? tag.props.name);
+        if (!key) continue;
+        fields.set(key, [
+          ...(fields.get(key) ?? []),
+          tag.props.content ?? tag.props.children ?? "",
+        ]);
+      }
+      function one(key: string) {
+        const matches = fields.get(key);
+        assert.equal(matches?.length, 1, `${locale} ${route} ${key}`);
+        return matches![0];
+      }
       const where = `${locale} ${route}`;
-      const title = resolved.title?.absolute;
+      const title = one("title");
       const homeTitle = translate(locale, "metadata", "title");
       const homeDescription = translate(locale, "metadata", "description");
 
@@ -270,49 +203,41 @@ for (const { file, path, en } of PAGES) {
       else assert.notEqual(title, homeTitle, where);
 
       // The bug: these were the home page's strings on every page.
+      assert.equal(one("og:title"), title, `${where} og:title`);
+      assert.equal(one("twitter:title"), title, `${where} twitter:title`);
       assert.equal(
-        resolved.openGraph.title.absolute,
-        title,
-        `${where} og:title`,
-      );
-      assert.equal(
-        resolved.twitter.title.absolute,
-        title,
-        `${where} twitter:title`,
-      );
-      assert.equal(
-        resolved.openGraph.description,
-        resolved.description ?? undefined,
+        one("og:description"),
+        one("description") ?? undefined,
         `${where} og:description`,
       );
       assert.equal(
-        resolved.twitter.description,
-        resolved.description ?? undefined,
+        one("twitter:description"),
+        one("description") ?? undefined,
         `${where} twitter:description`,
       );
       // Sign-in has no description of its own, so it keeps the layout's.
       if (path !== "" && path !== "/user/sign-in") {
-        assert.notEqual(resolved.description, homeDescription, where);
+        assert.notEqual(one("description"), homeDescription, where);
       }
 
       // Unchanged: the og image list, site name, type, locale and url.
-      assert.equal(resolved.openGraph.type, "website", where);
-      assert.equal(resolved.openGraph.siteName, "HyperWhisper", where);
-      assert.match(resolved.openGraph.locale, /^[a-z]{2,3}_[A-Z]{2}$/, where);
+      assert.equal(one("og:type"), "website", where);
+      assert.equal(one("og:site_name"), "HyperWhisper", where);
+      assert.match(one("og:locale"), /^[a-z]{2,3}_[A-Z]{2}$/, where);
       assert.equal(
-        String(resolved.openGraph.url),
+        String(one("og:url")),
         `https://www.hyperwhisper.com/${locale}${path}`,
         where,
       );
       assert.deepEqual(
-        resolved.openGraph.images.map((image) => String(image.url)),
+        fields.get("og:image"),
         ["https://www.hyperwhisper.com/og-image.png"],
         where,
       );
-      assert.equal(resolved.twitter.card, "summary_large_image", where);
-      assert.equal(resolved.twitter.creator, "@theramjad", where);
+      assert.equal(one("twitter:card"), "summary_large_image", where);
+      assert.equal(one("twitter:creator"), "@theramjad", where);
       assert.deepEqual(
-        resolved.twitter.images.map((image) => String(image.url)),
+        fields.get("twitter:image"),
         ["https://www.hyperwhisper.com/og-image.png"],
         where,
       );

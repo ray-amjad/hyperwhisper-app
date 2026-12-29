@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/meta";
 
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";

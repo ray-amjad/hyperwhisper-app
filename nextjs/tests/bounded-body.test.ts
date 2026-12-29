@@ -417,7 +417,7 @@ describe("POST /api/license/deactivate body bounds", () => {
     const body = new TextEncoder().encode(deactivateBody(16 * 1024));
     const res = await POST(streamRequest(DEACTIVATE_URL, chunkStream([body])));
     assert.equal(res.status, 200);
-    assert.equal((await res.json()).success, true);
+    assert.equal((await res.json() as {success:boolean}).success, true);
   });
 
   it("keeps the 400 for a body that is not JSON", async () => {

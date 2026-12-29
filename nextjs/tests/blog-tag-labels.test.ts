@@ -7,6 +7,7 @@
  * and the next-intl Link mocked (neither resolves under node --test).
  */
 import assert from "node:assert/strict";
+import {loaderArgs} from "./loader-args";
 import { before, describe, test } from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -134,7 +135,7 @@ describe("the chips on both pages", () => {
 
   test("/en/blog cards", async () => {
     const html = renderToStaticMarkup(
-      createElement(index.default,{loaderData:await index.loader({params:{locale:"en"}} as Parameters<typeof index.loader>[0])}),
+      createElement(index.default,{loaderData:await index.loader(loaderArgs({locale:"en"}))}),
     );
 
     assert.deepEqual(chips(html), expected);
@@ -144,7 +145,7 @@ describe("the chips on both pages", () => {
 
   test("a post's header", async () => {
     const html = renderToStaticMarkup(
-      createElement(postPage.default,{loaderData:await postPage.loader({params:{locale:"en",slug:post.slug}} as Parameters<typeof postPage.loader>[0])}),
+      createElement(postPage.default,{loaderData:await postPage.loader(loaderArgs({locale:"en",slug:post.slug}))}),
     );
 
     assert.deepEqual(chips(html), expected);

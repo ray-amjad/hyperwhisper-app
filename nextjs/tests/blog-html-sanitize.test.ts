@@ -202,7 +202,7 @@ describe("POST /api/webhooks/add-blog-post stores sanitised HTML", () => {
     });
     const response = await route.POST(postRaw(body));
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).processed, 1);
+    assert.equal((await response.json() as {processed:number}).processed, 1);
     assert.equal(inserted.length, 1);
     assert.equal(updated.length, 1);
     return { insert: inserted[0].contentHtml, update: updated[0].contentHtml };

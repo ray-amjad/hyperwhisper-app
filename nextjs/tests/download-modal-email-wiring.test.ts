@@ -234,7 +234,6 @@ test("an error with an empty message falls back to the generic sentence", async 
   const { input, html } = await render({
     error: "",
     code: "INTERNAL_SERVER_ERROR",
-    httpStatus: 500,
   });
   const target = elementById(html, input["aria-describedby"] ?? "");
 

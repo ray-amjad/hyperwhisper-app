@@ -18,7 +18,7 @@ moduleMock.module(moduleUrl("../src/content/blog.ts"), {
 
 const BASE = "https://www.hyperwhisper.com";
 const appDir = new URL("../app/", import.meta.url);
-const pageFile = (path: string) => new URL(`[locale]${path}/page.tsx`, appDir);
+const pageFile = (path: string) => new URL(path==="" ? "routes/marketing/home.tsx" : path==="/blog" ? "routes/marketing/blog.tsx" : `[locale]${path}/page.tsx`, appDir);
 // The gate blog, choosing-a-model and latency use to 404 off English.
 const englishGate = /locale\s*!==\s*["']en["']/;
 
@@ -165,8 +165,8 @@ test("no app or lib file hard-codes the redirecting apex as a site URL", () => {
   for (const file of [
     "../app/sitemap.ts",
     "../app/robots.ts",
-    "../app/[locale]/layout.tsx",
-    "../app/[locale]/blog/[slug]/page.tsx",
+    "../app/lib/meta.ts",
+    "../app/routes/marketing/post.tsx",
     "../lib/localized-page-metadata.ts",
     "../lib/home-json-ld.ts",
     "../components/landing/FooterSection.tsx",

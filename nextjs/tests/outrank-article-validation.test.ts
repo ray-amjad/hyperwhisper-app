@@ -109,7 +109,7 @@ function validArticle(id = "art-1", title = "Hello World") {
 
 async function post(articles: unknown[]) {
   const response = await route.POST(postRaw(delivery(articles)));
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: await response.json() as {processed:number; skipped:number; skippedDetails:{reason:string}[]} };
 }
 
 function assertNothingLeaked(): void {

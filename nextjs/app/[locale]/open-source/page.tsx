@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/meta";
 
 import { getTranslations, setRequestLocale } from "next-intl/server";
 

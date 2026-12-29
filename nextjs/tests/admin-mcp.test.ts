@@ -273,7 +273,7 @@ let nextId = 1;
 async function rpc(method: string, params?: Record<string, unknown>) {
   const res = await route.POST(post({ jsonrpc: "2.0", id: nextId++, method, params }));
   assert.equal(res.status, 200);
-  return res.json();
+  return JSON.parse(await res.text());
 }
 
 async function callTool(name: string, args: Record<string, unknown>) {
@@ -387,7 +387,7 @@ test("an unknown method is -32601 and bad JSON is -32700", async () => {
 
   const res = await route.POST(post("{not json"));
   assert.equal(res.status, 400);
-  assert.equal((await res.json()).error.code, -32700);
+  assert.equal((await res.json() as {error:{code:number}}).error.code, -32700);
 });
 
 test("an unknown tool is -32602", async () => {
@@ -404,7 +404,7 @@ test("a batch answers its requests in order and skips notifications", async () =
     ]),
   );
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = await res.json() as {id:string}[];
   assert.deepEqual(
     body.map((r: { id: string }) => r.id),
     ["a", "b"],

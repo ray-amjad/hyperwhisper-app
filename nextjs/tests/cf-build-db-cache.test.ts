@@ -116,7 +116,7 @@ test("private requests, data loads, unknown queries and cookies never read or re
     { headers: { cookie: "better-auth.session_token=x" } },
     { headers: { cookie: "__Secure-better-auth.session_token=x" } },
     { headers: { authorization: "Bearer value" } },
-  ]) {
+  ] as RequestInit[]) {
     assert.notEqual(await (await get("/en", init)).text(), "2");
   }
   for (const path of [
