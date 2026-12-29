@@ -54,6 +54,21 @@ try {
       await page.close();
     }
 
+    // A redirect to a resource must leave the page router, even if a
+    // client navigation started it. Check the actual document response.
+    const resource = await open("/en", "/en/user");
+    const [models] = await Promise.all([
+      resource.waitForResponse(
+        (r) => r.url() === origin + "/models" && r.request().isNavigationRequest(),
+      ),
+      resource.evaluate(() => {
+        void window.__reactRouterDataRouter.navigate("/models/");
+      }),
+    ]);
+    assert.equal(models.status(), 200);
+    assert.match(models.headers()["content-type"], /^application\/json/);
+    await resource.close();
+
     for (const [source, target, asset, persistent] of [
       ["/docs", "/docs/models", "models", false],
       ["/docs", "/docs/models", "models", true],

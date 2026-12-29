@@ -1,4 +1,5 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
+import { followRedirect } from "~/lib/navigation-redirect";
 import { signInMetadata } from "~/lib/redirect.server";
 
 import SignInClient from "./SignInClient";
@@ -26,7 +27,10 @@ export async function loader({ params, request, url }: LoaderFunctionArgs) {
     // still name this very page. Redirecting there would re-enter this branch;
     // send it to the dashboard instead so the hop count is bounded at one.
 
-    throw redirect(target.includes("/user/sign-in") ? fallback : target, 307);
+    const response = redirect(target.includes("/user/sign-in") ? fallback : target, 307);
+    throw new URL(request.url).pathname.endsWith(".data")
+      ? followRedirect(response)
+      : response;
   }
 
   return {

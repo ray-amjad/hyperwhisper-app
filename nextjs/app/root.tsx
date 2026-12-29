@@ -17,11 +17,14 @@ import GlobalError from "./global-error";
 import PageError from "./routes/marketing/error";
 import english from "@/messages/en.json";
 
-import { navigationRedirect } from "./lib/navigation-redirect";
+import { followRedirect, navigationRedirect } from "./lib/navigation-redirect";
 
 // Run even when a navigation requests only a subset of the matched loaders.
 export const middleware: MiddlewareFunction[] = [
-  ({ context }) => context.get(navigationRedirect) ?? undefined,
+  ({ context }) => {
+    const response = context.get(navigationRedirect);
+    if (response) return followRedirect(response);
+  },
 ];
 
 export const links = () => [
