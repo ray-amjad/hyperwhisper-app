@@ -512,7 +512,7 @@
     <value>Oppdater</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutter igjen</value>
+    <value>min igjen</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Laster kredittsaldo...</value>
@@ -618,7 +618,7 @@
     <value>Tale-til-tekst-modellene Universal-2 og Universal-3 Pro fra AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe-transkripsjon med detaljerte tidsstempler og taleridentifisering</value>
+    <value>ElevenLabs Scribe-transkripsjon med detaljerte tidsstempler og skille mellom ulike talere</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Mistrals Voxtral-transkripsjon og Mistral-modeller for tekstforbedring</value>
@@ -927,7 +927,7 @@ Denne handlingen kan ikke angres.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Avbryt opptak?</value>
+    <value>Forkast lyd?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Ingen lyd fra {0}</value>
@@ -980,7 +980,7 @@ Denne handlingen kan ikke angres.</value>
     <value>Skymodell</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Nøyaktig i skyen</value>
+    <value>Nøyaktighet i skyen</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
     <value>Groq Whisper – raskest transkripsjon, lavest kostnad</value>
@@ -1067,7 +1067,7 @@ Denne handlingen kan ikke angres.</value>
     <value>Transkripsjon i sanntid med ekstra vekt på ord fra eget ordforråd</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Nøyaktig transkripsjon med taleridentifisering</value>
+    <value>Nøyaktig transkripsjon som skiller mellom talere</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>Flerspråklig transkripsjon av høy kvalitet</value>
@@ -1800,7 +1800,7 @@ Du kan laste den ned igjen senere.</value>
     <value>Tilpass stor forbokstav til teksten ved markøren</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Enkelte apper, som nettlesere og Electron-apper, gir kanskje ikke tilgang til det aktive tekstfeltet. Da settes teksten inn uten endring. Automatisk stor forbokstav fungerer fortsatt i de fleste vanlige tekstredigerere og Office-apper.</value>
+    <value>Enkelte apper, som nettlesere og Electron-apper, gir kanskje ikke tilgang til det aktive tekstfeltet. Da settes teksten inn uten endring. Automatisk stor forbokstav fungerer fortsatt i de fleste Office-apper og tekstredigerere utviklet spesielt for Windows.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Skjul fra utklippstavlehistorikken</value>
@@ -1959,7 +1959,7 @@ Du kan laste den ned igjen senere.</value>
     <value>Av</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Demp lyd</value>
+    <value>Slå av lyden</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Dump lyd</value>
@@ -2004,7 +2004,7 @@ Du kan laste den ned igjen senere.</value>
     <value>Spart denne uken</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutter</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Juster antatt skrivehastighet</value>
