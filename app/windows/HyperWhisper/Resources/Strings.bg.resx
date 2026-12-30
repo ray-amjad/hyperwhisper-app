@@ -425,7 +425,7 @@
     <value>Минимизиране в системната област</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Затварянето на прозореца минимизира приложението в системната област</value>
+    <value>Затварянето на прозореца минимизира приложението в системната област, вместо да го затвори</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Показване на прозореца за запис</value>
@@ -466,7 +466,7 @@
     <value>Изберете предпочитаната цветова схема</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>Системна настройка</value>
+    <value>По подразбиране на системата</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
     <value>Автоматична смяна между светла и тъмна тема според настройките на Windows</value>
@@ -669,7 +669,7 @@
     <value>Забавяне преди възстановяване на съдържанието на клипборда</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Забавяне</value>
+    <value>Забавяне при възстановяване</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -927,7 +927,7 @@
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Отмени записа?</value>
+    <value>Да се отмени ли записът?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Няма звук от {0}</value>
@@ -941,10 +941,10 @@
     <value>Локалната транскрипция не е налична за ARM64 Windows. Моля, използвайте облачен доставчик.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Шаблон</value>
+    <value>Предварителна настройка</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Препоръчан)</value>
+    <value>Hyper (Препоръчана)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
     <value>Съобщение</value>
@@ -962,7 +962,7 @@
     <value>Код</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Потребителски</value>
+    <value>Потребителска</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
     <value>Потребителски инструкции</value>
@@ -1240,7 +1240,7 @@
     <value>Изтриване...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Последно почистване: {0} — изтрити {1} записа</value>
+    <value>Последно почистване: {0} — изтрити записи: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Все още не е извършвано почистване</value>
@@ -1255,7 +1255,7 @@
     <value>Почистването завърши</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Изтрити са {0} записа</value>
+    <value>Изтрити записи: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Неуспешно почистване</value>
@@ -2004,7 +2004,7 @@
     <value>Спестени тази седмица</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} минути</value>
+    <value>{0} мин</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Променете предполагаемата скорост на писане</value>
@@ -2028,7 +2028,7 @@
     <value>API ключ</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Съхранява се сигурно в Windows Credential Manager.</value>
+    <value>Съхранено надеждно в Диспечера на идентификационни данни на Windows.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
     <value>Локален API</value>
@@ -2037,7 +2037,7 @@
     <value>Локален API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Локален HTTP API за MCP клиенти, скриптове за измерване на производителността и автоматизация чрез командната обвивка. По подразбиране е изключен. Когато е включен, HyperWhisper слуша на 127.0.0.1 и записва порта и токена за достъп в %LOCALAPPDATA%\HyperWhisper\local-api.json с ограничени права за достъп до файла.</value>
+    <value>HTTP API с достъп само от този компютър за MCP клиенти, скриптове за измерване на производителността и автоматизация чрез командната обвивка. По подразбиране е изключен. Когато е включен, HyperWhisper слуша на 127.0.0.1 и записва порта и токена за достъп в %LOCALAPPDATA%\HyperWhisper\local-api.json с ограничени права за достъп до файла.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>Сървърът е включен</value>
@@ -2088,7 +2088,7 @@
     <value>Поставете в блока mcpServers на Cursor, Claude Code или Claude Desktop. При стартиране обвивката автоматично прочита порта и токена от файла за откриване — без тайни данни в настройките на клиента.</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>Ръководство за MCP</value>
+    <value>Ръководство за настройка на MCP</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
     <value>Попълнено с вашия порт и токен.</value>
@@ -2121,7 +2121,7 @@
     <value>Копирано в клипборда.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Няма отворени мрежови сокети.</value>
+    <value>Няма мрежови сокети, свързани с локален адрес.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Стартиране…</value>

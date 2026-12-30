@@ -165,7 +165,7 @@
     <value>Afișați original</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Ștergeți selecția</value>
+    <value>Ștergeți înregistrările selectate</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>{0} înregistrări selectate</value>
@@ -452,7 +452,7 @@
     <value>Actualizare automată</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Căutați automat versiuni noi la pornire</value>
+    <value>Căutați versiuni noi în fundal la pornire</value>
   </data>
 
   <!-- Settings - Appearance -->
@@ -618,7 +618,7 @@
     <value>Modelele de transcriere vocală Universal-2 și Universal-3 Pro de la AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>Transcriere ElevenLabs Scribe cu marcaje temporale detaliate și identificarea vorbitorilor</value>
+    <value>Transcriere ElevenLabs Scribe cu marcaje temporale detaliate și diferențierea vorbitorilor</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Transcrierea Voxtral de la Mistral și modelele Mistral pentru îmbunătățirea textului</value>
@@ -634,7 +634,7 @@
     <value>Modelele Gemini de la Google pentru transcriere și îmbunătățirea textului</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Procesarea LLM foarte rapidă Groq pentru îmbunătățirea textului</value>
+    <value>Procesare foarte rapidă cu modele lingvistice mari de la Groq pentru îmbunătățirea textului</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
     <value>Procesarea foarte rapidă Cerebras pentru îmbunătățirea textului</value>
@@ -927,7 +927,7 @@ Această acțiune nu poate fi anulată.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Anulați dictarea?</value>
+    <value>Anulați înregistrarea?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Niciun sunet de la {0}</value>
@@ -1067,7 +1067,7 @@ Această acțiune nu poate fi anulată.</value>
     <value>Transcriere în timp real, cu prioritizarea vocabularului personalizat</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Transcriere precisă cu identificarea vorbitorilor</value>
+    <value>Transcriere precisă cu diferențierea vorbitorilor</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>Transcriere multilingvă de înaltă calitate</value>
@@ -1630,7 +1630,7 @@ Trebuie să existe cel puțin un mod.</value>
     <value>Mențineți o tastă apăsată pentru înregistrare, eliberați când ați terminat</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Apăsați pentru a vorbi</value>
+    <value>Țineți apăsat pentru a vorbi</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Neatribuit</value>
@@ -2004,7 +2004,7 @@ Trebuie să existe cel puțin un mod.</value>
     <value>Economisit săptămâna asta</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minute</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Ajustați viteza de tastare estimată</value>
@@ -2019,7 +2019,7 @@ Trebuie să existe cel puțin un mod.</value>
     <value>Nicio cheie API configurată</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configurat ca {0}</value>
+    <value>Cheie configurată: {0}</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
     <value>Obțineți cheia</value>
@@ -2121,7 +2121,7 @@ Trebuie să existe cel puțin un mod.</value>
     <value>Copiat în clipboard.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Niciun port de rețea deschis.</value>
+    <value>Niciun socket de rețea asociat unei adrese.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Se pornește…</value>

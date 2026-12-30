@@ -437,7 +437,7 @@
     <value>Логування помилок</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Автоматично надсилати звіти про збої, щоб допомогти нам виправляти помилки. Ваші транскрипції не надсилаються.</value>
+    <value>Автоматично надсилати звіти про збої, щоб допомогти нам виправляти помилки. Ваші транскрипції ніколи не надсилаються.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Поділитися анонімними даними про швидкість</value>
@@ -469,7 +469,7 @@
     <value>Системна</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Автоматично перемикати тему відповідно до параметрів Windows</value>
+    <value>Автоматично перемикатися між світлою й темною темами відповідно до параметрів Windows</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
     <value>Світла</value>
@@ -618,7 +618,7 @@
     <value>Моделі розпізнавання мовлення Universal-2 та Universal-3 Pro від AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>Транскрипція ElevenLabs Scribe з точними часовими мітками й визначенням мовців</value>
+    <value>Транскрипція ElevenLabs Scribe з точними часовими мітками й розрізненням мовців</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Транскрипція Voxtral від Mistral і моделі Mistral для покращення тексту</value>
@@ -634,7 +634,7 @@
     <value>Моделі Gemini від Google для транскрипції та покращення тексту</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Надшвидка обробка тексту мовними моделями Groq</value>
+    <value>Надшвидка обробка за допомогою великих мовних моделей Groq для покращення тексту</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
     <value>Надшвидка обробка Cerebras для покращення тексту</value>
@@ -1067,7 +1067,7 @@
     <value>Транскрипція в реальному часі з урахуванням власного словника</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Точна транскрипція з визначенням мовців</value>
+    <value>Точна транскрипція з розрізненням мовців</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>Високоякісна багатомовна транскрипція</value>
@@ -1231,7 +1231,7 @@
     <value>Видаляти записи, старші за</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>днів</value>
+    <value>дн.</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Видалити зараз</value>
@@ -1793,13 +1793,13 @@
     <value>Моделі SpaceXAI Grok для покращення тексту</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Регістр під час вставлення</value>
+    <value>Автоматичний регістр під час вставлення</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
     <value>Узгоджувати регістр тексту з місцем вставлення</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Деякі застосунки, зокрема браузери й програми на Electron, можуть не надавати доступу до активного текстового поля. У таких випадках функція «Регістр під час вставлення» залишить текст без змін. Вона працює в більшості звичайних редакторів і програм Office.</value>
+    <value>Деякі застосунки, зокрема браузери й програми на Electron, можуть не надавати доступу до активного текстового поля. У таких випадках функція «Автоматичний регістр під час вставлення» залишить текст без змін. Вона працює в більшості звичайних редакторів і програм Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Приховувати з історії буфера обміну</value>
@@ -1904,7 +1904,7 @@
     <value>Google Gemini 3.5 Transcribe — спеціалізована модель мовлення, понад 85 мов, власний словник</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>≈{0} кредитів/хв</value>
+    <value>Кредитів за хвилину: ≈{0}</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 мов, контекстне підлаштування</value>
@@ -2036,7 +2036,7 @@
     <value>Локальний API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Локальний HTTP API лише для клієнтів MCP, сценаріїв тестування швидкості та автоматизації через командний рядок. За замовчуванням вимкнений. Коли його ввімкнено, HyperWhisper приймає з’єднання на 127.0.0.1 і записує порт та токен доступу до %LOCALAPPDATA%\HyperWhisper\local-api.json з обмеженими правами доступу до файлу.</value>
+    <value>HTTP API з доступом лише з цього комп’ютера для клієнтів MCP, сценаріїв тестування швидкості та автоматизації через командний рядок. За замовчуванням вимкнений. Коли його ввімкнено, HyperWhisper приймає з’єднання на 127.0.0.1 і записує порт та токен доступу до %LOCALAPPDATA%\HyperWhisper\local-api.json з обмеженими правами доступу до файлу.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>Сервер увімкнено</value>
@@ -2120,7 +2120,7 @@
     <value>Скопійовано в буфер обміну.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Мережеві сокети не відкрито.</value>
+    <value>Жоден мережевий сокет не прив’язано до адреси.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Запуск...</value>

@@ -466,7 +466,7 @@
     <value>Изабери жељену шему боја</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>Системска поставка</value>
+    <value>Подразумевана системска тема</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
     <value>Аутоматски мењај светлу и тамну тему према поставкама Windows-а</value>
@@ -618,7 +618,7 @@
     <value>AssemblyAI модели за претварање говора у текст Universal-2 и Universal-3 Pro</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>Транскрипција помоћу ElevenLabs Scribe са детаљним временским ознакама и препознавањем говорника</value>
+    <value>Транскрипција помоћу ElevenLabs Scribe са детаљним временским ознакама и разликовањем говорника</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Mistral Voxtral транскрипција и Mistral модели за побољшање текста</value>
@@ -927,7 +927,7 @@
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Откажи снимање?</value>
+    <value>Отказати снимање?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Нема звука са уређаја {0}</value>
@@ -941,7 +941,7 @@
     <value>Локална транскрипција није доступна на Windows уређајима са ARM64 процесором. Користи добављача услуге у облаку.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Шаблон</value>
+    <value>Унапред задата поставка</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
     <value>Hyper (Препоручено)</value>
@@ -1067,7 +1067,7 @@
     <value>Транскрипција у реалном времену уз боље препознавање речи из прилагођеног речника</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Тачна транскрипција уз препознавање говорника</value>
+    <value>Тачна транскрипција уз разликовање говорника</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>Квалитетна вишејезична транскрипција</value>
@@ -1630,7 +1630,7 @@
     <value>Задржите тастер за снимање, отпустите кад завршите</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Притисни за говор</value>
+    <value>Држи тастер притиснут за говор</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Није додељено</value>
@@ -1668,7 +1668,7 @@
     <value>Извршно окружење: резервни CPU режим. Није пронађен уређај за GPU убрзање.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>Прво ће бити испробан CUDA, уз прелазак на CPU ако учитавање не успе</value>
+    <value>Систем ће прво покушати да користи CUDA, а ако учитавање не успе, прећи ће на CPU</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Прво ће бити испробан Vulkan, уз прелазак на CPU ако учитавање не успе</value>
@@ -2004,7 +2004,7 @@
     <value>Уштеда ове недеље</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} минута</value>
+    <value>{0} мин</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Подеси претпостављену брзину куцања</value>
@@ -2121,7 +2121,7 @@
     <value>Kopirano u privremenu memoriju.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Ниједна мрежна утичница није отворена.</value>
+    <value>Ниједан мрежни сокет није везан за адресу.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Покретање…</value>
