@@ -399,10 +399,9 @@ fn fast_tap_window_ends_at_release_even_if_confirmation_is_late() {
     assert_eq!(d.state.last_lock_ms, Some(180));
 }
 
-// These are the no-probe timer deadlines on origin/main. A second press
-// that stays down is not a double tap, and neither is a single release.
+// A second press that stays down is not a double tap.
 #[test]
-fn no_probe_preserves_activation_and_single_tap_deadlines() {
+fn no_probe_preserves_activation_deadline() {
     for lock in [false, true] {
         let mut d = Driver::linux(lock);
         d.press();
@@ -418,15 +417,41 @@ fn no_probe_preserves_activation_and_single_tap_deadlines() {
         d.advance(100);
         assert_eq!((d.pressed, d.released), (1, 1));
     }
+}
 
+#[test]
+fn no_probe_single_tap_times_out_from_release() {
     let mut d = Driver::linux(true);
     d.press();
     d.advance(100);
     d.release();
-    d.advance(1599);
+    d.advance(1499);
     assert_eq!((d.pressed, d.released), (1, 0));
-    d.advance(1); // debounce at 200, then the 1500 ms window
+    d.advance(1); // 1500 ms after release, including the debounce
     assert_eq!(d.reason(), PttReason::LatchTimeoutStopped);
+}
+
+// Down 0, up 100, debounce 200, down 1500, up 1600/1601/1650.
+#[test]
+fn double_tap_window_includes_exactly_1500_ms_between_releases() {
+    for second_up in [1600, 1601, 1650] {
+        for mut d in [Driver::linux(true), Driver::windows(true)] {
+            d.press();
+            d.advance(100);
+            d.release();
+            d.advance(1400);
+            d.press();
+            d.advance(second_up - 1500);
+            d.release();
+            if second_up == 1600 {
+                assert_eq!(d.state.state, PttState::LatchActive);
+                assert_eq!((d.pressed, d.released), (1, 0));
+            } else {
+                assert_eq!(d.state.state, PttState::Idle);
+                assert_eq!((d.pressed, d.released), (1, 1));
+            }
+        }
+    }
 }
 
 #[test]
@@ -1018,7 +1043,6 @@ fn every_stop_disarms_interference() {
     let mut d = Driver::linux(true);
     d.press();
     d.release();
-    d.advance(100);
     d.advance(1400);
     d.press();
     d.advance(200); // 1600 ms since the first tap: past the window

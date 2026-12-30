@@ -63,9 +63,8 @@ pub enum PttState {
 /// and passes it back in on the next call.
 ///
 /// `first_tap_ms` is the first release of a lock or unlock sequence, including
-/// while that release is being debounced. Without a probe, a single tap's
-/// lock window still starts at debounce completion. For a hold this records
-/// when recording started, unless a tap was already pending.
+/// while that release is being debounced. For a hold this records when
+/// recording started, unless a tap was already pending.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PttMachineState {
     pub state: PttState,
@@ -731,9 +730,6 @@ impl Step {
                 }
                 if config.double_press_lock {
                     self.st.state = PttState::PttActive;
-                    if !config.has_hardware_probe {
-                        self.st.first_tap_ms = Some(now_ms);
-                    }
                     let elapsed = now_ms.saturating_sub(self.st.first_tap_ms.unwrap_or(now_ms));
                     self.signal = Some(PttSignal::StartRecording);
                     self.start_timer(
