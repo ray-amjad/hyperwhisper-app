@@ -136,6 +136,28 @@ if (!live) {
   let ip = 1;
   for (const path of API) for (const [id, body] of Object.entries(bodies))
     cases.push({ method: "POST", path, id, body, headers: { ...json, "cf-connecting-ip": `10.0.${ip >> 8}.${ip++ & 255}`, "x-forwarded-for": `10.1.0.${ip & 255}` } });
+  const temporary = "HW-PARITY-TEMPORARY";
+  for (const prefix of ["/api/license", "/api/account"]) {
+    const credits = prefix + "/credits";
+    get(credits, { authorization: `bEaReR   ${KEY.toLowerCase()}` }, "typed bearer");
+    get(credits + "?license_key=unknown", { authorization: `Bearer ${KEY}` }, "header wins");
+    get(credits + "?license_key=" + KEY, { authorization: "Bearer unknown" }, "unknown header wins");
+    get(credits + "?license_key=" + KEY, { authorization: "Basic ignored" }, "query fallback");
+    get(credits, { authorization: `Bearer ${temporary}` }, "temporary key");
+    for (const license_key of [KEY.toLowerCase(), temporary, temporary.toLowerCase()])
+      cases.push({ method: "POST", path: prefix + "/validate", headers: internal,
+        body: JSON.stringify({ license_key, include_credits: true }), id: "spelling " + license_key });
+    cases.push({ method: "POST", path: credits, headers: internal,
+      body: JSON.stringify({ license_key: temporary, amount: 1 }), id: "temporary debit" });
+  }
+  cases.push({ method: "POST", path: "/api/checkout/credits", headers: json,
+    body: JSON.stringify({ amount: 10, licenseKey: temporary }), id: "temporary top-up" });
+  for (const route of ["grant-license", "licenses-for-email", "granted-emails"]) {
+    const path = "/api/internal/" + route;
+    cases.push({ method: "HEAD", path, headers: internal, id: "removed" });
+    cases.push({ method: "POST", path, headers: internal, id: "removed", body: '{"email":"user@parity.test"}' });
+    get(path + "/", internal, "removed");
+  }
   get(`/api/license/credits?license_key=${KEY}`, {}, "query key");
   get("/api/license/credits", { authorization: `Bearer ${KEY}` }, "bearer key");
   get("/api/account/credits", { authorization: "Bearer nope" }, "bad bearer");
@@ -151,11 +173,24 @@ if (!live) {
     '{"jsonrpc":"2.0","id":2,"method":"tools/list"}', '{"jsonrpc":"2.0","method":"notifications/initialized"}', "[]", "{", '{"jsonrpc":"2.0","id":3,"method":"zzz"}'])
     cases.push({ method: "POST", path: "/api/mcp/admin", body, headers: mcp, id: body.slice(0, 50) });
   cases.push({ method: "GET", path: "/api/mcp/admin", headers: mcp, id: "authorized" });
+  for (const name of ["create_temporary_key", "revoke_temporary_key"]) {
+    cases.push({ method: "POST", path: "/api/mcp/admin", headers: mcp, id: name,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name, arguments: {} } }) });
+  }
   const event = JSON.stringify({ id: "evt_parity", object: "event", type: "customer.created", api_version: "2024-06-20", created: 1, data: { object: { id: "cus_x", object: "customer" } } });
   const stamp = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", "whsec_parity").update(`${stamp}.${event}`).digest("hex");
   cases.push({ method: "POST", path: "/api/webhooks/stripe", body: event, headers: { ...json, "stripe-signature": `t=${stamp},v1=${signature}` }, id: "signed" });
   cases.push({ method: "POST", path: "/api/webhooks/stripe", body: event, headers: { ...json, "stripe-signature": `t=${stamp},v1=00` }, id: "bad signature" });
+  for (const type of ["checkout.session.completed", "checkout.session.async_payment_succeeded"]) {
+    const body = JSON.stringify({ id: "evt_review_" + type, object: "event", type,
+      data: { object: { id: "cs_review", payment_status: "paid", amount_total: 530, currency: "usd",
+        metadata: { purchase_type: "credits", credit_amount: "5000", license_key: "PARITY-…",
+          account_key_id: "00000000-0000-4000-8000-0000000000a2" } } } });
+    const sig = createHmac("sha256", "whsec_parity").update(`${stamp}.${body}`).digest("hex");
+    cases.push({ method: "POST", path: "/api/webhooks/stripe", body,
+      headers: { ...json, "stripe-signature": `t=${stamp},v1=${sig}` }, id: "held " + type });
+  }
   const outrank = { ...json, authorization: "Bearer parity-outrank" };
   for (const body of ["{}", '{"event_type":"publish_articles","data":{"articles":[]}}', '{"event_type":"publish_articles","data":{"articles":[{"id":"9"}]}}',
     '{"event_type":"publish_articles","data":{"articles":[{"id":"parity-9","title":"Hooked","slug":"hooked","content_markdown":"x","content_html":"<p>x</p>","meta_description":"d","created_at":"2026-10-01T00:00:00Z","tags":["mac"]}]}}'])
@@ -165,6 +200,17 @@ if (!live) {
     return `better-auth.session_token=${encodeURIComponent(`${token}.${sig}`)}`;
   };
   const as = { user: cookie("parity-user-token-000000000000000"), admin: cookie("parity-admin-token-00000000000000"), stale: cookie("gone-gone-gone-gone-gone-gone-000") };
+  for (const locale of ["en", "de", "ar"]) {
+    for (const query of [
+      "license_key=" + temporary, "id=+" + temporary.toLowerCase(), "id=x&license_key=Hw-unknown",
+      "license_key=x&license_key=%09hw-other", "account=unknown", "account=x&account=unknown",
+      "account=00000000-0000-4000-8000-0000000000a1", "account=00000000-0000-4000-8000-0000000000a3",
+    ]) {
+      const path = `/${locale}/credits?${query}`;
+      get(path, {}, "signed out");
+      get(path, { cookie: as.user }, "signed in");
+    }
+  }
   // The HTTP suite exercises the portal procedures separately through its transport adapter.
   for (const [who, value] of Object.entries(as)) {
     for (const path of ["/en/user", "/en/user/dashboard", "/de/user/dashboard", "/en/user/sign-in", "/en/user/sign-in?returnTo=/en/user/devices", "/en/user/sign-in?returnTo=https://evil.test/",
