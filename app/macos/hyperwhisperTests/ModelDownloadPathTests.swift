@@ -27,4 +27,33 @@ struct ModelDownloadPathTests {
         try fm.createSymbolicLink(at: link, withDestinationURL: root.appendingPathComponent("missing"))
         #expect(ModelDownloadPath.destination(for: "f32/weights/file", under: root, subdirectory: "f32") == nil)
     }
+
+    @Test func qwenRejectsADirectorySwappedDuringTransfer() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+        let repo = root.appendingPathComponent("repo")
+        let folder = repo.appendingPathComponent("f32")
+        let outside = root.appendingPathComponent("outside")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let temp = root.appendingPathComponent("transfer")
+        let response = try #require(HTTPURLResponse(url: temp, statusCode: 200, httpVersion: nil, headerFields: nil))
+        let path = "f32/vocab.json"
+        try Data([1]).write(to: temp)
+        try await Qwen3AsrRepoDownloader.fetch(.init(path: path, size: 1), subdirectory: "f32", to: repo) {
+            (temp, response)
+        }
+        #expect(try Data(contentsOf: repo.appendingPathComponent(path)) == Data([1]))
+
+        try Data([2, 3]).write(to: temp)
+        await #expect(throws: POSIXError.self) {
+            try await Qwen3AsrRepoDownloader.fetch(.init(path: path, size: 2), subdirectory: "f32", to: repo) {
+                try fm.moveItem(at: folder, to: outside)
+                try fm.createSymbolicLink(at: folder, withDestinationURL: outside)
+                return (temp, response)
+            }
+        }
+        #expect(try Data(contentsOf: outside.appendingPathComponent("vocab.json")) == Data([1]))
+        #expect(!fm.fileExists(atPath: temp.path))
+    }
 }
