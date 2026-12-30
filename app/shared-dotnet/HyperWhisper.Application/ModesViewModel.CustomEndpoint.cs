@@ -75,6 +75,19 @@ public sealed partial class ModesViewModel
         CustomEndpointModel = configured.ModelName;
     }
 
+    /// <summary>
+    /// Re-reads the selected mode's endpoint after the Model Library edited or deleted one. The fields
+    /// are loaded when the mode is selected, so without this the next Save of that mode would write the
+    /// old name and URL back, or bring a deleted endpoint back without its key.
+    /// </summary>
+    public void ReloadCustomEndpoint()
+    {
+        if (_isCreating || _selected is not { } mode) return;
+        _loadingEditor = true;
+        try { LoadCustomEndpoint(mode.PostProcessingProvider); }
+        finally { _loadingEditor = false; }
+    }
+
     private void ClearCustomEndpointEditor()
     {
         _customEndpointId = null;
