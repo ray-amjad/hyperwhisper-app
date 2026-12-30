@@ -5,9 +5,9 @@
 // retries.
 //
 // The seam is globalThis.fetch and real sockets on 127.0.0.1 (never
-// mock.module, which leaks across test files in bun). setTimeout is spied to
-// shrink every delay — the 20 s request bound and the 1 s/2 s/4 s backoff — so
-// the real abort fires in milliseconds; the spy also records what was armed.
+// mock.module, which leaks across test files in bun). Shorten the backoff,
+// but only shorten the request timer for the deliberately silent upstream.
+// A refused connection can take longer than 5 ms on a busy machine.
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
@@ -39,7 +39,9 @@ beforeEach(() => {
     ...args: unknown[]
   ) => {
     armed.push(ms ?? 0);
-    return realSetTimeout(handler, 5, ...args);
+    const backoff = ms === 1_000 || ms === 2_000 || ms === 4_000;
+    const silentRequest = upstream !== null && ms === LLM_REQUEST_TIMEOUT_MS;
+    return realSetTimeout(handler, backoff || silentRequest ? 5 : ms, ...args);
   }) as unknown as typeof setTimeout);
 });
 
@@ -79,6 +81,21 @@ const CASES: Array<{ provider: LLMProvider; model: string; attempts: number }> =
 ];
 
 describe('callWithRetry', () => {
+  test('a connection failure slower than the shortened backoff still gets its retries', async () => {
+    const networkError = new Error('connection refused');
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      await Bun.sleep(20);
+      throw networkError;
+    }) as unknown as typeof fetch;
+
+    const error = await callWithRetry('anthropic', PAYLOAD, REQUEST_ID, 'claude-haiku-5-5').catch((e) => e);
+
+    expect(error).toBe(networkError);
+    expect(calls).toBe(3);
+  });
+
   for (const { provider, model, attempts } of CASES) {
     test(`${provider}: a timeout from our own timer is NOT retried, and still fails over`, async () => {
       upstream = silentUpstream();

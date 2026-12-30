@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { Hono } from 'hono';
 import { creditsForCost } from '../lib/cost-calculator';
 import { computeLLMChatCost } from '../lib/llm-models';
-import { stubEnv } from '../test-support/env';
+import { saveEnv, stubEnv } from '../test-support/env';
 
 // A valid, well-funded licensed user so auth + credit checks pass entirely
 // in-memory (no network) and the route reaches the LLM provider chain.
@@ -35,6 +35,8 @@ mock.module('../lib/redis', () => ({
 const { postProcessRoute } = await import('./post-process');
 
 const originalFetch = globalThis.fetch;
+afterEach(saveEnv('CEREBRAS_API_KEY'));
+afterEach(saveEnv('GROQ_API_KEY'));
 
 function usage(promptTokens = 50, completionTokens = 20) {
   return { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens };

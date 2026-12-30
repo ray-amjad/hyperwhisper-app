@@ -5,6 +5,7 @@
 // contract and the error types passing straight through.
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { saveEnv } from '../test-support/env';
 
 import { transcribeWithProvider } from './dispatch';
 import { ProviderUnavailableError } from './types';
@@ -16,6 +17,7 @@ function audio(): ArrayBuffer {
 }
 
 describe('transcribeWithProvider', () => {
+  afterEach(saveEnv('DEEPGRAM_API_KEY'));
   beforeEach(() => { process.env.DEEPGRAM_API_KEY = 'test-deepgram-key'; });
   afterEach(() => { globalThis.fetch = originalFetch; });
 

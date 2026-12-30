@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithSoniox } from './soniox';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent, captureProviderEvent } from './test-support';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
 
 beforeEach(() => {
-  process.env.SONIOX_API_KEY = 'test-key';
+  restoreKey = stubEnv('SONIOX_API_KEY', 'test-key');
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.SONIOX_API_KEY;
+  restoreKey();
 });
 
 const BASE = 'https://api.soniox.com';

@@ -19,6 +19,7 @@
 // every LATER file in a `bun test src` run.
 
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { saveEnv } from '../test-support/env';
 import { Hono } from 'hono';
 import { MAX_AUDIO_SIZE_BYTES } from '../lib/constants';
 
@@ -75,6 +76,7 @@ function gateRequest(options: GateRequestOptions = {}): Request {
 describe('transcribeRoute request gates', () => {
   let providerCalls: string[];
 
+  afterEach(saveEnv('DEEPGRAM_API_KEY'));
   beforeEach(() => {
     ipBlocked = false;
     cacheReads.length = 0;

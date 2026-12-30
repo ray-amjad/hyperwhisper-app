@@ -5,44 +5,18 @@
 //
 // Skipped where no `redis-server` binary is on PATH.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { redisServerPath, useRedisServer } from '../test-support/redis-server';
 import {
   createUpstashCreditHoldStore,
   holdKeys,
   type CreditHoldStore,
-  type EvalClient,
   type ReserveHoldRequest,
 } from './credit-hold-store';
 import { createMemoryCreditHoldStore } from './credit-hold-store-memory';
-import { cacheLicense, type RedisStore } from './redis-core';
+import { cacheLicense } from './redis-core';
 
-const redisServerPath = Bun.which('redis-server');
-const PORT = 20_000 + Math.floor(Math.random() * 20_000);
-
-let server: ReturnType<typeof Bun.spawn> | undefined;
-let client: InstanceType<typeof Bun.RedisClient> | undefined;
-
-function evalClient(): EvalClient {
-  return {
-    async eval<TArgs extends unknown[], TData = unknown>(script: string, keys: string[], args: TArgs): Promise<TData> {
-      return await client!.send('EVAL', [script, String(keys.length), ...keys, ...args.map(String)]) as TData;
-    },
-  };
-}
-
-/** `redis-core`'s store over the same redis-server, serialising as Upstash does. */
-function cacheStore(): RedisStore {
-  return {
-    async get<TData = unknown>(key: string): Promise<TData | null> {
-      const raw = await client!.send('GET', [key]) as string | null;
-      return raw === null ? null : JSON.parse(raw) as TData;
-    },
-    async set(key: string, value: unknown, opts: { ex: number }): Promise<unknown> {
-      return await client!.send('SET', [key, JSON.stringify(value), 'EX', String(opts.ex)]);
-    },
-    eval: evalClient().eval,
-  };
-}
+const { send, store: cacheStore } = useRedisServer();
 
 const ACCOUNT = 'acct-lua';
 const NOW = 1_700_000_000_000;
@@ -86,37 +60,14 @@ const stores: StoreUnderTest[] = [
 if (redisServerPath) {
   stores.push({
     name: 'Lua script on redis-server',
-    store: () => createUpstashCreditHoldStore(evalClient),
-    reset: async () => { await client!.send('FLUSHALL', []); },
+    store: () => createUpstashCreditHoldStore(cacheStore),
+    reset: async () => { await send('FLUSHALL'); },
     // The shape `cacheLicense` writes: Upstash serialises the object to JSON.
     setCached: async (key, credits) => {
-      await client!.send('SET', [key, JSON.stringify({ isValid: true, credits, cachedAt: 'x' })]);
+      await send('SET', key, JSON.stringify({ isValid: true, credits, cachedAt: 'x' }));
     },
   });
 }
-
-beforeAll(async () => {
-  if (!redisServerPath) return;
-  server = Bun.spawn([redisServerPath, '--port', String(PORT), '--save', '', '--appendonly', 'no'], {
-    stdout: 'ignore',
-    stderr: 'ignore',
-  });
-  client = new Bun.RedisClient(`redis://127.0.0.1:${PORT}`);
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try {
-      await client.send('PING', []);
-      return;
-    } catch {
-      await Bun.sleep(50);
-    }
-  }
-  throw new Error('redis-server did not start');
-});
-
-afterAll(() => {
-  client?.close();
-  server?.kill();
-});
 
 for (const target of stores) {
   describe(`credit hold store: ${target.name}`, () => {
@@ -267,21 +218,21 @@ for (const target of stores) {
 
 describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
   test('both hold keys carry a TTL past the longest hold, so an idle account leaves nothing behind', async () => {
-    await client!.send('FLUSHALL', []);
-    await createUpstashCreditHoldStore(evalClient).reserve(request({ ttlMs: 600_000 }));
+    await send('FLUSHALL');
+    await createUpstashCreditHoldStore(cacheStore).reserve(request({ ttlMs: 600_000 }));
     const keys = holdKeys(ACCOUNT);
-    const holdsTtl = Number(await client!.send('TTL', [keys.holds]));
-    const expiryTtl = Number(await client!.send('TTL', [keys.expiry]));
+    const holdsTtl = Number(await send('TTL', keys.holds));
+    const expiryTtl = Number(await send('TTL', keys.expiry));
     expect(holdsTtl).toBeGreaterThan(600);
     expect(expiryTtl).toBeGreaterThan(600);
   });
 
   test('a pooled hold counts on the pool but reads the cached balance of the key that asked (#2026)', async () => {
-    await client!.send('FLUSHALL', []);
-    const store = createUpstashCreditHoldStore(evalClient);
+    await send('FLUSHALL');
+    const store = createUpstashCreditHoldStore(cacheStore);
     const pool = 'pool:' + 'a'.repeat(64);
     // Key A's cache is fresher (lower) than the balance it authed with.
-    await client!.send('SET', [holdKeys(pool, 'key-a').license, JSON.stringify({ isValid: true, credits: 1.5, cachedAt: 'x' })]);
+    await send('SET', holdKeys(pool, 'key-a').license, JSON.stringify({ isValid: true, credits: 1.5, cachedAt: 'x' }));
 
     const first = await store.reserve(request({ account: pool, licenseKey: 'key-a', holdId: 'a', minMilli: 1000, maxMilli: 1000, balanceMilli: 4000 }));
     expect(first).toEqual({ granted: true, holdMilli: 1000, availableMilli: 1500 });
@@ -290,21 +241,21 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
     expect(second.granted).toBe(false);
     expect(second.availableMilli).toBe(3000);
 
-    expect(await client!.send('HKEYS', [holdKeys(pool).holds])).toEqual(['a']);
-    expect(Number(await client!.send('EXISTS', [holdKeys('key-a').holds]))).toBe(0);
+    expect(await send('HKEYS', holdKeys(pool).holds)).toEqual(['a']);
+    expect(Number(await send('EXISTS', holdKeys('key-a').holds))).toBe(0);
     await store.release(pool, 'a');
-    expect(Number(await client!.send('EXISTS', [holdKeys(pool).holds]))).toBe(0);
+    expect(Number(await send('EXISTS', holdKeys(pool).holds))).toBe(0);
   });
 
   test('a pool balance below the key\'s own cached balance caps the grant (#2026)', async () => {
-    await client!.send('FLUSHALL', []);
+    await send('FLUSHALL');
     const pool = 'pool:' + 'c'.repeat(64);
     const keys = holdKeys(pool, 'key-b');
     expect(keys.poolBalance).toBe('credit_pool_balance:' + 'c'.repeat(64));
-    await client!.send('SET', [keys.license, JSON.stringify({ isValid: true, credits: 10, cachedAt: 'x' })]);
-    await client!.send('SET', [keys.poolBalance, JSON.stringify({ credits: 6, cachedAt: 'y' })]);
+    await send('SET', keys.license, JSON.stringify({ isValid: true, credits: 10, cachedAt: 'x' }));
+    await send('SET', keys.poolBalance, JSON.stringify({ credits: 6, cachedAt: 'y' }));
 
-    const store = createUpstashCreditHoldStore(evalClient);
+    const store = createUpstashCreditHoldStore(cacheStore);
     const refused = await store.reserve(request({ account: pool, licenseKey: 'key-b', holdId: 'b', minMilli: 7000, maxMilli: 7000, balanceMilli: 10_000 }));
     expect(refused).toEqual({ granted: false, holdMilli: 0, availableMilli: 6000 });
     const clamped = await store.reserve(request({ account: pool, licenseKey: 'key-b', holdId: 'b', minMilli: 1000, maxMilli: 7000, balanceMilli: 10_000 }));
@@ -312,10 +263,10 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
   });
 
   test('key A spends and settles, then key B on the same pool cannot reserve the spent credits (#2026)', async () => {
-    await client!.send('FLUSHALL', []);
+    await send('FLUSHALL');
     const poolId = 'd'.repeat(64);
     const pool = 'pool:' + poolId;
-    const store = createUpstashCreditHoldStore(evalClient);
+    const store = createUpstashCreditHoldStore(cacheStore);
     // Both keys authed while the user had 10 credits.
     await cacheLicense(cacheStore, 'key-a', { isValid: true, credits: 10, cachedAt: 't0', creditPoolId: poolId });
     await cacheLicense(cacheStore, 'key-b', { isValid: true, credits: 10, cachedAt: 't0', creditPoolId: poolId });
@@ -345,9 +296,9 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
       creditPoolId: poolId,
       ...(issuedAtMs !== undefined ? { issuedAtMs } : {}),
     });
-    const poolCredits = async (): Promise<number> => JSON.parse(await client!.send('GET', [poolKey]) as string).credits;
+    const poolCredits = async (): Promise<number> => JSON.parse(await send('GET', poolKey) as string).credits;
 
-    beforeEach(async () => { await client!.send('FLUSHALL', []); });
+    beforeEach(async () => { await send('FLUSHALL'); });
 
     test('a slow reply to an OLDER request does not replace a newer, lower balance', async () => {
       // Validate asked at t=1000 (balance 10); a charge asked at t=2000,
@@ -357,7 +308,7 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
       expect(await poolCredits()).toBe(2);
 
       // So key B cannot reserve the spent credits.
-      const b = await createUpstashCreditHoldStore(evalClient).reserve(request({ account: 'pool:' + poolId, licenseKey: 'key-b', holdId: 'b', minMilli: 5000, maxMilli: 5000, balanceMilli: 10_000 }));
+      const b = await createUpstashCreditHoldStore(cacheStore).reserve(request({ account: 'pool:' + poolId, licenseKey: 'key-b', holdId: 'b', minMilli: 5000, maxMilli: 5000, balanceMilli: 10_000 }));
       expect(b).toEqual({ granted: false, holdMilli: 0, availableMilli: 2000 });
     });
 
@@ -367,7 +318,7 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
       await cacheLicense(cacheStore, 'key-b', pooled(6, 1010), 1400);
       expect(await poolCredits()).toBe(2);
       // And the other way round: the 2 lands last.
-      await client!.send('FLUSHALL', []);
+      await send('FLUSHALL');
       await cacheLicense(cacheStore, 'key-b', pooled(6, 1010), 1300);
       await cacheLicense(cacheStore, 'key-a', pooled(2, 1000), 1400);
       expect(await poolCredits()).toBe(2);
@@ -375,18 +326,18 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
 
     test('a NEWER request\'s higher balance (a top-up) still replaces the entry, with a fresh TTL', async () => {
       await cacheLicense(cacheStore, 'key-a', pooled(2, 1000), 1100);
-      await client!.send('EXPIRE', [poolKey, '10']);
+      await send('EXPIRE', poolKey, '10');
       await cacheLicense(cacheStore, 'key-b', pooled(20, 1200), 1300);
       expect(await poolCredits()).toBe(20);
-      expect(Number(await client!.send('TTL', [poolKey]))).toBeGreaterThan(3000);
+      expect(Number(await send('TTL', poolKey))).toBeGreaterThan(3000);
     });
 
     test('a dropped write leaves the stored entry and its TTL alone', async () => {
       await cacheLicense(cacheStore, 'key-a', pooled(2, 2000), 2100);
-      await client!.send('EXPIRE', [poolKey, '10']);
+      await send('EXPIRE', poolKey, '10');
       await cacheLicense(cacheStore, 'key-b', pooled(10, 1000), 1500);
       expect(await poolCredits()).toBe(2);
-      expect(Number(await client!.send('TTL', [poolKey]))).toBeLessThanOrEqual(10);
+      expect(Number(await send('TTL', poolKey))).toBeLessThanOrEqual(10);
     });
 
     test('an unstamped write never replaces a stamped entry, but replaces an unstamped one', async () => {
@@ -394,7 +345,7 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
       await cacheLicense(cacheStore, 'key-b', pooled(10), 9999);
       expect(await poolCredits()).toBe(2);
 
-      await client!.send('SET', [poolKey, JSON.stringify({ credits: 5, cachedAt: 'legacy' })]);
+      await send('SET', poolKey, JSON.stringify({ credits: 5, cachedAt: 'legacy' }));
       await cacheLicense(cacheStore, 'key-b', pooled(10), 9999);
       expect(await poolCredits()).toBe(10);
       // A stamped write replaces a legacy entry, which has no time to compare.
@@ -403,31 +354,31 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
     });
 
     test('an unparseable stored entry is replaced', async () => {
-      await client!.send('SET', [poolKey, 'not json']);
+      await send('SET', poolKey, 'not json');
       await cacheLicense(cacheStore, 'key-a', pooled(4, 1000), 1100);
       expect(await poolCredits()).toBe(4);
     });
   });
 
   test('an unpooled hold reads no pool entry', async () => {
-    await client!.send('FLUSHALL', []);
+    await send('FLUSHALL');
     expect(holdKeys(ACCOUNT).poolBalance).toBe(holdKeys(ACCOUNT).license);
-    const result = await createUpstashCreditHoldStore(evalClient).reserve(request({}));
+    const result = await createUpstashCreditHoldStore(cacheStore).reserve(request({}));
     expect(result.granted).toBe(true);
   });
 
   test('an unparseable pool entry is ignored, not fatal', async () => {
-    await client!.send('FLUSHALL', []);
+    await send('FLUSHALL');
     const pool = 'pool:' + 'e'.repeat(64);
-    await client!.send('SET', [holdKeys(pool, 'key-a').poolBalance, 'not json']);
-    const result = await createUpstashCreditHoldStore(evalClient).reserve(request({ account: pool, licenseKey: 'key-a' }));
+    await send('SET', holdKeys(pool, 'key-a').poolBalance, 'not json');
+    const result = await createUpstashCreditHoldStore(cacheStore).reserve(request({ account: pool, licenseKey: 'key-a' }));
     expect(result.granted).toBe(true);
   });
 
   test('an unparseable cache entry is ignored, not fatal', async () => {
-    await client!.send('FLUSHALL', []);
-    await client!.send('SET', [holdKeys(ACCOUNT).license, 'not json']);
-    const result = await createUpstashCreditHoldStore(evalClient).reserve(request({}));
+    await send('FLUSHALL');
+    await send('SET', holdKeys(ACCOUNT).license, 'not json');
+    const result = await createUpstashCreditHoldStore(cacheStore).reserve(request({}));
     expect(result.granted).toBe(true);
   });
 });

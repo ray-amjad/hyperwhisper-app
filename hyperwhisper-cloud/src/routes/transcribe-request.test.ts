@@ -15,7 +15,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Hono } from 'hono';
 import { ASSEMBLYAI_DICTATION_MAX_BYTES, MAX_AUDIO_SIZE_BYTES } from '../lib/constants';
-import { stubEnv } from '../test-support/env';
+import { saveEnv, stubEnv } from '../test-support/env';
 import { pcm16Wav } from '../test-support/wav';
 
 mock.module('../lib/redis', () => ({
@@ -132,6 +132,7 @@ describe('transcribeRoute with an uppercase Content-Type', () => {
   const originalFetch = globalThis.fetch;
   let upstreamContentTypes: (string | null)[];
 
+  afterEach(saveEnv('DEEPGRAM_API_KEY'));
   beforeEach(() => {
     upstreamContentTypes = [];
     process.env.DEEPGRAM_API_KEY = 'test-deepgram-key';

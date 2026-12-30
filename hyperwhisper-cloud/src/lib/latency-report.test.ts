@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { BUCKET_LABELS, bucketForSeconds } from '../../../nextjs/lib/latency/types';
 import { DEFAULT_API_BASE_URL } from './constants';
 import { drainPendingLatencyReports, reportLatencySamples, type LatencySample } from './latency-report';
@@ -20,7 +21,15 @@ const SAMPLE: LatencySample = {
 
 const realFetch = globalThis.fetch;
 const realWarn = console.warn;
-const realEnv = { ...process.env };
+let restoreEnv: Array<() => void> = [];
+const envReference = process.env;
+const originalRegion = process.env.FLY_REGION;
+
+// Other suites can retain a reference to process.env across these tests.
+afterAll(() => {
+  expect(envReference === process.env).toBe(true);
+  expect(process.env.FLY_REGION).toBe(originalRegion);
+});
 
 interface SentRequest {
   url: string;
@@ -73,17 +82,19 @@ beforeEach(() => {
     warnings.push(args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))).join(' '));
   };
 
-  process.env.FLY_REGION = 'lhr';
-  process.env.FLY_APP_NAME = 'hyperwhisper-transcribe';
-  process.env.HYPERWHISPER_INTERNAL_SECRET = 'test-secret';
-  process.env.NEXTJS_LICENSE_API_URL = 'https://example.test';
+  restoreEnv = [
+    stubEnv('FLY_REGION', 'lhr'),
+    stubEnv('FLY_APP_NAME', 'hyperwhisper-transcribe'),
+    stubEnv('HYPERWHISPER_INTERNAL_SECRET', 'test-secret'),
+    stubEnv('NEXTJS_LICENSE_API_URL', 'https://example.test'),
+  ];
 });
 
 afterEach(async () => {
   await drainPendingLatencyReports(1_000);
   globalThis.fetch = realFetch;
   console.warn = realWarn;
-  process.env = { ...realEnv };
+  for (const restore of restoreEnv) restore();
 });
 
 describe('reportLatencySamples', () => {
