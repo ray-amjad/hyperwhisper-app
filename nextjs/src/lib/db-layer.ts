@@ -861,6 +861,9 @@ export async function grantCreditLotToGrantedKey(
 export {
   grantCreditLot,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   hasProcessedStripeObject,
   refundCreditGrant,
   spendCreditGrantsByProvenance,

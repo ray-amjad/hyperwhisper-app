@@ -35,6 +35,7 @@ export interface StripeCreditGrantInsert {
   stripeObjectId: string;
   userId: string;
   creditAmount: number;
+  topUpReceipt?: boolean;
   sourceType?: CreditGrantSourceType;
   sourceId?: string;
 }
@@ -42,6 +43,7 @@ export interface StripeCreditGrantInsert {
 export interface CreditGrantInsert {
   userId: string;
   amount: number;
+  topUpReceipt?: boolean;
   sourceType: CreditGrantSourceType;
   sourceId: string;
   /** Left out: one year from now. */
@@ -173,6 +175,7 @@ export async function grantCreditLotInTransaction(
       userId: data.userId,
       sourceType: data.sourceType,
       sourceId: data.sourceId,
+      topUpReceiptState: data.topUpReceipt ? "pending" : null,
       originalAmount: data.amount.toString(),
       remainingAmount: data.amount.toString(),
       refundedAmount: "0",
@@ -226,6 +229,7 @@ export async function grantCreditsForStripeEvent(
     await grantCreditLotInTransaction(tx, {
       userId: data.userId,
       amount: data.creditAmount,
+      topUpReceipt: data.topUpReceipt,
       sourceType: data.sourceType ?? "stripe_credit_pack",
       sourceId: data.sourceId ?? data.stripeObjectId,
     });
@@ -234,6 +238,47 @@ export async function grantCreditsForStripeEvent(
   });
 
   return insertedEvent ? "processed" : "duplicate";
+}
+
+// Only new top-ups start pending. A null state (including pre-migration
+// grants) must never trigger a receipt on replay. Pooling can resolve a
+// different key on retry, so also check who actually received the credits.
+function pendingTopUpReceipt(sessionId: string, userId: string) {
+  return and(
+    eq(creditGrants.sourceType, "stripe_credit_pack"),
+    eq(creditGrants.sourceId, sessionId),
+    eq(creditGrants.userId, userId),
+    eq(creditGrants.topUpReceiptState, "pending"),
+  );
+}
+
+export async function hasPendingTopUpReceipt(
+  sessionId: string,
+  userId: string,
+) {
+  const [grant] = await db
+    .select({ id: creditGrants.id })
+    .from(creditGrants)
+    .where(pendingTopUpReceipt(sessionId, userId));
+
+  return Boolean(grant);
+}
+
+export async function claimTopUpReceipt(sessionId: string, userId: string) {
+  const [grant] = await db
+    .update(creditGrants)
+    .set({ topUpReceiptState: "sending" })
+    .where(pendingTopUpReceipt(sessionId, userId))
+    .returning({ id: creditGrants.id });
+
+  return grant?.id;
+}
+
+export async function finishTopUpReceipt(grantId: string, sent: boolean) {
+  await db
+    .update(creditGrants)
+    .set({ topUpReceiptState: sent ? "sent" : "pending" })
+    .where(eq(creditGrants.id, grantId));
 }
 
 /**
