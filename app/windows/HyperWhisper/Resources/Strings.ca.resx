@@ -699,7 +699,7 @@
     <value>Comprovant...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Error de comprovació</value>
+    <value>No s'ha pogut comprovar si hi ha actualitzacions</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
     <value>No s'ha pogut comprovar si hi ha actualitzacions: {0}</value>
@@ -927,7 +927,7 @@ Aquesta acció no es pot desfer.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel·lar?</value>
+    <value>Cancel·lar la gravació?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>No hi ha so de {0}</value>
@@ -944,7 +944,7 @@ Aquesta acció no es pot desfer.</value>
     <value>Plantilla</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recomanat)</value>
+    <value>Hyper (Recomanada)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
     <value>Missatge</value>
@@ -962,7 +962,7 @@ Aquesta acció no es pot desfer.</value>
     <value>Codi</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Personalitzat</value>
+    <value>Personalitzada</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
     <value>Instruccions personalitzades</value>
@@ -1665,7 +1665,7 @@ El podreu tornar a descarregar més endavant.</value>
     <value>Gestionar models</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Entorn d'execució: s'utilitzarà la CPU. No s'ha detectat cap GPU.</value>
+    <value>Entorn d'execució: es farà servir la CPU. No s'ha detectat cap dispositiu compatible amb l'acceleració per GPU.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
     <value>Primer es provarà CUDA; si falla la càrrega, es farà servir la CPU</value>
@@ -1677,7 +1677,7 @@ El podreu tornar a descarregar més endavant.</value>
     <value>CPU de reserva. Aquesta GPU no admet el postprocessament local accelerat</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>El LLM local i Whisper poden compartir la memòria de la GPU; feu servir un model més petit si la transcripció s'alenteix.</value>
+    <value>L'LLM local i Whisper poden compartir la memòria de la GPU; feu servir un model més petit si la transcripció s'alenteix.</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
     <value>Entorn d'execució: {0} ({1}). {2}.</value>
@@ -2001,7 +2001,7 @@ El podreu tornar a descarregar més endavant.</value>
     <value>Paraules aquest mes</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Estalvi setmanal</value>
+    <value>Temps estalviat aquesta setmana</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
     <value>{0} minuts</value>
