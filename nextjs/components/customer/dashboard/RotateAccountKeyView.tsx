@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -350,9 +351,7 @@ export default function RotateAccountKeyView({
         {notice}
       </p>
       <ErrorReveal className="" open={Boolean(shownError)}>
-        <p className="pt-1.5 text-xs text-rose-300 empty:hidden" role="alert">
-          {shownError}
-        </p>
+        <ErrorMessage className="mt-1.5">{shownError}</ErrorMessage>
       </ErrorReveal>
     </div>
   );

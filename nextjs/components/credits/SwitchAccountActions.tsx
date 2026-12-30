@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import { authClient } from "@/src/lib/auth-client";
@@ -28,11 +29,7 @@ export function SwitchAccountActions({ locale }: { locale: string }) {
   return (
     <div className="mt-7">
       <ErrorReveal gap="pb-4">
-        {failed ? (
-          <p className="text-sm text-red-300" role="alert">
-            {t("switchFailed")}
-          </p>
-        ) : null}
+        {failed ? <ErrorMessage>{t("switchFailed")}</ErrorMessage> : null}
       </ErrorReveal>
       <div className="space-y-3">
         <button

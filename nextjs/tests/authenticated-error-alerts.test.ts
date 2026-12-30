@@ -12,7 +12,7 @@
  * once with a failed query and once with a settled empty one. The mutation
  * errors sit behind dialog/form state that a static render cannot open, so a
  * last check reads the source: every `{…error && (` block's first element
- * carries `role="alert"`.
+ * uses the shared alert.
  *
  * WHAT IT DOES NOT PROVE: what a given screen reader announces.
  */
@@ -82,10 +82,10 @@ async function render(path: string): Promise<string> {
   return renderToStaticMarkup(createElement(Page));
 }
 
-/** The inner HTML of every `<div role="alert">` in the markup. */
+/** The inner HTML of every `<p role="alert">` in the markup. */
 function alertBlocks(html: string): string[] {
   return Array.from(
-    html.matchAll(/<div\b[^>]*\brole="alert"[^>]*>([\s\S]*?)<\/div>/g),
+    html.matchAll(/<p\b[^>]*\brole="alert"[^>]*>([\s\S]*?)<\/p>/g),
   ).map((m) => m[1]);
 }
 
@@ -106,7 +106,7 @@ for (const [name, path] of Object.entries(PAGES)) {
   });
 }
 
-test("every conditional error block behind sign-in mounts with role=alert", () => {
+test("every conditional error block behind sign-in uses the shared alert", () => {
   const files = [
     `${AUTH}/devices/DevicesClient.tsx`,
     `${AUTH}/customers/CustomersClient.tsx`,
@@ -120,11 +120,12 @@ test("every conditional error block behind sign-in mounts with role=alert", () =
     // `{error && (` / `{fooMutation.error && (` / `) : error ? (`, then the
     // opening tag of the element that block mounts.
     const blocks = Array.from(
-      source.matchAll(/(?:\{[\w.]*\berror &&|: error \?) \(\s*(<[a-z]+\b[^>]*>)/g),
+      source.matchAll(/(?:\{[\w.]*\berror &&|: error \?) \(?\s*(<\w+\b[^>]*>)/g),
     );
 
     for (const m of blocks) {
-      assert.match(m[1], /\brole="alert"/, `${file}: ${m[1]}`);
+      assert.match(m[1], /^<ErrorMessage\b/, `${file}: ${m[1]}`);
+      assert.doesNotMatch(m[1], /\brole=/, "keep the default alert role");
       checked += 1;
     }
   }

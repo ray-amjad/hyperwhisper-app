@@ -158,7 +158,7 @@ test("a failed magic-link send is announced as an alert", async () => {
   assert.ok(html.includes(UNEXPECTED), "the failure never reached the markup");
   assert.match(
     html,
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="email-error"[^>]*>An unexpected error/,
+    /<p [^>]*role="alert"[^>]*id="email-error"[^>]*>An unexpected error/,
   );
 });
 

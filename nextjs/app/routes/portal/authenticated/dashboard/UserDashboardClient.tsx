@@ -19,9 +19,9 @@ import {
 } from "@/components/customer/dashboard/key-card-notice";
 import { useQuery } from "@tanstack/react-query";
 import * as customer from "@/src/lib/api/customer";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import {
-  ALERT_ERROR,
   BTN_PRIMARY,
   CARD,
   PAGE_SUB,
@@ -106,12 +106,7 @@ export default function UserDashboardClient({
           the clip as pb-6. */}
       <ErrorReveal gap="pb-6">
         {isLoading ? null : error ? (
-          <div
-            className={`${ALERT_ERROR} p-5`}
-            role="alert"
-          >
-            <p className="text-rose-300 text-sm">{tDashboard("loadFailed")}</p>
-          </div>
+          <ErrorMessage>{tDashboard("loadFailed")}</ErrorMessage>
         ) : null}
       </ErrorReveal>
 

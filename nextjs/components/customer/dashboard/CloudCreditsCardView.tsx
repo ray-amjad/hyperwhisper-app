@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -241,13 +242,7 @@ export default function CloudCreditsCardView({
               reveals instead of arriving in one frame; the mt-2 stays inside
               the clip, so a closed wrapper takes no space. */}
           <ErrorReveal>
-            {error && (
-              <div className="mt-2">
-                <span className="text-rose-300 text-sm" role="alert">
-                  {error}
-                </span>
-              </div>
-            )}
+            {error && <ErrorMessage className="mt-2">{error}</ErrorMessage>}
           </ErrorReveal>
         </>
       )}

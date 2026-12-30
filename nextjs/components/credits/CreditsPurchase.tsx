@@ -16,6 +16,7 @@ import { showEmailError } from "@/src/lib/credits-email";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { createBuyCreditsHandler } from "@/src/lib/buy-credits";
 import { reportClientError } from "@/lib/shared/report-client-error";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { PageHero, delay } from "@/components/landing/DuskPage";
 import { WRAP } from "@/components/landing/dusk";
@@ -254,7 +255,9 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   className="mt-2.5"
                   classNames={INPUT_CLASS_NAMES}
                   errorMessage={
-                    <span id={emailErrorId}>{t("errorEmail")}</span>
+                    <ErrorMessage id={emailErrorId}>
+                      {t("errorEmail")}
+                    </ErrorMessage>
                   }
                   id={emailInputId}
                   isInvalid={emailInvalid}
@@ -397,9 +400,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                     which no field caused. */}
                 <ErrorReveal>
                   {error && (
-                    <p className="mt-4 text-sm text-red-400" role="alert">
-                      {error}
-                    </p>
+                    <ErrorMessage className="mt-4">{error}</ErrorMessage>
                   )}
                 </ErrorReveal>
 

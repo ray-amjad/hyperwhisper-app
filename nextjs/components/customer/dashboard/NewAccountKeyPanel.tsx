@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import {
   ALERT_OK,
   BTN_PRIMARY_XS,
@@ -71,13 +72,9 @@ export default function NewAccountKeyPanel({
           {t("newKeyDone")}
         </button>
       </div>
-      <p
-        aria-live="polite"
-        className="pt-1.5 text-xs text-rose-300 empty:hidden"
-        role="status"
-      >
+      <ErrorMessage aria-live="polite" className="mt-1.5" role="status">
         {copy === "failed" ? t("newKeyCopyFailed") : null}
-      </p>
+      </ErrorMessage>
     </div>
   );
 }

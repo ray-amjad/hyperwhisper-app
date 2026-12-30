@@ -28,18 +28,7 @@ const mutations = {
     file: VIEW,
     describe: 'delete the role="alert" region from the View',
     expect: "cloud-credits-card-view + cloud-credits-card-error-state",
-    apply: (s) =>
-      s.replace(
-        `            {error && (
-              <div className="mt-2">
-                <span className="text-rose-300 text-sm" role="alert">
-                  {error}
-                </span>
-              </div>
-            )}
-`,
-        "",
-      ),
+    apply: (s) => s.replace("{error && <ErrorMessage", "{false && <ErrorMessage"),
   },
   b: {
     file: VIEW,

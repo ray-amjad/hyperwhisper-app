@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Link as LocaleLink } from "@/src/i18n/navigation";
 import { BTN_SECONDARY_XS, CHIP, CHIP_LAV, FOCUS_RING } from "@/components/user/panel-styles";
 
@@ -42,9 +43,9 @@ export default function UserHeaderView({
   onSignOut,
 }: UserHeaderViewProps) {
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-[var(--dusk-line)] bg-[rgba(5,6,13,.72)] backdrop-blur-[16px]">
+    <header className="sticky top-0 z-30 border-b border-[var(--dusk-line)] bg-[rgba(5,6,13,.72)] backdrop-blur-[16px]">
       <div
-        className={`h-full px-4 sm:px-6 flex items-center justify-between gap-4 ${
+        className={`h-14 px-4 sm:px-6 flex items-center justify-between gap-4 ${
           isAdmin ? "" : "max-w-4xl mx-auto"
         }`}
       >
@@ -86,19 +87,6 @@ export default function UserHeaderView({
             {user.email}
           </span>
 
-          {/* #2286: the message fades in (@starting-style) instead of
-              arriving in one frame. Not a .t-error-reveal height reveal: this
-              is a row in a fixed h-14 header, and a width reveal would wrap
-              the text mid-tween. */}
-          {signOutError && (
-            <span
-              className="text-rose-300 text-sm transition-opacity duration-[280ms] ease-[var(--motion-ease-smooth-out)] starting:opacity-0 motion-reduce:transition-none"
-              role="alert"
-            >
-              {signOutError}
-            </span>
-          )}
-
           <button
             className={`shrink-0 whitespace-nowrap ${BTN_SECONDARY_XS}`}
             disabled={signingOut}
@@ -108,6 +96,12 @@ export default function UserHeaderView({
           </button>
         </div>
       </div>
+      {/* Keep the alert out of the fixed-height row so it can wrap. */}
+      {signOutError && (
+        <ErrorMessage className="mx-4 mb-2 transition-opacity duration-[280ms] ease-[var(--motion-ease-smooth-out)] starting:opacity-0 motion-reduce:transition-none">
+          {signOutError}
+        </ErrorMessage>
+      )}
     </header>
   );
 }

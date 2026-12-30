@@ -6,6 +6,7 @@ import { authClient } from "@/src/lib/auth-client";
 import { withoutAccountKeyParams } from "@/src/lib/account-key-redaction";
 import { sanitizeReturnTo } from "@/src/lib/return-to";
 import { reportClientError } from "@/lib/shared/report-client-error";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal, shake } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
@@ -234,28 +235,14 @@ export default function SignInClient() {
   // points at. The banner renders in two branches, but only one of them is
   // mounted at a time, so the id is still unique on the page.
   const emailErrorBanner = emailError ? (
-    <div
-      className="rounded-xl border border-red-400/30 bg-red-500/[.12] p-4"
-      role="alert"
-    >
-      <p className="text-red-300 text-sm text-center" id="email-error">
-        {emailError}
-      </p>
-    </div>
+    <ErrorMessage id="email-error">{emailError}</ErrorMessage>
   ) : null;
 
   // #2070: shown above the email form on arrival from a link that failed to
   // verify. `role="alert"` like the banner above, and `aria-describedby` on
   // `#email` points at it while it shows, since the field is where the fix is.
   const magicLinkErrorBanner = magicLinkError ? (
-    <div
-      className="rounded-xl border border-amber-300/30 bg-amber-500/[.12] p-4"
-      role="alert"
-    >
-      <p className="text-amber-200 text-sm text-center" id="magic-link-error">
-        {magicLinkError}
-      </p>
-    </div>
+    <ErrorMessage id="magic-link-error">{magicLinkError}</ErrorMessage>
   ) : null;
 
   return (

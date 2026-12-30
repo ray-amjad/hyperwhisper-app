@@ -15,6 +15,7 @@ import { useRouter } from "@/src/i18n/navigation";
 import { useDownloadModal } from "@/contexts/DownloadModalContext";
 import { recordDownload as submitEmail } from "@/src/lib/api/download";
 import { ApiError } from "@/src/lib/api/errors";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal, shake } from "@/components/ErrorReveal";
 import { INPUT_CLASS_NAMES } from "@/components/landing/dusk-pages";
 
@@ -136,14 +137,9 @@ export default function DownloadModal() {
           <div className="min-h-5">
             <ErrorReveal>
               {error ? (
-                <p
-                  aria-live="polite"
-                  className="text-sm text-red-500"
-                  id={errorId}
-                  role="alert"
-                >
+                <ErrorMessage aria-live="polite" id={errorId}>
                   {error}
-                </p>
+                </ErrorMessage>
               ) : null}
             </ErrorReveal>
             {error ? null : (

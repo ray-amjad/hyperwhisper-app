@@ -2,6 +2,7 @@ import { useTranslations } from "use-intl";
 import { ApiError } from "@/src/lib/api/errors";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import * as customer from "@/src/lib/api/customer";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Spinner } from "@/components/ui/Spinner";
 import { BTN_SECONDARY, CARD, LABEL } from "@/components/user/panel-styles";
 
@@ -57,13 +58,13 @@ export default function BillingCard({
         )}
       </div>
       {error && (
-        <p className="text-sm text-rose-300 mt-2.5" role="alert">
+        <ErrorMessage className="mt-2.5">
           {code === "FORBIDDEN"
             ? needsEmailNote
             : code === "NOT_FOUND"
               ? t("noStripeHistory")
               : t("portalFailed")}
-        </p>
+        </ErrorMessage>
       )}
     </div>
   );

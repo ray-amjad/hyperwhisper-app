@@ -181,7 +181,7 @@ async function submitAndRender(): Promise<string> {
 /** The text of the alert. */
 function alertText(html: string): string {
   const match =
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="email-error"[^>]*>([^<]*)<\/p>/.exec(
+    /<p [^>]*role="alert"[^>]*id="email-error"[^>]*>([^<]*)<\/p>/.exec(
       html,
     );
 

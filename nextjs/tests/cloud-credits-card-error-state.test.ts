@@ -163,7 +163,7 @@ test("the setError the card hands the factory paints the real error region", asy
   // the `error` prop, into the live region of the REAL View. Replace the
   // card's `error={error}` with `error={null}` and this is the only assertion
   // in the repo that notices.
-  assert.match(markup, /<span[^>]*role="alert"[^>]*>Amount too large<\/span>/);
+  assert.match(markup, /<p[^>]*role="alert"[^>]*>Amount too large<\/p>/);
 
   // Not a label leaking through: every translated string in this render is an
   // echoed `namespace.key`, so `Amount too large` can only have come from the
