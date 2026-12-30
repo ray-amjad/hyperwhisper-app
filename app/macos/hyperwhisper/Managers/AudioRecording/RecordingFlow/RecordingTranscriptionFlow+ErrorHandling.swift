@@ -124,22 +124,30 @@ extension RecordingTranscriptionFlow {
             sessionModeId: activeSessionModeId,
             persistence: persistence
         )
+        await retryAfterModeLookup(resolvedMode, audioURL: audioURL, identity: identity, persistence: persistence)
+    }
 
-        // The mode lookup suspends; a new dictation may have started meanwhile.
-        guard !isPendingRetrySuperseded(identity) else { return }
+    func retryAfterModeLookup(
+        _ resolvedMode: Mode?,
+        audioURL: URL,
+        identity: PendingRetryIdentity,
+        persistence: PersistenceController
+    ) async {
+        // The lookup suspends. History can delete the audio even if the mode
+        // still exists, or a new dictation can take over the dialog.
+        let path = audioURL.path
+        guard !isPendingRetrySuperseded(identity), let appState, appState.pendingRetryAudioPath == path else { return }
+        guard FileManager.default.fileExists(atPath: path) else {
+            appState.pendingRetryAudioPath = nil
+            appState.showRecordingDialog = false
+            return
+        }
 
         // #1617: the mode was deleted (or the picked one was deleted since).
         // Send nothing and ask: the dialog shows a mode picker and retries with
         // the user's pick. `pendingRetryAudioPath` is left alone, so the audio
         // is kept whether the user picks a mode or dismisses the picker.
         guard let transcriptionMode = resolvedMode else {
-            // History deleted the row and its audio during the lookup (#1923):
-            // there is nothing left to pick a mode for.
-            guard FileManager.default.fileExists(atPath: path) else {
-                appState.pendingRetryAudioPath = nil
-                appState.showRecordingDialog = false
-                return
-            }
             AppLogger.audio.warning("Pending-file retry: its mode no longer exists; asking the user to pick one, no request sent")
             appState.pendingRetryNeedsModePick = true
             appState.showRecordingDialog = true

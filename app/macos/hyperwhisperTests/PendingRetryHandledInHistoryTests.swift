@@ -109,22 +109,29 @@ struct PendingRetryHandledInHistoryTests {
     }
 
     /// The click starts the pill's Retry; its mode lookup is still to come.
-    @Test func aPillRetryOwnsItsFileFromTheClick() async throws {
-        let (row, audio) = try makeFailedRow()
+    @Test(arguments: [true, false])
+    func aPillRetryOwnsItsFileFromTheClick(handledInHistory: Bool) async throws {
+        let (_, audio) = try makeFailedRow()
+        defer { try? FileManager.default.removeItem(at: audio) }
         let appState = makeAppState(pending: audio)
         let flow = RecordingFlowRig.flow(appState: appState)
         flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"), persistence: persistence)
         #expect(appState.recordingState == .idle)
-        PersistenceController.announceHandledInHistory(audioPaths: [audio.path])
+        if handledInHistory {
+            PersistenceController.announceHandledInHistory(audioPaths: [audio.path])
+        }
         expectPillKept(appState, audio)
 
-        // The retry ends at the mode picker and the pill is free again.
+        // The audio still exists. No second notification will arrive.
         await flow.toggleTask?.value
         #expect(appState.pendingRetriesRunning == 0)
         #expect(flow.activePendingRetry == nil)
-        #expect(appState.pendingRetryNeedsModePick)
-        persistence.deleteTranscript(row)
-        expectPillGone(appState)
+        #expect(appState.pendingRetryNeedsModePick == !handledInHistory)
+        if handledInHistory {
+            expectPillGone(appState)
+        } else {
+            expectPillKept(appState, audio)
+        }
     }
 
     @Test func aRowDeletedDuringThePillRetrysLookupLeavesNoPicker() async throws {
@@ -141,6 +148,27 @@ struct PendingRetryHandledInHistoryTests {
         await flow.toggleTask?.value
         #expect(!appState.pendingRetryNeedsModePick)
         #expect(appState.pendingRetryAudioPath == nil)
+    }
+
+    @Test func deletingAudioDuringLookupWithALiveModeDoesNotRecreateTheRow() async throws {
+        let (row, audio) = try makeFailedRow(mode: "W1923")
+        let mode = try #require(row.modeRelationship)
+        let appState = makeAppState(pending: audio)
+        let flow = RecordingFlowRig.flow(appState: appState)
+        let identity = PendingRetryIdentity(sessionGeneration: appState.beginTranscriptionSession())
+        flow.activePendingRetry = identity
+        appState.pendingRetriesRunning = 1
+
+        // Resume at the lookup boundary so deletion always precedes the result.
+        persistence.deleteTranscript(row)
+        try #require(!FileManager.default.fileExists(atPath: audio.path))
+        expectPillKept(appState, audio)
+        await flow.retryAfterModeLookup(mode, audioURL: audio, identity: identity, persistence: persistence)
+
+        // The rig has no pipeline. Reaching transcription would save a failure.
+        #expect(persistence.fetchAllTranscripts().isEmpty)
+        #expect(appState.lastTranscription.isEmpty)
+        expectPillGone(appState)
     }
 
     /// "Retry with..." needs a live pipeline and a file-job answer, so its call

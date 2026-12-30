@@ -610,6 +610,7 @@ class AppState: ObservableObject {
             // never carry a mode picker over to it (#1617), nor the History
             // row of the file before it (#1636).
             if pendingRetryAudioPath != oldValue {
+                deferredHistoryPath = nil
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
                 pendingRetryRecordingID = nil
@@ -641,17 +642,29 @@ class AppState: ObservableObject {
 
     /// Pill Retries that have not ended. `recordingState` says so only once the
     /// mode is looked up. A count, because a second click supersedes the first.
-    var pendingRetriesRunning = 0
+    var pendingRetriesRunning = 0 {
+        didSet {
+            guard pendingRetriesRunning == 0, let path = deferredHistoryPath else { return }
+            deferredHistoryPath = nil
+            clearPendingRetry(handledInHistory: [path])
+        }
+    }
+
+    private var deferredHistoryPath: String?
 
     /// History retried or deleted the rows of these audio files (#1923). When
     /// one is the pending file, the "Ready to retry" pill has nothing left to
     /// offer: clear it and close the dialog.
     ///
-    /// Only while no pill Retry runs, counted from its click: it owns the pending
-    /// file and saves its own result, also when its row was deleted meanwhile.
+    /// A pill Retry owns the file from its click. Remember a matching History
+    /// action during lookup in case the retry ends at the mode picker.
     func clearPendingRetry(handledInHistory audioPaths: [String]) {
-        guard recordingState == .idle, pendingRetriesRunning == 0,
+        guard recordingState == .idle,
               let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+        guard pendingRetriesRunning == 0 else {
+            deferredHistoryPath = path
+            return
+        }
         pendingRetryAudioPath = nil
         showRecordingDialog = false
     }
