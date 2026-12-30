@@ -38,6 +38,8 @@ const isProse = (text) => {
   const all = text.split(" ");
   const plain = all.filter((w) => /^[("'“‘*[$€£+-]*(?:[\p{L}\p{M}’']+|\d[\d.,:]*\p{L}{0,2}%?)[)"'”’*\].,:;?!…]*$/u.test(w)).length;
   const sentences = /[\p{L}\p{N}%)][.?!](\s|$)/u.test(text);
+  const spelled = all.filter((w) => /\p{L}{2}/u.test(w)).length; // SVG paths have none
+  if (spelled < all.length * 0.25) return false;
   return plain >= all.length * (sentences ? 0.3 : 0.6) && (text.match(/(?:^|[;{])\s*[a-z-]+:\s*[^;:]{1,60}(?=;)/g) ?? []).length < 3;
 };
 
@@ -145,6 +147,7 @@ function selfTest() {
     ["a string in an attribute", `<Card description="${long}" />`, 1],
     ["blank lines in a string", `<Card description={"${short}\\n\\n${short}"} />`, 0],
     ["numbers are words", `<p>${"3 jobs, ".repeat(21)}</p>`, 1],
+    ["SVG paths are not text", `<path d="${"M12 3.5L4 8 0 1.5z ".repeat(12)}" />`, 0],
     ["hyphens and labels", `<p>Price: $5; Fee: 6%. ${"up-to-date word ".repeat(20)}.</p>`, 1],
     ["no punctuation", `<p>${"word ".repeat(41)}</p>`, 1],
     ["a paragraph of inline tags only", `<p><b>${"word ".repeat(25)}</b><i>${"word ".repeat(25)}</i></p>`, 1],
