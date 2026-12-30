@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>HyperWhisper में आपका स्वागत है</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>मूल दिखाएं</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>चयनित रिकॉर्डिंग हटाएं</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>{0} रिकॉर्डिंग चयनित</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>ऑडियो फ़ाइल उपलब्ध नहीं है</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>ऑडियो फ़ाइल लोड नहीं की जा सकी</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>मूल</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>इसके साथ फिर से प्रयास करें...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>अभी कोई रिकॉर्डिंग नहीं है</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>पुनः प्रयास हो रहा है...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>किसी दूसरे प्रोग्राम ने इतिहास डेटाबेस को लॉक कर रखा है। रिकॉर्डिंग रखी गई है और डेटाबेस खाली होते ही इतिहास में सहेज दी जाएगी।</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>नया मोड बनाएं</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>मोड संपादित करें</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>नाम</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>यह डिफ़ॉल्ट मोड है, इसलिए इसका नाम नहीं बदला जा सकता। आप किसी भी अन्य मोड का नाम बदल सकते हैं।</value>
@@ -238,10 +238,10 @@
     <value>इस नाम का मोड पहले से मौजूद है।</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>प्रदाता</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>भाषा</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>स्रोत</value>
@@ -259,13 +259,13 @@
     <value>{0} (अनुशंसित)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>मूल सेटिंग्स</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>ट्रांसक्रिप्शन मॉडल</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>पोस्ट-प्रोसेसिंग</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>विरामचिह्न</value>
@@ -279,7 +279,7 @@
     <value>यह सॉफ़्टवेयर को नाम, परिवर्णन शब्द, स्लैंग, या अन्य भाषाओं के शब्दों को पहचानने में मदद करता है जब भाषाओं को मिलाया जाता है।</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>अपडेट करें</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>शब्द/वाक्यांश</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>सेटिंग्स</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>सामान्य</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>दिखावट</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>संग्रहण</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>मॉडल लाइब्रेरी</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>API कुंजियाँ</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>पाठ आउटपुट</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>शॉर्टकट</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>परिचय</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>संग्रहण</value>
@@ -399,18 +399,18 @@
     <value>पाठ आउटपुट</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>परिचय</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>सामान्य</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>लॉगिन पर लॉन्च करें</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>लॉगिन करते ही HyperWhisper अपने आप शुरू करें।</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>परीक्षण प्रोफ़ाइल पर उपलब्ध नहीं है। यह बिल्ड एक अलग ऐप-डेटा फ़ोल्डर का उपयोग करता है, इसलिए यह इंस्टॉल किए गए ऐप की लॉगिन प्रविष्टि नहीं बदलता।</value>
@@ -419,25 +419,25 @@
     <value>न्यूनतम किया हुआ लॉन्च करें</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>HyperWhisper को सिस्टम ट्रे में छिपाकर शुरू करें।</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>सिस्टम ट्रे में छोटा करें</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>विंडो बंद करने पर ऐप छोड़ने के बजाय वह सिस्टम ट्रे में सिमट जाता है</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>रिकॉर्डिंग विंडो दिखाएं</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>आवाज़ की दृश्य जानकारी वाली रिकॉर्डिंग विंडो दिखाएं</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>त्रुटि लॉगिंग</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>समस्याएँ ठीक करने में मदद के लिए क्रैश रिपोर्ट अपने आप भेजें। आपके ट्रांसक्रिप्शन कभी नहीं भेजे जाते।</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>अनाम गति डेटा साझा करें</value>
@@ -452,36 +452,36 @@
     <value>स्वचालित अपडेट</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>शुरू होते ही चुपचाप नए संस्करण जाँचें</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>दिखावट</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>थीम</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>अपनी पसंद की रंग योजना चुनें</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>सिस्टम की डिफ़ॉल्ट थीम</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>Windows सेटिंग्स के अनुसार हल्की और गहरी थीम के बीच अपने आप बदलें</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>हल्का</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>हमेशा उजली पृष्ठभूमि वाली हल्की थीम इस्तेमाल करें</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>गहरा</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>आँखों पर कम ज़ोर के लिए हमेशा गहरी थीम इस्तेमाल करें</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>पुनरारंभ आवश्यक</value>
@@ -512,34 +512,34 @@
     <value>रीफ़्रेश करें</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>मिनट शेष</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>क्रेडिट बैलेंस लोड हो रहा है...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>आपके क्रेडिट कम रह गए हैं। HyperWhisper Cloud इस्तेमाल जारी रखने के लिए और क्रेडिट जोड़ें।</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>आपके क्रेडिट ख़त्म हो गए हैं। HyperWhisper Cloud ट्रांसक्रिप्शन जारी रखने के लिए और क्रेडिट जोड़ें।</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>खाते की जानकारी</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>क्रेडिट</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>प्रति मिनट लागत</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>खाते का प्रकार</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>ग्राहक ID</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>दैनिक रीसेट</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>क्रेडिट बैलेंस लोड करने में असमर्थ</value>
@@ -599,45 +599,45 @@
     <value>AI-संचालित पाठ वर्धन और फॉर्मेटिंग के लिए API कुंजियां।</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>दिखाएं</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>छिपाएं</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>क्लाउड ट्रांसक्रिप्शन के लिए OpenAI का Whisper API</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>कम विलंब वाला Groq Cloud का तेज़ Whisper API</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>विषय के अनुसार अनुकूलन वाले Deepgram Nova परिवार के मॉडल</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>AssemblyAI के Universal-2 और Universal-3 Pro वाक्-से-पाठ मॉडल</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>विस्तृत समय चिह्नों और बोलने वालों की पहचान के साथ ElevenLabs Scribe ट्रांसक्रिप्शन</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Mistral का Voxtral प्रतिलेखन और पाठ सुधार के लिए Mistral मॉडल</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>पाठ सुधार के लिए OpenAI के GPT मॉडल</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>उन्नत पाठ प्रोसेसिंग के लिए Anthropic के Claude मॉडल</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>प्रतिलेखन और पाठ सुधार के लिए Google के Gemini मॉडल</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>पाठ सुधार के लिए Groq की बहुत तेज़ LLM प्रोसेसिंग</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>पाठ सुधार के लिए Cerebras की बहुत तेज़ प्रोसेसिंग</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>SpaceXAI Grok स्पीच-टू-टेक्स्ट API</value>
@@ -663,13 +663,13 @@
     <value>पेस्ट करने के बाद पिछली क्लिपबोर्ड सामग्री को पुनः स्थापित करें</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>क्लिपबोर्ड</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>क्लिपबोर्ड की सामग्री लौटाने से पहले का विलंब</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>वापसी का विलंब</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>अपडेट जाँचें</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>जाँच हो रही है...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>अपडेट की जाँच विफल</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>अपडेट की जाँच नहीं हो सकी: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>लॉग फ़ोल्डर खोलें</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -733,7 +733,7 @@
     <value>अपर्याप्त क्रेडिट। सेटिंग्स में अधिक क्रेडिट जोड़ें।</value>
   </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>रिकॉर्डिंग में बोली गई कोई बात नहीं मिली।</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>चुने गए माइक्रोफ़ोन ने कोई ऑडियो नहीं भेजा। अपना इनपुट डिवाइस जाँचें और फिर से कोशिश करें।</value>
@@ -764,16 +764,16 @@
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>अभी रिकॉर्डिंग नहीं हो रही है</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>आंतरिक त्रुटि: रिकॉर्डिंग का पथ तय नहीं है</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>रिकॉर्डिंग रोकी नहीं जा सकी</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>ऑडियो डिवाइसों की सूची नहीं मिल सकी</value>
   </data>
 
   <!-- Settings - Models -->
@@ -781,32 +781,32 @@
     <value>डाउनलोड करें</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>उपयोगकर्ता ने डाउनलोड रद्द किया</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>डाउनलोड विफल: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>पोस्ट-प्रोसेसिंग बंद है — API कुंजी सेट नहीं है</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>पोस्ट-प्रोसेसिंग विफल; मूल पाठ इस्तेमाल हो रहा है</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>तैयार — रिकॉर्ड करने के लिए {0} दबाएं</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>ऑडियो डिवाइसों की सूची नहीं मिल सकी</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>{0} लोड हो रहा है...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (तैयार)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (सक्रिय नहीं)</value>
@@ -830,31 +830,31 @@
     <value>इस कंप्यूटर पर</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>लोड नहीं हो सका</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>विफल: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>कोई मोड नहीं</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>स्थानीय: {0} ({1} तैयार)</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>अज्ञात</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} ({1} तैयार)</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (डाउनलोड किया गया)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (डाउनलोड नहीं हुआ)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>रिकॉर्डिंग रद्द की गई</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>फ़ाइल ट्रांसक्रिप्शन रद्द किया गया</value>
@@ -863,30 +863,30 @@
     <value>फ़ाइल का ट्रांसक्रिप्शन हो रहा है...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>अज्ञात</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>कोई माइक्रोफ़ोन उपलब्ध नहीं है</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>कोई मोड चयनित नहीं है</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>मॉडल '{0}' डाउनलोड नहीं हुआ है</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>ट्रांसक्रिप्शन मॉडल लोड नहीं हो सका</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>रिकॉर्डिंग शुरू नहीं हो सकी</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>ट्रांसक्रिप्शन विफल: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>दोबारा प्रयास विफल: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>इस रिकॉर्डिंग को बनाने वाला मोड हटा दिया गया है, इसलिए इसे फिर से प्रयास नहीं किया गया। इतिहास में, रिकॉर्डिंग पर राइट-क्लिक करें और कोई दूसरा मोड चुनने के लिए "इसके साथ फिर से प्रयास करें..." चुनें।</value>
@@ -897,37 +897,37 @@
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>सुधार हो रहा है...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>फिर से प्रयास करें</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>स्थानीय — {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>स्वचालित</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>मोड: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
-    <value>Model: </value>
+    <value>मॉडल: </value>
   </data>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>रिकॉर्डिंग रद्द करें?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>{0} से कोई आवाज़ नहीं आ रही</value>
@@ -935,115 +935,115 @@
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>मोड सेटिंग्स</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>ARM64 Windows पर स्थानीय ट्रांसक्रिप्शन उपलब्ध नहीं है। कृपया क्लाउड प्रदाता चुनें।</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>प्रीसेट</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (अनुशंसित)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>संदेश</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>ईमेल</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>नोट</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>बैठक</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>कोड</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>कस्टम</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>कस्टम निर्देश</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>तय करें कि AI आपके ट्रांसक्रिप्शन को कैसे प्रोसेस करे</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>स्थानीय मॉडल</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>क्लाउड प्रदाता</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>क्लाउड मॉडल</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>क्लाउड सटीकता</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper — सबसे तेज़ ट्रांसक्रिप्शन, सबसे कम लागत</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 — गति और सटीकता का संतुलन</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 — सबसे सटीक, लेकिन धीमा</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - उच्च सटीकता, कस्टम शब्दावली मुख्य शब्दों के रूप में</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>यह प्रदाता कस्टम शब्दावली का समर्थन नहीं करता।</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>Parakeet मॉडल कस्टम शब्दावली का समर्थन नहीं करते।</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>Nova मॉडल के साथ भाषा की स्वचालित पहचान पर कस्टम शब्दावली बंद रहती है। इसे चालू करने के लिए कोई विशिष्ट भाषा चुनें।</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>AI पोस्ट-प्रोसेसिंग चालू करें</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>प्रदाता</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>AI मॉडल</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>अंग्रेज़ी वर्तनी</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>अमेरिकी अंग्रेज़ी</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>ब्रिटिश अंग्रेज़ी</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>ऑस्ट्रेलियाई अंग्रेज़ी</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>कनाडाई अंग्रेज़ी</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>अंग्रेज़ी पाठ के लिए वर्तनी का प्रकार चुनें</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>विरामचिह्न जोड़ें</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>पाठ के शुरुआती अक्षर बड़े करें</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>अश्लील भाषा हटाएं</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>स्क्रीन पर दिखा पाठ</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>नामों और शब्दों की पहचान बेहतर करने के लिए स्क्रीन पर दिख रहा पाठ पढ़ें</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>अंतिम बिंदु हटाएं</value>
   </data>
@@ -1054,49 +1054,49 @@
     <value>ऐसे निर्देश जोड़ें जो चयनित प्रीसेट के ऊपर हमेशा लागू होते हैं।</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>API कुंजी आवश्यक है</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>उत्कृष्ट सटीकता वाला उद्योग मानक Whisper मॉडल</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>Whisper मॉडल पर बहुत तेज़ प्रोसेसिंग</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>कस्टम शब्दावली को प्राथमिकता देकर तत्काल ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>बोलने वालों की पहचान के साथ सटीक ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>उच्च गुणवत्ता वाला बहुभाषी ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>बहुभाषी समर्थन वाला यूरोपीय AI प्रदाता</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok स्पीच-टू-टेक्स्ट (बैच HTTP)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>तेज़, सटीक ट्रांसक्रिप्शन — API कुंजी की ज़रूरत नहीं</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>मोड हटाएं</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>क्या आप वाकई "{0}" मोड हटाना चाहते हैं?
 
-This action cannot be undone.</value>
+यह कार्य पूर्ववत नहीं किया जा सकता।</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>हटाया नहीं जा सकता</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>आख़िरी बचा मोड नहीं हटाया जा सकता।
 
-You must have at least one mode.</value>
+कम से कम एक मोड होना ज़रूरी है।</value>
   </data>
   <data name="mode.editor.delete.failed.message" xml:space="preserve">
     <value>मोड नहीं हटाया जा सका। फिर से कोशिश करें।</value>
@@ -1149,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>डेटाबेस शुरू नहीं हो सका: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>डेटाबेस त्रुटि</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>HyperWhisper त्रुटि</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>त्रुटि: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>Windows ऐप्लिकेशन नियंत्रण ने {0} को ब्लॉक कर दिया है, जो HyperWhisper के लिए ज़रूरी फ़ाइल है। अपने IT व्यवस्थापक से HyperWhisper को अनुमति देने के लिए कहें, या Windows सुरक्षा में स्मार्ट ऐप नियंत्रण जाँचें।</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>शुरू होते ही ऐप चलाने की सेटिंग चालू नहीं हो सकी। जाँचें कि आपको स्टार्टअप सेटिंग्स बदलने की अनुमति है या नहीं।</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>शुरू होते ही ऐप चलाने की सेटिंग बंद नहीं हो सकी। जाँचें कि आपको स्टार्टअप सेटिंग्स बदलने की अनुमति है या नहीं।</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>डाउनलोड विफल</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>{0} डाउनलोड नहीं हो सका:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>मॉडल हटाएं</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>क्या आप वाकई {0} हटाना चाहते हैं?
 
-You can re-download it later.</value>
+आप इसे बाद में फिर डाउनलोड कर सकते हैं।</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>हटाना विफल</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>{0} हटाया नहीं जा सका:
 
 {1}</value>
   </data>
@@ -1203,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>लाइसेंस निष्क्रिय करें</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>क्या आप वाकई इस डिवाइस को निष्क्रिय करना चाहते हैं? Cloud ट्रांसक्रिप्शन तब तक काम करना बंद कर देगा जब तक आप दोबारा एक खाता कुंजी दर्ज नहीं करते। आपके क्रेडिट आपकी कुंजी पर बने रहेंगे।</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>संग्रहण</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>चुना गया फ़ोल्डर इस्तेमाल नहीं किया जा सकता।</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>रिकॉर्डिंग फ़ोल्डर खोला नहीं जा सका। {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>नई रिकॉर्डिंग के लिए फ़ोल्डर चुनें</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>स्वचालित सफ़ाई</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>डिस्क में जगह बचाने के लिए पुरानी रिकॉर्डिंग अपने आप हटाएं</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>इतने दिन से पुरानी रिकॉर्डिंग हटाएं</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>दिन</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>अभी हटाएं</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>हटाया जा रहा है...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>पिछली सफ़ाई: {0} — {1} रिकॉर्डिंग हटाई गईं</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>अभी तक सफ़ाई नहीं हुई है</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>हटाने की पुष्टि करें</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>इससे पुरानी रिकॉर्डिंग हमेशा के लिए हट जाएंगी। जारी रखें?</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>सफ़ाई पूरी हुई</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>{0} रिकॉर्डिंग हटाई गईं</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>सफ़ाई विफल</value>
@@ -1302,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>कॉन्फ़िगर किया गया ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>कॉन्फ़िगर नहीं किया गया</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1315,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>बंद</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>मॉडिफ़ायर</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>कस्टम</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1332,7 +1332,7 @@ You can re-download it later.</value>
     <value>आपकी लाइसेंस कुंजी अब मान्य नहीं है। नीचे एक नई कुंजी दर्ज करें, या एक बनाने के लिए क्रेडिट प्राप्त करें।</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>कृपया लाइसेंस कुंजी दर्ज करें।</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>यह खाता कुंजी जैसा नहीं दिखता।</value>
@@ -1342,20 +1342,20 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> - डाउनलोड नहीं हुआ</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>उपलब्ध नहीं (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>ट्रांसक्राइब करने के लिए ऑडियो फ़ाइल चुनें</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>फ़ाइल नहीं मिली</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>एक रिकॉर्डिंग या फ़ाइल ट्रांसक्रिप्शन पहले से चल रहा है। पूरा होने पर फ़ाइल फिर से आज़माएँ।</value>
@@ -1364,7 +1364,7 @@ You can re-download it later.</value>
     <value>छोटी रिकॉर्डिंग इस्तेमाल करें। आपकी रिकॉर्डिंग लगभग {0} सेकंड की है। {2} की सीमा {1} सेकंड है।</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>इस प्रदाता के लिए फ़ाइल बहुत बड़ी है। अधिकतम आकार: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>यह फ़ाइल खाली है, इसलिए ट्रांसक्राइब करने के लिए कोई ऑडियो नहीं है।</value>
@@ -1630,7 +1630,7 @@ You can re-download it later.</value>
     <value>रिकॉर्ड करने के लिए कुंजी दबाए रखें, समाप्त होने पर छोड़ें</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>पुश टू टॉक</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>असाइन नहीं</value>
@@ -1653,22 +1653,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>स्थानीय LLM</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>डिवाइस पर चलता है और API कुंजी की ज़रूरत नहीं होती।</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>API कुंजी की ज़रूरत नहीं</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>मॉडल प्रबंधित करें</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>सॉफ़्टवेयर रनटाइम: CPU फ़ॉलबैक। GPU से गति बढ़ाने वाला कोई डिवाइस नहीं मिला।</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>पहले CUDA आज़माया जाएगा; लोड न होने पर CPU इस्तेमाल होगा</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Vulkan को पहले आज़माया जाएगा, लोड विफल होने पर CPU पर वापस जाया जाएगा</value>
@@ -1677,145 +1677,145 @@ You can re-download it later.</value>
     <value>CPU फ़ॉलबैक। यह GPU त्वरित स्थानीय पोस्ट-प्रोसेसिंग का समर्थन नहीं करता</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>स्थानीय LLM और Whisper GPU मेमोरी साझा कर सकते हैं; ट्रांसक्रिप्शन धीमा हो तो छोटा मॉडल चुनें।</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>सॉफ़्टवेयर रनटाइम: {0} ({1})। {2}।</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> - डाउनलोड नहीं हुआ</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>स्थानीय LLM मॉडल '{0}' डाउनलोड नहीं हुआ है। इसे मॉडल लाइब्रेरी में डाउनलोड करें।</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>{0} डाउनलोड करने के लिए डिस्क में पर्याप्त जगह नहीं है। चाहिए {1}, उपलब्ध {2}।</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>डाउनलोड की गई फ़ाइल वैध GGUF मॉडल नहीं है।</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>मॉडल लाइब्रेरी खोलें</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} ऑफ़लाइन पोस्ट-प्रोसेसिंग के लिए तैयार।</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} पहले इसे मॉडल लाइब्रेरी में डाउनलोड करें।</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>छोटा करें</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>बड़ा करें</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>बंद करें</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>साफ़ करें</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>बंद</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>सहायता से संपर्क करें</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>इतिहास...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>सेटिंग्स...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>रिकॉर्डिंग शुरू/बंद करें</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>रिकॉर्डिंग रोकें</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>माइक्रोफ़ोन</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>कोई माइक्रोफ़ोन नहीं मिला</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>मोड चुनें</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>कोई मोड उपलब्ध नहीं है</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>बेनाम</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>और...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>फ़ाइल ट्रांसक्राइब करें</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>संस्करण {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>ऐप बंद करें</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>अपने आप सीखा गया</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>मैन्युअल</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>मदद चाहिए?</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>सहायता पेज नहीं खुल सका: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>संस्करण {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>सहायता केंद्र</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>सहायता से संपर्क करें</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>प्रतिक्रिया भेजें</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>HyperWhisper Cloud का बैलेंस और उपयोग देखें</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>पाठ सुधार के लिए SpaceXAI Grok मॉडल</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>पाठ डालते समय स्वतः बड़े अक्षर</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>पाठ डालते समय कर्सर के संदर्भ के अनुसार बड़े अक्षर लगाएं</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>कुछ ऐप, जैसे वेब ब्राउज़र और Electron ऐप, उस टेक्स्ट फ़ील्ड तक पहुँच नहीं देते जिस पर कर्सर है। ऐसे मामलों में पाठ बिना बदलाव के डाला जाएगा — यह सुविधा अधिकांश स्थानीय एडिटर और Office ऐप में काम करती है।</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>क्लिपबोर्ड इतिहास से छिपाएं</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>ट्रांसक्रिप्शन को Windows क्लिपबोर्ड इतिहास में दिखने से रोकें</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>रिकॉर्डिंग फ़ोल्डर दिखाएं</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>रिकॉर्डिंग को M4A में संपीड़ित करें</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>ट्रांसक्रिप्शन के बाद WAV रिकॉर्डिंग को छोटी फ़ाइलों में बदलता है। मूल WAV फ़ाइलें रखने के लिए इसे बंद करें।</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>अधिकतम रिकॉर्डिंग अवधि</value>
@@ -1830,82 +1830,82 @@ You can re-download it later.</value>
     <value>{0} मिनट</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>नया संस्करण खोजें।</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>स्थानीय नैदानिक फ़ाइलें देखें।</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>लॉग फ़ोल्डर नहीं खुला</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>HyperWhisper लॉग फ़ोल्डर नहीं खोल सका। फिर से कोशिश करें या नैदानिक जानकारी निर्यात करें। विवरण: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>नैदानिक जानकारी निर्यात करें</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>सहायता के लिए फ़ाइलों का बंडल बनाएं।</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>HyperWhisper की नैदानिक जानकारी निर्यात करें</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>ZIP संग्रह (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>निर्यात हो रहा है...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>नैदानिक जानकारी निर्यात हुई</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>नैदानिक जानकारी सफलतापूर्वक निर्यात हुई।</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>नैदानिक जानकारी का निर्यात विफल</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>नैदानिक जानकारी निर्यात नहीं हो सकी: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>फ़ाइल एक्सप्लोरर में दिखाएं</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>फ़िल्टर साफ़ करें</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>कोई मॉडल आपके फ़िल्टर से मेल नहीं खाता।</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>किसी मॉडल का मिलान नहीं हुआ: {0}।</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>कोई मॉडल उपलब्ध नहीं है।</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>खोज "{0}"</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>कस्टम शब्दावली</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>पोस्ट: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>सभी मॉडल दिखाएं</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (लोकप्रिय)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe — वाक्यांशों को प्राथमिकता देने के साथ 60 भाषाओं तक</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe — समर्पित वाक् मॉडल, 85+ भाषाएँ, कस्टम शब्दावली</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} क्रेडिट/मिनट</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 भाषाएँ, संदर्भ बायसिंग</value>
@@ -1938,10 +1938,10 @@ You can re-download it later.</value>
     <value>मेडिकल शब्दावली (मेडिकल मोड ऐड-ऑन)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>AI पोस्ट-प्रोसेसिंग सक्रिय ऐप के अनुसार फ़ॉर्मेट बदल सकती है, जैसे ईमेल, चैट, दस्तावेज़, कोड या टर्मिनल विंडो। स्थानीय API कॉल में applicationContext स्पष्ट रूप से दिया जा सकता है; API अनुरोधों के लिए इसे अपने आप नहीं लिया जाता।</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>कोई नहीं</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1950,25 +1950,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>मीडिया नियंत्रण</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>HyperWhisper की रिकॉर्डिंग के दौरान दूसरे ऑडियो को नियंत्रित करें।</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>बंद</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>ऑडियो म्यूट करें</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>ऑडियो मंद करें</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>माइक्रोफ़ोन तैयार रखें</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>रिकॉर्डिंग के बीच माइक्रोफ़ोन की शांत इनपुट स्ट्रीम चालू रखें, ताकि रिकॉर्डिंग जल्दी शुरू हो सके; खासकर Bluetooth माइक्रोफ़ोन पर।</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।</value>
@@ -1992,106 +1992,106 @@ You can re-download it later.</value>
     <value>रोकें</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>औसत गति</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>इस हफ्ते के शब्द</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>इस महीने के शब्द</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>इस हफ्ते बचाया गया समय</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} मिनट</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>अपनी अनुमानित टाइपिंग गति बदलें</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>{0} से कनेक्ट करें</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>इस प्रदाता को मॉडल लाइब्रेरी में उपलब्ध करने के लिए अपनी {0} API कुंजी जोड़ें।</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>कोई API कुंजी कॉन्फ़िगर नहीं है</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>{0} के रूप में कॉन्फ़िगर किया गया</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>कुंजी प्राप्त करें</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>API कुंजी</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>Windows Credential Manager में सुरक्षित रूप से संग्रहीत।</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>स्थानीय API</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>स्थानीय API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>सिर्फ़ localhost पर उपलब्ध HTTP API, MCP क्लाइंट, गति जाँच स्क्रिप्ट और शेल स्वचालन के लिए। डिफ़ॉल्ट रूप से बंद। चालू होने पर HyperWhisper 127.0.0.1 पर अनुरोध सुनता है और पोर्ट तथा बेयरर टोकन को सीमित फ़ाइल अनुमतियों के साथ %LOCALAPPDATA%\HyperWhisper\local-api.json में लिखता है।</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>सर्वर चालू है</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>सर्वर बंद है</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>दस्तावेज़</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>कनेक्शन</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>MCP सेटअप</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
   </data>
   <data name="settings.localApi.row.port" xml:space="preserve">
-    <value>Port</value>
+    <value>पोर्ट</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>बेयरर टोकन</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>पोर्ट फ़ाइल</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>कॉपी करें</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>प्रकट करें</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>छिपाएं</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>फिर से बनाएं</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>दिखाएं</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>Authorization: Bearer &lt;token&gt; के रूप में भेजा जाता है। /health को छोड़कर हर एंडपॉइंट पर आवश्यक है।</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>इसे Cursor, Claude Code या Claude Desktop के mcpServers ब्लॉक में जोड़ें। शुरुआत में रैपर खोज फ़ाइल से पोर्ट और टोकन अपने आप पढ़ता है — क्लाइंट कॉन्फ़िगरेशन में कोई गुप्त जानकारी नहीं रहती।</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>MCP सेटअप गाइड</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>आपका पोर्ट और टोकन पहले से भरे हैं।</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>टोकन अभी उपलब्ध नहीं है।</value>
@@ -2121,13 +2121,13 @@ You can re-download it later.</value>
     <value>क्लिपबोर्ड पर कॉपी किया गया।</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>किसी नेटवर्क सॉकेट से जुड़ा नहीं है।</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>शुरू हो रहा है…</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
-    <value>127.0.0.1:{0} · token ••••{1}</value>
+    <value>127.0.0.1:{0} · टोकन ••••{1}</value>
   </data>
   <data name="settings.backup.export.section.modes" xml:space="preserve">
     <value>मोड</value>
@@ -2214,10 +2214,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 — अपनी Meta Model API कुंजी से बैच ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>Muse बैच ट्रांसक्रिप्शन के लिए अपनी Meta Model API कुंजी इस्तेमाल करें</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>HyperWhisper सेट अप करें</value>
@@ -2754,7 +2754,7 @@ You can re-download it later.</value>
     <value>API कुंजी सहेजी गई। इस प्रदाता के पास ट्रांसक्राइब किए बिना कुंजी जाँचने का कोई तरीका नहीं है, इसलिए पहली बार डिक्टेट करने पर इसकी पुष्टि होगी।</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>HyperWhisper ट्रांसक्रिप्ट नहीं पहुँचा सका: यह न पेस्ट हुआ, न क्लिपबोर्ड पर कॉपी हुआ। इसे इतिहास में सहेज दिया गया है।</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>एक अज्ञात त्रुटि हुई</value>
