@@ -273,31 +273,62 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         var row = await _repository.GetAsync(id, cancellationToken);
         if (row is null || _disposed) return;
         var today = LocalNow().Date;
-        if (Items.Count > 0 && (row.Date <= Items[0].Date || today != _groupedToday))
+        if (Items.Count > 0 && today != _groupedToday) RefreshRelativeHeaders(today);
+        _groupedToday = today;
+
+        // Walk only the rows ahead of this save, skipping their headers in the grouped list.
+        var index = 0;
+        var groupedIndex = 0;
+        while (index < Items.Count && Items[index].Date >= row.Date && Items[index].Id != id)
         {
-            // A retry or a Processing row already loaded while the job was running. Keep
-            // date order and refresh Today/Yesterday when the local date has changed.
-            var index = 0;
-            while (index < Items.Count && Items[index].Date >= row.Date && Items[index].Id != id) index++;
-            if (index < Items.Count && Items[index].Id == id) Items[index] = row;
-            else Items.Insert(index, row);
+            if (GroupedItems[groupedIndex] is HistoryDateGroup) groupedIndex++;
+            groupedIndex++;
+            index++;
         }
-        else
+
+        var day = row.Date.ToLocalTime().Date;
+        if (index == 0 || Items[index - 1].Date.ToLocalTime().Date != day)
         {
-            // A new dictation only changes the first day. Avoid rebuilding every day group.
-            var day = row.Date.ToLocalTime().Date;
-            var newDay = Items.Count == 0 || day != Items[0].Date.ToLocalTime().Date;
-            _suspendGroupRebuild = true;
-            try { Items.Insert(0, row); }
-            finally { _suspendGroupRebuild = false; }
-            _groupedToday = today;
-            if (newDay) GroupedItems.Insert(0, DayHeader(day, today));
-            GroupedItems.Insert(1, row);
-            Notify(nameof(IsEmpty));
-            Notify(nameof(IsFilteredEmpty));
+            // First row of its day. The next row may already have the header we need.
+            if (index == Items.Count || Items[index].Date.ToLocalTime().Date != day)
+                GroupedItems.Insert(groupedIndex, DayHeader(day, today));
+            groupedIndex++;
         }
+
+        _suspendGroupRebuild = true;
+        try
+        {
+            if (index < Items.Count && Items[index].Id == id)
+            {
+                // A retry or a Processing row already loaded while the job was running.
+                Items[index] = row;
+                GroupedItems[groupedIndex] = row;
+            }
+            else
+            {
+                Items.Insert(index, row);
+                GroupedItems.Insert(groupedIndex, row);
+            }
+        }
+        finally { _suspendGroupRebuild = false; }
+        Notify(nameof(IsEmpty));
+        Notify(nameof(IsFilteredEmpty));
         UpdateSelection(Items.Take(1));
         Status.Success(Plural.Count(Items.Count, "transcript", "transcripts"));
+    }
+
+    private void RefreshRelativeHeaders(DateTime today)
+    {
+        var yesterday = today.AddDays(-1);
+        var previousYesterday = _groupedToday.AddDays(-1);
+        for (var i = 0; i < GroupedItems.Count; i++)
+        {
+            if (GroupedItems[i] is not HistoryDateGroup header) continue;
+            var day = ((Transcript)GroupedItems[i + 1]).Date.ToLocalTime().Date;
+            if (day < yesterday && day < previousYesterday) break;
+            if (header.LocalizationKey != null || day == today || day == yesterday)
+                GroupedItems[i] = DayHeader(day, today);
+        }
     }
 
     public async Task SearchAsync(CancellationToken cancellationToken = default)

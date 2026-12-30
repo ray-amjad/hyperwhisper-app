@@ -44,6 +44,7 @@ try
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
     await RunHistoryBulkLoadTestsAsync(root);
+    await RunHistorySaveGroupingTestsAsync(root);
     await RunHistoryRevisitTestsAsync(root);
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
@@ -4215,6 +4216,37 @@ static async Task RunHistoryBulkLoadTestsAsync(string root)
     Assert(viewModel.Items.Count == 0 && viewModel.GroupedItems.Count == 0 && viewModel.IsEmpty
         && await repository.CountAsync() == 0,
         $"deleting all rows left {viewModel.Items.Count} rows, {viewModel.GroupedItems.Count} grouped entries");
+}
+
+static async Task RunHistorySaveGroupingTestsAsync(string root)
+{
+    var paths = new TestPaths(Path.Combine(root, "history-save-grouping"));
+    var database = new ApplicationDb(paths);
+    await database.MigrateAsync();
+    var repository = new HistoryRepository(database, paths);
+    var midnight = new DateTime(2026, 2, 12, 0, 0, 0, DateTimeKind.Local);
+    var now = midnight.AddMinutes(-2);
+    using var history = new HistoryViewModel(repository) { LocalNow = () => now };
+    foreach (var date in new[] { midnight.AddMinutes(1), now.AddDays(-1), now.AddDays(-7) })
+        await repository.AddAsync(new Transcript { Date = date.ToUniversalTime(), Status = TranscriptStatus.Completed });
+    await history.RefreshAsync();
+
+    async Task SaveAsync(string scenario)
+    {
+        var saved = new Transcript { Date = now.ToUniversalTime(), Status = TranscriptStatus.Completed };
+        await repository.AddAsync(saved);
+        var before = history.GroupRebuildCount;
+        await history.ApplySavedAsync(saved.Id, CancellationToken.None);
+        AssertHistoryGroups(history, await repository.ListAsync(), now.Date, scenario);
+        Assert(history.Selected == history.Items[0], $"{scenario}: lost the newest selection");
+        Assert(history.GroupRebuildCount == before, $"{scenario}: rebuilt all day groups");
+    }
+
+    await SaveAsync("new day behind a future row");
+    now = midnight.AddMinutes(-1);
+    await SaveAsync("existing day behind a future row");
+    now = midnight.AddMinutes(2);
+    await SaveAsync("first save after midnight");
 }
 
 // The Linux History template is rebuilt on every visit, and its period combo re-selects "All"
