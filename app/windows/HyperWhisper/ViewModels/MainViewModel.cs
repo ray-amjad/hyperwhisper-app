@@ -2701,6 +2701,7 @@ public partial class MainViewModel : ViewModelBase
             // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
             // SecureFieldSkipped intentionally left the transcription on the clipboard
             // for manual paste — restoring the old clipboard would wipe it. Skip restore.
+            // A lost paste target is the same case; the paste service skips that one itself.
             if (pasteResult != SmartPasteResult.SecureFieldSkipped)
             {
                 _pasteService?.ScheduleClipboardRestore();

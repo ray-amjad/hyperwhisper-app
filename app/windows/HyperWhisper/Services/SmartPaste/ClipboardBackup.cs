@@ -82,6 +82,11 @@ internal sealed class ClipboardBackup : IDisposable
     // new), so the restore must leave the clipboard alone. 0 = unknown (the
     // number could not be read), which restores as before.
     private uint _restoreExpectedClipboardSequence;
+
+    // Set when the last transcript written must stay on the clipboard because its
+    // paste was refused: ScheduleClipboardRestore then does nothing. Cleared by
+    // the next transcript write and the next session.
+    private bool _restoreWithheld;
     private readonly object _clipboardLock = new();
     private bool _disposed;
 
@@ -140,6 +145,7 @@ internal sealed class ClipboardBackup : IDisposable
         {
             _unscheduledTranscriptClipboardSequence = 0;
             _emptyClipboardRestoreEndsAt = 0;
+            _restoreWithheld = false;
 
             if (ClipboardHoldsOwnTranscript())
             {
@@ -274,6 +280,35 @@ internal sealed class ClipboardBackup : IDisposable
             _unscheduledTranscriptClipboardSequence = sequence;
             // Whatever restore runs next must find this transcript (#1583).
             _restoreExpectedClipboardSequence = sequence;
+            _restoreWithheld = false;
+        }
+    }
+
+    /// <summary>
+    /// Leaves the transcript just written on the clipboard for a manual paste: no
+    /// restore is scheduled over it. The user's older clipboard is kept, so the
+    /// next dictation, if nothing was copied in between, still brings it back
+    /// (macOS keepClipboardSnapshotForNextRecording). With restore off or nothing
+    /// saved, EndRecordingSession treats the transcript as the clipboard's content.
+    /// Call after <see cref="MarkClipboardHoldsOwnTranscript"/>.
+    /// </summary>
+    internal void WithholdRestore()
+    {
+        // A streaming session can have a restore pending from an earlier segment.
+        CancelPendingRestore();
+
+        lock (_clipboardLock)
+        {
+            _restoreWithheld = true;
+
+            if (SettingsService.Instance.RestoreClipboardAfterPaste &&
+                _savedClipboardData is { Count: > 0 } &&
+                _unscheduledTranscriptClipboardSequence != 0)
+            {
+                _ownTranscriptClipboardSequence = _unscheduledTranscriptClipboardSequence;
+                _unscheduledTranscriptClipboardSequence = 0;
+                _ownTranscriptMarkExpiresAt = long.MaxValue;
+            }
         }
     }
 
@@ -390,6 +425,12 @@ internal sealed class ClipboardBackup : IDisposable
         // Check if we have content to restore
         lock (_clipboardLock)
         {
+            if (_restoreWithheld)
+            {
+                LoggingService.Info("SmartPasteService: Paste was refused; leaving the transcript on the clipboard");
+                return;
+            }
+
             if (_savedClipboardData == null || _savedClipboardData.Count == 0)
             {
                 // #1584: the clipboard was empty, so the transcript stays on it.

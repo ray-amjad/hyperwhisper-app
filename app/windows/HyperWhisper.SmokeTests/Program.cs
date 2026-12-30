@@ -1881,6 +1881,8 @@ internal static class Program
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.EmptyText), "empty text is not reported");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.ClipboardSetFailed), "clipboard failure is not reported");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.NoTargetWindow), "missing target window is not reported");
+                Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.TargetLost), "lost target window is not reported");
+                Assert(SmartPasteDiagnostics.Slug(PasteOutcome.TargetLost) == "target_lost", "the slug must match macOS");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.KeystrokeFailed), "keystroke failure is not reported");
 
                 // Only a fault this app can cause is an error. Everything the
@@ -1890,6 +1892,7 @@ internal static class Program
                 Assert(!SmartPasteDiagnostics.IsDefect(PasteOutcome.KeystrokeFailed), "UIPI refusal is graded as a defect");
                 Assert(!SmartPasteDiagnostics.IsDefect(PasteOutcome.ClipboardSetFailed), "clipboard conflict is graded as a defect");
                 Assert(!SmartPasteDiagnostics.IsDefect(PasteOutcome.NoTargetWindow), "missing target window is graded as a defect");
+                Assert(!SmartPasteDiagnostics.IsDefect(PasteOutcome.TargetLost), "a closed target window is graded as a defect");
 
                 // The flood guard: streaming pastes once per final segment, so a
                 // broken target must not send one Sentry event per sentence.
@@ -26131,6 +26134,156 @@ internal static class Program
                         paste.RestoreClipboardImmediately();
                         Assert(Clip() == "Late segment. ",
                             $"a late segment must lapse with the window, not a new one, got '{Clip()}'");
+                    }
+                }
+                finally
+                {
+                    TextDeliveryGate.SetSuppressed(previousGate);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = previousRestore;
+                    PutBackWholeClipboard(operatorClipboard);
+                }
+            });
+
+            // The captured window closed while the dictation ran: Ctrl+V used to go
+            // to whatever app was in front, and the restore then wiped the text.
+            // Fake windows, a counted Ctrl+V, the real clipboard.
+            Run("lost paste target: never pastes into another app, and the transcript stays on the clipboard", () =>
+            {
+                static string Clip() => ReadClipboardText();
+                var operatorClipboard = SnapshotWholeClipboard();
+                var previousGate = TextDeliveryGate.IsSuppressed;
+                var previousRestore = SettingsService.Instance.RestoreClipboardAfterPaste;
+
+                // Not real handles, so the Win32 focus calls on them do nothing.
+                var target = new IntPtr(0x7FFFFFF1);
+                var other = new IntPtr(0x7FFFFFF3);
+                var windows = new Dictionary<IntPtr, (uint ThreadId, uint ProcessId)>();
+                var foreground = IntPtr.Zero;
+                (string Name, DateTime StartedUtc)? identity = null;
+                var pastes = 0;
+
+                SmartPasteService Record(string userClipboard)
+                {
+                    windows.Clear();
+                    windows[target] = (11, 1);
+                    windows[other] = (22, 2);
+                    foreground = target;
+                    identity = ("notepad", DateTime.UtcNow.AddHours(-1));
+                    pastes = 0;
+                    Clipboard.SetText(userClipboard);
+                    var paste = new SmartPasteService
+                    {
+                        ForegroundWindow = () => foreground,
+                        WindowExists = windows.ContainsKey,
+                        WindowOwner = hwnd => windows.GetValueOrDefault(hwnd),
+                        ProcessIdentity = _ => identity,
+                        SendPasteKeystroke = () => pastes++,
+                        IsKeyDown = static _ => false,
+                    };
+                    paste.CaptureForegroundWindow();
+                    paste.StartRecordingSession();
+                    return paste;
+                }
+
+                // The batch flow's delivery, then its unconditional schedule and end.
+                SmartPasteResult Deliver(SmartPasteService paste, string text)
+                {
+                    var (result, lost) = MainViewModel.DeliverAutoPasteAsync(paste, text).GetAwaiter().GetResult();
+                    Assert(!lost, "the transcript reached the clipboard");
+                    ((PlatformContracts.ITextInjectionService)paste).ScheduleClipboardRestore(TimeSpan.FromHours(1));
+                    paste.EndRecordingSession();
+                    return result;
+                }
+
+                void AssertRefused(SmartPasteService paste, string why)
+                {
+                    var result = Deliver(paste, "Meant for a closed window. ");
+                    Assert(pastes == 0, $"{why}: Ctrl+V was sent to another app");
+                    Assert(result == SmartPasteResult.CopiedToClipboard, $"{why}: expected Copied, got {result}");
+                    Assert(paste.LastSmartPasteOutcome == PasteOutcome.TargetLost,
+                        $"{why}: expected TargetLost, got {paste.LastSmartPasteOutcome}");
+                    Assert(!paste.HasPendingClipboardRestore, $"{why}: a restore would wipe the transcript");
+                    Assert(Clip() == "Meant for a closed window. ", $"{why}: the clipboard holds '{Clip()}'");
+                }
+
+                void AssertPasted(SmartPasteService paste, string why)
+                {
+                    var result = Deliver(paste, "Meant for this app. ");
+                    Assert(pastes == 1 && result == SmartPasteResult.Pasted, $"{why}: got {result}, {pastes} Ctrl+V");
+                    Assert(paste.HasPendingClipboardRestore, $"{why}: the restore must still run after a paste");
+                }
+
+                try
+                {
+                    TextDeliveryGate.SetSuppressed(false);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = true;
+
+                    using (var paste = Record("user clipboard"))
+                        AssertPasted(paste, "live target");
+
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows.Remove(target);
+                        foreground = other;
+                        AssertRefused(paste, "closed window, another app in front");
+
+                        // The next dictation still brings the user's own text back.
+                        windows[target] = (11, 1);
+                        foreground = target;
+                        paste.CaptureForegroundWindow();
+                        paste.StartRecordingSession();
+                        AssertPasted(paste, "the dictation after a lost target");
+                        paste.RestoreClipboardImmediately();
+                        Assert(Clip() == "user clipboard",
+                            $"the next restore must bring back the user's own text, got '{Clip()}'");
+                    }
+
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows[target] = (33, 3);
+                        AssertRefused(paste, "handle reused by another process");
+                    }
+
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows.Remove(target);
+                        foreground = IntPtr.Zero;
+                        AssertRefused(paste, "closed window, nothing in front");
+                    }
+
+                    // A second window of the same app, on its own thread.
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows.Remove(target);
+                        windows[other] = (12, 1);
+                        foreground = other;
+                        AssertPasted(paste, "closed window, same app in front");
+                    }
+
+                    foreach (var (why, process) in new (string, (string, DateTime)?)[]
+                    {
+                        ("process id reused", ("notepad", DateTime.UtcNow.AddHours(1))),
+                        ("Store app frame host", ("ApplicationFrameHost", DateTime.UtcNow.AddHours(-1))),
+                        ("desktop", ("explorer", DateTime.UtcNow.AddHours(-1))),
+                        ("unreadable process", null),
+                    })
+                    {
+                        using var paste = Record("user clipboard");
+                        windows.Remove(target);
+                        windows[other] = (12, 1);
+                        foreground = other;
+                        identity = process;
+                        AssertRefused(paste, why);
+                    }
+
+                    // Closes after the first check, while the flow restores focus.
+                    using (var paste = Record("user clipboard"))
+                    {
+                        var checks = 0;
+                        // 1: diagnostics, 2: before the focus restore, 3: before Ctrl+V.
+                        paste.WindowExists = _ => ++checks < 3;
+                        foreground = other;
+                        AssertRefused(paste, "window closed during the focus wait");
                     }
                 }
                 finally
