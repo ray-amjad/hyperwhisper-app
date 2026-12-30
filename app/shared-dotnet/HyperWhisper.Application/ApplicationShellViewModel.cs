@@ -58,7 +58,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         var vocabularyRepository = new VocabularyRepository(database);
         var modeRepository = new ModeRepository(database);
         Vocabulary = new VocabularyViewModel(vocabularyRepository) { Localize = localize is null ? null : key => localize(key) };
-        Modes = new ModesViewModel(modeRepository, settings, credentials);
+        Modes = new ModesViewModel(modeRepository, settings, credentials, modelReadiness);
         Settings = new SettingsViewModel(settings, localLlmRuntimeStatus, localWhisperRuntimeStatus);
         General = new GeneralSettingsViewModel(Settings);
         Sound = new SoundSettingsViewModel(Settings);

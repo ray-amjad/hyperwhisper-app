@@ -15,14 +15,22 @@ public sealed class SecureStoreProviderCredentialSource(ICredentialStore store) 
     public ValueTask<ProviderCredential?> GetCredentialAsync(
         string account,
         CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(Read(account, cancellationToken).Credential);
+
+    public ValueTask<ProviderCredentialRead> ReadCredentialAsync(
+        string account,
+        CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(Read(account, cancellationToken));
+
+    private ProviderCredentialRead Read(string account, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var result = _store.Read(Resource, account);
-        if (result.IsFailure || result.Value is not { Length: > 0 } bytes)
-            return ValueTask.FromResult<ProviderCredential?>(null);
+        if (result.IsFailure) return new(false, null);
+        if (result.Value is not { Length: > 0 } bytes) return new(true, null);
         try
         {
-            return ValueTask.FromResult<ProviderCredential?>(new(Encoding.UTF8.GetString(bytes)));
+            return new(true, new(Encoding.UTF8.GetString(bytes)));
         }
         finally
         {

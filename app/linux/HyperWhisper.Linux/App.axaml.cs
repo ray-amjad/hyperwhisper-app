@@ -33,6 +33,8 @@ public partial class App : Application
         Resources["CloudTierModelLabelConverter"] = new CloudTierModelLabelConverter();
         Resources["ModeProviderLineConverter"] = new ModeProviderLineConverter(
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["ProviderNeedsKeyConverter"] = new ProviderNeedsKeyConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter();
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);

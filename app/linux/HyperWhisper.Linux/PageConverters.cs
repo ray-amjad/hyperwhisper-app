@@ -77,6 +77,23 @@ public sealed class OptionLabelConverter : IValueConverter
 }
 
 /// <summary>
+/// A provider id becomes the mode editor's "OpenAI needs a working key.", with the name the
+/// provider picker beside it shows.
+/// </summary>
+public sealed class ProviderNeedsKeyConverter(AvaloniaLocalizationBridge localization, OptionLabelConverter labels)
+    : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string id
+            ? localization.Format("linux.modes.provider.needsKey",
+                labels.Convert(id, typeof(string), "provider.", culture))
+            : string.Empty;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
 /// "en" becomes "English" and an empty code becomes the automatic string, exactly as the Windows
 /// LanguageCodeToDisplayNameConverter does on a mode card. The names come from the shared core,
 /// so no second language table exists here.
