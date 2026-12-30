@@ -20,6 +20,30 @@ test("post-processing loads the saved mode once before branching on overrides", 
   assert.match(source, /LoadSavedMode\(modeId\);\s*if \(!hasOverride\)/);
 });
 
+test("post-processing delegates bad-request key verdicts to the core", () => {
+  const service = read("../Services/CloudProviderHealthService.cs");
+  const probe = service.match(/Task<ProviderHealth> PerformPostProcessingHealthCheckAsync\(.*?\n    \}/s)[0];
+  assert.ok(probe.includes("MapPostProcessingHealthStatus(provider, response.StatusCode)"));
+  const grading = service.match(/ProviderHealth MapPostProcessingHealthStatus\(.*?\n    \}/s)[0];
+  assert.ok(grading.includes("HyperwhisperCoreMethods.ParseHealthResponse("));
+  assert.doesNotMatch(probe + grading, /PostProcessingProvider\./);
+});
+
+test("dictation stop delegates result, formatting and delivery before restore and persistence", () => {
+  const source = read("../ViewModels/MainViewModel.cs");
+  const stop = source.match(/public async Task StopRecordingAndTranscribeAsync\(\).*?\n    \}/s)[0];
+  assert.ok(stop.split("\n").length <= 330, "keep the stop flow at 330 lines or fewer");
+  let previous = -1;
+  for (const call of ["ApplyTranscriptionResult", "WindowsTranscriptionLabels.Stamp", "PrepareInsertText",
+    "DeliverInsertTextAsync", "ScheduleClipboardRestore", "UpdateTranscript", "StartRecordingCompression",
+    "ShowPasteEndState", "ReportUndeliveredTranscript", "EnsureTranscriptTerminalStatus"]) {
+    const index = stop.indexOf(call + "(");
+    assert.ok(index > previous, call + " missing or out of order");
+    previous = index;
+  }
+  assert.equal(source.match(/ReportUndeliveredTranscript\(\);/g)?.length, 2);
+});
+
 function verify(t, script, expectedExit, fallback, ...args) {
   const result = spawnSync("pwsh", ["-NoProfile", "-File", script, ...args],
     { cwd: new URL(".", import.meta.url), encoding: "utf8" });

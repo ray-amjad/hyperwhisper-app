@@ -5288,6 +5288,22 @@ internal static class Program
                     new uniffi.hyperwhisper_core.HttpResponse(400, new List<Header>(), Array.Empty<byte>()));
                 Assert(CloudProviderHealthService.MapHealthVerdict(geminiTranscribe) == ProviderHealth.Unauthorized,
                     "a Gemini 3.5 Transcribe key rejected with HTTP 400 must read as Unauthorized");
+
+                foreach (var (provider, status, expected) in new[]
+                {
+                    (PostProcessingProvider.Gemini, HttpStatusCode.BadRequest, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Grok, HttpStatusCode.BadRequest, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Groq, HttpStatusCode.BadRequest, ProviderHealth.Unreachable),
+                    (PostProcessingProvider.Anthropic, HttpStatusCode.BadRequest, ProviderHealth.Unreachable),
+                    (PostProcessingProvider.Anthropic, HttpStatusCode.Unauthorized, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Cerebras, HttpStatusCode.Forbidden, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.OpenAI, HttpStatusCode.OK, ProviderHealth.Healthy),
+                    (PostProcessingProvider.Gemini, HttpStatusCode.NoContent, ProviderHealth.Unreachable),
+                })
+                {
+                    var actual = CloudProviderHealthService.MapPostProcessingHealthStatus(provider, status);
+                    Assert(actual == expected, $"post-processing {provider} {status}: got {actual}, expected {expected}");
+                }
             });
 
             // NATIVE CAPTURE (issue #277, phase 1a). Drives every

@@ -29,8 +29,7 @@ using System.Timers;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Services.Transcription;
-// Rust shared-core binding (BuildHealthRequest / ParseHealthResponse /
-// HwProviderHealth). Used by the transcription health probe only.
+// Both probes use the Rust shared core to interpret invalid-key responses.
 using uniffi.hyperwhisper_core;
 using HttpMethod = System.Net.Http.HttpMethod;
 
@@ -497,8 +496,7 @@ public class CloudProviderHealthService : IDisposable
         // (including which vendors answer a bad key with 400, issue #779) and
         // the routed-always-reachable short-circuit. We preserve the routed
         // short-circuit and the native missing-key gate (the latter lives in
-        // RefreshAsync, which returns Unknown before calling here). The
-        // post-processing probe path below is untouched (out of FFI scope).
+        // RefreshAsync, which returns Unknown before calling here).
         // TODO-verify (Windows/CI): Rust shared-core swap.
 
         // Routed / HW-Cloud providers need no API key and are always reachable
@@ -541,13 +539,8 @@ public class CloudProviderHealthService : IDisposable
 
     /// <summary>
     /// Map the core's <see cref="HwProviderHealth"/> onto the app's
-    /// <see cref="ProviderHealth"/>. The core's <c>reason</c> already says why a
-    /// probe failed, including the vendors (Gemini, Gemini 3.5 Transcribe batch + Live, Grok)
-    /// that answer a bad key with HTTP 400. This head used to keep its own copy of
-    /// that vendor list and left out Gemini 3.5 Transcribe, so a bad key read
-    /// "Provider unreachable" here and "Key invalid" on macOS (issue #779). Do
-    /// not re-derive the reason from the raw status. Internal so the smoke suite
-    /// can replay shared-conformance/health-vectors.json through it.
+    /// <see cref="ProviderHealth"/>. The core owns which vendors answer a bad
+    /// key with HTTP 400 (#779). The smoke suite replays the shared health vectors here.
     /// </summary>
     internal static ProviderHealth MapHealthVerdict(HwProviderHealth verdict) => verdict.@reason switch
     {
@@ -590,18 +583,7 @@ public class CloudProviderHealthService : IDisposable
 
             var response = await _httpClient.SendAsync(request);
 
-            // Gemini and xAI can return 400 for invalid API keys, unlike other providers
-            // which return 401/403. Treat 400 as unauthorized for those providers.
-            var isUnauthorized = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                || (provider == PostProcessingProvider.Gemini && response.StatusCode == HttpStatusCode.BadRequest)
-                || (provider == PostProcessingProvider.Grok && response.StatusCode == HttpStatusCode.BadRequest);
-
-            return response.StatusCode switch
-            {
-                HttpStatusCode.OK => ProviderHealth.Healthy,
-                _ when isUnauthorized => ProviderHealth.Unauthorized,
-                _ => ProviderHealth.Unreachable
-            };
+            return MapPostProcessingHealthStatus(provider, response.StatusCode);
         }
         catch (TaskCanceledException)
         {
@@ -616,6 +598,28 @@ public class CloudProviderHealthService : IDisposable
             LoggingService.Warn($"Health check failed for {provider}: {ex.Message}");
             return ProviderHealth.Unreachable;
         }
+    }
+
+    internal static ProviderHealth MapPostProcessingHealthStatus(PostProcessingProvider provider, HttpStatusCode status)
+    {
+        // Only 200 succeeds here. Ask the core about 400s for vendors it knows.
+        if (status == HttpStatusCode.BadRequest)
+        {
+            var vendor = CloudTranscriptionProviderExtensions.FromIdentifier(provider.ToStringValue());
+            if (vendor != CloudTranscriptionProvider.None)
+            {
+                var hwProvider = RustCoreMapping.HwProviderFor(vendor);
+                var response = new HttpResponse((ushort)status, [], []);
+                return MapHealthVerdict(HyperwhisperCoreMethods.ParseHealthResponse(hwProvider, response));
+            }
+        }
+
+        return status switch
+        {
+            HttpStatusCode.OK => ProviderHealth.Healthy,
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => ProviderHealth.Unauthorized,
+            _ => ProviderHealth.Unreachable
+        };
     }
 
     // =========================================================================

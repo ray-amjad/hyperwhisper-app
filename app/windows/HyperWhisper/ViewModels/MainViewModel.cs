@@ -2848,61 +2848,13 @@ public partial class MainViewModel : ViewModelBase
             providerStopwatch.Stop();
             LoggingService.Info($"TranscriptionFlow: Transcription completed in {providerStopwatch.ElapsedMilliseconds}ms via {result.TranscriptionProvider}");
 
-            // HISTORY INTEGRATION - STEP 5: Update transcript with success
-            // This changes status from "processing" to "completed" in History view
-            transcript.Text = result.FinalText;
-            transcript.TranscribedText = result.RawText;
-            transcript.PostProcessedText = result.PostProcessedText;
-            transcript.Status = TranscriptStatus.Completed;
-            transcript.TranscriptionProvider = result.TranscriptionProvider;
-            transcript.PostProcessingProvider = result.PostProcessingProvider;
+            ApplyTranscriptionResult(transcript, result);
             // Option A: save the model with the row so History can draw logo + model + badge.
             WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
 
-            // No local usage recording — local transcription is unlimited (open source).
-
             // STEP 6: Smart paste FIRST, then persist to DB (paste is latency-critical)
-            string modeLanguage = recordingMode.Language ?? "auto";
-            string textToProcess = result.FinalText;
-            if (recordingMode.RemoveTrailingPeriod)
-            {
-                textToProcess = TranscriptionTextProcessing.RemoveTrailingPeriod(textToProcess);
-            }
-
-            // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
-            if (SettingsService.Instance.AutocapitalizeInsert)
-            {
-                var ctx = TextFieldContextHelper.GetFocusedElementContext();
-                textToProcess = TranscriptionTextProcessing.ApplyAutocapitalize(textToProcess, ctx);
-            }
-
-            string spacedText = TranscriptionTextProcessing.AppendTrailingSpace(textToProcess, modeLanguage);
-
-            SmartPasteResult pasteResult = SmartPasteResult.Failed;
-            // Stays false on the auto-paste-disabled branch, which reports its
-            // own refused copy below.
-            var autoPasteLostTranscript = false;
-            if (SettingsService.Instance.AutoPasteEnabled)
-            {
-                (pasteResult, autoPasteLostTranscript) = DeliverAutoPasteOverride != null
-                    ? await DeliverAutoPasteOverride(spacedText)
-                    : await DeliverAutoPasteAsync(_pasteService, spacedText);
-            }
-            else
-            {
-                // The return value decides the result. CopyToClipboard refuses
-                // while TextDeliveryGate is up, and reporting "Copied" for text
-                // that reached no sink at all is how a transcript gets lost with a
-                // success overlay on top of it.
-                var copied = _pasteService?.CopyToClipboard(spacedText) ?? false;
-                pasteResult = copied ? SmartPasteResult.CopiedToClipboard : SmartPasteResult.Failed;
-                LoggingService.Debug(copied
-                    ? "MainViewModel: Auto-paste disabled, text copied to clipboard only"
-                    : "MainViewModel: Auto-paste disabled and the clipboard copy was refused; text was not delivered");
-
-                if (!copied)
-                    ReportUndeliveredTranscript();
-            }
+            string spacedText = PrepareInsertText(recordingMode, result);
+            var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
             // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
             // SecureFieldSkipped intentionally left the transcription on the clipboard
@@ -3069,6 +3021,70 @@ public partial class MainViewModel : ViewModelBase
 
             // NOTE: Audio file is no longer deleted - kept for history and retry
         }
+    }
+
+    private static void ApplyTranscriptionResult(Transcript transcript, TranscriptionResult result)
+    {
+        // HISTORY INTEGRATION - STEP 5: Update transcript with success
+        // This changes status from "processing" to "completed" in History view
+        transcript.Text = result.FinalText;
+        transcript.TranscribedText = result.RawText;
+        transcript.PostProcessedText = result.PostProcessedText;
+        transcript.Status = TranscriptStatus.Completed;
+        transcript.TranscriptionProvider = result.TranscriptionProvider;
+        transcript.PostProcessingProvider = result.PostProcessingProvider;
+
+        // No local usage recording — local transcription is unlimited (open source).
+    }
+
+    private static string PrepareInsertText(Mode recordingMode, TranscriptionResult result)
+    {
+        string modeLanguage = recordingMode.Language ?? "auto";
+        string textToProcess = result.FinalText;
+        if (recordingMode.RemoveTrailingPeriod)
+        {
+            textToProcess = TranscriptionTextProcessing.RemoveTrailingPeriod(textToProcess);
+        }
+
+        // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
+        if (SettingsService.Instance.AutocapitalizeInsert)
+        {
+            var ctx = TextFieldContextHelper.GetFocusedElementContext();
+            textToProcess = TranscriptionTextProcessing.ApplyAutocapitalize(textToProcess, ctx);
+        }
+
+        return TranscriptionTextProcessing.AppendTrailingSpace(textToProcess, modeLanguage);
+    }
+
+    private async Task<(SmartPasteResult Result, bool LostTranscript)> DeliverInsertTextAsync(string spacedText)
+    {
+        SmartPasteResult pasteResult = SmartPasteResult.Failed;
+        // Stays false on the auto-paste-disabled branch, which reports its
+        // own refused copy below.
+        var autoPasteLostTranscript = false;
+        if (SettingsService.Instance.AutoPasteEnabled)
+        {
+            (pasteResult, autoPasteLostTranscript) = DeliverAutoPasteOverride != null
+                ? await DeliverAutoPasteOverride(spacedText)
+                : await DeliverAutoPasteAsync(_pasteService, spacedText);
+        }
+        else
+        {
+            // The return value decides the result. CopyToClipboard refuses
+            // while TextDeliveryGate is up, and reporting "Copied" for text
+            // that reached no sink at all is how a transcript gets lost with a
+            // success overlay on top of it.
+            var copied = _pasteService?.CopyToClipboard(spacedText) ?? false;
+            pasteResult = copied ? SmartPasteResult.CopiedToClipboard : SmartPasteResult.Failed;
+            LoggingService.Debug(copied
+                ? "MainViewModel: Auto-paste disabled, text copied to clipboard only"
+                : "MainViewModel: Auto-paste disabled and the clipboard copy was refused; text was not delivered");
+
+            if (!copied)
+                ReportUndeliveredTranscript();
+        }
+
+        return (pasteResult, autoPasteLostTranscript);
     }
 
     /// <summary>
