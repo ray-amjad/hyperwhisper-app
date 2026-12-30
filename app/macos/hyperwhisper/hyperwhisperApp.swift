@@ -419,9 +419,12 @@ struct MenuBarIconView: View {
                 }
                 .onChange(of: localModelManager.downloadedModels, initial: true) { previous, _ in
                     cloudProviderHealthManager.refreshAllPostProcessing(force: true)
-                    // A background checksum failure changes future choices. Re-preparing
+                    // A background checksum check changes future choices. Re-preparing
                     // here would stop a server still loading or using the old weights.
-                    guard !previous.contains(where: { localModelManager.checksumStates[$0.id]?.isInvalid == true }) else { return }
+                    guard !previous.contains(where: {
+                        let state = localModelManager.checksumStates[$0.id]
+                        return state == .verifying || state?.isInvalid == true
+                    }) else { return }
                     Task { @MainActor in
                         await transcriptionPipeline.refreshLocalRuntime(forModeId: appState.selectedModeId)
                     }
@@ -708,6 +711,7 @@ struct MenuBarIconView: View {
         transcriptionPipeline.setNemotronModelManager(nemotronModelManager)
         transcriptionPipeline.setCohereModelManager(cohereModelManager)
         transcriptionPipeline.setLocalModelManager(localModelManager)
+        localModelManager.llamaServerController = transcriptionPipeline.modelCoordinator.llamaServerController
         transcriptionPipeline.setSpeechAnalyzerProvider()
         localModelManager.refreshCatalog()
 

@@ -48,14 +48,23 @@ struct TruncatedLocalModelTests {
         try damaged.write(to: url)
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        // An open reader defers cleanup, so this version's cached mismatch survives a relaunch.
+        let reader = try FileHandle(forReadingFrom: url)
 
         let manager = LocalModelManager(directory: directory, defaults: defaults) { file in
             #expect(!Thread.isMainThread)
             return try ChecksumVerifier.sha256(of: file)
         }
         let check = try #require(manager.installedChecks[model.id])
+        #expect(manager.checksumStates[model.id] == .verifying)
+        #expect(manager.availableModels.first?.localURL == nil)
+        #expect(manager.downloadedModels.isEmpty)
+        if SystemCapability.current.isAppleSiliconHardware {
+            #expect(!LocalPostProcessingCheck.isBroken(mode: .local, languageModel: model.id, localModelManager: manager))
+        }
         manager.refreshCatalog()
         #expect(manager.installedChecks[model.id] == check)
+        #expect(manager.downloadedModels.isEmpty)
         await check.value
         #expect(manager.checksumStates[model.id]?.isInvalid == true)
         #expect(manager.downloadedModels.isEmpty)
@@ -69,6 +78,8 @@ struct TruncatedLocalModelTests {
         }
         #expect(relaunched.installedChecks.isEmpty)
         #expect(relaunched.downloadedModels.isEmpty)
+        #expect(relaunched.hasDamagedInstallation(model.id))
+        try reader.close()
 
         // A date change alone invalidates the cached failure.
         let later = date.addingTimeInterval(60)
@@ -88,9 +99,10 @@ struct TruncatedLocalModelTests {
         let sizeCheck = try #require(changed.installedChecks[model.id])
         await sizeCheck.value
         #expect(changed.downloadedModels.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
-    @Test func removeDeletesOnlyTheInstallationThatFailedItsChecksum() async throws {
+    @Test func unreadableGGUFRetriesOnRefreshAndRelaunchWithoutAFileChange() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
@@ -98,19 +110,70 @@ struct TruncatedLocalModelTests {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: directory)
         }
-        let manager = LocalModelManager(directory: directory, defaults: defaults)
+        let manager = LocalModelManager(directory: directory, defaults: defaults) { _ in
+            throw CocoaError(.fileReadNoPermission)
+        }
         let model = try #require(manager.availableModels.first)
+        let url = directory.appendingPathComponent(model.filename)
+        let bytes = Data("model".utf8)
+        try bytes.write(to: url)
+        let cacheKey = "localModel.checksums." + directory.path
+        manager.refreshCatalog()
+        let check = try #require(manager.installedChecks[model.id])
+        await check.value
+        #expect(manager.installedChecks.isEmpty)
+        #expect(manager.downloadedModels.isEmpty)
+        #expect(!manager.hasDamagedInstallation(model.id))
+        #expect(defaults.data(forKey: cacheKey) == nil)
+        manager.refreshCatalog()
+        let retry = try #require(manager.installedChecks[model.id])
+        await retry.value
+        #expect(try Data(contentsOf: url) == bytes)
+
+        let expected = model.sha256
+        let relaunched = LocalModelManager(directory: directory, defaults: defaults) { _ in expected }
+        let recheck = try #require(relaunched.installedChecks[model.id])
+        await recheck.value
+        #expect(relaunched.downloadedModels.first?.localURL == url)
+
+        // Earlier versions stored a read failure against this same file stamp.
+        let data = try #require(defaults.data(forKey: cacheKey))
+        var cache = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: [String: Any]])
+        cache[model.filename]?["digest"] = "error"
+        defaults.set(try PropertyListSerialization.data(fromPropertyList: cache, format: .binary, options: 0), forKey: cacheKey)
+        let upgraded = LocalModelManager(directory: directory, defaults: defaults) { _ in expected }
+        let upgradeCheck = try #require(upgraded.installedChecks[model.id])
+        await upgradeCheck.value
+        #expect(upgraded.downloadedModels.first?.localURL == url)
+    }
+
+    @Test func damagedGGUFIsRemovedOnlyWhenUnusedAndUnchanged() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Mode(context: persistence.container.viewContext)
+        let manager = LocalModelManager(directory: directory, defaults: defaults, modes: { [mode] })
+        let model = try #require(manager.availableModels.first)
+        mode.postProcessingMode = PostProcessingMode.local.rawValue
+        mode.languageModel = model.id
         let url = directory.appendingPathComponent(model.filename)
         try Data("damaged".utf8).write(to: url)
         manager.refreshCatalog()
         let check = try #require(manager.installedChecks[model.id])
         await check.value
-
-        let relaunched = LocalModelManager(directory: directory, defaults: defaults)
-        #expect(relaunched.hasDamagedInstallation(model.id))
-        #expect(relaunched.downloadedModels.isEmpty)
+        #expect(manager.hasDamagedInstallation(model.id))
+        #expect(manager.downloadedModels.isEmpty)
+        manager.deleteModel(model.id)
         #expect(FileManager.default.fileExists(atPath: url.path))
-        relaunched.deleteModel(model.id)
+
+        mode.postProcessingMode = PostProcessingMode.off.rawValue
+        let relaunched = LocalModelManager(directory: directory, defaults: defaults, modes: { [mode] })
+        #expect(relaunched.downloadedModels.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: url.path))
         #expect(relaunched.checksumStates[model.id] == nil)
 
@@ -119,6 +182,37 @@ struct TruncatedLocalModelTests {
         try replacement.write(to: url)
         manager.deleteModel(model.id)
         #expect(try Data(contentsOf: url) == replacement)
+    }
+
+    @Test func staleChecksumCannotDeleteAReplacementWithTheSameSizeAndDate() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let catalog = LocalModelManager(directory: directory, defaults: defaults)
+        let model = try #require(catalog.availableModels.first)
+        let url = directory.appendingPathComponent(model.filename)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let replacement = Data("new".utf8)
+        try Data("old".utf8).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+
+        let expected = model.sha256
+        let manager = LocalModelManager(directory: directory, defaults: defaults) { file in
+            if try Data(contentsOf: file) == replacement { return expected }
+            let digest = try ChecksumVerifier.sha256(of: file)
+            try replacement.write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
+            return digest
+        }
+        let check = try #require(manager.installedChecks[model.id])
+        await check.value
+        await manager.installedChecks[model.id]?.value
+        #expect(try Data(contentsOf: url) == replacement)
+        #expect(manager.downloadedModels.first?.localURL == url)
     }
 
     @Test func onlyAVerifiedDownloadReplacesDamagedWeightsAndLeavesOpenReadersAlone() async throws {
@@ -141,7 +235,7 @@ struct TruncatedLocalModelTests {
         let expected = model.sha256
         let manager = LocalModelManager(directory: directory, defaults: defaults) { file in
             #expect(!Thread.isMainThread)
-            return try Data(contentsOf: file) == replacement ? expected : "mismatch"
+            return try Data(contentsOf: file) == replacement ? expected : ChecksumVerifier.sha256(of: file)
         }
         let check = try #require(manager.installedChecks[model.id])
         await check.value

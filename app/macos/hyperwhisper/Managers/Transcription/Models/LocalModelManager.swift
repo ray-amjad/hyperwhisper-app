@@ -9,6 +9,8 @@
 import Foundation
 import AppKit
 import Combine
+import CoreData
+import Darwin
 import os
 
 /// Represents a downloadable local model definition combined with runtime state.
@@ -50,6 +52,7 @@ private struct ModelFileStamp: Codable, Equatable {
 
     init?(_ url: URL) {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
               let size = attributes[.size] as? NSNumber,
               let modified = attributes[.modificationDate] as? Date,
               let inode = attributes[.systemFileNumber] as? NSNumber else { return nil }
@@ -215,21 +218,28 @@ class LocalModelManager: NSObject, ObservableObject {
     // MARK: Initialization
     private let directory: URL
     private let defaults: UserDefaults
+    private let modes: () throws -> [Mode]
+    weak var llamaServerController: LlamaServerController?
     private var checkedFiles: [String: InstalledChecksum]
     private let checksum: @Sendable (URL) throws -> String
     private(set) var installedChecks: [String: Task<Void, Never>] = [:]
 
     override convenience init() {
-        self.init(directory: LocalModelManager.modelsDirectory)
+        self.init(directory: LocalModelManager.modelsDirectory, modes: {
+            try PersistenceController.shared.container.viewContext.fetch(Mode.fetchRequest())
+                + LocalAPITransientMode.inFlightModes
+        })
     }
 
     init(
         directory: URL,
         defaults: UserDefaults = .standard,
+        modes: @escaping () throws -> [Mode] = { [] },
         checksum: @escaping @Sendable (URL) throws -> String = { try ChecksumVerifier.sha256(of: $0) }
     ) {
         self.directory = directory
         self.defaults = defaults
+        self.modes = modes
         self.checkedFiles = defaults.data(forKey: "localModel.checksums." + directory.path).flatMap {
             try? PropertyListDecoder().decode([String: InstalledChecksum].self, from: $0)
         } ?? [:]
@@ -286,8 +296,11 @@ class LocalModelManager: NSObject, ObservableObject {
             } else if let stamp = ModelFileStamp(url) {
                 let state = installedChecksum(for: model, at: url, stamp: stamp)
                 checksumStates[item.id] = state
-                // Keep existing models usable during the first background scan.
-                if !state.isInvalid { model.localURL = url }
+                if state == .valid {
+                    model.localURL = url
+                } else if state.isInvalid, canRemoveDamagedModel(model, at: url), unlink(url.path) == 0 {
+                    checksumStates[item.id] = nil
+                }
             } else {
                 checksumStates.removeValue(forKey: item.id)
             }
@@ -302,7 +315,7 @@ class LocalModelManager: NSObject, ObservableObject {
 
     private func installedChecksum(for model: LocalModel, at url: URL, stamp: ModelFileStamp) -> LocalModelChecksumState {
         // Cache the actual digest so a catalog update can change the expected hash.
-        if let cached = checkedFiles[url.lastPathComponent], cached.stamp == stamp {
+        if let cached = checkedFiles[url.lastPathComponent], cached.stamp == stamp, Self.isSHA256(cached.digest) {
             let expected = model.sha256.trimmingCharacters(in: .whitespacesAndNewlines)
             return !expected.isEmpty && cached.digest.lowercased() == expected.lowercased()
                 ? .valid : .invalid(expected: expected, actual: cached.digest)
@@ -312,13 +325,18 @@ class LocalModelManager: NSObject, ObservableObject {
         if installedChecks[id] == nil {
             installedChecks[id] = Task { [weak self, checksum] in
                 let digest = await Task.detached(priority: .utility) {
-                    (try? checksum(url)) ?? "error"
+                    try? checksum(url)
                 }.value
                 guard let self else { return }
                 self.installedChecks[id] = nil
                 // A download, deletion or external replacement may have won the race.
                 guard !self.downloadingModels.contains(id) else { return }
                 if ModelFileStamp(url) == stamp {
+                    guard let digest, Self.isSHA256(digest) else {
+                        // Retry on the next refresh, without caching a failure or spinning here.
+                        self.checksumStates[id] = .invalid(expected: model.sha256, actual: "error")
+                        return
+                    }
                     self.remember(digest, for: url, stamp: stamp)
                 }
                 self.refreshCatalog()
@@ -422,10 +440,34 @@ class LocalModelManager: NSObject, ObservableObject {
         logger.info("Cancelled download: \(modelId, privacy: .public)")
     }
 
+    private static func isSHA256(_ digest: String) -> Bool {
+        digest.count == 64 && digest.allSatisfy(\.isHexDigit)
+    }
+
     /// A failed read is not proof of a checksum mismatch.
     func hasDamagedInstallation(_ modelId: String) -> Bool {
         guard case .invalid(let expected, let actual)? = checksumStates[modelId] else { return false }
-        return !expected.isEmpty && actual != "error"
+        return Self.isSHA256(expected) && Self.isSHA256(actual) && expected.lowercased() != actual.lowercased()
+    }
+
+    private func canRemoveDamagedModel(_ model: LocalModel, at url: URL) -> Bool {
+        let expected = model.sha256.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard hasDamagedInstallation(model.id), !downloadingModels.contains(model.id),
+              let checked = checkedFiles[model.filename],
+              checksumStates[model.id] == .invalid(expected: expected, actual: checked.digest),
+              llamaServerController?.state != .starting(modelId: model.id),
+              llamaServerController?.state != .ready(modelId: model.id),
+              let modes = try? self.modes(),
+              !modes.contains(where: {
+                  $0.postProcessingMode == PostProcessingMode.local.rawValue
+                      && $0.languageModel?.caseInsensitiveCompare(model.id) == .orderedSame
+              }) else { return false }
+
+        // Include open readers and memory mappings, even in a server still shutting down.
+        // Fail closed on inspection errors and re-stat the destination immediately before removal.
+        var pid: pid_t = 0
+        return proc_listpidspath(UInt32(PROC_ALL_PIDS), 0, url.path, 0, &pid, Int32(MemoryLayout<pid_t>.size)) == 0
+            && ModelFileStamp(url) == checked.stamp
     }
 
     /// Remove a downloaded model from disk.
@@ -434,9 +476,7 @@ class LocalModelManager: NSObject, ObservableObject {
         let url = model.localURL ?? directory.appendingPathComponent(model.filename)
         if model.localURL == nil {
             // Only remove the installation that failed verification, never a replacement.
-            guard hasDamagedInstallation(modelId),
-                  let checked = checkedFiles[model.filename],
-                  checked.stamp == ModelFileStamp(url) else { return }
+            guard canRemoveDamagedModel(model, at: url) else { return }
         }
         do {
             try FileManager.default.removeItem(at: url)
