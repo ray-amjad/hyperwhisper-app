@@ -2,9 +2,13 @@
 
 @config "../tailwind.config.js";
 
-/* Smooth scrolling */
-html {
+/* Animate anchor jumps only. A smooth route reset can still be moving
+   when Back tries to restore the previous page's scroll position. */
+html:where(:has(:target)) {
   scroll-behavior: smooth;
+}
+
+html {
   /* Keeps focused controls and #anchor targets clear of the sticky header.
      LayoutWrapper sets --site-header-offset from the measured header height;
      the rem fallback (128px at 100%: banner 48px + navbar 73px + 7px gap)
@@ -48,6 +52,11 @@ body {
   body:has(.chat-at-page-end) .ai-support-bubble:not(.is-open) {
     position: absolute;
   }
+}
+
+/* Admin tables fill the viewport at every width. Keep an open chat closable. */
+body:has([data-admin-table]) .ai-support-bubble:not(.is-open) {
+  display: none;
 }
 
 /* Custom scrollbar styles */

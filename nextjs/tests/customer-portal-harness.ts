@@ -35,6 +35,7 @@ export interface GrantRow {
   expiresAt: Date | null;
   originalAmount: number;
   remainingAmount: number;
+  refundedAmount: number;
   status: string;
 }
 
@@ -86,6 +87,7 @@ export function grantRow(overrides: Partial<GrantRow> = {}): GrantRow {
     expiresAt: new Date("2027-01-01T00:00:00Z"),
     originalAmount: 5_000,
     remainingAmount: 4_200,
+    refundedAmount: 0,
     status: "active",
     ...overrides,
   };

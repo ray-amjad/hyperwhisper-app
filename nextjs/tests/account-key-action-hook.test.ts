@@ -76,6 +76,7 @@ function rig(
     onNotice: (text) => log.push(`notice=${text}`),
     setPhase: (phase: RotatePhase) => log.push(`phase=${phase}`),
     setError: (error) => log.push(`error=${error}`),
+    tooManyAttempts: "Wait a minute",
     translate: (key, values) =>
       values ? `t(${key},${JSON.stringify(values)})` : `t(${key})`,
     refetchKeys: () => log.push("refetch"),
@@ -171,14 +172,17 @@ describe("keyActionHandlers: the sign-in link", () => {
     ]);
   });
 
-  test("a link refused by a limit shows what the server says to do", async () => {
+  test("the account translates the email limit separately from the request limit", async () => {
     const { keyActionHandlers } = await loadHook();
-    const { deps, log } = rig({
-      linkError: { status: 429, message: "Use the latest one." },
+    const address = rig({
+      linkError: { status: 429, code: "SIGN_IN_EMAIL_LIMIT", message: "Use the latest one." },
     });
+    await keyActionHandlers(address.deps).sendLink();
+    assert.equal(address.log.at(-1), "error=t(linkLimited)");
 
-    await keyActionHandlers(deps).sendLink();
-    assert.equal(log.at(-1), "error=Use the latest one.");
+    const request = rig({ linkError: { status: 429, message: "Try later" } });
+    await keyActionHandlers(request.deps).sendLink();
+    assert.equal(request.log.at(-1), "error=Wait a minute");
   });
 });
 

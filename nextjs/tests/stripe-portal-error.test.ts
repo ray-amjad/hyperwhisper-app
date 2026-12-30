@@ -2,11 +2,9 @@
  * customer.stripePortalUrl over a real screen API HTTP request, when Stripe refuses
  * to open the billing portal (#2082).
  *
- * The dashboard's BillingCard prints `error.message` as is, and the screen
- * error handler rewrites a DB error's 5xx message. So whatever message
- * the procedure throws is what the customer reads. A Stripe error's message is
- * developer text (it names the customer id and the key mode); the customer must
- * get fixed copy, and the Stripe detail must still reach the server log.
+ * The API must be safe even before the dashboard translates the failure.
+ * A Stripe error can name the customer id and the key mode. The details
+ * belong in the server log and the API response gets fixed copy.
  *
  * Better Auth, the database layer, the Stripe client and the validated env are
  * replaced with `mock.module`; the fetch adapter, superjson, the context

@@ -164,6 +164,7 @@ export default async function procedures(ctx) {
             expiresAt: null,
             originalAmount: credits,
             remainingAmount: credits,
+            refundedAmount: 0,
             expired: false,
             status: "active",
           },

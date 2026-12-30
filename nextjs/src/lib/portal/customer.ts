@@ -35,7 +35,7 @@ import { createCreditHistoryPresenter } from "./customer-credit-history";
 
 const presentCreditHistory = createCreditHistoryPresenter();
 
-/** What the dashboard shows when Stripe will not open the billing portal. */
+/** Safe API fallback. The dashboard translates the failure by code. */
 export const STRIPE_PORTAL_ERROR_MESSAGE =
   "Could not open the billing portal. Please try again.";
 
@@ -249,8 +249,7 @@ export async function stripePortalUrl(ctx: Caller) {
 
   // Create Stripe billing portal session. A Stripe error's message is
   // written for developers (it can name the customer id and the key mode),
-  // and BillingCard prints error.message as is, so it is logged here and
-  // the customer gets fixed copy instead (#2082).
+  // so log it here and keep it out of the API response (#2082).
   try {
     const session = await stripe.billingPortal.sessions.create({
       customer: stripeCustomerId,

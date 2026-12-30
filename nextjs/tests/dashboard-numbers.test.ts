@@ -2,7 +2,7 @@
  * #1662: the portal's minutes had no thousands separator, and one credit read
  * "1 credits".
  *
- * Renders the real dashboard cards with the real messages of three locales. The
+ * Renders the real dashboard cards with the real messages of several locales. The
  * admin Customers page needs its whole query to render, so its source is read
  * for the one minutes helper instead.
  */
@@ -16,9 +16,29 @@ import { IntlProvider } from "use-intl";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import {
+  createCreditHistoryPresenter,
+  type PaidCreditGrant,
+} from "../src/lib/portal/customer-credit-history";
 import { moduleMock, moduleUrl } from "./module-mock";
 
-let grantAmounts: number[] = [];
+let grants: PaidCreditGrant[] = [];
+
+function pack(
+  originalAmount: number,
+  refundedAmount = 0,
+  remainingAmount = originalAmount - refundedAmount,
+): PaidCreditGrant {
+  return {
+    id: String(originalAmount),
+    createdAt: new Date("2026-10-01T00:00:00Z"),
+    expiresAt: null,
+    originalAmount,
+    remainingAmount,
+    refundedAmount,
+    status: remainingAmount === 0 && refundedAmount > 0 ? "refunded" : "active",
+  };
+}
 
 moduleMock.module(moduleUrl("../src/lib/api/customer.ts"), {
   namedExports: {
@@ -30,16 +50,7 @@ moduleMock.module(
   {
     namedExports: {
       useQuery: () => ({
-        data: {
-          grants: grantAmounts.map((amount, index) => ({
-            id: `g${index}`,
-            createdAt: "2026-10-01T00:00:00Z",
-            expiresAt: null,
-            originalAmount: amount,
-            remainingAmount: amount,
-            expired: false,
-          })),
-        },
+        data: createCreditHistoryPresenter()(grants),
         isLoading: false,
         error: null,
       }),
@@ -92,7 +103,7 @@ test("they are grouped the way the page's language does", async () => {
 });
 
 test("one credit is singular", async () => {
-  grantAmounts = [1, 2, 5000];
+  grants = [pack(1), pack(2), pack(5000)];
 
   assert.match(
     await text("CreditHistoryCard", "en"),
@@ -119,4 +130,40 @@ test("every minutes count on the admin Customers page is grouped", () => {
     "  return formatCredits(Math.floor(credits / CREDITS_PER_MINUTE));",
   ]);
   assert.equal(source.match(/\{formatMinutes\([^}]*\)\} min/g)?.length, 3);
+});
+
+test("minutes remaining use the page's plural rules", async () => {
+  const minutes = (locale: string, count: number) =>
+    text("CloudCreditsCard", locale, { ...RICH, totalMinutesRemaining: count });
+
+  assert.match(await minutes("en", 1), /~1 minute remaining/);
+  assert.match(await minutes("de", 1), /~1 Minute übrig/);
+  assert.match(await minutes("ru", 2), /2 минуты/);
+  assert.match(await minutes("ru", 5), /5 минут/);
+  assert.match(await minutes("pl", 22), /22 minuty/);
+  assert.doesNotMatch(await minutes("en", 0), /minutes? remaining/);
+});
+
+test("credit history distinguishes refunds from spending, even when a partial refund closes a pack", async () => {
+  grants = [pack(5000, 5000)];
+  const full = await text("CreditHistoryCard", "en");
+  assert.match(full, /5,000 credits/);
+  assert.match(full, /Refunded/);
+  assert.doesNotMatch(full, /0 left/);
+
+  grants = [{ ...pack(5000, 0, 0), status: "refunded" }];
+  assert.match(await text("CreditHistoryCard", "en"), /Refunded/);
+
+  grants = [pack(5000, 1250, 3000)];
+  assert.match(await text("CreditHistoryCard", "en"), /1,250 refunded/);
+  assert.match(await text("CreditHistoryCard", "de"), /1[.]250 erstattet/);
+  assert.match(await text("CreditHistoryCard", "en"), /3,000 left/);
+
+  grants = [pack(5000, 1250, 0)];
+  assert.match(await text("CreditHistoryCard", "en"), /1,250 refunded/);
+
+  grants = [pack(5000, 0, 0)];
+  const spent = await text("CreditHistoryCard", "en");
+  assert.match(spent, /0 left/);
+  assert.doesNotMatch(spent, /refund/i);
 });

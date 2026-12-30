@@ -9,7 +9,7 @@ import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-st
  * Credit History Card
  *
  * Lists the user's paid credit-pack purchases (top-ups and mints), newest-first,
- * with the amount, purchase date, expiry, and remaining balance per grant.
+ * with the amount, purchase date, expiry, refunds and balance per grant.
  * Paid packs only — free/included bundles are not shown here.
  *
  * Expired grants sort after the live ones, and only the first
@@ -55,45 +55,66 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
             <p className={`${LABEL} mb-2`}>{t("purchases")}</p>
 
             <div className="divide-y divide-[var(--dusk-line)]">
-              {shown.map((grant) => (
-                <div
-                  key={grant.id}
-                  className="flex items-center justify-between gap-4 py-3 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    {/* <bdi> keeps the English number-and-word order on an RTL page (#1659). */}
-                    <p className="text-[var(--dusk-ink)] font-medium tabular-nums">
-                      <bdi>{t("credits", { count: grant.originalAmount })}</bdi>
-                    </p>
-                    <p className="text-xs text-[var(--dusk-dim)] mt-0.5">
-                      <bdi>
-                        {formatDate(grant.createdAt, locale)}
-                        {grant.expiresAt && (
-                          <>
-                            {" · "}
-                            {grant.expired ? (
-                              <span className="text-rose-300">
-                                {t("expired", { date: formatDate(grant.expiresAt, locale) })}
-                              </span>
-                            ) : (
-                              <span>{t("expires", { date: formatDate(grant.expiresAt, locale) })}</span>
-                            )}
-                          </>
+              {shown.map((grant) => {
+                // A partial refund can close a pack if the rest was already spent.
+                const fullyRefunded =
+                  grant.refundedAmount > 0
+                    ? grant.refundedAmount >= grant.originalAmount
+                    : grant.status === "refunded";
+
+                return (
+                  <div
+                    key={grant.id}
+                    className="flex items-center justify-between gap-4 py-3 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      {/* <bdi> keeps the English number-and-word order on an RTL page (#1659). */}
+                      <p className="text-[var(--dusk-ink)] font-medium tabular-nums">
+                        <bdi>{t("credits", { count: grant.originalAmount })}</bdi>
+                      </p>
+                      <p className="text-xs text-[var(--dusk-dim)] mt-0.5">
+                        <bdi>
+                          {formatDate(grant.createdAt, locale)}
+                          {grant.expiresAt && !fullyRefunded && (
+                            <>
+                              {" · "}
+                              {grant.expired ? (
+                                <span className="text-rose-300">
+                                  {t("expired", { date: formatDate(grant.expiresAt, locale) })}
+                                </span>
+                              ) : (
+                                <span>{t("expires", { date: formatDate(grant.expiresAt, locale) })}</span>
+                              )}
+                            </>
+                          )}
+                        </bdi>
+                      </p>
+                      {grant.refundedAmount > 0 && !fullyRefunded && (
+                        <p className="text-sm text-[var(--dusk-mute)] tabular-nums">
+                          <bdi>
+                            {t("creditsRefunded", {
+                              count: grant.refundedAmount,
+                            })}
+                          </bdi>
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-sm text-[var(--dusk-mute)] tabular-nums">
+                        {fullyRefunded ? (
+                          <bdi>{t("refunded")}</bdi>
+                        ) : (
+                          <bdi>
+                            {t("creditsLeft", {
+                              count: grant.expired ? 0 : grant.remainingAmount,
+                            })}
+                          </bdi>
                         )}
-                      </bdi>
-                    </p>
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm text-[var(--dusk-mute)] tabular-nums">
-                      <bdi>
-                        {t("creditsLeft", {
-                          count: grant.expired ? 0 : grant.remainingAmount,
-                        })}
-                      </bdi>
-                    </p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             {hidden > 0 ? (
               <button

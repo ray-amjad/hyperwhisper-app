@@ -20,6 +20,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import { moduleMock } from "./module-mock";
 
@@ -220,4 +221,14 @@ test("the skeleton layer keeps its own height when the list arrives", async () =
 /** #2836 sibling: "macOS 14.6+" read "+macOS 14.6" on /ar and /he. */
 test("the system requirement keeps its + after the number on an RTL page", async () => {
   assert.match(await mount(), /<span class="text-sm" dir="ltr">macOS /);
+});
+
+test("a fast Back cannot race a smooth scroll to the top of the next page", () => {
+  // ScrollRestoration uses scrollTo(x, y), which follows the root CSS rule.
+  const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
+  const smooth = [...css.matchAll(/^([^{}\n]+)\s*\{[^{}]*scroll-behavior:\s*smooth/gm)];
+  assert.deepEqual(
+    smooth.map((match) => match[1].trim()),
+    ["html:where(:has(:target))"],
+  );
 });

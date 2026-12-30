@@ -23,6 +23,9 @@ export default function BillingCard({
     onSuccess: (data) => window.open(data.url, "_blank"),
   });
 
+  const error = stripePortalMutation.error;
+  const code = error instanceof ApiError ? error.code : null;
+
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
       <p className={`${LABEL} mb-3.5`}>{t("billing")}</p>
@@ -53,11 +56,13 @@ export default function BillingCard({
           </a>
         )}
       </div>
-      {stripePortalMutation.error && (
+      {error && (
         <p className="text-sm text-rose-300 mt-2.5" role="alert">
-          {stripePortalMutation.error instanceof ApiError && stripePortalMutation.error.code === "FORBIDDEN"
+          {code === "FORBIDDEN"
             ? needsEmailNote
-            : stripePortalMutation.error.message}
+            : code === "NOT_FOUND"
+              ? t("noStripeHistory")
+              : t("portalFailed")}
         </p>
       )}
     </div>
