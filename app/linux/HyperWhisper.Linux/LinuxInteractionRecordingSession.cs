@@ -197,7 +197,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         LinuxInteractionCoordinator coordinator, CancellationToken cancellationToken)
     {
         PortableTranscriptionResult? result = null;
-        var stop = coordinator.TryStopDictationAsync(token => StopAsync(token, value => result = value), cancellationToken);
+        var stop = coordinator.TryStopDictationAsync(
+            token => StopAsync(token, value => result = value, coordinator), cancellationToken);
         return stop is null ? null : FinishAsync(stop);
 
         async Task<PortableTranscriptionResult> FinishAsync(Task operation)
@@ -208,7 +209,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     }
 
     private async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken,
-        Action<PortableTranscriptionResult>? reportResult)
+        Action<PortableTranscriptionResult>? reportResult, LinuxInteractionCoordinator? coordinator = null)
     {
         // The "No sound from {mic}" clock stops with the capture, open session or not (#2411).
         _micSilence.Stop();
@@ -219,6 +220,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         try
         {
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
+            // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
+            if (coordinator?.ApiCancelRequested == true)
+            {
+                reportResult?.Invoke(PortableTranscriptionResult.Failed(
+                    PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled."));
+                await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
+                _overlay.Cancelled();
+                return new(PlatformResult.Success(), false);
+            }
             _overlay.Transcribing();
             if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
             var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);

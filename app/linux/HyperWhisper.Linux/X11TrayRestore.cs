@@ -59,8 +59,10 @@ internal sealed class X11TrayRestore : IDisposable
                 Reset();
                 _requested = true;
             }
+            // The WM can finish restoring before Avalonia delivers the old Minimized.
+            // Keep Show until TakeRestore consumes it or a new minimise supersedes it.
             else if (e.Type == MapNotify && e.MappedWindow == _window)
-                Reset();
+                _requested = _hidden = false;
             else if (e.Type == PropertyNotify && e.Window == _window && e.Atom == _netState)
                 stateChanged = true;
         }
@@ -68,7 +70,9 @@ internal sealed class X11TrayRestore : IDisposable
         if (stateChanged && _restore.HasValue)
         {
             var hidden = X11WindowFrameExtents.IsHidden(_window);
-            if (_hidden && !hidden) Reset();
+            if (_hidden && !hidden) _requested = false;
+            // A native title-bar minimise can set HIDDEN without WM_CHANGE_STATE.
+            if (hidden && !_hidden && !_requested) _restore = null;
             _hidden = hidden;
         }
     }

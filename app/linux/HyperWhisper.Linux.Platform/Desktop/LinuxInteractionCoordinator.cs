@@ -128,7 +128,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private sealed class DictationSession
     {
         public bool Ended { get; set; }
-        public volatile bool ApiStopPending;
+        public bool ApiStopStarted;
+        public volatile bool ApiCancelRequested;
     }
 
     // Read by a press on any thread; written only under _operation. Null while none is open.
@@ -569,21 +570,37 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task? TryCancelDictationAsync(CancellationToken cancellationToken) =>
         TryEndDictationAsync(null, cancellationToken);
 
+    public bool ApiCancelRequested => _session is { ApiCancelRequested: true };
+
     private Task? TryEndDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>>? stop,
         CancellationToken cancellationToken)
     {
         var session = _session;
         if (session is null) return null;
-        // Cancel can arrive while stop is waiting for the UI thread. Let the first callback
-        // cancel that session and clean it up before any transcription can start.
-        session.ApiStopPending = stop is not null;
+        // A queued stop can still run cancel instead. Once stop owns cleanup, return null
+        // so the API interrupts the workflow even while stop is awaiting diagnostics.
+        if (stop is null)
+        {
+            lock (session)
+            {
+                session.ApiCancelRequested = true;
+                if (session.ApiStopStarted) return null;
+            }
+        }
         return _dispatcher.InvokeAsync(async () =>
         {
             await _operation.WaitAsync(cancellationToken);
             try
             {
                 if (_disposed || session != _session) return;
-                if (stop is not null && session.ApiStopPending) await StopCoreAsync(cancellationToken, stop);
+                lock (session)
+                    session.ApiStopStarted = stop is not null && !session.ApiCancelRequested;
+                if (stop is not null && session.ApiStopStarted)
+                {
+                    await StopCoreAsync(cancellationToken, stop);
+                    if (session.ApiCancelRequested)
+                        _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
+                }
                 else await ConfirmCancelCoreAsync(session, cancellationToken);
             }
             finally { _operation.Release(); }

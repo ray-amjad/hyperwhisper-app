@@ -107,6 +107,41 @@ static class RecordingStatusAfterStopTests
         }, dispatcher);
     }
 
+    public static Task ApiCancelsDuringStopDiagnostic()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var diagnostics = new LinuxLifecycleDiagnostics(() => true, async (value, _) =>
+        {
+            if (value is { Component: DiagnosticComponent.Transcription, Outcome: DiagnosticOutcome.Started })
+            {
+                entered.SetResult();
+                await release.Task;
+            }
+            return DiagnosticWriteResult.Ok;
+        });
+        return RunWithApiAsync(async (shell, session, interaction, api, injection, database) =>
+        {
+            shell.Settings.PasteResultText = true;
+            await interaction.StartRecordingAsync();
+            var stop = api.ToggleRecordingAsync(default).AsTask();
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                Check(session.IsActive && !session.IsProcessing, "diagnostics did not hold stop before transcription");
+                var state = await api.CancelRecordingAsync(default).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+                Check(!session.IsActive && state.State == "cancelled", "API cancel left the microphone recording");
+            }
+            finally { release.SetResult(); }
+            try { await stop.WaitAsync(TimeSpan.FromSeconds(5)); throw new InvalidOperationException("the cancelled stop succeeded"); }
+            catch (LocalApiFailureException e) when (e.Code == LocalApiErrorCodes.Timeout) { }
+            Check(injection.InjectedText is null && !(await new HistoryRepository(database).ListAsync()).Any(),
+                "the cancelled stop pasted or saved a transcription");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "the cancelled stop did not release audio and the paste target");
+        }, diagnostics: diagnostics);
+    }
+
     private sealed class GatedDispatcher : IUiDispatcher
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -293,7 +328,7 @@ static class RecordingStatusAfterStopTests
 
     private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
         ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null,
-        IApplicationContextProvider? contextProvider = null)
+        IApplicationContextProvider? contextProvider = null, LinuxLifecycleDiagnostics? diagnostics = null)
     {
         var injection = new FakeTextInjection();
         return RunCoreAsync(injection, async (shell, session, _, database, workflow, paths) =>
@@ -306,7 +341,7 @@ static class RecordingStatusAfterStopTests
                 stopAppRecording: token => session.TryStopFromApiAsync(interaction, token),
                 cancelAppRecording: interaction.TryCancelDictationAsync);
             await body(shell, session, interaction, api, injection, database);
-        }, contextProvider: contextProvider);
+        }, contextProvider: contextProvider, diagnostics: diagnostics);
     }
 
     private sealed class EmptyCatalog : ILocalApiCapabilityCatalog
@@ -321,7 +356,8 @@ static class RecordingStatusAfterStopTests
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay,
             ApplicationDb, TranscriptionWorkflow, IAppPaths, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
-        Action? onCaptureStarted = null, IApplicationContextProvider? contextProvider = null)
+        Action? onCaptureStarted = null, IApplicationContextProvider? contextProvider = null,
+        LinuxLifecycleDiagnostics? diagnostics = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-958-status-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -351,7 +387,7 @@ static class RecordingStatusAfterStopTests
             var session = new LinuxInteractionRecordingSession(
                 shell, workflow, services,
                 new LinuxContextCaptureCoordinator(contextProvider ?? new FakeContextProvider(), new FakeOcr()),
-                overlay, micSilence: micSilence);
+                overlay, diagnostics, micSilence);
             await body(shell, session, overlay, database, workflow, paths);
         }
         finally
