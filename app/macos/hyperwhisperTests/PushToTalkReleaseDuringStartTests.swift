@@ -35,10 +35,38 @@ private final class HeldPermissionManager: MicrophonePermissionManager {
     }
 }
 
-/// Records the volume writes instead of making them.
-private final class RestoreRecorder: AudioDeviceManager {
-    private(set) var restored: [Float] = []
-    override func restoreInputVolume(_ volume: Float, deviceID: AudioDeviceID?) { restored.append(volume) }
+/// A microphone whose first boost takes effect before the device call returns.
+private final class HeldMicVolume: AudioDeviceManager {
+    let writeStarted = ResidencyGate()
+    let finishWrite = ResidencyGate()
+    private(set) var volume: Float = 0.4
+    private(set) var writes: [Float] = []
+
+    func boost(using lifecycle: RecordingLifecycle) -> Task<Void, Never> {
+        lifecycle.startMicBoost(
+            boostDeviceID: 7,
+            copyDeviceName: { _ in "Test microphone" },
+            readVolume: { _ in await self.volume },
+            setVolume: { deviceID, value in await self.write(value, deviceID: deviceID) }
+        )
+    }
+
+    private func write(_ value: Float, deviceID: AudioDeviceID) async -> Bool {
+        #expect(deviceID == 7)
+        volume = value
+        writes.append(value)
+        if writes.count == 1 {
+            writeStarted.signal()
+            await finishWrite.wait()
+        }
+        return true
+    }
+
+    override func restoreInputVolume(_ volume: Float, deviceID: AudioDeviceID?) {
+        #expect(deviceID == 7)
+        self.volume = volume
+        writes.append(volume)
+    }
 }
 
 @MainActor
@@ -138,10 +166,10 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 4)
     }
 
-    /// The boost runs on its own: when it ends after a quick stop put the volume
-    /// back, nothing else will, so it must undo itself.
-    @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() {
-        let devices = RestoreRecorder(registerNotificationListeners: false)
+    /// A stops inside its device write. B starts on the same mic while it is
+    /// still at 90%. B must wait for A's rollback before sampling its volume.
+    @Test func aNewBoostWaitsForTheStoppedRecordingsWriteAndRollback() async {
+        let devices = HeldMicVolume(registerNotificationListeners: false)
         let lifecycle = RecordingLifecycle(
             simpleRecorder: SimpleRecorder(),
             audioFileConverter: AudioFileConverter(),
@@ -149,16 +177,18 @@ struct PushToTalkReleaseDuringStartTests {
             sessionManager: RecordingSessionManager(),
             audioSessionManager: .shared
         )
-        lifecycle.beginMicBoost()
-        lifecycle.restoreMicVolume()
-        #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
-        #expect(devices.restored.isEmpty)
 
-        // A newer recording is on its way to its own stop, which restores the volume.
-        lifecycle.beginMicBoost()
-        #expect(lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
-        #expect(!lifecycle.claimMicVolumeSlot(0.9, deviceID: 7))
+        let first = devices.boost(using: lifecycle)
+        await devices.writeStarted.wait()
         lifecycle.restoreMicVolume()
-        #expect(devices.restored == [0.4])
+        let second = devices.boost(using: lifecycle)
+        devices.finishWrite.open()
+        await first.value
+        await second.value
+
+        #expect(devices.writes == [0.9, 0.4, 0.9])
+        lifecycle.restoreMicVolume()
+        #expect(devices.volume == 0.4)
+        #expect(devices.writes == [0.9, 0.4, 0.9, 0.4])
     }
 }
