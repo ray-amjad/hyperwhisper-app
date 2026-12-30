@@ -172,6 +172,8 @@ describe('a clip the provider refuses for its size or its length', () => {
 
     expect(status).toBe(413);
     expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
       error: 'Audio too large for provider',
       message: 'google-chirp accepts at most 9.5 MB inline. Your audio is 9.60 MB.',
       requestId: 'request-123',
@@ -187,6 +189,8 @@ describe('a clip the provider refuses for its size or its length', () => {
 
     expect(status).toBe(413);
     expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
       error: 'Audio too large for provider',
       message: 'google-chirp accepts at most 55 seconds inline. Your audio is about 56 seconds.',
       requestId: 'request-123',
