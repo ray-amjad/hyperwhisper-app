@@ -197,6 +197,16 @@ test("desktop comparisons and file transcription cover all three platforms", asy
     assert.match(post.html, /macOS, Windows, and Linux/, slug);
     assert.doesNotMatch(text, /C\+\+|Windows \(beta\)|macOS and Windows/i, slug);
     if (comparisons.includes(slug)) assert.match(post.html, /\.NET 10.*WPF/, slug);
+    if (slug === "hyperwhisper-vs-macwhisper") {
+      const table = post.html.match(/<table>[\s\S]*?<\/table>/)?.[0] ?? "";
+
+      assert.ok(table.includes("<th>HyperWhisper</th><th>MacWhisper</th>"));
+      assert.ok(
+        table.includes(
+          "<td>Desktop support</td><td>macOS, Windows, and Linux</td><td>Mac only</td>",
+        ),
+      );
+    }
   }
 });
 
