@@ -417,8 +417,11 @@ struct MenuBarIconView: View {
                         )
                     }
                 }
-                .onReceive(localModelManager.$downloadedModels) { _ in
+                .onChange(of: localModelManager.downloadedModels, initial: true) { previous, _ in
                     cloudProviderHealthManager.refreshAllPostProcessing(force: true)
+                    // A background checksum failure changes future choices. Re-preparing
+                    // here would stop a server still loading or using the old weights.
+                    guard !previous.contains(where: { localModelManager.checksumStates[$0.id]?.isInvalid == true }) else { return }
                     Task { @MainActor in
                         await transcriptionPipeline.refreshLocalRuntime(forModeId: appState.selectedModeId)
                     }

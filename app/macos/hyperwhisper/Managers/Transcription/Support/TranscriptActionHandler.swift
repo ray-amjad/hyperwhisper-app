@@ -127,7 +127,9 @@ class TranscriptActionHandler: ObservableObject {
         // Check if we can retry this transcript
         guard canRetry(transcript) else {
             // Say so: the History context menu has no other place to show it (#1455).
-            let message = "transcripts.error.cannotRetry".localized
+            let message = HistoryRetryAction(for: transcript) == .chooseMode
+                ? TranscriptionRetryError.originalModeDeleted.localizedDescription
+                : "transcripts.error.cannotRetry".localized
             lastError = message
             await showRetryErrorAlert(message)
             return .failed
@@ -532,13 +534,8 @@ class TranscriptActionHandler: ObservableObject {
     
     // MARK: - Helper Methods
     
-    /// Check if a transcript can be retried
+    /// Plain Retry needs a failure, a mode reference and audio on disk.
     func canRetry(_ transcript: Transcript) -> Bool {
-        // RETRY ELIGIBILITY:
-        // 1. Must be a failed transcript
-        // 2. Must have an audio file that exists
-        
-        // Check failure status
         let status = transcript.value(forKey: "status") as? String
         let hasFailedReason = (transcript.value(forKey: "failedReason") as? String)?.isEmpty == false
         
@@ -546,11 +543,7 @@ class TranscriptActionHandler: ObservableObject {
                        transcript.text?.starts(with: "Transcription failed:") == true ||
                        transcript.text?.starts(with: "Retry failed:") == true
         
-        guard isFailed else { return false }
-        
-        // Check audio file exists
-        guard let audioPath = transcript.audioFilePath else { return false }
-        return FileManager.default.fileExists(atPath: audioPath)
+        return isFailed && transcriptionPipeline.canRetryTranscript(transcript)
     }
     
     /// Check if a transcript is currently being retried

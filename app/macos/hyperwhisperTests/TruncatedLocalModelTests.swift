@@ -32,6 +32,104 @@ struct TruncatedLocalModelTests {
         #expect(LocalModelManager(directory: directory).downloadedModels.isEmpty)
     }
 
+    @Test func installedGGUFIsCheckedOffMainOncePerFileVersion() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let catalog = LocalModelManager(directory: directory, defaults: defaults)
+        let model = try #require(catalog.availableModels.first)
+        let url = directory.appendingPathComponent(model.filename)
+        let damaged = Data("damaged".utf8)
+        try damaged.write(to: url)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+
+        let manager = LocalModelManager(directory: directory, defaults: defaults) { file in
+            #expect(!Thread.isMainThread)
+            return try ChecksumVerifier.sha256(of: file)
+        }
+        let check = try #require(manager.installedChecks[model.id])
+        manager.refreshCatalog()
+        #expect(manager.installedChecks[model.id] == check)
+        await check.value
+        #expect(manager.checksumStates[model.id]?.isInvalid == true)
+        #expect(manager.downloadedModels.isEmpty)
+        #expect(manager.availableModels.first?.isDownloaded == false)
+        #expect(try Data(contentsOf: url) == damaged)
+
+        let expected = model.sha256
+        let relaunched = LocalModelManager(directory: directory, defaults: defaults) { _ in
+            #expect(!Thread.isMainThread)
+            return expected
+        }
+        #expect(relaunched.installedChecks.isEmpty)
+        #expect(relaunched.downloadedModels.isEmpty)
+
+        // A date change alone invalidates the cached failure.
+        let later = date.addingTimeInterval(60)
+        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: url.path)
+        relaunched.refreshCatalog()
+        let recheck = try #require(relaunched.installedChecks[model.id])
+        await recheck.value
+        #expect(relaunched.checksumStates[model.id] == .valid)
+        #expect(relaunched.downloadedModels.first?.localURL == url)
+
+        // A size change alone invalidates the cached success.
+        let writer = try FileHandle(forWritingTo: url)
+        try writer.truncate(atOffset: 3)
+        try writer.close()
+        try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: url.path)
+        let changed = LocalModelManager(directory: directory, defaults: defaults)
+        let sizeCheck = try #require(changed.installedChecks[model.id])
+        await sizeCheck.value
+        #expect(changed.downloadedModels.isEmpty)
+    }
+
+    @Test func onlyAVerifiedDownloadReplacesDamagedWeightsAndLeavesOpenReadersAlone() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let catalog = LocalModelManager(directory: directory, defaults: defaults)
+        let model = try #require(catalog.availableModels.first)
+        let url = directory.appendingPathComponent(model.filename)
+        let damaged = Data("old".utf8)
+        let replacement = Data("new".utf8)
+        try damaged.write(to: url)
+        let reader = try FileHandle(forReadingFrom: url)
+        defer { try? reader.close() }
+
+        let expected = model.sha256
+        let manager = LocalModelManager(directory: directory, defaults: defaults) { file in
+            #expect(!Thread.isMainThread)
+            return try Data(contentsOf: file) == replacement ? expected : "mismatch"
+        }
+        let check = try #require(manager.installedChecks[model.id])
+        await check.value
+        let partial = url.appendingPathExtension("llmpartial")
+        try damaged.write(to: partial)
+        await manager.finishDownload(for: model.id, tempURL: partial)
+        #expect(try Data(contentsOf: url) == damaged)
+        #expect(manager.downloadedModels.isEmpty)
+
+        try replacement.write(to: partial)
+        await manager.finishDownload(for: model.id, tempURL: partial)
+        #expect(try reader.readToEnd() == damaged)
+        #expect(try Data(contentsOf: url) == replacement)
+        #expect(manager.downloadedModels.first?.localURL == url)
+        #expect(manager.installedChecks.isEmpty)
+        let relaunched = LocalModelManager(directory: directory, defaults: defaults)
+        #expect(relaunched.installedChecks.isEmpty)
+        #expect(relaunched.checksumStates[model.id] == .valid)
+    }
+
     private static var base: WhisperCppModel {
         WhisperModelManager.allModels.first { $0.name == "base" }!
     }

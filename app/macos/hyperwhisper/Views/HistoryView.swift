@@ -48,7 +48,7 @@ private struct HistoryItemSnapshot: Identifiable, Hashable {
     let duration: TimeInterval
     let isFailed: Bool
     let hasAudioPath: Bool
-    let canRetry: Bool
+    let retryAction: HistoryRetryAction?
     let text: String
     /// nil when empty — preserves the "only write postProcessedText if it was
     /// non-empty" edit-save semantics in the detail view.
@@ -194,7 +194,7 @@ private actor HistoryDataLoader {
                         duration: duration,
                         isFailed: isFailed,
                         hasAudioPath: hasAudioPath,
-                        canRetry: isFailed && hasAudioPath,
+                        retryAction: isFailed && hasAudioPath ? HistoryRetryAction(for: transcript) : nil,
                         text: fallbackText,
                         postProcessedText: processedText.isEmpty ? nil : processedText,
                         transcribedText: transcript.value(forKey: "transcribedText") as? String,
@@ -572,6 +572,7 @@ private struct HistoryScreen: View, Equatable {
                     TranscriptDetailView(
                         snapshot: snapshot,
                         actionHandler: handler,
+                        retryWithMenu: retryWithMenu(for: snapshot),
                         onDelete: { selectedTranscriptIDs.removeAll() }
                     )
                     .id(snapshot.objectID)
@@ -718,7 +719,7 @@ private struct HistoryScreen: View, Equatable {
             // detail pane already calls unavailable (#1455).
             let audioOnDisk = audioFileIsOnDisk(item)
 
-            if item.canRetry {
+            if item.retryAction == .originalMode {
                 Button(action: { retryTranscript(item.objectID) }) {
                     Label {
                         Text(localized: "history.context.retry")
@@ -733,17 +734,7 @@ private struct HistoryScreen: View, Equatable {
 
             if item.hasAudioPath {
                 if audioOnDisk {
-                    Menu {
-                        ForEach(viewModel.availableModes, id: \.objectID) { mode in
-                            Button {
-                                retryTranscript(item.objectID, with: mode)
-                            } label: {
-                                Text(MenuItemText.bounded(mode.name ?? "Unknown")) // #1436
-                            }
-                        }
-                    } label: {
-                        retryWithLabel
-                    }
+                    retryWithMenu(for: item)
                 } else {
                     // .disabled on a context-menu Menu only grays its items; the
                     // submenu header stays live and still opens. A disabled Button
@@ -907,6 +898,20 @@ private struct HistoryScreen: View, Equatable {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(NSColor.windowBackgroundColor))
+    }
+
+    private func retryWithMenu(for item: HistoryItemSnapshot) -> some View {
+        Menu {
+            ForEach(viewModel.availableModes, id: \.objectID) { mode in
+                Button {
+                    retryTranscript(item.objectID, with: mode)
+                } label: {
+                    Text(MenuItemText.bounded(mode.name ?? "Unknown")) // #1436
+                }
+            }
+        } label: {
+            retryWithLabel
+        }
     }
 
     private var retryWithLabel: some View {
@@ -1187,9 +1192,10 @@ enum HistoryPlaybackStart: Equatable {
 /// delete); every save round-trips through the view model's query pipeline and
 /// flows back here as a fresh snapshot — including processing → completed/failed
 /// transitions, which all post NSManagedObjectContextDidSave.
-private struct TranscriptDetailView: View {
+private struct TranscriptDetailView<RetryMenu: View>: View {
     let snapshot: HistoryItemSnapshot
     let actionHandler: TranscriptActionHandler
+    let retryWithMenu: RetryMenu
     let onDelete: (() -> Void)?
 
     /// Used only to resolve the live object at action time — never for rendering.
@@ -1738,16 +1744,20 @@ private struct TranscriptDetailView: View {
             // the user's clipboard.
             .disabled(displayedText.isEmpty)
 
-            // RETRY BUTTON:
-            // Shows for failed transcriptions when audio file exists
-            if isFailedTranscript && canRetry {
-                Button {
-                    retryTranscription()
-                } label: {
-                    Label(retryButtonText, systemImage: "arrow.clockwise")
+            if audioFileExists, let action = snapshot.retryAction {
+                switch action {
+                case .originalMode:
+                    Button {
+                        retryTranscription()
+                    } label: {
+                        Label(retryButtonText, systemImage: "arrow.clockwise")
+                    }
+                    .disabled(isRetryInProgress)
+                    .help("history.retry.help".localized)
+                case .chooseMode:
+                    retryWithMenu
+                        .disabled(isRetryInProgress)
                 }
-                .disabled(isRetryInProgress)
-                .help("history.retry.help".localized)
             }
 
             Spacer()
@@ -1774,12 +1784,6 @@ private struct TranscriptDetailView: View {
     /// True when the audio file is confirmed to exist.
     private var audioFileExists: Bool {
         audioFileState == .exists
-    }
-
-    /// Check if we can retry this transcription.
-    /// Only true when audio file is confirmed to exist (not during checking).
-    private var canRetry: Bool {
-        snapshot.audioFilePath != nil && audioFileExists
     }
 
     /// True if this transcript has a VAD-trimmed audio file.

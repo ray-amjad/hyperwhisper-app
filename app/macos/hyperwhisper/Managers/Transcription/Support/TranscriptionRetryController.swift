@@ -49,6 +49,18 @@ enum TranscriptionRetryError: LocalizedError, Equatable {
     }
 }
 
+/// A recovered recording has neither a mode relationship nor a legacy name.
+/// Never infer a default mode for its audio.
+enum HistoryRetryAction: Hashable {
+    case originalMode
+    case chooseMode
+
+    init(for transcript: Transcript) {
+        let hasName = transcript.mode?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        self = hasName || transcript.modeRelationship != nil ? .originalMode : .chooseMode
+    }
+}
+
 /// The modes a user can pick to retry a recording with: History's
 /// "Retry with..." menu and the recording dialog's pending-file mode picker
 /// (#1617) both list exactly these, so the two never disagree.
@@ -380,19 +392,10 @@ class TranscriptionRetryController {
         return (reason, FileTranscriptionFlow.isTooShort(error) ? "" : "Retry failed: \(reason)")
     }
 
-    /// Check if a transcript can be retried
-    /// ELIGIBILITY CRITERIA:
-    /// - Audio file must still exist on disk
-    /// - If file was deleted, retry is impossible
-    ///
-    /// - Parameter transcript: The transcript to check
-    /// - Returns: true if audio file exists and retry is possible
+    /// Plain Retry needs a mode reference as well as the recording.
     func canRetryTranscript(_ transcript: Transcript) -> Bool {
-        // Check if audio file path exists and file is on disk
-        guard let audioPath = transcript.audioFilePath else {
-            return false
-        }
-
+        guard HistoryRetryAction(for: transcript) == .originalMode,
+              let audioPath = transcript.audioFilePath else { return false }
         return FileManager.default.fileExists(atPath: audioPath)
     }
 
