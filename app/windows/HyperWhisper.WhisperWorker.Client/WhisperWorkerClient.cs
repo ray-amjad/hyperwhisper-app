@@ -160,7 +160,8 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
     {
         await RunExclusiveAsync(async () =>
         {
-            if (!Equals(Volatile.Read(ref _model), model)) Volatile.Write(ref _lastLoadResult, null);
+            var changed = !Equals(Volatile.Read(ref _model), model);
+            if (changed) Volatile.Write(ref _lastLoadResult, null);
             Volatile.Write(ref _model, model);
             var session = _session;
             if (session is not null && (model is null || !Equals(session.LoadedModel, model)))
@@ -170,8 +171,27 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
                     : "WhisperWorkerClient: Another model selected; stopping the worker that holds the old one");
                 await ShutdownSessionAsync(session).ConfigureAwait(false);
             }
+            if (changed && model != null) _ = PrefetchAsync(model);
             return 0;
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // File-cache hints only. Loading Vulkan here would pin the GPU at full
+    // clocks even when nobody dictates. Never gate a recording on disk I/O.
+    internal Action<string, Func<bool>> Prefetch { get; init; } = WhisperModelPrefetch.Run;
+
+    private async Task PrefetchAsync(WhisperWorkerModel model)
+    {
+        try
+        {
+            await Task.Run(() => Prefetch(model.Path, () => !IsDisposed && !IsRunning && Equals(Model, model)))
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The real load owns fault reporting and the broken-model decision.
+            _info($"WhisperWorkerClient: Model prefetch skipped ({ex.GetType().Name})");
+        }
     }
 
     /// <summary>Starts the worker if it is down and loads the selected model.</summary>
@@ -660,7 +680,9 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
             {
                 _info($"WhisperWorkerClient: Idle for {_timings.IdleTimeout.TotalMinutes:0.##} min; stopping the worker");
                 IdleShutdownCount++;
+                var loaded = session.LoadedModel;
                 await ShutdownSessionAsync(session).ConfigureAwait(false);
+                if (loaded != null) _ = PrefetchAsync(loaded);
             }
         }
         catch (Exception exception)

@@ -53,7 +53,13 @@ public class PostProcessingService : IDisposable
     // Null in the app, which uses SharedCloudService. Only the smoke tests pass one.
     private readonly HyperWhisperCloudService? _cloudService;
     private readonly LocalLlmModelService _localLlmModelService;
-    private readonly LocalLlmService _localLlmService;
+
+    // The Local API creates a wrapper per request to isolate WarningOccurred.
+    // Share only the inference service with dictation. It serializes generation,
+    // reuses the loaded weights and creates a fresh context for each call.
+    private static readonly Lazy<LocalLlmService> SharedLocalLlm = new(() => new LocalLlmService());
+    private readonly LocalLlmService? _ownedLocalLlm;
+    internal LocalLlmService LocalLlm => _ownedLocalLlm ?? SharedLocalLlm.Value;
     private bool _disposed;
 
     // =========================================================================
@@ -69,7 +75,7 @@ public class PostProcessingService : IDisposable
         : this(
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
             new LocalLlmModelService(),
-            new LocalLlmService())
+            localLlmService: null)
     {
     }
 
@@ -78,21 +84,19 @@ public class PostProcessingService : IDisposable
     /// through a scripted <see cref="HttpMessageHandler"/> (#741).
     /// </summary>
     /// <remarks>
-    /// The service OWNS all three: <see cref="Dispose()"/> disposes
-    /// <paramref name="httpClient"/> and <paramref name="localLlmService"/>, as
-    /// it always has for the ones the public constructor builds. Do not pass in
-    /// an instance something else still uses.
+    /// The service owns the HTTP client and any injected local LLM. A null
+    /// local LLM uses the process-wide service, which outlives this request.
     /// </remarks>
     internal PostProcessingService(
         HttpClient httpClient,
         LocalLlmModelService localLlmModelService,
-        LocalLlmService localLlmService,
+        LocalLlmService? localLlmService,
         HyperWhisperCloudService? cloudService = null)
     {
         _cloudService = cloudService;
         _httpClient = httpClient;
         _localLlmModelService = localLlmModelService;
-        _localLlmService = localLlmService;
+        _ownedLocalLlm = localLlmService;
     }
 
     // =========================================================================
@@ -633,7 +637,7 @@ public class PostProcessingService : IDisposable
 
         var modelPath = _localLlmModelService.GetModelPath(model);
         LoggingService.Info($"PostProcessingService: Processing with local LLM {model.DisplayName}");
-        return await _localLlmService.GenerateAsync(modelPath, systemPrompt, userMessage, cancellationToken);
+        return await LocalLlm.GenerateAsync(modelPath, systemPrompt, userMessage, cancellationToken);
     }
 
     // =========================================================================
@@ -708,6 +712,11 @@ public class PostProcessingService : IDisposable
     // IDISPOSABLE
     // =========================================================================
 
+    internal static void ShutdownLocalLlm()
+    {
+        if (SharedLocalLlm.IsValueCreated) SharedLocalLlm.Value.Dispose();
+    }
+
     public void Dispose()
     {
         Dispose(true);
@@ -721,7 +730,7 @@ public class PostProcessingService : IDisposable
             if (disposing)
             {
                 _httpClient.Dispose();
-                _localLlmService.Dispose();
+                _ownedLocalLlm?.Dispose();
             }
             _disposed = true;
         }

@@ -105,7 +105,7 @@ public partial class ParakeetTranscriptionService
                 return false;
             }
 
-            using var lease = await RunIdleReloadAsync(modelDirectory, language, reloadTeardownCts).ConfigureAwait(false);
+            using var lease = await RunIdleReloadAsync(modelDirectory, language, reloadTeardownCts, preload: true).ConfigureAwait(false);
             return true;
         }
         finally
@@ -123,7 +123,8 @@ public partial class ParakeetTranscriptionService
     private async Task<ModelLease> RunIdleReloadAsync(
         string modelDirectory,
         string? language,
-        CancellationTokenSource reloadTeardownCts)
+        CancellationTokenSource reloadTeardownCts,
+        bool preload = false)
     {
         var leased = false;
         try
@@ -136,6 +137,14 @@ public partial class ParakeetTranscriptionService
                     advanceTeardownGeneration: false,
                     transcriptionLockHeld: true,
                     idleReloadCancellation: reloadTeardownCts.Token).ConfigureAwait(false);
+
+                // Startup and mode selection have time for a throwaway decode. A
+                // request that triggered its own load already has real audio ready.
+                if (preload && !_isQwen3 && !_isOnline)
+                {
+                    await Task.Run(() => WarmUpParakeetAsync(reloadTeardownCts.Token), reloadTeardownCts.Token)
+                        .ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException ex) when (reloadTeardownCts.IsCancellationRequested)
             {

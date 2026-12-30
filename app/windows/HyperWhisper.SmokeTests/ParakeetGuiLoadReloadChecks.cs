@@ -28,6 +28,10 @@ internal static class ParakeetGuiLoadReloadChecks
 
     public static void RunAll(Action<string, Action> run)
     {
+        run("Parakeet: a preload decodes speech after READY before a queued dictation (#2859)",
+            () => OffContext(() => PreloadWarmUpAsync(teardown: false)));
+        run("Parakeet: teardown interrupts a warm-up and releases its clip and lease (#2859)",
+            () => OffContext(() => PreloadWarmUpAsync(teardown: true)));
         run("Parakeet: an idle reload waits for a GUI model load still waiting for READY, then runs (#1618)",
             () => OffContext(IdleReloadWaitsForGuiLoadAsync));
         run("Parakeet: the housekeeping unload leaves a GUI model load in progress alone (#1618)",
@@ -47,6 +51,54 @@ internal static class ParakeetGuiLoadReloadChecks
     /// pumps, and a blocking wait on an await captured by it hangs the whole suite.
     /// </summary>
     private static void OffContext(Func<Task> check) => Task.Run(check).GetAwaiter().GetResult();
+
+    private static async Task PreloadWarmUpAsync(bool teardown)
+    {
+        Assert(AppPaths.IsAppDataRootOverridden, "the warm-up check needs the scratch profile");
+        using var standIn = new StandInDaemon("warm-up");
+        using var service = standIn.CreateService();
+        var preload = service.TryLoadIfIdleAsync(standIn.ModelDirectory, null);
+        await standIn.WaitStartedAsync();
+        standIn.SendReady();
+
+        var clock = Stopwatch.StartNew();
+        while (!File.Exists(standIn.WarmUpRequest))
+        {
+            Assert(!preload.IsCompleted && clock.Elapsed < TimeSpan.FromSeconds(10), "no warm-up request after READY");
+            await Task.Delay(20);
+        }
+
+        var request = File.ReadAllText(standIn.WarmUpRequest);
+        var clip = Directory.GetFiles(AppPaths.Combine("Temp"), "onboarding-sample-*.wav")
+            .Single(path => request.Contains(Path.GetFileName(path), StringComparison.Ordinal));
+        using var speech = typeof(ParakeetTranscriptionService).Assembly.GetManifestResourceStream(
+            HyperWhisper.Services.Onboarding.OnboardingLiveDependencies.SampleClipResourceName)!;
+        using var expected = new MemoryStream();
+        speech.CopyTo(expected);
+        Assert(File.ReadAllBytes(clip).SequenceEqual(expected.ToArray()), "the warm-up did not send the bundled speech");
+
+        if (teardown)
+        {
+            await Task.Run(service.DisposeModel).WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await preload.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert(false, "the cancelled preload succeeded");
+            }
+            catch (TranscriptionException ex) when (ex.Code == TranscriptionErrorCode.Cancelled) { }
+            Assert(!service.IsInUse && !service.IsInitialized && !File.Exists(clip), "warm-up survived teardown");
+            return;
+        }
+
+        var audio = Path.Combine(standIn.ModelDirectory, "dictation.wav");
+        File.Copy(clip, audio);
+        var dictation = service.TranscribeAsync(audio);
+        Assert(!dictation.IsCompleted, "dictation did not queue behind warm-up");
+        standIn.SendReady(); // Allow the stand-in to answer the first request.
+        Assert(await preload.WaitAsync(TimeSpan.FromSeconds(10)), "the preload failed");
+        Assert(await dictation.WaitAsync(TimeSpan.FromSeconds(10)) == "hello", "dictation received the warm-up reply");
+        Assert(!File.Exists(clip), "the extracted warm-up clip survived the request");
+    }
 
     private static async Task IdleReloadWaitsForGuiLoadAsync()
     {
@@ -315,6 +367,7 @@ internal static class ParakeetGuiLoadReloadChecks
             _root = NewScratchFolder(name);
             ModelDirectory = Path.Combine(_root, "stand-in-parakeet");
             Directory.CreateDirectory(ModelDirectory);
+            if (name == "warm-up") File.WriteAllText(Path.Combine(_root, "hold"), "");
             File.WriteAllText(Path.Combine(_root, "daemon.cmd"), """
                 set /p line=
                 if not "!line!"=="go" exit /b
@@ -322,10 +375,21 @@ internal static class ParakeetGuiLoadReloadChecks
                 :read
                 set /p "line=" || exit /b
                 if not "!line:~2,10!"=="audio_path" exit /b
+                if exist hold (
+                    echo !line!>request.tmp
+                    move /y request.tmp warm-up.txt >nul
+                    set /p "line=" || exit /b
+                    if not "!line!"=="go" exit /b
+                    del hold
+                    echo {"text":"discard","duration_ms":1}
+                    goto read
+                )
                 echo {"text":"hello","duration_ms":1}
                 goto read
                 """);
         }
+
+        public string WarmUpRequest => Path.Combine(_root, "warm-up.txt");
 
         public string ModelDirectory { get; }
 

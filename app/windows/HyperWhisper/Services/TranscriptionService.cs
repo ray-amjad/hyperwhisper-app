@@ -269,8 +269,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     /// Selects the Whisper model to serve.
     ///
     /// Checks that the file exists, detects the GPU and records the choice. It
-    /// does NOT start the worker or read the model (D5, issue #1194): the worker
-    /// loads it when a Whisper recording starts or a transcription needs it. A
+    /// hints the file into the Windows cache without starting the worker (#1194).
+    /// The worker loads it when recording starts or a transcription needs it. A
     /// broken model file is therefore found at that first load, and marked
     /// through <see cref="LocalModelHealth"/> then (#1598).
     ///

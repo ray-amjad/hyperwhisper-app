@@ -229,6 +229,29 @@ await CheckAsync("client: selecting a model starts nothing (D5)", async () =>
     Assert(client.Model == model, "selection not recorded");
 });
 
+await CheckAsync("client: prefetch the file at selection and after idle without keeping Vulkan alive (#3127)", async () =>
+{
+    var launcher = new FakeLauncher();
+    var hints = Channel.CreateUnbounded<(string Path, Func<bool> StillNeeded)>();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast)
+    {
+        Prefetch = (path, stillNeeded) => hints.Writer.TryWrite((path, stillNeeded))
+    };
+
+    await client.SelectModelAsync(model);
+    var first = await hints.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(first.Path == model.Path && first.StillNeeded() && launcher.Processes.Count == 0,
+        "selection should prefetch the file without starting the worker");
+    await client.SelectModelAsync(model);
+    await client.WarmUpAsync();
+    Assert(!first.StillNeeded(), "a prefetch still competes with the running worker");
+    var next = await hints.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(next.Path == model.Path && next.StillNeeded() && launcher[0].ShutdownReceived
+        && client.IdleShutdownCount == 1 && launcher.Processes.Count == 1, "idle did not leave only a file hint");
+    await client.SelectModelAsync(null);
+    Assert(!next.StillNeeded(), "clearing the model left prefetch running");
+});
+
 await CheckAsync("client: a transcribe starts the worker, loads once, then reuses it", async () =>
 {
     var launcher = new FakeLauncher();

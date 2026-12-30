@@ -680,6 +680,9 @@ public partial class App : WpfApplication
         // Clean up sound effects service
         SoundEffectsService.Shutdown();
 
+        try { PostProcessingService.ShutdownLocalLlm(); }
+        catch (Exception ex) { LoggingService.Warn($"App: Local LLM shutdown failed ({ex.GetType().Name})"); }
+
         // Mark any in-flight local-LLM GPU load as cleanly exited so a normal quit
         // mid-load is not misread as a native CUDA crash (which would needlessly
         // pin that model to CPU and emit a misattributing Sentry event) on the next

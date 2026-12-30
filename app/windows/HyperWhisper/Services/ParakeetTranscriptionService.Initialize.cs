@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Onboarding;
 using HyperWhisper.Services.Transcription;
 
 namespace HyperWhisper.Services;
@@ -85,6 +86,46 @@ public partial class ParakeetTranscriptionService
         catch (Exception ex)
         {
             throw UnexpectedStartFailure(process, ex);
+        }
+    }
+
+    // The preload owns the transcription lock. A dictation arriving after
+    // READY queues behind this one exchange. Silence would be dropped by VAD.
+    private async Task WarmUpParakeetAsync(CancellationToken teardown)
+    {
+        var clip = OnboardingLiveDependencies.ExtractSampleClip();
+        if (clip == null) return;
+
+        var process = _daemonProcess;
+        Task<string?>? read = null;
+        try
+        {
+            teardown.ThrowIfCancellationRequested();
+            await WriteRequestAsync(clip).ConfigureAwait(false);
+            read = _stdoutReader!.ReadLineAsync();
+            var line = await read.WaitAsync(TimeSpan.FromSeconds(10), teardown).ConfigureAwait(false);
+            if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
+
+            // Even an error reply leaves the pipe aligned for the first real job.
+            LoggingService.Debug($"ParakeetTranscriptionService: Warm-up reply: {DescribeDaemonResponse(line)}");
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException)
+        {
+            // A missing reply could otherwise become the next job's transcript.
+            StopDaemonInstance(process);
+            if (read != null) _ = ObserveInFlightReadAsync(read);
+            teardown.ThrowIfCancellationRequested();
+            throw new TranscriptionException(
+                ex is TimeoutException ? TranscriptionErrorCode.DaemonTimeout : TranscriptionErrorCode.DaemonCrashed,
+                "Parakeet daemon did not finish warm-up.", "Parakeet", ex);
+        }
+        finally
+        {
+            try { File.Delete(clip); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LoggingService.Debug($"ParakeetTranscriptionService: Warm-up cleanup failed ({ex.GetType().Name})");
+            }
         }
     }
 

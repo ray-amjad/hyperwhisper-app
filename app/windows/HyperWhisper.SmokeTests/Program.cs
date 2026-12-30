@@ -6740,6 +6740,25 @@ internal static class Program
                     "trailing stop string is dropped");
             });
 
+            RunAsync("Local API post-processing keeps the inference service across request disposal (#3201)", async () =>
+            {
+                LocalLlmService inference;
+                using (var first = new PostProcessingService())
+                {
+                    inference = first.LocalLlm;
+                }
+
+                using var second = new PostProcessingService();
+                Assert(ReferenceEquals(inference, second.LocalLlm), "the second request lost the model cache");
+                try
+                {
+                    // Check liveness without loading a native library or downloading a model.
+                    await second.LocalLlm.LoadModelAsync(Path.Combine(tempRoot, "missing.gguf"));
+                    Assert(false, "a missing model loaded");
+                }
+                catch (FileNotFoundException) { }
+            });
+
             Run("Local LLM punctuation-only or cut-off output keeps the raw transcript (issue #2559)", () =>
             {
                 const string raw = "um so the quick brown fox uh jumps over the the lazy dog and then we we go home";
@@ -22928,6 +22947,48 @@ internal static class Program
                     "ComboBox.OnMouseWheel will move the selection back up the list");
                 Assert(combo.SelectedIndex == 2,
                     $"a plain ComboBox moved to index {combo.SelectedIndex} on one wheel turn upward");
+            });
+
+            Run("Model Library recycles off-screen rows and the wheel reaches the last model (#2503)", () =>
+            {
+                EnsureSmokeApplication();
+                var page = new ModelsSettingsPage();
+                for (var i = 0; i < 79; i++)
+                {
+                    page.LibraryRows.Add(new LibraryModelViewModel(new LibraryModel
+                    {
+                        Id = $"model-{i}", DisplayName = $"Model {i}", ProviderName = "Provider",
+                        ProviderAssetName = "", Kind = LibraryModelKind.Voice, Source = LibraryModelSource.Whisper,
+                        LocationKind = LibraryModelLocationKind.Offline, StatusKind = LibraryModelStatusKind.Downloadable,
+                        SupportsCustomVocabulary = false, AvailableViaHyperWhisperCloud = false
+                    }));
+                }
+
+                void Layout()
+                {
+                    page.Measure(new Size(768, 636));
+                    page.Arrange(new Rect(0, 0, 768, 636));
+                    page.UpdateLayout();
+                }
+
+                Layout();
+                var rows = page.LibraryRowsControl;
+                var generator = rows.ItemContainerGenerator;
+                Assert(generator.ContainerFromIndex(0) != null && generator.ContainerFromIndex(78) == null,
+                    "the list did not restrict layout to the visible rows");
+                var viewer = FindDescendant<System.Windows.Controls.ScrollViewer>(rows)
+                    ?? throw new InvalidOperationException("the rows need their own scroll viewer");
+                Assert(viewer.CanContentScroll && viewer.Focusable && viewer.IsTabStop,
+                    "the row viewport must accept keyboard scrolling");
+                Assert(System.Windows.Controls.VirtualizingPanel.GetVirtualizationMode(rows)
+                       == System.Windows.Controls.VirtualizationMode.Recycling, "row containers are not recycled");
+                for (var i = 0; i < 79 && viewer.VerticalOffset < viewer.ScrollableHeight; i++)
+                {
+                    RaiseWheelPair(viewer, -120);
+                    Layout();
+                }
+                Assert(generator.ContainerFromIndex(78) != null && generator.ContainerFromIndex(0) == null,
+                    "wheel scrolling did not reach the last model and release the first");
             });
 
             Run("onboarding: a region with nothing to scroll hands the wheel back to the stage", () =>
