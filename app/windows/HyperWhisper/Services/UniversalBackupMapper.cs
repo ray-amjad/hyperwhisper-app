@@ -519,6 +519,7 @@ public static class UniversalBackupMapper
             AutoDeleteEnabled = settings.AutoDeleteEnabled,
             AutoDeleteDaysOld = settings.AutoDeleteDaysOld,
             ParakeetEnabled = settings.ParakeetEnabled,
+            UnloadIdleModels = settings.UnloadIdleModels,
             KeepMicrophoneWarm = settings.KeepMicrophoneWarm,
             MediaControlMode = settings.MediaControlMode,
             ToggleShortcut = settings.ToggleShortcut.ToPersistedString(),
@@ -807,6 +808,7 @@ public static class UniversalBackupMapper
                 if (winSettings.AutoDeleteEnabled.HasValue) settings.AutoDeleteEnabled = winSettings.AutoDeleteEnabled.Value;
                 if (winSettings.AutoDeleteDaysOld.HasValue) settings.AutoDeleteDaysOld = winSettings.AutoDeleteDaysOld.Value;
                 if (winSettings.ParakeetEnabled.HasValue) settings.ParakeetEnabled = winSettings.ParakeetEnabled.Value;
+                if (winSettings.UnloadIdleModels.HasValue) settings.UnloadIdleModels = winSettings.UnloadIdleModels.Value;
                 if (winSettings.KeepMicrophoneWarm.HasValue) settings.KeepMicrophoneWarm = winSettings.KeepMicrophoneWarm.Value;
                 if (!string.IsNullOrEmpty(winSettings.MediaControlMode)) settings.MediaControlMode = winSettings.MediaControlMode;
 

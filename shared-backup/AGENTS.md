@@ -187,6 +187,8 @@ under `platformExtensions.macos.settings`:
 
 | Key | Windows Source | Notes |
 |---|---|---|
+| `unloadIdleModels` | `SettingsData.UnloadIdleModels` | Optional Boolean, off by default. When on, unload local speech models after one idle minute. When off, Whisper retains its five-minute worker timeout. |
+| `toggleShortcut`, `cancelShortcut`, `changeModeShortcut`, `pushToTalk.customShortcut` | `KeyboardShortcut.ToPersistedString()` | Windows chords may end in `Mouse4` or `Mouse5`, including with modifiers. |
 | `autoIncreaseMicVolume` | `SettingsData.AutoIncreaseMicVolume` | Bool; macOS also round-trips this key |
 | `autocapitalizeInsert` | `SettingsData.AutocapitalizeInsert` | Bool |
 | `customEndpoints` | `SettingsData.CustomEndpoints` | Array of custom OpenAI-compatible endpoints (`id`, `name`, `endpointURL`, `modelName`, …). Required so modes whose `postProcessingProvider` is `custom:<uuid>` resolve after restore. API keys are stored separately in Credential Manager and are NOT round-tripped; see the stored-key rule below. |

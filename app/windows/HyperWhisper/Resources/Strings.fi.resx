@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Vaihda tilaa</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Napsauta ja paina haluamiasi näppäimiä</value>
+    <value>Napsauta tätä ja paina näppäinyhdistelmää tai hiiren painiketta 4 tai 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Hiiren painike {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Vapauta paikalliset puhemallit muistista 1 minuutin käyttämättömyyden jälkeen</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Yhden muokkausnäppäimen pikanäppäimiä, kuten Ctrl, Alt, Shift tai Win, ei tueta. Käytä näppäintä muokkausnäppäinten kanssa tai usean muokkausnäppäimen yhdistelmää, kuten Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Mukautettu pikakuvake</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Napsauta ja paina näppäimiä push-to-talk-toimintoa varten</value>
+    <value>Napsauta tätä ja paina näppäinyhdistelmää tai hiiren painiketta 4 tai 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Kaksoisnäpäytys tallennuksen lukitsemiseksi</value>

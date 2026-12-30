@@ -81,6 +81,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
 
     private readonly WhisperWorkerClient _worker;
 
+    internal void SetIdleTimeout(TimeSpan? timeout) => _worker.SetIdleTimeout(timeout);
+
     /// <summary>
     /// The most <see cref="Dispose"/> blocks its caller (often the UI thread) on
     /// the worker's exit. The client kills a busy worker after its own shutdown
@@ -567,6 +569,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
         IReadOnlyList<string>? vocabulary,
         CancellationToken cancellationToken)
     {
+        // Keep the worker across audio preparation and gaps between chunks.
+        using var hold = _worker.HoldWarm();
         string modelPath;
         await _modelLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

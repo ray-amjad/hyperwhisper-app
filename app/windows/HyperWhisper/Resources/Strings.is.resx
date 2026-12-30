@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Skipta um ham</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Smelltu og ýttu á lyklana sem þú vilt nota</value>
+    <value>Smelltu hér og ýttu á takkasamsetningu eða músarhnapp 4 eða 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Músarhnappur {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Losa staðbundin talgreiningarlíkön úr minni eftir 1 mínútu af aðgerðaleysi</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Flýtilyklar með aðeins einum breytilykli á borð við Ctrl, Alt, Shift eða Win eru ekki studdir. Notaðu lykil með breytilyklum eða flýtilykil með fleiri en einum breytilykli, til dæmis Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Sérsniðið flýtilykill</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Smelltu og ýttu á takkana fyrir push-to-talk</value>
+    <value>Smelltu hér og ýttu á takkasamsetningu eða músarhnapp 4 eða 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Tvöfalt smellur til að læsa upptöku</value>

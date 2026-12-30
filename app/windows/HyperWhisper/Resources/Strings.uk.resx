@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Змінити режим</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Клацніть і натисніть потрібні клавіші</value>
+    <value>Клацніть тут і натисніть комбінацію клавіш або кнопку миші 4 чи 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Кнопка миші {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Вивантажувати локальні моделі розпізнавання мовлення з пам’яті після 1 хвилини бездіяльності</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Комбінації з однієї клавіші-модифікатора, як-от Ctrl, Alt, Shift або Win, не підтримуються. Використайте клавішу з модифікаторами або комбінацію з кількох модифікаторів, наприклад Ctrl+Win.</value>
@@ -1605,7 +1611,7 @@ You can re-download it later.</value>
     <value>Користувацький ярлик</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Натисніть та виберіть клавіші для push-to-talk</value>
+    <value>Клацніть тут і натисніть комбінацію клавіш або кнопку миші 4 чи 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Подвійне натискання для блокування запису</value>

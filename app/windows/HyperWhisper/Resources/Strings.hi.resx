@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>मोड बदलें</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>क्लिक करें और जो कुंजियाँ इस्तेमाल करनी हैं वे दबाएँ</value>
+    <value>यहाँ क्लिक करें, फिर कुंजियों का संयोजन या माउस बटन 4 या 5 दबाएँ।</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>माउस बटन {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>1 मिनट तक इस्तेमाल न होने पर स्थानीय वाक् मॉडल मेमोरी से हटाएँ</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Ctrl, Alt, Shift या Win जैसे एकल मॉडिफ़ायर शॉर्टकट समर्थित नहीं हैं। मॉडिफ़ायर के साथ कोई कुंजी या Ctrl+Win जैसा बहु-मॉडिफ़ायर शॉर्टकट इस्तेमाल करें।</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>कस्टम शॉर्टकट</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>push-to-talk के लिए क्लिक करें और कुंजियाँ दबाएं</value>
+    <value>यहाँ क्लिक करें, फिर कुंजियों का संयोजन या माउस बटन 4 या 5 दबाएँ।</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>रिकॉर्डिंग लॉक करने के लिए डबल प्रेस</value>

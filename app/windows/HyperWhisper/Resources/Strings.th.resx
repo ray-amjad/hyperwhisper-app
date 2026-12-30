@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>เปลี่ยนโหมด</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>คลิกแล้วกดปุ่มที่ต้องการใช้</value>
+    <value>คลิกที่นี่ แล้วกดคีย์ลัดหรือปุ่มเมาส์ 4 หรือ 5</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>ปุ่มเมาส์ {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>นำโมเดลเสียงพูดในเครื่องออกจากหน่วยความจำเมื่อไม่ได้ใช้งาน 1 นาที</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>ไม่รองรับทางลัดที่ใช้ปุ่มปรับแต่งเพียงปุ่มเดียว เช่น Ctrl, Alt, Shift หรือ Win กรุณาใช้ปุ่มร่วมกับปุ่มปรับแต่ง หรือทางลัดที่มีปุ่มปรับแต่งหลายปุ่ม เช่น Ctrl+Win</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>ทางลัดแบบกำหนดเอง</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>คลิกและกดปุ่มสำหรับ push-to-talk</value>
+    <value>คลิกที่นี่ แล้วกดคีย์ลัดหรือปุ่มเมาส์ 4 หรือ 5</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>กดสองครั้งเพื่อล็อคการบันทึก</value>

@@ -95,8 +95,12 @@ public partial class ModelsSettingsPage : Page
         UpdateLanguageLabel();
     }
 
+    private void UnloadIdleModels_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.Instance.UnloadIdleModels = UnloadIdleModelsBox.IsChecked == true;
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        UnloadIdleModelsBox.IsChecked = SettingsService.Instance.UnloadIdleModels;
         CustomEndpointManager.Instance.EndpointsChanged += OnEndpointsChanged;
         ApiKeyService.Instance.ApiKeysChanged += OnApiKeysChanged;
         CloudProviderHealthService.Instance.TranscriptionProviderStatusChanged += OnTranscriptionProviderHealthChanged;

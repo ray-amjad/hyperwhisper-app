@@ -1112,7 +1112,13 @@ En az bir modunuz olmalıdır.</value>
     <value>Modu Değiştir</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Tıklayın ve kullanmak istediğiniz tuşlara basın</value>
+    <value>Buraya tıklayın, ardından bir tuş birleşimine veya 4. ya da 5. fare düğmesine basın.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Fare düğmesi {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>1 dakika kullanılmayan yerel konuşma modellerini bellekten kaldır</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Ctrl, Alt, Shift veya Win gibi tek değiştirici tuştan oluşan kısayollar desteklenmez. Değiştiricilerle birlikte bir tuş ya da Ctrl+Win gibi çok değiştiricili bir kısayol kullanın.</value>
@@ -1606,7 +1612,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
     <value>Özel kısayol</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Push-to-talk için tıklayın ve tuşlara basın</value>
+    <value>Buraya tıklayın, ardından bir tuş birleşimine veya 4. ya da 5. fare düğmesine basın.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Kaydı kilitlemek için çift basış</value>

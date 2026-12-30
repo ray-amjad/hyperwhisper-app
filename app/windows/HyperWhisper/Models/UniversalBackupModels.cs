@@ -497,6 +497,9 @@ public class WindowsSettingsExtensions
     [JsonPropertyName("parakeetEnabled")]
     public bool? ParakeetEnabled { get; set; }
 
+    [JsonPropertyName("unloadIdleModels")]
+    public bool? UnloadIdleModels { get; set; }
+
     [JsonPropertyName("keepMicrophoneWarm")]
     public bool? KeepMicrophoneWarm { get; set; }
 

@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Skift tilstand</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klik, og tryk på de taster, du vil bruge</value>
+    <value>Klik her, og tryk på en tastekombination eller museknap 4 eller 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Museknap {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Frigør lokale talemodeller fra hukommelsen efter 1 minuts inaktivitet</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Genveje med kun én modifikatortast som Ctrl, Alt, Shift eller Win understøttes ikke. Brug en tast med modifikatorer eller en genvej med flere modifikatorer, f.eks. Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Brugerdefineret genvej</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klik og tryk tasterne for push-to-talk</value>
+    <value>Klik her, og tryk på en tastekombination eller museknap 4 eller 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dobbelttryk for at låse optagelse</value>

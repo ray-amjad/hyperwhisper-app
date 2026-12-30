@@ -1112,7 +1112,13 @@ Deve esserci almeno una modalità.</value>
     <value>Cambia modalità</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Fai clic e premi i tasti che vuoi usare</value>
+    <value>Fai clic qui, poi premi una combinazione di tasti o il pulsante 4 o 5 del mouse.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Pulsante del mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Libera la memoria occupata dai modelli vocali locali dopo 1 minuto di inattività</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Le scorciatoie con un solo tasto modificatore come Ctrl, Alt, Shift o Win non sono supportate. Usa un tasto con modificatori o una scorciatoia con più modificatori, ad esempio Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Potrai scaricarlo di nuovo in seguito.</value>
     <value>Scorciatoia personalizzata</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Fai clic e premi i tasti per push-to-talk</value>
+    <value>Fai clic qui, poi premi una combinazione di tasti o il pulsante 4 o 5 del mouse.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Doppia pressione per bloccare la registrazione</value>

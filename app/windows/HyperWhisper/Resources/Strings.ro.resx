@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Schimbă modul</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Fă clic și apasă tastele pe care vrei să le folosești</value>
+    <value>Fă clic aici, apoi apasă o combinație de taste sau butonul 4 sau 5 al mouse-ului.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Butonul mouse-ului {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Eliberează memoria ocupată de modelele vocale locale după 1 minut de inactivitate</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Scurtăturile cu un singur modificator, precum Ctrl, Alt, Shift sau Win, nu sunt acceptate. Folosește o tastă cu modificatori sau o scurtătură cu mai mulți modificatori, de exemplu Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Comandă rapidă personalizată</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Faceți clic și apăsați tastele pentru push-to-talk</value>
+    <value>Fă clic aici, apoi apasă o combinație de taste sau butonul 4 sau 5 al mouse-ului.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Apăsare dublă pentru blocarea înregistrării</value>

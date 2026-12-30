@@ -28,6 +28,8 @@ internal static class ParakeetGuiLoadReloadChecks
 
     public static void RunAll(Action<string, Action> run)
     {
+        run("Parakeet: timed unload waits for the last lease and honours disabling (#3234)",
+            () => OffContext(TimedUnloadAsync));
         run("Parakeet: a preload decodes speech after READY before a queued dictation (#2859)",
             () => OffContext(() => PreloadWarmUpAsync(teardown: false)));
         run("Parakeet: an empty VAD result or daemon error does not count as a decode (#2859)",
@@ -160,6 +162,40 @@ internal static class ParakeetGuiLoadReloadChecks
         {
             service.DisposeModel();
         }
+    }
+
+    private static async Task TimedUnloadAsync()
+    {
+        using var standIn = new StandInDaemon("timed-unload");
+        using var service = standIn.CreateService();
+        var unloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.IdleUnloaded = () => unloaded.TrySetResult();
+        var load = service.InitializeAsync(standIn.ModelDirectory, null);
+        var pid = await standIn.WaitStartedAsync();
+        standIn.SendReady();
+        await load.WaitAsync(TimeSpan.FromSeconds(20));
+        var timeout = TimeSpan.FromMilliseconds(250);
+        service.SetIdleTimeout(timeout);
+        service.SetIdleTimeout(null);
+        await Task.Delay(Settle);
+        Assert(service.IsAvailable, "disabling idle unload left the timer armed");
+
+        service.SetIdleTimeout(timeout);
+        using (var recording = service.ReserveForJob())
+        {
+            using (service.ReserveForJob()) { }
+            await Task.Delay(Settle);
+            Assert(service.IsAvailable && IsRunning(pid), "idle timer stopped a leased daemon");
+        }
+        await unloaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert(HasExited(pid) && service.NeedsReload("stand-in-parakeet", null), "the idle daemon stayed warm");
+
+        var previous = standIn.CurrentProcess;
+        var reload = service.ReloadWhenIdleAsync("stand-in-parakeet", standIn.ModelDirectory, null, CancellationToken.None);
+        await standIn.WaitStartedAsync(previous);
+        standIn.SendReady();
+        using var lease = await reload.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert(lease.Reloaded && service.IsAvailable, "the first request after idle did not reload");
     }
 
     private static async Task HousekeepingUnloadSparesGuiLoadAsync()

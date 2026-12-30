@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Mainīt režīmu</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Noklikšķiniet un nospiediet taustiņus, kurus vēlaties izmantot</value>
+    <value>Noklikšķiniet šeit un nospiediet taustiņu kombināciju vai peles 4. vai 5. pogu.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Peles poga {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Pēc 1 minūtes dīkstāves atbrīvot vietējo runas modeļu aizņemto atmiņu</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Īsinājumtaustiņi ar vienu modifikatora taustiņu, piemēram, Ctrl, Alt, Shift vai Win, netiek atbalstīti. Izmantojiet taustiņu ar modifikatoriem vai vairāku modifikatoru kombināciju, piemēram, Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Pielāgots īsinājumtaustiņš</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Noklikšķiniet un nospiediet taustiņus push-to-talk</value>
+    <value>Noklikšķiniet šeit un nospiediet taustiņu kombināciju vai peles 4. vai 5. pogu.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dubultspiediens, lai bloķētu ierakstu</value>

@@ -1112,7 +1112,13 @@ Es muss mindestens ein Modus vorhanden sein.</value>
     <value>Modus wechseln</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klicken Sie und drücken Sie die gewünschten Tasten</value>
+    <value>Klicke hier und drücke eine Tastenkombination oder die Maustaste 4 oder 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Maustaste {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Lokale Sprachmodelle nach 1 Minute Inaktivität aus dem Speicher entfernen</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Tastenkürzel mit nur einer Modifikatortaste wie Ctrl, Alt, Shift oder Win werden nicht unterstützt. Verwenden Sie eine Taste mit Modifikatoren oder ein Kürzel mit mehreren Modifikatoren, zum Beispiel Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Sie können es später erneut herunterladen.</value>
     <value>Benutzerdefinierter Shortcut</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klicken und Tasten für Push-to-Talk drücken</value>
+    <value>Klicke hier und drücke eine Tastenkombination oder die Maustaste 4 oder 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Doppeldruck zum Sperren der Aufnahme</value>

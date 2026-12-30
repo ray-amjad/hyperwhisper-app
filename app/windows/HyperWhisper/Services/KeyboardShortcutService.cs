@@ -95,6 +95,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     internal Func<int, bool> IsDown { get; init; } = IsKeyPhysicallyDown;
 
     private readonly LowLevelKeyboardHook _hook;
+    private Action<KeyboardShortcut>? _mouseRecorder;
+    // Pair each swallowed down with its own up, even after a rebind or modifier release.
+    private readonly Dictionary<ShortcutButton, (string? Name, KeyboardShortcut Shortcut)> _heldButtons = new();
 
     private HwndSource? _hwndSource;
     private readonly ConcurrentDictionary<int, string> _hotkeyIdToName = new();
@@ -117,7 +120,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
     public KeyboardShortcutService()
     {
-        _hook = new LowLevelKeyboardHook(nameof(KeyboardShortcutService), OnHookKey);
+        _hook = new LowLevelKeyboardHook(nameof(KeyboardShortcutService), OnHookKey) { OnButton = OnButton };
         Current = this;
     }
 
@@ -270,12 +273,15 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             results[kvp.Key] = result;
         }
 
+        UpdateMouseHook();
         return results;
     }
 
     public Result RegisterShortcut(string name, KeyboardShortcut shortcut)
     {
+        bool replacingButton = _shortcuts.TryGetValue(name, out var previous) && previous.IsMouseShortcut;
         var result = RegisterShortcutCore(name, shortcut);
+        if (replacingButton && !shortcut.IsMouseShortcut) UpdateMouseHook();
         _lastRegistrationResults[name] = result;
         return result;
     }
@@ -293,6 +299,14 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         {
             LoggingService.Warn($"KeyboardShortcutService: Rejecting unsafe single-modifier shortcut '{name}' = {shortcut}");
             return Result.Failure($"Unsafe single modifier shortcut: {shortcut}");
+        }
+
+        if (shortcut.IsMouseShortcut)
+        {
+            var result = _hook.SetMouseEnabled(true);
+            if (result.IsFailure) return result;
+            _shortcuts[name] = shortcut;
+            return Result.Success();
         }
 
         // Shortcuts that cannot/should-not be registered with RegisterHotKey are handled via low-level hook.
@@ -372,6 +386,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         _suppressedKeyDowns.Clear();
         _heldBareCancel = null;
         _lastRegistrationResults.Clear();
+        _mouseRecorder = null;
+        _heldButtons.Clear();
+        _hook.SetMouseEnabled(false);
     }
 
     /// <summary>
@@ -412,6 +429,61 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             _hwndSource.RemoveHook(WndProc);
             _hwndSource = null;
         }
+    }
+
+    internal void SetMouseRecorder(Action<KeyboardShortcut>? recorder)
+    {
+        if (_disposed) return;
+        _mouseRecorder = recorder;
+        UpdateMouseHook();
+    }
+
+    private void UpdateMouseHook() =>
+        _hook.SetMouseEnabled(_mouseRecorder != null || _heldButtons.Count != 0 ||
+            _shortcuts.Values.Any(shortcut => shortcut.IsMouseShortcut));
+
+    private bool OnButton(ShortcutButton button, bool down)
+    {
+        if (!down)
+        {
+            if (!_heldButtons.Remove(button, out var held)) return false;
+            if (held.Name != null)
+                RaiseShortcutEvent(ShortcutReleased, PlatformShortcutReleased, held.Name, held.Shortcut);
+            UpdateMouseHook();
+            return true;
+        }
+
+        if (_heldButtons.ContainsKey(button)) return true;
+        DropKeysNoLongerDown(exceptVk: -1);
+        var keys = _hook.PressedKeys;
+        // A button completes a chord just like a non-modifier key.
+        if (_chordGates.Count != 0)
+        {
+            var withButton = new HashSet<int>(keys) { button == ShortcutButton.Mouse4 ? 0x05 : 0x06 };
+            foreach (var gate in _chordGates.Values) gate.KeyDown(withButton);
+        }
+
+        if (_mouseRecorder is { } record)
+        {
+            var chord = new KeyboardShortcut
+            {
+                Button = button, Control = IsAnyCtrlDown(keys), Alt = IsAnyAltDown(keys),
+                Shift = IsAnyShiftDown(keys), Win = IsAnyWinDown(keys)
+            };
+            _heldButtons[button] = (null, chord);
+            record(chord);
+            return true;
+        }
+
+        foreach (var (name, shortcut) in _shortcuts)
+        {
+            if (shortcut.Button != button || !IsExact(shortcut, keys)) continue;
+            if (name == "cancel" && CanCancel?.Invoke() == false) return false;
+            _heldButtons[button] = (name, shortcut);
+            RaiseShortcutEvent(ShortcutPressed, PlatformShortcutPressed, name, shortcut);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -482,6 +554,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         {
             var name = kvp.Key;
             var shortcut = kvp.Value;
+            if (shortcut.IsMouseShortcut) continue;
 
             if (_chordGates.TryGetValue(name, out var gate))
             {

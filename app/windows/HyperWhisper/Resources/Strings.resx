@@ -1445,7 +1445,13 @@ You must have at least one mode.</value>
     <value>Change Mode</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Click and press the keys you want to use</value>
+    <value>Click here, then press a key combination or mouse button 4 or 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Unload local speech models after 1 minute of inactivity</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Single modifier shortcuts such as Ctrl, Alt, Shift, or Win are not supported. Use a key with modifiers or a multi-modifier shortcut such as Ctrl+Win.</value>
@@ -1685,7 +1691,7 @@ You can re-download it later.</value>
     <value>Custom Shortcut</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Click and press the keys for push-to-talk</value>
+    <value>Click here, then press a key combination or mouse button 4 or 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Double press to lock recording</value>

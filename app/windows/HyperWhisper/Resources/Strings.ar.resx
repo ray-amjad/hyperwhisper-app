@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>تغيير الوضع</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>انقر واضغط المفاتيح التي تريد استخدامها</value>
+    <value>انقر هنا، ثم اضغط على مجموعة مفاتيح أو زر الماوس 4 أو 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>زر الماوس {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>إزالة نماذج الكلام المحلية من الذاكرة بعد دقيقة واحدة من عدم النشاط</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>اختصارات المُعدِّل الفردي مثل Ctrl أو Alt أو Shift أو Win غير مدعومة. استخدم مفتاحًا مع مُعدِّلات أو اختصارًا متعدد المُعدِّلات مثل Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>اختصار مخصص</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>انقر واضغط المفاتيح للضغط والتحدث</value>
+    <value>انقر هنا، ثم اضغط على مجموعة مفاتيح أو زر الماوس 4 أو 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>الضغط المزدوج لتثبيت التسجيل</value>

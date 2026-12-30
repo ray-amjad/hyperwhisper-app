@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Windows.Input;
+using HyperWhisper.Localization;
 
 namespace HyperWhisper.Models;
 
+public enum ShortcutButton { Mouse4 = 4, Mouse5 = 5 }
+
 /// <summary>
-/// Represents a normalized keyboard shortcut.
+/// Represents a normalized keyboard or mouse shortcut.
 /// Stored in settings as a string (e.g., "Ctrl+Alt+S", "Ctrl+Win").
 /// Supports modifier-only shortcuts for push-to-talk.
 /// </summary>
@@ -15,9 +18,12 @@ public class KeyboardShortcut
     public bool Shift { get; set; }
     public bool Win { get; set; }
     public Key? Key { get; set; }
+    public ShortcutButton? Button { get; set; }
 
-    public bool IsEmpty => !Control && !Alt && !Shift && !Win && Key == null;
-    public bool IsModifierOnly => Key == null && (Control || Alt || Shift || Win);
+    internal bool IsMouseShortcut => Key == null && Button is ShortcutButton.Mouse4 or ShortcutButton.Mouse5;
+
+    public bool IsEmpty => !Control && !Alt && !Shift && !Win && Key == null && Button == null;
+    public bool IsModifierOnly => Key == null && Button == null && (Control || Alt || Shift || Win);
     public int ModifierCount => (Control ? 1 : 0) + (Alt ? 1 : 0) + (Shift ? 1 : 0) + (Win ? 1 : 0);
     public bool IsSingleBareModifier => IsModifierOnly && ModifierCount == 1;
 
@@ -27,7 +33,8 @@ public class KeyboardShortcut
         Alt = Alt,
         Shift = Shift,
         Win = Win,
-        Key = Key
+        Key = Key,
+        Button = Button
     };
 
     public override string ToString() => ToDisplayString();
@@ -35,7 +42,9 @@ public class KeyboardShortcut
     /// <summary>
     /// Returns a human-friendly string in a consistent order.
     /// </summary>
-    public string ToDisplayString()
+    public string ToDisplayString() => Format(display: true);
+
+    private string Format(bool display)
     {
         if (IsEmpty) return "Unassigned";
 
@@ -45,11 +54,13 @@ public class KeyboardShortcut
         if (Shift) parts.Add("Shift");
         if (Win) parts.Add("Win");
         if (Key.HasValue) parts.Add(NormalizeKeyName(Key.Value));
+        if (Button is { } button)
+            parts.Add(display ? Loc.S("settings.shortcuts.mouseButton", (int)button) : button.ToString());
 
         return string.Join("+", parts);
     }
 
-    public string ToPersistedString() => IsEmpty ? string.Empty : ToDisplayString();
+    public string ToPersistedString() => IsEmpty ? string.Empty : Format(display: false);
 
     public static KeyboardShortcut FromPersistedString(string? value)
     {
@@ -76,6 +87,10 @@ public class KeyboardShortcut
                 case "cmd":
                 case "command":
                     shortcut.Win = true;
+                    break;
+                case "mouse4":
+                case "mouse5":
+                    shortcut.Button = part[^1] == '4' ? ShortcutButton.Mouse4 : ShortcutButton.Mouse5;
                     break;
                 default:
                     shortcut.Key = ParseKey(part);
@@ -147,7 +162,8 @@ public class KeyboardShortcut
             && Alt == other.Alt
             && Shift == other.Shift
             && Win == other.Win
-            && Key == other.Key;
+            && Key == other.Key
+            && Button == other.Button;
     }
 
     public override bool Equals(object? obj)
@@ -155,7 +171,7 @@ public class KeyboardShortcut
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(Control, Alt, Shift, Win, Key);
+        return HashCode.Combine(Control, Alt, Shift, Win, Key, Button);
     }
 
     public static bool operator ==(KeyboardShortcut? left, KeyboardShortcut? right)

@@ -317,7 +317,11 @@ public partial class ParakeetTranscriptionService
         // wait below either lets it finish (a short clip) or cancels it as Cancelled. An
         // idle reload holding the lock has no grace (no active request budget) and is
         // cancelled at once (#1608 review).
-        _isReady = false;
+        lock (_drainSync)
+        {
+            _isReady = false;
+            CancelIdleTimerLocked();
+        }
         if (!transcriptionLockHeld)
         {
             CancelAndWaitForInFlightDrain("model disposal");

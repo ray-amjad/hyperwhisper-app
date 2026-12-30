@@ -1112,7 +1112,13 @@
     <value>Сменить режим</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Нажмите здесь, а затем нужные клавиши</value>
+    <value>Щёлкните здесь и нажмите сочетание клавиш или кнопку мыши 4 или 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Кнопка мыши {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Выгружать локальные модели распознавания речи из памяти после 1 минуты бездействия</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Сочетания из одной клавиши-модификатора, таких как Ctrl, Alt, Shift или Win, не поддерживаются. Используйте клавишу с модификаторами или сочетание из нескольких модификаторов, например Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@
     <value>Пользовательское сочетание клавиш</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Нажмите и удерживайте клавиши для push-to-talk</value>
+    <value>Щёлкните здесь и нажмите сочетание клавиш или кнопку мыши 4 или 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Двойное нажатие для блокировки записи</value>

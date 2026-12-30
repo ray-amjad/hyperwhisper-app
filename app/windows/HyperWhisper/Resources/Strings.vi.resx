@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Đổi chế độ</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Nhấp rồi nhấn các phím bạn muốn dùng</value>
+    <value>Nhấp vào đây rồi nhấn tổ hợp phím hoặc nút chuột 4 hoặc 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Nút chuột {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Giải phóng mô hình giọng nói cục bộ khỏi bộ nhớ sau 1 phút không hoạt động</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Không hỗ trợ phím tắt chỉ gồm một phím bổ trợ như Ctrl, Alt, Shift hoặc Win. Hãy dùng một phím kèm phím bổ trợ hoặc phím tắt nhiều phím bổ trợ như Ctrl+Win.</value>
@@ -1605,7 +1611,7 @@ You can re-download it later.</value>
     <value>Phím tắt tùy chỉnh</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Nhấp và nhấn các phím để push-to-talk</value>
+    <value>Nhấp vào đây rồi nhấn tổ hợp phím hoặc nút chuột 4 hoặc 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Nhấn đúp để khóa ghi âm</value>

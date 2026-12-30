@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Смяна на режима</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Щракнете и натиснете клавишите, които искате да използвате</value>
+    <value>Щракнете тук, след което натиснете клавишна комбинация или бутон 4 или 5 на мишката.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Бутон на мишката {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Освобождаване на локалните речеви модели от паметта след 1 минута неактивност</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Клавишни комбинации с един модификатор като Ctrl, Alt, Shift или Win не се поддържат. Използвайте клавиш с модификатори или комбинация с няколко модификатора, например Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Персонализиран пряк път</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Щракнете и натиснете клавишите за push-to-talk</value>
+    <value>Щракнете тук, след което натиснете клавишна комбинация или бутон 4 или 5 на мишката.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Двойно натискане за заключване на запис</value>

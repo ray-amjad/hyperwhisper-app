@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Αλλαγή λειτουργίας</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Κάντε κλικ και πατήστε τα πλήκτρα που θέλετε να χρησιμοποιήσετε</value>
+    <value>Κάντε κλικ εδώ και πατήστε έναν συνδυασμό πλήκτρων ή το κουμπί 4 ή 5 του ποντικιού.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Κουμπί ποντικιού {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Αποδέσμευση των τοπικών μοντέλων ομιλίας από τη μνήμη μετά από 1 λεπτό αδράνειας</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Οι συντομεύσεις με ένα μόνο πλήκτρο τροποποίησης, όπως Ctrl, Alt, Shift ή Win, δεν υποστηρίζονται. Χρησιμοποιήστε ένα πλήκτρο με τροποποιητές ή μια συντόμευση με πολλούς τροποποιητές, όπως Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Προσαρμοσμένη συντόμευση</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Κάντε κλικ και πατήστε τα πλήκτρα για push-to-talk</value>
+    <value>Κάντε κλικ εδώ και πατήστε έναν συνδυασμό πλήκτρων ή το κουμπί 4 ή 5 του ποντικιού.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Διπλό πάτημα για κλείδωμα εγγραφής</value>

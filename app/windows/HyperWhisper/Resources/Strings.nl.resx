@@ -1112,7 +1112,13 @@ Je hebt minstens één modus nodig.</value>
     <value>Modus wijzigen</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klik en druk op de toetsen die je wilt gebruiken</value>
+    <value>Klik hier en druk op een toetsencombinatie of op muisknop 4 of 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Muisknop {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Lokale spraakmodellen na 1 minuut inactiviteit uit het geheugen verwijderen</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Sneltoetsen met slechts één modificatietoets zoals Ctrl, Alt, Shift of Win worden niet ondersteund. Gebruik een toets met modificatietoetsen of een sneltoets met meerdere modificatietoetsen, bijvoorbeeld Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Je kunt het later opnieuw downloaden.</value>
     <value>Aangepaste snelkoppeling</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klik en druk op de toetsen voor push-to-talk</value>
+    <value>Klik hier en druk op een toetsencombinatie of op muisknop 4 of 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dubbel drukken om opname te vergrendelen</value>

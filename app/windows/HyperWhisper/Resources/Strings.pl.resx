@@ -1112,7 +1112,13 @@ Musisz mieć co najmniej jeden tryb.</value>
     <value>Zmień tryb</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Kliknij i naciśnij klawisze, których chcesz użyć</value>
+    <value>Kliknij tutaj i naciśnij kombinację klawiszy lub przycisk myszy 4 albo 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Przycisk myszy {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Zwolnij pamięć zajmowaną przez lokalne modele mowy po 1 minucie bezczynności</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Skróty z jednym klawiszem modyfikującym, takim jak Ctrl, Alt, Shift lub Win, nie są obsługiwane. Użyj klawisza z modyfikatorami albo skrótu z kilkoma modyfikatorami, na przykład Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Możesz pobrać go ponownie później.</value>
     <value>Niestandardowy skrót</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Kliknij i naciśnij klawisze dla push-to-talk</value>
+    <value>Kliknij tutaj i naciśnij kombinację klawiszy lub przycisk myszy 4 albo 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Podwójne naciśnięcie blokuje nagrywanie</value>

@@ -1112,7 +1112,13 @@ Tem de ter pelo menos um modo.</value>
     <value>Mudar modo</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Clique e prima as teclas que pretende usar</value>
+    <value>Clique aqui e pressione uma combinação de teclas ou o botão 4 ou 5 do mouse.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Botão do mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Liberar a memória dos modelos de fala locais após 1 minuto de inatividade</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Atalhos com um único modificador, como Ctrl, Alt, Shift ou Win, não são suportados. Use uma tecla com modificadores ou um atalho com vários modificadores, como Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Pode voltar a descarregá-lo mais tarde.</value>
     <value>Atalho personalizado</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Clique e prima as teclas para push-to-talk</value>
+    <value>Clique aqui e pressione uma combinação de teclas ou o botão 4 ou 5 do mouse.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dupla pressão para bloquear a gravação</value>

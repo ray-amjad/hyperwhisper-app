@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Промени режим</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Кликните и притисните тастере које желите да користите</value>
+    <value>Кликните овде, па притисните комбинацију тастера или дугме миша 4 или 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Дугме миша {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Ослободи меморију локалних говорних модела након 1 минута неактивности</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Пречице са само једним модификатором, као што су Ctrl, Alt, Shift или Win, нису подржане. Користите тастер са модификаторима или пречицу са више модификатора, на пример Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Прилагођена пречица</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Кликните и притисните тастере за push-to-talk</value>
+    <value>Кликните овде, па притисните комбинацију тастера или дугме миша 4 или 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Двоструки притисак за закључавање снимања</value>

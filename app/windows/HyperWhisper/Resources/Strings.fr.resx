@@ -1112,7 +1112,13 @@ Vous devez conserver au moins un mode.</value>
     <value>Changer de mode</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Cliquez puis appuyez sur les touches que vous voulez utiliser</value>
+    <value>Cliquez ici, puis appuyez sur une combinaison de touches ou sur le bouton 4 ou 5 de la souris.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Bouton de souris {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Libérer la mémoire des modèles vocaux locaux après 1 minute d’inactivité</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Les raccourcis à modificateur unique comme Ctrl, Alt, Shift ou Win ne sont pas pris en charge. Utilisez une touche avec des modificateurs ou un raccourci à plusieurs modificateurs, par exemple Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
     <value>Raccourci personnalisé</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Cliquez et appuyez sur les touches pour push-to-talk</value>
+    <value>Cliquez ici, puis appuyez sur une combinaison de touches ou sur le bouton 4 ou 5 de la souris.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Double appui pour verrouiller l'enregistrement</value>

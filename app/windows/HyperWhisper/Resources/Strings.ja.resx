@@ -1203,7 +1203,13 @@
     <value>モードを変更</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>クリックして使用したいキーを押してください</value>
+    <value>ここをクリックして、キーの組み合わせかマウスボタン 4 または 5 を押してください。</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>マウスボタン {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>ローカル音声モデルを 1 分間使用しなかったらメモリから解放する</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Ctrl、Alt、Shift、Win などの修飾キー単体のショートカットはサポートされていません。修飾キーと組み合わせたキー、または Ctrl+Win のような複数修飾キーのショートカットを使用してください。</value>
@@ -1684,7 +1690,7 @@
     <value>カスタムショートカット</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>クリックしてプッシュトークのキーを押す</value>
+    <value>ここをクリックして、キーの組み合わせかマウスボタン 4 または 5 を押してください。</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>ダブルプレスで録音ロック</value>

@@ -1638,6 +1638,66 @@ internal static class Program
                 Assert(shortcutHook.PressedKeys.Contains(0x11), "named shortcuts must still track SmartPaste's Ctrl");
             });
 
+            Run("Mouse 4 and 5 record, round-trip and pair only matched presses with releases (#3233)", () =>
+            {
+                var app = EnsureSmokeApplication();
+                using var shortcuts = new KeyboardShortcutService { IsDown = _ => true, CanCancel = () => false };
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                bool Down(int button) => hook.HandleMouseEvent(0x020B, button << 16);
+                bool Up(int button) => hook.HandleMouseEvent(0x020C, button << 16);
+                var four = KeyboardShortcut.FromPersistedString("Mouse4");
+                var five = KeyboardShortcut.FromPersistedString("Ctrl+Mouse5");
+                Assert(!four.IsEmpty && !five.IsModifierOnly && four.Clone().ToPersistedString() == "Mouse4"
+                    && five.Clone().ToPersistedString() == "Ctrl+Mouse5", "button lost in settings");
+                Assert(WindowsShortcutMapper.FromPlatform(WindowsShortcutMapper.ToPlatform(five)).Value == five,
+                    "button lost in platform mapping");
+                Assert(!ShortcutValidationService.IsUnsafeStoredActionShortcut(four)
+                    && ShortcutValidationService.ValidateActionShortcut(five) == null, "button refused as a typing key");
+                Assert(ShortcutValidationService.ValidateDuplicate(four, "Cancel", four, new(), new()) != null,
+                    "duplicate mouse shortcut accepted");
+                Assert(shortcuts.RegisterShortcut("toggle", four).IsSuccess
+                    && shortcuts.RegisterShortcut("changeMode", five).IsSuccess, "mouse registration failed");
+
+                var events = new List<string>();
+                shortcuts.ShortcutPressed += (_, e) => events.Add("+" + e.Name);
+                shortcuts.ShortcutReleased += (_, e) => events.Add("-" + e.Name);
+                Assert(!hook.HandleMouseEvent(0x0201, 1 << 16) && !Down(3) && !Up(3), "unrelated click intercepted");
+                Assert(!Down(2) && !Up(2), "missing Ctrl still triggered Mouse 5");
+                Assert(Down(1) && Down(1) && Up(1) && !Up(1), "Mouse 4 did not pair down and up");
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
+                KeyboardShortcut? captured = null;
+                shortcuts.SetMouseRecorder(chord => captured = chord);
+                Assert(Down(2) && Up(2) && captured == five, "capture missed a bound mouse chord");
+                shortcuts.SetMouseRecorder(null);
+                Assert(Down(2), "Ctrl+Mouse 5 missed");
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, VkLControl, 0, IntPtr.Zero);
+                shortcuts.ResetKeyboardState();
+                Assert(Up(2), "modifier release or reset lost the paired release");
+                shortcuts.RegisterShortcut("toggle", new KeyboardShortcut { Key = Key.F8 });
+                shortcuts.RegisterShortcut("cancel", four);
+                Assert(!Down(1) && !Up(1), "idle Cancel swallowed navigation");
+                app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert(events.SequenceEqual(new[] { "+toggle", "-toggle", "+changeMode", "-changeMode" }),
+                    "duplicate, missing or spurious mouse event");
+
+                using var monitor = new PushToTalkMonitor();
+                monitor.Configure(new PushToTalkSettings { Mode = PushToTalkMode.Custom, CustomShortcut = five });
+                monitor.Hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "Ctrl alone started mouse PTT");
+                monitor.HandleMouseButton(true);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.WaitingForActivation, "no mouse PTT hold");
+                monitor.HandleMouseButton(false);
+                // The shared machine confirms a release on the 100 ms debounce tick.
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                var bound = new System.Windows.Threading.DispatcherTimer(
+                    TimeSpan.FromMilliseconds(300), System.Windows.Threading.DispatcherPriority.Background,
+                    (_, _) => frame.Continue = false, app.Dispatcher);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                bound.Stop();
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "mouse PTT stuck");
+            });
+
             Run("bare cancel swallows only an active cancellation, through reset and release (#3247)", () =>
             {
                 var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
@@ -5812,6 +5872,27 @@ internal static class Program
                 var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!["settings"]!.AsObject();
                 Assert(!windowsSlice.Any(entry => entry.Key.StartsWith("streaming", StringComparison.Ordinal)),
                     $"platformExtensions.windows.settings still writes streaming keys: {windowsSlice.ToJsonString()}");
+            });
+
+            Run("backup: idle unloading is opt-in and an older Windows slice leaves it alone (#3234)", () =>
+            {
+                var settings = SettingsService.Instance;
+                Assert(!settings.UnloadIdleModels, "idle unloading defaulted on");
+                try
+                {
+                    settings.UnloadIdleModels = true;
+                    var slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    settings.UnloadIdleModels = false;
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.UnloadIdleModels, "idle preference lost on restore");
+                    slices["windows"] = JsonSerializer.SerializeToElement(new { settings = new { } });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.UnloadIdleModels, "legacy backup overwrote the preference");
+                }
+                finally
+                {
+                    settings.UnloadIdleModels = false;
+                }
             });
 
             Run("backup: Windows push-to-talk round-trips and validates the custom key (#2935)", () =>
@@ -27179,7 +27260,7 @@ internal static class Program
                     Assert(ptt.CustomShortcut == null, $"the stale unsafe custom key must be cleared, got '{ptt.CustomShortcut}'");
 
                     // A legal custom key loads as it is and still drives the hook.
-                    foreach (var legalValue in new[] { "F13", "Ctrl+Shift+K", "Ctrl+Alt" })
+                    foreach (var legalValue in new[] { "F13", "Ctrl+Shift+K", "Ctrl+Alt", "Mouse4", "Ctrl+Mouse5" })
                     {
                         SeedAndReload(PushToTalkMode.Custom, legalValue);
                         Assert(settings.PushToTalk.Mode == PushToTalkMode.Custom

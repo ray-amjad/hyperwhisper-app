@@ -354,6 +354,27 @@ await CheckAsync("client: idle shutdown after the last request, then a fresh sta
     Assert(launcher[1].Commands.OfType<WhisperWorkerLoadCommand>().Count() == 1, "the new worker did not load");
 });
 
+await CheckAsync("client: changing the idle timeout respects a recording hold and restores the default (#3234)", async () =>
+{
+    var launcher = new FakeLauncher();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(5) });
+    await client.SelectModelAsync(model);
+    await client.WarmUpAsync();
+    client.SetIdleTimeout(fast.IdleTimeout);
+    client.SetIdleTimeout(null);
+    await Task.Delay(fast.IdleTimeout * 2);
+    Assert(client.IsRunning, "turning off early unloading left the short timer armed");
+
+    using (client.HoldWarm())
+    {
+        client.SetIdleTimeout(fast.IdleTimeout);
+        await Task.Delay(fast.IdleTimeout * 2);
+        Assert(client.IsRunning, "changing the timeout unloaded a held model");
+    }
+    await WaitUntilAsync(() => !client.IsRunning, "the shorter idle timeout");
+    Assert(client.IdleShutdownCount == 1 && client.Model == model, "idle unload lost the model selection");
+});
+
 await CheckAsync("client: the idle timer restarts with each request", async () =>
 {
     var launcher = new FakeLauncher();

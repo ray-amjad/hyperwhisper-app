@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Mód váltása</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Kattintson, majd nyomja le a használni kívánt billentyűket</value>
+    <value>Kattintson ide, majd nyomjon meg egy billentyűkombinációt vagy a 4. vagy 5. egérgombot.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>{0}. egérgomb</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>A helyi beszédmodellek felszabadítása a memóriából 1 perc tétlenség után</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Az egyetlen módosítóbillentyűből álló gyorsbillentyűk, például a Ctrl, az Alt, a Shift vagy a Win, nem támogatottak. Használjon módosítókkal ellátott billentyűt vagy több módosítós gyorsbillentyűt, például Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Egyéni parancsikon</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Kattintson és nyomja meg a gombokat a push-to-talk-hoz</value>
+    <value>Kattintson ide, majd nyomjon meg egy billentyűkombinációt vagy a 4. vagy 5. egérgombot.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dupla nyomás a felvétel zárolásához</value>

@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Změnit režim</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klikněte a stiskněte klávesy, které chcete použít</value>
+    <value>Klikněte sem a stiskněte kombinaci kláves nebo tlačítko myši 4 či 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Tlačítko myši {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Uvolnit místní řečové modely z paměti po 1 minutě nečinnosti</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Zkratky s jedním modifikátorem, jako je Ctrl, Alt, Shift nebo Win, nejsou podporovány. Použijte klávesu s modifikátory nebo zkratku s více modifikátory, například Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>Vlastní zkratka</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klikněte a stiskněte klávesy pro push-to-talk</value>
+    <value>Klikněte sem a stiskněte kombinaci kláves nebo tlačítko myši 4 či 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dvojitým stiskem zamknout nahrávání</value>

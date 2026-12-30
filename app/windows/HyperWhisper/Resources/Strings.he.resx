@@ -1112,7 +1112,13 @@ You must have at least one mode.</value>
     <value>שינוי מצב</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>לחץ והקש על המקשים שברצונך להשתמש בהם</value>
+    <value>יש ללחוץ כאן ואז להקיש צירוף מקשים או ללחוץ על לחצן עכבר 4 או 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>לחצן עכבר {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>שחרור מודלי הדיבור המקומיים מהזיכרון לאחר דקה של חוסר פעילות</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>קיצורי דרך עם מקש החלפה יחיד כמו Ctrl, Alt, Shift או Win אינם נתמכים. השתמש במקש עם מקשי החלפה או בקיצור עם כמה מקשי החלפה, כגון Ctrl+Win.</value>
@@ -1606,7 +1612,7 @@ You can re-download it later.</value>
     <value>קיצור דרך מותאם אישית</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>לחץ ולחץ על המקשים עבור push-to-talk</value>
+    <value>יש ללחוץ כאן ואז להקיש צירוף מקשים או ללחוץ על לחצן עכבר 4 או 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>לחיצה כפולה לנעילת הקלטה</value>

@@ -28,7 +28,7 @@ public sealed record WhisperWorkerTranscript(string Text, string RawText, string
 /// <summary>The client's timings. Only tests change them; the app uses the defaults.</summary>
 public sealed record WhisperWorkerClientTimings
 {
-    /// <summary>D2 (issue #1194): a fixed five minutes, with no user setting.</summary>
+    /// <summary>Default worker lifetime when faster idle unloading is off (#1194).</summary>
     public static readonly TimeSpan DefaultIdleTimeout = TimeSpan.FromMinutes(5);
 
     public TimeSpan IdleTimeout { get; init; } = DefaultIdleTimeout;
@@ -104,6 +104,7 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
     private long _coldWork;
     private int _holds;
     private int _active;
+    private TimeSpan? _idleTimeoutOverride;
     private long _idleGeneration;
     private CancellationTokenSource? _idleDelay;
     private bool _disposed;
@@ -631,6 +632,20 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Null restores the normal worker timeout. Existing holds and requests still win.</summary>
+    public void SetIdleTimeout(TimeSpan? timeout)
+    {
+        if (timeout is { } value && value <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+
+        lock (_sync)
+        {
+            if (_disposed || _idleTimeoutOverride == timeout) return;
+            _idleTimeoutOverride = timeout;
+            ArmIdleLocked();
+        }
+    }
+
     private void CancelIdleLocked()
     {
         _idleGeneration++;
@@ -646,14 +661,14 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
         var generation = _idleGeneration;
         var delay = new CancellationTokenSource();
         _idleDelay = delay;
-        _ = IdleAfterAsync(generation, delay.Token);
+        _ = IdleAfterAsync(generation, _idleTimeoutOverride ?? _timings.IdleTimeout, delay.Token);
     }
 
-    private async Task IdleAfterAsync(long generation, CancellationToken token)
+    private async Task IdleAfterAsync(long generation, TimeSpan timeout, CancellationToken token)
     {
         try
         {
-            await Task.Delay(_timings.IdleTimeout, token).ConfigureAwait(false);
+            await Task.Delay(timeout, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -678,7 +693,7 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
             }
             if (_session is { } session)
             {
-                _info($"WhisperWorkerClient: Idle for {_timings.IdleTimeout.TotalMinutes:0.##} min; stopping the worker");
+                _info($"WhisperWorkerClient: Idle for {timeout.TotalMinutes:0.##} min; stopping the worker");
                 IdleShutdownCount++;
                 var loaded = session.LoadedModel;
                 await ShutdownSessionAsync(session).ConfigureAwait(false);

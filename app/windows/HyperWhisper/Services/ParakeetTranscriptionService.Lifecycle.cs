@@ -262,12 +262,82 @@ public partial class ParakeetTranscriptionService
         }
     }
 
+    // Guarded by _drainSync. The timeout starts at the last release, including
+    // recording/file leases, preloads and any outstanding cancelled read.
+    private TimeSpan? _idleTimeout;
+    private CancellationTokenSource? _idleDelay;
+    internal Action? IdleUnloaded { get; set; }
+
+    internal void SetIdleTimeout(TimeSpan? timeout)
+    {
+        lock (_drainSync)
+        {
+            if (_idleTimeout == timeout) return;
+            _idleTimeout = timeout;
+            RestartIdleTimerLocked();
+        }
+    }
+
+    private void CancelIdleTimerLocked()
+    {
+        _idleDelay?.Cancel();
+        _idleDelay?.Dispose();
+        _idleDelay = null;
+    }
+
+    private void RestartIdleTimerLocked()
+    {
+        CancelIdleTimerLocked();
+        if (_idleTimeout is not { } timeout || !_isReady || _pendingRequests != 0 || _inFlightDrainCts != null)
+            return;
+
+        _idleDelay = new CancellationTokenSource();
+        _ = UnloadAfterIdleAsync(timeout, _idleDelay.Token);
+    }
+
+    private async Task UnloadAfterIdleAsync(TimeSpan timeout, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(timeout, token).ConfigureAwait(false);
+            await _transcriptionLock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                lock (_drainSync)
+                {
+                    // A job that started and finished while we waited replaced this
+                    // timer. A job still running will start a fresh one on release.
+                    if (token.IsCancellationRequested || !_isReady || _pendingRequests != 0 || _inFlightDrainCts != null)
+                        return;
+
+                    // Publish cold before another caller can lease the warm daemon.
+                    _isReady = false;
+                    Interlocked.Increment(ref _teardownGeneration);
+                    CancelIdleTimerLocked();
+                }
+
+                DisposeModelCore(advanceTeardownGeneration: false, transcriptionLockHeld: true);
+            }
+            finally
+            {
+                _transcriptionLock.Release();
+            }
+            IdleUnloaded?.Invoke();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"ParakeetTranscriptionService: Idle unload failed: {ex.Message}");
+        }
+    }
+
     private void ExitRequest()
     {
         bool unloadNow;
         lock (_drainSync)
         {
             _pendingRequests--;
+            if (_pendingRequests == 0) RestartIdleTimerLocked();
             unloadNow = _pendingRequests == 0 && _unloadWhenDrained;
         }
 

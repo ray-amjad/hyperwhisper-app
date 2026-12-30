@@ -520,8 +520,16 @@ public partial class MainViewModel : ViewModelBase
     public void StopCloudKeepalive()
         => _transcriptionOrchestrator.StopKeepalive();
 
+    private void UpdateModelIdleTimeout()
+    {
+        TimeSpan? timeout = _settingsService.UnloadIdleModels ? TimeSpan.FromMinutes(1) : null;
+        _transcriptionService.SetIdleTimeout(timeout);
+        _parakeetTranscriptionService.SetIdleTimeout(timeout);
+    }
+
     private void OnSettingsChanged(object? sender, EventArgs e)
     {
+        UpdateModelIdleTimeout();
         RegisterShortcutsFromSettings();
         // After, not before: RegisterShortcutsFromSettings is what refreshes HotkeyText,
         // and the Start Recording badge shows the same chord the status bar does.
@@ -539,6 +547,10 @@ public partial class MainViewModel : ViewModelBase
             { "cancel", _settingsService.CancelShortcut },
             { "changeMode", _settingsService.ChangeModeShortcut }
         };
+
+        var pushToTalk = _settingsService.PushToTalk;
+        if (pushToTalk is { Mode: PushToTalkMode.Custom, CustomShortcut: { IsMouseShortcut: true } button })
+            shortcuts["pushToTalk"] = button;
 
         _shortcutService.AttachWindowIfNeeded();
         var results = _shortcutService.RegisterShortcuts(shortcuts);
@@ -564,7 +576,7 @@ public partial class MainViewModel : ViewModelBase
         HotkeyText = shortcuts["toggle"].ToDisplayString();
         StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
 
-        _pushToTalkMonitor.Configure(_settingsService.PushToTalk);
+        _pushToTalkMonitor.Configure(pushToTalk);
         _pushToTalkMonitor.Start();
     }
 
@@ -581,6 +593,8 @@ public partial class MainViewModel : ViewModelBase
             UpdateModelStatus();
             InitializeShortcuts();
             InitializeLocalModelHealthMonitoring();
+            _parakeetTranscriptionService.IdleUnloaded = OnModelIdleUnloaded;
+            UpdateModelIdleTimeout();
             _pasteService = new SmartPasteService();
             await AutoLoadModelAsync();
             await InitializeGettingStartedAsync();
@@ -1099,6 +1113,13 @@ public partial class MainViewModel : ViewModelBase
     // =========================================================================
     // BROKEN LOCAL MODELS (#1598)
     // =========================================================================
+
+    private void OnModelIdleUnloaded()
+    {
+        var dispatcher = WpfApplication.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.HasShutdownStarted)
+            dispatcher.BeginInvoke(UpdateModelStatus);
+    }
 
     private void InitializeLocalModelHealthMonitoring()
     {
@@ -2050,6 +2071,9 @@ public partial class MainViewModel : ViewModelBase
     {
         switch (e.Name)
         {
+            case "pushToTalk":
+                _pushToTalkMonitor.HandleMouseButton(down: true);
+                break;
             case "toggle":
                 _transcriptionOrchestrator.PrewarmCloudConnectionIfActive(SelectedMode);
                 if (_hotkeyBlocked || IsTranscribing)
@@ -2095,6 +2119,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnShortcutReleased(object? sender, KeyboardShortcutService.ShortcutEventArgs e)
     {
+        if (e.Name == "pushToTalk") _pushToTalkMonitor.HandleMouseButton(down: false);
         if (e.Name == "toggle")
         {
             _toggleShortcutHeld = false;
@@ -3570,6 +3595,7 @@ public partial class MainViewModel : ViewModelBase
         _shortcutService.ShortcutPressed -= OnShortcutPressed;
         _shortcutService.ShortcutReleased -= OnShortcutReleased;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+        _parakeetTranscriptionService.IdleUnloaded = null;
         LocalModelHealth.Changed -= OnLocalModelHealthChanged;
         ModelDownloadService.Instance.DownloadChanged -= OnModelDownloadChanged;
         _transcriptionOrchestrator.PostProcessingWarning -= _orchestratorWarningHandler;
