@@ -77,13 +77,14 @@ export async function loader({ params, url, request }: LoaderFunctionArgs) {
   return {
     locale,
     metadata: await creditsMetadata(locale),
-    code,
+    ...(code ? { code } : {}),
   };
 }
 
 export default function CreditsPage() {
-  const { locale, linked, currentEmail, links, code } =
-    useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
+  const { locale, linked, currentEmail, links } = data;
+  const code = "code" in data ? data.code : undefined;
 
   return (
     <DuskPage>
