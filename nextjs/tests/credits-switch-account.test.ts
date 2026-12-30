@@ -143,6 +143,11 @@ async function visit(searchParams: Record<string, string>, locale: string) {
 }
 
 describe("a signed-in visitor opens an app's top-up link", () => {
+  test("the account choice keeps the promo code through the key-free redirect", async () => {
+    const { html } = await open({ license_key: THEIR_KEY, code: "SAVE10" });
+    assert.ok(html.includes('href="/en/user/dashboard?code=SAVE10"'));
+  });
+
   test("another account's key: both accounts are named, with two ways on", async () => {
     for (const name of ["license_key", "id"]) {
       const { html } = await open({ [name]: THEIR_KEY });

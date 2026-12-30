@@ -29,6 +29,7 @@ type Delivery = "A" | "B";
 
 const emails: Array<{ kind: "mint" | "topup"; licenseKey: string }> = [];
 let nextKey = 0;
+let failBalanceOnce = false;
 
 moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   namedExports: { stripe: {} },
@@ -81,6 +82,13 @@ before(async () => {
   real = await loadDbLayer();
   // Wrap the real db-layer, then load the webhook so it binds to the wrapper.
   const wrapped: Record<string, unknown> = { ...real };
+  wrapped.getCreditBalance = async (userId: string) => {
+    if (failBalanceOnce) {
+      failBalanceOnce = false;
+      throw new Error("Balance unavailable");
+    }
+    return real.getCreditBalance(userId);
+  };
   wrapped.findAccountByStripeSession = async (id: string) => {
     const row = await real.findAccountByStripeSession(id);
     if (who.getStore() === "B") gates.bLookedUpSession.resolve();
@@ -120,6 +128,7 @@ after(() => {
 beforeEach(async () => {
   await resetDatabase();
   emails.length = 0;
+  failBalanceOnce = false;
   gates = {
     bLookedUpSession: deferred(),
     aInsertedKey: deferred(),
@@ -179,3 +188,34 @@ test("a second checkout by the same email still pools into the first key with a 
     ["mint", "topup"],
   );
 });
+
+for (const path of ["direct", "pooled"]) {
+  test(`${path} top-up receipt after a failed balance read (#2948)`, async (t) => {
+    const email = "receipt@example.test";
+    await handleCreditPurchase(guestCheckout("cs_first", email), "evt_first");
+    const [key] = await real.getAccountKeysByEmail(email);
+    const session = guestCheckout("cs_retry", email);
+    if (path === "direct") {
+      session.metadata = {
+        ...session.metadata,
+        account_key_id: key.id,
+        license_key: key.key.slice(0, 7),
+      };
+    }
+
+    failBalanceOnce = true;
+    await assert.rejects(
+      handleCreditPurchase(session, "evt_retry"),
+      /Balance unavailable/,
+    );
+    await handleCreditPurchase(session, "evt_retry");
+    assert.equal(
+      await real.getCreditBalance(key.userId),
+      10_000,
+      "one 5,000-credit top-up",
+    );
+
+    t.todo("Decide whether a retry must send our receipt in addition to Stripe's");
+    assert.deepEqual(emails.map((e) => e.kind), ["mint", "topup"]);
+  });
+}

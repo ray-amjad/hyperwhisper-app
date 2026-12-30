@@ -1268,14 +1268,17 @@ export async function getDeviceCountsPerLicense(
 export async function upsertEmail(data: {
   email: string;
   source?: string | null;
-}): Promise<void> {
-  await db
+}): Promise<boolean> {
+  const [inserted] = await db
     .insert(emails)
     .values({
       email: data.email,
       source: data.source ?? null,
     })
-    .onConflictDoNothing({ target: emails.email });
+    .onConflictDoNothing({ target: emails.email })
+    .returning({ id: emails.id });
+
+  return !!inserted;
 }
 
 // ---------------------------------------------------------------------------

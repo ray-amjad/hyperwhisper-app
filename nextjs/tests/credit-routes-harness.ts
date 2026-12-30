@@ -51,6 +51,7 @@ export const calls = {
   customerList: [] as CustomerListQuery[],
   customerCreate: [] as Record<string, unknown>[],
   customerRetrieve: [] as string[],
+  promotionList: [] as Record<string, unknown>[],
   sessionCreate: [] as Record<string, unknown>[],
   /** Every rate-limit check, in order: which limiter, keyed by what. */
   rateLimit: [] as RateLimitCall[],
@@ -88,6 +89,7 @@ export const behaviour = {
    * deleted customer.
    */
   customerEmails: {} as Record<string, string | null>,
+  promotions: [] as Array<{ id: string; code: string; active: boolean; customer?: string }>,
   /** Thrown by `stripe.checkout.sessions.create` when set. */
   sessionError: null as unknown,
   /** URL the created session carries. `null` models Stripe returning none. */
@@ -139,6 +141,7 @@ export function resetHarness(): void {
   calls.customerList.length = 0;
   calls.customerCreate.length = 0;
   calls.customerRetrieve.length = 0;
+  calls.promotionList.length = 0;
   calls.sessionCreate.length = 0;
   calls.rateLimit.length = 0;
   rateLimitCounts.clear();
@@ -153,6 +156,7 @@ export function resetHarness(): void {
   behaviour.existingCustomers = [];
   behaviour.createdCustomerId = "cus_created";
   behaviour.customerEmails = {};
+  behaviour.promotions = [];
   behaviour.sessionError = null;
   behaviour.sessionUrl = "https://checkout.stripe.test/c/pay/cs_test_1";
   behaviour.rateLimitMax = Number.POSITIVE_INFINITY;
@@ -237,6 +241,15 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
                   (row) => row.stripeCustomerId === id,
                 )?.email;
           return email === null ? { id, deleted: true } : { id, email };
+        },
+      },
+      promotionCodes: {
+        list: async (query: Record<string, unknown>) => {
+          calls.promotionList.push(query);
+          const data = behaviour.promotions.filter(
+            (p) => !query.customer || p.customer === query.customer,
+          );
+          return { data: data.slice(0, Number(query.limit)) };
         },
       },
       checkout: {
