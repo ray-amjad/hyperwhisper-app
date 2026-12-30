@@ -18,7 +18,7 @@ public sealed class OpenedFileQueue
 {
     // Guards _pending, _dropped and _isStopped.
     private readonly object _gate = new();
-    private readonly Queue<string> _pending = new();
+    private readonly Queue<(string Path, Func<string, Task>? Import)> _pending = new();
     private readonly List<string> _dropped = new();
     private readonly TimeSpan _busyPollInterval;
     private Func<bool>? _canStart;
@@ -75,7 +75,7 @@ public sealed class OpenedFileQueue
                     continue;
                 }
 
-                _pending.Enqueue(path);
+                _pending.Enqueue((path, null));
                 accepted++;
             }
 
@@ -84,6 +84,18 @@ public sealed class OpenedFileQueue
         }
 
         return true;
+    }
+
+    // A picker request already has a mode. Keep its import with the path so
+    // Open With files can still use the mode selected when they start.
+    internal void EnqueuePick(string path, Func<string, Task> import)
+    {
+        lock (_gate)
+        {
+            if (_isStopped) return;
+            _pending.Enqueue((path, import));
+        }
+        Start();
     }
 
     /// <summary>
@@ -111,7 +123,7 @@ public sealed class OpenedFileQueue
                 LoggingService.Warn($"OpenedFiles: the app is closing; dropped {_pending.Count} file(s) that had not started");
 
             _isStopped = true;
-            _dropped.AddRange(_pending);
+            _dropped.AddRange(_pending.Select(file => file.Path));
             _pending.Clear();
         }
     }
@@ -144,9 +156,9 @@ public sealed class OpenedFileQueue
             loggedWait = false;
             try
             {
-                string next;
+                (string Path, Func<string, Task>? Import) next;
                 lock (_gate) next = _pending.Dequeue();
-                await transcribe(next);
+                await (next.Import ?? transcribe)(next.Path);
             }
             catch (Exception ex)
             {

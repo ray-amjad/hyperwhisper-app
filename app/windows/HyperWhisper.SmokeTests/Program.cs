@@ -7871,12 +7871,20 @@ internal static class Program
                     "the local empty-capture diagnostic must stay separable from the provider one in Sentry");
             });
 
+            Run("modes: deleting a mode already removed elsewhere closes the editor without success", () =>
+            {
+                var missing = ModeEditorWindow.DeleteResponse(Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.NotFound));
+                var deleted = ModeEditorWindow.DeleteResponse(Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.Deleted));
+                Assert(!missing.Deleted && missing.MessageKey == null, "the editor claimed a change or offered a retry for a missing mode");
+                Assert(deleted.Deleted && deleted.MessageKey == null, "a real deletion did not signal a change");
+            });
+
             Run("modes: the last mode keeps its editor and Local API refusals", () =>
             {
                 SuiteDatabasePath();
                 var modes = ModeService.Instance;
                 var last = modes.GetAllModes().Single();
-                Assert(ModeEditorWindow.DeleteMessageKey(modes.DeleteMode(last.Id)) == "mode.editor.delete.cannotDelete.message",
+                Assert(ModeEditorWindow.DeleteResponse(modes.DeleteMode(last.Id)).MessageKey == "mode.editor.delete.cannotDelete.message",
                     "the last mode lost its explanation");
                 var backend = new WindowsLocalApiBackend(LocalApiServer.Instance);
                 AssertModeFailure(() => backend.DeleteModeAsync(last.Id.ToString(), default).GetAwaiter().GetResult(),
@@ -7887,7 +7895,7 @@ internal static class Program
                 WithRefusedModeWrite("DELETE", (_, mode) =>
                 {
                     var result = ModeService.Instance.DeleteMode(mode.Id);
-                    Assert(result.IsFailure && ModeEditorWindow.DeleteMessageKey(result) == "mode.editor.delete.failed.message",
+                    Assert(result.IsFailure && ModeEditorWindow.DeleteResponse(result).MessageKey == "mode.editor.delete.failed.message",
                         "the editor attributed a refused write to the last-mode rule");
                 }));
 
@@ -21952,6 +21960,21 @@ internal static class Program
                 var boundedEmoji = MenuItemText.Bound(emoji);
                 Assert(!char.IsSurrogate(boundedEmoji[^2]),
                     "Bound() cut a surrogate pair in half");
+            });
+
+            Run("history: both retry menu actions follow the selected row's running retry", () =>
+            {
+                EnsureSmokeApplication();
+                var page = new HyperWhisper.Views.Pages.HistoryPage();
+                var menu = page.TranscriptList.ContextMenu;
+                var row = new TranscriptViewModel(new Transcript { Status = TranscriptStatus.Failed }) { IsRetrying = true };
+                menu.DataContext = new { SelectedTranscript = row };
+                var items = menu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
+                var retry = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("common.retry")));
+                var retryWith = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("history.context.retryWith")));
+                Assert(!retry.IsEnabled && !retryWith.IsEnabled, "a running retry still has an enabled retry action");
+                row.IsRetrying = false;
+                Assert(retry.IsEnabled && retryWith.IsEnabled, "retry actions stayed disabled after the retry finished");
             });
 
             Run("history: a 300-character mode name stays inside the transcript detail pane — issue #525", () =>

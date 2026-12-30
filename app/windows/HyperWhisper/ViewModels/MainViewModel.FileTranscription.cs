@@ -7,6 +7,7 @@ using HyperWhisper.FileTranscription;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.OpenedFiles;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 
@@ -23,6 +24,8 @@ public partial class MainViewModel
     // =========================================================================
     // FILE TRANSCRIPTION
     // =========================================================================
+
+    private readonly OpenedFileQueue _openedFiles = App.OpenedFiles;
 
     /// <summary>
     /// True while the Transcribe File dialog is on screen. The tray disables its
@@ -110,8 +113,14 @@ public partial class MainViewModel
             return;
         }
 
-        // A dictation can still start from its shortcut while the dialog is
-        // open. Say so rather than drop the pick with only a log line.
+        // The shortcut can start dictation inside the dialog. During startup
+        // keep the pick on its requested mode until the whole dictation ends.
+        if (ActiveRecordingMode != null && !IsRecording && !IsTranscribing)
+        {
+            _openedFiles.EnqueuePick(dialog.FileName, path => TranscribeFileAsync(path, mode));
+            return;
+        }
+
         if (!CanStartFileTranscription())
         {
             ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
@@ -164,9 +173,8 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Whether a file opened with Open With or a command line may start now. Unlike a
-    /// pick, such a file waits its turn (<see cref="Services.OpenedFiles.OpenedFileQueue"/>),
-    /// so everything that would refuse it or run beside it counts as busy.
+    /// Whether a queued file may start now. Everything that would refuse it
+    /// or run beside it counts as busy.
     /// </summary>
     internal bool CanStartOpenedFile =>
         CanOfferTrayFileTranscription

@@ -2015,9 +2015,14 @@ public partial class ModeEditorWindow : Window
         Close();
     }
 
-    internal static string? DeleteMessageKey(Result<ModeDeleteOutcome> result) =>
-        result.IsFailure ? "mode.editor.delete.failed.message" :
-        result.Value == ModeDeleteOutcome.LastMode ? "mode.editor.delete.cannotDelete.message" : null;
+    internal static (bool Deleted, string? MessageKey) DeleteResponse(Result<ModeDeleteOutcome> result) =>
+        (result.IsSuccess, result.Value) switch
+        {
+            (true, ModeDeleteOutcome.Deleted) => (true, null),
+            (true, ModeDeleteOutcome.NotFound) => (false, null), // Already removed elsewhere.
+            (true, ModeDeleteOutcome.LastMode) => (false, "mode.editor.delete.cannotDelete.message"),
+            _ => (false, "mode.editor.delete.failed.message")
+        };
 
     private void DeleteModeButton_Click(object sender, RoutedEventArgs e)
     {
@@ -2031,7 +2036,8 @@ public partial class ModeEditorWindow : Window
 
         var deleted = ModeService.Instance.DeleteMode(_mode.Id);
 
-        if (DeleteMessageKey(deleted) is { } messageKey)
+        var response = DeleteResponse(deleted);
+        if (response.MessageKey is { } messageKey)
         {
             WpfMessageBox.Show(
                 Loc.S(messageKey),
@@ -2041,7 +2047,7 @@ public partial class ModeEditorWindow : Window
             return;
         }
 
-        DialogResult = true; // Treating delete as a successful "change" that requires parent refresh
+        DialogResult = response.Deleted;
         Close();
     }
 

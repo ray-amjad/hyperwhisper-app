@@ -759,7 +759,53 @@ internal static class ScriptGuardPorts
             Assert(vm.CanStartOpenedFile && vm.CanOfferTrayFileTranscription, "the file gate stayed closed");
             vm.ShowFileDialogOverride = _ => { vm.IsModelLoading = true; return true; };
             vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
-            Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a recording started inside the dialog did not report the busy pick");
+            Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a background load without a recording lost its busy toast");
+        });
+
+        run("dictation: a file picked during model loading waits for dictation and keeps the requested mode", () =>
+        {
+            var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+            var queue = new HyperWhisper.Services.OpenedFiles.OpenedFileQueue(TimeSpan.FromMilliseconds(5));
+            SetField(vm, "_openedFiles", queue);
+            queue.Configure(() => vm.CanStartOpenedFile, vm.TranscribeOpenedFileAsync);
+            using var parakeet = new ParakeetTranscriptionService();
+            SetField(vm, "_parakeetTranscriptionService", parakeet);
+            var pick = new Mode { ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "missing-pick" };
+            var recording = new Mode { ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "missing-recording" };
+            var toasts = new List<string>();
+            vm.ShowErrorToastRequested += (_, e) => toasts.Add(e.Message);
+            var path = Path.Combine(Path.GetTempPath(), $"pick-{Guid.NewGuid():N}.wav");
+            try
+            {
+                // A missing model identifies the mode without starting an engine.
+                File.WriteAllBytes(path, new byte[] { 1 });
+                vm.ShowFileDialogOverride = dialog =>
+                {
+                    dialog.FileName = path;
+                    SetField(vm, "_activeRecordingMode", recording);
+                    vm.IsModelLoading = true;
+                    return true;
+                };
+                vm.TranscribeFileWithModeAsync(pick).GetAwaiter().GetResult();
+                Assert(queue.PendingCount == 1 && toasts.Count == 0, "the pick was lost or ran during startup");
+
+                SetField(vm, "_selectedMode", recording);
+                vm.IsModelLoading = false;
+                Assert(!vm.CanStartOpenedFile, "the gap after loading released the pick");
+                vm.IsTranscribing = true;
+                Assert(!vm.CanStartOpenedFile, "the pick could run alongside transcription");
+                SetField(vm, "_isTranscribing", false);
+                SetField(vm, "_activeRecordingMode", null);
+                Assert(PumpUntil(() => queue.DrainTask.IsCompleted, 5000), "the queued pick never ran");
+                queue.DrainTask.GetAwaiter().GetResult();
+                Assert(toasts.SequenceEqual(new[] { Loc.S("errors.modelNotDownloaded", "missing-pick") }),
+                    "the queued path or mode changed, or the pick ran more than once");
+            }
+            finally
+            {
+                queue.Stop();
+                TryDeleteFile(path);
+            }
         });
 
         run("dictation: a context capture exception releases the file transcription gate", () =>
