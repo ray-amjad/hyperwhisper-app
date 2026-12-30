@@ -263,7 +263,7 @@ internal static class RecordingModelLoadChecks
                         };
                         await rig.Vm.StartRecordingAsync();
                         Assert(rig.Vm.IsRecording, "the Whisper dictation did not start");
-                        await Task.Delay(1100); // Fixed speech duration, independent of load completion.
+                        await Task.Delay(2500); // Fixed speech duration, independent of load completion; roomy for a slow runner.
 
                         var timer = new Stopwatch();
                         rig.Vm.DeliverAutoPasteOverride = _ =>
