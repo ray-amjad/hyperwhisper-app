@@ -90,3 +90,27 @@ for (const [path, status, secured, method = "GET"] of [
       assert.equal(response.headers.get(key), secured ? value : null, key);
   });
 }
+
+test("locale cookies and cookie-dependent redirects stay private", async () => {
+  const { outer } = await import("../workers/hono");
+  for (const [path, headers] of [
+    ["/de", { "accept-language": "en" }],
+    ["/", { cookie: "NEXT_LOCALE=de" }],
+    ["/en/user/dashboard", {}],
+    ["/en/checkout/?license_key=example", {}],
+  ] as const) {
+    const response = await outer.request(
+      path,
+      { headers },
+      {},
+      { props: {}, waitUntil() {}, passThroughOnException() {} },
+    );
+    if (path === "/de")
+      assert.match(response.headers.get("set-cookie") ?? "", /NEXT_LOCALE=de/);
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /private, .*no-store/,
+      path,
+    );
+  }
+});

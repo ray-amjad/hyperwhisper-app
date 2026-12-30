@@ -61,7 +61,10 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
     services.outbound,
     async ({ origin: base }: { origin: string }) => {
       async function get(route: string) {
-        const response = await fetch(`${base}${route}`, { redirect: "manual" });
+        const response = await fetch(`${base}${route}`, {
+          redirect: "manual",
+          headers: { "accept-language": "en" },
+        });
 
         return {
           status: response.status,
@@ -78,7 +81,7 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
 
             assert.equal(status, 200);
             assert.match(body, /<main\b/);
-            assert.equal(cacheControl, "s-maxage=31536000");
+            assert.equal(cacheControl, "public, max-age=0, must-revalidate");
             assert.doesNotMatch(cacheControl, /private|no-store/, cacheControl);
           },
         );
@@ -230,7 +233,7 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
           ]) {
             const { status, cacheControl, body } = await get(route);
             assert.equal(status, 200, route);
-            assert.equal(cacheControl, "s-maxage=31536000");
+            assert.equal(cacheControl, "public, max-age=0, must-revalidate");
             assert.ok(
               body.includes(
                 `rel="alternate" type="text/markdown" href="https://www.hyperwhisper.com${route}.md"`,

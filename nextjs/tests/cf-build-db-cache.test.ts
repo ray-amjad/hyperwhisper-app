@@ -9,6 +9,7 @@ function setup(t: TestContext) {
   let now = 100000;
   t.mock.method(Date, "now", () => now);
   const copies = new Map<string, Response>();
+  const calls = { reads: 0, writes: 0 };
   const pending: Promise<unknown>[] = [];
   const ctx = {
     waitUntil: (work: Promise<unknown>) => pending.push(work),
@@ -18,9 +19,11 @@ function setup(t: TestContext) {
     caches: {
       default: {
         async match(key: Request) {
+          calls.reads++;
           return copies.get(key.url)?.clone();
         },
         async put(key: Request, res: Response) {
+          calls.writes++;
           copies.set(key.url, res);
         },
         async delete(key: Request) {
@@ -46,49 +49,51 @@ function setup(t: TestContext) {
   return {
     get,
     copies,
+    calls,
     advance: (seconds: number) => {
       now += seconds * 1000;
     },
   };
 }
 
-for (const [path, lifetime] of [
-  ["/en", 31536000],
-  ["/ar", 31536000],
-  ["/ja/download", 31536000],
-  ["/ar/legal/privacy-policy", 31536000],
-  ["/docs", 31536000],
-  ["/docs/models", 31536000],
-  ["/docs-md/models", 31536000],
-  ["/docs/llms-full.txt", 31536000],
-  ["/docs/sitemap.xml", 31536000],
-  ["/robots.txt", 31536000],
-  ["/sitemap.xml", 60],
-  ["/en/blog", 60],
-  ["/en/blog/post", 60],
-  ["/en/latency", 3600],
-  ["/en/choosing-a-model", 3600],
-] as const) {
-  test(
-    path +
-      " renders on first request and refreshes stale data in the background",
-    async (t) => {
-      const { get, advance, copies } = setup(t);
-      const first = await get(path);
-      assert.equal(await first.text(), "1");
-      assert.equal(copies.size, 1);
-      advance(lifetime - 1);
-      assert.equal(await (await get(path)).text(), "1");
-      advance(1);
-      const stale = await get(path);
-      assert.equal(await stale.text(), "1");
+for (const path of [
+  "/en",
+  "/ar",
+  "/ja/download",
+  "/ar/legal/privacy-policy",
+  "/docs",
+  "/docs/models",
+  "/docs-md/models",
+  "/docs/llms-full.txt",
+  "/docs/sitemap.xml",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/en/blog",
+  "/en/blog/post",
+  "/en/latency",
+  "/en/choosing-a-model",
+]) {
+  test(path + " expires at 60 seconds", async (t) => {
+    const { get, advance, copies } = setup(t);
+    const first = await get(path);
+    assert.equal(await first.text(), "1");
+    assert.equal(copies.size, 1);
+    const copy = copies.get(origin + path + "?build=first");
+    assert.equal(copy?.headers.get("cache-control"), "public, max-age=60");
+    advance(59);
+    const hit = await get(path);
+    assert.equal(await hit.text(), "1");
+    for (const response of [first, hit]) {
+      // A downstream cache must not start another minute on a hit.
       assert.equal(
-        stale.headers.get("cache-control"),
-        first.headers.get("cache-control"),
+        response.headers.get("cache-control"),
+        "public, max-age=0, must-revalidate",
       );
-      assert.equal(await (await get(path)).text(), "2");
-    },
-  );
+    }
+    advance(1);
+    assert.equal(await (await get(path)).text(), "2");
+    assert.equal(await (await get(path)).text(), "2");
+  });
 }
 
 test("encoded blog slugs cannot retain a separate copy after publication", async (t) => {
@@ -96,22 +101,19 @@ test("encoded blog slugs cannot retain a separate copy after publication", async
   const path = "/en/blog/%70ost";
   const first = await get(path);
   assert.equal(await first.text(), "1");
-  assert.equal(first.headers.get("cache-control"), "s-maxage=60, stale-while-revalidate=31535940");
+  assert.match(first.headers.get("cache-control") ?? "", /no-store/);
   assert.equal(await (await get(path)).text(), "2");
   assert.equal(copies.size, 0);
 });
 
-test("a failed refresh preserves the last good render for at most a day", async (t) => {
+test("a failed refresh never serves the expired blog or caches an error", async (t) => {
   const { get, advance } = setup(t);
   const path = "/en/blog";
   assert.equal((await get(path, {}, { status: 500 })).status, 500);
   assert.equal(await (await get(path)).text(), "2");
   advance(60);
-  assert.equal(await (await get(path, {}, { status: 500 })).text(), "2");
-  advance(86399);
-  assert.equal(await (await get(path, {}, { status: 500 })).text(), "2");
-  advance(1);
   assert.equal((await get(path, {}, { status: 500 })).status, 500);
+  assert.equal(await (await get(path)).text(), "4");
 });
 
 test("invalidation and a different build both force a fresh render", async (t) => {
@@ -124,31 +126,60 @@ test("invalidation and a different build both force a fresh render", async (t) =
 });
 
 test("private requests, data loads, unknown queries and cookies never read or replace a public copy", async (t) => {
-  const { get, copies } = setup(t);
-  await get("/en", {}, { headers: { "set-cookie": "x=1" } });
-  assert.equal(copies.size, 0);
-  await get("/en");
-  for (const init of [
-    { method: "HEAD" },
-    { method: "POST" },
-    { headers: { cookie: "better-auth.session_token=x" } },
-    { headers: { cookie: "__Secure-better-auth.session_token=x" } },
-    { headers: { authorization: "Bearer value" } },
-  ] as RequestInit[]) {
-    assert.notEqual(await (await get("/en", init)).text(), "2");
+  const { get, copies, calls } = setup(t);
+  assert.equal(await (await get("/en")).text(), "1");
+  for (const [path, init] of [
+    ["/en", { method: "HEAD" }],
+    ["/en", { method: "POST" }],
+    ["/en", { headers: { cookie: "better-auth.session_token=x" } }],
+    ["/en", { headers: { cookie: "__Secure-better-auth.session_token=x" } }],
+    ["/en", { headers: { cookie: "NEXT_LOCALE=de" } }],
+    ["/en", { headers: { cookie: "other=1" } }],
+    ["/en", { headers: { authorization: "Bearer value" } }],
+    ["/en?unknown=yes"],
+    ["/en?key=example"],
+    ["/en?license_key=example"],
+    ["/en?id=example"],
+    ["/en/purchase-success?session_id=example"],
+    ["/en.data"],
+    ["/docs/models.data"],
+    ["/en/credits?license_key=example"],
+    ["/en/credits"],
+    ["/en/checkout"],
+    ["/en/user/dashboard"],
+    ["/en/user/sign-in"],
+    ["/de/blog"],
+  ] as [string, RequestInit?][]) {
+    const response = await get(path, init, {
+      headers: { "cache-control": "public" },
+    });
+    assert.notEqual(await response.text(), "1", path);
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /private, .*no-store/,
+      path,
+    );
   }
-  for (const path of [
-    "/en?unknown=yes",
-    "/en.data",
-    "/docs/models.data",
-    "/en/credits",
-    "/en/checkout",
-    "/en/user/dashboard",
-    "/de/blog",
-  ])
-    await get(path);
+  assert.deepEqual(calls, { reads: 1, writes: 1 });
   assert.equal(copies.size, 1);
-  assert.equal(await (await get("/en")).text(), "2");
+  assert.equal(await (await get("/en")).text(), "1");
+});
+
+test("a render can veto public caching even on an allowed path", async (t) => {
+  const { get, copies } = setup(t);
+  for (const headers of [
+    { "set-cookie": "x=1" },
+    { "cache-control": "private" },
+    { "cache-control": "no-store" },
+    { "cache-control": "no-cache" },
+    { vary: "Accept-Encoding, Cookie" },
+    { vary: "Authorization" },
+    { vary: "*" },
+  ] as HeadersInit[]) {
+    const response = await get("/en", {}, { headers });
+    assert.equal(copies.size, 0);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+  }
 });
 
 test("client data requests follow the destination locale and English-only cookie rules", () => {

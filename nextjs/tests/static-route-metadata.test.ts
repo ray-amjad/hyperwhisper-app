@@ -2,7 +2,7 @@
  * #1312: the 3 English-only cached routes sent the home page as their
  * `og:url`, and `/en/blog` also sent it as its canonical and its `og:title`.
  *
- * Use the real loaders and check each cache lifetime on its response.
+ * Use the real loaders and check the cache policy on each response.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -89,17 +89,16 @@ for (const { route, title } of ROUTES) {
     const { edgeCache } = await import("../workers/middleware/edge-cache");
     Object.assign(globalThis, {
       __BUILD_ID__: "test",
-      caches: { default: {} },
+      caches: undefined,
     });
     const result = await edgeCache(
-      new Request(expectedUrl, { method: "HEAD" }),
+      new Request(expectedUrl),
       {} as ExecutionContext,
       async () => new Response(),
     );
-    assert.ok(
-      result.headers
-        .get("cache-control")
-        ?.startsWith(`s-maxage=${route === "blog" ? 60 : 3600},`),
+    assert.equal(
+      result.headers.get("cache-control"),
+      "public, max-age=0, must-revalidate",
     );
 
     assert.equal(metadata.alternates.canonical, expectedUrl);

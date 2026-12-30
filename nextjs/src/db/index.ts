@@ -31,10 +31,18 @@ function makeDb(connectionString: string | undefined) {
     return drizzle(unconfiguredPool, { schema });
   }
 
-  return drizzle({
-    client: new Pool({ connectionString, max: 5 }),
-    schema,
+  const pool = new Pool({ connectionString, max: 5 });
+
+  // Idle clients emit on the pool. Error messages can contain connection details.
+  pool.on("error", (error: NodeJS.ErrnoException) => {
+    // eslint-disable-next-line no-console
+    console.warn("[db] pool client error", {
+      name: error.name,
+      code: error.code,
+    });
   });
+
+  return drizzle({ client: pool, schema });
 }
 
 type Db = ReturnType<typeof makeDb>;

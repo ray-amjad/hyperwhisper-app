@@ -4,6 +4,7 @@ import test from "node:test";
 
 process.env.DATABASE_MODE = "postgres-readonly";
 process.env.SKIP_ENV_VALIDATION = "1";
+process.env.PLANETSCALE_DATABASE_URL = "postgres://localhost/test";
 
 test("an unset mode is Postgres, and an unknown one refuses to start", async () => {
   const { parseDatabaseMode } = await import("../src/db/backend");
@@ -25,4 +26,27 @@ test("postgres-readonly refuses every write before it is sent", async () => {
   assert.throws(() => db.delete(schema.emails), refused);
   assert.throws(() => db.transaction(async () => undefined), refused);
   assert.doesNotThrow(() => db.select().from(schema.emails));
+});
+
+test("an idle Postgres client error logs only its name and code", async (t) => {
+  const { db } = await import("../src/db/index");
+  const { requestStorage } = await import("../lib/platform/request-scope");
+  const warn = t.mock.method(console, "warn", () => {});
+  const scope = {
+    request: new Request("https://example.test/en/blog"),
+    env: {},
+    ctx: { waitUntil() {} },
+  };
+  const pool = requestStorage.run(scope, () => db.$client);
+  const error = Object.assign(
+    new Error("connection details and query parameters"),
+    { code: "ECONNRESET" },
+  );
+
+
+  pool.emit("error", error);
+  assert.deepEqual(
+    warn.mock.calls.map((call) => call.arguments),
+    [["[db] pool client error", { name: "Error", code: "ECONNRESET" }]],
+  );
 });

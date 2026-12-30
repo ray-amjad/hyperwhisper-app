@@ -77,5 +77,9 @@ outer.all("*", async (c) => {
     if (key === "link") response.headers.set(key, value);
     else response.headers.append(key, value);
   });
+  // Locale cookies are added after the shared page has left the edge cache.
+  if (cookie || (localized && (!early || url.search)))
+    response.headers.set("Cache-Control", PRIVATE);
+
   return response;
 });

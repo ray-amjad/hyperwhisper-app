@@ -38,11 +38,10 @@ type changes. Run `bash tools/check.sh` before merging. There are no PR previews
    release would never reach the live appcast.
 
    The build performs no prerender or database reads. Public pages use
-   `caches.default` keyed by path and build ID. Static pages last one year,
-   blog pages and the root sitemap 60 seconds, and latency and model selection
-   one hour. A stale hit starts a background refresh. Failed refreshes leave
-   the last good copy available for up to another day. A blog webhook evicts
-   the local copies immediately. Other locations refresh after 60 seconds.
+   `caches.default` keyed by path and build ID for up to 60 seconds. Only
+   GETs without cookies, authorization or a query string are eligible. The
+   first request after expiry waits for a new render, even if it fails.
+   A blog webhook evicts the local copies immediately.
 
    **Build values** (set in the workflow; `NEXT_PUBLIC_*` are inlined into
    the browser bundle, so they must be public):
