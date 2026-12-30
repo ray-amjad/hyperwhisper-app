@@ -54,6 +54,12 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Сачувано</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Управљај у библиотеци →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0} захтева функционалан кључ.</value>
+  </data>
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Прикажи у фасцикли</value>
   </data>

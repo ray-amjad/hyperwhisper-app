@@ -44,7 +44,10 @@ const mutations = {
     file: VIEW,
     describe: 'the busy label always reads "Sign Out"',
     apply: (s) =>
-      s.replace('{signingOut ? "Signing Out..." : "Sign Out"}', "Sign Out"),
+      s.replace(
+        "{signingOut ? labels.signingOut : labels.signOut}",
+        "{labels.signOut}",
+      ),
   },
   e: {
     file: WRAPPER,
@@ -92,8 +95,14 @@ let exitCode = 0;
 
 try {
   output = execFileSync(
-    "npm",
-    ["test"],
+      process.argv.includes("--focused") ? process.execPath : "npm",
+      process.argv.includes("--focused")
+        ? ["--import", "tsx", "--experimental-test-module-mocks", "--test",
+            "tests/user-header-sign-out.test.ts",
+            "tests/user-header-view.test.ts",
+            "tests/sign-out-seam.test.ts",
+          ]
+        : ["test"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
 } catch (thrown) {

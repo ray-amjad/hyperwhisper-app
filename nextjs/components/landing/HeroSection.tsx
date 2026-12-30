@@ -1,7 +1,5 @@
-"use client";
-
 import { useInView, useReducedMotion } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import PlatformButtons from "./PlatformButtons";

@@ -13,7 +13,6 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
 import { eq, sql } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
   db,
@@ -38,7 +37,7 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   namedExports: { stripe: {}, stripeRefundApi: {} },
 });
 
-type Post = (request: NextRequest) => Promise<Response>;
+type Post = (request: Request) => Promise<Response>;
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 let newKey: () => string;
@@ -50,9 +49,9 @@ const logging = consoleSilencer(["log", "warn", "error"], []);
 before(async () => {
   L = await loadDbLayer();
   newKey = (await import("../lib/services/license-key")).generateLicenseKey;
-  ({ POST: validate } = await import("../app/api/license/validate/route"));
-  ({ POST: activate } = await import("../app/api/license/activate/route"));
-  ({ GET: profile } = await import("../app/api/customer/profile/route"));
+  ({ POST: validate } = await import("../src/server/http/api/license/validate/route"));
+  ({ POST: activate } = await import("../src/server/http/api/license/activate/route"));
+  ({ GET: profile } = await import("../src/server/http/api/customer/profile/route"));
 });
 
 beforeEach(async () => {
@@ -66,7 +65,7 @@ after(() => logging.restore());
 
 const post = async (handler: Post, body: object) => {
   const response = await handler(
-    new NextRequest("https://hyperwhisper.test/api/license", {
+    new Request("https://hyperwhisper.test/api/license", {
       method: "POST",
       body: JSON.stringify(body),
     }),
@@ -210,7 +209,7 @@ describe("a key granted to an address typed with capitals (#2917)", () => {
       session: { id: "s1", signInMethod: "email" },
     };
     const page = (await (
-      await profile(new NextRequest("https://hyperwhisper.test/api/customer/profile"))
+      await profile(new Request("https://hyperwhisper.test/api/customer/profile"))
     ).json()) as { licenses: Array<{ id: string }> };
     assert.deepEqual(page.licenses.map((l) => l.id).sort(), [old.id, current.id].sort());
     assert.equal(await emailOf(old.id), TYPED);

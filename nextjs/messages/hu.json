@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Kell fizetnem az API-hozzáférésért?",
-        "answer": "A következő szolgáltatókhoz saját API-kulcsot használsz: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox és Google Gemini. Néhány szolgáltató ingyenes kreditet ad új felhasználóknak; a Deepgram $200-t, az AssemblyAI $50-t kínál. Hosszú távon ez jelentősen olcsóbb, mint bármilyen előfizetés. \n\nHasználhatod a beépített HyperWhisper Cloudot is, amely nem igényel API-kulcsot, és használat alapú elszámolással működik.\n\nNe feledd, a helyi offline mód API-kulcs nélkül is működik, és teljesen ingyenes."
+        "answer": "Használhatja a saját kulcsát a következő szolgáltatóktól: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox és Google Gemini.\n\nNéhányan ingyenes kreditet adnak az új felhasználóknak: Deepgram $200, AssemblyAI $50. Hosszú távon a saját kulcs jelentősen olcsóbb bármilyen előfizetésnél.\n\nNincs kulcsa? Használja a HyperWhisper Cloudot, és fizessen használat alapján. Vagy használja a helyi offline módot, amely teljesen ingyenes."
       },
       "languages": {
         "question": "Milyen nyelveket támogat?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Mi az a HyperWhisper Cloud?",
-        "answer": "A HyperWhisper Cloud egy beepitett felhoalapu atiras, amely a kevesbe technikai felhasznaloknak szol, akik gyorsan szeretnenek elkezdeni.\n\nEz hasznalat alapu kredit. Mar $5-tol feltoltheti (1.000 kredit $1-onkent), es csak akkor kolti el, amikor atir. Az elso kreditvasarlas automatikusan letrehozza az Account Key-t, igy nincs mas vasarolnivalo.\n    \nA HyperWhisper Cloud 12 atirasi szolgaltatot kinal, a Groq Whispertol az ElevenLabs Scribe v2-ig (lasd [a teljes listat es az arakat](https://hyperwhisper.com/docs/cloud-credits)). Az uj telepitesek az ElevenLabs Scribe v2-vel indulnak. Az utofeldolgozas automatikus, es az uj telepitesek a Claude Haiku 5.5-tel indulnak. Semmit nem tarolunk azon kivul, hogy hany kreditet hasznalt fel, es minden altalunk hasznalt upstream szolgaltatonal kivettuk Ont a modelltanitasbol. A reszletekert lasd az [Adatvedelmi utmutatonkat](https://hyperwhisper.com/docs/data-privacy).\n\nA kreditek a szolgaltatok sajat feldolgozasi koltsegen kerulnek elkoltesre — nincs felar az atirason. A fizeteskor egy fix, 6%-os fizetesfeldolgozasi dij kerul hozzaadasra, kulon tetelkent feltuntetve. A fel nem hasznalt kreditek 12 honap utan lejarnak (lasd alabb).\n\nA nyugalom erdekeben az egesz alkalmazas nyilt forraskodu az Apache-2.0 alatt — beleertve a Cloud hatteret is. Elolvashatja a kod minden sorat, amely az alkalmazasa es azon szolgaltatok kozott fut, amelyekhez proxyzunk [a GitHubon](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Beépített felhőalapú átírás, hogy gyorsan elkezdhesse.\n\n**Ár:** használat alapú fizetés, $5-tól (1 000 kredit $1-onként), felár nélkül az átíráson. Fizetéskor fix 6%-os fizetésfeldolgozási díj adódik hozzá, külön feltüntetve. A fel nem használt kreditek 12 hónap után lejárnak.\n\n**Kezdés:** az első vásárlása létrehozza az Account Key-t.\n\n**Modellek:** 12 átírási szolgáltató (lásd [a teljes listát és az árakat](https://hyperwhisper.com/docs/cloud-credits)). Az új telepítések ElevenLabs Scribe v2-vel indulnak, a Claude Haiku 5.5 pedig automatikusan javítja a szöveget.\n\n**Adatvédelem:** semmit nem tárolunk azon kívül, hogy hány kreditet használt fel. Minden általunk használt szolgáltatónál kizártuk Önt a modellképzésből. Lásd az [Adatvédelmi útmutatónkat](https://hyperwhisper.com/docs/data-privacy).\n\n**Nyílt forráskód:** az alkalmazások és a Cloud háttérrendszer Apache-2.0 licenc alatt. Olvassa el a kódot [a GitHubon](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "A hangadataimat felhasználják AI-modellek betanítására?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Van elofizetes?",
-        "answer": "Nem — soha. A HyperWhisper egy nyilt forraskodu alkalmazas, amely az One, nem elofizetes, amelyet berel. Toltse le ingyen, es hasznalja a helyi, offline atirast orokre, dijmentesen. Amikor beallitas nelkuli felhoalapu atirast szeretne, a HyperWhisper Cloud egyszeru, hasznalat alapu kredit — csak akkor toltson fel, amikor szuksege van ra, havi dijak nelkul es lemondanivalo nelkul."
+        "answer": "Nem, soha. Töltse le az alkalmazást, és használja az offline átírást örökre, díjmentesen.\n\nFelhőalapú átírást szeretne beállítás nélkül? Vásároljon HyperWhisper Cloud kreditet, amikor szüksége van rá. Nincsenek havi díjak és nincs mit lemondani."
       },
       "deviceLimit": {
         "question": "Hány eszközön használhatom a fiókkulcsomat?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Lejarnak a Cloud kreditjeim?",
-        "answer": "Igen — a kreditek a vasarlas utan 12 honappal lejarnak. Ez egy szokvanyos szamviteli es felelossegi biztositek, es ugyanaz a 12 honapos szabaly, amelyet az olyan szolgaltatok is hasznalnak, mint az OpenAI, a Google, az Anthropic es az OpenRouter. Amikor atir, mindig a legregebbi kreditjei kerulnek elkoltesre eloszor, igy a lejarathoz legkozelebbiek barmely ujabb feltoltes elott felhasznalodnak."
+        "answer": "Igen, a vásárlás után 12 hónappal.\n\nMindig a legrégebbi krediteket költjük el először."
       },
       "dataStorage": {
         "question": "Taroljak a hangomat vagy az atirataimat?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian telepítési parancs",
     "linuxInputGroupNote": "X11 alatt a globális billentyűparancsok nélküle is működnek. GNOME és KDE Plasma Wayland alatt a globális billentyűparancsokhoz szükséges az input csoport, az automatikus beillesztéshez pedig minden asztali környezetben. A csatlakozás után jelentkezz ki, majd újra be.",
     "aptTitle": "Saját APT-tároló üzemeltetése",
-    "aptBody": "A Linux-kiadások egy statikus APT-tárolóarchívumot is tartalmaznak. A HyperWhisper jelenleg nem üzemeltet nyilvános APT-végpontot; az aláírt, saját üzemeltetésű beállításról, az asztali integrációról, az adatvédelmi részletekről és az eltávolításról a Linux telepítési útmutatóban olvashatsz.",
+    "aptBody": "A HyperWhisper jelenleg nem üzemeltet nyilvános APT-végpontot; az aláírt, saját üzemeltetésű beállításról, az asztali integrációról, az adatvédelmi részletekről és az eltávolításról a Linux telepítési útmutatóban olvashatsz.",
     "linuxGuideCta": "Olvasd el a Linux telepítési útmutatót",
     "learnMoreLinux": "Tudj meg többet a HyperWhisperről Linuxon",
     "heroLead": "Ingyenes és nyílt forráskódú. Válassza ki a platformját.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud kreditek",
-    "minutesRemaining": "~{minutes} perc maradt",
+    "minutesRemaining": "~{minutes, number} perc maradt",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} perc",
+    "minutes": "~{minutes, number} perc",
     "custom": "Egyéni",
     "customSub": "az Ön összege",
     "topUp": "Feltöltés"
@@ -447,6 +447,33 @@
     "newKeyDone": "Elmentettem",
     "topUpNeedsEmail": "Ha itt szeretne kreditet vásárolni, jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
     "billingNeedsEmail": "A Stripe számlázási portáljának megnyitásához jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással."
+  },
+  "accountDashboard": {
+    "title": "Irányítópult",
+    "loading": "Fiókkulcsok betöltése...",
+    "noKeys": "Nem található fiókkulcs",
+    "getKey": "Fiókkulcs beszerzése",
+    "needHelp": "Segítségre van szüksége?",
+    "accountKeys": "Fiókkulcsok",
+    "showKey": "Fiókkulcs megjelenítése",
+    "hideKey": "Fiókkulcs elrejtése",
+    "copyKey": "Másolás a vágólapra",
+    "active": "Aktív",
+    "inactive": "Inaktív",
+    "copyFailed": "A másolás nem sikerült. Jelenítse meg a kulcsot, és másolja ki kézzel",
+    "purchases": "Kreditvásárlások",
+    "credits": "{count, plural, one {# kredit} other {# kredit}}",
+    "expired": "lejárt: {date}",
+    "expires": "lejár: {date}",
+    "creditsLeft": "{count, number} maradt",
+    "showFewer": "Kevesebb megjelenítése",
+    "showAll": "Összes megjelenítése ({count, number})",
+    "billing": "Számlázás és számlák",
+    "opening": "Megnyitás",
+    "portal": "{provider}-portál",
+    "signOut": "Kijelentkezés",
+    "signingOut": "Kijelentkezés folyamatban...",
+    "signOutFailed": "A kijelentkezés nem sikerült. Próbálja újra."
   },
   "openSource": {
     "heading": "Nyilt forraskod. Nincs mit rejtegetni.",

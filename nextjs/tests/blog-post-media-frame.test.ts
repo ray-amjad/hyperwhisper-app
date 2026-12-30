@@ -4,16 +4,16 @@
  * --dusk-line border), with no white/10 outline stacked on the body images.
  *
  * Renders the real `[slug]` page to static markup. The blog loader and the
- * next-intl Link are mocked: neither resolves under node --test (the loader
- * imports "server-only" and the database).
+ * localized Link are mocked to render the view without a running router.
  *
  * WHAT IT DOES NOT PROVE. That Tailwind compiles `prose-img:` and
  * `[&_iframe]:` into rules a browser applies to the post HTML; the verify
  * round reads the computed style in Chromium.
  */
 import assert from "node:assert/strict";
+import {loaderArgs} from "./loader-args";
 import { before, test } from "node:test";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -45,28 +45,19 @@ moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
   },
 });
 // The post page ends with BlogDownloadCta, which opens the site-wide download
-// modal; the provider is mounted in app/[locale]/providers.tsx, not here.
+// modal; the provider is mounted in app/providers.tsx, not here.
 moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
   namedExports: {
     useDownloadModal: () => ({ openModal() {}, openModalFor() {} }),
   },
 });
 
-type Page = (props: {
-  params: Promise<{ locale: string; slug: string }>;
-}) => Promise<ReactElement>;
-let BlogPostPage: Page;
 let html: string;
 
 before(async () => {
-  ({ default: BlogPostPage } = (await import(
-    "../app/[locale]/blog/[slug]/page"
-  )) as { default: Page });
-  html = renderToStaticMarkup(
-    await BlogPostPage({
-      params: Promise.resolve({ locale: "en", slug: post.slug }),
-    }),
-  );
+  const {default: Page,loader} = await import("../app/routes/marketing/post");
+  const loaderData = await loader(loaderArgs({locale:"en",slug:post.slug}));
+  html = renderToStaticMarkup(createElement(Page,{loaderData}));
 });
 
 function classOf(fragment: string): string[] {

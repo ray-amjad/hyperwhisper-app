@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Si è verificato un errore sconosciuto";
 "app.microphone.permission.message" = "HyperWhisper necessita dell'accesso al microfono per trascrivere l'audio.\n\nVai in Impostazioni di Sistema > Privacy e Sicurezza > Microfono e abilita l'accesso per HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper salva le registrazioni in una cartella nei tuoi Documenti in modo che siano facili da trovare: Documenti/hyperwhisper/recordings. macOS potrebbe chiedere il permesso la prima volta che proviamo a salvare lì. Se preferisci non concedere l'accesso, possiamo archiviare le registrazioni in una cartella privata dell'app.";
+"app.recordings.location.message" = "Le registrazioni vengono salvate in Documents/hyperwhisper/recordings, così sono facili da trovare. macOS potrebbe chiedere il permesso la prima volta.\n\nPuoi usare invece una cartella privata dell'app.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 "modes.postProcessing.sectionTitle" = "Post-Elaborazione";
 "modes.postProcessing.modeLabel" = "Modalità";
 "modes.postProcessing.modeTitle" = "Post-Elaborazione";
-"modes.postProcessing.modeDescription" = "Scegli come vengono elaborate le trascrizioni:\n\n• Off: Nessuna post-elaborazione, trascrizione grezza\n• Cloud (AI): Miglioramento con AI (richiede internet)\n• Locale: Utilizza un LLM sul dispositivo come Gemma via llama.cpp\n\nL'elaborazione cloud invia il testo al tuo provider AI selezionato. La modalità locale rimane sul tuo computer ma necessita del server locale in esecuzione.";
+"modes.postProcessing.modeDescription" = "Off: la trascrizione grezza.\n\nCloud (AI): l'AI migliora il testo. Serve internet e il testo viene inviato al provider AI selezionato.\n\nLocale: un modello sul tuo Mac, come Gemma, migliora il testo. Resta sul tuo computer, ma il server locale deve essere in esecuzione.";
 "modes.postProcessing.providerLabel" = "Provider";
 "modes.postProcessing.apiKeyMissing" = "Chiave API %@ non configurata. Aggiungila nelle Impostazioni per abilitare la post-elaborazione.";
 "modes.postProcessing.configure" = "Configura nelle Impostazioni";

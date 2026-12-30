@@ -1,10 +1,8 @@
-import { cache } from "react";
-import { headers } from "next/headers";
+import { requestScope } from "@/lib/platform/request-scope";
 import { betterAuth, APIError } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink } from "better-auth/plugins";
-import { nextCookies } from "better-auth/next-js";
 import { db } from "@/src/db";
 import { USE_D1 } from "@/src/db/backend";
 import { env } from "@/src/env/server.mjs";
@@ -145,13 +143,13 @@ export const auth = betterAuth({
   // user record.
   // The allow-list plugin (first below) 404s anything not in
   // `./auth-enabled-paths.ts`, including dynamic routes this denylist cannot
-  // name. `nextCookies()` stays last.
+  // name.
   disabledPaths: [...DISABLED_AUTH_PATHS],
   // Explicit session config: Better Auth's defaults are a 7-day `expiresIn`
   // with a 1-day `updateAge`, which signed active users out after a hard week.
   // 90 days + a daily rolling refresh keeps an active user signed in
   // indefinitely — but only if the refresh happens somewhere a `Set-Cookie`
-  // can actually be sent, and a Server Component is not such a place.
+  // can actually be sent, and loader reads defer renewal.
   //
   // `deferSessionRefresh` is how that is guaranteed structurally rather than
   // by convention. With it on (`node_modules/better-auth/dist/api/routes/
@@ -159,7 +157,7 @@ export const auth = betterAuth({
   // no writes at all — no `internalAdapter.updateSession`, no
   // `setSessionCookie` — and instead returns a `needsRefresh: true` flag.
   // Server-side `auth.api.getSession()` always goes through `getSessionFromCtx`,
-  // which hard-codes `method: "GET"`, so *no* server read — RSC, tRPC context,
+  // which hard-codes `method: "GET"`, so *no* server read — loader, screen API,
   // or a REST route handler — can consume the once-a-day refresh window. There
   // is nothing left to forget: the hazard is gone, not merely documented.
   //
@@ -191,7 +189,7 @@ export const auth = betterAuth({
   // Deliberately NO `cookieCache`. It would serve the session — including the
   // custom `role` field — from a signed cookie for its whole maxAge without
   // touching the DB, so a demoted admin or a deleted session row would keep
-  // passing every admin gate (`adminProcedure`, the `role !== "admin"` guards
+  // passing every admin gate (`requireAdmin`, the `role !== "admin"` guards
   // in customers/devices) until the cache expired. Revocation has to stay
   // immediate; a per-request session SELECT is a cheap price for that.
   session: {
@@ -436,22 +434,22 @@ export const auth = betterAuth({
         );
       },
     }),
-    nextCookies(),
   ],
 });
 
-/**
- * Read the current session inside a portal Server Component, at most once per
- * request.
- *
- * This is a de-duplication convenience, NOT a correctness contract. The portal
- * layout and the page it wraps both need the session, and each `getSession()`
- * is a full session+user SELECT; `cache()` collapses them into one. Calling
- * `auth.api.getSession({ headers: await headers() })` directly is equally
- * correct — `deferSessionRefresh` (see above) already makes it impossible for
- * a server-side read to consume the rolling-refresh window — it just costs an
- * extra query. There is deliberately no "you must use this" rule here.
- */
-export const getPortalSession = cache(async () =>
-  auth.api.getSession({ headers: await headers() }),
-);
+// Each portal loader checks the session independently. Share the in-flight
+// SELECT only within this request, including parallel layout and page loads.
+const sessions = new WeakMap<object, Promise<typeof auth.$Infer.Session | null>>();
+
+export async function getPortalSession(request?: Request) {
+  const scope = requestScope();
+  const current = request ?? scope?.request;
+  if (!current) return null;
+  const key = scope ?? current;
+  let session = sessions.get(key);
+  if (!session) {
+    session = auth.api.getSession({ headers: current.headers });
+    sessions.set(key, session);
+  }
+  return session;
+}

@@ -35,7 +35,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 /**
- * `next-intl`'s `createNavigation` builds a `Link` that reads the request
+ * The localized Link that reads the request
  * locale from React context, which a bare `renderToStaticMarkup` does not
  * provide. The stub is a plain anchor: the logo link is not what this file is
  * about, but it must render for the header to render at all.
@@ -57,6 +57,7 @@ interface ViewProps {
   isAdmin: boolean;
   signingOut: boolean;
   signOutError: string | null;
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -77,6 +78,7 @@ function propsFor(overrides: Partial<ViewProps> = {}): ViewProps {
     isAdmin: false,
     signingOut: false,
     signOutError: null,
+    labels: { signOut: "Sign Out", signingOut: "Signing Out..." },
     onSignOut: () => {},
     ...overrides,
   };

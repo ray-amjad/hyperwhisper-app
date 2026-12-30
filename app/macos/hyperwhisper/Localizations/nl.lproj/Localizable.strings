@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Er is een onbekende fout opgetreden";
 "app.microphone.permission.message" = "HyperWhisper heeft toegang nodig tot je microfoon om audio te transcriberen.\n\nGa naar Systeeminstellingen > Privacy & Beveiliging > Microfoon en schakel toegang in voor HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper slaat opnamen op in een map in je Documenten, dus je kunt ze gemakkelijk vinden: Documents/hyperwhisper/recordings. macOS kan de eerste keer toestemming vragen om daar op te slaan. Als je liever geen toegang geeft, kunnen we opnamen in plaats daarvan in een privéappmap opslaan.";
+"app.recordings.location.message" = "Opnamen worden opgeslagen in Documents/hyperwhisper/recordings, zodat je ze makkelijk kunt vinden. macOS kan de eerste keer om toestemming vragen.\n\nJe kunt in plaats daarvan een privéappmap gebruiken.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 "modes.postProcessing.sectionTitle" = "Nabewerking";
 "modes.postProcessing.modeLabel" = "Modus";
 "modes.postProcessing.modeTitle" = "Nabewerking";
-"modes.postProcessing.modeDescription" = "Kies hoe transcripties worden verwerkt:\n\n• Uit: Geen nabewerking, onbewerkte transcriptie\n• Cloud (AI): AI-aangedreven verbetering (vereist internet)\n• Lokaal: Gebruikt een on-device LLM zoals Gemma via llama.cpp\n\nCloudverwerking stuurt tekst naar je geselecteerde AI-provider. Lokale modus blijft op je machine maar vereist dat de lokale server wordt uitgevoerd.";
+"modes.postProcessing.modeDescription" = "Uit: de onbewerkte transcriptie.\n\nCloud (AI): AI verbetert de tekst. Vereist internet en stuurt de tekst naar je geselecteerde AI-provider.\n\nLokaal: een model op je Mac, zoals Gemma, verbetert de tekst. Het blijft op je apparaat, maar de lokale server moet actief zijn.";
 "modes.postProcessing.providerLabel" = "Provider";
 "modes.postProcessing.apiKeyMissing" = "%@ API-sleutel niet geconfigureerd. Voeg dit toe in Instellingen om nabewerking in te schakelen.";
 "modes.postProcessing.configure" = "Configureren in Instellingen";

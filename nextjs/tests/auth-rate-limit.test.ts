@@ -72,7 +72,7 @@ let storageModule: typeof StorageModule;
 
 // Variable specifiers, loaded after the mocks and the env below: `auth.ts`
 // builds `betterAuth()` at import time.
-const ROUTE_PATH = "../app/api/auth/[...all]/route.ts";
+const ROUTE_PATH = "../src/server/http/api/auth/route.ts";
 const AUTH_PATH = "../src/lib/auth.ts";
 const STORAGE_PATH = "../src/lib/auth-rate-limit-storage.ts";
 

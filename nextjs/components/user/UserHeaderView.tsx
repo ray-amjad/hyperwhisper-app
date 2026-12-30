@@ -1,5 +1,3 @@
-"use client";
-
 import { Link as LocaleLink } from "@/src/i18n/navigation";
 import { BTN_SECONDARY_XS, CHIP, CHIP_LAV, FOCUS_RING } from "@/components/user/panel-styles";
 
@@ -10,6 +8,8 @@ export interface UserHeaderViewProps {
   signingOut: boolean;
   /** The message from a refused sign-out, or `null` when there is none. */
   signOutError: string | null;
+  /** The button's words, translated by the wrapper (`accountDashboard`). */
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -38,6 +38,7 @@ export default function UserHeaderView({
   isAdmin,
   signingOut,
   signOutError,
+  labels,
   onSignOut,
 }: UserHeaderViewProps) {
   return (
@@ -54,7 +55,6 @@ export default function UserHeaderView({
             href="/"
           >
             {/* Decorative: the link is named by the word beside it. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized on this site */}
             <img
               alt=""
               className="size-[26px] rounded-[7px]"
@@ -104,7 +104,7 @@ export default function UserHeaderView({
             disabled={signingOut}
             onClick={onSignOut}
           >
-            {signingOut ? "Signing Out..." : "Sign Out"}
+            {signingOut ? labels.signingOut : labels.signOut}
           </button>
         </div>
       </div>

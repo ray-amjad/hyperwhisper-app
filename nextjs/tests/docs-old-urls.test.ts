@@ -1,12 +1,11 @@
 /**
  * SEO: every URL the Mintlify docs served keeps working after the move into
- * app/docs, at the same path (a page in lib/docs/nav.ts, so it is prerendered
- * by generateStaticParams) or as a 301 to a page that exists.
+ * app/routes/docs, at the same path (a page in lib/docs/nav.ts) or as a 301 to a page that exists.
  * tests/fixtures/docs-old-urls.json is the list, taken from the live docs
  * sitemap before the move.
  *
  * The same list is checked over HTTP when DOCS_URLS_BASE is set, against a
- * running build (`next build && next start`, or `pnpm run preview`):
+ * running build (`npm run cf:build` and `npx wrangler dev --local`):
  *   DOCS_URLS_BASE=http://localhost:3000 npm test
  */
 import assert from "node:assert/strict";
@@ -26,6 +25,7 @@ const fixture = JSON.parse(
   readFileSync(new URL("./fixtures/docs-old-urls.json", import.meta.url), "utf8"),
 ) as Fixture;
 
+const resource = (path:string) => new URL(`../src/server/http/${path}`, import.meta.url);
 const app = (path: string) => new URL(`../app/${path}`, import.meta.url);
 
 test("the fixture holds the whole old docs sitemap", () => {
@@ -40,7 +40,7 @@ test("the fixture holds the whole old docs sitemap", () => {
 });
 
 test("every old page is a docs page at the same path", () => {
-  assert.ok(existsSync(app("docs/[[...slug]]/page.tsx")));
+  assert.ok(existsSync(app("routes/docs/page.tsx")));
   for (const path of fixture.pages) {
     const entry = findDocByPath(path);
 
@@ -71,11 +71,11 @@ test("Mintlify's other docs URLs are still served", () => {
   for (const path of fixture.files) {
     const served =
       existsSync(new URL(`../public${path}`, import.meta.url)) ||
-      existsSync(app(`${path.slice(1)}/route.ts`)) ||
-      (path === "/docs/sitemap.xml" && existsSync(app("docs/sitemap.ts"))) ||
+      existsSync(resource(`${path.slice(1)}/route.ts`)) ||
+      (path === "/docs/sitemap.xml" && existsSync(resource("system/sitemap.ts"))) ||
       (path.endsWith(".md") &&
         Boolean(findDocByPath(path.slice(0, -3))) &&
-        existsSync(app("docs-md/[[...slug]]/route.ts")));
+        existsSync(resource("docs/markdown.ts")));
 
     assert.ok(served, `${path} has no file or route`);
   }

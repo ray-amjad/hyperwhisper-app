@@ -1,4 +1,5 @@
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  timeZone: "UTC",
   year: "numeric",
   month: "short",
   day: "numeric",
@@ -21,7 +22,7 @@ export function intlLocale(locale: string): string {
 /** Accepts a Date, ISO string, or Unix timestamp in seconds. */
 export function formatDate(
   date: string | Date | number,
-  locale?: string,
+  locale = "en-US",
 ): string {
   const d = typeof date === "number" ? new Date(date * 1000) : new Date(date);
   return d.toLocaleDateString(locale, DATE_OPTIONS);
@@ -29,7 +30,7 @@ export function formatDate(
 
 export function formatDateTime(
   date: string | Date,
-  locale?: string,
+  locale = "en-US",
 ): string {
   return new Date(date).toLocaleString(locale, DATE_TIME_OPTIONS);
 }

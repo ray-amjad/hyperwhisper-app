@@ -6,19 +6,19 @@
  * counts.
  *
  * HOW. Renders the REAL `DeviceRow` (expanded) through `renderToStaticMarkup`,
- * with the tRPC client mocked by the file the component loads (the
+ * with the screen API client mocked by the file the component loads (the
  * `devices-row-disclosure-button.test.ts` pattern). The mocked
  * `useInfiniteQuery` records what the row asks for and answers with one page.
  *
  * WHAT IT DOES NOT PROVE: that a click on "Show more" fetches the next page,
  * or that typing debounces into a new query. A static render cannot fire
- * events; the server side of both is covered in `trpc-http.test.ts` and
+ * events; the server side of both is covered in `screen-http.test.ts` and
  * `account-keys-devices.test.ts`.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 interface Page {
   devices: Array<{
@@ -59,13 +59,9 @@ function page(count: number, total: number, from = 0): Page {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          forLicense: {
-            useInfiniteQuery: (
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.forLicense": (
               input: InfiniteCall["input"],
               opts: InfiniteCall["opts"],
             ) => {
@@ -78,16 +74,11 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
                 hasNextPage: answer.hasNextPage,
                 fetchNextPage: () => undefined,
               };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 const ROW = {
   licenseKeyId: "lk-many",
@@ -127,7 +118,7 @@ async function renderRow(): Promise<string> {
 const plain = (html: string) => html.replace(/<!-- -->/g, "");
 
 const deviceCount = (html: string) =>
-  Array.from(html.matchAll(/<bdi class="text-white text-sm">/g)).length;
+  Array.from(html.matchAll(/<bdi class="text-white text-sm [^"]*">/g)).length;
 
 test("an expanded key asks for 50 devices with no search, and pages by nextCursor", async () => {
   answer = { pages: [page(50, 1284)], hasNextPage: true };
@@ -192,4 +183,45 @@ test("a row repeated across two pages renders once", async () => {
 
   assert.equal(deviceCount(html), 99);
   assert.equal(html.split(">Mac 49<").length - 1, 1);
+});
+
+// #1660: a full 64-character id sat beside each name and squeezed the dates
+// into stacks of up to 13 lines.
+test("a device id is shortened, and its button copies the whole one", async () => {
+  const id = "a59c97" + "0".repeat(53) + "ffde4";
+  const [device] = page(1, 1).devices;
+
+  answer = {
+    pages: [
+      {
+        devices: [
+          { ...device, deviceId: id },
+          { ...device, deviceId: `${id}2`, deviceName: null },
+          { ...device, deviceId: "short-id" },
+        ],
+        total: 3,
+        nextCursor: null,
+      },
+    ],
+    hasNextPage: false,
+  };
+  const html = plain(await renderRow());
+  const visible = html.replace(/<[^>]+>/g, "|");
+
+  assert.ok(visible.includes("|a59c97…ffde4|"));
+  // A device with no name shows its short id alone, not the 64 characters.
+  assert.ok(visible.includes("|a59c97…fde42|"));
+  assert.ok(visible.includes("|short-id|"));
+  assert.ok(!visible.includes(id));
+  assert.match(html, new RegExp(`<button[^>]* title="${id}"`));
+  assert.match(html, new RegExp(`aria-label="Copy device id ${id}"`));
+});
+
+test("each of a device's two dates keeps to one line", async () => {
+  answer = { pages: [page(1, 1)], hasNextPage: false };
+
+  assert.match(
+    plain(await renderRow()),
+    /<div class="[^"]*\bwhitespace-nowrap\b[^"]*"><div>First seen: [^<]+<\/div><div>Last active: /,
+  );
 });

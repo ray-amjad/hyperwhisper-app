@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Ralat tidak diketahui berlaku";
 "app.microphone.permission.message" = "HyperWhisper memerlukan akses ke mikrofon anda untuk mentranskrip audio.\n\nSila pergi ke Tetapan Sistem > Privasi & Keselamatan > Mikrofon dan dayakan akses untuk HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper menyimpan rakaman ke folder dalam Dokumen anda supaya mudah dijumpai: Documents/hyperwhisper/recordings. macOS mungkin meminta kebenaran kali pertama kami cuba menyimpan di sana. Jika anda tidak mahu memberikan akses, kami boleh menyimpan rakaman dalam folder aplikasi peribadi sebaliknya.";
+"app.recordings.location.message" = "Rakaman disimpan dalam Documents/hyperwhisper/recordings supaya mudah dicari. macOS mungkin meminta kebenaran pada kali pertama.\n\nAnda boleh menggunakan folder aplikasi peribadi sebagai ganti.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "modes.postProcessing.sectionTitle" = "Pasca-Pemprosesan";
 "modes.postProcessing.modeLabel" = "Mod";
 "modes.postProcessing.modeTitle" = "Pasca-Pemprosesan";
-"modes.postProcessing.modeDescription" = "Pilih cara transkripsi diproses:\n\n• Mati: Tiada pasca-pemprosesan, transkripsi mentah\n• Awan (AI): Peningkatan berkuasa AI (memerlukan internet)\n• Tempatan: Menggunakan LLM pada peranti seperti Gemma melalui llama.cpp\n\nPemprosesan awan menghantar teks ke pembekal AI yang anda pilih. Mod tempatan kekal di mesin anda tetapi memerlukan pelayan tempatan berjalan.";
+"modes.postProcessing.modeDescription" = "Mati: transkripsi mentah.\n\nAwan (AI): AI menambah baik teks. Internet diperlukan dan teks dihantar kepada penyedia AI pilihan anda.\n\nSetempat: model pada Mac anda, seperti Gemma, menambah baik teks. Teks kekal pada mesin anda tetapi pelayan setempat perlu berjalan.";
 "modes.postProcessing.providerLabel" = "Pembekal";
 "modes.postProcessing.apiKeyMissing" = "Kunci API %@ tidak dikonfigurasi. Tambahkan dalam Tetapan untuk mendayakan pasca-pemprosesan.";
 "modes.postProcessing.configure" = "Konfigurasi dalam Tetapan";

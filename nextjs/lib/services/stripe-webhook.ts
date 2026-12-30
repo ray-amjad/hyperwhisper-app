@@ -6,7 +6,7 @@ import { generateLicenseKey } from "@/lib/services/license-key";
 import { emailTag } from "@/lib/shared/redact";
 import { holdPaymentForReview } from "@/lib/services/payment-review-alert";
 import { refundedCreditsTotal } from "@/lib/services/credit-refund";
-import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
+import { CREDITS_PER_DOLLAR } from "@/src/server/http/api/checkout/credits/validation";
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
 import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
@@ -47,7 +47,7 @@ const accountKeyId = z.string().uuid();
  * 3. by the session's Stripe customer. Checkouts opened before the id was
  *    written carry only the string, which a rotation kills, but every top-up
  *    checkout runs under the customer cached on its key row
- *    (`app/api/checkout/credits/route.ts`), and a rotation keeps that. Used
+ *    (`src/server/http/api/checkout/credits/route.ts`), and a rotation keeps that. Used
  *    only when every row billed to that customer belongs to one user, since
  *    credits are the user's; the newest granted row wins.
  */
@@ -208,6 +208,16 @@ async function handleCreditTopUp(
   // a key whose credits could not be spent. Asking Stripe to try again would
   // change nothing, so the payment is saved for a person to decide.
   if (held || !license || license.status !== "granted") {
+    // Read after the account: a delivery that credited this payment before the
+    // key stopped working is visible by now. Holding it would ask a person to
+    // refund or grant what the customer already has.
+    if (await hasProcessedStripeObject(session.id)) {
+      console.log(
+        `Credit top-up already processed for session ${session.id}, skipping`
+      );
+      return;
+    }
+
     await holdPaymentForReview(
       held ?? {
         stripeSessionId: session.id,
@@ -600,11 +610,20 @@ async function reverseCreditCharge(
 const CREDIT_LEDGER_STARTED_AT_MS = 1781592905796; // 2026-06-16T06:55:05.796Z
 
 /**
+ * A paid top-up whose key does not work is held for review by its checkout
+ * event (#3020, live since 2026-12-30T01:28Z). Before that the event failed
+ * and Stripe stopped sending it after three days, so an older session may
+ * never get a grant or a hold.
+ */
+const TOP_UP_HOLDS_COVER_FROM_MS = Date.UTC(2026, 11, 27, 1, 28);
+
+/**
  * Why a refunded pack's missing grant will never exist, or null when it may
  * still be minted (#1834). Only facts the code can check count; no time window:
  * - a top-up held for a person, whatever its key looks like by now (#3020);
- * - a top-up whose licence row is missing or not granted (the top-up holds
- *   the payment instead of granting, so its checkout event never grants);
+ * - a top-up older than the holds whose licence row is missing or not granted.
+ *   A newer one is still open: its checkout event has yet to arrive, and would
+ *   grant the refunded credits if the account has a working key by then;
  * - a session created before the credit ledger (a `legacy_unknown` pack: the
  *   refund takes nothing back from that grant, as before #1801);
  * - a session whose completed event is already processed, yet no grant exists.
@@ -625,7 +644,11 @@ async function permanentMissingGrantReason(
   }
 
   const licenseKey = checkoutSession.metadata?.license_key;
-  if (licenseKey) {
+  if (
+    licenseKey &&
+    createdMs !== null &&
+    createdMs < TOP_UP_HOLDS_COVER_FROM_MS
+  ) {
     const license = await findTopUpAccount(checkoutSession);
     if (!license) return missingTopUpAccount(licenseKey);
     if (license.status !== "granted") {

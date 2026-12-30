@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Ismeretlen hiba történt";
 "app.microphone.permission.message" = "A HyperWhispernek szüksége van a mikrofon hozzáférésére az audio átírásához.\n\nKérlek menj a Rendszerbeállítások > Adatvédelem és Biztonság > Mikrofon menübe, és engedélyezd a hozzáférést a HyperWhisper számára.";
-"app.recordings.location.message" = "A HyperWhisper a felvételeket egy mappába menti a Dokumentumaidban, hogy könnyen megtalálhatók legyenek: Dokumentumok/hyperwhisper/recordings. A macOS engedélyt kérhet, amikor először próbálunk oda menteni. Ha nem szeretnél hozzáférést adni, privát alkalmazás mappában is tárolhatjuk a felvételeket.";
+"app.recordings.location.message" = "A felvételek a Documents/hyperwhisper/recordings mappába kerülnek, így könnyen megtalálhatók. A macOS első alkalommal engedélyt kérhet.\n\nHasználhat helyette privát alkalmazásmappát.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "modes.postProcessing.sectionTitle" = "Utófeldolgozás";
 "modes.postProcessing.modeLabel" = "Mód";
 "modes.postProcessing.modeTitle" = "Utófeldolgozás";
-"modes.postProcessing.modeDescription" = "Válaszd ki, hogyan legyenek feldolgozva az átírások:\n\n• Ki: Nincs utófeldolgozás, nyers átírás\n• Felhő (AI): AI-alapú javítás (Internet szükséges)\n• Helyi: Eszközön lévő LLM használata, mint Gemma llama.cpp-n keresztül\n\nA felhő feldolgozás szöveget küld a kiválasztott AI szolgáltatónak. A helyi mód a gépeden marad, de szüksége van a helyi szerver futtatására.";
+"modes.postProcessing.modeDescription" = "Ki: nyers átírás.\n\nFelhő (AI): az AI javítja a szöveget. Internetkapcsolat szükséges, és a szöveg az Ön által kiválasztott AI-szolgáltatóhoz kerül.\n\nHelyi: egy Macen futó modell, például a Gemma javítja a szöveget. A gépén marad, de a helyi szervernek futnia kell.";
 "modes.postProcessing.providerLabel" = "Szolgáltató";
 "modes.postProcessing.apiKeyMissing" = "%@ API kulcs nincs konfigurálva. Add hozzá a Beállításokban az utófeldolgozás engedélyezéséhez.";
 "modes.postProcessing.configure" = "Konfigurálás a Beállításokban";

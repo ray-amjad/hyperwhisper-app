@@ -118,7 +118,7 @@ moduleMock.module("react/jsx-runtime", {
 });
 
 /** `t` echoes `namespace.key`, so every translated string is recognisable. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>

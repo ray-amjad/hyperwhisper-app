@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Vai man jāmaksā par API piekļuvi?",
-        "answer": "Jūs izmantojat savu API atslēgu šiem pakalpojumu sniedzējiem: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox un Google Gemini. Daži pakalpojumu sniedzēji jaunajiem lietotājiem piedāvā bezmaksas kredītus; Deepgram piedāvā $200, AssemblyAI piedāvā $50. Ilgtermiņā tas ir ievērojami lētāk nekā jebkura abonēšana. \n\nVarat izmantot arī HyperWhisper Cloud (iebūvēts), kam nav vajadzīga API atslēga un kas darbojas pēc pay-as-you-go modeļa.\n\nAtcerieties, lokālais bezsaistes režīms darbojas bez jebkādas API atslēgas un ir pilnīgi bezmaksas."
+        "answer": "Varat izmantot savu atslēgu no Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox un Google Gemini.\n\nDaži jauniem lietotājiem piešķir bezmaksas kredītus: Deepgram $200, AssemblyAI $50. Ilgtermiņā jūsu atslēga ir ievērojami lētāka par jebkuru abonementu.\n\nNav atslēgas? Izmantojiet HyperWhisper Cloud un maksājiet atbilstoši lietojumam. Vai izmantojiet lokālo bezsaistes režīmu, kas ir pilnīgi bez maksas."
       },
       "languages": {
         "question": "Kādas valodas tas atbalsta?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Kas ir HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud ir iebūvēta mākoņa transkripcija, kas paredzēta mazāk tehniski zinošiem lietotājiem, kuri vēlas ātri sākt.\n\nTie ir kredīti, par kuriem maksā lietošanas laikā. Jūs papildināt sākot jau no $5 (1000 kredīti par $1) un tērējat tos tikai tad, kad transkribējat. Pirmais kredītu pirkums automātiski izveido jūsu Account Key, tāpēc nekas cits nav jāpērk.\n    \nHyperWhisper Cloud piedāvā 12 transkripcijas pakalpojumu sniedzējus — no Groq Whisper līdz ElevenLabs Scribe v2 (skatiet [pilno sarakstu un cenas](https://hyperwhisper.com/docs/cloud-credits)). Jaunas instalācijas sāk ar ElevenLabs Scribe v2. Pēcapstrāde notiek automātiski, un jaunas instalācijas sāk ar Claude Haiku 5.5. Mēs neko neglabājam, izņemot to, cik kredītu patērējāt, un mēs esam jūs atteikuši no modeļu apmācības pie katra augšuptošā pakalpojumu sniedzēja, ko izmantojam. Sīkāku informāciju skatiet mūsu [Datu privātuma rokasgrāmatā](https://hyperwhisper.com/docs/data-privacy).\n\nKredīti tiek tērēti pēc pakalpojumu sniedzēju pašu apstrādes izmaksām — bez uzcenojuma transkripcijai. Norēķinoties tiek pievienota fiksēta 6% maksājumu apstrādes maksa, kas norādīta kā atsevišķa pozīcija. Neizmantotie kredīti zaudē spēku pēc 12 mēnešiem (skatiet zemāk).\n\nLai jūs būtu mierīgs, visa lietotne ir atvērtā koda risinājums saskaņā ar Apache-2.0 — ieskaitot Cloud aizmugursistēmu. Jūs varat izlasīt katru koda rindu, kas darbojas starp jūsu lietotni un pakalpojumu sniedzējiem, kuriem mēs novirzām pieprasījumus, [vietnē GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Iebūvēta transkripcija mākonī, lai varētu ātri sākt.\n\n**Cena:** maksa atbilstoši lietojumam, sākot no $5 (1 000 kredītu par $1), bez transkripcijas uzcenojuma. Norēķinoties tiek pievienota fiksēta 6% maksājumu apstrādes maksa, kas norādīta atsevišķi. Neizmantotie kredīti beidzas pēc 12 mēnešiem.\n\n**Sākšana:** pirmais pirkums izveido jūsu Account Key.\n\n**Modeļi:** 12 transkripcijas pakalpojumu sniedzēji (skatiet [pilnu sarakstu un cenas](https://hyperwhisper.com/docs/cloud-credits)). Jaunas instalācijas sāk ar ElevenLabs Scribe v2, un Claude Haiku 5.5 automātiski uzlabo tekstu.\n\n**Privātums:** mēs neglabājam neko citu kā tikai to, cik kredītu esat iztērējis. Esam atteikušies no modeļu apmācības pie visiem mūsu izmantotajiem pakārtotajiem pakalpojumu sniedzējiem. Skatiet mūsu [datu privātuma ceļvedi](https://hyperwhisper.com/docs/data-privacy).\n\n**Atvērtais pirmkods:** lietotnes un Cloud aizmugursistēma ir pieejama saskaņā ar Apache-2.0 licenci. Lasiet kodu [GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Vai mani balss dati tiks izmantoti MI modeļu apmācībai?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Vai ir abonements?",
-        "answer": "Nē — nekad. HyperWhisper ir atvērtā koda lietotne, kas pieder jums, nevis abonements, ko īrējat. Lejupielādējiet to bez maksas un izmantojiet vietējo bezsaistes transkripciju bez maksas mūžīgi. Kad vēlaties mākoņa transkripciju bez konfigurēšanas, HyperWhisper Cloud ir vienkārši kredīti, par kuriem maksā lietošanas laikā — papildiniet tikai tad, kad nepieciešams, bez ikmēneša maksām un bez kā atcelšanas."
+        "answer": "Nē, nekad. Lejupielādējiet lietotni un izmantojiet bezsaistes transkripciju bez maksas mūžīgi.\n\nVēlaties transkripciju mākonī bez iestatīšanas? Iegādājieties HyperWhisper Cloud kredītus, kad tie nepieciešami. Nav ikmēneša maksas un nekas nav jāatceļ."
       },
       "deviceLimit": {
         "question": "Cik ierīcēs varu izmantot savu konta atslēgu?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Vai mani Cloud kredīti zaudē spēku?",
-        "answer": "Jā — kredīti zaudē spēku 12 mēnešus pēc pirkuma. Tas ir standarta grāmatvedības un atbildības drošības pasākums, un tā ir tā pati 12 mēnešu politika, ko izmanto tādi pakalpojumu sniedzēji kā OpenAI, Google, Anthropic un OpenRouter. Kad transkribējat, vispirms vienmēr tiek tērēti jūsu vecākie kredīti, tāpēc tie, kuriem spēka termiņš beidzas vistuvāk, tiek izmantoti pirms jebkādiem jaunākiem papildinājumiem."
+        "answer": "Jā, 12 mēnešus pēc iegādes.\n\nMēs vienmēr vispirms iztērējam jūsu vecākos kredītus."
       },
       "dataStorage": {
         "question": "Vai jūs glabājat manu audio vai transkriptus?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian instalēšanas komanda",
     "linuxInputGroupNote": "X11 vidē globālie īsinājumtaustiņi darbojas arī bez tās. GNOME un KDE Plasma Wayland vidē globālajiem īsinājumtaustiņiem ir nepieciešama input grupa, bet automātiskai ielīmēšanai tā ir nepieciešama jebkurā darbvirsmas vidē. Pēc pievienošanās grupai izrakstieties un pierakstieties vēlreiz.",
     "aptTitle": "Mitiniet savu APT repozitoriju",
-    "aptBody": "Linux laidienos ir iekļauts arī statisks APT repozitorija arhīvs. HyperWhisper pašlaik neuztur publisku APT galapunktu; informāciju par parakstītu, pašmitinātu iestatīšanu, darbvirsmas integrāciju, privātumu un noņemšanu skatiet Linux instalēšanas rokasgrāmatā.",
+    "aptBody": "HyperWhisper pašlaik neuztur publisku APT galapunktu; informāciju par parakstītu, pašmitinātu iestatīšanu, darbvirsmas integrāciju, privātumu un noņemšanu skatiet Linux instalēšanas rokasgrāmatā.",
     "linuxGuideCta": "Lasīt Linux instalēšanas rokasgrāmatu",
     "learnMoreLinux": "Uzziniet vairāk par HyperWhisper Linux sistēmā",
     "heroLead": "Bezmaksas un atvērtā koda. Izvēlieties savu platformu.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minūtes atlikušas",
+    "minutesRemaining": "~{minutes, number} minūtes atlikušas",
     "creditsCount": "{count, number} kredīti",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Pielāgota",
     "customSub": "jūsu summa",
     "topUp": "Papildināt"
@@ -447,6 +447,33 @@
     "newKeyDone": "Esmu to saglabājis",
     "topUpNeedsEmail": "Lai šeit iegādātos kredītus, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
     "billingNeedsEmail": "Lai atvērtu Stripe norēķinu portālu, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu."
+  },
+  "accountDashboard": {
+    "title": "Informācijas panelis",
+    "loading": "Notiek konta atslēgu ielāde...",
+    "noKeys": "Nav atrasta neviena konta atslēga",
+    "getKey": "Iegūt konta atslēgu",
+    "needHelp": "Vai nepieciešama palīdzība?",
+    "accountKeys": "Konta atslēgas",
+    "showKey": "Rādīt konta atslēgu",
+    "hideKey": "Paslēpt konta atslēgu",
+    "copyKey": "Kopēt starpliktuvē",
+    "active": "Aktīva",
+    "inactive": "Neaktīva",
+    "copyFailed": "Neizdevās nokopēt. Parādiet atslēgu un nokopējiet to manuāli",
+    "purchases": "Kredītu pirkumi",
+    "credits": "{count, plural, zero {# kredītu} one {# kredīts} other {# kredīti}}",
+    "expired": "derīgums beidzās {date}",
+    "expires": "derīgi līdz {date}",
+    "creditsLeft": "Atlicis: {count, number}",
+    "showFewer": "Rādīt mazāk",
+    "showAll": "Rādīt visu ({count, number})",
+    "billing": "Norēķini un rēķini",
+    "opening": "Notiek atvēršana",
+    "portal": "{provider} portāls",
+    "signOut": "Izrakstīties",
+    "signingOut": "Notiek izrakstīšanās...",
+    "signOutFailed": "Neizdevās izrakstīties. Lūdzu, mēģiniet vēlreiz."
   },
   "openSource": {
     "heading": "Atvērtais kods. Nav ko slēpt.",

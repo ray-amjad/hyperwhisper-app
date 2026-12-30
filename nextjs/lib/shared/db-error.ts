@@ -140,7 +140,7 @@ export function describeDbError(err: unknown): unknown {
   };
 }
 
-/** What a tRPC client and the tRPC error log see in place of a DB error's text (#1049). */
+/** What a screen API client and the screen API error log see in place of a DB error's text (#1049). */
 export const DB_ERROR_MESSAGE = "Database error";
 
 /**

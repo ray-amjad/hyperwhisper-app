@@ -1,4 +1,3 @@
-import "server-only";
 
 import type { FeatureFlag } from "./flags";
 

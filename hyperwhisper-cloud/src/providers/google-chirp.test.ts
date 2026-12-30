@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { AudioTooLargeError, ProviderUnavailableError } from './types';
+import { AudioTooLargeError, AudioTooLongError, ProviderUnavailableError } from './types';
 import { computeGoogleChirpTranscriptionCost } from '../lib/cost-calculator';
 import { GOOGLE_CHIRP_INLINE_MAX_BYTES } from '../lib/constants';
 import * as realGoogleAuth from '../lib/google-auth';
@@ -159,7 +159,10 @@ describe('transcribeWithGoogleChirp — input gates (no upstream call)', () => {
   test('rejects audio over the inline byte cap with AudioTooLargeError when no GCS bucket is configured', async () => {
     gcsConfigured = false;
     const oversized = new ArrayBuffer(GOOGLE_CHIRP_INLINE_MAX_BYTES + 1);
-    await expect(transcribeWithGoogleChirp(oversized, 'audio/wav')).rejects.toThrow(AudioTooLargeError);
+    const error = await transcribeWithGoogleChirp(oversized, 'audio/wav').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AudioTooLargeError);
+    // Over both caps: the size is the one to name.
+    expect(error).not.toBeInstanceOf(AudioTooLongError);
     expect((globalThis.fetch as any).mock.calls.length).toBe(0);
     expect(uploadCalls.length).toBe(0);
   });
@@ -169,7 +172,7 @@ describe('transcribeWithGoogleChirp — input gates (no upstream call)', () => {
     // webm ~8,000 bytes/sec estimate: 480,000 bytes ~= 60s, over the 55s inline
     // cutoff, but nowhere near the 9.5MB byte cap.
     const audio = new ArrayBuffer(480_000);
-    await expect(transcribeWithGoogleChirp(audio, 'audio/webm')).rejects.toThrow(AudioTooLargeError);
+    await expect(transcribeWithGoogleChirp(audio, 'audio/webm')).rejects.toThrow(AudioTooLongError);
     expect((globalThis.fetch as any).mock.calls.length).toBe(0);
   });
 });

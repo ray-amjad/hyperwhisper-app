@@ -1,6 +1,6 @@
 /**
  * Account Key rotation, end to end: `customer.rotateAccountKey` reached through
- * the real tRPC route (`app/api/trpc/[trpc]/route.ts`), authenticated by a real
+ * the real screen API route, authenticated by a real
  * Better Auth session that the real license-key sign-in endpoint minted, run
  * against a real Postgres (PGlite with every migration in `nextjs/drizzle`, see
  * `credit-ledger-harness.ts`). The licence verdicts afterwards come from the
@@ -60,7 +60,7 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
 
 /**
  * Work the rotation queues to run after its response (the notice email).
- * Next's `after()` needs its request scope, which a route called directly
+ * Worker `waitUntil()` needs its request scope, which a route called directly
  * does not have; `flushAfterResponse()` runs what was queued.
  */
 const afterResponseTasks: Array<() => Promise<void>> = [];
@@ -124,26 +124,22 @@ const logging = consoleSilencer(["log", "warn", "error"], logLines);
 type Handler = (request: Request) => Promise<Response>;
 let authPOST: Handler;
 let authGET: Handler;
-let trpcPOST: Handler;
-let trpcGET: Handler;
+import { screenRequest } from "./screen-request";
 let profileGET: Handler;
 let validatePOST: Handler;
 let accountValidatePOST: Handler;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 
 // Variable specifiers, loaded after the mocks above (see auth-catch-all-route).
-const AUTH_ROUTE = "../app/api/auth/[...all]/route.ts";
-const TRPC_ROUTE = "../app/api/trpc/[trpc]/route.ts";
-const PROFILE_ROUTE = "../app/api/customer/profile/route.ts";
-const VALIDATE_ROUTE = "../app/api/license/validate/route.ts";
-const ACCOUNT_VALIDATE_ROUTE = "../app/api/account/validate/route.ts";
+const AUTH_ROUTE = "../src/server/http/api/auth/route.ts";
+const PROFILE_ROUTE = "../src/server/http/api/customer/profile/route.ts";
+const VALIDATE_ROUTE = "../src/server/http/api/license/validate/route.ts";
+const ACCOUNT_VALIDATE_ROUTE = "../src/server/http/api/account/validate/route.ts";
 
 before(async () => {
   L = await loadDbLayer();
   authPOST = (await import(AUTH_ROUTE)).POST;
   authGET = (await import(AUTH_ROUTE)).GET;
-  trpcPOST = (await import(TRPC_ROUTE)).POST;
-  trpcGET = (await import(TRPC_ROUTE)).GET;
   profileGET = (await import(PROFILE_ROUTE)).GET;
   validatePOST = (await import(VALIDATE_ROUTE)).POST;
   accountValidatePOST = (await import(ACCOUNT_VALIDATE_ROUTE)).POST;
@@ -257,7 +253,7 @@ async function signInMethods(userId: string): Promise<Array<string | null>> {
   return rows.map((r) => r.m).sort();
 }
 
-interface TrpcReply {
+interface ScreenReply {
   status: number;
   data?: { id: string; key: string; cloudCleared: boolean };
   code?: string;
@@ -266,11 +262,12 @@ interface TrpcReply {
 async function rotate(
   cookie: string | null,
   input: { id: string; currentKey: string },
-): Promise<TrpcReply> {
-  const response = await trpcPOST(
-    new Request(`${ORIGIN}/api/trpc/customer.rotateAccountKey`, {
+): Promise<ScreenReply> {
+  const response = await screenRequest(
+    new Request(`${ORIGIN}/api/app/customer/rotateAccountKey`, {
       method: "POST",
       headers: {
+        origin: ORIGIN,
         "content-type": "application/json",
         ...(cookie ? { cookie } : {}),
       },
@@ -278,13 +275,13 @@ async function rotate(
     }),
   );
   const body = (await response.json()) as {
-    result?: { data: { json: { id: string; key: string; cloudCleared: boolean } } };
-    error?: { json: { data: { code: string } } };
+    json?: { id: string; key: string; cloudCleared: boolean };
+    error?: { code: string };
   };
   return {
     status: response.status,
-    data: body.result?.data.json,
-    code: body.error?.json.data.code,
+    data: body.json,
+    code: body.error?.code,
   };
 }
 
@@ -346,8 +343,8 @@ const KEY_FORMAT = /^HW-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 describe("what a session may read, end to end", () => {
   /** The raw bodies of both reads that list the account's keys. */
   async function keyLists(cookie: string): Promise<string[]> {
-    const list = await trpcGET(
-      new Request(`${ORIGIN}/api/trpc/customer.licensesWithCredits`, { headers: { cookie } }),
+    const list = await screenRequest(
+      new Request(`${ORIGIN}/api/app/customer/licensesWithCredits`, { headers: { cookie } }),
     );
     const profile = await profileGET(
       new Request(`${ORIGIN}/api/customer/profile`, { headers: { cookie } }),
@@ -439,17 +436,17 @@ describe("what a session may read, end to end", () => {
     await db.update(schema.user).set({ role: "admin" });
     const cookie = await openedWithKey(owner);
 
-    const portal = await trpcPOST(
-      new Request(`${ORIGIN}/api/trpc/customer.stripePortalUrl`, {
+    const portal = await screenRequest(
+      new Request(`${ORIGIN}/api/app/customer/stripePortalUrl`, {
         method: "POST",
-        headers: { "content-type": "application/json", cookie },
+        headers: { origin: ORIGIN, "content-type": "application/json", cookie },
         body: JSON.stringify({ json: null }),
       }),
     );
     assert.equal(portal.status, 403);
 
     const adminList = (c: string) =>
-      trpcGET(new Request(`${ORIGIN}/api/trpc/admin.devices.list`, { headers: { cookie: c } }));
+      screenRequest(new Request(`${ORIGIN}/api/app/admin/devices/list`, { headers: { cookie: c } }));
     assert.equal((await adminList(cookie)).status, 403);
     const asEmail = await adminList(await signInByEmail("owner@example.test"));
     assert.equal(asEmail.status, 200, await asEmail.text());

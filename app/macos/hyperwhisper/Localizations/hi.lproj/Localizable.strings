@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "एक अज्ञात त्रुटि हुई";
 "app.microphone.permission.message" = "HyperWhisper को ऑडियो ट्रांसक्राइब करने के लिए आपके माइक्रोफ़ोन तक पहुंच की आवश्यकता है।\n\nकृपया सिस्टम सेटिंग्स > गोपनीयता और सुरक्षा > माइक्रोफ़ोन पर जाएं और HyperWhisper के लिए एक्सेस सक्षम करें।";
-"app.recordings.location.message" = "HyperWhisper रिकॉर्डिंग को आपके दस्तावेज़ों में एक फ़ोल्डर में सहेजता है ताकि उन्हें ढूंढना आसान हो: Documents/hyperwhisper/recordings। macOS पहली बार जब हम वहां सहेजने का प्रयास करें तो अनुमति मांग सकता है। यदि आप एक्सेस नहीं देना चाहते, तो हम रिकॉर्डिंग को एक निजी ऐप फ़ोल्डर में संग्रहीत कर सकते हैं।";
+"app.recordings.location.message" = "रिकॉर्डिंग Documents/hyperwhisper/recordings में जाती हैं, ताकि उन्हें ढूंढना आसान हो। macOS पहली बार अनुमति मांग सकता है।\n\nआप इसके बजाय निजी ऐप फ़ोल्डर उपयोग कर सकते हैं।";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "बाद में प्रोसेसिंग";
 "modes.postProcessing.modeLabel" = "मोड";
 "modes.postProcessing.modeTitle" = "बाद में प्रोसेसिंग";
-"modes.postProcessing.modeDescription" = "चुनें कि ट्रांसक्रिप्शन कैसे संसाधित किए जाएं:\n\n• बंद: कोई बाद में प्रोसेसिंग नहीं, कच्चा ट्रांसक्रिप्शन\n• क्लाउड (AI): AI-संचालित वृद्धि (इंटरनेट की आवश्यकता है)\n• स्थानीय: llama.cpp के माध्यम से एक ऑन-डिवाइस LLM का उपयोग करता है जैसे Gemma\n\nक्लाउड प्रोसेसिंग आपके चयनित AI प्रदाता को पाठ भेजता है। स्थानीय मोड आपकी मशीन पर रहता है लेकिन स्थानीय सर्वर को चलाने की आवश्यकता है।";
+"modes.postProcessing.modeDescription" = "बंद: कच्चा ट्रांसक्रिप्शन।\n\nक्लाउड (AI): AI टेक्स्ट सुधारता है। इंटरनेट चाहिए और टेक्स्ट आपके चुने हुए AI प्रदाता को भेजता है।\n\nस्थानीय: आपके Mac पर Gemma जैसा मॉडल टेक्स्ट सुधारता है। यह आपकी मशीन पर रहता है, लेकिन स्थानीय सर्वर चलना चाहिए।";
 "modes.postProcessing.providerLabel" = "प्रदाता";
 "modes.postProcessing.apiKeyMissing" = "%@ API कुंजी कॉन्फ़िगर नहीं है। बाद में प्रोसेसिंग सक्षम करने के लिए इसे सेटिंग्स में जोड़ें।";
 "modes.postProcessing.configure" = "सेटिंग्स में कॉन्फ़िगर करें";

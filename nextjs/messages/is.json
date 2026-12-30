@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Þarf ég að borga fyrir API aðgang?",
-        "answer": "Þú notar þinn eigin API lykil fyrir eftirfarandi veitendur: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox og Google Gemini. Sumir veitendur bjóða nýjum notendum ókeypis inneign; Deepgram býður $200, AssemblyAI býður $50. Til lengri tíma litið er þetta mun ódýrara en hvaða áskrift sem er. \n\nÞú getur einnig notað HyperWhisper Cloud (innbyggt), sem krefst ekki API lykils og virkar með pay-as-you-go.\n\nMundu að staðbundinn offline hamur virkar án API lykils og er alveg ókeypis."
+        "answer": "Þú getur notað þinn eigin lykil frá Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox og Google Gemini.\n\nSumir gefa nýjum notendum ókeypis inneignir: Deepgram $200, AssemblyAI $50. Þinn eigin lykill er umtalsvert ódýrari til lengri tíma en hvaða áskrift sem er.\n\nEnginn lykill? Notaðu HyperWhisper Cloud og greiddu eftir notkun. Eða notaðu staðbundna ótengda stillingu, sem er alveg ókeypis."
       },
       "languages": {
         "question": "Hvaða tungumál eru studd?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Hvað er HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud er innbyggð umritun í skýi, ætluð minna tæknilegum notendum sem vilja byrja fljótt.\n\nÞað eru inneignir sem þú greiðir eftir notkun. Þú fyllir á frá aðeins $5 (1.000 inneignir á hvern $1) og eyðir þeim aðeins þegar þú umritar. Fyrstu inneignarkaupin þín búa sjálfkrafa til Account Key-inn þinn, svo það er ekkert annað að kaupa.\n    \nHyperWhisper Cloud býður þér 12 umritunarþjónustur, frá Groq Whisper til ElevenLabs Scribe v2 (sjá [allan listann og verðin](https://hyperwhisper.com/docs/cloud-credits)). Nýjar uppsetningar byrja á ElevenLabs Scribe v2. Eftirvinnsla er sjálfvirk og nýjar uppsetningar byrja á Claude Haiku 5.5. Við geymum ekkert annað en hversu margar inneignir þú notaðir, og við höfum afskráð þig úr líkanaþjálfun hjá hverjum þeim þjónustuaðila sem við notum. Sjá [Gagnaverndarleiðbeiningarnar](https://hyperwhisper.com/docs/data-privacy) okkar fyrir nánari upplýsingar.\n\nInneignir eru notaðar á eigin vinnslukostnaði þjónustuaðilanna — engin álagning á umritun. Við greiðslu bætist fast 6% greiðsluvinnslugjald, sýnt sem sérstök lína. Ónotaðar inneignir renna út eftir 12 mánuði (sjá að neðan).\n\nTil að hafa hugarró er allt forritið opinn hugbúnaður undir Apache-2.0 — þar með talinn Cloud-bakendinn. Þú getur lesið hverja línu af kóða sem keyrir milli forritsins þíns og þjónustuaðilanna sem við sendum áfram til [á GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Innbyggð skýjaumritun svo þú getir byrjað fljótt.\n\n**Verð:** greiddu eftir notkun, frá $5 (1.000 inneignir á $1), án álags á umritun. Við greiðslu bætist við fast 6% greiðslugjald sem birt er sérstaklega. Ónotaðar inneignir renna út eftir 12 mánuði.\n\n**Byrja:** fyrstu kaup þín stofna Account Key.\n\n**Líkön:** 12 umritunarveitur (sjá [allan listann og verð](https://hyperwhisper.com/docs/cloud-credits)). Nýjar uppsetningar byrja á ElevenLabs Scribe v2 og Claude Haiku 5.5 lagar textann sjálfkrafa.\n\n**Persónuvernd:** við geymum ekkert annað en hversu margar inneignir þú notaðir. Við höfum afþakkað þig frá líkanaþjálfun hjá öllum undirliggjandi veitendum sem við notum. Sjá [leiðbeiningar okkar um gagnavernd](https://hyperwhisper.com/docs/data-privacy).\n\n**Opinn hugbúnaður:** öppin og Cloud-bakendinn eru undir Apache-2.0. Lestu kóðann [á GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Verða raddgögnin mín notuð til að þjálfa gervigreindarlíkön?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Er einhver áskrift?",
-        "answer": "Nei — aldrei. HyperWhisper er opinn hugbúnaður sem þú átt, ekki áskrift sem þú leigir. Sæktu hann ókeypis og notaðu staðbundna umritun án nettengingar þér að kostnaðarlausu að eilífu. Þegar þú vilt skýjaumritun án uppsetningar eru HyperWhisper Cloud einfaldar inneignir sem þú greiðir eftir notkun — fylltu á aðeins þegar þú þarft, án mánaðargjalda og með ekkert til að segja upp."
+        "answer": "Nei, aldrei. Sæktu appið og notaðu ótengda umritun þér að kostnaðarlausu, að eilífu.\n\nViltu skýjaumritun án uppsetningar? Kauptu HyperWhisper Cloud inneignir þegar þú þarft á þeim að halda. Engin mánaðargjöld og engu að segja upp."
       },
       "deviceLimit": {
         "question": "Á hversu mörgum tækjum má ég nota aðgangslykilinn minn?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Renna Cloud-inneignirnar mínar út?",
-        "answer": "Já — inneignir renna út 12 mánuðum eftir kaup. Þetta er hefðbundin bókhalds- og ábyrgðarvörn, og það er sama 12 mánaða stefnan og þjónustuaðilar eins og OpenAI, Google, Anthropic og OpenRouter nota. Þegar þú umritar eru elstu inneignirnar þínar alltaf notaðar fyrst, svo þær sem eru næst því að renna út eru notaðar á undan nýrri áfyllingum."
+        "answer": "Já, 12 mánuðum eftir kaup.\n\nVið notum alltaf elstu inneignirnar þínar fyrst."
       },
       "dataStorage": {
         "question": "Geymið þið hljóðið mitt eða umritanir?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Uppsetningarskipun fyrir Debian",
     "linuxInputGroupNote": "Á X11 virka altækar flýtileiðir án hans. Á GNOME og KDE Plasma með Wayland þurfa altækar flýtileiðir input-hópinn, og sjálfvirk innsetning þarf hann á öllum skjáborðum. Skráðu þig út og aftur inn eftir að þú gengur í hann.",
     "aptTitle": "Hýstu þína eigin APT-geymslu",
-    "aptBody": "Linux-útgáfur innihalda einnig kyrrstætt APT-geymslusafn. HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
+    "aptBody": "HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
     "linuxGuideCta": "Lesa uppsetningarleiðbeiningar fyrir Linux",
     "learnMoreLinux": "Nánar um HyperWhisper á Linux",
     "heroLead": "Ókeypis og opinn hugbúnaður. Veldu þitt stýrikerfi.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} mínútur eftir",
+    "minutesRemaining": "~{minutes, number} mínútur eftir",
     "creditsCount": "{count, number} inneignir",
-    "minutes": "~{minutes} mín",
+    "minutes": "~{minutes, number} mín",
     "custom": "Sérsniðið",
     "customSub": "þín upphæð",
     "topUp": "Bæta við inneign"
@@ -447,6 +447,33 @@
     "newKeyDone": "Ég hef vistað hann",
     "topUpNeedsEmail": "Til að kaupa inneign hér skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
     "billingNeedsEmail": "Til að opna greiðslugátt Stripe skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt."
+  },
+  "accountDashboard": {
+    "title": "Stjórnborð",
+    "loading": "Hleð aðgangslyklum...",
+    "noKeys": "Engir aðgangslyklar fundust",
+    "getKey": "Fá aðgangslykil",
+    "needHelp": "Vantar þig aðstoð?",
+    "accountKeys": "Aðgangslyklar",
+    "showKey": "Sýna aðgangslykil",
+    "hideKey": "Fela aðgangslykil",
+    "copyKey": "Afrita á klippiborð",
+    "active": "Virkur",
+    "inactive": "Óvirkur",
+    "copyFailed": "Afritun mistókst. Sýndu lykilinn og afritaðu hann handvirkt",
+    "purchases": "Kaup á inneign",
+    "credits": "{count, plural, one {# inneign} other {# inneignir}}",
+    "expired": "rann út {date}",
+    "expires": "rennur út {date}",
+    "creditsLeft": "{count, number} eftir",
+    "showFewer": "Sýna færri",
+    "showAll": "Sýna allt ({count, number})",
+    "billing": "Greiðslur og reikningar",
+    "opening": "Opna",
+    "portal": "{provider}-gátt",
+    "signOut": "Skrá út",
+    "signingOut": "Skrái út...",
+    "signOutFailed": "Útskráning mistókst. Reyndu aftur."
   },
   "openSource": {
     "heading": "Opinn hugbúnaður. Ekkert að fela.",

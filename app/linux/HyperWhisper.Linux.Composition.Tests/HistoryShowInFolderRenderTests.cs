@@ -69,17 +69,28 @@ static class HistoryShowInFolderRenderTests
             {
                 Text = text, Status = TranscriptStatus.Completed, Date = DateTime.UtcNow, AudioFilePath = path,
             });
+        // Two failed rows that never had audio: one whose text leaves the reason out, one whose text is the reason.
+        foreach (var text in new[] { "failed", "no network" })
+            await repository.AddAsync(new Transcript
+            {
+                Text = text, Status = TranscriptStatus.Failed, FailedReason = "no network", Date = DateTime.UtcNow,
+            });
         var shell = (ApplicationShellViewModel)window.DataContext!;
         var history = shell.History;
         var lastLoad = DateTime.UtcNow;
         history.Items.CollectionChanged += (_, _) => lastLoad = DateTime.UtcNow;
         shell.Navigate("history");
-        await Until(() => history.Items.Count == 4 && Button(window) is not null, "the History page did not load its four rows");
+        await Until(() => history.Items.Count == 6 && Button(window) is not null, "the History page did not load its six rows");
         // The start-up reload and the search box's debounce each reselect the newest row; let them pass.
         await Until(() => DateTime.UtcNow - lastLoad > TimeSpan.FromSeconds(1.5), "the History page kept reloading");
 
         // Back and forth, so the button is seen to follow the selection both ways.
-        foreach (var (text, shown) in new[] { ("good", true), ("gone", false), ("broken", true), ("none", false), ("broken", true) })
+        foreach (var (text, shown, band, reason) in new[]
+                 {
+                     ("good", true, true, false), ("gone", false, true, false), ("broken", true, true, false),
+                     ("failed", false, true, true), ("no network", false, false, false),
+                     ("none", false, true, false), ("broken", true, true, false),
+                 })
         {
             // Through the list, as a click does.
             window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "HistoryList").SelectedItem =
@@ -90,6 +101,8 @@ static class HistoryShowInFolderRenderTests
             Console.WriteLine($"{text}: button {(visible ? "shown" : "hidden")}, playable {history.IsPlaybackAvailable}");
             Check(history.Selected?.Text == text, $"{text}: a reload moved the selection to {history.Selected?.Text}");
             Check(visible == shown, $"{text}: the button is {(visible ? "shown" : "hidden")}");
+            Check(Visible(window, "HistoryPlaybackBand") == band, $"{text}: the band is {(band ? "hidden" : "shown")}");
+            Check(Visible(window, "HistoryFailureReason") == reason, $"{text}: the failure reason is {(reason ? "hidden" : "shown")}");
             if (text == "broken") Check(!history.IsPlaybackAvailable, "the broken recording is playable, so the row proves nothing");
         }
         Check(Button(window)!.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == "Show in Folder"), "the label is not Show in Folder");
@@ -99,7 +112,9 @@ static class HistoryShowInFolderRenderTests
         await Until(() => File.Exists(log) && File.ReadAllText(log).EndsWith("''\n", StringComparison.Ordinal), "the click did not call gdbus");
         Check(File.ReadAllText(log).Contains("/a%20b/broken%2C%20%231.wav']", StringComparison.Ordinal), $"gdbus got {File.ReadAllText(log)}");
         await Task.Delay(300);
-        Check(ToastText(window) is null, $"a click that worked showed \"{ToastText(window)}\"");
+        // A machine without PulseAudio has its own toast up here, so only this button's two are ruled out.
+        Check(ToastText(window) is not { } toast || !(toast.StartsWith("Unable to open the recordings folder.", StringComparison.Ordinal) || toast == "Audio file not available"),
+            $"a click that worked showed \"{ToastText(window)}\"");
 
         WriteTool(tools, "gdbus", "exit 1");
         Click(window);
@@ -112,6 +127,9 @@ static class HistoryShowInFolderRenderTests
 
     private static Button? Button(Window window) =>
         window.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Name == "HistoryShowInFolderButton");
+
+    private static bool Visible(Window window, string name) =>
+        window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == name).IsEffectivelyVisible;
 
     private static void Click(Window window) =>
         Button(window)!.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));

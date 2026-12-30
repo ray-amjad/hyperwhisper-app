@@ -1,8 +1,6 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
@@ -48,7 +46,7 @@ export function SwitchAccountActions({ locale }: { locale: string }) {
         >
           {switching ? t("switching") : t("switch")}
         </button>
-        <Link className={`${BTN_GLASS} ${BTN_LG} w-full`} href={dashboard}>
+        <Link className={`${BTN_GLASS} ${BTN_LG} w-full`} to={dashboard}>
           {t("stay")}
         </Link>
       </div>

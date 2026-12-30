@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "use-intl";
 
 import en from "../messages/en.json";
 
@@ -31,11 +32,14 @@ const CARD_PATH = "../components/customer/dashboard/LicenseKeysCard.tsx";
 const PANEL_PATH = "../components/customer/dashboard/NewAccountKeyPanel.tsx";
 
 const text = en.licenseKeysCard;
+const allMessages = en as unknown as Record<string, Record<string, string>>;
 const FAILURE = "Couldn&#x27;t copy it.";
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
-    useTranslations: () => (key: keyof typeof text) => text[key],
+    useLocale: () => "en",
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: "en", messages: allMessages, namespace }),
   },
 });
 
@@ -310,16 +314,9 @@ interface Grant {
 
 let history: { grants: Grant[] } = { grants: [] };
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      customer: {
-        creditHistory: {
-          useQuery: () => ({ data: history, isLoading: false, error: null }),
-        },
-      },
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"customer.creditHistory": () => ({ data: history, isLoading: false, error: null })
 });
 
 /** Newest-first, as the server sends it; every third grant is expired. */

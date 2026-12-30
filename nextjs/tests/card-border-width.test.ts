@@ -117,12 +117,12 @@ test("the scan finds the Cards #1384 fixed outside the homepage", () => {
 // plus the hairline colour.
 test("/older-versions version cards set a border width", () => {
   const source = readFileSync(
-    join(root, "app/[locale]/older-versions/page.tsx"),
+    join(root, "app/routes/marketing/older-versions.tsx"),
     "utf8",
   );
   const card = source.match(/const CARD =\s*"([^"]*)"/);
 
-  assert.ok(card, "no CARD constant in app/[locale]/older-versions/page.tsx");
+  assert.ok(card, "no CARD constant in app/routes/marketing/older-versions.tsx");
   assert.ok(card[1].split(/\s+/).some((c) => BORDER_WIDTH.test(base(c))));
   assert.match(source, /const CARD_PLAIN =\s*"[^"]*border-\[var\(--dusk-line\)\]/);
 });

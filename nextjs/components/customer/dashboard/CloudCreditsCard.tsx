@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import CloudCreditsCardView, {
   type CloudCreditsTierView,
@@ -12,7 +10,7 @@ import {
   MAX_CREDIT_DOLLARS,
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { loadPostHog } from "@/src/lib/posthog-client";
 import {
@@ -73,6 +71,7 @@ export default function CloudCreditsCard({
   topUpKeyId,
 }: CloudCreditsCardProps) {
   const t = useTranslations("cloudCreditsCard");
+  const locale = useLocale();
   // The two failure strings are the sibling `/credits` form's, reused verbatim:
   // they already exist, already translated, in all 40 files under `messages/`.
   // #737 asked for a new key; this declines that and adds none.
@@ -170,6 +169,7 @@ export default function CloudCreditsCard({
         topUp: t("topUp"),
       }}
       loadingTier={loadingTier}
+      locale={locale}
       maxAmount={MAX_CREDIT_DOLLARS}
       minAmount={MIN_CREDIT_DOLLARS}
       showCustom={showCustom}

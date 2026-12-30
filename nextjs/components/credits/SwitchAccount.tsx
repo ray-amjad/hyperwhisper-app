@@ -1,6 +1,6 @@
 import type { LinkedAccount } from "@/src/lib/account-link";
 
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "use-intl";
 
 import { SwitchAccountActions } from "./SwitchAccountActions";
 
@@ -12,7 +12,7 @@ import { GLASS, LABEL, SECTION } from "@/components/landing/dusk-pages";
  * Asks a signed-in visitor which account to top up, when the app's link does
  * not carry one of their own keys (#2936). `linked` holds masked values only.
  */
-export async function SwitchAccount({
+export function SwitchAccount({
   locale,
   currentEmail,
   linked,
@@ -21,7 +21,7 @@ export async function SwitchAccount({
   currentEmail: string;
   linked: Exclude<LinkedAccount, { kind: "own" }>;
 }) {
-  const t = await getTranslations({ locale, namespace: "switchAccount" });
+  const t = useTranslations("switchAccount");
 
   return (
     <>

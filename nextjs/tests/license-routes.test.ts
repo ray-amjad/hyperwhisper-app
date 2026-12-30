@@ -983,7 +983,7 @@ describe("an unparseable request is logged without its contents (#719)", () => {
 describe("the licence routes fail open when the rate limiter is down (#2058)", () => {
   // `lib/rate-limit-gate.ts` is the one fail-open policy for every site
   // limiter. Before #2058 these two routes awaited `limit()` bare, so an
-  // limiter outage escaped the handler and Next answered a bare 500 with no
+  // limiter outage escaped the handler and the previous router answered a bare 500 with no
   // JSON body and no `reason`.
   const LIMITER_DOWN = (): TypeError =>
     // The message quotes the caller's address, as a limiter error can; the

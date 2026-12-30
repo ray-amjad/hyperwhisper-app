@@ -6,14 +6,15 @@
  * rate limit, the disposable-domain block and its subdomain walk, the two
  * failures the mutation swallows on purpose, and the appcast fallback.
  *
- * The last block runs the REAL router through tRPC's `callTRPCProcedure`, with
+ * The last block runs the REAL router through Hono's request helper, with
  * only its modules replaced (`mock.module`), so the wiring in `download.ts`
  * (the real disposable list, `fetch`, the origin) is proved too.
  */
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach, describe } from "node:test";
 
-import { TRPCError, callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { ApiError } from "../src/lib/api/errors";
+import { callDownload } from "./download-screen";
 
 import {
   createAppcastReader,
@@ -87,7 +88,7 @@ function recorder(
 
 async function rejectsWith(work: Promise<unknown>, code: string, message: string) {
   await assert.rejects(work, (error: unknown) => {
-    assert.ok(error instanceof TRPCError, `expected a TRPCError, got ${String(error)}`);
+    assert.ok(error instanceof ApiError, `expected a ApiError, got ${String(error)}`);
     assert.equal(error.code, code);
     assert.equal(error.message, message);
     return true;
@@ -256,20 +257,9 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   },
 });
 
-// A variable specifier, loaded after the mocks above so it binds to them.
-const DOWNLOAD_PATH = "../server/api/routers/download.ts";
 
 async function callRouter(path: string, type: "query" | "mutation", input?: unknown) {
-  const { downloadRouter } = await import(DOWNLOAD_PATH);
-  return callTRPCProcedure({
-    router: downloadRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx: { headers: new Headers({ "x-real-ip": "203.0.113.7" }), user: null, isAdmin: false },
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  return callDownload(path,type,input);
 }
 
 describe("download router wiring (#774)", () => {

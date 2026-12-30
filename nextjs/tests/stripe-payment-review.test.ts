@@ -11,9 +11,8 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/cloudflare";
 import { eq } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
   db,
@@ -73,8 +72,12 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
   },
 });
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
-let POST: (request: NextRequest) => Promise<Response>;
+let POST: (request: Request) => Promise<Response>;
 let keyId = "";
+/** When the checkout was opened, in Stripe's seconds. */
+const BEFORE_HOLDS = 1_798_000_000;
+const AFTER_HOLDS = 1_798_600_000;
+let created = BEFORE_HOLDS;
 const logLines: string[] = [];
 const logging = consoleSilencer(["log", "warn", "error"], logLines);
 
@@ -92,7 +95,7 @@ before(async () => {
       }),
   });
   L = await loadDbLayer();
-  ({ POST } = await import("../app/api/webhooks/stripe/route"));
+  ({ POST } = await import("../src/server/http/api/webhooks/stripe/route"));
 });
 
 beforeEach(async () => {
@@ -114,6 +117,7 @@ beforeEach(async () => {
   sentryMessages.length = 0;
   logLines.length = 0;
   mailFails = false;
+  created = BEFORE_HOLDS;
   logging.silence();
 });
 
@@ -127,7 +131,7 @@ function checkoutSession(metadata: Record<string, string> = {}) {
   return {
     customer_details: { email: PAYER },
     id: SESSION,
-    created: 1_798_000_000,
+    created,
     payment_status: "paid",
     payment_intent: "pi_review",
     amount_total: 1060,
@@ -148,7 +152,7 @@ function send(next: Record<string, unknown>): Promise<Response> {
   event = next;
 
   return POST(
-    new NextRequest("https://hyperwhisper.test/api/webhooks/stripe", {
+    new Request("https://hyperwhisper.test/api/webhooks/stripe", {
       method: "POST",
       headers: { "stripe-signature": "t=1" },
       body: "{}",
@@ -274,6 +278,53 @@ describe("a paid top-up with no working account", () => {
     assert.equal((await pay()).status, 200);
     assert.equal((await grants())[0].original, 10_000);
     assert.deepEqual(await reviews(), []);
+  });
+});
+
+describe("a repeated or late delivery", () => {
+  for (const status of ["revoked", "deleted"]) {
+    test(`credited, then the key is ${status}: a repeat saves nothing and tells nobody`, async () => {
+      assert.equal((await pay()).status, 200);
+      await setStatus(status);
+
+      assert.equal((await pay()).status, 200);
+      assert.deepEqual(await reviews(), []);
+      assert.deepEqual(mails.filter((mail) => mail.to === ADMIN), []);
+      assert.equal((await grants()).length, 1);
+    });
+  }
+
+  test("credited, then the account row is gone: a repeat saves nothing", async () => {
+    await pay();
+    await db.delete(schema.accountKeys).where(eq(schema.accountKeys.id, keyId));
+
+    assert.equal((await pay()).status, 200);
+    assert.deepEqual(await reviews(), []);
+  });
+
+  for (const status of ["revoked", "deleted"]) {
+    test(`a refund before the checkout event, with a ${status} key: Stripe asks again, and a new key keeps no refunded credits`, async () => {
+      created = AFTER_HOLDS;
+      await setStatus(status);
+      assert.equal((await refund()).status, 500);
+
+      await setStatus("granted");
+      assert.equal((await pay()).status, 200);
+      assert.equal(await L.getCreditBalance("buyer"), 10_000);
+
+      assert.equal((await refund()).status, 200);
+      assert.equal(await L.getCreditBalance("buyer"), 0);
+    });
+  }
+
+  test("a refund before the checkout event is settled once the payment is held", async () => {
+    created = AFTER_HOLDS;
+    await setStatus("revoked");
+    assert.equal((await refund()).status, 500);
+    assert.equal((await pay()).status, 200);
+    assert.equal((await refund()).status, 200);
+    assert.equal((await reviews()).length, 1);
+    assert.deepEqual(await grants(), []);
   });
 });
 

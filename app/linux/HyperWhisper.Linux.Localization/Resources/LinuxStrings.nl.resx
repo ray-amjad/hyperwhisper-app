@@ -54,6 +54,12 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Opgeslagen</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Beheren in bibliotheek →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0} heeft een werkende sleutel nodig.</value>
+  </data>
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Toon in map</value>
   </data>

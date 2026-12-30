@@ -17,7 +17,7 @@ import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
  * therefore asks to confirm by email without claiming how the user signed in.
  *
  * Rotating an Account Key is the remedy for a leaked key, so it needs an
- * `email` session (`server/api/routers/customer-rotate-key.ts`): a session
+ * `email` session (`src/lib/portal/customer-rotate-key.ts`): a session
  * minted with the leaked key must not be able to rotate the key and lock the
  * owner out.
  *

@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "API erişimi için ödeme yapmam gerekiyor mu?",
-        "answer": "Şu sağlayıcılar için kendi API anahtarınızı kullanırsınız: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ve Google Gemini. Bazı sağlayıcılar yeni kullanıcılara ücretsiz kredi verir; Deepgram $200, AssemblyAI $50 sunar. Uzun vadede bu, herhangi bir abonelikten belirgin şekilde daha ucuzdur. \n\nAyrıca API anahtarı gerektirmeyen ve kullandıkça öde modeliyle çalışan HyperWhisper Cloud'u (yerleşik) da kullanabilirsiniz.\n\nUnutmayın, yerel çevrimdışı mod herhangi bir API anahtarı olmadan çalışır ve tamamen ücretsizdir."
+        "answer": "Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ve Google Gemini'den kendi anahtarınızı kullanabilirsiniz.\n\nBazıları yeni kullanıcılara ücretsiz kredi verir: Deepgram $200, AssemblyAI $50. Uzun vadede kendi anahtarınız herhangi bir abonelikten çok daha ucuza gelir.\n\nAnahtarınız yok mu? HyperWhisper Cloud'u kullanıp kullandıkça ödeyin. Ya da tamamen ücretsiz olan yerel çevrimdışı modu kullanın."
       },
       "languages": {
         "question": "Hangi dilleri destekliyor?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "HyperWhisper Cloud nedir?",
-        "answer": "HyperWhisper Cloud, hızlıca başlamak isteyen daha az teknik kullanıcılara yönelik yerleşik bir bulut transkripsiyon hizmetidir.\n\nKullandıkça öde mantığıyla çalışan kredilerdir. En az $5 ile yükleme yapabilir ($1 başına 1.000 kredi) ve bunları yalnızca transkripsiyon yaptıkça harcarsınız. İlk kredi satın alımınız Account Key'inizi otomatik olarak oluşturur, dolayısıyla satın alınacak başka bir şey yoktur.\n    \nHyperWhisper Cloud, Groq Whisper'dan ElevenLabs Scribe v2'ye kadar 12 transkripsiyon sağlayıcısı sunar ([tam listeye ve ücretlere](https://hyperwhisper.com/docs/cloud-credits) bakın). Yeni kurulumlar ElevenLabs Scribe v2 ile başlar. Sonradan işleme otomatiktir ve yeni kurulumlar Claude Haiku 5.5 ile başlar. Kaç kredi tükettiğiniz dışında hiçbir şey saklamıyoruz ve kullandığımız her yukarı akış sağlayıcısında sizi model eğitiminden çıkardık. Ayrıntılar için [Veri Gizliliği kılavuzumuza](https://hyperwhisper.com/docs/data-privacy) bakın.\n\nKrediler, sağlayıcıların kendi işleme maliyetine göre harcanır — transkripsiyonda hiçbir kâr payı yoktur. Ödeme adımında, ayrı bir kalem olarak gösterilen sabit %6 ödeme işleme ücreti eklenir. Kullanılmayan krediler 12 ay sonra sona erer (aşağıya bakın).\n\nİçiniz rahat olsun diye, uygulamanın tamamı Apache-2.0 altında açık kaynaktır — Cloud arka ucu dahil. Uygulamanız ile aracılık ettiğimiz sağlayıcılar arasında çalışan her kod satırını [GitHub'da](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud) okuyabilirsiniz."
+        "answer": "Hızlıca başlayabilmeniz için yerleşik bulut transkripsiyonu.\n\n**Fiyat:** kullandıkça ödeyin; $5'tan başlayan fiyatlarla ($1 başına 1.000 kredi), transkripsiyonda kâr payı yoktur. Ödeme sırasında ayrı gösterilen sabit %6 ödeme işleme ücreti eklenir. Kullanılmayan krediler 12 ay sonra sona erer.\n\n**Başlangıç:** ilk satın alımınız Account Key'inizi oluşturur.\n\n**Modeller:** 12 transkripsiyon sağlayıcısı ([tam liste ve ücretlere](https://hyperwhisper.com/docs/cloud-credits) bakın). Yeni kurulumlar ElevenLabs Scribe v2 ile başlar; Claude Haiku 5.5 metni otomatik olarak düzenler.\n\n**Gizlilik:** tükettiğiniz kredi miktarı dışında hiçbir şey saklamıyoruz. Kullandığımız her sağlayıcıda sizi model eğitiminden çıkardık. [Veri Gizliliği kılavuzumuza](https://hyperwhisper.com/docs/data-privacy) bakın.\n\n**Açık kaynak:** uygulamalar ve Cloud arka ucu Apache-2.0 lisanslıdır. Kodu [GitHub'da](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud) okuyun."
       },
       "dataTraining": {
         "question": "Ses verilerim yapay zekâ modellerini eğitmek için kullanılacak mı?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Abonelik var mı?",
-        "answer": "Hayır — asla. HyperWhisper, kiraladığınız bir abonelik değil, sahip olduğunuz açık kaynaklı bir uygulamadır. Ücretsiz indirin ve yerel, çevrimdışı transkripsiyonu sonsuza dek ücretsiz kullanın. Kurulum gerektirmeyen bulut transkripsiyonu istediğinizde, HyperWhisper Cloud basit, kullandıkça öde kredilerdir — yalnızca ihtiyaç duyduğunuzda yükleme yaparsınız, aylık ücret yok ve iptal edilecek bir şey yok."
+        "answer": "Hayır, asla. Uygulamayı indirin ve çevrimdışı transkripsiyonu sonsuza kadar ücretsiz kullanın.\n\nKurulum gerektirmeyen bulut transkripsiyonu mu istiyorsunuz? İhtiyaç duyduğunuzda HyperWhisper Cloud kredisi satın alın. Aylık ücret yoktur ve iptal edilecek bir şey yoktur."
       },
       "deviceLimit": {
         "question": "Hesap Anahtarımı kaç cihazda kullanabilirim?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Cloud kredilerim sona erer mi?",
-        "answer": "Evet — krediler satın alımdan 12 ay sonra sona erer. Bu, standart bir muhasebe ve sorumluluk önlemidir ve OpenAI, Google, Anthropic ve OpenRouter gibi sağlayıcıların kullandığı aynı 12 aylık politikadır. Transkripsiyon yaptığınızda, her zaman önce en eski kredileriniz harcanır, böylece sona ermeye en yakın olanlar, daha yeni yüklemelerden önce kullanılır."
+        "answer": "Evet, satın alımdan 12 ay sonra.\n\nHer zaman önce en eski kredilerinizi harcarız."
       },
       "dataStorage": {
         "question": "Sesimi veya transkriptlerimi saklıyor musunuz?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian kurulum komutu",
     "linuxInputGroupNote": "X11'de genel kısayollar bu grup olmadan çalışır. GNOME ve KDE Plasma Wayland'de genel kısayollar için input grubu gerekir; otomatik yapıştırma için ise her masaüstünde gereklidir. Gruba katıldıktan sonra oturumu kapatıp yeniden açın.",
     "aptTitle": "Kendi APT deponuzu barındırın",
-    "aptBody": "Linux sürümleri ayrıca statik bir APT deposu arşivi içerir. HyperWhisper şu anda herkese açık bir APT uç noktası işletmiyor; imzalı ve kendi barındırdığınız kurulum, masaüstü yardımcı bileşenleri, gizlilik ayrıntıları ve kaldırma için Linux kurulum kılavuzuna bakın.",
+    "aptBody": "HyperWhisper şu anda herkese açık bir APT uç noktası işletmiyor; imzalı ve kendi barındırdığınız kurulum, masaüstü yardımcı bileşenleri, gizlilik ayrıntıları ve kaldırma için Linux kurulum kılavuzuna bakın.",
     "linuxGuideCta": "Linux kurulum kılavuzunu okuyun",
     "learnMoreLinux": "Linux'ta HyperWhisper hakkında daha fazla bilgi",
     "heroLead": "Ücretsiz ve açık kaynak. Platformunuzu seçin.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Bulut Kredileri",
-    "minutesRemaining": "~{minutes} dakika kaldi",
+    "minutesRemaining": "~{minutes, number} dakika kaldi",
     "creditsCount": "{count, number} kredi",
-    "minutes": "~{minutes} dk",
+    "minutes": "~{minutes, number} dk",
     "custom": "Ozel",
     "customSub": "kendi tutariniz",
     "topUp": "Yukle"
@@ -447,6 +447,33 @@
     "newKeyDone": "Kaydettim",
     "topUpNeedsEmail": "Buradan kredi satın almak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
     "billingNeedsEmail": "Stripe faturalandırma portalını açmak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın."
+  },
+  "accountDashboard": {
+    "title": "Kontrol Paneli",
+    "loading": "Hesap Anahtarları yükleniyor...",
+    "noKeys": "Hesap Anahtarı bulunamadı",
+    "getKey": "Hesap Anahtarı al",
+    "needHelp": "Yardıma mı ihtiyacınız var?",
+    "accountKeys": "Hesap Anahtarları",
+    "showKey": "Hesap Anahtarını göster",
+    "hideKey": "Hesap Anahtarını gizle",
+    "copyKey": "Panoya kopyala",
+    "active": "Etkin",
+    "inactive": "Etkin değil",
+    "copyFailed": "Kopyalanamadı. Anahtarı gösterip elle kopyalayın",
+    "purchases": "Kredi satın alımları",
+    "credits": "{count, plural, one {# kredi} other {# kredi}}",
+    "expired": "{date} tarihinde sona erdi",
+    "expires": "{date} tarihinde sona eriyor",
+    "creditsLeft": "{count, number} kaldı",
+    "showFewer": "Daha az göster",
+    "showAll": "Tümünü göster ({count, number})",
+    "billing": "Faturalandırma ve faturalar",
+    "opening": "Açılıyor",
+    "portal": "{provider} Portalı",
+    "signOut": "Oturumu kapat",
+    "signingOut": "Oturum kapatılıyor...",
+    "signOutFailed": "Oturum kapatılamadı. Lütfen tekrar deneyin."
   },
   "openSource": {
     "heading": "Açık kaynak. Saklayacak hiçbir şey yok.",

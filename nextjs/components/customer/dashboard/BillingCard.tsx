@@ -1,6 +1,7 @@
-"use client";
-
-import { api } from "@/lib/trpc/client";
+import { useTranslations } from "use-intl";
+import { ApiError } from "@/src/lib/api/errors";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { Spinner } from "@/components/ui/Spinner";
 import { BTN_SECONDARY, CARD, LABEL } from "@/components/user/panel-styles";
 
@@ -15,14 +16,16 @@ export default function BillingCard({
   emailProven,
   needsEmailNote,
 }: BillingCardProps) {
-  const { data: billing } = api.customer.billingProviders.useQuery();
-  const stripePortalMutation = api.customer.stripePortalUrl.useMutation({
+  const t = useTranslations("accountDashboard");
+  const { data: billing } = useQuery(customer.billingProviders());
+  const stripePortalMutation = useMutation({
+    mutationFn: customer.stripePortalUrl,
     onSuccess: (data) => window.open(data.url, "_blank"),
   });
 
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
-      <p className={`${LABEL} mb-3.5`}>Billing & Invoices</p>
+      <p className={`${LABEL} mb-3.5`}>{t("billing")}</p>
       <div className="flex flex-wrap gap-3">
         {billing?.hasStripe && !emailProven && (
           <p className="text-sm text-[var(--dusk-mute)]">{needsEmailNote}</p>
@@ -34,9 +37,9 @@ export default function BillingCard({
             className={BTN_SECONDARY}
           >
             {stripePortalMutation.isPending && (
-              <Spinner className="w-4 h-4" label="Opening" />
+              <Spinner className="w-4 h-4" label={t("opening")} />
             )}
-            Stripe Portal
+            {t("portal", { provider: "Stripe" })}
           </button>
         )}
         {billing?.hasPolar && (
@@ -46,13 +49,13 @@ export default function BillingCard({
             rel="noopener noreferrer"
             className={BTN_SECONDARY}
           >
-            Polar Portal
+            {t("portal", { provider: "Polar" })}
           </a>
         )}
       </div>
       {stripePortalMutation.error && (
         <p className="text-sm text-rose-300 mt-2.5" role="alert">
-          {stripePortalMutation.error.data?.code === "FORBIDDEN"
+          {stripePortalMutation.error instanceof ApiError && stripePortalMutation.error.code === "FORBIDDEN"
             ? needsEmailNote
             : stripePortalMutation.error.message}
         </p>

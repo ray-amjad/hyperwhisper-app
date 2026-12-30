@@ -263,6 +263,10 @@ describe("Account Key lookups", () => {
     assert.equal(await L.findAccountByKey("HW-NOPE"), null);
     // Typed in lower case it is the same key (#2938).
     assert.equal((await L.findAccountByKey("hw-look"))?.id, id);
+    // Only try the upper-case spelling as a fallback. An imported lower-case
+    // key cannot be claimed by typing a different spelling.
+    await seedKey("hw-import", "u1");
+    assert.equal(await L.findAccountByKey("HW-IMPORT"), null);
   });
 
   test("findAccountById returns the row, or null", async () => {
@@ -576,6 +580,20 @@ describe("getDeviceCountsPerLicense", () => {
       { licenseKeyId: one, email: "one@example.test", licenseKey: "H…", deviceCount: 1 },
     ]);
     assert.equal(typeof rows[0].deviceCount, "number");
+  });
+
+  test("the email is lower case, as on the Customers page (#1660)", async () => {
+    await seedUser("u1");
+    const key = await seedKey("HW-CASE", "u1", {
+      email: "First.Last+Invoices@Example.test",
+    });
+    await seedDevice(key, "d1", daysAgo(1));
+
+    const { rows } = await L.getDeviceCountsPerLicense(30);
+
+    assert.deepEqual(rows.map((r) => r.email), [
+      "first.last+invoices@example.test",
+    ]);
   });
 
   test("sinceDays counts only devices validated inside the window", async () => {

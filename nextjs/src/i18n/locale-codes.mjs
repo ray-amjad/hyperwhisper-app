@@ -3,8 +3,7 @@
 /**
  * The locale codes the site serves, in display order. The ONE list:
  * `locales.ts` re-exports it for the app, and `config/redirects.mjs` reads it
- * from `next.config.mjs`, which Node loads as plain JavaScript and so cannot
- * import a `.ts` file (#1377).
+ * directly (#1377).
  *
  * The JSDoc const cast keeps the tuple literal, so `Locale` in locales.ts is
  * still the union of these codes and every `Record<Locale, …>` stays exhaustive.

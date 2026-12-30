@@ -8,7 +8,8 @@
  * the late mint lands. A grant that will NEVER exist must not: Stripe would
  * retry it for 3 days. Ray's rule (only facts the code can check, no time
  * window): the miss is permanent, answered 200 and logged, when
- *   (a) it is a top-up and its licence row is missing or not granted;
+ *   (a) it is a top-up from before such payments were held for review (#3020)
+ *       and its licence row is missing or not granted;
  *   (b) the session was created before the credit ledger (a legacy_unknown
  *       pack: nothing is taken back from that grant);
  *   (c) stripe_processed_events already has the session but no grant exists.
@@ -18,7 +19,6 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { sql } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
   afterNextAtomicWrite,
@@ -68,7 +68,7 @@ moduleMock.module(moduleUrl("../lib/services/license-key.ts"), {
   namedExports: { generateLicenseKey: () => "HW-TEST-0000-0000" },
 });
 
-type PostHandler = (request: NextRequest) => Promise<Response>;
+type PostHandler = (request: Request) => Promise<Response>;
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 let POST: PostHandler;
@@ -82,7 +82,7 @@ const AFTER_LEDGER_S = LEDGER_STARTED_S + 86_400;
 
 before(async () => {
   L = await loadDbLayer();
-  ({ POST } = (await import("@/app/api/webhooks/stripe/route")) as unknown as {
+  ({ POST } = (await import("@/src/server/http/api/webhooks/stripe/route")) as unknown as {
     POST: PostHandler;
   });
   consoleCapture = captureConsole(["log", "warn", "error"], logLines);
@@ -130,7 +130,7 @@ function postRefund(intent: string): Promise<Response> {
     },
   };
   return POST(
-    new NextRequest("https://hyperwhisper.test/api/webhooks/stripe", {
+    new Request("https://hyperwhisper.test/api/webhooks/stripe", {
       method: "POST",
       headers: { "content-type": "application/json", "stripe-signature": "t=1,v1=deadbeef" },
       body: JSON.stringify(verifiedEvent),
