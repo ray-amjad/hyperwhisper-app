@@ -10,6 +10,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("blank completed transcripts retain dictated duration", BlankCompletedTranscriptRetainsDuration),
     ("zero and invalid durations are safe", ZeroAndInvalidDurationsAreSafe),
     ("typing speed controls estimates and weekly ceiling", TypingSpeedAndCeiling),
+    ("changing typing speed excludes untimed words from savings", TypingSpeedChangeExcludesUntimedWords),
     ("rounding is half away from zero, not banker's", RoundingIsHalfAwayFromZero),
     ("the snapshot carries the year period", TheYearPeriodIsCarried),
     ("displayed saved minutes match a full calculation", DisplayedSavedMinutesMatchesAFullCalculation),
@@ -147,13 +148,28 @@ static Task TypingSpeedAndCeiling()
     Nearly(10, normal.ThisWeek.EstimatedTypingMinutes, "typing estimate");
     Nearly(9, normal.ThisWeek.EstimatedTimeSavedMinutes, "raw saved time");
 
-    var ceiling = Calculate(now, 1,
-        Completed(now, string.Join(' ', Enumerable.Repeat("word", 11_000)), 0));
+    var words = string.Join(' ', Enumerable.Repeat("word", 11_000));
+    var untimed = Calculate(now, 1, Completed(now, words, 0));
+    Equal(0, untimed.SavedThisWeekMinutes, "no savings without spoken time");
+    var ceiling = Calculate(now, 1, Completed(now, words, 60));
     Equal(HomeStatisticsCalculator.SavedThisWeekMinutesCeiling, ceiling.SavedThisWeekMinutes, "weekly ceiling");
 
     var invalid = Calculate(now, 0, Completed(now, "one two", 0));
     Equal(0, invalid.SavedThisWeekMinutes, "invalid speed display");
     Equal(0d, invalid.AllTime.EstimatedTypingMinutes, "invalid speed estimate");
+    return Task.CompletedTask;
+}
+
+static Task TypingSpeedChangeExcludesUntimedWords()
+{
+    var now = Utc(2026, 8, 19, 12);
+    var snapshot = Calculate(now, 40,
+        Completed(now, string.Join(' ', Enumerable.Repeat("word", 1_000)), 600),
+        Completed(now, string.Join(' ', Enumerable.Repeat("word", 9_000)), 0));
+
+    Equal(10_000, snapshot.ThisWeek.WordCount, "all weekly words");
+    Equal(15, snapshot.SavedThisWeekMinutes, "savings at 40 WPM");
+    Equal(10, snapshot.SavedThisWeekMinutesAtSpeed(50), "savings at 50 WPM");
     return Task.CompletedTask;
 }
 
@@ -205,9 +221,10 @@ static Task DisplayedSavedMinutesMatchesAFullCalculation()
         "same answer from the totals alone");
 
     Equal(0, HomeStatisticsCalculator.DisplayedSavedMinutes(400, 60, 0), "no typing speed");
+    Equal(0, HomeStatisticsCalculator.DisplayedSavedMinutes(4_000_000, 0, 40), "no spoken time");
     Equal(
         HomeStatisticsCalculator.SavedThisWeekMinutesCeiling,
-        HomeStatisticsCalculator.DisplayedSavedMinutes(4_000_000, 0, 40),
+        HomeStatisticsCalculator.DisplayedSavedMinutes(4_000_000, 60, 40),
         "still clamped");
     return Task.CompletedTask;
 }
