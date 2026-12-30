@@ -59,10 +59,13 @@ pub(super) fn insert_category(dst: &mut Map<String, Value>, key: &str, cat: Map<
 /// Read a nested object sub-category from the macOS settings extension blob,
 /// returning an empty map when the category is absent or not an object.
 pub(super) fn sub_object(blob: &Map<String, Value>, key: &str) -> Map<String, Value> {
-    blob.get(key)
+    let mut settings = blob
+        .get(key)
         .and_then(|v| v.as_object())
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    settings.retain(|_, v| !v.is_null());
+    settings
 }
 
 pub(super) fn non_empty(m: Map<String, Value>) -> Option<Value> {

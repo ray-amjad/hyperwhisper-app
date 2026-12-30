@@ -192,6 +192,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
+    ("a charged silent dictation sends its cost to the overlay", RecordingStatusAfterStopTests.ChargedSilenceReachesOverlay),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
@@ -1565,6 +1566,8 @@ static async Task LocalWhisperTimestampsRoute()
         "portable timestamp preference did not reach local Whisper");
     Assert(fixture.Service.LastRequest?.MaxLastTextTokensZero == true,
         "local Whisper still primes each window with the text before it (#1559)");
+    Assert(fixture.Service.LastRequest?.TrimTrailingSilence == true,
+        "timed local Whisper requests must trim trailing silence");
     Assert(result.Timestamps is { Segments.Count: 1, Words.Count: 2 }
         && result.Timestamps.RawText == "Ray GPU route"
         && result.Timestamps.Words![0].Word == "Ray",
@@ -1577,6 +1580,8 @@ static async Task LocalWhisperNoCarryOverWithoutTimestamps()
     var result = await fixture.Transcriber.TranscribeAsync(fixture.AudioPath, "en");
     Assert(result.IsSuccess && fixture.Service.LastRequest is { MaxLastTextTokensZero: true, IncludeWordTimestamps: false },
         "local Whisper still primes each window with the text before it (#1559)");
+    Assert(fixture.Service.LastRequest?.TrimTrailingSilence == true,
+        "local Whisper requests must trim trailing silence");
 }
 
 static async Task WhisperCpuFallbackPolicyIsEnforced()

@@ -115,7 +115,7 @@ class MistralProvider: TranscriptionProvider {
             session: session,
             buildRequest: { request },
             parseError: RustCoreMapping.parseErrorClosure(providerName: "Mistral") {
-                _ = try mistralParseTranscribeResponse(resp: $0)
+                _ = try mistralParseTranscribeResponse(resp: $0, vocabulary: params.vocabulary)
             }
         )
         if Task.isCancelled { throw CancellationError() }
@@ -123,7 +123,7 @@ class MistralProvider: TranscriptionProvider {
         // STEP 4: Parse the success response via the core (empty → NoSpeech).
         let transcript: HwTranscript
         do {
-            transcript = try mistralParseTranscribeResponse(resp: response)
+            transcript = try mistralParseTranscribeResponse(resp: response, vocabulary: params.vocabulary)
         } catch let err as HwTranscriptionError {
             throw RustCoreMapping.mapTranscriptionError(err, providerName: "Mistral")
         }

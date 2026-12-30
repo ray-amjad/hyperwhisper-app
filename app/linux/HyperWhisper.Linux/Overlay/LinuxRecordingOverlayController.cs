@@ -141,13 +141,15 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         }
     }
 
-    public void ShowError(LinuxRecordingOverlayError error)
+    public void ShowError(LinuxRecordingOverlayError error, double? creditsCharged = null)
     {
         var message = error switch
         {
             LinuxRecordingOverlayError.MicrophoneUnavailable => _text("linux.overlay.error.microphone"),
             LinuxRecordingOverlayError.RecordingFailed => _text("linux.overlay.error.recording"),
             LinuxRecordingOverlayError.TranscriptionFailed => _text("linux.overlay.error.transcription"),
+            LinuxRecordingOverlayError.NoSpeechDetected when creditsCharged is > 0 =>
+                string.Format(CultureInfo.CurrentCulture, _text("linux.overlay.error.no_speech_charged"), creditsCharged),
             LinuxRecordingOverlayError.NoSpeechDetected => _text("linux.overlay.error.no_speech"),
             LinuxRecordingOverlayError.ProviderUnavailable => _text("linux.overlay.error.provider"),
             LinuxRecordingOverlayError.PermissionDenied => _text("linux.overlay.error.permission"),

@@ -12,6 +12,16 @@ static class AudioContextChecks
 
     public static IEnumerable<(string Name, Action Run)> All()
     {
+        yield return ("local Whisper trims the decoded samples before choosing the encoder window (#1504)", () =>
+        {
+            var clip = new float[Samples(4)];
+            Array.Fill(clip, 0.1f, 0, Samples(2));
+            var kept = LocalWhisperService.TrimTrailingSilence(clip, CancellationToken.None);
+            Check(kept.Length == Samples(2.3) && kept.AsSpan().SequenceEqual(clip.AsSpan(0, Samples(2.3))),
+                "Whisper must receive the original speech and 0.3 s of its tail");
+            Check(LocalWhisperService.AudioContextFor(kept) == 384, "the silence still enlarged the encoder window");
+            Check(!new LocalWhisperRequest("chunk.wav").TrimTrailingSilence, "Windows chunks would be trimmed twice");
+        });
         yield return ("audio_ctx covers a short clip plus its margin, and a long or unknown one keeps the full window (issue #1006)", () =>
         {
             Check(LocalWhisperService.AudioContextFor((long?)null) == 0, "an unknown length must keep the full window");
@@ -84,6 +94,7 @@ static class AudioContextChecks
     {
         var samples = Read(wav);
         var shortClip = Write(samples[..Math.Min(samples.Length, Samples(2.4))]);
+        var paddedClip = Write([.. samples.Take(Samples(2)), .. new float[Samples(2)]]);
         var longClip = Write([.. Enumerable.Repeat(samples, (int)Math.Ceiling(Samples(35) / (double)samples.Length)).SelectMany(s => s)]);
         var broken = Path.Combine(Path.GetTempPath(), $"hw-1006-broken-{Guid.NewGuid():N}.wav");
         await File.WriteAllTextAsync(broken, "this is not a WAV file");
@@ -193,10 +204,18 @@ static class AudioContextChecks
                 "the ARM64 call after a redo did not reuse the kept processor");
             // Only the two forced redos: no real clip looped.
             Check(service.FullWindowRetries == 2, $"{service.FullWindowRetries} redos, expected only the 2 forced ones");
+
+            // The length checked after ProcessAsync must be the trimmed one too.
+            long decoded = 0;
+            service.IsRunaway = (_, count) => { decoded = count; return false; };
+            var trimmed = await service.TranscribeAsync(new LocalWhisperRequest(paddedClip, "en", TrimTrailingSilence: true));
+            Check(trimmed.IsSuccess && decoded >= Samples(1.1) && decoded <= Samples(2.3) && service.KeptAudioContext == 384,
+                $"Whisper decoded {decoded} samples with window {service.KeptAudioContext} after trimming");
         }
         finally
         {
             File.Delete(shortClip);
+            File.Delete(paddedClip);
             File.Delete(longClip);
             File.Delete(broken);
         }

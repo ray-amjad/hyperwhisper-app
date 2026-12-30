@@ -542,8 +542,8 @@ extension RecordingTranscriptionFlow {
                     // classifier; it belongs here, at the site that knows.
                     //
                     // `emptyTranscriptWithoutFlag` is left at its default: the
-                    // error case carries no associated value, so macOS cannot
-                    // distinguish the two producers and arm 3 of the shared
+                    // error does not distinguish an unflagged empty transcript
+                    // from uncharged silence, so arm 3 of the shared
                     // classifier is unreachable here. See the parameter's doc
                     // comment on `captureNoSpeechDiagnostic`.
                     backendNoSpeechDetected: true,

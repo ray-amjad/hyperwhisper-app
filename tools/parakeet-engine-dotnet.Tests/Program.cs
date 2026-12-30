@@ -18,6 +18,7 @@ internal static class DaemonTests
             ("an auto-language join does not depend on where the VAD split", AutoLanguageJoinIsBoundaryIndependent),
             ("--segment-join parses to the host's separator", SegmentJoinArgument),
             ("a host-decided separator wins over the language", SegmentJoinOverridesLanguage),
+            ("Nemotron drains the warm-up, speech and final lookahead in order", NemotronDecode),
             ("a 48 kHz 6-channel Extensible PCM WAV decodes and folds to 16 kHz mono", ExtensibleSixChannelWav),
             ("an Extensible float WAV decodes like a plain one", ExtensibleFloatWav),
             ("plain mono and stereo WAVs decode as before", PlainMonoAndStereoWav),
@@ -34,6 +35,35 @@ internal static class DaemonTests
         }
         Console.WriteLine($"{tests.Length - failures}/{tests.Length} tests passed");
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void NemotronDecode()
+    {
+        foreach (var length in new[] { 0, 1, 3200, 6401, 107200 })
+        {
+            var samples = Enumerable.Range(1, length).Select(i => i / 131072f).ToArray();
+            var padded = length == 0 ? samples : new float[16000].Concat(samples);
+            var expected = new Queue<float[]>(padded.Chunk(3200).Append(new float[8000]));
+            var pending = false;
+            var finished = false;
+            EngineSession.DecodeOnline(new AudioData(samples, 16000), (rate, chunk) =>
+            {
+                Equal(16000, rate);
+                True(!pending && !finished, "unexpected feed before drain or after finish");
+                True(chunk.SequenceEqual(expected.Dequeue()), "wrong Nemotron chunk or sample order");
+                pending = true;
+            }, () =>
+            {
+                True(!finished, "duplicate InputFinished");
+                finished = true;
+            }, () =>
+            {
+                True(pending, "drain without audio");
+                Equal(expected.Count == 0, finished);
+                pending = false;
+            });
+            True(finished && !pending && expected.Count == 0, "missing audio or final drain");
+        }
     }
 
     // Program.IsNoSpaceLanguage now delegates to hw-text through the UniFFI core

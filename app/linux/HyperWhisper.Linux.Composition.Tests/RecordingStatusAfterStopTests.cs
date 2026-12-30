@@ -36,6 +36,15 @@ static class RecordingStatusAfterStopTests
             $"a cancel read '{shell.Status.Message}', not 'Recording cancelled'");
     });
 
+    public static Task ChargedSilenceReachesOverlay() => RunAsync(new FakeTextInjection(), async (_, session, overlay) =>
+    {
+        Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the batch recording did not start");
+        var stopped = await session.StopAsync();
+        Check(stopped.Result.Error?.Code == "workflow.no_speech", "the session did not report silence");
+        Check(overlay.Failure == (LinuxRecordingOverlayError.NoSpeechDetected, 9.1),
+            "the overlay did not receive the silent request's charge");
+    }, transcription: PortableTranscriptionResult.Success("", "HyperWhisper Cloud") with { CreditsCharged = 9.1 });
+
     // Issue #1703: a transcript whose paste and clipboard write both failed showed "Copied!" on the overlay.
     public static Task FailedCopyShowsCopyFailed() => RunAsync(new FailingTextInjection(), async (shell, session, overlay) =>
     {
@@ -136,7 +145,8 @@ static class RecordingStatusAfterStopTests
     internal static async Task RunAsync(ITextInjectionService textInjection,
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
-        Action? onCaptureStarted = null)
+        Action? onCaptureStarted = null,
+        PortableTranscriptionResult? transcription = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-958-status-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -155,7 +165,7 @@ static class RecordingStatusAfterStopTests
             using var recorder = new StatusTestRecorder(root, onCaptureStarted);
             using var devices = new StatusTestDevices();
             using var workflow = new TranscriptionWorkflow(
-                recorder, devices, new StatusTestTranscriber(), history, textInjection: textInjection);
+                recorder, devices, new StatusTestTranscriber(transcription), history, textInjection: textInjection);
             var settings = new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json"));
             using var shell = new ApplicationShellViewModel(database, settings, workflow, paths: paths);
             await shell.InitializeAsync();
@@ -224,12 +234,12 @@ sealed class StatusTestDevices : IAudioInputDeviceService
     public void Dispose() { }
 }
 
-sealed class StatusTestTranscriber : IRecordedAudioTranscriber
+sealed class StatusTestTranscriber(PortableTranscriptionResult? result) : IRecordedAudioTranscriber
 {
     public TranscriptionBackendCapability Capability { get; } = new(true, "Status test transcriber");
     public Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(PortableTranscriptionResult.Success("hello from the status test", Capability.DisplayName));
+        Task.FromResult(result ?? PortableTranscriptionResult.Success("hello from the status test", Capability.DisplayName));
 }
 
 sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
@@ -244,7 +254,9 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }
     public void Cancelled() { }
-    public void Failed(LinuxRecordingOverlayError error) { }
+    public (LinuxRecordingOverlayError Error, double? Credits)? Failure { get; private set; }
+    public void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null) =>
+        Failure = (error, creditsCharged);
     public void ModeChanged(LinuxOverlayModeLabel mode) { }
     /// <summary>Every "No sound from {mic}" change, in order: the device label, or null for hidden (#2411).</summary>
     public List<LinuxOverlayMicrophoneLabel?> MicSilence { get; } = [];

@@ -453,7 +453,7 @@ public static class CloudTranscriptionModels
 
     private static readonly CloudTranscriptionModel HyperWhisperCloudSentinel = new()
     {
-        Id = "default",
+        Id = string.Empty,
         DisplayNameOverride = "Default",
         Description = "HyperWhisper Cloud (Deepgram Nova-3 default tier)",
         Provider = CloudTranscriptionProvider.HyperWhisperCloud,
@@ -736,6 +736,11 @@ public static class CloudTranscriptionModels
     /// </remarks>
     public static CloudTranscriptionModel? GetById(string? modelId, CloudTranscriptionProvider? provider = null)
     {
+        // Older Windows modes stored "default" for this tier-routed provider.
+        if (provider == CloudTranscriptionProvider.HyperWhisperCloud
+            && (string.IsNullOrEmpty(modelId) || string.Equals(modelId, "default", StringComparison.OrdinalIgnoreCase)))
+            return HyperWhisperCloudSentinel;
+
         if (string.IsNullOrEmpty(modelId))
         {
             if (!provider.HasValue)

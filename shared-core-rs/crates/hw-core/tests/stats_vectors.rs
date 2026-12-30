@@ -178,7 +178,7 @@ struct Case {
 
 fn cases() -> Vec<Case> {
     vec![
-        // --- Rows every copy already agreed on ---------------------------
+        // --- Basic totals and rates --------------------------------------
         Case {
             name: "no transcripts is every figure at zero",
             decision: AGREED,
@@ -195,8 +195,8 @@ fn cases() -> Vec<Case> {
         },
         Case {
             name: "a period with words but no spoken time reports 0 WPM, not a division",
-            decision: AGREED,
-            was: "",
+            decision: NEITHER,
+            was: "All three copies counted the 3 minutes of typing time as saved time.",
             typing_speed: 40,
             transcripts: vec![completed(0, 120, 0.0)],
         },
@@ -239,13 +239,11 @@ fn cases() -> Vec<Case> {
             transcripts: vec![completed(0, 200, 150.0)],
         },
         Case {
-            name: "a words-without-duration row is clamped to one week of minutes",
-            decision: DOTNET,
-            was: "HomeStatsBarViewModel.cs:30 and HomeStatistics.cs:67 clamp to 7*24*60 \
-                  and the Windows comment says why; macOS had no ceiling, so one such row \
-                  put a five-figure number in the home strip.",
+            name: "untimed imports count towards words and typing time only",
+            decision: NEITHER,
+            was: "Words from an untimed import inflated both average WPM and time saved.",
             typing_speed: 40,
-            transcripts: vec![completed(0, 4_000_000, 0.0)],
+            transcripts: vec![completed(0, 1_000, 600.0), completed(0, 9_000, 0.0)],
         },
         Case {
             name: "a non-finite duration contributes zero seconds instead of poisoning the sum",
@@ -321,7 +319,7 @@ fn cases() -> Vec<Case> {
                   The ceiling is a display rule for the home strip; the statistics page's \
                   per-period estimate keeps the raw figure.",
             typing_speed: 40,
-            transcripts: vec![completed(0, 500_000, 0.0)],
+            transcripts: vec![completed(0, 500_000, 60.0)],
         },
         Case {
             name: "a row dated in the future is bucketed by its own date, not dropped",
@@ -450,6 +448,14 @@ fn vectors_match_the_shared_core() {
     );
     for (want, got) in expected.cases.iter().zip(actual.cases.iter()) {
         assert_eq!(want.name, got.name, "case order changed — regenerate");
+        assert_eq!(want.decision, got.decision, "decision for {:?}", want.name);
+        assert_eq!(want.was, got.was, "prior behaviour for {:?}", want.name);
+        if want.transcripts == [completed(0, 120, 0.0)] {
+            assert_eq!(
+                want.decision, NEITHER,
+                "untimed words used to count as saved time"
+            );
+        }
         assert_eq!(
             want.transcripts, got.transcripts,
             "input rows changed for {:?}",

@@ -67,6 +67,9 @@ public sealed record LocalWhisperLoadOptions(
 /// drop it. Windows sets it for recordings up to 30 s with vocabulary (#1564);
 /// Linux never sets it.
 /// </param>
+/// <param name="TrimTrailingSilence">
+/// Linux sends the whole recording. Windows already trims before splitting it into chunks.
+/// </param>
 public sealed record LocalWhisperRequest(
     string AudioPath,
     string? Language = null,
@@ -75,7 +78,8 @@ public sealed record LocalWhisperRequest(
     bool IncludeWordTimestamps = false,
     bool MaxLastTextTokensZero = false,
     bool CreateFactoryOnRequestThread = false,
-    string? Prompt = null);
+    string? Prompt = null,
+    bool TrimTrailingSilence = false);
 
 public sealed record LocalWhisperWordTimestamp(
     string Word,

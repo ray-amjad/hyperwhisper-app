@@ -2451,7 +2451,7 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(RustBuffer @resp,RustBuffer @vocabulary,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -5670,8 +5670,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response();
-            if (checksum != 51263) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response` checksum `51263`, library returned `{checksum}`");
+            if (checksum != 43159) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response` checksum `43159`, library returned `{checksum}`");
             }
         }
         {
@@ -11063,7 +11063,8 @@ internal record HwPttConfig (
     /// `0` commits a release immediately, which is what macOS does.
     /// </summary>
     ulong @keyUpDebounceMs, 
-    bool @doublePressLock
+    bool @doublePressLock,
+    bool @hasHardwareProbe
 ) {
 }
 
@@ -11076,7 +11077,8 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             @doublePressWindowMs: FfiConverterUInt64.INSTANCE.Read(stream),
             @minimumLockMs: FfiConverterUInt64.INSTANCE.Read(stream),
             @keyUpDebounceMs: FfiConverterUInt64.INSTANCE.Read(stream),
-            @doublePressLock: FfiConverterBoolean.INSTANCE.Read(stream)
+            @doublePressLock: FfiConverterBoolean.INSTANCE.Read(stream),
+            @hasHardwareProbe: FfiConverterBoolean.INSTANCE.Read(stream)
         );
     }
 
@@ -11086,7 +11088,8 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@doublePressWindowMs)
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@minimumLockMs)
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@keyUpDebounceMs)
-            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@doublePressLock);
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@doublePressLock)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@hasHardwareProbe);
     }
 
     public override void Write(HwPttConfig value, BigEndianStream stream) {
@@ -11095,6 +11098,7 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             FfiConverterUInt64.INSTANCE.Write(value.@minimumLockMs, stream);
             FfiConverterUInt64.INSTANCE.Write(value.@keyUpDebounceMs, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@doublePressLock, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@hasHardwareProbe, stream);
     }
 }
 
@@ -19674,6 +19678,19 @@ internal class HwTranscriptionException: UniffiException {
             this.@message = @message;
         }
     }
+
+    public class ChargedNoSpeech : HwTranscriptionException {
+        // Members
+        public double @credits;
+
+        // Constructor
+        public ChargedNoSpeech(
+                double @credits) : base(
+                "@credits" + "=" + @credits) {
+
+            this.@credits = @credits;
+        }
+    }
     
 
     
@@ -19706,6 +19723,9 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case 8:
                 return new HwTranscriptionException.Parse(
                     FfiConverterString.INSTANCE.Read(stream));
+            case 9:
+                return new HwTranscriptionException.ChargedNoSpeech(
+                    FfiConverterDouble.INSTANCE.Read(stream));
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.Read()", value));
         }
@@ -19742,6 +19762,10 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case HwTranscriptionException.Parse variant_value:
                 return 4
                     + FfiConverterString.INSTANCE.AllocationSize(variant_value.@message);
+
+            case HwTranscriptionException.ChargedNoSpeech variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@credits);
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.AllocationSize()", value));
         }
@@ -19777,6 +19801,10 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case HwTranscriptionException.Parse variant_value:
                 stream.WriteInt(8);
                 FfiConverterString.INSTANCE.Write(variant_value.@message, stream);
+                break;
+            case HwTranscriptionException.ChargedNoSpeech variant_value:
+                stream.WriteInt(9);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@credits, stream);
                 break;
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.Write()", value));
@@ -25403,10 +25431,10 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <exception cref="HwTranscriptionException"></exception>
-    public static HwTranscript MistralParseTranscribeResponse(HttpResponse @resp) {
+    public static HwTranscript MistralParseTranscribeResponse(HttpResponse @resp, List<string> @vocabulary) {
         return FfiConverterTypeHwTranscript.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), FfiConverterSequenceString.INSTANCE.Lower(@vocabulary), ref _status)
 ));
     }
 

@@ -123,6 +123,7 @@ pub struct HwPttConfig {
     /// `0` commits a release immediately, which is what macOS does.
     pub key_up_debounce_ms: u64,
     pub double_press_lock: bool,
+    pub has_hardware_probe: bool,
 }
 
 impl From<HwPttConfig> for ptt::PttConfig {
@@ -133,6 +134,7 @@ impl From<HwPttConfig> for ptt::PttConfig {
             minimum_lock_ms: c.minimum_lock_ms,
             key_up_debounce_ms: c.key_up_debounce_ms,
             double_press_lock: c.double_press_lock,
+            has_hardware_probe: c.has_hardware_probe,
         }
     }
 }
@@ -145,6 +147,7 @@ impl From<ptt::PttConfig> for HwPttConfig {
             minimum_lock_ms: c.minimum_lock_ms,
             key_up_debounce_ms: c.key_up_debounce_ms,
             double_press_lock: c.double_press_lock,
+            has_hardware_probe: c.has_hardware_probe,
         }
     }
 }

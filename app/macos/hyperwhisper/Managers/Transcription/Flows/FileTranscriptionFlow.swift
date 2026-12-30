@@ -644,6 +644,7 @@ class FileTranscriptionFlow {
             // Use finalAudioURL which may be VAD-trimmed if VAD was enabled
             let result = try await transcriptionPipeline.transcribeWithDetails(
                 audioURL: finalAudioURL,
+                vadTrimmed: vadResult.wasProcessed,
                 mode: mode,
                 recordingSession: nil,
                 applicationContext: nil,

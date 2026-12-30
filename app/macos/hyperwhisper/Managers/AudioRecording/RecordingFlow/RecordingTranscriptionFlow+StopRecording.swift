@@ -446,6 +446,7 @@ extension RecordingTranscriptionFlow {
             transcribeStart = Date()
             let transcriptionResult = try await transcriptionMgr.transcribeWithDetails(
                 audioURL: finalAudioURL,
+                vadTrimmed: vadResult.wasProcessed,
                 mode: transcriptionMode,
                 recordingSession: nil, // Will be set by RecordingLifecycle
                 applicationContext: capturedApplicationContext,

@@ -194,7 +194,7 @@ pub fn universal_to_macos_settings(record: &SettingsRecord) -> MacosSettings {
     // Route each home by its owning category; nested entries already populated
     // above win (`entry().or_insert`), so we never clobber the preferred shape.
     for (k, v) in &blob {
-        if MACOS_SETTINGS_CATEGORIES.contains(&k.as_str()) {
+        if v.is_null() || MACOS_SETTINGS_CATEGORIES.contains(&k.as_str()) {
             continue;
         }
         let home = match k.as_str() {
@@ -212,34 +212,37 @@ pub fn universal_to_macos_settings(record: &SettingsRecord) -> MacosSettings {
         home.entry(k.clone()).or_insert_with(|| v.clone());
     }
 
-    let text_output = record
+    // A universal null means absent. Leave the live value in the macOS
+    // baseline instead of overwriting it before Swift decodes BackupSettings.
+    let mut text_output = record
         .text_output
         .as_ref()
         .and_then(|v| v.as_object().cloned())
         .unwrap_or_default();
+    text_output.retain(|_, v| !v.is_null());
 
     // Promoted universal → macOS home category. (Disjoint from the macOS-only
     // sub-objects above, which excluded the promoted keys on export.)
     if let Some(g) = record.general.as_ref().and_then(|v| v.as_object()) {
         for k in MACOS_GENERAL_KEYS {
-            if let Some(v) = g.get(*k) {
+            if let Some(v) = g.get(*k).filter(|v| !v.is_null()) {
                 general.insert((*k).into(), v.clone());
             }
         }
-        if let Some(v) = g.get("enableSoundEffects") {
+        if let Some(v) = g.get("enableSoundEffects").filter(|v| !v.is_null()) {
             audio.insert("enableSoundEffects".into(), v.clone());
         }
     }
     if let Some(s) = record.storage.as_ref().and_then(|v| v.as_object()) {
-        if let Some(v) = s.get("storeAsM4A") {
+        if let Some(v) = s.get("storeAsM4A").filter(|v| !v.is_null()) {
             storage.insert("storeAsM4A".into(), v.clone());
         }
-        if let Some(v) = s.get("keepAudioFiles") {
+        if let Some(v) = s.get("keepAudioFiles").filter(|v| !v.is_null()) {
             advanced.insert("keepAudioFiles".into(), v.clone());
         }
     }
     if let Some(a) = record.advanced.as_ref().and_then(|v| v.as_object()) {
-        if let Some(v) = a.get("maxRecordingDuration") {
+        if let Some(v) = a.get("maxRecordingDuration").filter(|v| !v.is_null()) {
             advanced.insert("maxRecordingDuration".into(), v.clone());
         }
     }

@@ -62,12 +62,9 @@ pub enum PttState {
 /// Everything the machine remembers between events. The head owns one of these
 /// and passes it back in on the next call.
 ///
-/// `first_tap_ms` does double duty, exactly as it did on all three heads: in
-/// [`PttState::PttActive`] it is when recording started (the lock window is
-/// measured from it), and in [`PttState::UnlatchPending`] it is when the first
-/// unlock tap was released, with `None` as the "not yet tapped" sentinel. The
-/// heads spelled that sentinel three different ways — `firstTapTime == 0`,
-/// `DateTime.MinValue` and `_firstTap is null`.
+/// `first_tap_ms` is the first release of a lock or unlock sequence, including
+/// while that release is being debounced. For a hold this records when
+/// recording started, unless a tap was already pending.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PttMachineState {
     pub state: PttState,
@@ -81,11 +78,17 @@ pub struct PttMachineState {
     /// released inside the double-press window **latched** into hands-free
     /// recording where Windows and Linux stopped. Unified onto the
     /// Windows/Linux reading: a hold always stops on release.
+    ///
+    /// While waiting with the key up, `true` means the activation deadline
+    /// passed before the hardware check could confirm a hold.
     pub entered_via_hold: bool,
-    /// See the type-level note on the double duty this field does.
+    /// See the timing rules on [`PttMachineState`].
     pub first_tap_ms: Option<u64>,
-    /// When [`PttState::LatchActive`] was entered. Bounce protection measures
-    /// `minimum_lock_ms` from here.
+    /// Bounce protection measures `minimum_lock_ms` from the locking release.
+    /// If tap two interrupts the first debounce, track its press here until
+    /// key-up, then its actual release time while awaiting confirmation.
+    /// With the key up and first_tap_ms cleared, the pair qualified for
+    /// lock but interference must cancel it if the release proves spurious.
     pub last_lock_ms: Option<u64>,
 }
 
@@ -131,6 +134,8 @@ pub struct PttConfig {
     pub key_up_debounce_ms: u64,
     /// Whether double-tap-to-lock (hands-free recording) is enabled.
     pub double_press_lock: bool,
+    /// The caller can confirm a pending release at the debounce callback.
+    pub has_hardware_probe: bool,
 }
 
 impl PttConfig {
@@ -143,6 +148,7 @@ impl PttConfig {
             minimum_lock_ms,
             key_up_debounce_ms,
             double_press_lock,
+            has_hardware_probe: false,
         }
     }
 }
@@ -162,9 +168,8 @@ pub enum PttEvent {
     ///
     /// `key_physically_held` is the head's hardware cross-check, taken *after*
     /// the key event has been fully delivered — `GetAsyncKeyState` on Windows.
-    /// A head with no such probe passes `false`; the machine still consults its
-    /// own [`PttMachineState::key_down`], so a key-down that arrived inside the
-    /// debounce window is honoured either way.
+    /// A head with no probe leaves [`PttConfig::has_hardware_probe`] off and
+    /// passes `false`. Only a probe can confirm a release after interference.
     KeyUpDebounceTimeout { key_physically_held: bool },
     /// Another key was pressed while the shortcut was held, so this was a
     /// keyboard shortcut and not push-to-talk.
@@ -213,9 +218,8 @@ pub enum PttSignal {
 pub enum PttTimer {
     /// Activation delay; fires [`PttEvent::ActivationTimeout`].
     Activation,
-    /// Double-press window; fires [`PttEvent::LatchTimeout`]. Does double duty
-    /// as the lock timeout (in [`PttState::PttActive`]) and the unlock timeout
-    /// (in [`PttState::UnlatchPending`]).
+    /// Lock or unlock window. If a second press interrupts the debounce,
+    /// this timer instead decides when that press becomes a hold.
     Latch,
     /// Key-up debounce; fires [`PttEvent::KeyUpDebounceTimeout`].
     KeyUpDebounce,
@@ -347,12 +351,12 @@ pub fn ptt_step(
     match event {
         PttEvent::KeyDown => step.key_down(now_ms, &config),
         PttEvent::KeyUp => step.key_up(now_ms, &config),
-        PttEvent::ActivationTimeout => step.activation_timeout(now_ms),
+        PttEvent::ActivationTimeout => step.activation_timeout(now_ms, &config),
         PttEvent::LatchTimeout => step.latch_timeout(now_ms),
         PttEvent::KeyUpDebounceTimeout {
             key_physically_held,
         } => step.commit_key_up(now_ms, &config, key_physically_held),
-        PttEvent::Interference => step.interference(),
+        PttEvent::Interference => step.interference(&config),
         PttEvent::ForceStop => step.force_stop(),
         PttEvent::Reset | PttEvent::ResetToIdle => {
             step.full_reset();
@@ -443,25 +447,78 @@ impl Step {
 
     // --- events -----------------------------------------------------------
 
+    fn release_with_interference(&self) -> Option<u64> {
+        match self.from {
+            PttState::WaitingForActivation | PttState::PttActive
+                if !self.st.key_down && self.st.first_tap_ms.is_none() =>
+            {
+                self.st.last_lock_ms
+            }
+            _ => None,
+        }
+    }
+
     fn key_down(&mut self, now_ms: u64, config: &PttConfig) {
+        if self.release_with_interference().is_some() {
+            // A new press cannot settle the previous release. Leave the
+            // debounce armed until the hardware reading arrives.
+            self.reason = PttReason::ReleasePending;
+            return;
+        }
+        let was_down = self.st.key_down;
         self.st.key_down = true;
 
         match self.from {
             PttState::Idle => {
                 self.st.state = PttState::WaitingForActivation;
+                self.st.first_tap_ms = None;
+                self.st.last_lock_ms = None;
+                self.st.entered_via_hold = false;
                 self.arm_interference = Some(true);
                 self.start_timer(PttTimer::Activation, config.activation_delay_ms);
                 self.reason = PttReason::ActivationArmed;
             }
-            // Already counting down; a repeat key-down changes nothing.
-            PttState::WaitingForActivation => {}
+            PttState::WaitingForActivation => {
+                if !was_down && self.st.first_tap_ms.is_some() {
+                    if !config.has_hardware_probe {
+                        // Leave the debounce running. If this press continues,
+                        // activation starts counting from that callback.
+                        if config.double_press_lock {
+                            self.st.last_lock_ms = Some(now_ms);
+                            self.reason = PttReason::Reacquired;
+                        }
+                        return;
+                    }
+                    self.cancel_timer(PttTimer::KeyUpDebounce);
+                    self.reason = PttReason::Reacquired;
+                    // This might be tap two or a dropped key-up during a hold.
+                    // Keep the original recording deadline. Give the second
+                    // press its own tap interval, even across that deadline.
+                    if config.double_press_lock && self.st.last_lock_ms.is_none() {
+                        self.st.last_lock_ms = Some(now_ms);
+                        self.start_timer(PttTimer::Latch, config.activation_delay_ms);
+                    } else {
+                        self.st.last_lock_ms = None;
+                        self.st.first_tap_ms = None;
+                    }
+                    if self.st.entered_via_hold {
+                        self.activation_timeout(now_ms, config);
+                    }
+                }
+            }
             PttState::PttActive => {
+                if was_down {
+                    return;
+                }
                 // Either wireless bounce inside the debounce window or the user
                 // genuinely pressing again. Either way the key is down, so drop
                 // the pending release and the auto-stop timeout and keep
                 // recording.
                 self.cancel_timer(PttTimer::KeyUpDebounce);
                 self.cancel_timer(PttTimer::Latch);
+                if self.st.last_lock_ms.take().is_some() {
+                    self.st.entered_via_hold = true;
+                }
                 self.reason = PttReason::Reacquired;
             }
             PttState::LatchActive => {
@@ -484,12 +541,42 @@ impl Step {
     }
 
     fn key_up(&mut self, now_ms: u64, config: &PttConfig) {
+        let was_down = self.st.key_down;
         self.st.key_down = false;
 
         match self.from {
             PttState::Idle => {}
-            PttState::WaitingForActivation => {
+            PttState::WaitingForActivation if !config.has_hardware_probe => {
                 self.cancel_timer(PttTimer::Activation);
+                // Only a completed second tap changes the ordinary debounce
+                // path. A second press lasting a full activation delay is a hold.
+                if was_down
+                    && self.st.last_lock_ms.is_some_and(|down| {
+                        now_ms.saturating_sub(down) < config.activation_delay_ms
+                    })
+                {
+                    self.st.last_lock_ms = Some(now_ms);
+                } else {
+                    self.st.first_tap_ms = Some(now_ms);
+                    self.st.last_lock_ms = None;
+                }
+                self.debounce_or_commit(now_ms, config);
+            }
+            PttState::WaitingForActivation | PttState::PttActive
+                if self.st.last_lock_ms.is_some() =>
+            {
+                // Neither release has passed the hardware check yet.
+                if was_down {
+                    self.cancel_timer(PttTimer::Latch);
+                    self.st.last_lock_ms = Some(now_ms);
+                    self.debounce_or_commit(now_ms, config);
+                }
+            }
+            PttState::WaitingForActivation => {
+                if !was_down && self.st.first_tap_ms.is_some() {
+                    return;
+                }
+                self.st.first_tap_ms = Some(now_ms);
                 self.debounce_or_commit(now_ms, config);
             }
             PttState::PttActive => {
@@ -499,22 +586,7 @@ impl Step {
                     self.debounce_or_commit(now_ms, config);
                 } else {
                     self.cancel_timer(PttTimer::Latch);
-                    let since_first = self.st.first_tap_ms.map(|t| now_ms.saturating_sub(t));
-                    self.elapsed_ms = since_first;
-
-                    let locks = config.double_press_lock
-                        && since_first.is_some_and(|d| d <= config.double_press_window_ms);
-                    if locks {
-                        self.st.state = PttState::LatchActive;
-                        self.st.last_lock_ms = Some(now_ms);
-                        self.arm_interference = Some(false);
-                        self.reason = PttReason::DoubleTapLocked;
-                    } else {
-                        self.st.state = PttState::Idle;
-                        self.arm_interference = Some(false);
-                        self.signal = Some(PttSignal::StopRecording);
-                        self.reason = PttReason::SingleTapStopped;
-                    }
+                    self.finish_quick_tap(now_ms, config);
                 }
             }
             // Locked recording ignores releases; only the unlock sequence stops it.
@@ -542,6 +614,34 @@ impl Step {
         }
     }
 
+    fn finish_quick_tap(&mut self, released_ms: u64, config: &PttConfig) {
+        if !self.try_lock(released_ms, config) {
+            self.st.state = PttState::Idle;
+            self.arm_interference = Some(false);
+            self.signal = Some(PttSignal::StopRecording);
+            self.reason = PttReason::SingleTapStopped;
+        }
+    }
+
+    fn try_lock(&mut self, now_ms: u64, config: &PttConfig) -> bool {
+        self.elapsed_ms = self.st.first_tap_ms.map(|t| now_ms.saturating_sub(t));
+        let within_window = self
+            .elapsed_ms
+            .is_some_and(|d| d <= config.double_press_window_ms);
+        if !config.double_press_lock || !within_window {
+            return false;
+        }
+        self.lock(now_ms);
+        true
+    }
+
+    fn lock(&mut self, now_ms: u64) {
+        self.st.state = PttState::LatchActive;
+        self.st.last_lock_ms = Some(now_ms);
+        self.arm_interference = Some(false);
+        self.reason = PttReason::DoubleTapLocked;
+    }
+
     /// Either arm the debounce timer or, when the head has no debounce, commit
     /// the release straight away.
     fn debounce_or_commit(&mut self, now_ms: u64, config: &PttConfig) {
@@ -556,20 +656,60 @@ impl Step {
     /// Resolve a pending release. Shared by [`PttEvent::KeyUpDebounceTimeout`]
     /// and by the zero-debounce path above.
     fn commit_key_up(&mut self, now_ms: u64, config: &PttConfig, key_physically_held: bool) {
-        if self.st.key_down || key_physically_held {
-            // The release was spurious. Repair the record from the hardware
-            // reading before restarting the activation delay, or the activation
-            // timeout would find `key_down == false` and refuse to start.
-            self.st.key_down = true;
-            if self.st.state == PttState::WaitingForActivation {
-                self.start_timer(PttTimer::Activation, config.activation_delay_ms);
+        if !matches!(
+            self.from,
+            PttState::WaitingForActivation | PttState::PttActive
+        ) {
+            return;
+        }
+        if let Some(released) = self.release_with_interference() {
+            if !config.has_hardware_probe || key_physically_held {
+                self.cancel_for_interference();
+            } else {
+                if self.from == PttState::WaitingForActivation {
+                    self.cancel_timer(PttTimer::Activation);
+                    self.signal = Some(PttSignal::StartRecording);
+                }
+                self.st.entered_via_hold = false;
+                self.lock(released);
             }
+            return;
+        }
+        if self.st.key_down {
+            // A subsequent press supersedes the pending release. Without
+            // a hardware check, keep the same activation timing as before.
+            if !config.has_hardware_probe && self.from == PttState::WaitingForActivation {
+                self.start_timer(PttTimer::Activation, config.activation_delay_ms);
+                self.reason = PttReason::Reacquired;
+            }
+            return;
+        }
+        let second_release = self.st.last_lock_ms.take();
+        if key_physically_held {
+            self.st.key_down = true;
             self.reason = PttReason::SpuriousKeyUpIgnored;
+            if self.st.state == PttState::WaitingForActivation {
+                self.st.first_tap_ms = None;
+                if !config.has_hardware_probe {
+                    // A reading supplied only at timeout arrived after the
+                    // original activation timer was cancelled.
+                    self.start_timer(PttTimer::Activation, config.activation_delay_ms);
+                } else if self.st.entered_via_hold {
+                    self.activation_timeout(now_ms, config);
+                }
+            } else if second_release.is_some() {
+                self.st.entered_via_hold = true;
+            }
             return;
         }
 
         match self.st.state {
-            PttState::PttActive if self.st.entered_via_hold => {
+            PttState::PttActive if !self.st.entered_via_hold => {
+                if let Some(released) = second_release {
+                    self.finish_quick_tap(released, config);
+                }
+            }
+            PttState::PttActive => {
                 self.elapsed_ms = self.st.first_tap_ms.map(|t| now_ms.saturating_sub(t));
                 self.st.state = PttState::Idle;
                 self.arm_interference = Some(false);
@@ -577,12 +717,25 @@ impl Step {
                 self.reason = PttReason::HoldReleaseStopped;
             }
             PttState::WaitingForActivation => {
+                if config.has_hardware_probe {
+                    self.cancel_timer(PttTimer::Activation);
+                }
+                self.st.entered_via_hold = false;
+                if let Some(released) = second_release {
+                    if self.try_lock(released, config) {
+                        self.signal = Some(PttSignal::StartRecording);
+                        return;
+                    }
+                    self.st.first_tap_ms = Some(released);
+                }
                 if config.double_press_lock {
                     self.st.state = PttState::PttActive;
-                    self.st.entered_via_hold = false;
-                    self.st.first_tap_ms = Some(now_ms);
+                    let elapsed = now_ms.saturating_sub(self.st.first_tap_ms.unwrap_or(now_ms));
                     self.signal = Some(PttSignal::StartRecording);
-                    self.start_timer(PttTimer::Latch, config.double_press_window_ms);
+                    self.start_timer(
+                        PttTimer::Latch,
+                        config.double_press_window_ms.saturating_sub(elapsed),
+                    );
                     self.reason = PttReason::QuickTapStarted;
                 } else {
                     self.st.state = PttState::Idle;
@@ -594,20 +747,43 @@ impl Step {
         }
     }
 
-    fn activation_timeout(&mut self, now_ms: u64) {
-        if self.from != PttState::WaitingForActivation || !self.st.key_down {
+    fn activation_timeout(&mut self, now_ms: u64, config: &PttConfig) {
+        if self.from != PttState::WaitingForActivation {
             return;
         }
+        if !self.st.key_down {
+            if self.st.first_tap_ms.is_some() {
+                self.st.entered_via_hold = true;
+                self.reason = PttReason::ReleasePending;
+            }
+            return;
+        }
+        // A probe-capable head keeps the original timer running across
+        // both taps. Crossing its deadline says nothing about either release.
+        if !config.has_hardware_probe {
+            self.st.first_tap_ms = None;
+            self.st.last_lock_ms = None;
+        }
         self.st.state = PttState::PttActive;
-        self.st.entered_via_hold = true;
-        self.st.first_tap_ms = Some(now_ms);
         self.signal = Some(PttSignal::StartRecording);
-        self.reason = PttReason::HoldActivated;
+        self.st.entered_via_hold = self.st.first_tap_ms.is_none();
+        if self.st.entered_via_hold {
+            self.st.first_tap_ms = Some(now_ms);
+            self.reason = PttReason::HoldActivated;
+        } else {
+            self.reason = PttReason::QuickTapStarted;
+        }
     }
 
     fn latch_timeout(&mut self, now_ms: u64) {
         self.elapsed_ms = self.st.first_tap_ms.map(|t| now_ms.saturating_sub(t));
         match self.from {
+            PttState::PttActive if self.st.key_down => {
+                // The second press itself lasted a full activation delay.
+                self.st.last_lock_ms = None;
+                self.st.entered_via_hold = true;
+                self.reason = PttReason::HoldActivated;
+            }
             PttState::PttActive => {
                 self.st.state = PttState::Idle;
                 self.arm_interference = Some(false);
@@ -622,7 +798,7 @@ impl Step {
         }
     }
 
-    fn interference(&mut self) {
+    fn interference(&mut self, config: &PttConfig) {
         // A locked recording is hands-free by definition, so other keys are
         // expected and must not cancel it.
         if !matches!(
@@ -631,14 +807,31 @@ impl Step {
         ) {
             return;
         }
-        // A released hold waiting out its key-up debounce is finished: the
-        // shortcut is no longer held, so the next key cannot be part of a
-        // keyboard shortcut with it. Let the pending release stop the recording
-        // (#2054). A quick-tap recording, also `PttActive` with the key up, still
-        // treats the next key as interference.
-        if self.from == PttState::PttActive && self.st.entered_via_hold && !self.st.key_down {
-            return;
+        if !self.st.key_down {
+            // Let a released hold stop normally (#2054).
+            if self.from == PttState::PttActive && self.st.entered_via_hold {
+                return;
+            }
+            if let Some(up) = self.st.last_lock_ms {
+                // Check the window before dropping the first timestamp.
+                // Typing after a real double tap is hands-free typing.
+                let Some(first) = self.st.first_tap_ms else {
+                    return;
+                };
+                if config.has_hardware_probe
+                    && config.double_press_lock
+                    && up.saturating_sub(first) <= config.double_press_window_ms
+                {
+                    self.st.first_tap_ms = None;
+                    self.reason = PttReason::ReleasePending;
+                    return;
+                }
+            }
         }
+        self.cancel_for_interference();
+    }
+
+    fn cancel_for_interference(&mut self) {
         self.full_reset();
         self.signal = Some(PttSignal::Interfered);
         self.reason = if self.from == PttState::WaitingForActivation {

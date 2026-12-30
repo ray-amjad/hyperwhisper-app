@@ -454,7 +454,7 @@ class LibWhisperProvider: TranscriptionProvider {
             try Task.checkCancellation()
 
             // Load and convert audio to required format
-            let samples = try await loadAndConvertAudio(from: audioURL)
+            let samples = try await Self.loadAndConvertAudio(from: audioURL, logger: logger)
             logger.info("🎧 Loaded audio samples: \(samples.count)")
             if samples.isEmpty {
                 logger.error("❌ No audio samples after conversion")
@@ -466,7 +466,7 @@ class LibWhisperProvider: TranscriptionProvider {
             // Early no-speech guard: avoid hallucinated text on near-silent recordings.
             if self.isLikelySilent(samples) {
                 logger.info("🔇 Audio appears near-silent - returning no speech detected")
-                throw TranscriptionError.noSpeechDetected
+                throw TranscriptionError.noSpeechDetected()
             }
             
             // Set language - always call setLanguage to ensure proper state
@@ -567,7 +567,7 @@ class LibWhisperProvider: TranscriptionProvider {
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 logger.info("🔇 Whisper output remained empty after retries")
                 // No-speech: no outcome, so no timestamps (graceful omission).
-                throw TranscriptionError.noSpeechDetected
+                throw TranscriptionError.noSpeechDetected()
             }
 
             // PRIVACY: Never log transcript content - only metadata
@@ -717,6 +717,28 @@ class LibWhisperProvider: TranscriptionProvider {
     
     // MARK: - Audio Processing
 
+    /// Keep the shared core's short tail after speech, unless VAD already trimmed
+    /// this pass. Send only whole 50 ms windows across UniFFI for long recordings.
+    private static func trimTrailingSilence(_ samples: inout [Float]) throws {
+        guard !VADProcessingResult.currentAudioWasTrimmed else { return }
+        let window = 16_000 / 20
+        var rms = [Double]()
+        rms.reserveCapacity(samples.count / window)
+        for i in 0..<(samples.count / window) {
+            try Task.checkCancellation()
+            let start = i * window
+            var sum = 0.0
+            for sample in samples[start..<(start + window)] {
+                sum += Double(sample) * Double(sample)
+            }
+            rms.append(sqrt(sum / Double(window)))
+        }
+        let keep = audioTrailingSilenceTrimPointFromWindows(
+            windowRms: rms, sampleCount: UInt64(samples.count), sampleRate: 16_000
+        )
+        samples.removeLast(samples.count - Int(keep))
+    }
+
     /// Lightweight silence detector for already-normalized Float32 PCM samples.
     /// Uses both peak and RMS to avoid false positives on very short clicks.
     private func isLikelySilent(_ samples: [Float]) -> Bool {
@@ -753,7 +775,7 @@ class LibWhisperProvider: TranscriptionProvider {
     /// 
     /// - Parameter audioURL: URL of the audio file
     /// - Returns: Audio samples in Float32 format at 16kHz mono
-    private func loadAndConvertAudio(from audioURL: URL) async throws -> [Float] {
+    static func loadAndConvertAudio(from audioURL: URL, logger: Logger) async throws -> [Float] {
         // Use the new robust AudioConverter utility
         let converter = AudioConverter()
         
@@ -765,14 +787,14 @@ class LibWhisperProvider: TranscriptionProvider {
             progressHandler: { progress in
                 // Log progress for long conversions
                 if progress.truncatingRemainder(dividingBy: 0.25) < 0.01 {
-                    self.logger.debug("🎵 Audio conversion: \(Int(progress * 100))%")
+                    logger.debug("🎵 Audio conversion: \(Int(progress * 100))%")
                 }
             }
         )
         
         do {
             // Perform robust chunked conversion
-            let samples = try await converter.convert(from: audioURL, options: options)
+            var samples = try await converter.convert(from: audioURL, options: options)
             
             // Validate output
             guard !samples.isEmpty else {
@@ -789,6 +811,7 @@ class LibWhisperProvider: TranscriptionProvider {
                 logger.warning("⚠️ Very short audio: \(samples.count) samples")
             }
             
+            try Self.trimTrailingSilence(&samples)
             return samples
             
         } catch let error as AudioConverter.ConversionError {

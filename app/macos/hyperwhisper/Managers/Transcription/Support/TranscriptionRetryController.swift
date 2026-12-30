@@ -247,6 +247,7 @@ class TranscriptionRetryController {
             do {
                 engineOutcome = .success(try await manager.transcribeWithDetails(
                     audioURL: finalAudioURL,
+                    vadTrimmed: vadResult.wasProcessed,
                     mode: mode,
                     recordingSession: transcript.recordingSession,
                     refuseDeletedMode: true,

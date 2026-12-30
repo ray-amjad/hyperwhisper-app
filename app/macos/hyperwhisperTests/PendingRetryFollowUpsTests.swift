@@ -70,7 +70,7 @@ struct PendingRetryFollowUpsTests {
     @Test func aFailedPillRetryWritesHistoryRetrysRowText() async throws {
         let persistence = PersistenceController(inMemory: true)
         let failedID = try await makeFailedRow(in: persistence)
-        let error = TranscriptionError.noSpeechDetected
+        let error = TranscriptionError.noSpeechDetected()
 
         await RecordingTranscriptionFlow.savePendingRetryFailure(
             error,
@@ -96,7 +96,7 @@ struct PendingRetryFollowUpsTests {
     @MainActor
     @Test func withNoFailedRowTheNewRowIsWordedTheSame() async throws {
         let persistence = PersistenceController(inMemory: true)
-        let error = TranscriptionError.noSpeechDetected
+        let error = TranscriptionError.noSpeechDetected()
 
         await RecordingTranscriptionFlow.savePendingRetryFailure(
             error,

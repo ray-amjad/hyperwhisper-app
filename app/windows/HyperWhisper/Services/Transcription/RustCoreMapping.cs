@@ -79,6 +79,7 @@ internal static class RustCoreMapping
             providerDiagnostics: providerDiagnostics)
         {
             IsInsufficientCredits = mapping.@kind == HwCloudErrorKind.InsufficientCredits,
+            CreditsCharged = error is HwTranscriptionException.ChargedNoSpeech charged ? charged.@credits : null,
         };
     }
 

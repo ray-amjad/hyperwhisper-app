@@ -686,23 +686,23 @@ public sealed class TranscriptionWorkflow : IDisposable
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
         if (route.Has(DictationAction.SaveFailed))
-            return await CompleteTerminalFailureAsync(
+        {
+            // An empty answer without a backend failure also means no speech (#1742).
+            var failure = route.Error == DictationError.NoSpeech ? null : result.Failure;
+            var message = failure?.Message ?? (result.CreditsCharged is > 0
+                ? $"No speech was detected · {result.CreditsCharged} credits"
+                : "No speech was detected.");
+            var terminal = await CompleteTerminalFailureAsync(
                 transcript,
-                // A backend that answers with no text heard no speech: a silent
-                // recording, or one Whisper only marked as non-speech (issue #1742).
-                route.Error == DictationError.NoSpeech || result.Failure is null
-                    ? "workflow.no_speech"
-                    : $"workflow.{result.Failure.Code.ToString().ToLowerInvariant()}",
-                route.Error == DictationError.NoSpeech || result.Failure is null
-                    ? "No speech was detected."
-                    : result.Failure.Message,
-                route.Error == DictationError.NoSpeech || result.Failure is null
-                    ? PortableTranscriptionErrorCode.TranscriptionFailed
-                    : result.Failure.Code,
+                failure is null ? "workflow.no_speech" : $"workflow.{failure.Code.ToString().ToLowerInvariant()}",
+                message,
+                failure?.Code ?? PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
                 result.Provider,
                 audioPath,
                 deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
+            return terminal with { CreditsCharged = result.CreditsCharged };
+        }
 
         try
         {

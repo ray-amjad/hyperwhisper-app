@@ -67,7 +67,7 @@ pub fn estimated_time_saved_minutes(
     duration_seconds: f64,
     typing_speed_words_per_minute: i32,
 ) -> f64 {
-    if typing_speed_words_per_minute <= 0 {
+    if typing_speed_words_per_minute <= 0 || normalize_duration(duration_seconds) == 0.0 {
         return 0.0;
     }
     let typing = estimated_typing_minutes(words, typing_speed_words_per_minute);
@@ -75,23 +75,9 @@ pub fn estimated_time_saved_minutes(
     (typing - spoken).max(0.0)
 }
 
-/// The integer the home strip renders: rounded, floored at 0, clamped to
-/// [`SAVED_MINUTES_CEILING`].
-///
-/// The order matters and is the .NET order: round first, then floor, then
-/// clamp. Rounding after the clamp would let 10079.5 display as 10080.
-pub fn displayed_saved_minutes(
-    words: u32,
-    duration_seconds: f64,
-    typing_speed_words_per_minute: i32,
-) -> i32 {
-    if typing_speed_words_per_minute <= 0 {
-        return 0;
-    }
-    let typing = estimated_typing_minutes(words, typing_speed_words_per_minute);
-    let spoken = duration_seconds / 60.0;
-    let rounded = round_half_away_from_zero(typing - spoken);
-    rounded.clamp(0, SAVED_MINUTES_CEILING)
+/// Round the period's saving for the home strip and cap it at one week.
+pub fn displayed_saved_minutes(saved_minutes: f64) -> i32 {
+    round_half_away_from_zero(saved_minutes).clamp(0, SAVED_MINUTES_CEILING)
 }
 
 #[cfg(test)]
@@ -144,31 +130,30 @@ mod tests {
     fn saved_minutes_never_go_negative() {
         // 40 words at 40 WPM is 1 typed minute against 2 spoken minutes.
         assert_eq!(estimated_time_saved_minutes(40, 120.0, 40), 0.0);
-        assert_eq!(displayed_saved_minutes(40, 120.0, 40), 0);
     }
 
     #[test]
     fn saved_minutes_are_clamped_to_one_week() {
-        // The pathological row the Windows comment describes: many words, no
-        // duration. 4_000_000 words at 40 WPM is 100_000 minutes.
-        assert_eq!(
-            displayed_saved_minutes(4_000_000, 0.0, 40),
-            SAVED_MINUTES_CEILING
-        );
-        // The unclamped per-period figure is deliberately NOT capped.
-        assert_eq!(estimated_time_saved_minutes(4_000_000, 0.0, 40), 100_000.0);
+        let saved = estimated_time_saved_minutes(4_000_000, 60.0, 40);
+        assert_eq!(saved, 99_999.0);
+        assert_eq!(displayed_saved_minutes(saved), SAVED_MINUTES_CEILING);
+    }
+
+    #[test]
+    fn saved_minutes_need_spoken_time() {
+        assert_eq!(estimated_time_saved_minutes(1_000, 0.0, 40), 0.0);
     }
 
     #[test]
     fn saved_minutes_round_before_they_clamp() {
         // 200 words at 40 WPM is 5 typed minutes against 2.5 spoken ones, so
         // 2.5 minutes saved. It shows as 3, not the banker's-rounding 2.
-        assert_eq!(displayed_saved_minutes(200, 150.0, 40), 3);
+        let saved = estimated_time_saved_minutes(200, 150.0, 40);
+        assert_eq!(displayed_saved_minutes(saved), 3);
     }
 
     #[test]
     fn saved_minutes_are_zero_without_a_typing_speed() {
-        assert_eq!(displayed_saved_minutes(1_000, 0.0, 0), 0);
-        assert_eq!(estimated_time_saved_minutes(1_000, 0.0, 0), 0.0);
+        assert_eq!(estimated_time_saved_minutes(1_000, 60.0, 0), 0.0);
     }
 }

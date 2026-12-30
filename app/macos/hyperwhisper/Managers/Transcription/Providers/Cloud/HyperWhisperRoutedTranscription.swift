@@ -205,6 +205,9 @@ enum HyperWhisperRoutedTranscription {
         do {
             transcript = try parseRoutedResponse(providerHeader: providerHeader, resp: response)
         } catch let err as HwTranscriptionError {
+            if case .ChargedNoSpeech = err {
+                await creditManager.invalidateCache()
+            }
             throw RustCoreMapping.mapTranscriptionError(err, providerName: providerDisplayName)
         }
 

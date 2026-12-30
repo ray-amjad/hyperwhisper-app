@@ -395,6 +395,8 @@ struct LocalAPIContractTests {
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: nil) == openAIDefault)
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: "gpt-4o-transcribe")
                 == "gpt-4o-transcribe")
+        #expect(label(provider: CloudProvider.soniox.rawValue, storedModel: "STT-ASYNC-V5")
+                == "stt-async-v6")
 
         // An unrecognised provider string can reach the column through a Local
         // API mode write or a backup restore. There is no send path to consult,

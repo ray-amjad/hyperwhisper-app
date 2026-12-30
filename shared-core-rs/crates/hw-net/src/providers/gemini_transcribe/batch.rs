@@ -270,7 +270,7 @@ pub fn parse_usage(resp: &HttpResponse) -> UsageTokens {
 /// Google returns **400** for an invalid API key on this endpoint (the same
 /// quirk `gemini.rs` and the health module document), so 400 with an
 /// authentication-shaped message is folded into `Unauthorized` rather than a
-/// generic bad request.
+/// generic bad request. An oversized inline upload also returns 400.
 fn classify(resp: &HttpResponse) -> TranscriptionError {
     let body = resp.text();
     if resp.status == 400 && looks_like_auth_failure(&body) {
@@ -278,6 +278,15 @@ fn classify(resp: &HttpResponse) -> TranscriptionError {
     }
     let err = crate::retry::classify_error(resp.status, &body);
     match err {
+        TranscriptionError::BadRequest {
+            status: 400,
+            ref message,
+        } if message
+            .to_ascii_lowercase()
+            .contains("payload size exceeds the limit") =>
+        {
+            TranscriptionError::FileTooLarge
+        }
         TranscriptionError::RateLimited { .. } => TranscriptionError::RateLimited {
             retry_after_secs: retry_after(resp),
         },

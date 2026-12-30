@@ -2640,8 +2640,7 @@ static async Task ApplicationBackendForeignCloudModel()
     Assert(pinnedWire == "nova-3-medical" && pinnedLabel == pinnedWire,
         "re-asserting the mode's own engine dropped its saved sub-model");
 
-    // 5. HyperWhisper Cloud is exempt from the guard, because the send path
-    //    validates the column against the mode's ACCURACY TIER instead. The tier
+    // 5. HyperWhisper Cloud validates the inherited model against the tier. The tier
     //    is seeded explicitly in both halves: leaving it to the entity default
     //    would make the first assertion pass for a reason that has nothing to do
     //    with the behaviour being pinned.
@@ -2651,8 +2650,7 @@ static async Task ApplicationBackendForeignCloudModel()
         "deepgram", "nova-3-general", "cloud", storedTier: "elevenLabsScribeV2");
     Assert(cloudWire == "scribe_v2" && cloudLabel == cloudWire,
         $"engine 'cloud' dispatched '{cloudWire}' rather than the Scribe v2 tier's model");
-    //    b. An id the tier DOES serve is kept — the exemption is real, not an
-    //       accident of which tier the test happened to seed.
+    //    b. An id the tier DOES serve is kept, even across a provider switch.
     var (cloudPinnedLabel, cloudPinnedWire) = await Mixed(
         "deepgram", "nova-3-medical", "cloud", storedTier: "deepgramNova3");
     Assert(cloudPinnedWire == "nova-3-medical" && cloudPinnedLabel == cloudPinnedWire,
@@ -2862,6 +2860,19 @@ static async Task ApplicationBackendLegacyEngineAliases()
     // 7. `engine: "cloud"` keeps its own meaning. It is NOT a catalog alias, so
     //    it must reach HyperWhisper Cloud without inferring any tier — the
     //    baseline mode's tier is what runs.
+    var fresh = await Run("hyperwhisper");
+    Assert(fresh.Mode.CloudTranscriptionModel == "" && fresh.Wire.RoutedModel == "scribe_v2",
+        "the empty Cloud default and the tier's wire model must stay distinct");
+    var switched = await Run("hyperwhisper", useStoredMode: true, seed: mode =>
+        mode.CloudAccuracyTier = "elevenLabsScribeV2");
+    Assert(switched.Mode.CloudTranscriptionModel == "" && switched.Wire.RoutedModel == "scribe_v2",
+        "switching from Deepgram kept a foreign model or changed the tier's wire model");
+    var legacy = await Run("hyperwhisper", useStoredMode: true, seed: mode =>
+    {
+        mode.CloudProvider = "hyperwhisper";
+        mode.CloudTranscriptionModel = "default";
+    });
+    Assert(legacy.Mode.CloudTranscriptionModel == "default", "reasserting Cloud rewrote its legacy id");
     var plain = await Run("cloud", useStoredMode: true, seed: mode =>
         mode.CloudAccuracyTier = "elevenLabsScribeV2");
     Assert(plain.Mode.CloudProvider == "hyperwhisper" && plain.Mode.CloudAccuracyTier == "elevenLabsScribeV2",
