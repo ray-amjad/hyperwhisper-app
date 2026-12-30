@@ -1046,7 +1046,7 @@ public class HistoryService
             LoggingService.Warn($"HistoryService: Using fallback recordings folder due to: {_storageService.ValidationError}");
         }
 
-        var fileName = $"{Guid.NewGuid()}.wav";
+        var fileName = $"{Guid.NewGuid()}{SavedAudioExtension(tempPath)}";
         var permanentPath = Path.Combine(audioFolder, fileName);
 
         // Retry with delay in case file is still locked
@@ -1096,6 +1096,16 @@ public class HistoryService
         // This ensures we never return a path to a non-existent file
         LoggingService.Warn($"HistoryService: Using temp path as fallback: {tempPath}");
         return tempPath;
+    }
+
+    /// <summary>
+    /// A user's own MP3 or M4A keeps its type (#3268): playback, a Whisper retry and
+    /// the upload's MIME type all go by the extension. Anything else is saved as .wav.
+    /// </summary>
+    private static string SavedAudioExtension(string sourcePath)
+    {
+        var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        return extension is ".mp3" or ".m4a" ? extension : ".wav";
     }
 
     internal static void PersistAudioFile(string sourcePath, string destinationPath, bool ownsSource)

@@ -289,8 +289,7 @@ public partial class MainViewModel
     /// Starts a recording through <see cref="StartRecordingAsync"/>, the entry point
     /// the toggle hotkey and the tray use. Does nothing while a dictation is already
     /// recording, stopping, transcribing or loading, or while a previous
-    /// row click's start is still running: StartRecordingAsync itself does not guard
-    /// against a second start.
+    /// row click's start is still running.
     /// </summary>
     private async Task StartRecordingFromGettingStartedAsync()
     {

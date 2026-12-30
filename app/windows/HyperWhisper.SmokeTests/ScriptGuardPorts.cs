@@ -1141,7 +1141,7 @@ internal static class ScriptGuardPorts
     /// A MainViewModel that can only dictate: the first mode is selected, there is no
     /// key or licence, and the caller sets the transcriber and the paste target.
     /// </summary>
-    private static MainViewModel NewDictationViewModel(
+    internal static MainViewModel NewDictationViewModel(
         KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder recorder, params Mode[] modes)
     {
         var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
@@ -1333,7 +1333,7 @@ internal static class ScriptGuardPorts
     /// A microphone for the dictation seam (#2241): each stop hands back a short
     /// WAV of silence, so the stop path saves and transcribes a real file.
     /// </summary>
-    private sealed class FakeDictationRecorder : IDictationRecorder
+    internal sealed class FakeDictationRecorder : IDictationRecorder
     {
         public bool Recording { get; private set; }
         public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(1);
@@ -1450,7 +1450,7 @@ internal static class ScriptGuardPorts
             CancellationToken cancellationToken = default) => Task.FromResult(" \t\r\n ");
     }
 
-    private static void SetField(object target, string name, object? value) =>
+    internal static void SetField(object target, string name, object? value) =>
         (target.GetType().GetField(name, InstanceField) ?? throw new MissingFieldException(target.GetType().Name, name))
             .SetValue(target, value);
 

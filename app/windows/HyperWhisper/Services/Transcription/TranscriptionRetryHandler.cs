@@ -15,6 +15,10 @@
 //   tests pass the transcription and History save as delegates (#1037)
 
 using System.Collections.Concurrent;
+<<<<<<< HEAD
+=======
+using System.IO;
+>>>>>>> origin/percy/fix-3018-windows-recording-group
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.ViewModels;
@@ -51,6 +55,12 @@ public class TranscriptionRetryHandler : IDisposable
 
     internal static IReadOnlyDictionary<Guid, TranscriptViewModel> SnapshotActiveRetries() =>
         new Dictionary<Guid, TranscriptViewModel>(ActiveRetries);
+
+    /// <summary>
+    /// The rows being retried now (#3019). Process-wide: reopening History makes a new
+    /// handler and new view models while the old page's retry still runs.
+    /// </summary>
+    private static readonly ConcurrentDictionary<Guid, byte> RetriesInFlight = new();
 
     private readonly TranscribeAudio _transcribe;
     private readonly TranscriptionService _localTranscriptionService;
@@ -114,9 +124,24 @@ public class TranscriptionRetryHandler : IDisposable
     // PUBLIC API
     // =========================================================================
 
+<<<<<<< HEAD
     /// <summary>The row stays visible while busy, but cannot start a second retry.</summary>
     public bool CanRetry(TranscriptViewModel? transcript) =>
         transcript != null && !ActiveRetries.ContainsKey(transcript.Id) && transcript.CanRetry;
+=======
+    /// <summary>
+    /// Checks if a transcript can be retried.
+    /// Requirements: failed status, audio file exists, no retry of it running.
+    /// </summary>
+    public bool CanRetry(TranscriptViewModel? transcript)
+    {
+        if (transcript == null) return false;
+        if (transcript.Status != TranscriptStatus.Failed) return false;
+        if (string.IsNullOrEmpty(transcript.AudioFilePath)) return false;
+        if (!File.Exists(transcript.AudioFilePath)) return false;
+        return !RetriesInFlight.ContainsKey(transcript.Id);
+    }
+>>>>>>> origin/percy/fix-3018-windows-recording-group
 
     /// <summary>
     /// Retries transcription for a failed transcript.
@@ -151,6 +176,16 @@ public class TranscriptionRetryHandler : IDisposable
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
+<<<<<<< HEAD
+=======
+        if (!RetriesInFlight.TryAdd(transcript.Id, 0))
+        {
+            throw new InvalidOperationException("Transcript is already being retried");
+        }
+
+        // Update UI state
+        transcript.IsRetrying = true;
+>>>>>>> origin/percy/fix-3018-windows-recording-group
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
@@ -207,7 +242,11 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+<<<<<<< HEAD
             ActiveRetries.TryRemove(transcript.Id, out _);
+=======
+            RetriesInFlight.TryRemove(transcript.Id, out _);
+>>>>>>> origin/percy/fix-3018-windows-recording-group
             transcript.IsRetrying = false;
         }
     }

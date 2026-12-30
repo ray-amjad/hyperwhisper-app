@@ -377,7 +377,7 @@ public static partial class SentryService
         // Not parakeet_stderr_tail: raw process output, see above.
         "parakeet_failure", "parakeet_exit_code", "parakeet_engine", "parakeet_model_id",
         "parakeet_language_hint", "parakeet_ready_timeout_s", "parakeet_elapsed_ms",
-        "parakeet_stderr_line_count",
+        "parakeet_start_stage", "parakeet_stderr_line_count",
 
         // TranscriptionDiagnosticsService.BuildDiagnosticExtras (no-speech /
         // empty-recording transaction). diagnostic_record_id is a GUID the app
