@@ -1,6 +1,6 @@
 /**
- * The cron triggers (wrangler.jsonc) and the routes worker.ts calls for them
- * (config/cron-jobs.mjs) must agree, or a trigger fires with no job (worker.ts
+ * The cron triggers (wrangler.jsonc) and the routes workers/scheduled.ts calls for them
+ * (config/cron-jobs.mjs) must agree, or a trigger fires with no job (workers/scheduled.ts
  * throws) or a job never runs. Replaces the vercel.json `crons` check.
  */
 import assert from "node:assert/strict";
@@ -13,7 +13,8 @@ import { CRON_JOBS } from "../config/cron-jobs.mjs";
 function readWranglerConfig(): {
   name: string;
   triggers?: { crons?: string[] };
-  hyperdrive?: Array<{ binding: string; id: string }>;
+  vars?: Record<string, string>;
+  d1_databases?: Array<{ binding: string; database_name: string }>;
   routes?: unknown;
 } {
   const raw = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -47,9 +48,11 @@ describe("cron triggers", () => {
 describe("wrangler.jsonc", () => {
   const config = readWranglerConfig();
 
-  test("is the hyperwhisper-web-prod Worker with a HYPERDRIVE binding", () => {
+  test("is the hyperwhisper-web-prod Worker on its D1 database", () => {
     assert.equal(config.name, "hyperwhisper-web-prod");
-    assert.equal(config.hyperdrive?.[0]?.binding, "HYPERDRIVE");
+    assert.equal(config.vars?.DATABASE_MODE, "d1");
+    assert.equal(config.d1_databases?.[0]?.binding, "DB");
+    assert.equal(config.d1_databases?.[0]?.database_name, "hyperwhisper-web");
   });
 
   test("claims no hostname: the custom domains are attached at cutover", () => {

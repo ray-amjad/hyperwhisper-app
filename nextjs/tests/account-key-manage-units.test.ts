@@ -426,7 +426,7 @@ describe("the unconfirmed-purge line names the right key", () => {
     assert.match(en.cloudPurgePending, /^The old key may keep working/);
 
     const dashboard = readFileSync(
-      new URL("../app/[locale]/user/(authenticated)/dashboard/UserDashboardClient.tsx", import.meta.url),
+      new URL("../app/routes/portal/authenticated/dashboard/UserDashboardClient.tsx", import.meta.url),
       "utf8",
     );
 

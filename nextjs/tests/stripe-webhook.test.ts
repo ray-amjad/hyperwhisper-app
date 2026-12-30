@@ -176,22 +176,23 @@ test("a top-up opened on a key the owner since deleted lands on their newest liv
   assert.equal(calls.emails[0].payload.licenseKey, "HW-LIVE-0001");
 });
 
-test("a top-up on a deleted key with no live sibling is refused, as a revoked one is", async () => {
+test("a top-up on a deleted key with no live sibling is held for a person, as a revoked one is", async () => {
   const rowId = "7a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4e";
   behaviour.byEmail.set("owner@example.com", [
     accountKeyRow({ id: "row_rev", key: "HW-REVK-0001", email: "owner@example.com", userId: "user_9", status: "revoked" }),
     accountKeyRow({ id: rowId, key: "HW-GONE-0002", email: "owner@example.com", userId: "user_9", status: "deleted" }),
   ]);
 
-  await assert.rejects(
-    handleCreditPurchase(
-      checkoutSession({
-        metadata: { license_key: "HW-GONE-0002", account_key_id: rowId, credit_amount: "500" },
-      }),
-      "evt_deleted_alone",
-    ),
-    { message: "Cannot grant credits to deleted license: HW-GONE..." },
+  await handleCreditPurchase(
+    checkoutSession({
+      metadata: { license_key: "HW-GONE-0002", account_key_id: rowId, credit_amount: "500" },
+    }),
+    "evt_deleted_alone",
   );
+
+  assert.equal(calls.heldForReview.length, 1);
+  assert.equal(calls.heldForReview[0].reason, "deleted");
+  assert.equal(calls.heldForReview[0].keyHint, "HW-G…");
   assert.deepEqual(calls.grantCreditsForStripeEvent, []);
 });
 
@@ -212,17 +213,15 @@ test("a top-up whose account_key_id is not a uuid falls back to the key string",
   assert.equal(calls.grantCreditsForStripeEvent.length, 1);
 });
 
-test("a top-up against an unknown license key is rejected", async () => {
-  await assert.rejects(
-    handleCreditPurchase(
-      checkoutSession({ metadata: { license_key: "HW-GHOST-0001", credit_amount: "500" } }),
-      "evt_1",
-    ),
-    {
-      message:
-        "top-up licence HW-GHOS... not found by row id, key or Stripe customer (deleted, or its key was rotated)",
-    },
+test("a top-up against an unknown license key is held for a person", async () => {
+  await handleCreditPurchase(
+    checkoutSession({ metadata: { license_key: "HW-GHOST-0001", credit_amount: "500" } }),
+    "evt_1",
   );
+
+  assert.equal(calls.heldForReview.length, 1);
+  assert.equal(calls.heldForReview[0].reason, "account_not_found");
+  assert.equal(calls.heldForReview[0].keyHint, "HW-GHOS…");
 
   assert.deepEqual(calls.grantCreditsForStripeEvent, []);
   assert.deepEqual(calls.findAccountsByStripeCustomer, ["cus_1"]);
@@ -252,7 +251,7 @@ test("a pre-deploy top-up (key string only) still lands after a rotation, found 
   assert.equal(calls.emails[0].payload.licenseKey, "HW-NEWK-0002");
 });
 
-test("a top-up whose Stripe customer is billed to two users is not resolved by customer", async () => {
+test("a top-up whose Stripe customer is billed to two users is held, not guessed", async () => {
   behaviour.byEmail.set("a@example.com", [
     accountKeyRow({ id: "row_a", key: "HW-A-0001", userId: "user_a", stripeCustomerId: "cus_shared" }),
   ]);
@@ -260,16 +259,17 @@ test("a top-up whose Stripe customer is billed to two users is not resolved by c
     accountKeyRow({ id: "row_b", key: "HW-B-0001", userId: "user_b", stripeCustomerId: "cus_shared" }),
   ]);
 
-  await assert.rejects(
-    handleCreditPurchase(
-      checkoutSession({
-        customer: "cus_shared",
-        metadata: { license_key: "HW-ROTATED-02", credit_amount: "500" },
-      }),
-      "evt_ambiguous",
-    ),
-    /not found by row id, key or Stripe customer/,
+  await handleCreditPurchase(
+    checkoutSession({
+      customer: "cus_shared",
+      metadata: { license_key: "HW-ROTATED-02", credit_amount: "500" },
+    }),
+    "evt_ambiguous",
   );
+
+  assert.equal(calls.heldForReview.length, 1);
+  assert.equal(calls.heldForReview[0].reason, "account_not_found");
+  assert.equal(calls.heldForReview[0].keyHint, "HW-ROTA…");
   assert.deepEqual(calls.grantCreditsForStripeEvent, []);
 });
 
@@ -289,18 +289,19 @@ test("an account_key_id that is not an RFC uuid is never looked up", async () =>
   assert.equal(calls.grantCreditsForStripeEvent.length, 1);
 });
 
-test("a top-up against a revoked license key is refused, not silently granted", async () => {
+test("a top-up against a revoked license key is held for a person, not silently granted", async () => {
   behaviour.byEmail.set("owner@example.com", [
     accountKeyRow({ key: "HW-DEAD-0001", email: "owner@example.com", status: "revoked" }),
   ]);
 
-  await assert.rejects(
-    handleCreditPurchase(
-      checkoutSession({ metadata: { license_key: "HW-DEAD-0001", credit_amount: "500" } }),
-      "evt_1",
-    ),
-    { message: "Cannot grant credits to revoked license: HW-DEAD..." },
+  await handleCreditPurchase(
+    checkoutSession({ metadata: { license_key: "HW-DEAD-0001", credit_amount: "500" } }),
+    "evt_1",
   );
+
+  assert.equal(calls.heldForReview.length, 1);
+  assert.equal(calls.heldForReview[0].reason, "revoked");
+  assert.equal(calls.heldForReview[0].keyHint, "HW-D…");
 
   assert.deepEqual(calls.grantCreditsForStripeEvent, []);
   assert.deepEqual(calls.emails, []);

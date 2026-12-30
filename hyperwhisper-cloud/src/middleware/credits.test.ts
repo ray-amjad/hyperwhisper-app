@@ -11,8 +11,9 @@ import { CHARGE_BODY_MAX_BYTES } from '../lib/charge-body';
 const originalFetch = globalThis.fetch;
 const originalConsoleWarn = console.warn;
 let restoreLicenseApiUrl: () => void;
+let restoreInternalSecret: () => void;
 
-type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; issuedAtMs?: number };
+type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; expiresAtMs?: number; issuedAtMs?: number };
 const cacheWrites: Array<{ licenseKey: string; license: CachedLicense }> = [];
 // What `getCachedLicense` reads back, so a charge's cache write can be followed
 // through to the next request's `validateAuth`.
@@ -111,6 +112,7 @@ async function expectNoPendingDeductions(): Promise<void> {
 
 beforeEach(() => {
   restoreLicenseApiUrl = stubEnv('NEXTJS_LICENSE_API_URL', undefined);
+  restoreInternalSecret = stubEnv('HYPERWHISPER_INTERNAL_SECRET', undefined);
 });
 
 afterEach(async () => {
@@ -121,6 +123,7 @@ afterEach(async () => {
   globalThis.fetch = originalFetch;
   console.warn = originalConsoleWarn;
   restoreLicenseApiUrl();
+  restoreInternalSecret();
 });
 
 // One minute at the size-only reservation rate (8 kbps).
@@ -246,6 +249,16 @@ describe('deductCredits / drainPendingDeductions', () => {
     } finally {
       clock.mockRestore();
     }
+    await expectNoPendingDeductions();
+  });
+
+  test('the cache rewrite after a charge keeps the end of a temporary key', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    captureFetch(() => Response.json({ credits_remaining: 8, expires_at: end }));
+
+    await deductCredits(auth(20), 0.05, { provider: 'test-provider' }).recorded;
+
+    expect(cacheWrites[0]?.license).toMatchObject({ credits: 8, expiresAtMs: Date.parse(end) });
     await expectNoPendingDeductions();
   });
 
@@ -767,4 +780,46 @@ describe('networkErrorCode', () => {
     (a as Error & { cause?: unknown }).cause = b;
     expect(networkErrorCode(a)).toBe('Error');
   });
+});
+
+describe('the credits call identifies this service (#2021)', () => {
+  const charge = async (secret: string | undefined): Promise<{ requests: BillingRequest[]; failures: unknown[] }> => {
+    const restore = stubEnv('HYPERWHISPER_INTERNAL_SECRET', secret);
+    const failures: unknown[] = [];
+    const requests = captureFetch(() => Response.json({ credits_remaining: 90 }));
+    try {
+      await deductCredits(auth(100), 0, { endpoint: '/transcribe' }, {
+        exactCredits: 10,
+        onFailure: (failure) => failures.push(failure),
+      }).recorded;
+    } finally {
+      restore();
+    }
+    return { requests, failures };
+  };
+
+  test('sends the shared secret, once, with the same charge', async () => {
+    const { requests, failures } = await charge('test-secret');
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.init?.headers).toEqual({
+      'Content-Type': 'application/json',
+      'x-internal-secret': 'test-secret',
+    });
+    expect(JSON.parse(String(requests[0]?.init?.body))).toEqual({
+      license_key: 'lic_test',
+      amount: 10,
+      metadata: { endpoint: '/transcribe' },
+    });
+    expect(failures).toEqual([]);
+  });
+
+  for (const secret of [undefined, '']) {
+    test(`still charges once when the secret is ${secret === undefined ? 'unset' : 'empty'}`, async () => {
+      const { requests, failures } = await charge(secret);
+
+      expectBillingPost(requests, 10, { endpoint: '/transcribe' });
+      expect(failures).toEqual([]);
+    });
+  }
 });

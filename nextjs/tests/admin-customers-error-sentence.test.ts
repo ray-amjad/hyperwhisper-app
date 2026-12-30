@@ -3,7 +3,7 @@
  * never the serialized zod issue array.
  *
  * HOW. The real admin routers are driven over real HTTP through
- * `trpc-http-harness.ts` (route handler, superjson, adminProcedure and the zod
+ * `screen-http-harness.ts` (route handler, superjson, requireAdmin and the zod
  * parsers all run), so the error each mutation gets is the one the page gets.
  * That error goes through `errorSentence`, the function the page renders. A
  * zod failure stops before any db-layer call, so the harness's alarms stay
@@ -14,9 +14,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 
-import { calls, httpMutation, plainUser, resetHarness } from "./trpc-http-harness";
+import { calls, httpMutation, plainUser, resetHarness } from "./screen-http-harness";
 
-import { errorSentence } from "@/lib/trpc/input-error";
+import { errorSentence } from "@/src/lib/api/input-error";
 
 const ACCOUNT_ID = "33333333-3333-4333-8333-333333333333";
 const SENTENCE = "Enter a valid email address.";
@@ -27,7 +27,7 @@ async function sentenceFor(path: string, input: unknown): Promise<string> {
   const result = await httpMutation(path, input);
 
   assert.ok(result.error, `expected ${path} to fail: ${result.raw}`);
-  assert.equal(result.error.data.code, "BAD_REQUEST");
+  assert.equal(result.error.code, "BAD_REQUEST");
   assert.deepEqual(calls.otherDb, [], "a zod failure must not reach the db");
 
   return errorSentence(result.error, SENTENCE);
@@ -73,7 +73,7 @@ test("a sentence-shaped BAD_REQUEST from the router stays visible", () => {
   const message = "No Stripe session associated with this license";
 
   assert.equal(
-    errorSentence({ message, data: { code: "BAD_REQUEST" } }, SENTENCE),
+    errorSentence({ message, code: "BAD_REQUEST" }, SENTENCE),
     message,
   );
 });
@@ -86,14 +86,14 @@ test("a non-input error keeps its own message", async () => {
   );
 
   assert.ok(result.error);
-  assert.equal(result.error.data.code, "FORBIDDEN");
+  assert.equal(result.error.code, "FORBIDDEN");
   assert.equal(errorSentence(result.error, SENTENCE), result.error.message);
 });
 
 test("the Customers page renders every mutation error through errorSentence", () => {
   const source = readFileSync(
     new URL(
-      "../app/[locale]/user/(authenticated)/customers/CustomersClient.tsx",
+      "../app/routes/portal/authenticated/customers/CustomersClient.tsx",
       import.meta.url,
     ),
     "utf8",

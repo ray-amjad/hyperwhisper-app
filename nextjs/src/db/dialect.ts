@@ -1,5 +1,12 @@
 /** The few query-builder pieces that differ between Postgres and D1. */
-import { ilike, inArray, sql, type Column, type SQL } from "drizzle-orm";
+import {
+  ilike,
+  inArray,
+  sql,
+  type Column,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 
 import { USE_D1 } from "./backend";
 
@@ -20,6 +27,20 @@ export function containsText(column: Column, text: string): SQL {
   return USE_D1
     ? sql`instr(lower(${column}), lower(${text})) > 0`
     : ilike(column, `%${escapeLikePattern(text)}%`);
+}
+
+/** An email address as it is stored since #2917. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * `column` holds this address, whatever case it was stored in: rows written
+ * before #2917 can hold capitals. No index helps this one, so always pair it
+ * with a condition that has one (the user's id, the row's id).
+ */
+export function isEmail(column: SQLWrapper, email: string): SQL {
+  return sql`lower(trim(${column})) = ${normalizeEmail(email)}`;
 }
 
 /**

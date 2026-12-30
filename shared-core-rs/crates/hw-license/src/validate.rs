@@ -125,9 +125,10 @@ pub struct ValidationOutcome {
     pub error_message: Option<String>,
     /// Whether the server stated a verdict about this key (issue #2916).
     ///
-    /// `true` for a decoded validate reply and for [`http_error_outcome`].
-    /// `false` for a 200 whose body is not the validate JSON (a captive-portal
-    /// login page, a proxy's HTML, an empty body), for
+    /// `true` for a decoded 200 validate reply and for a non-200 that carries
+    /// the site's `reason: "not_entitled"`. `false` for a 200 whose body is not
+    /// the validate JSON (a captive-portal login page, a proxy's HTML, an empty
+    /// body), for any other non-200 (#2060), for
     /// [`crate::cache::offline_fallback_outcome`] and for [`empty_key_outcome`]:
     /// none of those is the server's word on the key. A head persists an
     /// outcome through [`crate::cache::persist_validation_verdict`] only when
@@ -152,15 +153,35 @@ pub fn empty_key_outcome() -> ValidationOutcome {
     }
 }
 
+/// The `reason` the site sends when it refuses the key itself: revoked,
+/// expired, disabled or unknown. Defined by `LicenseInvalidReason` in
+/// `nextjs/src/lib/license-validation-probe.ts`.
+const NOT_ENTITLED_REASON: &str = "not_entitled";
+
+/// The fields of a non-200 reply that decide whether it is a verdict.
+#[derive(Deserialize)]
+struct RejectionBody {
+    #[serde(default)]
+    valid: bool,
+    #[serde(default)]
+    reason: Option<String>,
+}
+
 /// Outcome for a non-200 HTTP response (after retries are exhausted by the
 /// platform). `status_code` is the HTTP code; `error_message` is the server's
-/// `error` field when the body is JSON, else a generic message.
+/// `error` field when the body is JSON, else a generic message naming the code.
 ///
-/// Mirrors macOS `parseErrorMessage` + the non-200 branch, and Windows' status
-/// switch. The license status becomes `Invalid` for a hard non-200 (the server
-/// rejected the request) — Windows maps 401/other → Invalid; macOS returns
-/// `.invalid` too. Transient 5xx/429 are the *platform's* retry responsibility
-/// and should not reach this function as a terminal result.
+/// The status is `Invalid` either way, but only a body with the site's
+/// `reason: "not_entitled"` is a **verdict** (#2060). `bad_request`,
+/// `lookup_failed`, an unknown or missing reason, and a body that is not JSON (a
+/// proxy's or CDN's 403 page) get `is_verdict: false`: the head must not persist
+/// them, and keeps the cached verdict for the key on file. The HTTP code is not
+/// the signal, because the site answers 400 for both a revoked key and a
+/// malformed request.
+///
+/// A reply without `reason` predates that field on the site. It cannot be told
+/// apart from a malformed-request reply or another server's JSON, so it is not a
+/// verdict. There is one live site, and all its refusals carry `reason`.
 pub fn http_error_outcome(status_code: u16, body: &[u8]) -> ValidationOutcome {
     let message = parse_error_message(body)
         .unwrap_or_else(|| format!("Server error (HTTP {status_code})"));
@@ -171,10 +192,14 @@ pub fn http_error_outcome(status_code: u16, body: &[u8]) -> ValidationOutcome {
         customer_email: None,
         expires_at: None,
         error_message: Some(message),
-        // A terminal non-200 stays a verdict here; whether a 4xx should be one
-        // is #2060, not this function's call.
-        is_verdict: true,
+        is_verdict: states_not_entitled(body),
     }
+}
+
+/// Whether a non-200 body is the site's own refusal of the key.
+fn states_not_entitled(body: &[u8]) -> bool {
+    serde_json::from_slice::<RejectionBody>(body)
+        .is_ok_and(|b| !b.valid && b.reason.as_deref() == Some(NOT_ENTITLED_REASON))
 }
 
 /// Parse a 200-OK validate response body and map it to a [`ValidationOutcome`].
@@ -442,14 +467,37 @@ mod tests {
         let out = http_error_outcome(403, br#"{"error":"license suspended"}"#);
         assert_eq!(out.status, LicenseStatus::Invalid);
         assert_eq!(out.error_message.as_deref(), Some("license suspended"));
-        assert!(out.is_verdict);
+        assert!(!out.is_verdict);
     }
 
     #[test]
     fn http_error_falls_back_to_generic_message() {
         let out = http_error_outcome(500, b"<html>oops</html>");
         assert_eq!(out.error_message.as_deref(), Some("Server error (HTTP 500)"));
-        assert!(out.is_verdict);
+        assert!(!out.is_verdict);
+    }
+
+    #[test]
+    fn http_error_is_a_verdict_only_for_the_exact_not_entitled_reason() {
+        let cases: [(&[u8], bool); 9] = [
+            (br#"{"valid":false,"error":"License is revoked","reason":"not_entitled"}"#, true),
+            (br#"{"reason":"not_entitled"}"#, true),
+            (br#"{"valid":false,"reason":"NOT_ENTITLED"}"#, false),
+            (br#"{"valid":false,"reason":"not_entitled_yet"}"#, false),
+            (br#"{"valid":false,"reason":["not_entitled"]}"#, false),
+            (br#"{"valid":false,"reason":null}"#, false),
+            // Contradictory or malformed: never a reason to lock a user out.
+            (br#"{"valid":true,"reason":"not_entitled"}"#, false),
+            (br#"{"reason":"bad_request","reason":"not_entitled"}"#, false),
+            (br#""not_entitled""#, false),
+        ];
+        for (body, expected) in cases {
+            let out = http_error_outcome(400, body);
+            let shown = String::from_utf8_lossy(body);
+            assert_eq!(out.is_verdict, expected, "{shown}");
+            assert_eq!(out.status, LicenseStatus::Invalid, "{shown}");
+            assert!(!out.is_valid, "{shown}");
+        }
     }
 
     #[test]

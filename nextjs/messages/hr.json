@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Postavljanje, prečaci i modeli.",
     "chooseModelHint": "Poredajte modele prema načinu na koji radite.",
-    "accountHint": "Prijavite se ključem računa.",
+    "accountHint": "Prijavite se svojom e-poštom.",
     "chooseModelTitle": "Odaberite model"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Generiranje…",
     "rotated": "Novi ključ je generiran. Unesite ga u HyperWhisper na svakom svom uređaju.",
     "errorRateLimited": "Previše zamjena ključa. Pokušajte ponovno kasnije.",
-    "errorStale": "Ovaj ključ je već zamijenjen. Trenutačni ključ prikazan je iznad.",
+    "errorStale": "Ovaj ključ je već zamijenjen. Ako nemate novi ključ, dodajte još jedan.",
+    "errorNoReply": "Ovaj je ključ možda već zamijenjen. Ako nemate novi ključ, dodajte još jedan.",
     "errorGeneric": "Generiranje novog ključa nije uspjelo. Pokušajte ponovno.",
     "verifyTitle": "Potvrdite e-poštom da ste to vi",
     "verifyBody": "Da biste generirali novi ključ, najprije e-poštom potvrdite da ste to vi. Poslat ćemo poveznicu za prijavu na adresu e-pošte vašeg računa. Otvorite je, a zatim na ovoj stranici generirajte novi ključ.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Dobit ćete još jedan ključ za ovaj račun. Koristi iste kredite kao i vaši drugi ključevi, koji nastavljaju raditi.",
     "issueConfirm": "Dodaj ključ",
     "issuing": "Dodavanje…",
-    "issued": "Novi ključ je dodan. Upotrijebite 'Prikaži' da biste ga vidjeli i kopirali.",
+    "issued": "Novi ključ je dodan.",
     "issueCap": "Broj aktivnih ključeva: {max}, što je najviše što račun može imati. Izbrišite jedan da biste dodali drugi.",
     "issueVerifyBody": "Da biste dodali ključ, najprije e-poštom potvrdite da ste to vi. Poslat ćemo poveznicu za prijavu na adresu e-pošte vašeg računa. Otvorite je, a zatim na ovoj stranici dodajte ključ.",
     "issueLinkSent": "Poveznica za prijavu je poslana. Otvorite je iz ulazne pošte, a zatim dodajte ključ.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Previše promjena ključeva. Pokušajte ponovno za minutu.",
     "cloudPurgePending": "Stari ključ može još do sat vremena raditi u HyperWhisper Cloudu.",
     "deleteCloudPurgePending": "Ovaj ključ može još do sat vremena raditi u HyperWhisper Cloudu.",
-    "maskedNote": "Neki su ključevi djelomično skriveni. Da biste ih vidjeli u cijelosti, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu.",
+    "hiddenNote": "Prikazuje se samo početak svakog ključa. Ako vam treba cijeli ključ, dodajte novi: vaši ostali ključevi i dalje rade.",
+    "newKeyTitle": "Kopirajte svoj novi ključ sada",
+    "newKeyBody": "Ovo je jedini put da se prikazuje u cijelosti. Spremite ga na sigurno mjesto, a zatim ga unesite u HyperWhisper.",
+    "newKeyCopy": "Kopiraj ključ",
+    "newKeyCopied": "Kopirano",
+    "newKeyCopyFailed": "Kopiranje nije uspjelo. Označite ključ iznad i kopirajte ga ručno.",
+    "newKeyDone": "Spremljen je",
     "topUpNeedsEmail": "Da biste ovdje kupili kredite, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu.",
     "billingNeedsEmail": "Da biste otvorili Stripeov portal za naplatu, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu."
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Na ovoj stranici"
+  },
+  "switchAccount": {
+    "title": "Koji račun želite nadopuniti?",
+    "otherAccount": "Ova poveznica pripada drugom računu, a ne onom na koji ste prijavljeni.",
+    "unconfirmed": "Nismo mogli potvrditi da ova poveznica pripada računu na koji ste prijavljeni.",
+    "linkAccount": "Račun iz poveznice",
+    "currentAccount": "Prijavljeni ste kao",
+    "switch": "Promijeni račun",
+    "switching": "Odjava…",
+    "stay": "Ostani na ovom računu",
+    "switchHelp": "Promjenom se ovdje odjavljujete. Zatim se prijavljujete e-poštom.",
+    "switchFailed": "Odjava nije uspjela. Pokušajte ponovno."
   }
 }

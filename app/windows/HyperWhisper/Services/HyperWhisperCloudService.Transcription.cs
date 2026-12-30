@@ -157,7 +157,7 @@ public partial class HyperWhisperCloudService
 
         // STEP 2: Build the request via the Rust shared core and drive it through
         // the shared executor + core retry loop. The core builds the URL + query
-        // (license_key/device_id, language, initial_prompt), the X-STT-* routed
+        // (language, initial_prompt), the Authorization header (account key), the X-STT-* routed
         // headers (from routedProvider/Model/Domain), the Content-Type, and the
         // @raw raw-stream body. We pass the catalog-gated vocab list — the core
         // builds the CSV (trim + drop-empty, no lowercase/dedup) but does NOT

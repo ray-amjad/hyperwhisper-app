@@ -111,6 +111,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private IDisposable? _durationLimit;
     private long _durationGeneration;
     private LinuxInteractionConfiguration _configuration = LinuxInteractionConfiguration.Default;
+    // Not read from _configuration: that is the last configuration whose shortcuts started, and
+    // recording from the tray or the window works without any (#3340).
+    private TimeSpan _clipboardRestoreDelay = LinuxInteractionConfiguration.Default.ClipboardRestoreDelay;
     private readonly HashSet<string> _heldActions = new(StringComparer.Ordinal);
     private bool _started;
     private bool _sessionCancelArmed;
@@ -160,10 +163,22 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     /// </summary>
     public event EventHandler? ChangeModeRequested;
 
+    /// <summary>The user's clipboard restore delay. It applies whether or not the shortcuts can start.</summary>
+    public void SetClipboardRestoreDelay(TimeSpan delay)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(delay, TimeSpan.Zero);
+        _clipboardRestoreDelay = delay;
+    }
+
+    /// <summary>
+    /// A failure keeps the previous shortcuts and push-to-talk. A valid restore delay is applied either way.
+    /// </summary>
     public PlatformResult ConfigureAndStart(LinuxInteractionConfiguration configuration)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (configuration.ClipboardRestoreDelay >= TimeSpan.Zero)
+            SetClipboardRestoreDelay(configuration.ClipboardRestoreDelay);
         var validated = Validate(configuration);
         if (validated.IsFailure) return validated;
 
@@ -526,7 +541,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _textInjection.EndSession();
             _pushToTalk.ResetToIdle();
         }
-        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_configuration.ClipboardRestoreDelay);
+        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
         if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
     }
 

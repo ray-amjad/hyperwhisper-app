@@ -10,6 +10,7 @@
 
 use super::session::SessionState;
 use super::*;
+use crate::contract::Header;
 
 // ===========================================================================
 // Error messages — terminal
@@ -715,11 +716,30 @@ fn hyperwhisper_cloud_falls_back_from_the_license_key_to_the_device_id() {
     let mut licensed = LiveConfig::new(LiveProvider::HyperWhisperCloud);
     licensed.device_id = Some("device-1".to_string());
     licensed.license_key = Some("HW-1".to_string());
-    let url = LiveSession::new(licensed).connect().expect("connect").url;
-    assert!(
-        url.ends_with("?license_key=HW-1"),
-        "a license key must win outright, not append: {url}"
+    let connect = LiveSession::new(licensed).connect().expect("connect");
+    assert_eq!(
+        header_of(&connect, "Authorization").as_deref(),
+        Some("Bearer HW-1")
     );
+    assert!(
+        connect.url.ends_with("/ws/streaming-deepgram"),
+        "a license key must win outright, and stay out of the URL: {}",
+        connect.url
+    );
+}
+
+#[test]
+fn hyperwhisper_cloud_refuses_a_license_key_that_is_not_a_legal_header_value() {
+    for bad in ["A\r\nX-Evil: 1", "A B", "A\0B", "cl\u{e9}"] {
+        let mut config = LiveConfig::new(LiveProvider::HyperWhisperCloud);
+        config.license_key = Some(bad.to_string());
+        config.device_id = Some("device-1".to_string());
+        assert_eq!(
+            LiveSession::new(config).connect(),
+            Err(LiveError::MissingCredential),
+            "{bad:?}"
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1593,11 +1613,12 @@ fn hyperwhisper_cloud_connect_gates_vocabulary_on_an_explicit_language() {
     let auto = LiveSession::new(config.clone()).connect().expect("connect");
     assert_eq!(
         auto.url,
-        "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram?license_key=HW-KEY-1",
+        "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram",
         "this endpoint relays to Deepgram, which ignores keyterms under auto-detect"
     );
-    assert!(
-        auto.headers.is_empty(),
+    assert_eq!(
+        auto.headers,
+        [Header::new("Authorization", "Bearer HW-KEY-1")],
         "client identity is the platform's to add, not the core's"
     );
     assert_eq!(auto.framing, AudioFraming::Binary);
@@ -1609,7 +1630,7 @@ fn hyperwhisper_cloud_connect_gates_vocabulary_on_an_explicit_language() {
     assert_eq!(
         explicit.url,
         "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram\
-         ?license_key=HW-KEY-1&language=en-GB&vocabulary=UniFFI%2C%20Rust%20core"
+         ?language=en-GB&vocabulary=UniFFI%2C%20Rust%20core"
     );
 }
 
@@ -1620,7 +1641,7 @@ fn hyperwhisper_cloud_sends_the_language_tag_verbatim() {
     config.license_key = Some("HW-KEY-1".to_string());
     config.language = Some("zh-TW".to_string());
     let url = LiveSession::new(config).connect().expect("connect").url;
-    assert!(url.contains("&language=zh-TW"), "{url}");
+    assert!(url.contains("?language=zh-TW"), "{url}");
 }
 
 #[test]
@@ -1857,7 +1878,7 @@ fn a_region_tagged_selection_reaches_each_provider_the_way_its_api_spells_it() {
 
     // Verbatim: their code lists distinguish the regions.
     assert!(wire(LiveProvider::Deepgram, "zh-TW").contains("&language=zh-TW"));
-    assert!(wire(LiveProvider::HyperWhisperCloud, "zh-TW").contains("&language=zh-TW"));
+    assert!(wire(LiveProvider::HyperWhisperCloud, "zh-TW").contains("?language=zh-TW"));
 
     // Primary subtag: their parameters are documented ISO-639-1.
     let elevenlabs = wire(LiveProvider::ElevenLabs, "zh-TW");
@@ -2332,9 +2353,9 @@ fn the_cloud_route_is_derived_from_the_tier_and_defaults_to_deepgram() {
         config.license_key = Some("HW-1".to_string());
         config.cloud_tier = tier.map(str::to_string);
         let url = LiveSession::new(config).connect().expect("connect").url;
-        assert!(
-            url.starts_with("wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram?"),
-            "tier {tier:?} -> {url}"
+        assert_eq!(
+            url, "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram",
+            "tier {tier:?}"
         );
     }
 }
@@ -2345,11 +2366,9 @@ fn the_gemini_cloud_tier_routes_to_its_own_relay_path() {
     config.license_key = Some("HW-1".to_string());
     config.cloud_tier = Some("geminiTranscribe".to_string());
     let url = LiveSession::new(config).connect().expect("connect").url;
-    assert!(
-        url.starts_with(
-            "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-gemini-transcribe?"
-        ),
-        "{url}"
+    assert_eq!(
+        url,
+        "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-gemini-transcribe"
     );
 }
 

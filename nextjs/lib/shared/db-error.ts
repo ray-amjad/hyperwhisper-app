@@ -30,6 +30,7 @@ const D1_CONSTRAINTS: Record<string, string> = {
   "account_keys.stripe_session_id": "idx_account_keys_stripe_session",
   "account_keys.polar_license_key_id": "idx_account_keys_polar_license_key_id",
   "account_keys.key": "idx_account_keys_key",
+  "account_keys.key_hash": "idx_account_keys_key_hash",
   "user.email": "user_email_unique",
 };
 
@@ -139,7 +140,7 @@ export function describeDbError(err: unknown): unknown {
   };
 }
 
-/** What a tRPC client and the tRPC error log see in place of a DB error's text (#1049). */
+/** What a screen API client and the screen API error log see in place of a DB error's text (#1049). */
 export const DB_ERROR_MESSAGE = "Database error";
 
 /**

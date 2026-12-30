@@ -190,7 +190,12 @@ describe("rotateRefusal: what a refused rotation leaves on screen", () => {
     assert.equal(rotateRefusal("TOO_MANY_REQUESTS").phase, "idle");
     assert.equal(rotateRefusal("TOO_MANY_REQUESTS").message, "errorRateLimited");
     assert.equal(rotateRefusal("INTERNAL_SERVER_ERROR").phase, "confirming");
-    assert.equal(rotateRefusal(undefined).message, "errorGeneric");
+    // No answer: the key may be replaced already, so no plain "try again".
+    assert.deepEqual(rotateRefusal(undefined), {
+      phase: "idle",
+      message: "errorNoReply",
+      refetch: true,
+    });
   });
 });
 
@@ -204,7 +209,7 @@ describe("session sign-in method", () => {
       "../src/lib/session-sign-in-method"
     );
     assert.equal(signInMethodForPath("/magic-link/verify"), "email");
-    assert.equal(signInMethodForPath("/sign-in/license-key"), "account_key");
+    assert.equal(signInMethodForPath("/sign-in/license-key"), null);
     assert.equal(signInMethodForPath("/sign-in/magic-link"), null);
     assert.equal(signInMethodForPath(undefined), null);
     assert.equal(canRotateAccountKeys("email"), true);

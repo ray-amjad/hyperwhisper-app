@@ -10,6 +10,9 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
+/** The public page that explains every code (`nextjs/src/content/docs/cloud-errors.mdx`). */
+export const ERROR_DOCS_URL = 'https://hyperwhisper.com/docs/cloud-errors';
+
 /** `Invalid license` -> `invalid_license`. */
 function codeFor(error: string): string {
   return error.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -19,7 +22,7 @@ function codeFor(error: string): string {
  * `error` and `message` are read by installed apps, so their words are fixed.
  * `code` is for programs: a stable name taken from `error`, or the one in
  * `extra` when `error` names something that varies, such as a provider. Any
- * field added to every body here must be a string (`licenseCheckBusyResponse`).
+ * field added to every body here must be a string (`licenseCheckUnavailableResponse`).
  */
 export function errorResponse(
   status: number,
@@ -27,8 +30,9 @@ export function errorResponse(
   message: string,
   extra?: Record<string, unknown>
 ): Response {
+  const code = typeof extra?.code === 'string' ? extra.code : codeFor(error);
   return new Response(
-    JSON.stringify({ error, message, code: codeFor(error), ...extra }),
+    JSON.stringify({ error, message, ...extra, code, docs: `${ERROR_DOCS_URL}#${code}` }),
     {
       status,
       headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
@@ -56,11 +60,12 @@ export function invalidLicenseResponse(): Response {
 const LICENSE_CHECK_RETRY_SECONDS = 10;
 
 /**
- * The site was too busy to check the key. Not a verdict on the key, so not a
- * 401. The body holds strings only: the macOS balance reader decodes an error
- * body as string values and drops the message of any other shape.
+ * The key could not be checked: the site was busy, down, slow, or answered with
+ * something that is not a verdict (#2059). That says nothing about the key, so
+ * it is not a 401. The body holds strings only: the macOS balance reader decodes
+ * an error body as string values and drops the message of any other shape.
  */
-export function licenseCheckBusyResponse(): Response {
+export function licenseCheckUnavailableResponse(): Response {
   const response = errorResponse(503, 'License check unavailable', 'We could not check your account key right now. Please try again in a moment.');
   response.headers.set('Retry-After', String(LICENSE_CHECK_RETRY_SECONDS));
   return response;

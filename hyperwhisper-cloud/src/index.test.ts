@@ -166,6 +166,7 @@ function jsonOk(body: unknown): Response {
 describe('CORS preflight', () => {
   const REQUIRED_ALLOW_HEADERS = [
     'content-type',
+    'authorization',
     'x-stt-provider',
     'x-stt-model',
     'x-stt-domain',
@@ -308,6 +309,7 @@ describe('unmatched requests', () => {
       error: 'Not found',
       message: 'No endpoint has this address',
       code: 'not_found',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#not_found',
     });
   });
 

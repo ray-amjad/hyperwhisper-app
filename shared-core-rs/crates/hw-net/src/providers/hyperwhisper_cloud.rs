@@ -1,8 +1,9 @@
 //! HyperWhisper Cloud transcription request/response (sans-I/O).
 //!
 //! Built-in cloud STT routed through the Fly transcribe service. **No API key** —
-//! the caller is identified by `license_key` (paid) or `device_id` (trial),
-//! passed as **query parameters** on `POST {base_url}/transcribe`.
+//! the caller is identified by its account key (paid), sent in the
+//! `Authorization` header and never in the URL, or by `device_id` (trial), a
+//! query parameter on `POST {base_url}/transcribe`.
 //!
 //! Parity references:
 //! - macOS `HyperWhisperCloudProvider.swift`
@@ -11,10 +12,11 @@
 //! ## Wire shape (matches the shipped clients)
 //!
 //! - `POST {base_url}/transcribe?<query>`
-//!   - query: `license_key` **or** `device_id` (exactly one),
+//!   - query: `device_id` (only without an account key),
 //!     `language` (omitted when absent / empty / `"auto"`),
 //!     `initial_prompt` (vocabulary CSV; omitted when empty).
-//!   - headers: `Content-Type: <audio mime>`, plus the optional routed STT
+//!   - headers: `Content-Type: <audio mime>`, `Authorization: Bearer <key>`
+//!     (only with an account key), plus the optional routed STT
 //!     headers (`X-STT-Provider` / `X-STT-Model` / `X-STT-Domain`) when the
 //!     caller supplied `routed_provider` / `routed_model` / `routed_domain`.
 //!     The base HyperWhisper Cloud provider leaves these `None`; the routed
@@ -86,6 +88,17 @@ pub(crate) fn recording_id_header(id: Option<&str>) -> Option<Header> {
         .map(|id| Header::new(RECORDING_ID_HEADER, id))
 }
 
+/// `Authorization: Bearer <key>` for the trimmed account key, or `None` when the
+/// text cannot be a key: empty, or holding anything but printable ASCII without
+/// a space. Such text is not a legal header value, and no HTTP client may see
+/// it. A URL ends up in access logs and error reports, so the key is never put
+/// in one (#2012).
+pub(crate) fn account_key_header(key: &str) -> Option<Header> {
+    let key = key.trim();
+    (!key.is_empty() && key.bytes().all(|b| b.is_ascii_graphic()))
+        .then(|| Header::new("Authorization", format!("Bearer {key}")))
+}
+
 fn is_lowercase_uuid_v4(id: &str) -> bool {
     id.len() == 36
         && id.bytes().enumerate().all(|(i, b)| match i {
@@ -125,12 +138,15 @@ pub(crate) fn build_routed_request(
     }
 
     // Exactly one identifier. license_key wins when both are set (matches the
-    // `isLicensed` branch in the shipped clients: licensed users send
-    // license_key, trial users send device_id).
+    // `isLicensed` branch in the shipped clients: licensed users send their
+    // account key, trial users send device_id). Text that cannot be a key gets
+    // the answer the server gives an unknown key, without a request.
+    let mut account_key = None;
     let mut query: Vec<(String, String)> = Vec::new();
     match (params.license_key.as_deref(), params.device_id.as_deref()) {
         (Some(key), _) if !key.is_empty() => {
-            query.push(("license_key".to_string(), key.to_string()));
+            account_key =
+                Some(account_key_header(key).ok_or(TranscriptionError::Unauthorized)?);
         }
         (_, Some(dev)) if !dev.is_empty() => {
             query.push(("device_id".to_string(), dev.to_string()));
@@ -176,7 +192,11 @@ pub(crate) fn build_routed_request(
         query.push(("initial_prompt".to_string(), csv));
     }
 
-    let url = format!("{}{}?{}", base, TRANSCRIBE_PATH, encode_query(&query));
+    let mut url = format!("{base}{TRANSCRIBE_PATH}");
+    if !query.is_empty() {
+        url.push('?');
+        url.push_str(&encode_query(&query));
+    }
 
     // Content-Type is the audio MIME (raw streamed body).
     let mime = params
@@ -185,6 +205,7 @@ pub(crate) fn build_routed_request(
         .unwrap_or_else(|| resolve_mime(&params.audio_path));
 
     let mut headers = vec![Header::new("Content-Type", mime.clone())];
+    headers.extend(account_key);
 
     // Routed STT headers — set only by the routed siblings.
     if let Some(p) = params.routed_provider.as_deref() {
@@ -480,12 +501,16 @@ mod tests {
         assert_eq!(req.method, HttpMethod::Post);
         assert_eq!(
             req.url,
-            "https://transcribe-prod-v2.hyperwhisper.com/transcribe?license_key=LIC-123"
+            "https://transcribe-prod-v2.hyperwhisper.com/transcribe"
         );
         // Content-Type = audio mime resolved from .wav
         assert_eq!(req.headers[0], Header::new("Content-Type", "audio/wav"));
+        assert_eq!(
+            req.headers[1],
+            Header::new("Authorization", "Bearer LIC-123")
+        );
         // No routed headers for the base provider.
-        assert_eq!(req.headers.len(), 1);
+        assert_eq!(req.headers.len(), 2);
         // Body is the raw-stream sentinel single-FileRef multipart.
         match &req.body {
             Body::Multipart { boundary, parts } => {
@@ -615,8 +640,56 @@ mod tests {
         p.license_key = Some("L".to_string());
         p.device_id = Some("D".to_string());
         let req = build_transcribe_request(&p).unwrap();
-        assert!(req.url.contains("license_key=L"));
+        assert!(req.headers.contains(&Header::new("Authorization", "Bearer L")));
         assert!(!req.url.contains("device_id"));
+    }
+
+    #[test]
+    fn a_device_id_caller_sends_no_authorization_header() {
+        let mut p = base_params();
+        p.device_id = Some("D".to_string());
+        let req = build_transcribe_request(&p).unwrap();
+        assert!(req.url.ends_with("/transcribe?device_id=D"), "{}", req.url);
+        assert!(!req.headers.iter().any(|h| h.name == "Authorization"));
+    }
+
+    #[test]
+    fn a_pasted_key_is_trimmed() {
+        let mut p = base_params();
+        p.license_key = Some("  LIC-123\r\n".to_string());
+        let req = build_transcribe_request(&p).unwrap();
+        assert!(req
+            .headers
+            .contains(&Header::new("Authorization", "Bearer LIC-123")));
+    }
+
+    /// The answer the server gives an unknown key, and never the device id.
+    #[test]
+    fn text_that_is_not_a_legal_header_value_is_an_unauthorized_key() {
+        for bad in ["A\r\nX-Evil: 1", "A B", "A\0B", "A\u{7f}", "cl\u{e9}", "\u{1F511}", "  "] {
+            let mut p = base_params();
+            p.license_key = Some(bad.to_string());
+            p.device_id = Some("D".to_string());
+            assert_eq!(
+                build_transcribe_request(&p),
+                Err(TranscriptionError::Unauthorized),
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_direct_vendor_request_never_carries_the_account_key() {
+        let mut p = base_params();
+        p.api_key = "vendor-key".to_string();
+        p.license_key = Some("LIC-123".to_string());
+        for req in [
+            crate::providers::openai::build_transcribe_request(&p).unwrap(),
+            crate::providers::deepgram::build_transcribe_request(&p).unwrap(),
+            crate::providers::elevenlabs::build_transcribe_request(&p).unwrap(),
+        ] {
+            assert!(!format!("{req:?}").contains("LIC-123"), "{}", req.url);
+        }
     }
 
     #[test]

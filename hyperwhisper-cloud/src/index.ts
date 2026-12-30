@@ -15,7 +15,7 @@ import {
   wsStreamingGeminiTranscribeRoute,
 } from './routes/ws-streaming-gemini-transcribe';
 import { MAX_WS_FRAME_BYTES } from './routes/ws-streaming-shared';
-import { errorResponse } from './lib/responses';
+import { ERROR_DOCS_URL, errorResponse } from './lib/responses';
 import { CLIENT_PLATFORM_HEADER, CLIENT_VERSION_HEADER } from './lib/client-info';
 import { TRANSCRIBE_REQUEST_HEADERS } from './routes/transcribe-request';
 import { ipRateLimit } from './middleware/rate-limit';
@@ -39,6 +39,7 @@ app.use('*', cors({
   origin: '*',
   allowHeaders: [
     'Content-Type',
+    'Authorization',
     ...TRANSCRIBE_REQUEST_HEADERS,
     CLIENT_PLATFORM_HEADER,
     CLIENT_VERSION_HEADER,
@@ -133,6 +134,7 @@ app.onError((err, c) => {
     error: 'Internal server error',
     message: 'An unexpected error occurred. Please try again.',
     code: 'internal_server_error',
+    docs: `${ERROR_DOCS_URL}#internal_server_error`,
     error_id: errorId,
   }, 500);
 });

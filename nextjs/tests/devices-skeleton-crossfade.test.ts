@@ -9,7 +9,7 @@
  * rows, so the labels sit over their columns while loading.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup` with
- * the tRPC client mocked (see `devices-range-aria-pressed.test.ts`), once
+ * the screen API client mocked (see `devices-range-aria-pressed.test.ts`), once
  * mid-first-load and once with the rows already cached, and reads the
  * skeleton and the rows. The fade-out after the load runs in effects, which
  * server markup never reaches, so its wiring is read from the source.
@@ -21,17 +21,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 let loading = true;
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: loading
                 ? undefined
                 : {
@@ -56,26 +52,18 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
               error: null,
               refetch: () => undefined,
             }),
-          },
-          // Each row's (closed) device panel.
-          forLicense: {
-            useInfiniteQuery: () => ({
+"admin.devices.forLicense": () => ({
               data: undefined,
               isLoading: false,
               isFetching: false,
               isFetchingNextPage: false,
               hasNextPage: false,
               fetchNextPage: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

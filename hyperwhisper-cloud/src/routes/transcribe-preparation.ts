@@ -5,7 +5,7 @@ import { rejectRequestOptions } from '../providers/request-options';
 import { flyProxyOverheadMs, logEvent } from '../lib/logging';
 import { rawQuery } from '../lib/query';
 import { checkRequestLabels } from '../lib/request-labels';
-import { readAccountKey } from '../lib/account-key';
+import { readRequestAccountKey } from '../lib/account-key';
 import { generateRequestId, getFlyRequestId } from '../lib/request-id';
 import { errorResponse } from '../lib/responses';
 import {
@@ -17,6 +17,7 @@ import {
   authDiagnosticsForLog,
   type AuthContext,
 } from '../middleware/auth';
+import { releaseRequestHold } from '../middleware/credit-holds';
 import { openRequestGate } from '../middleware/request-gate';
 import { firstCreditCheck, prepareTranscriptionAudio } from './transcribe-audio';
 import {
@@ -28,6 +29,7 @@ import {
 } from './transcribe-request';
 import { clientOffersLatencyOptOut } from '../lib/latency-eligibility';
 import { flyMachineId, machineLabels } from '../lib/fly-machine';
+import { audioMemoryGate, type AudioMemoryLease } from '../lib/audio-memory';
 
 export interface PreparedTranscriptionRequest {
   requestId: string;
@@ -48,13 +50,21 @@ export interface PreparedTranscriptionRequest {
   latencyReportable: boolean;
 }
 
+/** Retry-After on the 503 for an upload the machine had no room for in time. */
+const AUDIO_MEMORY_RETRY_AFTER_SECONDS = 5;
+
 /**
  * Validate and prepare one transcription request before provider routing starts.
  * Early failures keep their existing response and stop before the audio buffer
  * reaches the fallback chain.
+ *
+ * `onAudioMemoryLease` receives the upload's memory lease as soon as it is
+ * granted. The caller releases it once the audio is no longer needed, on every
+ * exit, a throw in here included.
  */
 export async function prepareTranscriptionRequest(
   c: Context,
+  onAudioMemoryLease: (lease: AudioMemoryLease) => void,
 ): Promise<PreparedTranscriptionRequest | Response> {
   const requestId = generateRequestId();
   const startTime = performance.now();
@@ -182,6 +192,7 @@ export async function prepareTranscriptionRequest(
 
   const proxyOverheadMs = flyProxyOverheadMs(c.req.header('Fly-Request-Start'));
   const { clientPlatform, clientVersion } = readClientInfo(c);
+  const { licenseKey, accountKeySource } = readRequestAccountKey(c);
   logEvent(requestId, startTime, 'transcribe.request_start', {
     flyRequestId,
     clientPlatform,
@@ -197,14 +208,19 @@ export async function prepareTranscriptionRequest(
     language: language || 'auto',
     hasInitialPrompt: Boolean(initialPrompt),
     mode: mode || 'default',
+    accountKeySource,
   });
 
-  // Auth (query params only) — Cloud is licensed-only; a valid account key is required.
+  // Auth (header or query param) — Cloud is licensed-only; a valid account key is required.
   // Per-key rate limit after auth, before the audio is buffered or any
   // credits are held (middleware/rate-limit.ts, #2010).
+  // The first hold rides along only while the upload would not have to wait for
+  // memory: a waiting upload holds no credits.
   const admission = await gate.admitKey(
-    readAccountKey((field) => rawQuery(c.req.url, field)),
-    firstCreditCheck({ sizeBytes: contentLength, provider, model, medical, initialPrompt, language }),
+    licenseKey,
+    audioMemoryGate.hasRoom(provider, contentLength)
+      ? firstCreditCheck({ sizeBytes: contentLength, provider, model, medical, initialPrompt, language })
+      : undefined,
   );
   if (!admission.ok) {
     logEvent(requestId, startTime, 'transcribe.request_rejected', {
@@ -216,6 +232,38 @@ export async function prepareTranscriptionRequest(
     return admission.response;
   }
   logEvent(requestId, startTime, 'transcribe.auth_done', authDiagnosticsForLog(admission.authDiagnostics));
+
+  // Room for the upload before its body is read (lib/audio-memory.ts). After
+  // auth, so a caller without a key can never take any. If the room went to
+  // another request while the key was checked, the hold taken with that check
+  // is given back before this one waits.
+  let memoryLease = audioMemoryGate.tryAcquire(provider, contentLength);
+  if (!memoryLease) {
+    [memoryLease] = await Promise.all([
+      audioMemoryGate.acquire(provider, contentLength, c.req.raw.signal),
+      releaseRequestHold(admission.auth),
+    ]);
+  }
+  if (!memoryLease) {
+    logEvent(requestId, startTime, 'transcribe.request_rejected', {
+      reason: 'audio_memory_busy',
+      flyRequestId,
+      status: 503,
+      contentLength,
+      clientAborted: c.req.raw.signal.aborted,
+    });
+    const response = errorResponse(503, 'Service unavailable',
+      'This server is busy with other large uploads. Please try again.', { requestId });
+    response.headers.set('Retry-After', String(AUDIO_MEMORY_RETRY_AFTER_SECONDS));
+    return response;
+  }
+  onAudioMemoryLease(memoryLease);
+  if (memoryLease.waitedMs > 0) {
+    logEvent(requestId, startTime, 'transcribe.audio_memory_waited', {
+      waitedMs: memoryLease.waitedMs,
+      contentLength,
+    });
+  }
 
   const audioPreparation = await prepareTranscriptionAudio({
     c,

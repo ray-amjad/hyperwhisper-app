@@ -56,8 +56,9 @@ public sealed record PortableValidateRequest(string Url, string ContentType, byt
 /// <para>
 /// <see cref="IsVerdict"/> says whether the server stated a verdict about the
 /// key. It is false for a 200 whose body is not the validate JSON (a captive
-/// portal or proxy login page, an empty body — #2916), for the offline fallback
-/// and for the empty-key outcome. Only a verdict may be passed to
+/// portal or proxy login page, an empty body — #2916), for a non-200 without the
+/// server's "not_entitled" reason (#2060), for the offline fallback and for the
+/// empty-key outcome. Only a verdict may be passed to
 /// <see cref="PortableLicenseCore.PersistValidationVerdict"/>; a non-verdict
 /// takes the caller's network-failure path instead.
 /// </para>
@@ -105,8 +106,11 @@ public static class PortableLicenseCore
     }
 
     /// <summary>
-    /// The verdict for a terminal non-200 validate response. The core prefers the
+    /// The outcome for a terminal non-200 validate response. The core prefers the
     /// server's own <c>error</c> field and falls back to naming the status code.
+    /// It is a verdict only when the server's <c>reason</c> is "not_entitled";
+    /// otherwise <see cref="PortableValidationOutcome.IsVerdict"/> is false and the
+    /// caller must not persist it (#2060).
     /// </summary>
     public static PortableValidationOutcome HttpErrorOutcome(int statusCode, byte[] body)
     {

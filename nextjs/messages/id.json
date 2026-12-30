@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Penyiapan, pintasan, dan model.",
     "chooseModelHint": "Urutkan model sesuai cara Anda bekerja.",
-    "accountHint": "Masuk dengan kunci akun Anda.",
+    "accountHint": "Masuk dengan email Anda.",
     "chooseModelTitle": "Pilih model"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Membuat ulang…",
     "rotated": "Kunci telah dibuat ulang. Masukkan kunci baru di HyperWhisper pada setiap perangkat Anda.",
     "errorRateLimited": "Terlalu sering membuat ulang kunci. Silakan coba lagi nanti.",
-    "errorStale": "Kunci ini sudah dibuat ulang. Kunci saat ini ditampilkan di atas.",
+    "errorStale": "Kunci ini sudah dibuat ulang. Jika Anda tidak memiliki kunci baru, tambahkan kunci lain.",
+    "errorNoReply": "Kunci ini mungkin sudah dibuat ulang. Jika Anda tidak memiliki kunci baru, tambahkan kunci lain.",
     "errorGeneric": "Tidak dapat membuat ulang kunci. Silakan coba lagi.",
     "verifyTitle": "Konfirmasi bahwa ini Anda melalui email",
     "verifyBody": "Untuk membuat ulang kunci Anda, konfirmasi terlebih dahulu bahwa ini Anda melalui email. Kami akan mengirim tautan masuk ke alamat email akun Anda. Buka tautan tersebut, lalu buat ulang kunci dari halaman ini.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Anda akan mendapatkan satu kunci lagi untuk akun ini. Kunci ini memakai kredit yang sama dengan kunci Anda yang lain, yang tetap berfungsi.",
     "issueConfirm": "Tambah kunci",
     "issuing": "Menambahkan…",
-    "issued": "Kunci baru ditambahkan. Gunakan 'Tampilkan' untuk melihat dan menyalinnya.",
+    "issued": "Kunci baru ditambahkan.",
     "issueCap": "Anda memiliki {max} kunci aktif, jumlah maksimum untuk satu akun. Hapus satu untuk menambahkan yang lain.",
     "issueVerifyBody": "Untuk menambahkan kunci, konfirmasi terlebih dahulu bahwa ini Anda melalui email. Kami akan mengirim tautan masuk ke alamat email akun Anda. Buka tautan tersebut, lalu tambahkan kunci dari halaman ini.",
     "issueLinkSent": "Tautan masuk terkirim. Buka dari kotak masuk Anda, lalu tambahkan kunci.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Terlalu sering mengubah kunci. Silakan coba lagi dalam satu menit.",
     "cloudPurgePending": "Kunci lama mungkin masih berfungsi di HyperWhisper Cloud hingga satu jam.",
     "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi di HyperWhisper Cloud hingga satu jam.",
-    "maskedNote": "Beberapa kunci disembunyikan sebagian. Untuk melihatnya secara lengkap, keluar, lalu masuk dengan tautan yang dikirim ke email Anda.",
+    "hiddenNote": "Hanya bagian awal setiap kunci yang ditampilkan. Jika Anda perlu kunci lengkap, tambahkan yang baru: kunci Anda yang lain tetap berfungsi.",
+    "newKeyTitle": "Salin kunci baru Anda sekarang",
+    "newKeyBody": "Kunci ini hanya ditampilkan lengkap satu kali ini. Simpan di tempat yang aman, lalu masukkan di HyperWhisper.",
+    "newKeyCopy": "Salin kunci",
+    "newKeyCopied": "Tersalin",
+    "newKeyCopyFailed": "Gagal menyalin. Pilih kunci di atas dan salin secara manual.",
+    "newKeyDone": "Sudah saya simpan",
     "topUpNeedsEmail": "Untuk membeli kredit di sini, keluar, lalu masuk dengan tautan yang dikirim ke email Anda.",
     "billingNeedsEmail": "Untuk membuka portal penagihan Stripe, keluar, lalu masuk dengan tautan yang dikirim ke email Anda."
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Di halaman ini"
+  },
+  "switchAccount": {
+    "title": "Akun mana yang ingin Anda isi ulang?",
+    "otherAccount": "Tautan ini untuk akun lain, bukan akun yang sedang Anda gunakan.",
+    "unconfirmed": "Kami tidak dapat memastikan bahwa tautan ini untuk akun yang sedang Anda gunakan.",
+    "linkAccount": "Akun di tautan",
+    "currentAccount": "Anda masuk sebagai",
+    "switch": "Ganti akun",
+    "switching": "Sedang keluar…",
+    "stay": "Tetap di akun ini",
+    "switchHelp": "Saat mengganti akun, Anda akan keluar di sini. Setelah itu Anda masuk melalui email.",
+    "switchFailed": "Gagal keluar. Silakan coba lagi."
   }
 }

@@ -1,9 +1,7 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { Navbar } from "@/components/navbar";
 import FooterSection from "@/components/landing/FooterSection";
@@ -29,7 +27,7 @@ export default function LayoutWrapper({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   // MotionConfig's reducedMotion="user" skips transforms only, not the height
   // collapse below, so Reduce Motion is read here (#701: one frame, no ease).
   const reduceMotion = useReducedMotion();

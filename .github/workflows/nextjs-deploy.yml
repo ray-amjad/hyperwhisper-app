@@ -9,8 +9,7 @@
 #
 # Secrets come from the GitHub `Production` environment, synced from Infisical
 # (prod, path /). The environment only admits `main`. Each step gets only the
-# secrets it names: the build gets none (scripts/cf-build.mjs supplies
-# placeholders), so no real secret can be inlined into the bundle.
+# secrets it names. The build receives only public values and a release id.
 name: nextjs-deploy
 
 on:
@@ -24,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the guard step finds the last deploy
 
 # Deploys run one at a time, in push order; a queued deploy waits rather than
 # cancelling one mid-migration.
@@ -42,37 +42,48 @@ jobs:
         working-directory: nextjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Same pnpm as nextjs/package.json `packageManager` and nextjs-ci.yml.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.33.0
+          fetch-depth: 0 # the guard reads the commits since the last deploy
+          persist-credentials: false
+
+      # Secrets in the new commits, and migrations the databases would skip.
+      # Tests are not run here: they run before the merge (tools/check.sh).
+      - name: Check what this deploy adds
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/deploy-guard.sh nextjs-deploy.yml nextjs/drizzle nextjs/drizzle-d1
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.1'
 
-      # nextjs/ commits no lockfile, as in nextjs-ci.yml.
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm run validate-appcasts
+      - run: npm ci
+      - run: npm run validate-appcasts
 
       # Public values only: NEXT_PUBLIC_* are inlined into the browser bundle
       # (the PostHog key is a public project key). SENTRY_RELEASE tags errors
-      # with this commit (next.config.mjs).
+      # with this commit (vite.config.mts).
       - name: Build
         env:
           NEXT_PUBLIC_ENVIRONMENT: production
           NEXT_PUBLIC_SITE_URL: https://www.hyperwhisper.com
           NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
           SENTRY_RELEASE: ${{ github.sha }}
-        run: pnpm run cf:build
+        run: npm run cf:build
+
+      - name: Profile the built Worker locally
+        run: node scripts/check-startup.mjs
 
       - name: Check the deploy secrets
         env:
-          PLANETSCALE_DATABASE_URL: ${{ secrets.PLANETSCALE_DATABASE_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           missing=0
-          for name in PLANETSCALE_DATABASE_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is missing from the GitHub Production environment. Add it in Infisical (prod, path /); the prod-github-sync copies it here."
               missing=1
@@ -80,32 +91,16 @@ jobs:
           done
           exit $missing
 
-      - name: Apply migrations
-        env:
-          PLANETSCALE_DATABASE_URL: ${{ secrets.PLANETSCALE_DATABASE_URL }}
-        run: pnpm run db:migrate
-
-      # Nothing to do until the D1 binding is in wrangler.jsonc.
+      # The website's database is D1 (binding DB in wrangler.jsonc).
       - name: Apply D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if grep -qE '^ *"d1_databases"' wrangler.jsonc; then
-            pnpm exec wrangler d1 migrations apply DB --remote
-          else
-            echo "No D1 binding yet."
-            pnpm exec wrangler d1 list > /dev/null 2>&1 \
-              && echo "The deploy token can read D1." \
-              || echo "::notice::The deploy token has no D1 permission yet."
-          fi
+        run: npx wrangler d1 migrations apply DB --remote
 
-      # opennextjs-cloudflare deploy, never plain wrangler deploy: it fills the
-      # R2 ISR cache before uploading the Worker. The dummy Hyperdrive string
-      # only satisfies wrangler's local binding proxy; nothing connects to it.
+      # Wrangler follows the build-generated config under .wrangler/deploy/.
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres://unused:unused@127.0.0.1:5432/unused
-        run: pnpm exec opennextjs-cloudflare deploy
+        run: npx wrangler deploy

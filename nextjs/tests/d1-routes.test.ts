@@ -6,11 +6,9 @@
 import "./d1-only";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { before, beforeEach, describe, test } from "node:test";
 
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
-import { NextRequest } from "next/server";
 
 import {
   cachedBalance,
@@ -41,18 +39,10 @@ const allow = {
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: { latencyIngestRateLimiter: allow },
 });
-moduleMock.module("next/cache", {
-  namedExports: { revalidatePath: () => undefined },
+moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
+  namedExports: { expirePage: async () => true },
 });
 
-// `src/content/blog.ts` imports it; outside the bundler it only throws.
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const load = nodeModule._load;
-nodeModule._load = function (request, ...rest) {
-  return request === "server-only" ? {} : load.call(this, request, ...rest);
-};
 
 const DAY = 24 * 60 * 60 * 1000;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
@@ -300,9 +290,9 @@ describe("latency", () => {
   }
 
   test("the ingest route stores a full report of 20 samples", async () => {
-    const { POST } = await import("@/app/api/internal/latency/route");
+    const { POST } = await import("@/src/server/http/api/internal/latency/route");
     const { MAX_SAMPLES_PER_REQUEST } = await import(
-      "@/app/api/internal/latency/validation"
+      "@/src/server/http/api/internal/latency/validation"
     );
     const samples = Array.from({ length: MAX_SAMPLES_PER_REQUEST }, (_, i) => ({
       provider: "deepgram",
@@ -315,7 +305,7 @@ describe("latency", () => {
       attempt: 1,
     }));
     const response = await POST(
-      new NextRequest("https://hw.test/api/internal/latency", {
+      new Request("https://hw.test/api/internal/latency", {
         method: "POST",
         headers: { "x-internal-secret": SECRET },
         body: JSON.stringify({ samples }),
@@ -410,11 +400,11 @@ describe("latency", () => {
       })),
     );
     for (const { GET } of [
-      await import("@/app/api/internal/latency/prune/route"),
-      await import("@/app/api/internal/sessions/prune/route"),
+      await import("@/src/server/http/api/internal/latency/prune/route"),
+      await import("@/src/server/http/api/internal/sessions/prune/route"),
     ]) {
       const response = await GET(
-        new NextRequest("https://hw.test/prune", {
+        new Request("https://hw.test/prune", {
           headers: { "x-internal-secret": SECRET },
         }),
       );
@@ -431,11 +421,11 @@ describe("latency", () => {
 
 describe("blog", () => {
   test("the webhook stores a post, updates it, and the blog reads it", async () => {
-    const { POST } = await import("@/app/api/webhooks/add-blog-post/route");
+    const { POST } = await import("@/src/server/http/api/webhooks/add-blog-post/route");
     const { getBlogPost, getBlogPosts } = await import("@/src/content/blog");
     const publish = (title: string) =>
       POST(
-        new NextRequest("https://hw.test/api/webhooks/add-blog-post", {
+        new Request("https://hw.test/api/webhooks/add-blog-post", {
           method: "POST",
           headers: { authorization: `Bearer ${SECRET}` },
           body: JSON.stringify({

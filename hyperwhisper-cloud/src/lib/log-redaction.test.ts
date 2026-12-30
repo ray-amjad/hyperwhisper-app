@@ -28,6 +28,12 @@ describe('toRedactedLogLine — by-value secrets', () => {
     );
   });
 
+  test('redacts a hashed licence entry name too (#2012)', () => {
+    expect(toRedactedLogLine(new Error('WRONGTYPE key license_sha256:0a1b2c holds the wrong kind of value'))).toBe(
+      'Error: WRONGTYPE key license_sha256:<redacted> holds the wrong kind of value',
+    );
+  });
+
   test('passing no secrets changes nothing', () => {
     expect(toRedactedLogLine(new Error('plain text'), {})).toBe('Error: plain text');
   });

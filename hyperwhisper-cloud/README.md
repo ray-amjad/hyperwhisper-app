@@ -58,7 +58,7 @@ This is the part most users come here to check. The relevant code paths are link
 
 - **Audio.** Received as a streaming HTTP body, buffered into memory, forwarded to the chosen STT provider over HTTPS. The buffer is discarded when the function returns. Audio is never written to disk and never sent anywhere except the upstream STT provider you selected. See `src/routes/transcribe.ts`.
 - **Transcript text.** Returned to the client. For `/post-process`, the input text is forwarded to the chosen LLM provider, the corrected output is returned to the client, and both are discarded. See `src/routes/post-process.ts`.
-- **License keys.** Sent over HTTPS as a query parameter or form field. The validation result (`{ isValid, credits }`) is cached in Upstash Redis for up to 1 hour to avoid hammering the licensing API on every request. Where a failure log could quote a license key, the key is redacted in full (`<redacted-license-key>`), not masked. See `src/middleware/auth.ts` and `src/lib/log-redaction.ts`.
+- **License keys.** Sent over HTTPS as an `Authorization: Bearer` header, or as a query parameter (older apps) or JSON field. Request logs carry `accountKeySource` (`header` / `query`), never the key. The validation result (`{ isValid, credits }`) is cached in Upstash Redis for up to 1 hour, under the key's SHA-256 and, until the change-over is finished (#2012), also under the key itself, to avoid hammering the licensing API on every request. Where a failure log could quote a license key, the key is redacted in full (`<redacted-license-key>`), not masked. See `src/middleware/auth.ts` and `src/lib/log-redaction.ts`.
 - **Device IDs (trial mode).** Used as an opaque key into a per-device credit counter in Redis. See `src/lib/redis.ts`.
 - **Client IPs.** Used for the per-IP request rate limit and for the IP block list. The rate-limit counters live in Upstash Redis in a 60-second sliding window and expire with it. Per-key counters are keyed on a SHA-256 of the license key, never the key itself. See `src/middleware/rate-limit.ts`.
 - **Repeated charges.** The app may send `X-HyperWhisper-Recording-Id`, a random UUID v4 per recording, on `/transcribe` and `/post-process`. After a charge lands, a counter in Upstash Redis records how many times the same work was charged. The key is an HMAC-SHA256 code; the recording ID, the license key and the content are not stored or logged. The value is a number. It expires 7 days after the first charge. It only counts: no charge or response depends on it. See `src/lib/recording-repeat.ts`.
@@ -105,6 +105,12 @@ The service runs on [Fly.io](https://fly.io) under three apps:
 | Development | `transcribe-dev-v2.hyperwhisper.com` | `hyperwhisper-transcribe-dev` | 1 region (nrt) | manual / local |
 
 VM size, region list, and HTTPS settings are in `fly.prod.toml`, `fly.staging.toml`, and `fly.dev.toml`. The container is defined in `Dockerfile` and runs Bun.
+
+## Upload memory
+
+`/transcribe` holds each upload in memory. Fly's concurrency limit counts requests, not bytes, so `src/lib/audio-memory.ts` bounds the bytes: after auth, and before the body is read or a credit is held, an upload waits for room. After 20 s it gets a `503` with `Retry-After: 5`. Clips up to 2 MB, recordings under 16 MB and larger files have separate budgets, so a large file does not hold up dictation. Two 128 MB files run at once on a 1 GB machine.
+
+The logs show `transcribe.audio_memory_waited` for an upload that waited and `transcribe.request_rejected` with `reason: audio_memory_busy` for one that was refused. Change the budgets and the `[[vm]]` memory together; `src/fly-config.test.ts` checks that they fit.
 
 ## Tech stack
 

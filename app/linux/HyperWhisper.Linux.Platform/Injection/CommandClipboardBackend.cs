@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Text;
+using System.Text.Unicode;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Injection;
@@ -12,6 +14,8 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
     private readonly string? _paste;
     private readonly bool _wayland;
     private readonly INativeClipboardOwner? _nativeOwner;
+    // Hyprland drops a clipboard write from an X11 client while no X11 window has the focus, and tells nobody.
+    private readonly bool _nativeWritesCanBeDropped;
 
     public CommandClipboardBackend()
     {
@@ -31,12 +35,16 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
             // selection to native Wayland clients on GNOME and KDE.
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")))
                 _nativeOwner = new NativeX11ClipboardOwner(allowXWayland: true);
+            _nativeWritesCanBeDropped = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")?.Split(':')
+                .Contains("Hyprland", StringComparer.OrdinalIgnoreCase) == true;
         }
         else _nativeOwner = new NativeX11ClipboardOwner();
     }
 
-    internal CommandClipboardBackend(string copy, string paste, bool wayland, INativeClipboardOwner? nativeOwner)
+    internal CommandClipboardBackend(string copy, string paste, bool wayland, INativeClipboardOwner? nativeOwner,
+        bool nativeWritesCanBeDropped = false)
     {
+        _nativeWritesCanBeDropped = nativeWritesCanBeDropped;
         _copy = copy;
         _paste = paste;
         _wayland = wayland;
@@ -92,7 +100,8 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         var validation = ValidateSnapshot(snapshot);
         if (validation.IsFailure) return validation;
         if (_nativeOwner?.IsAvailable == true)
-            return await _nativeOwner.OwnAsync(snapshot, token).ConfigureAwait(false);
+            return await OwnAsync(_nativeOwner, _wayland ? WithBridgedTextFormats(snapshot) : snapshot, token)
+                .ConfigureAwait(false);
         if (snapshot.Formats.Count > 1)
             return PlatformResult.Failure("clipboard_restore_partial",
                 "No multi-format clipboard owner is available; the clipboard was left unchanged.");
@@ -116,7 +125,7 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
                 [PrivacyHintMimeType] = "secret"u8.ToArray(),
             };
             foreach (var format in PlainTextFormats) payload[format] = textBytes;
-            return await _nativeOwner.OwnAsync(new ClipboardSnapshot(payload), token).ConfigureAwait(false);
+            return await OwnAsync(_nativeOwner, new ClipboardSnapshot(payload), token).ConfigureAwait(false);
         }
         // No explicit target. Both helpers advertise their whole plain-text alias set when they are
         // not pinned to one: xclip answers STRING, UTF8_STRING, TEXT and text/plain as well as
@@ -129,12 +138,123 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         return result.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(result.Error!.Code, result.Error.Message);
     }
 
+    // A write takes a moment to reach the Wayland side, so other content counts only from the first time on.
+    // The second bounds the whole check, a hanging helper included: the transcript waits for it.
+    private static readonly TimeSpan ReadbackSettle = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan ReadbackLimit = TimeSpan.FromMilliseconds(1500);
+
+    private enum Readback { Arrived, OtherContent, Unknown }
+
+    /// <summary>
+    /// Takes the clipboard through the X11 owner. Where such a write can be dropped, it reads the clipboard
+    /// back, and writes through wl-copy when the clipboard holds other content: otherwise the paste that
+    /// follows inserts what was there before (#3349). wl-copy holds one kind of content, so a restore of text
+    /// with HTML then keeps the text only. That is why a check that failed or ran out of time proves nothing
+    /// and leaves the owner's write in place.
+    /// </summary>
+    private async Task<PlatformResult> OwnAsync(INativeClipboardOwner owner, ClipboardSnapshot snapshot, CancellationToken token)
+    {
+        var owned = await owner.OwnAsync(snapshot, token).ConfigureAwait(false);
+        if (owned.IsFailure || !_nativeWritesCanBeDropped) return owned;
+        var content = snapshot.Formats.Where(pair => pair.Key != PrivacyHintMimeType && pair.Value.Length > 0)
+            .ToDictionary(StringComparer.Ordinal);
+        if (content.Count == 0 || !await WasDroppedAsync(content, token).ConfigureAwait(false)) return owned;
+        var preferred = SelectPreferred(content);
+        var arguments = WriteArguments(PlainTextFormats.Contains(preferred.Key, StringComparer.Ordinal) ? null : preferred.Key);
+        // --sensitive is the same history hint; wl-copy has it since 2.3 and refuses it before.
+        if (snapshot.Formats.ContainsKey(PrivacyHintMimeType)
+            && (await RunAsync(_copy!, ["--sensitive", .. arguments], preferred.Value, token, discardOutput: true).ConfigureAwait(false)).IsSuccess)
+            return PlatformResult.Success();
+        var written = await RunAsync(_copy!, arguments, preferred.Value, token, discardOutput: true).ConfigureAwait(false);
+        return written.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(written.Error!.Code, written.Error.Message);
+    }
+
+    /// <summary>True only when a complete, clean read shows that the clipboard holds something else.</summary>
+    private async Task<bool> WasDroppedAsync(IReadOnlyDictionary<string, byte[]> content, CancellationToken token)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(ReadbackLimit);
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            while (true)
+            {
+                var settled = clock.Elapsed >= ReadbackSettle;
+                var readback = await ReadBackAsync(content, limit.Token).ConfigureAwait(false);
+                if (readback == Readback.Arrived) return false;
+                if (readback == Readback.OtherContent && settled) return true;
+                await Task.Delay(40, limit.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return false; }
+    }
+
+    private async Task<Readback> ReadBackAsync(IReadOnlyDictionary<string, byte[]> content, CancellationToken token)
+    {
+        ExternalProcessResult listed;
+        try
+        {
+            listed = await ExternalProcessRunner.RunAsync(_paste!, ListArguments(), null, token,
+                maximumOutputBytes: 64 * 1024, captureError: true).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
+            or InvalidDataException or TimeoutException or System.ComponentModel.Win32Exception)
+        { return Readback.Unknown; }
+        if (listed.ExitCode != 0)
+        {
+            // wl-paste reports an empty clipboard as an error too ("No selection" before 2.1).
+            var error = Encoding.UTF8.GetString(listed.Error ?? []);
+            return error.Contains("Nothing is copied", StringComparison.Ordinal) || error.Contains("No selection", StringComparison.Ordinal)
+                ? Readback.OtherContent : Readback.Unknown;
+        }
+        var texts = content.Where(pair => IsPlainText(pair.Key)).Select(pair => pair.Value).ToArray();
+        var readback = Readback.OtherContent;
+        foreach (var format in ParseFormats(Encoding.UTF8.GetString(listed.Output)))
+        {
+            // Hyprland offers the X11 text targets under their MIME names, so any plain-text name may be ours.
+            var expected = content.TryGetValue(format, out var exact) ? [exact] : IsPlainText(format) ? texts : [];
+            if (expected.Length == 0) continue;
+            var read = await RunAsync(_paste!, ReadArguments(format), null, token, MaximumSnapshotBytes).ConfigureAwait(false);
+            if (read.IsSuccess && expected.Any(bytes => read.Value.AsSpan().SequenceEqual(bytes))) return Readback.Arrived;
+            // wl-paste also succeeds, with no bytes, when the owner refused the read. That is no proof
+            // while wl-copy would lose a format; plain text alone loses nothing.
+            if (read.IsFailure || (read.Value!.Length == 0 && texts.Length < content.Count)) readback = Readback.Unknown;
+        }
+        return readback;
+    }
+
+    private static bool IsPlainText(string format) => PlainTextFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// The plain-text targets a Linux app may ask the selection owner for. The native owner can
     /// hold all of them at once, so it publishes the transcript under every one.
     /// </summary>
     private static readonly string[] PlainTextFormats =
         ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"];
+
+    /// <summary>
+    /// Adds the plain-text targets a restored text lacks or holds empty (#3341). Hyprland asks the
+    /// X11 owner for TEXT when a client reads text/plain, and for UTF8_STRING when it reads
+    /// text/plain;charset=utf-8, even when the owner offers those MIME names themselves. It also
+    /// lists the two atoms under the MIME names, so a capture never sees them, and restoring only
+    /// what was captured left both MIME types offered but empty. wl-paste exits 0 with no bytes for
+    /// such a type, exactly as for a really empty one, so an empty plain-text type is filled only
+    /// when another one has the text. Everything else keeps its bytes: a snapshot whose plain text
+    /// is all empty, or that has none, is the user's content and is returned as it is.
+    /// </summary>
+    private static ClipboardSnapshot WithBridgedTextFormats(ClipboardSnapshot snapshot)
+    {
+        byte[]? Find(string name) => snapshot.Formats.FirstOrDefault(pair => pair.Value.Length > 0
+            && string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+        var text = PlainTextFormats.Select(Find).FirstOrDefault(value => value is not null && Utf8.IsValid(value));
+        if (text is null) return snapshot;
+        var formats = snapshot.Formats
+            .Where(pair => pair.Value.Length > 0 || !PlainTextFormats.Contains(pair.Key, StringComparer.OrdinalIgnoreCase))
+            .ToDictionary(StringComparer.Ordinal);
+        foreach (var format in PlainTextFormats)
+            formats.TryAdd(format, format == "TEXT" ? Find("text/plain") ?? text : text);
+        return new ClipboardSnapshot(formats);
+    }
 
     private IReadOnlyList<string> ListArguments() => _wayland
         ? ["--list-types"]
