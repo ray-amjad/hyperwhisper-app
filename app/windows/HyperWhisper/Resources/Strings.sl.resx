@@ -781,7 +781,7 @@ Te akcije se ne da razveljaviti.</value>
     <value>Prenesi</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Prenos je bil preklican</value>
+    <value>Uporabnik je preklical prenos</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
     <value>Prenos ni uspel: {0}</value>
@@ -1755,7 +1755,7 @@ Pozneje ga lahko znova prenesete.</value>
     <value>Več...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Prepiši datoteko</value>
+    <value>Prepiši govor iz datoteke</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Različica {0}</value>
@@ -1797,10 +1797,10 @@ Pozneje ga lahko znova prenesete.</value>
     <value>Samodejne velike začetnice pri vstavljanju</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Pri vstavljanju prilagodi velike začetnice položaju kazalca</value>
+    <value>Pri vstavljanju prilagodi velike začetnice besedilu ob kazalcu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Nekatere aplikacije, na primer spletni brskalniki in aplikacije Electron, morda ne omogočajo dostopa do aktivnega besedilnega polja. V teh primerih funkcija Samodejne velike začetnice pri vstavljanju besedilo vstavi brez sprememb. V večini namiznih urejevalnikov in aplikacij Office deluje.</value>
+    <value>Nekatere aplikacije, na primer spletni brskalniki in aplikacije Electron, morda ne omogočajo dostopa do aktivnega besedilnega polja. V teh primerih funkcija Samodejne velike začetnice pri vstavljanju besedilo vstavi brez sprememb. Deluje v večini urejevalnikov, razvitih posebej za Windows, in v aplikacijah Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Skrij iz zgodovine odložišča</value>
@@ -1953,7 +1953,7 @@ Pozneje ga lahko znova prenesete.</value>
     <value>Upravljanje zvoka</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Upravlja drug zvok med snemanjem v HyperWhisper.</value>
+    <value>Upravlja drug zvok med snemanjem v aplikaciji HyperWhisper.</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
     <value>Izklopljeno</value>
@@ -2028,7 +2028,7 @@ Pozneje ga lahko znova prenesete.</value>
     <value>Ključ API</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Varno shranjeno v Windows Credential Manager.</value>
+    <value>Varno shranjeno v Upravitelju poverilnic Windows.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
     <value>Lokalni API</value>

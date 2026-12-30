@@ -1064,7 +1064,7 @@ Tuto akci nelze vrátit zpět.</value>
     <value>Mimořádně rychlý běh modelů Whisper</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Přepis v reálném čase s podporou vlastní slovní zásoby</value>
+    <value>Přepis v reálném čase s přednostním rozpoznáváním slov z vlastního slovníku</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
     <value>Přesný přepis s rozlišením mluvčích</value>
@@ -1755,7 +1755,7 @@ Později jej můžete znovu stáhnout.</value>
     <value>Další...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Přepsat soubor</value>
+    <value>Přepsat řeč ze souboru</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Verze {0}</value>
@@ -2004,7 +2004,7 @@ Později jej můžete znovu stáhnout.</value>
     <value>Ušetřeno tento týden</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minut</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Upravit předpokládanou rychlost psaní</value>
@@ -2037,7 +2037,7 @@ Později jej můžete znovu stáhnout.</value>
     <value>Místní API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>HTTP API dostupné pouze na tomto počítači pro klienty MCP, testovací skripty a automatizaci v příkazovém řádku. Ve výchozím stavu je vypnuté. Po zapnutí HyperWhisper naslouchá na 127.0.0.1 a zapíše port a přístupový token do %LOCALAPPDATA%\HyperWhisper\local-api.json s omezenými oprávněními k souboru.</value>
+    <value>HTTP API dostupné pouze na tomto počítači pro klienty MCP, skripty pro měření výkonu a automatizaci v příkazovém řádku. Ve výchozím stavu je vypnuté. Po zapnutí HyperWhisper naslouchá na 127.0.0.1 a zapíše port a přístupový token do %LOCALAPPDATA%\HyperWhisper\local-api.json s omezenými oprávněními k souboru.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>Server zapnutý</value>

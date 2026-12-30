@@ -431,7 +431,7 @@
     <value>Rādīt ierakstīšanas logu</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Rādīt ierakstīšanas pārklājumu ar skaņas vizualizāciju</value>
+    <value>Rādīt ierakstīšanas logu ar skaņas vizualizāciju</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>Kļūdu žurnalēšana</value>
@@ -634,7 +634,7 @@
     <value>Google Gemini modeļi transkripcijai un teksta uzlabošanai</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq īpaši ātrā valodas modeļu apstrāde teksta uzlabošanai</value>
+    <value>Īpaši ātra teksta uzlabošana ar Groq lielajiem valodas modeļiem</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
     <value>Cerebras īpaši ātrā teksta uzlabošana</value>
@@ -927,7 +927,7 @@
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Atcelt ierakstu?</value>
+    <value>Atcelt ierakstīšanu?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Nav skaņas no {0}</value>
@@ -1630,7 +1630,7 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
     <value>Turiet taustiņu ierakstīšanai, atlaidiet, kad pabeigts</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Turēt, lai runātu</value>
+    <value>Spied un runā</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Nav piešķirts</value>
@@ -1794,7 +1794,7 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
     <value>SpaceXAI Grok modeļi teksta uzlabošanai</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Automātiski lielie sākumburti ievietojot</value>
+    <value>Ievietojot tekstu, automātiski pielāgot lielos sākumburtus</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
     <value>Ievietojot tekstu, pielāgot lielos sākumburtus kursora kontekstam</value>
@@ -1878,13 +1878,13 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
     <value>Neviens modelis neatbilst jūsu filtriem.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>Neviens modelis neatbilst: {0}.</value>
+    <value>Neviens modelis neatbilst šādiem filtriem: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
     <value>Nav pieejamu modeļu.</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>meklējumam „{0}”</value>
+    <value>meklējums „{0}”</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
     <value>pielāgots vārdu krājums</value>
@@ -2082,7 +2082,7 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
     <value>Rādīt</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sūta kā Authorization: Bearer &lt;token&gt;. Nepieciešams visiem galapunktiem, izņemot /health.</value>
+    <value>Tiek sūtīta kā Authorization: Bearer &lt;token&gt;. Nepieciešama visiem galapunktiem, izņemot /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
     <value>Ievietojiet šo Cursor, Claude Code vai Claude Desktop konfigurācijas blokā mcpServers. Palīgprogramma palaišanas laikā nolasa portu un piekļuves pilnvaru no savienojuma datu faila — klienta konfigurācijā nav noslēpumu.</value>

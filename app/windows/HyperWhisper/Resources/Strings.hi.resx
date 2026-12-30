@@ -472,13 +472,13 @@
     <value>Windows सेटिंग्स के अनुसार हल्की और गहरी थीम के बीच अपने आप बदलें</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>हल्का</value>
+    <value>हल्की</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
     <value>हमेशा उजली पृष्ठभूमि वाली हल्की थीम इस्तेमाल करें</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>गहरा</value>
+    <value>गहरी</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
     <value>आँखों पर कम ज़ोर के लिए हमेशा गहरी थीम इस्तेमाल करें</value>
@@ -618,7 +618,7 @@
     <value>AssemblyAI के Universal-2 और Universal-3 Pro वाक्-से-पाठ मॉडल</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>विस्तृत समय चिह्नों और बोलने वालों की पहचान के साथ ElevenLabs Scribe ट्रांसक्रिप्शन</value>
+    <value>विस्तृत समय चिह्नों और हर वक्ता के लिए अलग लेबल के साथ ElevenLabs Scribe ट्रांसक्रिप्शन</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Mistral का Voxtral प्रतिलेखन और पाठ सुधार के लिए Mistral मॉडल</value>
@@ -669,7 +669,7 @@
     <value>क्लिपबोर्ड की सामग्री लौटाने से पहले का विलंब</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>वापसी का विलंब</value>
+    <value>क्लिपबोर्ड बहाल करने से पहले का विलंब</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -1034,7 +1034,7 @@
     <value>विरामचिह्न जोड़ें</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>पाठ के शुरुआती अक्षर बड़े करें</value>
+    <value>पाठ में जहाँ ज़रूरी हो वहाँ बड़े अक्षरों का इस्तेमाल करें</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
     <value>अश्लील भाषा हटाएं</value>
@@ -1067,7 +1067,7 @@
     <value>कस्टम शब्दावली को प्राथमिकता देकर तत्काल ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>बोलने वालों की पहचान के साथ सटीक ट्रांसक्रिप्शन</value>
+    <value>हर वक्ता के लिए अलग लेबल के साथ सटीक ट्रांसक्रिप्शन</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>उच्च गुणवत्ता वाला बहुभाषी ट्रांसक्रिप्शन</value>
@@ -1240,7 +1240,7 @@
     <value>हटाया जा रहा है...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>पिछली सफ़ाई: {0} — {1} रिकॉर्डिंग हटाई गईं</value>
+    <value>पिछली सफ़ाई: {0} — हटाई गई रिकॉर्डिंग की संख्या: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>अभी तक सफ़ाई नहीं हुई है</value>
@@ -1255,7 +1255,7 @@
     <value>सफ़ाई पूरी हुई</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>{0} रिकॉर्डिंग हटाई गईं</value>
+    <value>हटाई गई रिकॉर्डिंग की संख्या: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>सफ़ाई विफल</value>
@@ -1800,7 +1800,7 @@
     <value>पाठ डालते समय कर्सर के संदर्भ के अनुसार बड़े अक्षर लगाएं</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>कुछ ऐप, जैसे वेब ब्राउज़र और Electron ऐप, उस टेक्स्ट फ़ील्ड तक पहुँच नहीं देते जिस पर कर्सर है। ऐसे मामलों में पाठ बिना बदलाव के डाला जाएगा — यह सुविधा अधिकांश स्थानीय एडिटर और Office ऐप में काम करती है।</value>
+    <value>कुछ ऐप, जैसे वेब ब्राउज़र और Electron ऐप, उस टेक्स्ट फ़ील्ड तक पहुँच नहीं देते जिस पर कर्सर है। ऐसे मामलों में पाठ बिना बदलाव के डाला जाएगा — यह सुविधा अधिकांश नेटिव एडिटर और Office ऐप में काम करती है।</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>क्लिपबोर्ड इतिहास से छिपाएं</value>
@@ -2028,7 +2028,7 @@
     <value>API कुंजी</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Windows Credential Manager में सुरक्षित रूप से संग्रहीत।</value>
+    <value>Windows क्रेडेंशियल मैनेजर में सुरक्षित रूप से संग्रहीत।</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
     <value>स्थानीय API</value>
@@ -2085,7 +2085,7 @@
     <value>Authorization: Bearer &lt;token&gt; के रूप में भेजा जाता है। /health को छोड़कर हर एंडपॉइंट पर आवश्यक है।</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>इसे Cursor, Claude Code या Claude Desktop के mcpServers ब्लॉक में जोड़ें। शुरुआत में रैपर खोज फ़ाइल से पोर्ट और टोकन अपने आप पढ़ता है — क्लाइंट कॉन्फ़िगरेशन में कोई गुप्त जानकारी नहीं रहती।</value>
+    <value>इसे Cursor, Claude Code या Claude Desktop के mcpServers ब्लॉक में जोड़ें। शुरुआत में रैपर डिस्कवरी फ़ाइल से पोर्ट और टोकन अपने आप पढ़ता है — क्लाइंट कॉन्फ़िगरेशन में कोई गुप्त जानकारी नहीं रहती।</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
     <value>MCP सेटअप गाइड</value>
@@ -2121,7 +2121,7 @@
     <value>क्लिपबोर्ड पर कॉपी किया गया।</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>किसी नेटवर्क सॉकेट से जुड़ा नहीं है।</value>
+    <value>कोई नेटवर्क सॉकेट बाइंड नहीं किया गया है।</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>शुरू हो रहा है…</value>

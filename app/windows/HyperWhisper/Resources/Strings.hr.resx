@@ -375,7 +375,7 @@
     <value>API ključevi</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Izlazni tekst</value>
+    <value>Tekstualni izlaz</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
     <value>Prečaci</value>
@@ -773,7 +773,7 @@ Ova radnja se ne može poništiti.</value>
     <value>Zaustavljanje snimanja nije uspjelo</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Nije uspjelo dohvatiti popis audiouređaja</value>
+    <value>Dohvaćanje popisa audiouređaja nije uspjelo</value>
   </data>
 
   <!-- Settings - Models -->
@@ -800,7 +800,7 @@ Ova radnja se ne može poništiti.</value>
     <value>Spremno – pritisnite {0} za snimanje</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Nije uspjelo dohvatiti popis audiouređaja</value>
+    <value>Dohvaćanje popisa audiouređaja nije uspjelo</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
     <value>Učitavanje {0}...</value>
@@ -1064,7 +1064,7 @@ Ova radnja se ne može poništiti.</value>
     <value>Iznimno brza obrada modelima Whisper</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Transkripcija u stvarnom vremenu uz prilagođeni rječnik</value>
+    <value>Transkripcija u stvarnom vremenu uz davanje prednosti riječima iz prilagođenog rječnika</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
     <value>Točna transkripcija s razdvajanjem govornika</value>
@@ -1794,10 +1794,10 @@ Kasnije ga možete ponovno preuzeti.</value>
     <value>Modeli SpaceXAI Grok za poboljšavanje teksta</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Prilagodi početno slovo</value>
+    <value>Automatski prilagodi početno slovo pri umetanju</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Pri umetanju prilagodi početno slovo položaju pokazivača</value>
+    <value>Pri umetanju prilagodi početno slovo tekstu oko pokazivača</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
     <value>Neke aplikacije (poput web preglednika i aplikacija Electron) možda ne omogućuju pristup aktivnom tekstnom polju. U tim slučajevima tekst će se umetnuti bez promjene početnog slova. Značajka radi u većini izvornih uređivača i aplikacija Office.</value>
@@ -1899,7 +1899,7 @@ Kasnije ga možete ponovno preuzeti.</value>
     <value>{0} (popularno)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe – do 60 jezika uz prilagodbu prepoznavanja fraza</value>
+    <value>Microsoft MAI-Transcribe – do 60 jezika uz davanje prednosti određenim frazama</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
     <value>Google Gemini 3.5 Transcribe – namjenski govorni model, više od 85 jezika, prilagođeni rječnik</value>
@@ -2004,7 +2004,7 @@ Kasnije ga možete ponovno preuzeti.</value>
     <value>Ušteđeno ovaj tjedan</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minuta</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Prilagodite pretpostavljenu brzinu tipkanja</value>

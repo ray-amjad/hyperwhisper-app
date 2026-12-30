@@ -634,7 +634,7 @@
     <value>Τα μοντέλα Gemini της Google για μεταγραφή και βελτίωση κειμένου</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Εξαιρετικά γρήγορη επεξεργασία γλωσσικών μοντέλων του Groq για βελτίωση κειμένου</value>
+    <value>Εξαιρετικά γρήγορη βελτίωση κειμένου με μεγάλα γλωσσικά μοντέλα μέσω Groq</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
     <value>Εξαιρετικά γρήγορη επεξεργασία της Cerebras για βελτίωση κειμένου</value>
@@ -773,7 +773,7 @@
     <value>Δεν ήταν δυνατή η διακοπή της εγγραφής</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Δεν ήταν δυνατή η εμφάνιση των συσκευών ήχου</value>
+    <value>Δεν ήταν δυνατή η απαρίθμηση των συσκευών ήχου</value>
   </data>
 
   <!-- Settings - Models -->
@@ -800,7 +800,7 @@
     <value>Έτοιμο - Πατήστε {0} για εγγραφή</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Δεν ήταν δυνατή η εμφάνιση των συσκευών ήχου</value>
+    <value>Δεν ήταν δυνατή η απαρίθμηση των συσκευών ήχου</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
     <value>Φόρτωση {0}...</value>
@@ -2214,10 +2214,10 @@
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - ομαδική μεταγραφή με το δικό σας κλειδί Meta Model API</value>
+    <value>Meta Muse Voice Transcribe 1.0 - μαζική μεταγραφή με το δικό σας κλειδί Meta Model API</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Χρησιμοποιήστε το δικό σας κλειδί Meta Model API για ομαδική μεταγραφή με Muse</value>
+    <value>Χρησιμοποιήστε το δικό σας κλειδί Meta Model API για μαζική μεταγραφή με Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>Ρύθμιση του HyperWhisper</value>

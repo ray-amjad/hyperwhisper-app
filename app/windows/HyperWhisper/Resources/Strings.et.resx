@@ -378,7 +378,7 @@
     <value>Tekstiväljund</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Kiirklahvid</value>
+    <value>Otseteed</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
     <value>Teave</value>
@@ -874,7 +874,7 @@ Seda toimingut ei saa tagasi võtta.</value>
     <value>Režiimi pole valitud</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Mudel „{0}” pole alla laaditud</value>
+    <value>Mudelit „{0}” pole alla laaditud</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
     <value>Transkriptsioonimudeli laadimine ebaõnnestus</value>
@@ -1686,7 +1686,7 @@ Saad selle hiljem uuesti alla laadida.</value>
     <value> - Pole alla laaditud</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Kohalik LLM-mudel „{0}” pole alla laaditud. Laadi see mudelite teegis alla.</value>
+    <value>Kohalikku LLM-mudelit „{0}” pole alla laaditud. Laadi see mudelite teegis alla.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
     <value>Mudeli {0} allalaadimiseks pole piisavalt kettaruumi. Vaja {1}, saadaval {2}.</value>
@@ -1731,7 +1731,7 @@ Saad selle hiljem uuesti alla laadida.</value>
     <value>Seaded...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Alusta/lõpeta salvestamine</value>
+    <value>Alusta salvestamist / lõpeta salvestamine</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Lõpeta salvestamine</value>
@@ -1794,7 +1794,7 @@ Saad selle hiljem uuesti alla laadida.</value>
     <value>SpaceXAI Groki mudelid teksti täiustamiseks</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Kohanda lisatava teksti suurtähti</value>
+    <value>Kohanda sisestamisel automaatselt algustähti</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
     <value>Kohanda lisatava teksti suurtähti kursori ümbruse järgi</value>
@@ -1938,7 +1938,7 @@ Saad selle hiljem uuesti alla laadida.</value>
     <value>Meditsiinisõnavara (meditsiinirežiimi lisa)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI järeltöötlus saab kohandada vormindust aktiivse rakenduse järgi, näiteks e-posti, vestluse, dokumentide, koodi või terminali jaoks. Kohaliku API kasutajad saavad applicationContexti eraldi edastada; API päringute puhul seda automaatselt ei tuvastata.</value>
+    <value>AI järeltöötlus saab kohandada vormindust aktiivse rakenduse järgi, näiteks e-posti, vestluse, dokumentide, koodi või terminali jaoks. Kohaliku API kasutajad saavad parameetri applicationContext eraldi edastada; API-päringute puhul seda automaatselt ei tuvastata.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Puudub</value>

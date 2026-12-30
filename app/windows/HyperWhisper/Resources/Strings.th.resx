@@ -265,7 +265,7 @@
     <value>โมเดลถอดเสียง</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>การประมวลผลข้อความ</value>
+    <value>การประมวลผลภายหลัง</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>ภาษา</value>
@@ -634,7 +634,7 @@
     <value>โมเดล Gemini ของ Google สำหรับการถอดเสียงและการปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq ประมวลผลโมเดลภาษาได้รวดเร็วมากเพื่อปรับปรุงข้อความ</value>
+    <value>Groq ประมวลผลLLMได้รวดเร็วมากเพื่อปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
     <value>Cerebras ประมวลผลอย่างรวดเร็วมากเพื่อปรับปรุงข้อความ</value>
@@ -789,10 +789,10 @@
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>ปิดการประมวลผลข้อความแล้ว - ยังไม่ได้ตั้งค่าคีย์ API</value>
+    <value>ปิดการประมวลผลภายหลังแล้ว - ยังไม่ได้ตั้งค่าคีย์ API</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>ประมวลผลข้อความไม่สำเร็จ จึงใช้ข้อความต้นฉบับ</value>
+    <value>ประมวลผลภายหลังไม่สำเร็จ จึงใช้ข้อความต้นฉบับ</value>
   </data>
 
   <!-- Status Messages -->
@@ -995,16 +995,16 @@
     <value>SpaceXAI Grok STT - ความแม่นยำสูง คำศัพท์เฉพาะเป็นคำสำคัญ</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>ผู้ให้บริการรายนี้ไม่รองรับศัพท์เฉพาะ</value>
+    <value>ผู้ให้บริการรายนี้ไม่รองรับคำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>โมเดล Parakeet ไม่รองรับศัพท์เฉพาะ</value>
+    <value>โมเดล Parakeet ไม่รองรับคำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>ใช้ศัพท์เฉพาะไม่ได้เมื่อเลือกตรวจจับภาษาอัตโนมัติกับโมเดล Nova โปรดระบุภาษาเพื่อเปิดใช้ศัพท์เฉพาะ</value>
+    <value>ใช้คำศัพท์กำหนดเองไม่ได้เมื่อเลือกตรวจจับภาษาอัตโนมัติกับโมเดล Nova โปรดระบุภาษาเพื่อเปิดใช้คำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>เปิดใช้การประมวลผลข้อความด้วย AI</value>
+    <value>เปิดใช้การประมวลผลภายหลังด้วย AI</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
     <value>ผู้ให้บริการ</value>
@@ -1034,7 +1034,7 @@
     <value>เพิ่มเครื่องหมายวรรคตอน</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>ขึ้นต้นข้อความด้วยตัวพิมพ์ใหญ่</value>
+    <value>ใช้ตัวพิมพ์ใหญ่ตามความเหมาะสม</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
     <value>กรองคำหยาบ</value>
@@ -1064,7 +1064,7 @@
     <value>ประมวลผลโมเดล Whisper ได้รวดเร็วมาก</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>ถอดเสียงแบบเรียลไทม์และเพิ่มความแม่นยำด้วยศัพท์เฉพาะ</value>
+    <value>ถอดเสียงแบบเรียลไทม์โดยให้ความสำคัญกับคำศัพท์กำหนดเองเป็นพิเศษ</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
     <value>ถอดเสียงแม่นยำพร้อมแยกผู้พูด</value>
@@ -1653,7 +1653,7 @@
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>โมเดลภาษาในเครื่อง</value>
+    <value>LLM ในเครื่อง</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
     <value>ทำงานบนอุปกรณ์และไม่ต้องใช้คีย์ API</value>
@@ -1677,7 +1677,7 @@
     <value>สำรองด้วย CPU การ์ดจอนี้ไม่รองรับการประมวลผลภายหลังในเครื่องแบบเร่งความเร็ว</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>โมเดลภาษาในเครื่องและ Whisper อาจใช้หน่วยความจำ GPU ร่วมกัน หากถอดเสียงช้าลงให้ใช้โมเดลขนาดเล็กกว่า</value>
+    <value>LLM ในเครื่องและ Whisper อาจใช้หน่วยความจำ GPU ร่วมกัน หากถอดเสียงช้าลงให้ใช้โมเดลขนาดเล็กกว่า</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
     <value>รันไทม์: {0} ({1}) {2}</value>
@@ -1686,7 +1686,7 @@
     <value> - ยังไม่ได้ดาวน์โหลด</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>ยังไม่ได้ดาวน์โหลดโมเดลภาษาในเครื่อง '{0}' ดาวน์โหลดจากคลังโมเดล</value>
+    <value>ยังไม่ได้ดาวน์โหลดโมเดล LLM ในเครื่อง '{0}' ดาวน์โหลดจากคลังโมเดล</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
     <value>พื้นที่ดิสก์ไม่พอสำหรับดาวน์โหลด {0} ต้องใช้ {1} แต่มี {2}</value>
@@ -1698,7 +1698,7 @@
     <value>เปิดคลังโมเดล</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} พร้อมประมวลผลข้อความแบบออฟไลน์</value>
+    <value>{0} พร้อมสำหรับการประมวลผลภายหลังแบบออฟไลน์</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
     <value>{0} ดาวน์โหลดจากคลังโมเดลก่อน</value>
@@ -1800,7 +1800,7 @@
     <value>ปรับตัวพิมพ์ใหญ่ตามข้อความตรงเคอร์เซอร์เมื่อแทรก</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>บางแอป เช่น เว็บเบราว์เซอร์และแอป Electron อาจไม่เปิดให้เข้าถึงช่องข้อความที่กำลังพิมพ์ ในกรณีนี้ ระบบจะแทรกข้อความโดยไม่ปรับตัวพิมพ์ใหญ่ตามบริบท ฟีเจอร์นี้ยังใช้ได้ในโปรแกรมแก้ไขข้อความทั่วไปและแอป Office ส่วนใหญ่</value>
+    <value>บางแอป เช่น เว็บเบราว์เซอร์และแอป Electron อาจไม่เปิดให้เข้าถึงช่องข้อความที่กำลังพิมพ์ ในกรณีนี้ ระบบจะแทรกข้อความโดยไม่ปรับตัวพิมพ์ใหญ่ตามบริบท ฟีเจอร์นี้ยังใช้ได้ในโปรแกรมแก้ไขข้อความแบบเนทีฟและแอป Office ส่วนใหญ่</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>ซ่อนจากประวัติคลิปบอร์ด</value>
@@ -1887,7 +1887,7 @@
     <value>การค้นหา "{0}"</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>ศัพท์เฉพาะ</value>
+    <value>คำศัพท์กำหนดเอง</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
     <value>ประมวลผล: </value>
@@ -1902,7 +1902,7 @@
     <value>Microsoft MAI-Transcribe - รองรับสูงสุด 60 ภาษา พร้อมปรับให้รู้จำวลีเฉพาะ</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - โมเดลเสียงพูดเฉพาะทาง รองรับมากกว่า 85 ภาษาและศัพท์เฉพาะ</value>
+    <value>Google Gemini 3.5 Transcribe - โมเดลเสียงพูดเฉพาะทาง รองรับมากกว่า 85 ภาษาและคำศัพท์เฉพาะที่กำหนดเอง</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
     <value>~{0} เครดิต/นาที</value>
@@ -1938,7 +1938,7 @@
     <value>คำศัพท์ทางการแพทย์ (ส่วนเสริมโหมดการแพทย์)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI สามารถปรับรูปแบบข้อความตามแอปที่ใช้งานอยู่ เช่น อีเมล แชต เอกสาร โค้ด หรือหน้าต่างเทอร์มินัล ผู้เรียกใช้ API ในเครื่องสามารถส่ง applicationContext ได้โดยตรง ระบบจะไม่ตรวจจับบริบทแอปโดยอัตโนมัติสำหรับคำขอ API</value>
+    <value>การประมวลผลภายหลังด้วย AI สามารถปรับรูปแบบข้อความตามแอปที่ใช้งานอยู่ เช่น อีเมล แชต เอกสาร โค้ด หรือหน้าต่างเทอร์มินัล ผู้เรียกใช้ API ในเครื่องสามารถส่ง applicationContext ได้โดยตรง ระบบจะไม่ตรวจจับบริบทแอปโดยอัตโนมัติสำหรับคำขอ API</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>ไม่มี</value>
@@ -2085,7 +2085,7 @@
     <value>ส่งในรูปแบบ Authorization: Bearer &lt;token&gt; ต้องใช้กับทุกปลายทางยกเว้น /health</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>นำไปใส่ในส่วน mcpServers ของ Cursor, Claude Code หรือ Claude Desktop ตัวช่วยจะอ่านพอร์ตและโทเค็นจากไฟล์ discovery โดยอัตโนมัติเมื่อเริ่มทำงาน จึงไม่ต้องใส่ข้อมูลลับในค่าตั้งไคลเอนต์</value>
+    <value>นำไปใส่ในส่วน mcpServers ของ Cursor, Claude Code หรือ Claude Desktop ตัวช่วยจะอ่านพอร์ตและโทเค็นจากไฟล์ discovery โดยอัตโนมัติเมื่อเริ่มทำงาน จึงไม่ต้องใส่ข้อมูลลับในการตั้งค่าไคลเอนต์</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
     <value>คู่มือตั้งค่า MCP</value>
