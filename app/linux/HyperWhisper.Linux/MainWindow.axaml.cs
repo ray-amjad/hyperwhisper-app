@@ -1740,6 +1740,34 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(Hide);
     }
 
+    internal ApplicationLocalApiBackend CreateLocalApiBackend()
+    {
+        var modes = new ModeRepository(_database);
+        return new ApplicationLocalApiBackend(
+            modes,
+            new HistoryRepository(_database, _platformServices.Paths),
+            _workflow,
+            new LinuxLocalApiCapabilityCatalog(
+                _modelManager, _platformServices.AudioTranscriber, _platformServices.CredentialStore,
+                _platformServices.DeviceIdentity, _settings),
+            _platformServices.PrivateFiles,
+            _platformServices.Paths,
+            AppVersion,
+            new LinuxLocalApiPostProcessor(_postProcessingRouter, modes),
+            vocabulary: new VocabularyRepository(_database),
+            // The same projection dictation runs under, so /transcribe
+            // honours "Remove filler words" instead of the workflow's
+            // hard-coded default (issue #530).
+            outputOptions: _viewModel.CreateOutputOptions,
+            // A non-WAV upload to a Parakeet mode is converted to WAV with
+            // the same ffmpeg import Transcribe File uses, so the daemon can
+            // read it and its reply wait scales with the length (#1572).
+            audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
+            // /recording/toggle records with the mode picked in the app (#2406).
+            selectedModeId: () => _viewModel.Modes.Selected?.Id,
+            modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
+    }
+
     private async Task ApplyLocalApiSettingsAsync(CancellationToken cancellationToken)
     {
         await _localApiSettingsGate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -1755,30 +1783,7 @@ public partial class MainWindow : Window
                 await Dispatcher.UIThread.InvokeAsync(UpdateLocalApiConnectionUi);
                 return;
             }
-            var modes = new ModeRepository(_database);
-            var backend = new ApplicationLocalApiBackend(
-                modes,
-                new HistoryRepository(_database, _platformServices.Paths),
-                _workflow,
-                new LinuxLocalApiCapabilityCatalog(
-                    _modelManager, _platformServices.AudioTranscriber, _platformServices.CredentialStore,
-                    _platformServices.DeviceIdentity, _settings),
-                _platformServices.PrivateFiles,
-                _platformServices.Paths,
-                AppVersion,
-                new LinuxLocalApiPostProcessor(_postProcessingRouter, modes),
-                vocabulary: new VocabularyRepository(_database),
-                // The same projection dictation runs under, so /transcribe
-                // honours "Remove filler words" instead of the workflow's
-                // hard-coded default (issue #530).
-                outputOptions: _viewModel.CreateOutputOptions,
-                // A non-WAV upload to a Parakeet mode is converted to WAV with
-                // the same ffmpeg import Transcribe File uses, so the daemon can
-                // read it and its reply wait scales with the length (#1572).
-                audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
-                // /recording/toggle records with the mode picked in the app (#2406).
-                selectedModeId: () => _viewModel.Modes.Selected?.Id,
-                modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
+            var backend = CreateLocalApiBackend();
             _localApiHost = new PortableLocalApiHost(
                 _platformServices.PrivateFiles, _platformServices.Paths, backend, AppVersion,
                 _viewModel.Settings.LocalApiPort);
