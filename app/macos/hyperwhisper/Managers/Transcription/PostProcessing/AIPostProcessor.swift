@@ -455,6 +455,7 @@ class AIPostProcessor: ObservableObject {
                 }
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK:
             // If all retries fail, return the original text
             AppLogger.transcription.error("AI post-processing failed: \(error.localizedDescription, privacy: .public)")
@@ -971,6 +972,7 @@ class AIPostProcessor: ObservableObject {
             throw cancel
         } catch {
             onStreamingStateChange?(false)
+            try Self.rethrowIfCancelled(error)
             if receivedAnyChunk {
                 // Local-LLM stream threw mid-response after partial output. As above, the
                 // partial text only lived in the preview surface — nothing was typed — so
@@ -1195,6 +1197,7 @@ class AIPostProcessor: ObservableObject {
                 throw TranscriptionError.invalidResponse(details: "HTTP \(httpResponse.statusCode)")
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK: Return original text on failure
             // A 5xx `serverError` carries the Cloud's `message`, which can hold an
             // upstream provider's error body that echoes the transcript (#1669).
@@ -1437,6 +1440,7 @@ class AIPostProcessor: ObservableObject {
                 }
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK: Return original text on failure
             AppLogger.transcription.error("Custom endpoint post-processing failed: \(error.localizedDescription, privacy: .public)")
 
@@ -1523,6 +1527,14 @@ class AIPostProcessor: ObservableObject {
     }
 
     // MARK: - Failure Classification
+
+    /// Every post-processing `catch` falls back to the raw transcript, and the
+    /// caller pastes what it gets. A cancelled pass must throw instead, or the
+    /// cancelled dictation is pasted (#3115). Reads the task, not only the
+    /// error: a cancelled `URLSession` request throws `URLError.cancelled`.
+    private static func rethrowIfCancelled(_ error: Error) throws {
+        if error is CancellationError || Task.isCancelled { throw CancellationError() }
+    }
 
     /// Returns `true` when the error indicates the embedded llama-server (the local LLM runtime)
     /// is not reachable for the duration of the call — connection refused, dropped TCP, timeout,

@@ -111,6 +111,7 @@ extension RecordingTranscriptionFlow {
                 appState.pendingRetryAudioPath = nil
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \("recording.retry.failed.missing".localized)"
+                appState.lastTranscriptionIsError = true
                 appState.showRecordingDialog = true
             }
             return
@@ -175,6 +176,7 @@ extension RecordingTranscriptionFlow {
 
             // A newer flow owns the dialog, the state and the session mode now.
             guard !isPendingRetrySuperseded(identity) else { return }
+            try Task.checkCancellation()
 
             // #1636: the write of the History row saved for THIS file when it
             // could not be read. Taken before the path is cleared below (which
@@ -272,6 +274,7 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \(failure.localizedDescription)"
+                appState.lastTranscriptionIsError = true
                 appState.showRecordingDialog = true
             }
         }
@@ -629,6 +632,7 @@ extension RecordingTranscriptionFlow {
                     }
                     appState?.recordingState = .idle
                     appState?.lastTranscription = "Error: \(failure.localizedDescription)"
+                    appState?.lastTranscriptionIsError = true
 
                     // CRITICAL: Disable cancel shortcut on error
                     KeyboardShortcuts.disable(.cancelRecording)

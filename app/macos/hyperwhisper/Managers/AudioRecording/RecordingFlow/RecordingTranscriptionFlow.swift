@@ -168,6 +168,7 @@ class RecordingTranscriptionFlow {
 
         func checkCancellation() throws {
             if self == .cancelled { throw CancellationError() }
+            try Task.checkCancellation()
         }
     }
 

@@ -521,7 +521,8 @@ extension TranscriptionPipeline {
                 finalText = vocabularyProcessor.applyVocabularyReplacements(aiText, mode: mode)
                 AppLogger.transcription.info("✅ Using HyperWhisper Cloud AI-enhanced text with vocabulary replacements applied")
             } else if runClientPostProcessing {
-                // Branch: client-side AI post-processing.
+                // A cancelled engine can still return text after the job went idle.
+                try Task.checkCancellation()
                 setJobState(.postProcessing, for: jobKind)
                 // A file job moves the shared `recordingState` only while it is
                 // the one showing it, so it never relabels a dictation (#1425).
@@ -634,10 +635,6 @@ extension TranscriptionPipeline {
                 modeLabel: modeLabel
             )
 
-            await MainActor.run {
-                self.lastTranscription = result
-            }
-
             return result
         }
 
@@ -645,6 +642,10 @@ extension TranscriptionPipeline {
 
         do {
             let result = try await Self.value(of: task)
+            // A step that ignores the cancel still returns text. Nobody may
+            // paste or save it (#3115).
+            if task.isCancelled || Task.isCancelled { throw CancellationError() }
+            lastTranscription = result
             // As in the cancel branch below: a superseded run that still
             // finishes must not idle the pipeline under the newer run (#1743).
             if runningTasks[jobKind] == task {
@@ -723,6 +724,7 @@ extension TranscriptionPipeline {
                     runningTasks[jobKind] = nil
                     setJobState(.idle, for: jobKind)
                 }
+                throw CancellationError()
             } else {
                 // The phase the run was in when it failed, read before the
                 // `.error` overwrite below. Read after it, the Sentry extra

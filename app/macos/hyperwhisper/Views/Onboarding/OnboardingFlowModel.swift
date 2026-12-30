@@ -740,9 +740,9 @@ final class OnboardingFlowModel: ObservableObject {
         audio.toggleTestRecording()
     }
 
-    /// Recording failures arrive through the same channel as transcripts with an
-    /// "Error:" sentinel, so the view can render them differently.
-    var transcriptIsError: Bool { transcript.hasPrefix("Error:") }
+    /// Recording failures arrive through the same channel as transcripts, so the
+    /// gateway says which one it is and the view can render them differently.
+    var transcriptIsError: Bool { !transcript.isEmpty && audio.transcriptIsError }
 
     /// The status pill beside the try-it record control. A failed recording
     /// shows no pill: the "Record again" button already offers the retry, and a

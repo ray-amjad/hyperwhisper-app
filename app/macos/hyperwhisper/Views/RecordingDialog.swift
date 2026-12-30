@@ -24,14 +24,21 @@ enum RecordingDialogIdleCompletionAction: Equatable {
     case showError(String)
     case showTranscription(String)
 
-    static func resolve(wasLoadingOrPostProcessing: Bool, lastTranscription: String) -> RecordingDialogIdleCompletionAction {
-        guard wasLoadingOrPostProcessing else { return .none }
+    static func resolve(
+        wasLoadingOrPostProcessing: Bool,
+        lastTranscription: String,
+        isError: Bool,
+        hasPendingRetry: Bool = false
+    ) -> RecordingDialogIdleCompletionAction {
+        // A fast no-speech failure can skip the loading frame. An unreadable
+        // recording still needs its Retry button when it goes straight to idle.
+        guard wasLoadingOrPostProcessing || (isError && !hasPendingRetry) else { return .none }
 
-        if lastTranscription.isEmpty {
+        if lastTranscription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .close
         }
 
-        if lastTranscription.hasPrefix("Error:") {
+        if isError {
             return .showError(lastTranscription)
         }
 
@@ -70,7 +77,6 @@ struct RecordingDialog: View {
     // Dialog display states
     @State private var isLoading = false
     @State private var isPostProcessing = false  // New state for AI post-processing
-    @State private var transcribedText: String = ""
     @State private var showTranscription = false
     @State private var hasError = false
     @State private var showCopiedFeedback = false
@@ -115,9 +121,8 @@ struct RecordingDialog: View {
                 // API/transcription error - just show close button
                 apiErrorStateView
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
-            } else if showTranscription && appState.transcriptionPasteFailed {
-                // Paste failed (or auto-paste disabled) - show copy button for transcription
-                pasteFailureStateView
+            } else if let text = appState.transcriptForManualCopy {
+                pasteFailureStateView(text: text)
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
             } else if showTranscription {
                 // Success state after transcription
@@ -186,15 +191,14 @@ struct RecordingDialog: View {
             }
         }
         .onAppear {
-            // CRITICAL: Reset ALL states when dialog appears for new recording
-            // This ensures old transcription doesn't persist when starting a new recording
+            // An asynchronous paste failure can open a fresh panel for manual copy.
+            guard appState.transcriptForManualCopy == nil else { return }
             
             // Reset local dialog states
             isLoading = false
             isPostProcessing = false
             showTranscription = false
             hasError = false
-            transcribedText = ""
             showCopiedFeedback = false
 
             // Reset animation states
@@ -226,7 +230,6 @@ struct RecordingDialog: View {
                 isPostProcessing = false
                 showTranscription = false
                 hasError = false
-                transcribedText = ""
                 showCopiedFeedback = false
                 isRetrying = false
                 
@@ -252,10 +255,11 @@ struct RecordingDialog: View {
                 break
             case .idle:
                 // Transcription completed or cancelled
-                // Only process if we were actually loading or post-processing (not during initial recording)
                 switch RecordingDialogIdleCompletionAction.resolve(
                     wasLoadingOrPostProcessing: isLoading || isPostProcessing,
-                    lastTranscription: appState.lastTranscription
+                    lastTranscription: appState.lastTranscription,
+                    isError: appState.lastTranscriptionIsError,
+                    hasPendingRetry: appState.pendingRetryAudioPath != nil
                 ) {
                 case .none:
                     break
@@ -266,13 +270,8 @@ struct RecordingDialog: View {
                     // Show inline error toast and close the dialog
                     showTranscriptionErrorAlert(errorText: errorText)
                     closeDialog()
-                case .showTranscription(let text):
-                    // Show successful transcription result
-                    transcribedText = text
-                    isLoading = false
-                    isPostProcessing = false
-                    hasError = false
-                    showTranscription = true
+                case .showTranscription:
+                    handleTranscriptionUpdate()
                 }
             default:
                 break
@@ -293,17 +292,12 @@ struct RecordingDialog: View {
             // Monitor for transcription updates
             if (isLoading || isPostProcessing) && !newText.isEmpty {
                 // Check if it's an error
-                if newText.hasPrefix("Error:") {
+                if appState.lastTranscriptionIsError {
                     // Show inline error toast and close the dialog
                     showTranscriptionErrorAlert(errorText: newText)
                     closeDialog()
                 } else {
-                    // Successful transcription - update view
-                    transcribedText = newText
-                    isLoading = false
-                    isPostProcessing = false
-                    hasError = false
-                    handleTranscriptionUpdate(text: newText)
+                    handleTranscriptionUpdate()
                 }
             }
         }
@@ -330,7 +324,6 @@ struct RecordingDialog: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     // Only treat as error if we still have no final text and streaming hasn't resumed
                     if !appState.isStreaming && appState.lastTranscription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        transcribedText = partial
                         isLoading = false
                         isPostProcessing = false
                         hasError = true
@@ -473,12 +466,12 @@ struct RecordingDialog: View {
 
     /// Paste failure state - show copy button with capsule design
     @ViewBuilder
-    private var pasteFailureStateView: some View {
+    private func pasteFailureStateView(text: String) -> some View {
         HStack(spacing: 6) {
             // Copy button with rounded capsule design
             Button {
                 AccessibilityHelper.shared.cancelPendingClipboardRestoration()
-                AccessibilityHelper.shared.copyToClipboard(transcribedText)
+                AccessibilityHelper.shared.copyToClipboard(text)
                 showCopiedFeedback = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     showCopiedFeedback = false
@@ -697,17 +690,12 @@ struct RecordingDialog: View {
     }
 
     /// Handle successful transcription completion
-    private func handleTranscriptionUpdate(text: String) {
-        // Update the text and show the transcription view
-        // We do NOT handle pasting here anymore - that is handled by RecordingTranscriptionFlow
-        // This prevents race conditions where both the view and coordinator try to paste,
-        // which can cause the "Pasted!" state to get stuck
-        transcribedText = text
+    private func handleTranscriptionUpdate() {
+        // The flow owns the paste result, which may already be available.
         isLoading = false
         isPostProcessing = false
         isRetrying = false
         hasError = false
-        appState.transcriptionPasteFailed = false // Reset this, coordinator will handle failure state if needed
         showTranscription = true
     }
 
@@ -795,7 +783,6 @@ struct RecordingDialog: View {
         isLoading = true
         hasError = false
         showTranscription = false
-        transcribedText = ""
 
         audioManager.retryTranscriptionFromPendingFile(with: pickedMode)
     }
@@ -822,7 +809,6 @@ struct RecordingDialog: View {
         isLoading = false
         isPostProcessing = false
         showTranscription = false
-        transcribedText = ""
         hasError = false
         showCopiedFeedback = false
         isRetrying = false

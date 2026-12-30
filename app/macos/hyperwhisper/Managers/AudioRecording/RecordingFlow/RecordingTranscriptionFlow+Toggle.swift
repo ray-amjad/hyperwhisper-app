@@ -67,6 +67,8 @@ extension RecordingTranscriptionFlow {
         }
         currentRecordingTriggerSource = trigger
         toggleTask?.cancel()
+        // Task cancellation does not reach a recorder that is opening.
+        if stopOnly, !recordingLifecycle.isRecording { recordingLifecycle.cancelPendingStart() }
 
         // A pending-file retry has no recorder to stop. Retire its identity too:
         // a provider can still return a result after its task was cancelled.
@@ -130,6 +132,18 @@ extension RecordingTranscriptionFlow {
                 releaseStateNoSessionTookOver(takeOverGeneration)
             }
         }
+    }
+
+    /// The push-to-talk key is up while nothing records yet: abandon the start
+    /// it began, or the microphone opens with no key held (#3117).
+    ///
+    /// A stop-only toggle does it: it cancels the start's task, which
+    /// `handleStartRecording` and `RecordingLifecycle.startRecording` check
+    /// after their waits, and it discards a recording that went live meanwhile.
+    /// A start by anything else (toggle shortcut, button) is left alone.
+    func abandonPendingPushToTalkStart() {
+        guard currentRecordingTriggerSource == .pushToTalk, !recordingLifecycle.isRecording else { return }
+        toggleRecordingWithTranscription(stopOnly: true, trigger: .pushToTalk)
     }
 
     /// Sets `recordingState` back to idle when this toggle began a session
@@ -213,11 +227,20 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        // If actively transcribing or post-processing, cancel immediately
-        if appState.recordingState == .transcribing || appState.recordingState == .postProcessing {
+        // If actively transcribing or post-processing, cancel immediately. A
+        // stop still finalizing its audio counts: a toggle is ignored then, so
+        // the cancel would be lost and the transcript pasted (#3115).
+        let processing = appState.recordingState == .transcribing || appState.recordingState == .postProcessing
+        if processing || isStopInProgress {
             AppLogger.ui.debug("❌ Cancelled transcription/processing via shortcut")
+            // Keep the recorder's finalization running. Auto-stops can also
+            // outlive the pipeline task, so the stop itself must remember Esc.
+            if isStopInProgress { stopState = .cancelled }
+            if processing {
+                activePendingRetry = nil
+                toggleTask?.cancel()
+            }
             transcriptionPipeline?.cancelTranscription(.dictation)
-            toggleTask?.cancel() // Ensure the coordinator task is also cancelled
 
             // CRITICAL: Clear lastTranscription before setting state to idle
             // This prevents RecordingDialog's onChange observer from showing a stale
