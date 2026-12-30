@@ -127,6 +127,17 @@ public sealed class SettingsViewModel : ViewModelBase
     /// "Create a Mode" row, next to the record shortcut on the row above it.
     /// </summary>
     public string ChangeModeShortcutDisplay => FormatShortcut(_changeModeShortcutModifiers, _changeModeShortcutKey);
+
+    /// <summary>
+    /// True when a shortcut differs from its default (<see cref="ResetShortcuts"/>) or push-to-talk is
+    /// on: Windows' rule for the Getting Started shortcuts step (#638). Compared as shown, so two
+    /// spellings of one chord are equal.
+    /// </summary>
+    public bool HasCustomShortcut =>
+        PushToTalkMode != "Disabled"
+        || ToggleShortcutDisplay != FormatShortcut("Control, Alt", string.Empty)
+        || FormatShortcut(CancelShortcutModifiers, CancelShortcutKey) != FormatShortcut("None", "Escape")
+        || ChangeModeShortcutDisplay != FormatShortcut("Control, Shift", "Period");
     public string PushToTalkMode
     {
         get => _pushToTalkMode;
@@ -382,27 +393,27 @@ public sealed class SettingsViewModel : ViewModelBase
             Status.Failure("settings.recordings_directory_relative", "Choose an absolute recordings directory.");
             return;
         }
-        var shortcutValidation = ValidateShortcuts();
-        if (shortcutValidation.IsFailure)
-        {
-            Status.Failure(shortcutValidation.Error!.Code, shortcutValidation.Error.Message);
-            return;
-        }
         _settings.Set("language", Language);
         _settings.Set("localLlmBackend", NormalizeBackend(LocalLlmBackend));
         _settings.Set("allowLocalLlmCpuFallback", AllowLocalLlmCpuFallback);
         _settings.Set("localApiEnabled", LocalApiEnabled);
         _settings.Set("localApiPort", LocalApiPort);
-        _settings.Set("toggleShortcutModifiers", ToggleShortcutModifiers);
-        _settings.Set("toggleShortcutKey", ToggleShortcutKey);
-        _settings.Set("cancelShortcutModifiers", CancelShortcutModifiers);
-        _settings.Set("cancelShortcutKey", CancelShortcutKey);
-        _settings.Set("changeModeShortcutModifiers", ChangeModeShortcutModifiers);
-        _settings.Set("changeModeShortcutKey", ChangeModeShortcutKey);
-        _settings.Set("pushToTalkMode", PushToTalkMode);
-        _settings.Set("pushToTalkModifier", PushToTalkModifier);
-        _settings.Set("pushToTalkShortcutModifiers", PushToTalkShortcutModifiers);
-        _settings.Set("pushToTalkShortcutKey", PushToTalkShortcutKey);
+        // A refused shortcut set holds back only the shortcuts, so the last valid set stays on disk;
+        // every other setting is still written (#2934).
+        var shortcutValidation = ValidateShortcuts();
+        if (shortcutValidation.IsSuccess)
+        {
+            _settings.Set("toggleShortcutModifiers", ToggleShortcutModifiers);
+            _settings.Set("toggleShortcutKey", ToggleShortcutKey);
+            _settings.Set("cancelShortcutModifiers", CancelShortcutModifiers);
+            _settings.Set("cancelShortcutKey", CancelShortcutKey);
+            _settings.Set("changeModeShortcutModifiers", ChangeModeShortcutModifiers);
+            _settings.Set("changeModeShortcutKey", ChangeModeShortcutKey);
+            _settings.Set("pushToTalkMode", PushToTalkMode);
+            _settings.Set("pushToTalkModifier", PushToTalkModifier);
+            _settings.Set("pushToTalkShortcutModifiers", PushToTalkShortcutModifiers);
+            _settings.Set("pushToTalkShortcutKey", PushToTalkShortcutKey);
+        }
         _settings.Set("pushToTalkDoublePressLock", PushToTalkDoublePressLock);
         _settings.Set("textOutput.pasteResultText", PasteResultText);
         _settings.Set("textOutput.removeFillerWords", RemoveFillerWords);
@@ -436,6 +447,8 @@ public sealed class SettingsViewModel : ViewModelBase
         var result = _settings.Save();
         if (result.IsSuccess) { Status.Success("Settings saved"); LocalApiSettingsChanged?.Invoke(this, EventArgs.Empty); DesktopSettingsChanged?.Invoke(this, EventArgs.Empty); TelemetrySettingsChanged?.Invoke(this, EventArgs.Empty); StorageSettingsChanged?.Invoke(this, EventArgs.Empty); }
         else Status.Failure(result.Error!.Code, result.Error.Message);
+        if (result.IsSuccess && shortcutValidation.IsFailure)
+            Status.Failure(shortcutValidation.Error!.Code, shortcutValidation.Error.Message);
     }
 
     /// <summary>

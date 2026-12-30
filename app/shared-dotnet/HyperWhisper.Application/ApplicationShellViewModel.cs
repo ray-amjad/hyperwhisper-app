@@ -89,13 +89,15 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 OutputOptions: BuildOutputOptions(retryMode),
                 PasteResultText: Settings.PasteResultText,
                 StoreWordTimestamps: Settings.StoreWordTimestamps), token);
-        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow);
+        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow)
+        { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);
         CustomEndpoints = credentials is null ? null : new CustomEndpointStore(settings, credentials);
         if (CustomEndpoints is not null) CustomEndpoints.Changed += OnCustomEndpointsChanged;
         Backup = new BackupViewModel(new ApplicationBackupService(
-            database, settings, credentials, about?.AppVersion ?? "unknown"));
+            database, settings, credentials, about?.AppVersion ?? "unknown"))
+        { Localize = localize is null ? null : key => localize(key) };
         Credentials = credentials is null ? null : new CredentialManagementViewModel(credentials);
         Account = cloudAccount is not null && deviceIdentity is not null && openAccountUri is not null
             ? new CloudAccountViewModel(cloudAccount, deviceIdentity, deviceName, openAccountUri)
@@ -115,7 +117,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             modeRepository,
             new HomeStatisticsService(new StatisticsTranscriptProvider(database)),
             settings,
-            Recording);
+            Recording,
+            () => Settings.HasCustomShortcut);
         if (Recording is not null) Recording.TranscriptionSaved += OnTranscriptionSaved;
         Backup.Imported += OnBackupImported;
         if (Models is not null) Models.InstalledModelsChanged += OnInstalledModelsChanged;
