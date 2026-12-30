@@ -54,4 +54,13 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>محفوظ</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ساعات</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة</value>
+  </data>
 </root>

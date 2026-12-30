@@ -54,4 +54,13 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>सहेजा गया</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} घंटे</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई</value>
+  </data>
 </root>

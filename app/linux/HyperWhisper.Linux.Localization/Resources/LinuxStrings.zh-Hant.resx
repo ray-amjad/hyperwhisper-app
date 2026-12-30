@@ -54,4 +54,13 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>已儲存</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} 小時</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>錄音已停止 — 已達到 {0} 分鐘上限</value>
+  </data>
 </root>

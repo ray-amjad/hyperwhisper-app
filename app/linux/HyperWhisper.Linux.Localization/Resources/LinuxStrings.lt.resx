@@ -54,4 +54,13 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Išsaugota</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Išjungta</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} val.</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Įrašymas sustabdytas — pasiekta {0} min. riba</value>
+  </data>
 </root>
