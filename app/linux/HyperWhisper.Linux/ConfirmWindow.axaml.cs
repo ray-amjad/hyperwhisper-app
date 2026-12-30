@@ -18,6 +18,7 @@ public partial class ConfirmWindow : Window
     public ConfirmWindow()
     {
         AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
         // Set here, not in the XAML: the localization test matches (Title|Text|Content|...)="…"
         // lexically, so a literal SizeToContent="Height" reads to it as Content="Height".
         SizeToContent = SizeToContent.Height;

@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} cần một khóa hoạt động.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Phóng to</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
 </root>

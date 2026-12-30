@@ -27,6 +27,7 @@ public partial class ModeEditorWindow : Window
     public ModeEditorWindow()
     {
         AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
         ComboWheelGuard.Attach(this);
     }
 

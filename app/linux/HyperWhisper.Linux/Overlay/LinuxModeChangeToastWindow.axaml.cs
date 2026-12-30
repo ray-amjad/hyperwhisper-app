@@ -104,13 +104,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
             var height = (int)Math.Round(Height * scale);
 
             if (FindRecordingOverlay() is { } overlay)
-            {
-                var overlayWidth = (int)Math.Round(overlay.Bounds.Width * scale);
-                if (overlayWidth <= 0) overlayWidth = (int)Math.Round(overlay.Width * scale);
-                _target = new PixelPoint(
-                    overlay.Position.X + (overlayWidth - width) / 2,
-                    overlay.Position.Y - height - (int)Math.Round(OverlayGapDip * scale));
-            }
+                _target = TargetAbove(overlay, width, height, scale);
             else
             {
                 _target = new PixelPoint(
@@ -124,12 +118,21 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
         catch { }
     }
 
-    private static Window? FindRecordingOverlay()
+    internal static PixelPoint TargetAbove(LinuxRecordingOverlayWindow overlay, int width, int height, double scale)
+    {
+        var overlayWidth = (int)Math.Round(overlay.Bounds.Width * scale);
+        if (overlayWidth <= 0) overlayWidth = (int)Math.Round(overlay.Width * scale);
+        var anchor = overlay.AnchorPosition;
+        return new PixelPoint(anchor.X + (overlayWidth - width) / 2,
+            anchor.Y - height - (int)Math.Round(OverlayGapDip * scale));
+    }
+
+    private static LinuxRecordingOverlayWindow? FindRecordingOverlay()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime
             is not IClassicDesktopStyleApplicationLifetime lifetime) return null;
         foreach (var window in lifetime.Windows)
-            if (window is LinuxRecordingOverlayWindow && window.IsVisible) return window;
+            if (window is LinuxRecordingOverlayWindow { IsVisible: true } overlay) return overlay;
         return null;
     }
 

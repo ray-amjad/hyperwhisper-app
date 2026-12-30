@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} захтева функционалан кључ.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Увећај</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Врати</value>
+  </data>
 </root>

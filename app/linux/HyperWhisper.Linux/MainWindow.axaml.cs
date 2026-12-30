@@ -234,6 +234,7 @@ public partial class MainWindow : Window
             L);
         Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter(_viewModel.CustomEndpoints, _localization);
         InitializeComponent();
+        InitializeWindowChrome();
         ComboWheelGuard.Attach(this);
         AttachVocabularyKeyHandlers();
         AttachAutoDeleteDaysTextFilter();
@@ -368,14 +369,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool MinimizeToTray => _trayAvailable && _viewModel.Settings.MinimizeToTray;
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose) return;
-        if (_viewModel.Settings.MinimizeToTray && _trayAvailable)
+        if (MinimizeToTray)
         {
             e.Cancel = true;
-            _viewModel.Microphone?.LevelTest.Stop();
-            Hide();
+            HideFromTray();
             return;
         }
         // Past the tray branch the app really is going away, so a settings edit still sitting in a
@@ -1629,7 +1631,9 @@ public partial class MainWindow : Window
     internal void ShowFromTray()
     {
         var wasVisible = IsVisible;
-        Show(); WindowState = WindowState.Normal; Activate();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
         // Showing a hidden window raises Opened, which does this already.
         if (wasVisible) ReopenHistoryIfShown();
     }
@@ -1735,9 +1739,12 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized
-            && _trayAvailable && _viewModel.Settings.MinimizeToTray)
-            Dispatcher.UIThread.Post(Hide);
+        // Native title bar or taskbar. Show or a tray disconnect can win before this runs.
+        if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized && MinimizeToTray)
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsVisible && WindowState == WindowState.Minimized && MinimizeToTray) HideFromTray();
+            });
     }
 
     internal ApplicationLocalApiBackend CreateLocalApiBackend()
@@ -2906,15 +2913,8 @@ public partial class MainWindow : Window
         menu.Open(button);
     }
 
-    // The window owns its caption, so minimise, close and the drag are all handled here.
-    private void OnMinimizeWindow(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void OnCloseWindow(object? sender, RoutedEventArgs e) => Close();
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-    }
+    // The title row's handlers (minimise, maximise/restore, close, move, resize) live in
+    // MainWindow.Chrome.cs (#3236).
 
     private static void Select(ListBox list, string tag)
     {

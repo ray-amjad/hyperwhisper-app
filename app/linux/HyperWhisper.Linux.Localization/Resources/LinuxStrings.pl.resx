@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} wymaga działającego klucza.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maksymalizuj</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Przywróć</value>
+  </data>
 </root>

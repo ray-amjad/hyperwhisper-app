@@ -57,6 +57,18 @@ static class OverlayMapHintsTests
         for (var show = 1; show <= 2; show++)
         {
             window.Show();
+            // Before pumping X events, Position can still be (0,0) on the first map (#3269).
+            if (show == 1 && window is LinuxRecordingOverlayWindow overlay)
+            {
+                var screen = overlay.Screens.ScreenFromWindow(overlay) ?? overlay.Screens.Primary!;
+                var scale = screen.Scaling;
+                var work = screen.WorkingArea;
+                var target = LinuxModeChangeToastWindow.TargetAbove(overlay,
+                    (int)Math.Round(200 * scale), (int)Math.Round(36 * scale), scale);
+                var expected = new PixelPoint(work.X + work.Width / 2 - (int)Math.Round(100 * scale),
+                    work.Bottom - (int)Math.Round((20 + overlay.Height + 12 + 36) * scale));
+                if (target != expected) failures.Add($"first mode toast at {target}, expected {expected}");
+            }
             var seen = await manager.NextAsync(window.TryGetPlatformHandle()!.Handle);
             Check($"{name}, show {show}", seen, failures);
             window.Hide();

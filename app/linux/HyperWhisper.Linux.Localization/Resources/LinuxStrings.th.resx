@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} ต้องการคีย์ที่ใช้งานได้</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>ขยายใหญ่สุด</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>คืนค่า</value>
+  </data>
 </root>

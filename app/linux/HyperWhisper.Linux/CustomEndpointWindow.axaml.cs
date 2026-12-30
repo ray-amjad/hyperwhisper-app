@@ -27,7 +27,11 @@ public partial class CustomEndpointWindow : Window
     private readonly Func<string, string, string, string, Task<string?>>? _save;
     private bool _isLoading = true;
 
-    public CustomEndpointWindow() => AvaloniaXamlLoader.Load(this);
+    public CustomEndpointWindow()
+    {
+        AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
+    }
 
     /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
     public CustomEndpointWindow(Func<string, string, string, string, Task<string?>> save) : this()

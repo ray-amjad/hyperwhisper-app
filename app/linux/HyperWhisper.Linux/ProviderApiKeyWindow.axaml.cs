@@ -24,6 +24,7 @@ public partial class ProviderApiKeyWindow : Window
     public ProviderApiKeyWindow()
     {
         AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
         // Set here, not in the XAML: the localization test matches (Title|Text|Content|...)="…"
         // lexically, so a literal SizeToContent="Height" reads to it as Content="Height". It grows
         // the dialog past its 360 floor when the Secret Service footnote wraps (#2407).

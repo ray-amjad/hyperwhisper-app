@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>Το {0} χρειάζεται ένα λειτουργικό κλειδί.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Μεγιστοποίηση</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Επαναφορά</value>
+  </data>
 </root>

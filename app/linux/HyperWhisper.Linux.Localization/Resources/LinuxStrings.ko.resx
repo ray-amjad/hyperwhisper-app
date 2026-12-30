@@ -60,4 +60,10 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0}에는 유효한 키가 필요합니다.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>최대화</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>복원</value>
+  </data>
 </root>

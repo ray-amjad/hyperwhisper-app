@@ -93,6 +93,18 @@ if (args is [StatusHintRenderTests.ProbeArgument])
 {
     Environment.Exit(StatusHintRenderTests.RunProbe());
 }
+if (args is [WindowChromeRenderTests.ProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: false));
+}
+if (args is [WindowChromeRenderTests.NativeProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: true));
+}
+if (args is [WindowChromeRenderTests.FramedProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: false, framed: true));
+}
 if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
     Environment.Exit(OverlayMeterRenderTests.RunProbe());
@@ -236,6 +248,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
     ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
+    ("the real main window's own title bar maximises, restores, minimises and resizes, its caption buttons are named tab stops, and a window-manager frame hides them (#3236)", WindowChromeRenderTests.RunAsync),
+    ("HYPERWHISPER_LINUX_WINDOW_CHROME=native gives the real main window native chrome with no app caption buttons or grips (#3236)", WindowChromeRenderTests.RunNativeAsync),
+    ("a window manager that frames the real main window with a title bar but writes no _NET_FRAME_EXTENTS (twm) gets native chrome on its own (#3236)", WindowChromeRenderTests.RunFramedAsync),
 };
 
 foreach (var test in tests)
