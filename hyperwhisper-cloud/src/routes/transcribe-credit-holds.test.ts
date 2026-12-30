@@ -334,10 +334,12 @@ describe('Redis unavailable fails open (#2008)', () => {
 });
 
 describe('concurrent /post-process shares the same hold rule (#2008)', () => {
-  test('a balance that covers one post-process serves one', async () => {
+  test.each<[string, number]>([
+    ['raw text', 1.5], // The 1-credit floor still applies to small requests.
+    ['a'.repeat(40_000), 10], // About 7.5 credits at Groq's input and output rates.
+  ])('a balance that covers one post-process serves one', async (text, credits) => {
     process.env.GROQ_API_KEY = 'test-groq-key';
-    // The post-process estimate is a flat 1 credit.
-    cachedCredits = 1.5;
+    cachedCredits = credits;
     let llmCalls = 0;
     const baseFetch = globalThis.fetch;
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -353,7 +355,7 @@ describe('concurrent /post-process shares the same hold rule (#2008)', () => {
     }) as unknown as typeof fetch;
 
     const app = buildApp();
-    const body = JSON.stringify({ account_key: ACCOUNT, text: 'raw text', prompt: 'Clean it up.' });
+    const body = JSON.stringify({ account_key: ACCOUNT, text, prompt: 'Clean it up.' });
     const responses = await Promise.all(Array.from({ length: 4 }, () => app.fetch(new Request('http://localhost/post-process', {
       method: 'POST',
       headers: {

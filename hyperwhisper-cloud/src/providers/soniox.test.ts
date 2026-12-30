@@ -476,6 +476,17 @@ describe('transcribeWithSoniox — failed-job classification', () => {
 });
 
 describe('transcribeWithSoniox — transcript fetch and billing', () => {
+  // Pending the audio-only rate for silence (#2644).
+  test.todo('Soniox bills the audio of a silent completed job', async () => {
+    mockSonioxFlow({
+      pollBodies: [completedPoll({ audio_duration_ms: 60_000 })],
+      transcriptStatus: { status: 200, body: { text: '' } },
+    });
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    expect(result.source).toBe('no_speech');
+    expect(result.costUsd).toBeGreaterThan(0);
+  });
+
   test('an empty transcript is a zero-cost, zero-duration no_speech result', async () => {
     mockSonioxFlow({
       pollBodies: [completedPoll()],

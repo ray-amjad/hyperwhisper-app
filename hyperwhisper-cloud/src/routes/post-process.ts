@@ -7,7 +7,9 @@ import { LLMRequestError } from '../providers/llm-errors';
 import { readClientInfo } from '../lib/client-info';
 import { generateRequestId } from '../lib/request-id';
 import { buildTranscriptUserContent, extractCorrectedText, stripCleanMarkers } from '../lib/text-processing';
-import { formatUsd } from '../lib/cost-calculator';
+import { creditsForCost, estimateUsageFromChars, formatUsd } from '../lib/cost-calculator';
+import { computeLLMChatCost } from '../lib/llm-models';
+import { LLM_REQUEST_TIMEOUT_CEILING_MS } from '../providers/llm-fetch';
 import { MAX_POST_PROCESS_BODY_BYTES } from '../lib/constants';
 import { validateContentLength } from '../lib/request-limits';
 import { errorResponse, invalidContentTypeResponse } from '../lib/responses';
@@ -22,8 +24,9 @@ import { evaluateCompletionResponse } from '../lib/llm-completion';
 import { machineLabels } from '../lib/fly-machine';
 import { countRepeat, readRecordingId, watchCharge } from '../lib/recording-repeat';
 
-const MAX_TEXT_LENGTH = 100000;
-const ESTIMATED_POST_PROCESS_CREDITS = 1.0;
+const MAX_TEXT_LENGTH = 100_000;
+const MAX_PROMPT_LENGTH = 100_000;
+const MIN_POST_PROCESS_HOLD = 1;
 // The one 500 message a client sees. A failure's own text can carry an
 // upstream provider's error body or a server env-var name (#2066), so it goes
 // to the logs only; the client keeps the requestId to find that log line.
@@ -54,12 +57,22 @@ function rawResponseLength(raw: unknown): number | undefined {
 export async function postProcessRoute(c: Context) {
   // The credit hold `validateCredits` takes is released when this returns or
   // throws, unless the deduction below took it over (#2008).
-  return withCreditHoldScope(() => handlePostProcess(c));
+  const startTime = performance.now();
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), LLM_REQUEST_TIMEOUT_CEILING_MS);
+  try {
+    const signal = AbortSignal.any([c.req.raw.signal, deadline.signal]);
+    return await withCreditHoldScope(() => handlePostProcess(c, startTime, signal));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-async function handlePostProcess(c: Context) {
+async function handlePostProcess(c: Context, startTime: number, signal: AbortSignal) {
   const requestId = generateRequestId();
-  const startTime = performance.now();
+  // A busy event loop can reach settlement before the deadline timer runs.
+  const expired = () => signal.aborted || performance.now() - startTime >= LLM_REQUEST_TIMEOUT_CEILING_MS;
+  const cancelled = () => errorResponse(504, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
   // IP block now; auth + the per-key rate limit once the body is read.
   const gate = await openRequestGate(c, { endpoint: '/post-process' });
   if (!gate.ok) {
@@ -147,10 +160,19 @@ async function handlePostProcess(c: Context) {
     promptChars: prompt.length,
   });
 
+  // Hold for the whole input and a correction about as long as the text.
+  // An oversized prompt still gets the usual 402 on a short balance, but
+  // never ties up a hold or reaches an upstream even on a funded account.
+  const userContent = buildTranscriptUserContent(text);
+  const estimatedUsage = estimateUsageFromChars(prompt.length + userContent.length, text.length);
+  const estimatedUsd = computeLLMChatCost(provider, model, estimatedUsage);
+  const estimatedCredits = Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimatedUsd));
+  const oversizedPrompt = prompt.length > MAX_PROMPT_LENGTH;
+
   // Auth, then the per-key rate limit before the credit hold (#2010).
   const admission = await gate.admitKey(
     readAccountKey((field) => parsed[field]),
-    { credits: ESTIMATED_POST_PROCESS_CREDITS, provisional: false },
+    oversizedPrompt ? undefined : { credits: estimatedCredits, provisional: false },
   );
   if (!admission.ok) {
     logEvent(requestId, startTime, 'post_process.request_rejected', admission.reason === 'auth_failed'
@@ -160,11 +182,19 @@ async function handlePostProcess(c: Context) {
   }
   logEvent(requestId, startTime, 'post_process.auth_done', authDiagnosticsForLog(admission.authDiagnostics));
 
-  const creditCheck = await validateCredits(admission.auth, ESTIMATED_POST_PROCESS_CREDITS);
+  const creditCheck = await validateCredits(admission.auth, estimatedCredits, { hold: !oversizedPrompt });
   if (!creditCheck.ok) {
     logEvent(requestId, startTime, 'post_process.request_rejected', { reason: 'insufficient_credits' });
     return creditCheck.response;
   }
+  if (oversizedPrompt) {
+    logEvent(requestId, startTime, 'post_process.request_rejected', { reason: 'prompt_too_long', promptLength: prompt.length });
+    return errorResponse(400, 'Prompt too long', `Shorten the prompt to ${MAX_PROMPT_LENGTH} characters or fewer.`, {
+      max_length: MAX_PROMPT_LENGTH,
+      actual_length: prompt.length,
+    });
+  }
+  if (expired()) return cancelled();
   logEvent(requestId, startTime, 'post_process.credits_done');
 
   let providerUsed: LLMProvider = provider;
@@ -173,7 +203,6 @@ async function handlePostProcess(c: Context) {
   // provider's default, so we update it in lockstep.
   let modelUsed: string = model;
 
-  const userContent = buildTranscriptUserContent(text);
   const payload = buildCorrectionRequest(prompt, userContent);
 
   let llmResponse: Awaited<ReturnType<typeof callWithRetry>>;
@@ -182,7 +211,7 @@ async function handlePostProcess(c: Context) {
 
   try {
     // A 429 goes straight to the fallback below, with no same-provider retry (#1568).
-    llmResponse = await callWithRetry(provider, payload, requestId, model, { retryRateLimit: false });
+    llmResponse = await callWithRetry(provider, payload, requestId, model, { retryRateLimit: false, signal });
   } catch (error) {
     logEvent(requestId, startTime, 'post_process.llm_attempt_fail', {
       provider,
@@ -191,6 +220,7 @@ async function handlePostProcess(c: Context) {
       ...quotaExhaustedField(error),
     });
 
+    if (expired()) return cancelled();
     if (shouldFallback(error)) {
       providerUsed = fallbackProviderFor(provider);
       modelUsed = defaultModelFor(providerUsed);
@@ -198,8 +228,9 @@ async function handlePostProcess(c: Context) {
       logEvent(requestId, startTime, 'post_process.llm_fallback_start', { requestedProvider: provider, provider: providerUsed });
 
       try {
-        llmResponse = await callWithRetry(providerUsed, payload, requestId, modelUsed);
+        llmResponse = await callWithRetry(providerUsed, payload, requestId, modelUsed, { signal });
       } catch (fallbackError) {
+        if (expired()) return cancelled();
         logEvent(requestId, startTime, 'post_process.request_fail', {
           reason: 'llm_fallback_failed',
           provider: providerUsed,
@@ -218,6 +249,7 @@ async function handlePostProcess(c: Context) {
     }
   }
 
+  if (expired()) return cancelled();
   logEvent(requestId, startTime, 'post_process.llm_attempt_done', {
     provider: providerUsed,
     outputChars: rawResponseLength(llmResponse.raw),
@@ -262,13 +294,17 @@ async function handlePostProcess(c: Context) {
         outputChars: leakedText.length,
       });
 
-      const alternateProvider: LLMProvider = fallbackProviderFor(providerUsed);
+      // Cerebras and Groq normally fall back to each other. After a
+      // failover that hop would go straight back to the failed primary.
+      const next = fallbackProviderFor(providerUsed);
+      const alternateProvider = next === provider ? 'anthropic' : next;
+      if (expired()) return cancelled();
 
       logEvent(requestId, startTime, 'post_process.llm_leakage_retry_start', { requestedProvider: providerUsed, provider: alternateProvider });
 
       try {
         const alternateModel = defaultModelFor(alternateProvider);
-        const retryResponse = await callWithRetry(alternateProvider, payload, requestId, alternateModel);
+        const retryResponse = await callWithRetry(alternateProvider, payload, requestId, alternateModel, { signal });
 
         // Bill the retry the moment it succeeds, before any evaluation step
         // below can throw — otherwise a successful (and billed-by-the-provider)
@@ -317,6 +353,7 @@ async function handlePostProcess(c: Context) {
       correctedText = text;
     }
   } catch (extractError) {
+    if (expired()) return cancelled();
     // The LLM call already succeeded (and cost us money) — bill the user
     // even though we can't return usable text.
     const failedDeduction = deductCredits(
@@ -343,6 +380,7 @@ async function handlePostProcess(c: Context) {
     return errorResponse(500, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
   }
 
+  if (expired()) return cancelled();
   const deduction = deductCredits(
     admission.auth,
     costUsd,

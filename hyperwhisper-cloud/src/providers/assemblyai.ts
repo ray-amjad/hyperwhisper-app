@@ -49,7 +49,7 @@ import { computeAssemblyAISyncTranscriptionCost, computeAssemblyAITranscriptionC
 import { MEDICAL_DOMAIN, getProviderDef } from '../lib/stt-models';
 import { ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
-import { billableSeconds, computeUploadTimeoutMs, estimateSecondsFromBytes, explicitLanguageSubtag, fetchWithTimeout, isExplicitLanguage, logProviderEvent, providerHttpError, readJson200, readRequiredJsonString, settleCleanup, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { billableSeconds, computeUploadTimeoutMs, estimateSecondsFromBytes, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, readJson200, readRequiredJsonString, settleCleanup, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
 
 const ASSEMBLYAI_BASE = 'https://api.assemblyai.com';
@@ -151,16 +151,11 @@ function capKeytermsByTotalChars(terms: string[], budget: number): string[] {
   return out;
 }
 
-/** Returns the TRIMMED, explicit (non-"auto") language, or `undefined` when
- * absent/blank/"auto". Single source of truth for both the sync-eligibility
- * gate (`hasExplicitLanguage`) and the sync request builder's
- * `language_codes` derivation — using two independently-trimmed copies let a
- * language value with stray whitespace (e.g. `" en-US "`) pass the gate but
- * then produce a malformed `language_codes` entry (e.g. `[" en"]`) in the
- * actual request. */
+/** Keep the trimmed locale for the response. Both request builders and the
+ * sync gate require a nonempty primary subtag. */
 function trimExplicitLanguage(language: string | undefined): string | undefined {
   const trimmed = language?.trim();
-  return isExplicitLanguage(trimmed) ? trimmed : undefined;
+  return explicitLanguageSubtag(trimmed) ? trimmed : undefined;
 }
 
 /** `true` when `language` is an explicit, non-"auto" language — the only case
@@ -280,15 +275,8 @@ async function transcribeWithAssemblyAISync(
 
   const config: Record<string, unknown> = {};
   const explicitLanguage = trimExplicitLanguage(language);
-  if (explicitLanguage) {
-    // Sync's `config.language_codes` has no `language_detection` sibling flag
-    // like async's create body — omitting it entirely IS auto-detection, so
-    // there's no explicit "auto" branch to send here (unlike async).
-    const code = explicitLanguageSubtag(explicitLanguage);
-    if (code) {
-      config.language_codes = [code];
-    }
-  }
+  const languageCode = explicitLanguageSubtag(explicitLanguage);
+  if (languageCode) config.language_codes = [languageCode];
   const keyterms = initialPrompt
     ? capKeytermsByTotalChars(toKeyterms(initialPrompt), SYNC_MAX_KEYTERMS_PROMPT_CHARS)
     : [];

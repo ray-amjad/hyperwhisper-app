@@ -332,6 +332,20 @@ describe('successful completion', () => {
     }
   });
 
+  test('only Gemini bills output present solely in the total, without counting it twice', async () => {
+    const usage = { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 4500 };
+    handler = () => chatResponse({ usage });
+    const result = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
+    expect(result.costUsd).toBeCloseTo(0.013875, 9);
+    expect(result.usage).toEqual(usage);
+    expect((await requestGroqChat(PAYLOAD, 'req-1')).costUsd).toBeCloseTo(0.00045, 9);
+
+    for (const total_tokens of [4500, 1000]) {
+      handler = () => chatResponse({ usage: { ...usage, completion_tokens: 3500, total_tokens } });
+      expect((await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash')).costUsd).toBeCloseTo(0.013875, 9);
+    }
+  });
+
   test('prices the multi-model providers on the model actually used', async () => {
     const flash = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
     const flashLite = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-2.5-flash-lite');

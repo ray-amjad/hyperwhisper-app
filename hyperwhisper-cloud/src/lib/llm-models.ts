@@ -9,7 +9,7 @@
 // isDefault row, base-tier prices): src/providers/llm-dispatch.test.ts and the
 // parity block in src/lib/cost-calculator.test.ts check it.
 
-import { roundUsd, type GroqUsage } from './cost-calculator';
+import { CHARS_PER_TOKEN_ESTIMATE, roundUsd, type GroqUsage } from './cost-calculator';
 import {
   GEMINI_2_5_FLASH_LITE_PRICE,
   GEMINI_3_8_FLASH_PRICE,
@@ -42,7 +42,7 @@ export interface LLMModelRow {
   /** Anthropic only: cache write / read multipliers on the tier's input rate. */
   cache?: { writeMultiplier: number; readMultiplier: number };
   /**
-   * Output ceiling sent upstream (`max_tokens` for Anthropic, which requires
+   * Short-transcript output ceiling (`max_tokens` for Anthropic, which requires
    * one; `max_completion_tokens` on the OpenAI-compatible wire). Omitted where
    * the provider's own default fits a cleaned transcript.
    */
@@ -68,9 +68,8 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // default (its reasoning docs cite 1,024), and openai/gpt-oss-120b spends
   // reasoning tokens from that same budget. Long dictations therefore came back
   // finish_reason=length, which the completion policy rejects — the caller falls
-  // back to the raw transcript and the user is still billed for the call. 4,096
-  // rather than 8,192 because Groq's TPM admission check counts prompt +
-  // requested cap, not actual usage.
+  // back to the raw transcript and the user is still billed for the call.
+  // Keep short requests at 4,096 because Groq counts the requested cap for TPM.
   { provider: 'groq', model: 'openai/gpt-oss-120b', servedName: 'groq-gpt-oss-120b', isDefault: true,
     rate: { promptPerToken: 0.15 / M, completionPerToken: 0.60 / M }, maxOutputTokens: 4096 },
 
@@ -166,11 +165,23 @@ export function servedLLMName(provider: LLMProvider, model: string): string {
   return llmModelRow(provider, model).servedName;
 }
 
+/** Leave 25% above the estimated correction for reasoning, markers and edits. */
+export function correctionOutputLimit(provider: LLMProvider, model: string, transcriptChars: number): number | undefined {
+  const cap = llmModelRow(provider, model).maxOutputTokens;
+  if (cap === undefined) return undefined;
+  return Math.max(cap, Math.ceil(1.25 * transcriptChars / CHARS_PER_TOKEN_ESTIMATE));
+}
+
 /** USD for one OpenAI-compatible chat call, at the (provider, model) row's rate. */
 export function computeLLMChatCost(provider: LLMProvider, model: string, usage: GroqUsage): number {
   const { rate } = llmModelRow(provider, model);
   const promptCost = usage.prompt_tokens * rate.promptPerToken;
-  const completionCost = usage.completion_tokens * rate.completionPerToken;
+  // Gemini can include thinking in the total alone. Never add it again
+  // when the completion count already covers the full output.
+  const outputTokens = provider === 'gemini' && Number.isFinite(usage.total_tokens)
+    ? Math.max(usage.completion_tokens, usage.total_tokens - usage.prompt_tokens)
+    : usage.completion_tokens;
+  const completionCost = outputTokens * rate.completionPerToken;
   return roundUsd(promptCost + completionCost);
 }
 

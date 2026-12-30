@@ -1,6 +1,8 @@
 // GENERAL UTILITY HELPERS
 // Shared helpers for type guards, rounding, and retry operations
 
+import { setTimeout as delay } from 'node:timers/promises';
+
 /**
  * Type guard for plain object values
  */
@@ -20,6 +22,14 @@ export function roundToTenth(value: number): number {
   return Math.abs(rounded) < Number.EPSILON ? 0 : rounded;
 }
 
+/** Display balances conservatively. Admission and settlement use their own rounding. */
+export function floorToTenth(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  // Allow for floating-point subtraction at an exact tenth (2.8 - 0.1).
+  const tenths = value * 10;
+  return Math.floor(tenths + Math.abs(tenths) * Number.EPSILON) / 10;
+}
+
 /**
  * Round a numeric value up to the next tenth, ensuring non-negative output.
  */
@@ -36,6 +46,8 @@ export function roundUpToTenth(value: number): number {
  * Retry configuration options
  */
 export interface RetryOptions {
+  /** Stop pending backoff and further attempts when the caller disconnects. */
+  signal?: AbortSignal;
   /** Maximum number of retry attempts (default: 3) */
   maxRetries?: number;
   /** Initial delay in milliseconds (default: 1000ms) */
@@ -69,6 +81,7 @@ export async function retryWithBackoff<T>(
   let lastError: Error | undefined;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    options.signal?.throwIfAborted();
     try {
       return await fn();
     } catch (error) {
@@ -84,7 +97,8 @@ export async function retryWithBackoff<T>(
         onRetry(attempt + 1, lastError, delayMs);
       }
 
-      await new Promise(resolve => setTimeout(resolve, delayMs));
+      if (options.signal) await delay(delayMs, undefined, { signal: options.signal });
+      else await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }
 

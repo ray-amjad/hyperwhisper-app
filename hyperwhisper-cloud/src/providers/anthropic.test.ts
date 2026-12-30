@@ -113,6 +113,12 @@ describe('requestAnthropicChat', () => {
     expect(body.max_tokens).toBe(ANTHROPIC_MAX_TOKENS);
   });
 
+  test('max_tokens fits a 100,000-character correction and its markers', async () => {
+    stubFetch(Response.json({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }));
+    await requestAnthropicChat(correctionPayload('fix grammar', 'a'.repeat(100_000)), REQUEST_ID);
+    expect(requestBody().max_tokens as number).toBeGreaterThan(25_000);
+  });
+
   test('serves Haiku 5.5 with thinking turned off, sent as the last body key', async () => {
     stubFetch(Response.json({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }));
 

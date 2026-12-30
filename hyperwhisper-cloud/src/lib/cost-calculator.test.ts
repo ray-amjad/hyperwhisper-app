@@ -584,6 +584,14 @@ describe('LLM chat costs', () => {
     total_tokens: prompt + completion,
   });
 
+  // Pending confirmed Luna long-context rates (#3122).
+  test.todo('Luna switches both rates above 272,000 input tokens', () => {
+    const cost = (input: number, output: number) => computeLLMChatCost('openai', 'gpt-5.6-luna', usage(input, output));
+    expect(cost(272_000, 1000)).toBeCloseTo(0.0556, 9);
+    expect(cost(272_001, 0)).toBeGreaterThan(0.0544);
+    expect(roundUsd(cost(300_000, 1000) - cost(300_000, 0))).toBeGreaterThan(0.0012);
+  });
+
   test('Anthropic bills prompt and completion tokens at the Haiku 5.5 base rates', () => {
     // Up to 100K input tokens: $0.10/1M input, $0.50/1M output.
     expect(computeAnthropicCost('claude-haiku-5-5', 100_000, 0)).toBeCloseTo(0.01, 9);
