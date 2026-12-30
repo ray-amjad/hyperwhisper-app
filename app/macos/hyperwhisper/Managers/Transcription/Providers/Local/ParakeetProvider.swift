@@ -364,10 +364,6 @@ final class ParakeetProvider: TranscriptionProvider {
             }
         }
 
-        func isLoaded() -> Bool {
-            manager != nil
-        }
-
         func currentVersion() -> AsrModelVersion? {
             activeVersion
         }

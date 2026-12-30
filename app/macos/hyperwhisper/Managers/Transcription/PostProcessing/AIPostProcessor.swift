@@ -327,27 +327,8 @@ class AIPostProcessor: ObservableObject {
         // Fetch vocabulary data for improved accuracy
         let vocabularyItems = PersistenceController.shared.fetchAllVocabularyItems()
         
-        // LOG APPLICATION CONTEXT:
-        // Use pre-captured context if available, otherwise gather fresh.
-        // Privacy: Only metadata is logged. Focused text snippet is NOT logged.
         let appContext = applicationContext ?? ApplicationContextGatherer.shared.gatherContext()
-        AppLogger.transcription.info("=== APPLICATION CONTEXT ===")
-        AppLogger.transcription.info("Context source: \(applicationContext != nil ? "Pre-captured at recording start" : "Fresh gather", privacy: .public)")
-        AppLogger.transcription.info("Active App: \(appContext.appName, privacy: .public)")
-        AppLogger.transcription.info("Bundle ID: \(appContext.bundleId, privacy: .public)")
-        AppLogger.transcription.info("Category: \(appContext.category, privacy: .public)")
-        AppLogger.transcription.info("Description: \(appContext.description, privacy: .public)")
-        // The tab title is the name of the page the user is reading, and the
-        // focused-element title is the name of the field or document they are
-        // typing into. Both are user content and must never reach a log — os.log
-        // lines are attached to Sentry captures as the `recent_logs` extra. Log
-        // only whether each was resolved, which is all the prompt branches on.
-        AppLogger.transcription.info("Browser Tab Title present: \(appContext.browserTabTitle != nil, privacy: .public)")
-        AppLogger.transcription.info("Context Quality: \(appContext.contextQuality, privacy: .public)")
-        AppLogger.transcription.info("Focused Element Role: \(appContext.focusedElement.role ?? "None", privacy: .public)")
-        AppLogger.transcription.info("Focused Element Title present: \(appContext.focusedElement.title != nil, privacy: .public)")
-        AppLogger.transcription.info("Text Input Format: \(appContext.textInputFormat, privacy: .public)")
-        AppLogger.transcription.info("=== END CONTEXT ===")
+        appContext.logSummary(preCaptured: applicationContext != nil)
 
         let systemPrompt = PromptBuilder.systemPrompt(for: mode, applicationContext: appContext)
         let systemInfo = PromptBuilder.systemInfo(for: mode, vocabulary: vocabularyItems, applicationContext: appContext)
@@ -746,26 +727,8 @@ class AIPostProcessor: ObservableObject {
         // Fetch vocabulary data for improved accuracy
         let vocabularyItems = PersistenceController.shared.fetchAllVocabularyItems()
         
-        // LOG APPLICATION CONTEXT (streaming):
-        // Use pre-captured context if available, otherwise gather fresh
         let appContext = applicationContext ?? ApplicationContextGatherer.shared.gatherContext()
-        AppLogger.transcription.info("=== APPLICATION CONTEXT (Streaming) ===")
-        AppLogger.transcription.info("Context source: \(applicationContext != nil ? "Pre-captured at recording start" : "Fresh gather", privacy: .public)")
-        AppLogger.transcription.info("Active App: \(appContext.appName, privacy: .public)")
-        AppLogger.transcription.info("Bundle ID: \(appContext.bundleId, privacy: .public)")
-        AppLogger.transcription.info("Category: \(appContext.category, privacy: .public)")
-        AppLogger.transcription.info("Description: \(appContext.description, privacy: .public)")
-        // The tab title is the name of the page the user is reading, and the
-        // focused-element title is the name of the field or document they are
-        // typing into. Both are user content and must never reach a log — os.log
-        // lines are attached to Sentry captures as the `recent_logs` extra. Log
-        // only whether each was resolved, which is all the prompt branches on.
-        AppLogger.transcription.info("Browser Tab Title present: \(appContext.browserTabTitle != nil, privacy: .public)")
-        AppLogger.transcription.info("Context Quality: \(appContext.contextQuality, privacy: .public)")
-        AppLogger.transcription.info("Focused Element Role: \(appContext.focusedElement.role ?? "None", privacy: .public)")
-        AppLogger.transcription.info("Focused Element Title present: \(appContext.focusedElement.title != nil, privacy: .public)")
-        AppLogger.transcription.info("Text Input Format: \(appContext.textInputFormat, privacy: .public)")
-        AppLogger.transcription.info("=== END CONTEXT ===")
+        appContext.logSummary(label: "Streaming", preCaptured: applicationContext != nil)
 
         let systemPrompt = PromptBuilder.systemPrompt(for: mode, applicationContext: appContext)
         let systemInfo = PromptBuilder.systemInfo(for: mode, vocabulary: vocabularyItems, applicationContext: appContext)

@@ -47,6 +47,20 @@ enum AppActivationPolicyController {
 /// and reuse the existing window regardless of timing.
 enum MainWindowStore {
     static weak var window: NSWindow?
+
+    @MainActor
+    static func show(openWindow: OpenWindowAction) {
+        // The user asked for this window, so `launchMinimized` must not hide it.
+        HyperWhisperApp.suppressLaunchMinimizedHide()
+        NSApp.activate(ignoringOtherApps: true)
+
+        if let mainWindow = MainWindowStore.window
+            ?? NSApp.windows.first(where: { $0.identifier == .hyperwhisperMainWindow }) {
+            mainWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        openWindow(id: "mainWindow")
+    }
 }
 
 // MARK: - Main App Structure
@@ -1411,7 +1425,9 @@ struct MainWindowCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button {
-                Self.openSettings(appState: appState, showMainWindow: showMainWindow)
+                Self.openSettings(appState: appState) {
+                    MainWindowStore.show(openWindow: openWindow)
+                }
             } label: {
                 // An icon like the other app-menu items on macOS 26 (#2213)
                 Label("menu.settings".localized, systemImage: "gearshape")
@@ -1421,7 +1437,7 @@ struct MainWindowCommands: Commands {
 
         CommandGroup(replacing: .windowList) {
             Button(windowTitle) {
-                showMainWindow()
+                MainWindowStore.show(openWindow: openWindow)
             }
             .keyboardShortcut("0", modifiers: .command)
         }
@@ -1433,22 +1449,6 @@ struct MainWindowCommands: Commands {
     static func openSettings(appState: AppState, showMainWindow: () -> Void) {
         showMainWindow()
         appState.requestNavigation(to: .settings, trigger: .userChosen)
-    }
-
-    /// Brings the main window forward, or opens it when it was closed: the
-    /// same steps as the menu bar's `MainAppView.openMainWindow()`.
-    @MainActor
-    private func showMainWindow() {
-        // The user asked for this window, so `launchMinimized` must not hide it.
-        HyperWhisperApp.suppressLaunchMinimizedHide()
-        NSApp.activate(ignoringOtherApps: true)
-
-        if let mainWindow = MainWindowStore.window
-            ?? NSApp.windows.first(where: { $0.identifier == .hyperwhisperMainWindow }) {
-            mainWindow.makeKeyAndOrderFront(nil)
-            return
-        }
-        openWindow(id: "mainWindow")
     }
 }
 

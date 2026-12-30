@@ -51,6 +51,30 @@ struct PublicLogPrivacyTests {
         }
     }
 
+    @Test func allPromptPathsLogOnlyThePresenceOfTitles() throws {
+        let root = "app/macos/hyperwhisper/"
+        let summary = try ProductionSource.slice(
+            of: root + "Utilities/ApplicationContextGatherer.swift",
+            from: "func logSummary(", to: "=== END CONTEXT ==="
+        )
+        for field in ["Context source:", "Description:", "Context Quality:", "Focused Element Role:"] {
+            #expect(summary.contains(field))
+        }
+        for field in ["browserTabTitle", "focusedElement.title"] {
+            #expect(summary.contains("\(field) != nil"))
+            #expect(summary.components(separatedBy: field).count == 2)
+        }
+        #expect(!summary.contains("focusedElement.value"))
+        #expect(!summary.contains("screenOCRText"))
+
+        let transcription = root + "Managers/Transcription/"
+        let ai = try ProductionSource.code(of: transcription + "PostProcessing/AIPostProcessor.swift")
+        let cloud = try ProductionSource.code(of: transcription + "Providers/Cloud/HyperWhisperCloudProvider.swift")
+        #expect(ai.components(separatedBy: "appContext.logSummary(").count == 3)
+        #expect(cloud.contains("appContext.logSummary("))
+        #expect(!ai.contains("=== APPLICATION CONTEXT") && !cloud.contains("=== APPLICATION CONTEXT"))
+    }
+
     @Test func micBoostFailureOmitsDeviceNames() throws {
         let boost = try ProductionSource.slice(
             of: "app/macos/hyperwhisper/Managers/AudioRecording/Recording/RecordingLifecycle.swift",

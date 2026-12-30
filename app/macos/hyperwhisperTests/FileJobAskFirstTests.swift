@@ -270,14 +270,13 @@ struct FileJobGateTests {
     }
 
     @Test func theAlertStringsExistInEveryLocale() throws {
-        let root = ProductionSource.url("app/macos/hyperwhisper/Localizations")
-        let locales = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasSuffix(".lproj") }
-        #expect(locales.count >= 40)
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
         for locale in locales {
-            let table = try String(contentsOf: root.appendingPathComponent("\(locale)/Localizable.strings"), encoding: .utf8)
+            let lines = try ProductionSource.localizableLines(of: locale)
             for key in ["transcribe.file.busy.title", "transcribe.file.busy.message",
                         "transcribe.file.busy.keepRunning", "transcribe.file.busy.cancelAndStart"] {
-                #expect(table.contains("\"\(key)\" = \""), "\(locale) lacks \(key)")
+                _ = ProductionSource.onlyLine(forKey: key, in: lines, locale: locale)
             }
         }
         #expect("transcribe.file.busy.keepRunning".localized != "transcribe.file.busy.keepRunning")

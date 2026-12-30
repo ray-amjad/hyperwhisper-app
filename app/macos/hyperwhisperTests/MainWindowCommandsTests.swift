@@ -135,7 +135,8 @@ struct MainWindowCommandsTests {
             to: "CommandGroup(replacing: .windowList) {"
         )
         #expect(group.contains("Label(\"menu.settings\".localized, systemImage: \"gearshape\")"))
-        #expect(group.contains("Self.openSettings(appState: appState, showMainWindow: showMainWindow)"))
+        #expect(group.contains("Self.openSettings(appState: appState) {"))
+        #expect(group.contains("MainWindowStore.show(openWindow: openWindow)"))
         #expect(group.contains(".keyboardShortcut(\",\", modifiers: .command)"))
     }
 
@@ -146,19 +147,37 @@ struct MainWindowCommandsTests {
             to: "static func openSettings("
         )
         #expect(group.contains("Button(windowTitle)"))
-        #expect(group.contains("showMainWindow()"))
+        #expect(group.contains("MainWindowStore.show(openWindow: openWindow)"))
         #expect(group.contains(".keyboardShortcut(\"0\", modifiers: .command)"))
         #expect(group.components(separatedBy: "Button(").count == 2)
+    }
+
+    @Test func menuBarHistoryAndSettingsUseTheSameReopenAction() throws {
+        let path = "app/macos/hyperwhisper/Views/MainAppView.swift"
+        let menu = try ProductionSource.slice(
+            of: path,
+            from: "struct MenuBarItems:",
+            to: "Text(localized: \"menu.settings\")"
+        )
+        let buttons = menu.components(separatedBy: "Button {")
+        for page in ["history", "settings"] {
+            let button = try #require(buttons.first { $0.contains("appState.requestNavigation(to: .\(page),") })
+            #expect(button.contains("openMainWindow()"))
+        }
+        let action = try ProductionSource.slice(of: path, from: "private func openMainWindow() {", to: "}")
+        #expect(action.contains("MainWindowStore.show(openWindow: openWindow)"))
     }
 
     @Test func showMainWindowReusesTheWindowOrOpensOne() throws {
         let body = try ProductionSource.slice(
             of: Self.appPath,
-            from: "private func showMainWindow() {",
+            from: "static func show(openWindow: OpenWindowAction) {",
             to: "openWindow(id: \"mainWindow\")"
         )
         #expect(body.contains("HyperWhisperApp.suppressLaunchMinimizedHide()"))
+        #expect(body.contains("NSApp.activate(ignoringOtherApps: true)"))
         #expect(body.contains("MainWindowStore.window"))
+        #expect(body.contains("$0.identifier == .hyperwhisperMainWindow"))
         #expect(body.contains("makeKeyAndOrderFront(nil)"))
     }
 }

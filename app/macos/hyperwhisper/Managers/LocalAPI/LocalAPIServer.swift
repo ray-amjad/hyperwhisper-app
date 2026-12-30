@@ -1003,21 +1003,11 @@ final class LocalAPIServer: ObservableObject {
             AppLogger.network.warning("LocalAPI portfile: deleting a discovery file that is not valid JSON")
             return removePortFile(at: url)
         }
-        guard namedPID == ownerPID || !isProcessAlive(namedPID) else {
+        guard namedPID == ownerPID || !DarwinProcess.isAlive(namedPID) else {
             AppLogger.network.info("LocalAPI portfile: leaving the discovery file in place — it names live pid \(namedPID, privacy: .public), not this process")
             return false
         }
         return removePortFile(at: url)
-    }
-
-    /// True when `pid` names a running process. `kill(pid, 0)` sends nothing;
-    /// EPERM means the process exists but belongs to someone else, so it counts
-    /// as alive. A pid of 0 or below is no process (and `kill(0, …)` would
-    /// address this process group), so it counts as dead.
-    nonisolated static func isProcessAlive(_ pid: Int32) -> Bool {
-        guard pid > 0 else { return false }
-        if kill(pid, 0) == 0 { return true }
-        return errno != ESRCH
     }
 
     /// Unconditionally remove the discovery file. Callers decide whose it is.

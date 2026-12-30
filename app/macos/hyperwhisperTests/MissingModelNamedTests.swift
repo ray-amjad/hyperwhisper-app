@@ -23,7 +23,6 @@ struct MissingModelNamedTests {
     private static let modelAndModeKey = "transcription.error.modelNotDownloaded.modelAndMode"
     private static let modelKey = "transcription.error.modelNotDownloaded.model"
 
-    private static let localizations = "app/macos/hyperwhisper/Localizations"
     private static let providersDir = "app/macos/hyperwhisper/Managers/Transcription/Providers/Local"
     private static let fileFlowPath = "app/macos/hyperwhisper/Managers/Transcription/Flows/FileTranscriptionFlow.swift"
     private static let errorHandlingPath =
@@ -31,24 +30,9 @@ struct MissingModelNamedTests {
 
     // MARK: - Helpers
 
-    /// One locale's Localizable.strings, one entry per line. Split on "\n"
-    /// only, with a trailing "\r" dropped: some files mix CRLF and LF, and
-    /// `.newlines` would count a CRLF as two lines.
-    nonisolated private static func lines(of locale: String) throws -> [String] {
-        let url = ProductionSource.url("\(localizations)/\(locale).lproj/Localizable.strings")
-        return try ProductionSource.text(of: url)
-            .components(separatedBy: "\n")
-            .map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-    }
-
-    /// The value of `key` in one locale's Localizable.strings, read from the
-    /// source file. `nil` when the key is missing.
-    nonisolated private static func value(of key: String, in locale: String) throws -> String? {
+    nonisolated private static func value(of key: String, in line: String) -> String? {
         let prefix = "\"\(key)\" = \""
-        let lines = try Self.lines(of: locale)
-        guard let line = lines.first(where: { $0.hasPrefix(prefix) }) else { return nil }
-        var rest = Substring(line.dropFirst(prefix.count))
-        rest = Substring(rest.trimmingCharacters(in: .whitespaces))
+        let rest = line.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
         guard rest.hasSuffix("\";") else { return nil }
         return String(rest.dropLast(2))
     }
@@ -56,7 +40,10 @@ struct MissingModelNamedTests {
     /// Key → the English (Base) format string, so the English assertions do not
     /// depend on the test process's language.
     nonisolated private static func english(_ key: String) -> String {
-        (try? value(of: key, in: "Base")) ?? key
+        let base = ProductionSource.url(ProductionSource.localizationsPath).appendingPathComponent("Base.lproj")
+        guard let lines = try? ProductionSource.localizableLines(of: base),
+              let line = ProductionSource.onlyLine(forKey: key, in: lines, locale: base) else { return key }
+        return value(of: key, in: line) ?? key
     }
 
     /// The format specifiers in a value, in order of appearance.
@@ -139,28 +126,20 @@ struct MissingModelNamedTests {
     /// Every locale has both keys, once each, with the specifiers Base has,
     /// right after the old key, which stays as the fallback.
     @Test func everyLocaleHasTheNewKeysRightAfterTheOldOne() throws {
-        let root = ProductionSource.url(Self.localizations)
-        let locales = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "lproj" }
-            .map { $0.deletingPathExtension().lastPathComponent }
+        let locales = try ProductionSource.localeDirectories()
         #expect(locales.count == 40)
 
-        for locale in locales {
-            let lines = try Self.lines(of: locale)
-            let starts = { (key: String) in
-                lines.indices.filter { lines[$0].hasPrefix("\"\(key)\" = \"") }
-            }
-            let old = starts(Self.oldKey)
-            let both = starts(Self.modelAndModeKey)
-            let model = starts(Self.modelKey)
-            #expect(old.count == 1, "\(locale) keeps \(Self.oldKey)")
-            #expect(both.count == 1, "\(locale) needs one \(Self.modelAndModeKey)")
-            #expect(model.count == 1, "\(locale) needs one \(Self.modelKey)")
-            guard let o = old.first, let b = both.first, let m = model.first else { continue }
-            #expect(b == o + 1 && m == o + 2, "\(locale): the new keys go right after \(Self.oldKey)")
+        for directory in locales {
+            let locale = directory.lastPathComponent
+            let lines = try ProductionSource.localizableLines(of: directory)
+            let old = ProductionSource.onlyLineIndex(forKey: Self.oldKey, in: lines, locale: directory)
+            let both = ProductionSource.onlyLineIndex(forKey: Self.modelAndModeKey, in: lines, locale: directory)
+            let model = ProductionSource.onlyLineIndex(forKey: Self.modelKey, in: lines, locale: directory)
+            guard let old, let both, let model else { continue }
+            #expect(both == old + 1 && model == old + 2, "\(locale): the new keys go right after \(Self.oldKey)")
 
-            let bothValue = try #require(try Self.value(of: Self.modelAndModeKey, in: locale), "\(locale)")
-            let modelValue = try #require(try Self.value(of: Self.modelKey, in: locale), "\(locale)")
+            let bothValue = try #require(Self.value(of: Self.modelAndModeKey, in: lines[both]), "\(locale)")
+            let modelValue = try #require(Self.value(of: Self.modelKey, in: lines[model]), "\(locale)")
             #expect(Self.specifiers(in: bothValue).sorted() == ["%1$@", "%2$@"], "\(locale) \(Self.modelAndModeKey)")
             #expect(Self.specifiers(in: modelValue) == ["%1$@"], "\(locale) \(Self.modelKey)")
             #expect(!bothValue.contains("\""), "\(locale): an unescaped quote")

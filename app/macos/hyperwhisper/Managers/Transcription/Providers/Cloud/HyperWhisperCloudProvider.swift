@@ -1299,17 +1299,7 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
     private func buildPostProcessingPrompt(for mode: Mode, vocabulary: [Vocabulary]) async -> String {
         return await MainActor.run {
             let appContext = self.applicationContext ?? ApplicationContextGatherer.shared.gatherContext()
-            AppLogger.transcription.info("=== APPLICATION CONTEXT (HyperWhisper Cloud) ===")
-            AppLogger.transcription.info("Source: \(self.applicationContext != nil ? "pre-captured" : "fresh gather", privacy: .public)")
-            AppLogger.transcription.info("Active App: \(appContext.appName, privacy: .public)")
-            AppLogger.transcription.info("Bundle ID: \(appContext.bundleId, privacy: .public)")
-            AppLogger.transcription.info("Category: \(appContext.category, privacy: .public)")
-            AppLogger.transcription.info("Text Input Format: \(appContext.textInputFormat, privacy: .public)")
-            // The tab title is the name of the page the user is reading. It is
-            // user content and must never reach a log; only whether one was
-            // resolved, which is all the prompt builder branches on.
-            AppLogger.transcription.info("Browser Tab Title present: \(appContext.browserTabTitle != nil, privacy: .public)")
-            AppLogger.transcription.info("=== END CONTEXT ===")
+            appContext.logSummary(label: "HyperWhisper Cloud", preCaptured: self.applicationContext != nil)
 
             // Concatenate static prompt + dynamic info for HW Cloud backend
             let systemPrompt = PromptBuilder.systemPrompt(

@@ -8,7 +8,7 @@
 import Foundation
 import CoreData
 import AVFoundation
-import Darwin  // sysctl(KERN_PROC_PID) for this process's kernel start time
+import Darwin
 
 /// One `.incomplete_*.wav` file found by the orphan-WAV directory scan.
 ///
@@ -127,21 +127,7 @@ class CrashRecoveryManager {
     /// a few seconds before the crash. Derived from the kernel's process start time so
     /// it survives clock drift relative to `Date()` better than a captured `Date()`.
     /// Nil means preserve the original wall-clock staleness cutoff.
-    private static let processLaunchDate: Date? = CrashRecoveryManager.kernelProcessStartDate()
-
-    /// Read this process's start time from the kernel via `sysctl(KERN_PROC_PID)`.
-    /// Returns nil if the lookup fails for any reason.
-    private static func kernelProcessStartDate() -> Date? {
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        let result = sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0)
-        guard result == 0, size >= MemoryLayout<kinfo_proc>.stride else { return nil }
-        let startTime = info.kp_proc.p_starttime
-        let seconds = TimeInterval(startTime.tv_sec) + TimeInterval(startTime.tv_usec) / 1_000_000
-        guard seconds > 0 else { return nil }
-        return Date(timeIntervalSince1970: seconds)
-    }
+    private static let processLaunchDate: Date? = DarwinProcess.startTime(getpid())
 
     // MARK: - Initialization
 

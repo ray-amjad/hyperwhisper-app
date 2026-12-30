@@ -100,7 +100,7 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
-/// Applies the same rounded background and border styling conditionally (legacy helper used by existing rows).
+/// Draws the shared card background and border for standalone settings rows.
 struct ConditionalBackgroundModifier: ViewModifier {
     let standalone: Bool
 
@@ -109,7 +109,7 @@ struct ConditionalBackgroundModifier: ViewModifier {
             .background(
                 Group {
                     if standalone {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
                             .fill(.thinMaterial)
                     } else {
                         Color.clear
@@ -119,7 +119,7 @@ struct ConditionalBackgroundModifier: ViewModifier {
             .overlay(
                 Group {
                     if standalone {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
                             .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
                     }
                 }

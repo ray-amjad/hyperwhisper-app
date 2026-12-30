@@ -96,7 +96,7 @@ extension AccessibilityHelper {
     /// Concurrent calls share a single polling loop instead of spawning
     /// parallel timer chains; each caller's completion is queued and fired once.
     /// - Parameter completion: Called with `true` when permission is granted,
-    ///   or `false` if polling timed out or was cancelled
+    ///   or `false` if polling timed out
     func waitForAccessibilityPermission(completion: @escaping (Bool) -> Void) {
         permissionPollingCompletions.append(completion)
         // Each caller represents a fresh prompt, so restart the shared deadline —
@@ -124,17 +124,7 @@ extension AccessibilityHelper {
                 }
                 try? await Task.sleep(nanoseconds: 300_000_000)
             }
-            // Cancelled: cancelAccessibilityPermissionPolling() already tore down
-            // the shared state synchronously, so exit silently
         }
-    }
-
-    /// Cancel any active permission polling (e.g. when the prompting view goes away)
-    /// Queued completions are called with `false`
-    func cancelAccessibilityPermissionPolling() {
-        guard permissionPollingTask != nil else { return }
-        permissionPollingTask?.cancel()
-        finishPermissionPolling(granted: false)
     }
 
     /// Tear down the shared polling loop and fire all queued completions once

@@ -88,6 +88,28 @@ public struct ApplicationContext {
 
     /// OCR text extracted from the screen at recording start (nil when disabled/failed/not captured)
     let screenOCRText: String?
+
+    func logSummary(label: StaticString? = nil, preCaptured: Bool) {
+        let suffix = label.map { " (\($0))" } ?? ""
+        let source = preCaptured ? "Pre-captured at recording start" : "Fresh gather"
+        AppLogger.transcription.info("=== APPLICATION CONTEXT\(suffix, privacy: .public) ===")
+        AppLogger.transcription.info("Context source: \(source, privacy: .public)")
+        AppLogger.transcription.info("Active App: \(self.appName, privacy: .public)")
+        AppLogger.transcription.info("Bundle ID: \(self.bundleId, privacy: .public)")
+        AppLogger.transcription.info("Category: \(self.category, privacy: .public)")
+        AppLogger.transcription.info("Description: \(self.description, privacy: .public)")
+        // The tab title is the name of the page the user is reading, and the
+        // focused-element title is the name of the field or document they are
+        // typing into. Both are user content and must never reach a log — os.log
+        // lines are attached to Sentry captures as the `recent_logs` extra. Log
+        // only whether each was resolved, which is all the prompt branches on.
+        AppLogger.transcription.info("Browser Tab Title present: \(self.browserTabTitle != nil, privacy: .public)")
+        AppLogger.transcription.info("Context Quality: \(self.contextQuality, privacy: .public)")
+        AppLogger.transcription.info("Focused Element Role: \(self.focusedElement.role ?? "None", privacy: .public)")
+        AppLogger.transcription.info("Focused Element Title present: \(self.focusedElement.title != nil, privacy: .public)")
+        AppLogger.transcription.info("Text Input Format: \(self.textInputFormat, privacy: .public)")
+        AppLogger.transcription.info("=== END CONTEXT ===")
+    }
 }
 
 /// Information about the currently focused UI element

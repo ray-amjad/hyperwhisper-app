@@ -159,21 +159,13 @@ struct FileTranscriptionOpenModelLibraryTests {
     // MARK: - Copy
 
     @Test func everyLocaleHasTheButtonRightAfterTheMissingModelText() throws {
-        let localizations = ProductionSource.url("app/macos/hyperwhisper/Localizations")
-        let locales = try FileManager.default.contentsOfDirectory(
-            at: localizations,
-            includingPropertiesForKeys: nil
-        ).filter { $0.pathExtension == "lproj" }
+        let locales = try ProductionSource.localeDirectories()
         #expect(locales.count == 40)
 
         for locale in locales {
-            let lines = try ProductionSource.text(of: locale.appendingPathComponent("Localizable.strings"))
-                .components(separatedBy: .newlines)
-            let matches = lines.indices.filter { lines[$0].hasPrefix("\"\(Self.key)\" = \"") }
-            #expect(matches.count == 1, "\(locale.lastPathComponent) needs exactly one \(Self.key)")
-            guard let index = matches.first else { continue }
+            let lines = try ProductionSource.localizableLines(of: locale)
+            guard let index = ProductionSource.onlyLineIndex(forKey: Self.key, in: lines, locale: locale) else { continue }
             let line = lines[index]
-            #expect(line.trimmingCharacters(in: .whitespaces).hasSuffix("\";"), "\(locale.lastPathComponent)")
             #expect(!line.contains("%"), "\(locale.lastPathComponent) takes no format arguments")
             #expect(line != "\"\(Self.key)\" = \"\";", "\(locale.lastPathComponent) is empty")
             #expect(index > 0 && lines[index - 1].hasPrefix("\"transcription.error.modelNotDownloaded"),
