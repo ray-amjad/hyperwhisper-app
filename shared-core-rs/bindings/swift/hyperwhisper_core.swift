@@ -23650,6 +23650,19 @@ public func buildSystemPrompt(ctx: PromptContext) -> String {
 })
 }
 /**
+ * Whether an accepted cleanup omitted a passage the preset must preserve.
+ */
+public func cleanupDroppedContent(preset: Preset, userSystemPrompt: String, original: String, cleaned: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cleanup_dropped_content(
+        FfiConverterTypePreset.lower(preset),
+        FfiConverterString.lower(userSystemPrompt),
+        FfiConverterString.lower(original),
+        FfiConverterString.lower(cleaned),$0
+    )
+})
+}
+/**
  * The sleep admitted for a core delay: jitter, then the remaining-budget cap.
  * `budget_ms == 0` = no cap.
  */
@@ -26871,6 +26884,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_build_system_prompt() != 19711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cleanup_dropped_content() != 18762) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms() != 55731) {

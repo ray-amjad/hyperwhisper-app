@@ -80,6 +80,20 @@ public static partial class SharedCoreBridge
             HyperwhisperCoreMethods.BuildSystemInfo(native));
     }
 
+    public static bool CleanupDroppedContent(
+        string? preset, string? userSystemPrompt, string original, string cleaned) =>
+        HyperwhisperCoreMethods.CleanupDroppedContent(
+            PresetFromRaw(preset), userSystemPrompt ?? string.Empty, original, cleaned);
+
+    public static PortableCompletionEvaluation EvaluateLocalCompletion(string original, string content)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(content);
+        // LLamaSharp provides no finish reason.
+        var native = HyperwhisperCoreMethods.EvaluateCompletion(original, content, CompletionState.Unspecified);
+        return new PortableCompletionEvaluation(native.text, native.accepted, native.failure.ToString());
+    }
+
     public static PortableCompletionEvaluation EvaluateLlmResponseJson(
         PortableLlmWireProtocol wireProtocol,
         string responseJson,

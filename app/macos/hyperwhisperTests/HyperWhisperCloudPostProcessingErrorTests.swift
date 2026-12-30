@@ -205,6 +205,27 @@ struct HyperWhisperCloudPostProcessingErrorTests {
         #expect(processor.licenseManager === licenseManager)
     }
 
+    @Test func aMissingEndingKeepsTheTranscriptAndDoesNotMutate() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = makeCloudMode(persistence, model: "groq:openai/gpt-oss-120b")
+        let (processor, licenseManager) = makeLicensedProcessor()
+        let signal = MutationSignal()
+        let original = "Open the calendar. Do not book the tickets until we confirm the dates."
+        let stub = StubbedCloudResponse(status: 200, headers: [:], body: #"{"corrected":"Open the calendar."}"#)
+
+        let result = try await processor.performHyperWhisperCloudPostProcessing(
+            text: original, mode: mode, applicationContext: ApplicationContext.none,
+            mutationSignal: signal, session: stub.makeSession()
+        )
+
+        #expect(stub.requestCount == 1)
+        #expect(result == original)
+        #expect(!processor.didMutateLastRun)
+        #expect(!signal.didMutate)
+        #expect(signal.resolvedModel == nil)
+        #expect(processor.licenseManager === licenseManager)
+    }
+
     /// #314: the reported model is the one the client SENT (`X-LLM-Model`),
     /// never the `X-LLM-Provider` display label the backend answers with.
     @Test func aSuccessReportsTheSentModelNotTheProviderResponseHeader() async throws {

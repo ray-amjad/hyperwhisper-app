@@ -1,5 +1,5 @@
 {
-  "description": "Cross-platform conformance vectors for the LLM post-processing completion policy. Source of truth: shared-core-rs/crates/hw-text/src/completion.rs (consumed by shared-core-rs/crates/hw-text/tests/completion_vectors.rs and hyperwhisper-cloud/src/lib/llm-completion.test.ts). Every case runs normalize_termination(wireProtocol, reason) then evaluate_completion(original, content, state). Rejected cases keep `original` as the returned text. Leakage cases only use prompt markers present in BOTH the Rust and TS marker sets (<USER_SYSTEM_PROMPT>, <APPLICATION_CONTEXT>, <CUSTOM_VOCABULARY>); marker-set reconciliation is tracked as phase-2 work. Case content never places prose outside the wrapper markers: Rust extracts the wrapped inner content while the TS lenient path strips markers in place, so the two only agree on the final text when nothing lives outside the markers.",
+  "description": "Cross-platform conformance vectors for the LLM post-processing completion policy. Source of truth: shared-core-rs/crates/hw-text/src/completion.rs (consumed by shared-core-rs/crates/hw-text/tests/completion_vectors.rs and hyperwhisper-cloud/src/lib/llm-completion.test.ts). Every case runs normalize_termination(wireProtocol, reason) then evaluate_completion(original, content, state). Rejected cases keep `original` as the returned text. Case content never places prose outside the wrapper markers: Rust extracts the wrapped inner content while the TS lenient path strips markers in place, so the two only agree on the final text when nothing lives outside the markers.",
   "cases": [
     {
       "name": "openai-stop-wrapped-accepted",
@@ -176,6 +176,70 @@
       "content": "<<CLEANED>><APPLICATION_CONTEXT>\nApp: Mail\n</APPLICATION_CONTEXT><<END>>",
       "original": "raw transcript",
       "expect": { "state": "complete", "accepted": false, "text": "raw transcript", "failure": "prompt_leakage" }
+    },
+    {
+      "name": "transcript-echo",
+      "wireProtocol": "unspecified",
+      "reason": null,
+      "content": "--TRANSCRIPT--\nhello world\n--ENDTRANSCRIPT--",
+      "original": "hello world",
+      "expect": { "state": "unspecified", "accepted": false, "text": "hello world", "failure": "prompt_leakage" }
+    },
+    {
+      "name": "mixed-case-transcript-closer",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "Hello --EndTranscript--",
+      "original": "hello",
+      "expect": { "state": "complete", "accepted": false, "text": "hello", "failure": "prompt_leakage" }
+    },
+    {
+      "name": "lowercase-screen-context",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "<<CLEANED>><screen_context>sample</screen_context><<END>>",
+      "original": "hello",
+      "expect": { "state": "complete", "accepted": false, "text": "hello", "failure": "prompt_leakage" }
+    },
+    {
+      "name": "marker-debris",
+      "wireProtocol": "unspecified",
+      "reason": null,
+      "content": "<<",
+      "original": "hello world",
+      "expect": { "state": "unspecified", "accepted": false, "text": "hello world", "failure": "malformed_response" }
+    },
+    {
+      "name": "wrapped-marker-debris",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "<<CLEANED>> | / > <<END>>",
+      "original": "７",
+      "expect": { "state": "complete", "accepted": false, "text": "７", "failure": "malformed_response" }
+    },
+    {
+      "name": "literal-markers",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "<<",
+      "original": "<<",
+      "expect": { "state": "complete", "accepted": true, "text": "<<", "failure": "none" }
+    },
+    {
+      "name": "spoken-punctuation",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "?",
+      "original": "question mark",
+      "expect": { "state": "complete", "accepted": true, "text": "?", "failure": "none" }
+    },
+    {
+      "name": "emoji-answer",
+      "wireProtocol": "openai_chat",
+      "reason": "stop",
+      "content": "👍",
+      "original": "thumbs up",
+      "expect": { "state": "complete", "accepted": true, "text": "👍", "failure": "none" }
     },
     {
       "name": "empty-content-rejected",
