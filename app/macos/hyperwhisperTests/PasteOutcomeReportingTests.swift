@@ -314,14 +314,14 @@ struct PasteOutcomeReportingTests {
 
     // MARK: - #2716: a target that did not come forward
 
-    /// Only a positive mismatch may refuse a paste. Everything macOS cannot name,
-    /// and an app with several processes, keeps pasting as before.
+    /// A different instance of the same app must also block the paste.
     @Test func onlyADifferentFrontmostAppBlocksThePaste() {
         func blocks(_ target: (pid_t, String?), front: (pid_t?, String?)) -> Bool {
             AccessibilityHelper.isAnotherApp(targetPID: target.0, targetBundleID: target.1,
                                              frontmostPID: front.0, frontmostBundleID: front.1)
         }
         #expect(blocks((10, "com.example.notes"), front: (20, "com.example.finder")))
+        #expect(blocks((10, "com.example.notes"), front: (20, "com.example.notes")))
         #expect(blocks((10, nil), front: (20, "com.example.finder")))
         #expect(blocks((10, "com.example.notes"), front: (20, nil)))
         // A frontmost app whose LaunchServices record lost its PID still has a name.
@@ -329,7 +329,6 @@ struct PasteOutcomeReportingTests {
 
         #expect(!blocks((10, "com.example.notes"), front: (10, "com.example.notes")))
         #expect(!blocks((10, nil), front: (10, nil)))
-        #expect(!blocks((10, "com.example.notes"), front: (20, "com.example.notes")))
         #expect(!blocks((10, "com.example.notes"), front: (nil, "com.example.notes")))
         #expect(!blocks((10, "com.example.notes"), front: (nil, nil)))
     }

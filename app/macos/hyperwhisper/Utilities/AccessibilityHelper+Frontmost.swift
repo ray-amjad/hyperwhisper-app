@@ -35,16 +35,15 @@ extension AccessibilityHelper {
                                  frontmostBundleID: front?.bundleIdentifier)
     }
 
-    /// Pure core of `isAnotherAppFrontmost`. Only a positive mismatch counts: an
-    /// app with several processes is matched by bundle ID, and a frontmost app
-    /// that macOS cannot name (or none at all) is not "another app".
+    /// Two instances can share a bundle ID. Compare bundle IDs only when
+    /// the frontmost PID is unavailable.
     nonisolated static func isAnotherApp(targetPID: pid_t,
                                          targetBundleID: String?,
                                          frontmostPID: pid_t?,
                                          frontmostBundleID: String?) -> Bool {
-        if frontmostPID == targetPID { return false }
+        if let frontmostPID { return frontmostPID != targetPID }
         if let targetBundleID, let frontmostBundleID { return frontmostBundleID != targetBundleID }
-        return frontmostPID != nil
+        return false
     }
 
     // MARK: - PID Repair
