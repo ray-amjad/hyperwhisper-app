@@ -57,7 +57,10 @@ public sealed partial class ApplicationLocalApiBackend
         await _recordingToggle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await _workflow.CancelAsync().ConfigureAwait(false);
+            // Once stop owns the coordinator, cancel the workflow directly so it can interrupt transcription.
+            var cancel = _workflow.Snapshot.State == TranscriptionWorkflowState.Recording
+                ? _cancelAppRecording?.Invoke(cancellationToken) : null;
+            await (cancel ?? _workflow.CancelAsync()).ConfigureAwait(false);
             _activeRecordingRequest = null;
             return ToRecordingState(_workflow.Snapshot);
         }

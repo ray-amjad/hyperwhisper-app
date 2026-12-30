@@ -35,6 +35,23 @@ static class RecordingStatusAfterStopTests
         Check(shell.Status.Message == "Ready", "the API stop left the recording status behind");
     });
 
+    public static Task ApiCancelsDictation() => RunWithApiAsync(async (shell, _, interaction, api, injection, database) =>
+    {
+        var next = new HyperWhisper.Data.Entities.Mode { Name = "Next", Language = "fr" };
+        await new ModeRepository(database).UpsertAsync(next);
+        shell.Settings.PasteResultText = true;
+        await interaction.StartRecordingAsync();
+        Check(!(await api.CancelRecordingAsync(default)).IsRecording, "the API did not cancel dictation");
+        Check(injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+            "the API cancel left the paste target open");
+        shell.Modes.Selected = next;
+        Check((await api.ToggleRecordingAsync(default)).IsRecording, "the new API recording did not start");
+        await api.ToggleRecordingAsync(default);
+        var saved = (await new HistoryRepository(database).ListAsync()).Single();
+        Check(saved.ModeId == next.Id, "the API recording inherited the cancelled mode");
+        Check(injection.Events.Count == 4, "the API recording reused the cancelled paste session");
+    });
+
     public static Task ApiRecordingStatus() => RunWithApiAsync(async (shell, session, _, api, injection, _) =>
     {
         var line = "";
@@ -48,6 +65,11 @@ static class RecordingStatusAfterStopTests
             else await api.ToggleRecordingAsync(default);
             Check(line == "Ready - Press Ctrl+Alt to record", $"the status bar read '{line}' after API capture");
         }
+        shell.Status.Failure("screen_ocr_failed", "Screen recognition could not be completed.");
+        Check((await api.ToggleRecordingAsync(default)).IsRecording, "the API did not start after an error");
+        Check(line == "Recording… - Screen recognition could not be completed.", $"during capture the status bar read '{line}'");
+        await api.CancelRecordingAsync(default);
+        Check(line == "Screen recognition could not be completed.", "cancel lost the original error");
         Check(injection.Events.Count == 0, "an API start opened an in-app paste session");
     });
 
@@ -204,7 +226,8 @@ static class RecordingStatusAfterStopTests
             var api = new ApplicationLocalApiBackend(new ModeRepository(database), new HistoryRepository(database),
                 workflow, new EmptyCatalog(), new MissingPrivateFiles(), paths, "1.0",
                 selectedModeId: () => shell.Modes.Selected?.Id,
-                stopAppRecording: token => session.TryStopFromApiAsync(interaction, token));
+                stopAppRecording: token => session.TryStopFromApiAsync(interaction, token),
+                cancelAppRecording: interaction.TryCancelDictationAsync);
             await body(shell, session, interaction, api, injection, database);
         });
     }

@@ -260,7 +260,6 @@ public partial class MainWindow : Window
         Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
-        Activated += (_, _) => _pendingTrayShow = null;
         PropertyChanged += OnWindowPropertyChanged;
         // The Model Library's Whisper line names a missing hyperwhisper-cuda package and the
         // backend used instead; it re-reads the picker each time the picker changes (#1002).
@@ -1638,16 +1637,17 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private (WindowState State, long Started)? _pendingTrayShow;
+    private WindowState? _pendingTrayShow;
 
     /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
     internal void ShowFromTray()
     {
         var wasVisible = IsVisible;
-        // KWin may already have minimised a still-visible window without telling Avalonia.
-        // Keep Show in force until activation or the next state notification.
+        // Only a minimise already visible to X11 can be stale. Focus may arrive before
+        // Avalonia reports it, so consume the restore on the state change, not activation.
         _pendingTrayShow = wasVisible && MinimizeToTray && WindowState != WindowState.Minimized
-            ? (WindowState, Stopwatch.GetTimestamp()) : null;
+            && TryGetPlatformHandle() is { HandleDescriptor: "XID" } handle && X11WindowFrameExtents.IsHidden(handle.Handle)
+            ? WindowState : null;
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Show();
         Activate();
@@ -1757,12 +1757,9 @@ public partial class MainWindow : Window
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != WindowStateProperty) return;
-        var show = _pendingTrayShow;
+        var restore = _pendingTrayShow;
         _pendingTrayShow = null;
         if (WindowState != WindowState.Minimized || !MinimizeToTray) return;
-        // A WM can decline activation. Don't consume a later, deliberate minimise in that case.
-        var restore = show is { } pending && Stopwatch.GetElapsedTime(pending.Started) < TimeSpan.FromMilliseconds(500)
-            ? pending.State : (WindowState?)null;
         Dispatcher.UIThread.Post(() =>
         {
             if (!IsVisible || WindowState != WindowState.Minimized || !MinimizeToTray) return;
@@ -1801,6 +1798,7 @@ public partial class MainWindow : Window
             // /recording/toggle records with the mode picked in the app (#2406).
             selectedModeId: () => _viewModel.Modes.Selected?.Id,
             stopAppRecording: token => _recordingSession.TryStopFromApiAsync(_interaction, token),
+            cancelAppRecording: _interaction.TryCancelDictationAsync,
             modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
     }
 
@@ -2979,10 +2977,15 @@ public partial class MainWindow : Window
     /// rather than record or the app is busy, and none on an error line, as Windows' status.failed has none.
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
     internal static string StatusBarLine(UiStatus status, string? shortcut, string hintFormat,
-        LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        !status.HasError && recording is { CanStop: true } ? LinuxInteractionRecordingSession.RecordingStatus :
-            ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
-                withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
+        LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording)
+    {
+        var line = ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
+            withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
+        if (recording is not { CanStop: true }) return line;
+        if (!status.HasError) return LinuxInteractionRecordingSession.RecordingStatus;
+        // API capture has no in-app overlay to indicate that the microphone is live.
+        return session is { HasPreparedAudio: true } ? line : $"{LinuxInteractionRecordingSession.RecordingStatus} - {line}";
+    }
 
     private IDisposable? _statusBarWatch;
 

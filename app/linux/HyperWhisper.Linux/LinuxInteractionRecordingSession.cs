@@ -89,8 +89,10 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     /// <summary>PrepareAudio ran and no restore has taken it yet, true even before IsActive (#1038); or a restore that was
     /// taken is still waiting out its delay, which the quit must not outlive.</summary>
-    public bool HasAudioToRestore => Volatile.Read(ref _audioPrepared) != 0
+    public bool HasAudioToRestore => HasPreparedAudio
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
+
+    internal bool HasPreparedAudio => Volatile.Read(ref _audioPrepared) != 0;
 
     public async ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,

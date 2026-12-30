@@ -101,7 +101,9 @@ public partial class CustomEndpointWindow : Window
         var nameIsDefault = string.IsNullOrWhiteSpace(name.Text)
             || name.Text == OllamaName || name.Text == LmStudioName;
         var urlIsDefault = string.IsNullOrWhiteSpace(url.Text)
-            || url.Text == OllamaUrl || url.Text == LmStudioUrl;
+            || url.Text == OllamaUrl || url.Text == LmStudioUrl
+            || url.Text == EndpointRoutes(OllamaUrl, true, false).Chat
+            || url.Text == EndpointRoutes(LmStudioUrl, false, false).Chat;
 
         if (Checked("EndpointTabLmStudio"))
         {
@@ -130,11 +132,15 @@ public partial class CustomEndpointWindow : Window
         var end = url.IndexOfAny(['?', '#']);
         var suffix = end < 0 ? "" : url[end..];
         var root = (end < 0 ? url : url[..end]).TrimEnd('/');
+        // Custom also accepts explicit, nonstandard request paths. Only expand a server
+        // root or a versioned OpenAI base, so editing a name cannot rewrite a custom route.
+        var customBase = root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase)
+            || (Uri.TryCreate(root, UriKind.Absolute, out var address) && address.AbsolutePath == "/");
         if (root.EndsWith(chat, StringComparison.OrdinalIgnoreCase))
             root = root[..^chat.Length];
         if (ollama && !root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
             root += "/v1";
-        return (custom ? url : root + chat + suffix, root + "/models" + suffix);
+        return (custom && !customBase ? url : root + chat + suffix, root + "/models" + suffix);
     }
 
     private void ResetTestResult()

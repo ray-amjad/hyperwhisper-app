@@ -56,12 +56,13 @@ public sealed partial class ApplicationLocalApiBackend
             // the patch is applied (issue #536).
             var wasDefault = mode.IsDefault;
             var storedName = mode.Name;
+            var previousPostProcessingMode = mode.PostProcessingMode;
             var facts = ApplyModeDocument(mode, patch, HwLocalApiModeOperation.Patch);
             ApplyInferredAccuracyTier(mode, facts, HwLocalApiModeOperation.Patch);
             NormalizeMode(mode, facts);
             ModePatchNulls.Apply(mode, patch);
             mode.ModifiedDate = DateTime.UtcNow;
-            ValidateMode(mode, facts, HwLocalApiModeOperation.Patch);
+            ValidateMode(mode, facts, HwLocalApiModeOperation.Patch, previousPostProcessingMode);
             EnsureUniqueName(mode, existing, HwLocalApiModeOperation.Patch);
             if (SharedCoreBridge.CheckModeNameChange(wasDefault, storedName, mode.Name)
                 == PortableModeNameChange.RejectedDefaultIsFixed)
@@ -196,7 +197,7 @@ public sealed partial class ApplicationLocalApiBackend
     /// closes.
     /// </para>
     /// </remarks>
-    private void ValidateMode(Mode mode, ModeDocumentFacts facts, HwLocalApiModeOperation operation)
+    private void ValidateMode(Mode mode, ModeDocumentFacts facts, HwLocalApiModeOperation operation, int previousPostProcessingMode = 0)
     {
         mode.Name = mode.Name.Trim();
         var failure = HyperwhisperCoreMethods.LocalApiValidateMode(new HwLocalApiModeValidationInput(
@@ -221,7 +222,7 @@ public sealed partial class ApplicationLocalApiBackend
         // Enabling post-processing still requires a provider. A PATCH may clear the provider
         // independently, and an unrelated edit must leave that cleared field alone.
         if (mode.PostProcessingMode != 0 && string.IsNullOrWhiteSpace(mode.PostProcessingProvider)
-            && (operation == HwLocalApiModeOperation.Create || facts.PostProcessingMode.HasValue || mode.PostProcessingProvider is not null))
+            && (mode.PostProcessingMode != previousPostProcessingMode || mode.PostProcessingProvider is not null))
             throw new ArgumentException("An enabled post-processing mode requires a provider.");
         if (mode.ProviderType == "cloud")
         {

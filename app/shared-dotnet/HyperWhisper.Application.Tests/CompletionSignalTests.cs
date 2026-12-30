@@ -42,10 +42,15 @@ static class CompletionSignalTests
     {
         // Count the actual ordered History queries, including the initial load as a positive control.
         var lists = 0;
+        var statisticsThread = 0;
         using var app = await App.CreateAsync(root, sql =>
         {
             if (sql.Contains("FROM \"Transcripts\"", StringComparison.Ordinal) && sql.Contains("ORDER BY", StringComparison.Ordinal))
                 Interlocked.Increment(ref lists);
+            if (sql.Contains("FROM \"Transcripts\"", StringComparison.Ordinal)
+                && sql.Contains("\"Duration\"", StringComparison.Ordinal) && sql.Contains("\"Text\"", StringComparison.Ordinal)
+                && !sql.Contains("WHERE", StringComparison.Ordinal) && !sql.Contains("ORDER BY", StringComparison.Ordinal))
+                Volatile.Write(ref statisticsThread, Environment.CurrentManagedThreadId);
         });
         Check(lists == 1, "did not observe the initial History list");
         lists = 0;
@@ -62,6 +67,25 @@ static class CompletionSignalTests
             && history.GroupedItems[0] is HistoryDateGroup && history.GroupedItems[1] == history.Items[0],
             "the newest transcript was not added under its day header");
         Check(app.Shell.Home.HistoryCount == 2 && app.Shell.Home.AllTime.WordCount == 2, "Home missed a save");
+
+        new SingleThreadUiContext().Run(async () =>
+        {
+            var uiThread = Environment.CurrentManagedThreadId;
+            statisticsThread = 0;
+            await app.Shell.Home.RefreshAsync();
+            Check(statisticsThread != 0 && statisticsThread != uiThread, "Home did not read all statistics off the UI thread");
+        });
+
+        await history.ReopenAsync();
+        Check(lists == 0 && history.TryReuseLoadedRows(), "revisiting History after dictation listed the table");
+        await app.History.AddAsync(new Transcript { Text = "recovered", Status = TranscriptStatus.Completed });
+        await app.DictateAsync();
+        Check(!history.TryReuseLoadedRows(), "a save hid an unrelated write");
+        await history.ReopenAsync();
+        Check(lists == 1 && history.Items.Any(item => item.Text == "recovered"), "revisiting missed the unrelated row");
+        history.MarkStale();
+        await app.DictateAsync();
+        Check(!history.TryReuseLoadedRows(), "a save hid an explicit invalidation");
 
         history.SearchText = "unmatched";
         await history.SearchAsync();
@@ -163,6 +187,7 @@ static class CompletionSignalTests
     private sealed class App : IDisposable
     {
         public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
+        public required HistoryRepository History { get; init; }
         public required TranscriptionWorkflow Workflow { get; init; }
         public required ApplicationShellViewModel Shell { get; init; }
         public required CountedDevices Devices { get; init; }
@@ -209,7 +234,8 @@ static class CompletionSignalTests
             shell.Recording!.FilePath = source;
             var app = new App
             {
-                Workflow = workflow, Shell = shell, Devices = devices, Normalizer = normalizer, Engine = engine,
+                History = new HistoryRepository(database), Workflow = workflow, Shell = shell,
+                Devices = devices, Normalizer = normalizer, Engine = engine,
             };
             shell.Recording.TranscriptionSaved += (_, _) => Interlocked.Increment(ref app._saved);
             return app;

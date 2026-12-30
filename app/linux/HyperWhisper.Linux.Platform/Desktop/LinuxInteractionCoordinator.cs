@@ -562,7 +562,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     /// <summary>Route an external stop through the same UI and clipboard lifecycle as a hotkey.
     /// Return null for a recording we did not start. Never stop a later session queued ahead of us.</summary>
     public Task? TryStopDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        TryEndDictationAsync(_ => StopCoreAsync(cancellationToken, stop), cancellationToken);
+
+    public Task? TryCancelDictationAsync(CancellationToken cancellationToken) =>
+        TryEndDictationAsync(session => ConfirmCancelCoreAsync(session, cancellationToken), cancellationToken);
+
+    private Task? TryEndDictationAsync(Func<DictationSession, ValueTask> end, CancellationToken cancellationToken)
     {
         var session = _session;
         if (session is null) return null;
@@ -571,7 +577,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             await _operation.WaitAsync(cancellationToken);
             try
             {
-                if (!_disposed && session == _session) await StopCoreAsync(cancellationToken, stop);
+                if (!_disposed && session == _session) await end(session);
             }
             finally { _operation.Release(); }
         }, cancellationToken).AsTask();

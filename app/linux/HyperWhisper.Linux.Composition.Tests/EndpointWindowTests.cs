@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using HyperWhisper.Linux;
+using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Persistence;
 
 static class EndpointWindowTests
 {
@@ -26,6 +28,9 @@ static class EndpointWindowTests
                 await CheckAsync("EndpointTabLmStudio", "/v1/chat/completions");
                 await CheckAsync("EndpointTabOllama", "");
                 await CheckAsync("EndpointTabOllama", "/chat/completions");
+                await CheckAsync("EndpointTabCustom", "/v1");
+                await CheckAsync("EndpointTabCustom", "/v1/chat/completions");
+                CheckReopenedPreset();
                 exit = 0;
             }
             catch (Exception exception) { Console.Error.WriteLine(exception); }
@@ -33,6 +38,27 @@ static class EndpointWindowTests
         });
         Dispatcher.UIThread.MainLoop(done.Token);
         return exit;
+    }
+
+    private static void CheckReopenedPreset()
+    {
+        var existing = new PortableCustomPostProcessingEndpoint(Guid.NewGuid(), "LMStudio",
+            "http://localhost:1234/v1/chat/completions", "local-model");
+        var window = new CustomEndpointWindow(existing, PlatformResult<string?>.Success(null),
+            (_, _, _, _) => Task.FromResult<string?>(null));
+        window.Show();
+        try
+        {
+            var url = window.FindControl<TextBox>("EndpointUrlInput")!;
+            window.FindControl<RadioButton>("EndpointTabOllama")!.IsChecked = true;
+            if (url.Text != "http://localhost:11434" || window.FindControl<TextBox>("EndpointNameInput")!.Text != "Ollama")
+                throw new InvalidOperationException("The reopened LMStudio address survived the switch to Ollama.");
+            url.Text = "http://localhost:9000/v1/chat/completions";
+            window.FindControl<RadioButton>("EndpointTabLmStudio")!.IsChecked = true;
+            if (url.Text != "http://localhost:9000/v1/chat/completions")
+                throw new InvalidOperationException("Switching presets replaced a user-entered address.");
+        }
+        finally { window.Close(); }
     }
 
     private static async Task CheckAsync(string tab, string path)
@@ -48,6 +74,7 @@ static class EndpointWindowTests
         });
         window.Show();
         window.FindControl<RadioButton>(tab)!.IsChecked = true;
+        if (tab == "EndpointTabCustom") window.FindControl<TextBox>("EndpointNameInput")!.Text = "Custom";
         window.FindControl<TextBox>("EndpointUrlInput")!.Text = origin + path;
         window.FindControl<TextBox>("EndpointModelInput")!.Text = "local-model";
 

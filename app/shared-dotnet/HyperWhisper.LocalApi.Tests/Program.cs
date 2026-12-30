@@ -3094,6 +3094,11 @@ static async Task ModePatchNulls()
         """)), default);
     var id = created.GetProperty("id").GetString()!;
     async Task<JsonElement> Patch(string body) => (await backend.PatchModeAsync(id, Json(body), default))!.Value;
+    var repeated = await Patch("""{"postProcessingMode":1,"postProcessingProvider":null}""");
+    Assert(repeated.GetProperty("postProcessingMode").GetInt32() == 1
+        && repeated.GetProperty("postProcessingProvider").ValueKind == JsonValueKind.Null,
+        "repeating the enabled mode prevented clearing its provider");
+    await Patch("""{"postProcessingProvider":"openai"}""");
     var tier = await Patch("""{"cloudAccuracyTier":null}""");
     Assert(tier.GetProperty("cloudAccuracyTier").ValueKind == JsonValueKind.Null &&
         tier.GetProperty("cloudPostProcessingModel").ValueKind == JsonValueKind.String, "null and omission were confused");

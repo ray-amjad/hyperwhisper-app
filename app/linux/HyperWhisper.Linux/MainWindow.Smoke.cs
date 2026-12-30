@@ -371,13 +371,31 @@ public partial class MainWindow
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
             if (!HasVisibleControl("VocabularyWordInput") || !HasVisibleControl("VocabularyReplacementInput")
                 || !HasVisibleControl("VocabularyList")) return 12;
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            if (FindNamed<ListBox>("VocabularyList")?.ContainerFromIndex(0) is not { DataContext: VocabularyItem row } container
-                || !new[] { row.Word, row.Replacement }.All(value => container.GetVisualDescendants().OfType<TextBlock>()
-                    .Any(cell => cell.Text == value && cell.MaxLines == 3 && Equals(ToolTip.GetTip(cell), value))))
+            // Exercise a long word without a replacement first, regardless of the profile.
+            // These rows exist only in the bound collection.
+            var items = _viewModel.Vocabulary.Items;
+            var longWord = new VocabularyItem { Word = new string('x', 501) };
+            var sample = new VocabularyItem { Word = "Smoke word", Replacement = "First\nSecond\nThird\nFourth" };
+            items.Insert(0, sample);
+            items.Insert(0, longWord);
+            try
             {
-                Console.Error.WriteLine("Smoke: a vocabulary cell lost its full tooltip or three-line limit.");
-                return 12;
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var list = FindNamed<ListBox>("VocabularyList");
+                bool HasCell(int index, string? value, string? tip) =>
+                    list?.ContainerFromIndex(index)?.GetVisualDescendants().OfType<TextBlock>()
+                        .Any(cell => cell.Text == value && cell.MaxLines == 3 && Equals(ToolTip.GetTip(cell), tip)) == true;
+                if (!HasCell(0, longWord.Word, longWord.Word[..500] + "…")
+                    || !HasCell(1, sample.Word, sample.Word) || !HasCell(1, sample.Replacement, sample.Replacement))
+                {
+                    Console.Error.WriteLine("Smoke: a vocabulary cell lost its tooltip or three-line limit.");
+                    return 12;
+                }
+            }
+            finally
+            {
+                items.Remove(longWord);
+                items.Remove(sample);
             }
             var tip = new VocabularyToolTipConverter().Convert(new string('x', 200_000), typeof(string), null,
                 System.Globalization.CultureInfo.InvariantCulture);

@@ -276,16 +276,28 @@ static class WindowChromeRenderTests
             if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
                 sawMinimized = true;
         };
-        var display = XOpenDisplay(IntPtr.Zero);
-        if (display == IntPtr.Zero) throw new InvalidOperationException("could not open the probe display");
-        try { _ = XIconifyWindow(display, xid, 0); }
-        finally { _ = XCloseDisplay(display); }
+        void NativeMinimize()
+        {
+            var display = XOpenDisplay(IntPtr.Zero);
+            if (display == IntPtr.Zero) throw new InvalidOperationException("could not open the probe display");
+            try { _ = XIconifyWindow(display, xid, 0); }
+            finally { _ = XCloseDisplay(display); }
+        }
+        NativeMinimize();
+        // Wait for the WM to commit the minimise, leaving Avalonia's notification queued.
+        Check(SpinWait.SpinUntil(() => X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
+            "the WM did not mark the window hidden");
         Check(window.WindowState == WindowState.Normal, "native minimise arrived before tray Show");
         window.ShowFromTray();
+        typeof(WindowBase).GetMethod("HandleActivated", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(window, null);
         await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
         Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
             "a late native minimise defeated tray Show");
-        window.WindowState = WindowState.Minimized;
+        await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
+        // A second Show on a normal window gets no state change. A new minimise is intentional.
+        window.ShowFromTray();
+        NativeMinimize();
         await Eventually(() => !window.IsVisible);
         Check(!window.IsVisible, "a subsequent native minimise did not hide to tray");
         Console.WriteLine("app chrome, maximise/restore, double-click, minimise, grips, resize and the native fallback checked");

@@ -48,7 +48,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     // The filter the rows in Items were loaded for, and the write generation read before that
     // query ran. Null until a load succeeds and after any load fails, so a failed or cancelled
     // load is always retried (#2099).
-    private (string SearchText, DateTimeOffset? StartDate, DateTimeOffset? EndDate, long Generation)? _loadedFor;
+    private (string SearchText, DateTimeOffset? StartDate, DateTimeOffset? EndDate, (long Writes, long StaleMarks) Generation)? _loadedFor;
     private long _staleMarks;
     public HistoryViewModel(
         HistoryRepository repository,
@@ -262,14 +262,15 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     internal async Task ApplySavedAsync(Guid id, CancellationToken cancellationToken)
     {
-        // Leave the query generation alone. A visit must still pick up other writes, including
-        // recovered recordings, and a filtered list must keep its filter until the next search.
         if (_lastQueryWasFiltered || !string.IsNullOrWhiteSpace(SearchText) || StartDate != null || EndDate != null)
         {
             MarkStale();
             return;
         }
 
+        // Snapshot before the read so later writes and explicit invalidations still force a reload.
+        var loaded = _loadedFor;
+        var writes = loaded is { } query ? HistoryRepository.GenerationForRow(id, query.Generation.Writes) : null;
         var row = await _repository.GetAsync(id, cancellationToken);
         if (row is null || _disposed) return;
         var today = LocalNow().Date;
@@ -311,6 +312,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             }
         }
         finally { _suspendGroupRebuild = false; }
+        if (writes is { } generation && loaded is { } current && _loadedFor == loaded)
+        {
+            current.Generation.Writes = generation;
+            _loadedFor = current;
+        }
         Notify(nameof(IsEmpty));
         Notify(nameof(IsFilteredEmpty));
         UpdateSelection(Items.Take(1));
@@ -387,13 +393,13 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// True when the rows shown already answer a search for the current search text and dates:
-    /// they were loaded for exactly that filter, and no transcript was written and nothing called
-    /// <see cref="MarkStale"/> since that query started. It then does what the search's success
+    /// they were loaded for exactly that filter, and no unapplied writes or calls to
+    /// <see cref="MarkStale"/> followed that query. It then does what the search's success
     /// would have done on screen (select the newest row, report the count), and the caller skips
     /// the query. The Linux History template is rebuilt on every visit, and both its period combo
     /// and its search box ask for a search while it is built, so every click on History re-ran a
     /// full-table query on the UI thread even when nothing had changed: about 0.5 s at 20,000
-    /// transcripts (#2099). A real filter change, a failed load or any write still queries.
+    /// transcripts (#2099). A real filter change, a failed load or an unaccounted write still queries.
     /// </summary>
     public bool TryReuseLoadedRows()
     {
@@ -422,7 +428,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private Task SaveUnsavedRowsAsync() =>
         _workflow is { HasUnsavedRows: true } workflow ? Task.Run(workflow.SaveUnsavedRowsAsync) : Task.CompletedTask;
 
-    private long Generation => HistoryRepository.WriteGeneration + Interlocked.Read(ref _staleMarks);
+    private (long Writes, long StaleMarks) Generation => (HistoryRepository.WriteGeneration, Interlocked.Read(ref _staleMarks));
 
     public async Task ClearFiltersAsync(CancellationToken cancellationToken = default)
     {

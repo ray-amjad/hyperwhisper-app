@@ -5560,7 +5560,7 @@ file sealed class BoundCloudModelCombo
 }
 
 // A minimal UI thread: one queue, pumped by the thread that calls Run, like Avalonia's dispatcher.
-file sealed class SingleThreadUiContext : SynchronizationContext
+internal sealed class SingleThreadUiContext : SynchronizationContext
 {
     private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = new();
 

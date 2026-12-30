@@ -158,7 +158,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("stop exception unwinds injection session", StopExceptionUnwindsInjection),
     ("secure completion preserves clipboard", SecureCompletionPreservesClipboard),
     ("push to talk starts stops and cancels", PushToTalkStartsStopsAndCancels),
-    ("preset endpoints save and probe sibling routes", EndpointRoutes),
+    ("preset and custom endpoints save and probe sibling routes", EndpointRoutes),
     ("endpoint buttons save the chat URL and request the models URL", EndpointWindowTests.RunAsync),
     ("custom push-to-talk keeps the other shortcuts live", CustomPushToTalk),
     ("conflicting shortcuts are rejected", ConflictingShortcutsAreRejected),
@@ -220,6 +220,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("file cancellation names the file on the overlay and status bar", RecordingStatusAfterStopTests.CancelFile),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
+    ("an API cancel releases the in-app mode and paste target", RecordingStatusAfterStopTests.ApiCancelsDictation),
     ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
@@ -1315,6 +1316,12 @@ static Task EndpointRoutes()
         Assert(CustomEndpointWindow.EndpointRoutes(expected.Item1 + "/", ollama, false) == expected, "editing doubled the path");
     }
     const string custom = "https://example.org/api/chat/completions?version=1";
+    Assert(CustomEndpointWindow.EndpointRoutes("http://localhost:9000/v1/?version=1", false, true)
+        == ("http://localhost:9000/v1/chat/completions?version=1", "http://localhost:9000/v1/models?version=1"),
+        "custom base URL was not expanded before the query");
+    const string explicitPath = "https://example.org/proxy/generate?version=1";
+    Assert(CustomEndpointWindow.EndpointRoutes(explicitPath, false, true).Chat == explicitPath,
+        "an explicit custom request path was rewritten");
     Assert(CustomEndpointWindow.EndpointRoutes(custom, false, true) == (custom, "https://example.org/api/models?version=1"),
         "custom endpoint or probe query changed");
     return Task.CompletedTask;
