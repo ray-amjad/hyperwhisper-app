@@ -119,6 +119,10 @@ static class RecordingStatusAfterStopTests
 
         Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the batch recording did not start");
         Check(line == "Recording…", $"while recording the status bar read '{line}', not 'Recording…' (#2599)");
+        shell.Status.Failure("screen_ocr_failed", "Screen recognition could not be completed.");
+        Check(line == shell.Status.Message, $"the status bar hid the capture error behind '{line}'");
+        shell.ShowReadyStatus();
+        Check(line == "Recording…", $"after the error cleared the status bar read '{line}'");
 
         var stopped = await session.StopAsync();
         Check(stopped.Result.IsSuccess, $"the batch stop failed: {stopped.Result.Error?.Code} {stopped.Result.Error?.Message}");

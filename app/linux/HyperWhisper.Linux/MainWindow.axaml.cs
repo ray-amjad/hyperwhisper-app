@@ -2950,7 +2950,7 @@ public partial class MainWindow : Window
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
     internal static string StatusBarLine(UiStatus status, string? shortcut, string hintFormat,
         LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        recording is { CanStop: true } ? LinuxInteractionRecordingSession.RecordingStatus :
+        !status.HasError && recording is { CanStop: true } ? LinuxInteractionRecordingSession.RecordingStatus :
             ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
                 withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
 

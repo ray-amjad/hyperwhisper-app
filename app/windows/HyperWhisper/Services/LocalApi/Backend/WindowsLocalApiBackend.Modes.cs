@@ -272,7 +272,7 @@ internal sealed partial class WindowsLocalApiBackend
                 "Send 'model' with the on-device model id (for example 'base') together with providerType 'local'.");
         }
 
-        ApplyPatch(patch, existing, body);
+        ApplyPatch(patch, existing);
         if (ValidatePostProcessingSelection(existing) is { } validationError)
         {
             throw WindowsLocalApiFailure.Business(LocalApiErrorCode.InvalidRequest, validationError);

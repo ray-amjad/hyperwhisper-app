@@ -2246,6 +2246,13 @@ static async Task ApplicationBackendModeContract()
     var created = (await modes.ListAsync()).Single();
     Assert(created.Name == "Ignored", "the ignored-key create stored the wrong name");
 
+    foreach (var key in new[] { "name", "punctuation", "sortOrder" })
+    {
+        var invalid = await Patch(created.Id.ToString("D"), $$"""{"{{key}}":null}""");
+        Assert(invalid.StatusCode == HttpStatusCode.BadRequest && await FailureCode(invalid) == LocalApiErrorCodes.InvalidRequest,
+            $"PATCH accepted null for {key}");
+    }
+
     // --- The wrong-typed boolean. -----------------------------------------
     // `GetBoolean()` raised `InvalidOperationException`, which this head's
     // middleware answers with HTTP 200 ENGINE_UNAVAILABLE — a caller who sent a
@@ -3097,12 +3104,12 @@ static async Task ModePatchNulls()
     string[] fields = ["customInstructions", "userSystemPrompt", "languageModel", "cloudTranscriptionModel",
         "cloudTranscriptionDomain", "cloudProvider", "postProcessingProvider", "englishSpelling", "geminiCustomPrompt"];
     await Patch(JsonSerializer.Serialize(fields.ToDictionary(key => key, _ => (string?)null)));
-    await Patch("""{"language":"fr","punctuation":null}""");
+    await Patch("""{"language":"fr","unknownField":null}""");
     var saved = (await backend.GetModeAsync(id, default))!.Value;
     foreach (var key in fields.Append("cloudAccuracyTier").Append("cloudPostProcessingModel"))
         Assert(created.GetProperty(key).ValueKind == JsonValueKind.String && saved.GetProperty(key).ValueKind == JsonValueKind.Null,
             $"cleared {key} did not survive a later PATCH and GET");
-    Assert(saved.GetProperty("punctuation").GetBoolean(), "null cleared a non-nullable field");
+    Assert(saved.GetProperty("language").GetString() == "fr", "an unknown null field blocked an unrelated edit");
     await AssertThrowsAsync<ArgumentException>(() => Patch("""{"postProcessingMode":2}"""));
     foreach (var key in new[] { "cloudAccuracyTier", "cloudPostProcessingModel" })
         await AssertThrowsAsync<ArgumentException>(() => backend.CreateModeAsync(

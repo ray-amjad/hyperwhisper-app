@@ -19326,21 +19326,6 @@ internal static class Program
                 Assert(whisper.CloudProvider is null, "CloudProvider must be cleared");
             });
 
-            Run("Local API PATCH clears explicit nulls after provider inference and keeps omitted values", () =>
-            {
-                var mode = new Mode { ProviderType = "cloud", Model = "cloud", CustomInstructions = "brief", LanguageModel = "keep" };
-                var body = JsonSerializer.SerializeToElement(new
-                {
-                    cloudProvider = "googlespeech", cloudAccuracyTier = (string?)null,
-                    cloudPostProcessingModel = (string?)null, customInstructions = (string?)null,
-                });
-                WindowsLocalApiBackend.ApplyPatch(body.Deserialize<ModePatchDto>(LocalApiResponder.JsonOptions)!, mode, body);
-                var result = WindowsLocalApiBackend.ToDto(mode);
-                Assert(result.CloudAccuracyTier is null && result.CloudPostProcessingModel is null,
-                    "an explicit null lost to a default or inferred cloud setting");
-                Assert(result.CustomInstructions is null && result.LanguageModel == "keep", "null and omission were confused");
-            });
-
             Run("Local API PATCH /modes (#1542): model is routed by the engine the same PATCH asks for", () =>
             {
                 // POST /modes {model:"small"} leaves a local Whisper mode like this one.
@@ -19575,10 +19560,14 @@ internal static class Program
                         $"POST Parakeet stored Model {parakeet.Model ?? "<null>"}, CloudProvider {parakeet.CloudProvider ?? "<null>"}");
 
                     // A CLOUD mode keeps its provider: the rule is for local modes only.
-                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram" """);
+                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram","customInstructions":"brief" """);
                     Assert(Row(cloudId).ProviderType == "cloud" && Row(cloudId).Model == "cloud" && Row(cloudId).CloudProvider == "deepgram",
                         $"a cloud mode lost its fields: {Row(cloudId).ProviderType} {Row(cloudId).Model} {Row(cloudId).CloudProvider}");
                     Assert(Str(cloudWire, "cloudProvider") == "deepgram", "a cloud mode must still answer its cloudProvider");
+
+                    var unchanged = await Send(System.Net.Http.HttpMethod.Patch, $"/modes/{cloudId}", """{"customInstructions":null}""");
+                    Assert(Str(unchanged.GetProperty("mode"), "customInstructions") == "brief" && Row(cloudId).CustomInstructions == "brief",
+                        "Windows must treat a null prompt as omitted");
 
                     // PATCH providerType:"local" alone on a Model = "cloud" mode: refused,
                     // asking for model, and the row is untouched.

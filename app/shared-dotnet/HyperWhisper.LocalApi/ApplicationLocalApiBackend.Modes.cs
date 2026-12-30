@@ -301,8 +301,9 @@ public sealed partial class ApplicationLocalApiBackend
         foreach (var property in document.EnumerateObject())
         {
             presentKeys.Add(property.Name);
-            // PATCH clears are applied after provider inference. POST keeps its type checks.
-            if (operation == HwLocalApiModeOperation.Patch && property.Value.ValueKind == JsonValueKind.Null) continue;
+            // Only the two required cloud columns defer PATCH clears until after normalization.
+            if (operation == HwLocalApiModeOperation.Patch && property.Value.ValueKind == JsonValueKind.Null
+                && property.Name is "cloudAccuracyTier" or "cloudPostProcessingModel") continue;
             switch (property.Name)
             {
                 case "id" or "createdDate" or "modifiedDate" or "isSystemProvided": break;
