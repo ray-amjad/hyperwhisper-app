@@ -49,7 +49,7 @@ function post(body: object, auth = {}) {
   }));
 }
 
-function admit(auth = headers) {
+function admit(auth: Record<string, string> = headers) {
   return validate.POST(new Request("https://example.test/api/license/validate", {
     method: "POST", headers: auth, body: JSON.stringify({ license_key: key, include_credits: true }),
   }));
