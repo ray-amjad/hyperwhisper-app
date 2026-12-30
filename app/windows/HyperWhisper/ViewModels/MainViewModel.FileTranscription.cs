@@ -195,7 +195,7 @@ public partial class MainViewModel
             // Thrown before the job's own error handling began, for example a file on a
             // drive that went away. A tray pick reaches the app's unhandled-error dialog;
             // that would hold up the files behind this one.
-            LoggingService.Error($"TranscribeOpenedFileAsync: {Path.GetFileName(filePath)} could not be started", ex);
+            LoggingService.Error($"TranscribeOpenedFileAsync: {LoggingService.DescribePath(filePath)} could not be started", ex);
             ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
         }
     }
@@ -218,7 +218,7 @@ public partial class MainViewModel
         // so a cloud Mode does not upload it and show the provider's error (#1452).
         if (new FileInfo(filePath).Length == 0)
         {
-            LoggingService.Warn($"TranscribeFileAsync: File is empty - {Path.GetFileName(filePath)}");
+            LoggingService.Warn($"TranscribeFileAsync: File is empty - {LoggingService.DescribePath(filePath)}");
             RejectFile(FileTranscriptionService.EmptyFileMessage);
             return;
         }
@@ -301,7 +301,7 @@ public partial class MainViewModel
 
         try
         {
-            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {fileName}");
+            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {LoggingService.DescribePath(fileName)}");
 
             // STEP 4: Preparing stage (0-15%) - Convert format if needed
             UpdateFileProgressRequested?.Invoke(this, 0.05f);
@@ -329,7 +329,7 @@ public partial class MainViewModel
                     Path.GetFullPath(filePath),
                     StringComparison.OrdinalIgnoreCase);
                 convertedTempPath = ownsPathForTranscription ? pathForTranscription : null;
-                LoggingService.Info($"TranscribeFileAsync: Converted to canonical WAV: {pathForTranscription}");
+                LoggingService.Info($"TranscribeFileAsync: Converted to canonical WAV: {LoggingService.DescribePath(pathForTranscription)}");
             }
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
@@ -355,7 +355,7 @@ public partial class MainViewModel
             // STEP 6: Save file to permanent location
             UpdateFileProgressRequested?.Invoke(this, 0.15f);
             permanentPath = HistoryService.Instance.SaveAudioFile(pathForTranscription, ownsPathForTranscription);
-            LoggingService.Info($"TranscribeFileAsync: Audio saved ({permanentPath}, {fileInfo.Length:N0} bytes, {duration:F2}s)");
+            LoggingService.Info($"TranscribeFileAsync: Audio saved ({LoggingService.DescribePath(permanentPath)}, {fileInfo.Length:N0} bytes, {duration:F2}s)");
 
             // STEP 7: Create processing transcript, off the UI thread (#1589)
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
@@ -436,11 +436,11 @@ public partial class MainViewModel
                 try
                 {
                     File.Delete(convertedTempPath);
-                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {convertedTempPath}");
+                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {LoggingService.DescribePath(convertedTempPath)}");
                 }
                 catch (Exception ex)
                 {
-                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.Message}");
+                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.GetType().Name}");
                 }
             }
         }
@@ -482,7 +482,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            LoggingService.Error($"TranscribeFileAsync failed: {ex.Message}", ex);
+            LoggingService.Error($"TranscribeFileAsync failed: {ex.GetType().Name}", ex);
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
 
             if (transcript != null)
@@ -545,11 +545,11 @@ public partial class MainViewModel
                 try
                 {
                     File.Delete(convertedTempPath);
-                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {convertedTempPath}");
+                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {LoggingService.DescribePath(convertedTempPath)}");
                 }
                 catch (Exception ex)
                 {
-                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.Message}");
+                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.GetType().Name}");
                 }
             }
 
@@ -694,7 +694,7 @@ public partial class MainViewModel
                 _parakeetFileJobOwnsDaemon = false;
                 StatusText = Loc.S("status.failed", ex.Message);
                 ShowFileJobModelLoadFailed(mode);
-                LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Parakeet model load failed - {ex.Message}", ex);
+                LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Parakeet model load failed - {ex.GetType().Name}", ex);
                 ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
                     Loc.S("errors.modelLoadFailed"),
                     showSettingsButton: false));
@@ -753,7 +753,7 @@ public partial class MainViewModel
         {
             StatusText = Loc.S("status.failed", ex.Message);
             ShowFileJobModelLoadFailed(mode);
-            LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Whisper model load failed - {ex.Message}", ex);
+            LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Whisper model load failed - {ex.GetType().Name}", ex);
             ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
                 Loc.S("errors.modelLoadFailed"),
                 showSettingsButton: false));

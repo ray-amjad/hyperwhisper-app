@@ -85,7 +85,10 @@ public static partial class SentryService
     /// </summary>
     /// <param name="dsn">Sentry DSN URL</param>
     /// <param name="environment">Optional environment override (development/production)</param>
-    public static void Initialize(string? dsn, string? environment = null)
+    public static void Initialize(string? dsn, string? environment = null) =>
+        Initialize(dsn, environment, null);
+
+    internal static void Initialize(string? dsn, string? environment, Sentry.Extensibility.ITransport? transport)
     {
         if (_isInitialized)
         {
@@ -118,7 +121,14 @@ public static partial class SentryService
             LoggingService.Info($"SentryService: Initializing with environment={resolvedEnv}, release=hyperwhisper@{version}");
 
             _sentryInstance = SentrySdk.Init(options =>
-                ConfigureSentryOptions(options, dsn, resolvedEnv, $"hyperwhisper@{version}"));
+            {
+                ConfigureSentryOptions(options, dsn, resolvedEnv, $"hyperwhisper@{version}");
+                if (transport != null)
+                {
+                    options.Transport = transport;
+                    options.ProfilesSampleRate = 0;
+                }
+            });
 
             // DEVICE/SYSTEM TAGS
             // Set global tags for filtering issues by hardware/software configuration
@@ -177,6 +187,10 @@ public static partial class SentryService
         options.Debug = true;
 #endif
 
+        // App handles both events, including the special Application Control report.
+        options.DisableUnobservedTaskExceptionCapture();
+        options.DisableAppDomainUnhandledExceptionCapture();
+
         // PERFORMANCE TRACING
         // Sample 100% of transactions to capture all performance data
         // This lets us see slow transcriptions, API calls, and UI operations
@@ -213,7 +227,7 @@ public static partial class SentryService
         options.IsEnvironmentUser = false;
 
         // PRIVACY SANITIZATION
-        // Scrub potentially sensitive data from error events.
+        // beforeSend removes the hostname entirely. The install ID distinguishes devices.
         //
         // Note: Breadcrumbs are read-only in C# SDK, but we don't add any
         // with sensitive data, and the beforeSend hook provides extra protection.
@@ -223,6 +237,19 @@ public static partial class SentryService
         // Disable breadcrumbs to avoid leaking text content via logs
         // This matches the macOS implementation which strips breadcrumbs before sending
         options.MaxBreadcrumbs = 0;
+    }
+
+    internal static void FlushBeforeTermination()
+    {
+        if (!_isInitialized) return;
+        try
+        {
+            SentrySdk.Flush(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn("SentryService: Crash flush failed", ex);
+        }
     }
 
     /// <summary>
@@ -332,6 +359,45 @@ public static partial class SentryService
 
             SentrySdk.CaptureEvent(sentryEvent, scope =>
             {
+                // Preserve the SDK integrations' crash semantics, including when a
+                // fixed block report replaces the original exception. The SDK builds
+                // the exception chain innermost first, before scope processors run.
+                var mechanism = message switch
+                {
+                    "Unhandled non-UI exception" => "AppDomain.UnhandledException",
+                    "Unobserved task exception" => "UnobservedTaskException",
+                    _ => tags?.GetValueOrDefault("capture_stage") switch
+                    {
+                        "non_ui_unhandled" => "AppDomain.UnhandledException",
+                        "unobserved_task" => "UnobservedTaskException",
+                        _ => null,
+                    },
+                };
+                if (mechanism != null)
+                {
+                    scope.AddEventProcessor(processed =>
+                    {
+                        foreach (var value in processed.SentryExceptions)
+                        {
+                            value.Value = message;
+                            if (value.Stacktrace == null) continue;
+                            foreach (var frame in value.Stacktrace.Frames)
+                            {
+                                frame.AbsolutePath = null;
+                                frame.FileName = null;
+                                frame.Package = null;
+                            }
+                        }
+                        if (processed.SentryExceptions.LastOrDefault() is { } outer)
+                        {
+                            outer.Mechanism ??= new();
+                            outer.Mechanism.Type = mechanism;
+                            outer.Mechanism.Handled = false;
+                        }
+                        return processed;
+                    });
+                }
+
                 // Set message for better issue titles in Sentry UI
                 if (!string.IsNullOrEmpty(message))
                 {

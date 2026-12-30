@@ -737,7 +737,7 @@ internal static class Program
                         new FileLoadException("An Application Control policy has blocked this file. (0x800711C7)", installedPath)
                         { HResult = blockedHResult }),
                     "ui_startup");
-                Assert(russian.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "HyperWhisper.SharedCore.dll" }),
+                Assert(russian.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "ui_startup" }),
                     $"the fingerprint is [{string.Join(", ", russian.Fingerprint)}]");
                 Assert(english.Fingerprint.SequenceEqual(russian.Fingerprint) && english.Message == russian.Message,
                     "two OS languages produce two different reports");
@@ -746,9 +746,20 @@ internal static class Program
                     && russian.Tags["blocked_file_name"] == "HyperWhisper.SharedCore.dll",
                     "the report is missing the file name, HRESULT or stage");
                 var nativeReport = ApplicationControlDiagnostics.BuildBlockReport(native, "ui_startup");
-                Assert(nativeReport.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "hyperwhisper_core.dll" })
-                    && (string)nativeReport.Extras["blocked_match"] == "message_code",
-                    "the native report is not fingerprinted by its file name");
+                Assert(nativeReport.Fingerprint.SequenceEqual(russian.Fingerprint)
+                    && nativeReport.Tags["blocked_file_name"] == "hyperwhisper_core.dll"
+                    && nativeReport.DedupeKey != russian.DedupeKey,
+                    "blocks in one stage should group together without suppressing a different file");
+                var database = ApplicationControlDiagnostics.BuildBlockReport(wrapped, "database_init");
+                Assert(!database.Fingerprint.SequenceEqual(russian.Fingerprint)
+                    && database.DedupeKey != russian.DedupeKey, "distinct stages must remain separate");
+                var foreign = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("private", @"D:\folder\private.dll") { HResult = blockedHResult },
+                    @"D:\folder\private");
+                Assert(foreign.Tags["blocked_file_name"] == "unknown" && foreign.Tags["capture_stage"] == "unknown",
+                    "a user-controlled file name or stage entered the report");
+                Assert(russian.Extras.Count == 3 && russian.Tags.Count == 4,
+                    "only the Windows code, shipped file name and fixed grouping fields belong in a block report");
                 var reportValues = russian.Tags.Values
                     .Concat(russian.Extras.Values.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty))
                     .Concat(russian.Fingerprint)
@@ -756,11 +767,18 @@ internal static class Program
                     .Append(russian.DedupeKey)
                     .ToList();
                 Assert(!reportValues.Any(v => v.Contains("testaccount", StringComparison.OrdinalIgnoreCase)
-                        || v.Contains(@"C:\Users\", StringComparison.OrdinalIgnoreCase)
+                        || v.Contains('\\') || v.Contains('/')
                         || v.Contains("Политика", StringComparison.Ordinal)
                         || v.Contains("policy has blocked", StringComparison.OrdinalIgnoreCase)),
                     "the report carries a path or the OS's localized sentence");
                 Assert(!russian.Extras.Keys.Any(SentryService.IsRedactedExtraKey), "a report extra is redacted");
+                var blockEvent = new Sentry.SentryEvent
+                {
+                    DebugImages = [new Sentry.Protocol.DebugImage { Type = "pe_dotnet", CodeFile = installedPath }],
+                };
+                blockEvent.SetTag("diagnostic_name", russian.Tags["diagnostic_name"]);
+                Assert(SentryService.SanitizeEvent(blockEvent) != null && blockEvent.DebugImages == null,
+                    "the SDK added an install path to the block report");
 
                 // TryReportBlock reports a block once per call, ignores everything
                 // else, and survives a reporter that throws.
@@ -1248,7 +1266,10 @@ internal static class Program
                         dialog.FileName = emptyPath;
                         return true;
                     };
+                    var offsets = SnapshotLogOffsets();
                     vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
+                    Assert(!ReadLogSince(offsets).Contains(Path.GetFileName(emptyPath)),
+                        "a rejected file pick logged its name");
                     Assert(toast == FileTranscriptionService.EmptyFileMessage,
                         $"a 0-byte pick on a cloud Mode toasted '{toast ?? "nothing"}'");
                     Assert(toast != "errors.fileEmpty", "errors.fileEmpty is missing from Strings.resx");
@@ -1926,6 +1947,24 @@ internal static class Program
                 const string probe = "smoke_test_probe_outcome";
                 Assert(SmartPasteDiagnostics.MarkReportedThisRun(probe), "first report of a slug was suppressed");
                 Assert(!SmartPasteDiagnostics.MarkReportedThisRun(probe), "second report of a slug was not suppressed");
+            });
+
+            Run("Playback and file transcription log only the media format", () =>
+            {
+                var offsets = SnapshotLogOffsets();
+                var name = $"private-{Guid.NewGuid():N}";
+                var missing = Path.Combine(tempRoot, name + ".wav");
+                using var playback = new AudioPlaybackService();
+                Assert(!playback.Load(missing), "a missing recording loaded");
+                FileTranscriptionService.GetAudioDuration(missing);
+                FileTranscriptionService.ConvertToWhisperFormatAsync(missing).GetAwaiter().GetResult();
+                var logged = ReadLogSince(offsets);
+                Assert(logged.Contains("AudioPlaybackService: Cannot load - file not found: *.wav")
+                    && logged.Contains("FileTranscriptionService: Cannot get duration - file not found: *.wav")
+                    && logged.Contains("FileTranscriptionService: File not found - *.wav")
+                    && !logged.Contains(name), "the file name reached a media log");
+                Assert(!LoggingService.DescribePath("." + name).Contains(name),
+                    "a dotfile was exposed as its own extension");
             });
 
             Run("Log path description names the extension and never the file", () =>
@@ -9819,7 +9858,7 @@ internal static class Program
                 var sentryEvent = new Sentry.SentryEvent
                 {
                     Message = message,
-                    ServerName = "TESTACCOUNT-PC",
+                    ServerName = "unrelated-host",
                     SentryExceptions = new[]
                     {
                         new Sentry.Protocol.SentryException { Type = "System.IO.FileLoadException", Value = message }
@@ -9898,8 +9937,8 @@ internal static class Program
                     "a tag is not redacted - selected_input_device_name is a tag as well as an extra");
                 Assert(sentryEvent.Tags["component"] == "transcription",
                     "an ordinary tag was rewritten");
-                Assert(sentryEvent.ServerName == "%USER%-PC",
-                    "the machine name keeps the account name Windows built it out of");
+                Assert(sentryEvent.ServerName == null,
+                    "the machine name survived beforeSend");
             });
 
             Run("SentryService.SanitizeEvent keeps Sentry's grouping directive, adds no key the event lacked, and drops an event it cannot sanitize", () =>
@@ -10047,14 +10086,7 @@ internal static class Program
                 Assert(username == null,
                     $"the SDK stamped a username into the event: {username}");
 
-                // The machine name rides along on SendDefaultPii. It is kept - a
-                // machine name is not an account name, and it is the only thing that
-                // tells two devices apart inside one issue - but it goes through the
-                // same redactor, because Windows offers to build a computer name out
-                // of the account name.
-                var serverName = errorEvent["server_name"]?.GetValue<string>();
-                Assert(serverName == SentryService.RedactUserIdentifiers(Environment.MachineName),
-                    $"the server name is not the redacted machine name: {serverName}");
+                Assert(errorEvent["server_name"] == null, "the envelope contains the machine name");
 
                 // ROUND 2, FINDING 1, at the envelope. The round-1 case read four
                 // named keys and could not see debug_meta at all. Every code_file in
@@ -27643,6 +27675,45 @@ internal static class Program
             SynchronizationContext.SetSynchronizationContext(assemblyAiPreviousContext);
             ScriptGuardPorts.RunAll(Run);
             OutputMuteOwnershipChecks.RunAll(Run);
+            Run("Logging and diagnostics scrub accounts and paths, including pre-upgrade logs", () =>
+            {
+                var offsets = SnapshotLogOffsets();
+                var marker = Guid.NewGuid().ToString("N");
+                var leaf = $"{marker}-private.wav";
+                LoggingService.Info($"{marker} account=[{Environment.UserName}]");
+                LoggingService.Debug($@"{marker} drive=D:\other folder\{leaf}");
+                LoggingService.Warn($@"{marker} share=\\server\share\{leaf}", new IOException(leaf));
+                LoggingService.Error($"{marker} failure", new IOException(leaf, new IOException(leaf)));
+                var logged = ReadLogSince(offsets);
+                Assert(logged.Contains($"{marker} account=[%USER%]")
+                    && logged.Contains($"{marker} drive=[path]") && logged.Contains($"{marker} share=[path]")
+                    && logged.Contains($"{marker} failure") && !logged.Contains(leaf),
+                    "a queued log line or exception leaked an identifier");
+
+                var backup = BackupService.Instance.Export(Path.Combine(tempRoot, $"{marker}-private.hwbackup.json"),
+                    new BackupExportSelection { IncludeModes = false, IncludeVocabulary = false });
+                var backupLog = ReadLogSince(offsets);
+                Assert(backup.IsSuccess && backupLog.Contains("Exported backup to *.json")
+                    && !backupLog.Contains($"{marker}-private"), "the backup log exposed the target name");
+
+                var previous = Path.Combine(LoggingService.LogDirectory, $"hyperwhisper-{marker}.log");
+                File.WriteAllText(previous, $@"{marker} legacy D:\old folder\{leaf}");
+                var zip = Path.Combine(tempRoot, $"{marker}.zip");
+                LoggingService.ExportDiagnostics(zip);
+                using var archive = System.IO.Compression.ZipFile.OpenRead(zip);
+                var sawLegacy = false;
+                foreach (var entry in archive.Entries)
+                {
+                    using var reader = new StreamReader(entry.Open());
+                    var text = reader.ReadToEnd();
+                    sawLegacy |= text.Contains($"{marker} legacy [path]");
+                    Assert(!text.Contains(leaf) && !text.Contains($"{marker} account=[{Environment.UserName}]"),
+                        "the support archive contains an account or file name");
+                }
+                Assert(sawLegacy && File.ReadAllText(previous).Contains(leaf),
+                    "export must sanitize the copy without rewriting the source log");
+            });
+
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
             CloudLicenseRecoveryChecks.RunAll(Run);
@@ -29650,7 +29721,7 @@ internal static class Program
     /// item. Every line is parsed and the caller picks the one it wants, because the
     /// item order is the SDK's business and not something worth pinning.
     /// </remarks>
-    private sealed class CapturingSentryTransport : Sentry.Extensibility.ITransport
+    internal sealed class CapturingSentryTransport(bool delayDelivery = false) : Sentry.Extensibility.ITransport
     {
         private readonly List<string> _envelopes = new();
 
@@ -29660,6 +29731,7 @@ internal static class Program
         {
             using var stream = new MemoryStream();
             await envelope.SerializeAsync(stream, null, cancellationToken);
+            if (delayDelivery) await Task.Delay(100, cancellationToken);
             lock (_envelopes)
             {
                 _envelopes.Add(System.Text.Encoding.UTF8.GetString(stream.ToArray()));
@@ -29675,8 +29747,11 @@ internal static class Program
             }
         }
 
-        public JsonObject? FindPayload(Func<JsonObject, bool> predicate)
+        public JsonObject? FindPayload(Func<JsonObject, bool> predicate) => Payloads().FirstOrDefault(predicate);
+
+        public List<JsonObject> Payloads()
         {
+            var results = new List<JsonObject>();
             lock (_envelopes)
             {
                 foreach (var envelope in _envelopes)
@@ -29696,13 +29771,13 @@ internal static class Program
                             continue;
                         }
 
-                        if (node is JsonObject payload && predicate(payload))
-                            return payload;
+                        if (node is JsonObject payload)
+                            results.Add(payload);
                     }
                 }
             }
 
-            return null;
+            return results;
         }
     }
 

@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace HyperWhisper.Services.OpenedFiles;
 
 /// <summary>
@@ -71,7 +69,7 @@ public sealed class OpenedFileQueue
             {
                 if (!SupportedAudioFiles.IsSupported(path))
                 {
-                    LoggingService.Info($"OpenedFiles: ignored {Path.GetFileName(path)}, not a supported audio file");
+                    LoggingService.Info("OpenedFiles: ignored unsupported file");
                     continue;
                 }
 

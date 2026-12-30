@@ -98,7 +98,7 @@ public static class FileTranscriptionService
         // GUARD CLAUSE: Validate file exists
         if (!File.Exists(inputPath))
         {
-            LoggingService.Error($"FileTranscriptionService: File not found - {Path.GetFileName(inputPath)}");
+            LoggingService.Error($"FileTranscriptionService: File not found - {LoggingService.DescribePath(inputPath)}");
             return Result<string>.Failure($"File not found: {inputPath}");
         }
 
@@ -106,14 +106,14 @@ public static class FileTranscriptionService
         var extension = Path.GetExtension(inputPath).ToLowerInvariant();
         if (!SupportedExtensions.Contains(extension))
         {
-            LoggingService.Warn($"FileTranscriptionService: Unsupported format - {extension}");
+            LoggingService.Warn("FileTranscriptionService: Unsupported format");
             return Result<string>.Failure($"Unsupported audio format: {extension}. Please use WAV, MP3, or M4A.");
         }
 
         // GUARD CLAUSE: An empty file holds no audio
         if (new FileInfo(inputPath).Length == 0)
         {
-            LoggingService.Warn($"FileTranscriptionService: File is empty - {Path.GetFileName(inputPath)}");
+            LoggingService.Warn($"FileTranscriptionService: File is empty - {LoggingService.DescribePath(inputPath)}");
             return Result<string>.Failure(EmptyFileMessage);
         }
 
@@ -126,7 +126,7 @@ public static class FileTranscriptionService
 
                 if (IsAlready16KhzMonoPcmWav(inputPath))
                 {
-                    LoggingService.Debug($"FileTranscriptionService: File already in correct format - {Path.GetFileName(inputPath)}");
+                    LoggingService.Debug($"FileTranscriptionService: File already in correct format - {LoggingService.DescribePath(inputPath)}");
                     return Result<string>.Success(inputPath);
                 }
 
@@ -138,7 +138,7 @@ public static class FileTranscriptionService
 
                 // CONVERSION NEEDED: Create temp file for converted audio
                 var tempPath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_converted_{Guid.NewGuid()}.wav");
-                LoggingService.Info($"FileTranscriptionService: Converting {Path.GetFileName(inputPath)} " +
+                LoggingService.Info($"FileTranscriptionService: Converting {LoggingService.DescribePath(inputPath)} " +
                                    $"(from {reader.WaveFormat.SampleRate}Hz {reader.WaveFormat.Channels}ch " +
                                    $"to {WhisperSampleRate}Hz mono)");
 
@@ -157,7 +157,7 @@ public static class FileTranscriptionService
                     // STEP 3: Write to 16kHz mono 16-bit PCM WAV file
                     WriteWaveFile16Cancellable(tempPath, sampleProvider, cancellationToken);
 
-                    LoggingService.Info($"FileTranscriptionService: Conversion complete - {tempPath}");
+                    LoggingService.Info($"FileTranscriptionService: Conversion complete - {LoggingService.DescribePath(tempPath)}");
                     return Result<string>.Success(tempPath);
                 }
                 catch
@@ -183,12 +183,12 @@ public static class FileTranscriptionService
         }
         catch (Exception ex) when (IsUnreadableAudio(ex))
         {
-            LoggingService.Warn($"FileTranscriptionService: File is not readable audio - {ex.GetType().Name}: {ex.Message}");
+            LoggingService.Warn($"FileTranscriptionService: File is not readable audio - {ex.GetType().Name}");
             return Result<string>.Failure(UnreadableAudioMessage, ex);
         }
         catch (Exception ex)
         {
-            LoggingService.Error($"FileTranscriptionService: Conversion failed - {ex.Message}", ex);
+            LoggingService.Error($"FileTranscriptionService: Conversion failed - {ex.GetType().Name}", ex);
             return Result<string>.Failure($"Failed to convert audio file: {ex.Message}", ex);
         }
     }
@@ -270,7 +270,7 @@ public static class FileTranscriptionService
         // GUARD CLAUSE: Validate file exists
         if (!File.Exists(filePath))
         {
-            LoggingService.Error($"FileTranscriptionService: Cannot get duration - file not found: {Path.GetFileName(filePath)}");
+            LoggingService.Error($"FileTranscriptionService: Cannot get duration - file not found: {LoggingService.DescribePath(filePath)}");
             return Result<double>.Failure($"File not found: {filePath}");
         }
 
@@ -283,7 +283,7 @@ public static class FileTranscriptionService
         }
         catch (Exception ex)
         {
-            LoggingService.Error($"FileTranscriptionService: Failed to read duration - {ex.Message}", ex);
+            LoggingService.Error($"FileTranscriptionService: Failed to read duration - {ex.GetType().Name}", ex);
             return Result<double>.Failure($"Failed to read audio duration: {ex.Message}", ex);
         }
     }

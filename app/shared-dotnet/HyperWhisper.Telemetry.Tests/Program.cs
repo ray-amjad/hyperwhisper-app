@@ -178,7 +178,7 @@ static void SanitizerRewritesEveryField()
     var sentryEvent = new SentryEvent
     {
         Message = Fixtures.LeakyLoadFailure,
-        ServerName = "bob-laptop",
+        ServerName = "unrelated-host",
         SentryExceptions = [new SentryException { Type = "System.IO.IOException", Value = Fixtures.LeakyLoadFailure }],
         DebugImages =
         [
@@ -233,7 +233,7 @@ static void SanitizerRewritesEveryField()
     Assert.Equal(Fixtures.RedactedLoadFailure, exception.Value);
     Assert.Equal("System.IO.IOException", exception.Type);
     Assert.Equal(Fixtures.RedactedLoadFailure, sentryEvent.Message!.Message);
-    Assert.Equal("$USER-laptop", sentryEvent.ServerName);
+    Assert.Equal<string?>(null, sentryEvent.ServerName);
     Assert.Equal("$XDG_DATA_HOME/HyperWhisper/app/HyperWhisper.Linux.dll", sentryEvent.DebugImages!.Single().CodeFile);
     Assert.Equal("$XDG_DATA_HOME/HyperWhisper/app/HyperWhisper.Linux.pdb", sentryEvent.DebugImages!.Single().DebugFile);
     Assert.Equal("a13b911b-469d-47a0-8fd2-407b06d2a12d-c0b21b72", sentryEvent.DebugImages!.Single().DebugId);
@@ -355,9 +355,7 @@ static void ConfiguredBeforeSendKeepsAccountNameOutOfEnvelope()
     Assert.Equal("System.IO.IOException", exception?["type"]?.GetValue<string>());
     Assert.True(expected.Contains("errno 13, 0x80131620", StringComparison.Ordinal));
     Assert.Equal<string?>(null, errorEvent["user"]?["username"]?.GetValue<string>());
-    Assert.Equal(
-        LinuxSentryEventSanitizer.RedactUserIdentifiers(Environment.MachineName),
-        errorEvent["server_name"]?.GetValue<string>());
+    Assert.Equal<string?>(null, errorEvent["server_name"]?.GetValue<string>());
     Assert.Equal(expected, errorEvent["fingerprint"]?[1]?.GetValue<string>());
     var plantedSeen = false;
     foreach (var image in errorEvent["debug_meta"]?["images"]?.AsArray() ?? [])

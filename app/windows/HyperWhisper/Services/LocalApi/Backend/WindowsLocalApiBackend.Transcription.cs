@@ -133,7 +133,7 @@ internal sealed partial class WindowsLocalApiBackend
             try { File.Delete(audioPath); }
             catch (Exception ex)
             {
-                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {audioPath}: {ex.Message}");
+                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {LoggingService.DescribePath(audioPath)}: {ex.GetType().Name}");
             }
             LocalApiScratchFiles.Untrack(audioPath);
         }
@@ -181,7 +181,7 @@ internal sealed partial class WindowsLocalApiBackend
             try { File.Delete(tempPath); }
             catch (Exception cleanupEx)
             {
-                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {tempPath}: {cleanupEx.Message}");
+                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {LoggingService.DescribePath(tempPath)}: {cleanupEx.GetType().Name}");
             }
 
             throw WindowsLocalApiFailure.Business(

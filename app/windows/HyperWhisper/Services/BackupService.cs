@@ -156,7 +156,7 @@ public class BackupService
 
             File.WriteAllText(filePath, json);
 
-            LoggingService.Info($"BackupService: Exported backup to {filePath} (settings={selection.IncludeSettings}, modes={modes?.Count ?? 0}, vocab={vocabulary?.Count ?? 0}, apiKeys={selection.IncludeApiKeys})");
+            LoggingService.Info($"BackupService: Exported backup to {LoggingService.DescribePath(filePath)} (settings={selection.IncludeSettings}, modes={modes?.Count ?? 0}, vocab={vocabulary?.Count ?? 0}, apiKeys={selection.IncludeApiKeys})");
             return Result<string>.Success(filePath);
         }
         catch (Exception ex)

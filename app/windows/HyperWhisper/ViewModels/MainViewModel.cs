@@ -2756,7 +2756,7 @@ public partial class MainViewModel : ViewModelBase
             try
             {
                 var fileInfo = new FileInfo(permanentAudioPath);
-                LoggingService.Info($"TranscriptionFlow: Audio saved to history ({permanentAudioPath}, {fileInfo.Length:N0} bytes, {RecordingDuration.TotalSeconds:F2}s)");
+                LoggingService.Info($"TranscriptionFlow: Audio saved to history ({LoggingService.DescribePath(permanentAudioPath)}, {fileInfo.Length:N0} bytes, {RecordingDuration.TotalSeconds:F2}s)");
             }
             catch (Exception ex)
             {
@@ -3228,7 +3228,7 @@ public partial class MainViewModel : ViewModelBase
                         try
                         {
                             File.Delete(tempPath);
-                            LoggingService.Debug($"Deleted cancelled recording: {tempPath}");
+                            LoggingService.Debug($"Deleted cancelled recording: {LoggingService.DescribePath(tempPath)}");
                         }
                         catch (Exception ex)
                         {

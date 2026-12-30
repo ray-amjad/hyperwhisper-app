@@ -224,24 +224,35 @@ internal static class ApplicationControlDiagnostics
         }
     }
 
-    /// <summary>
-    /// The one Sentry report for a block. Built only from the file name, the fixed
-    /// HRESULT, the stage and exception TYPE names: never a message, never a path,
-    /// so every OS language produces the same event and groups as one issue.
-    /// </summary>
+    // A plausible DLL name parsed from an exception can still be a user's file.
+    // Only name known shipped binaries in diagnostics. Leave the local notice alone.
+    private static readonly string[] ReportableFiles =
+    [
+        "HyperWhisper.exe", "HyperWhisper.dll", "hyperwhisper_core.dll", ClassifierAssemblyName,
+        "HyperWhisper.SharedCore.dll", "HyperWhisper.Platform.Abstractions.dll",
+        "HyperWhisper.Application.dll", "HyperWhisper.LocalApi.dll",
+        "HyperWhisper.WhisperWorker.exe", "HyperWhisper.WhisperWorker.Client.dll", "parakeet-engine.exe",
+        "Microsoft.Data.Sqlite.dll", "Microsoft.EntityFrameworkCore.dll",
+        "Microsoft.EntityFrameworkCore.Abstractions.dll", "Microsoft.EntityFrameworkCore.Relational.dll",
+        "Microsoft.EntityFrameworkCore.Sqlite.dll",
+    ];
+
     internal static BlockReport BuildBlockReport(Exception exception, string stage)
     {
-        var blocked = FindApplicationControlBlock(exception) ?? exception;
-        var fileName = DescribeBlockedAssembly(exception);
-        var hresult = OptionalAssemblyGuard.DescribeHResult(ApplicationControlBlockedHResult);
-        var matchedBy = blocked is Win32Exception
-            ? "win32_error"
-            : blocked.HResult == ApplicationControlBlockedHResult ? "hresult" : "message_code";
+        var name = DescribeBlockedAssembly(exception);
+        var fileName = Array.Find(ReportableFiles, file => file.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?? UnknownBlockedFile;
+        stage = stage switch
+        {
+            "ui_startup" or "ui_running" or "database_init" or "non_ui_unhandled" or
+            "unobserved_task" or "whisper_worker_start" or "parakeet_daemon_start" => stage,
+            _ => "unknown",
+        };
 
         return new(
             "Application Control blocked a required file",
-            ["application-control", "blocked", fileName],
-            $"application-control:blocked:{fileName}",
+            ["application-control", "blocked", stage],
+            $"application-control:blocked:{stage}:{fileName}",
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["component"] = "application_control",
@@ -252,10 +263,7 @@ internal static class ApplicationControlDiagnostics
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["blocked_file_name"] = fileName,
-                ["blocked_hresult"] = hresult,
-                ["blocked_match"] = matchedBy,
-                ["blocked_exception_type"] = ExceptionType(blocked),
-                ["outer_exception_type"] = ExceptionType(exception),
+                ["blocked_hresult"] = BlockedHResultText,
                 ["capture_stage"] = stage,
             });
     }
@@ -287,8 +295,8 @@ internal static class ApplicationControlDiagnostics
 
         LoggingService.Error(
             $"ApplicationControlDiagnostics: Application Control blocked a required file " +
-            $"(file={report.Tags["blocked_file_name"]}, stage={stage}, " +
-            $"hresult={report.Extras["blocked_hresult"]}, match={report.Extras["blocked_match"]})");
+            $"(file={report.Tags["blocked_file_name"]}, stage={report.Tags["capture_stage"]}, " +
+            $"hresult={report.Extras["blocked_hresult"]})");
 
         try
         {
@@ -305,7 +313,7 @@ internal static class ApplicationControlDiagnostics
     }
 
     /// <summary>
-    /// Sends a block report to Sentry once per file per process. No setting is read
+    /// Sends a block report to Sentry once per stage and file per process. No setting is read
     /// here: SentryService is only initialized when the user opted in, and the
     /// opt-out shuts it down.
     /// </summary>
