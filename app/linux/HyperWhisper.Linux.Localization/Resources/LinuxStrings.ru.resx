@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>Для {0} требуется рабочий ключ.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Развернуть</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Восстановить</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Не удалось прочитать файл резервной копии.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Разрешите HyperWhisper читать файл резервной копии.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Операция с резервной копией отменена.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Не удалось проверить резервную копию.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Проверьте копию перед предпросмотром импорта.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Не удалось показать предпросмотр импорта.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Перед экспортом подтвердите предупреждение о незашифрованных ключах API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Не удалось экспортировать резервную копию.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Выберите папку, куда можно сохранить резервную копию.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Экспортированная копия не прошла проверку.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Просмотрите данные перед подтверждением импорта.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Копия импортирована. Некоторые пользовательские конечные точки не удалось обновить. Проверьте их настройки и снова введите недостающие ключи API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Импорт не удался</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Выберите файл резервной копии.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>В копии неверные настройки Linux.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper не может записывать в папку настроек. Проверьте права доступа и повторите попытку.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Выберите режимы для объединения.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Для замены всех режимов выберите копию хотя бы с одним режимом.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>В копии нет некоторых выбранных режимов.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Имя выбранного режима совпадает с именем существующего.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Копия не является корректным файлом JSON.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Версия резервной копии не поддерживается.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Резервная копия недействительна.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>В копии есть некорректные или повторяющиеся записи.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Проверьте ключи API и имена поставщиков в копии.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Защищённое хранилище учётных данных недоступно.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Не удалось безопасно восстановить ключи API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Проверка копии…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Копия проверена.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Подготовка предпросмотра импорта…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Предпросмотр импорта готов.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Экспортирование...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Резервная копия успешно экспортирована.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Импортирование...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Резервная копия успешно импортирована.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Выберите поставщика и введите его ключ API.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Выберите поставщика.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Ключ сохранён в защищённом хранилище</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Ключ удалён</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Не удалось безопасно сохранить ключ API.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Не удалось удалить ключ API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Не удалось загрузить режимы.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Не удалось сохранить режим или защищённые настройки конечной точки.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Выберите поддерживаемый язык диктовки и отключите медицинскую тематику.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Введите имя режима.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Введите имя файла GGUF из папки локальных моделей LLM.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Сократите системный запрос до 8000 символов.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Сократите пользовательские инструкции до 4000 символов.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Выберите поддерживаемого поставщика постобработки.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Сократите запрос Gemini до 2000 символов.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Выберите поддерживаемого облачного поставщика.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Выберите модель из локального каталога.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Выберите режим для удаления.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Не удалось удалить режим.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Режима больше нет.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Оставьте хотя бы один режим.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Режим с таким названием уже существует.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Это режим по умолчанию, поэтому его имя нельзя изменить. Любой другой режим можно переименовать.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Оставьте хотя бы один режим по умолчанию.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Введите имя, адрес HTTP(S) без учётных данных и модель.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Защищённое хранилище конечных точек недоступно.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Режим сохранён</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Режим удалён</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Настройки загружены</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Настройки сохранены</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Сохраните настройки, чтобы применить стандартные сочетания клавиш.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Выберите абсолютный путь для записей.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Выберите режим «Нажми и говори».</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Выберите модификатор для «Нажми и говори».</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Введите допустимое сочетание клавиш для «Нажми и говори».</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Выберите отдельное сочетание клавиш для каждого действия.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Используйте только модификаторы Control, Alt, Shift или Meta.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Если в сочетании только модификаторы, выберите хотя бы два.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Без модификаторов используйте F1–F24 или Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Добавьте в сочетание для отмены клавишу, которая не является модификатором.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Некорректный файл настроек.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Не удалось сохранить файл. Проверьте права доступа к папке.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Не удалось прочитать файл.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Не удалось удалить файл.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Оставьте доступ к файлу только для своей учётной записи и повторите попытку.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Выберите допустимый путь к файлу.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Не удалось применить настройки рабочего стола.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Не удалось применить настройки локального API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Не удалось запустить локальный API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Операция локального API отменена.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Не удалось безопасно получить доступ к ключу локального API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Не удалось подтвердить удаление файла обнаружения локального API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Не удалось сохранить файл обнаружения локального API с закрытым доступом.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Не удалось остановить локальный API.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Не удалось открыть окно выбора папки.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Выберите допустимую папку записей.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Выберите папку записей, отличную от корня файловой системы.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Выберите папку записей, которая не является символической ссылкой.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Выберите личную папку записей с правом записи.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>Не удалось найти HyperWhisper для запуска при входе в систему.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Звуковые эффекты недоступны.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Выберите громкость эффектов от 0 до 100 процентов.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Не удалось скопировать в буфер обмена.</value>
+  </data>
 </root>

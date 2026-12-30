@@ -28,6 +28,18 @@ public sealed class StorageSettingsViewModel(SettingsViewModel settings)
     : SettingsSectionViewModel(settings), INotifyPropertyChanged
 {
     private string _lastCleanupText = string.Empty;
+    private string? _errorText;
+
+    public string? ErrorText
+    {
+        get => _errorText;
+        set
+        {
+            if (value == _errorText) return;
+            _errorText = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ErrorText)));
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

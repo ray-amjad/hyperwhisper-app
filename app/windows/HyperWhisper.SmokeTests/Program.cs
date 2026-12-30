@@ -20281,10 +20281,14 @@ internal static class Program
                         $"POST Parakeet stored Model {parakeet.Model ?? "<null>"}, CloudProvider {parakeet.CloudProvider ?? "<null>"}");
 
                     // A CLOUD mode keeps its provider: the rule is for local modes only.
-                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram" """);
+                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram","customInstructions":"brief" """);
                     Assert(Row(cloudId).ProviderType == "cloud" && Row(cloudId).Model == "cloud" && Row(cloudId).CloudProvider == "deepgram",
                         $"a cloud mode lost its fields: {Row(cloudId).ProviderType} {Row(cloudId).Model} {Row(cloudId).CloudProvider}");
                     Assert(Str(cloudWire, "cloudProvider") == "deepgram", "a cloud mode must still answer its cloudProvider");
+
+                    var unchanged = await Send(System.Net.Http.HttpMethod.Patch, $"/modes/{cloudId}", """{"customInstructions":null}""");
+                    Assert(Str(unchanged.GetProperty("mode"), "customInstructions") == "brief" && Row(cloudId).CustomInstructions == "brief",
+                        "Windows must treat a null prompt as omitted");
 
                     // PATCH providerType:"local" alone on a Model = "cloud" mode: refused,
                     // asking for model, and the row is untouched.

@@ -27,7 +27,11 @@ public partial class CustomEndpointWindow : Window
     private readonly Func<string, string, string, string, Task<string?>>? _save;
     private bool _isLoading = true;
 
-    public CustomEndpointWindow() => AvaloniaXamlLoader.Load(this);
+    public CustomEndpointWindow()
+    {
+        AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
+    }
 
     /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
     public CustomEndpointWindow(Func<string, string, string, string, Task<string?>> save) : this()
@@ -55,8 +59,7 @@ public partial class CustomEndpointWindow : Window
         Title = L("linux.endpoint.edit.title");
         if (this.FindControl<TextBlock>("EndpointTitle") is { } title) title.Text = Title;
         if (this.FindControl<Button>("EndpointSaveButton") is { } button) button.Content = L("modes.button.save");
-        // The tab macOS and Windows open on. The URL itself is shown exactly as stored, because this
-        // window also saves it exactly as typed.
+        // Show the stored URL, including any existing completion route.
         var url = existing.EndpointUrl ?? string.Empty;
         var tab = url.Contains("localhost:1234", StringComparison.Ordinal) ? "EndpointTabLmStudio"
             : url.Contains("localhost:11434", StringComparison.Ordinal) ? "EndpointTabOllama"
@@ -90,7 +93,7 @@ public partial class CustomEndpointWindow : Window
     /// </summary>
     private void OnTabChanged(object? sender, RoutedEventArgs e)
     {
-        if (_isLoading || sender is not RadioButton { IsChecked: true }) return;
+        if (_isLoading || sender is not RadioButton { IsChecked: true } selected) return;
         var name = Field("EndpointNameInput");
         var url = Field("EndpointUrlInput");
         if (name is null || url is null) return;
@@ -98,14 +101,17 @@ public partial class CustomEndpointWindow : Window
         var nameIsDefault = string.IsNullOrWhiteSpace(name.Text)
             || name.Text == OllamaName || name.Text == LmStudioName;
         var urlIsDefault = string.IsNullOrWhiteSpace(url.Text)
-            || url.Text == OllamaUrl || url.Text == LmStudioUrl;
+            || url.Text == OllamaUrl || url.Text == LmStudioUrl
+            || url.Text == EndpointRoutes(OllamaUrl, true, false).Chat
+            || url.Text == EndpointRoutes(LmStudioUrl, false, false).Chat;
 
-        if (Checked("EndpointTabLmStudio"))
+        // IsCheckedChanged fires before Avalonia unchecks the previous radio button.
+        if (selected.Name == "EndpointTabLmStudio")
         {
             if (nameIsDefault) name.Text = LmStudioName;
             if (urlIsDefault) url.Text = LmStudioUrl;
         }
-        else if (Checked("EndpointTabOllama"))
+        else if (selected.Name == "EndpointTabOllama")
         {
             if (nameIsDefault) name.Text = OllamaName;
             if (urlIsDefault) url.Text = OllamaUrl;
@@ -116,6 +122,26 @@ public partial class CustomEndpointWindow : Window
             if (urlIsDefault) url.Text = string.Empty;
         }
         ResetTestResult();
+    }
+
+    private (string Chat, string Models) Routes(string url) =>
+        EndpointRoutes(url, Checked("EndpointTabOllama"), Checked("EndpointTabCustom"));
+
+    internal static (string Chat, string Models) EndpointRoutes(string url, bool ollama, bool custom)
+    {
+        const string chat = "/chat/completions";
+        var end = url.IndexOfAny(['?', '#']);
+        var suffix = end < 0 ? "" : url[end..];
+        var root = (end < 0 ? url : url[..end]).TrimEnd('/');
+        // Custom also accepts explicit, nonstandard request paths. Only expand a server
+        // root or a versioned OpenAI base, so editing a name cannot rewrite a custom route.
+        var customBase = root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase)
+            || (Uri.TryCreate(root, UriKind.Absolute, out var address) && address.AbsolutePath == "/");
+        if (root.EndsWith(chat, StringComparison.OrdinalIgnoreCase))
+            root = root[..^chat.Length];
+        if (ollama && !root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+            root += "/v1";
+        return (custom && !customBase ? url : root + chat + suffix, root + "/models" + suffix);
     }
 
     private void ResetTestResult()
@@ -153,7 +179,7 @@ public partial class CustomEndpointWindow : Window
             var apiKey = (Field("EndpointApiKeyInput")?.Text ?? string.Empty).Trim();
             if (apiKey.Length > 0)
                 client.DefaultRequestHeaders.Authorization = new("Bearer", apiKey);
-            var probe = url.TrimEnd('/') + "/models";
+            var probe = Routes(url).Models;
             using var response = await client.GetAsync(probe);
             ShowTestResult(response.IsSuccessStatusCode, LF("linux.endpoint.test.status", (int)response.StatusCode, probe));
         }
@@ -190,6 +216,7 @@ public partial class CustomEndpointWindow : Window
         var model = (Field("EndpointModelInput")?.Text ?? string.Empty).Trim();
         var apiKey = (Field("EndpointApiKeyInput")?.Text ?? string.Empty).Trim();
 
+        if (url.Length > 0) url = Routes(url).Chat;
         string? failure = null;
         if (name.Length == 0) failure = L("linux.endpoint.validation.name");
         else if (url.Length == 0) failure = L("linux.endpoint.validation.url");

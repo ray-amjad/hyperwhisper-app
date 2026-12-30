@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} vyžaduje funkčný kľúč.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maximalizovať</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Obnoviť</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Súbor zálohy sa nepodarilo prečítať.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Povoľte aplikácii HyperWhisper čítať súbor zálohy.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Operácia so zálohou bola zrušená.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Nepodarilo sa skontrolovať zálohu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Pred zobrazením ukážky importu skontrolujte zálohu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Nepodarilo sa zobraziť ukážku importu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Pred exportom potvrďte upozornenie na nešifrované kľúče API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Nepodarilo sa exportovať zálohu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Vyberte priečinok, kam môžete uložiť zálohu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Exportovaná záloha neprešla kontrolou.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Pred potvrdením importu zobrazte ukážku.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Záloha bola importovaná. Niektoré vlastné koncové body sa nepodarilo aktualizovať. Skontrolujte nastavenia a znova zadajte chýbajúce kľúče API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Import zlyhal</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Vyberte súbor zálohy.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Záloha obsahuje neplatné nastavenia Linuxu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper nemôže zapisovať do priečinka nastavení. Skontrolujte povolenia a skúste to znova.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Vyberte režimy na zlúčenie.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Na nahradenie všetkých režimov vyberte zálohu s aspoň jedným režimom.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>V zálohe chýbajú niektoré vybrané režimy.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Vybraný režim má rovnaký názov ako existujúci režim.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Záloha nie je platný súbor JSON.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Nepodporovaná verzia zálohy.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Záloha je neplatná.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Záloha obsahuje neplatné alebo duplicitné položky.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Skontrolujte kľúče API a názvy poskytovateľov v zálohe.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Zabezpečené úložisko poverení nie je dostupné.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Nepodarilo sa bezpečne obnoviť kľúče API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Kontroluje sa záloha…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Záloha skontrolovaná.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Pripravuje sa ukážka importu…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Ukážka importu je pripravená.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Exportovanie...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Záloha úspešne exportovaná.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Importovanie...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Záloha úspešne importovaná.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Vyberte poskytovateľa a zadajte jeho kľúč API.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Vyberte poskytovateľa.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Kľúč bezpečne uložený</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Kľúč odstránený</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Nepodarilo sa bezpečne uložiť kľúč API.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Nepodarilo sa odstrániť kľúč API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Nepodarilo sa načítať režimy.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Nepodarilo sa uložiť režim alebo zabezpečenú konfiguráciu koncového bodu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Vyberte podporovaný jazyk diktovania a vypnite lekársku doménu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Zadajte názov režimu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Zadajte názov súboru GGUF z priečinka lokálnych modelov LLM.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Systémový pokyn môže mať najviac 8000 znakov.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Vlastné pokyny môžu mať najviac 4000 znakov.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Vyberte podporovaného poskytovateľa následného spracovania.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Pokyn pre Gemini môže mať najviac 2000 znakov.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Vyberte podporovaného poskytovateľa cloudu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Vyberte model z lokálneho katalógu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Vyberte režim na odstránenie.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Nepodarilo sa odstrániť režim.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Režim už neexistuje.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Ponechajte aspoň jeden režim.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Režim s týmto názvom už existuje.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Toto je predvolený režim, preto jeho názov nemožno zmeniť. Ktorýkoľvek iný režim môžete premenovať.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Ponechajte aspoň jeden predvolený režim.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Zadajte názov, adresu HTTP(S) bez prihlasovacích údajov a model.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Zabezpečené úložisko koncových bodov nie je dostupné.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Režim uložený</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Režim odstránený</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Nastavenia načítané</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Nastavenia uložené</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Uložením nastavení použijete predvolené skratky.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Vyberte absolútnu cestu pre nahrávky.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Vyberte režim pre hovorenie stlačením.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Vyberte modifikátor pre hovorenie stlačením.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Zadajte platnú skratku pre hovorenie stlačením.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Vyberte pre každú akciu inú skratku.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Ako modifikátory používajte iba Control, Alt, Shift alebo Meta.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Ak používate iba modifikátory, vyberte aspoň dva.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Bez modifikátorov použite F1–F24 alebo Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Do skratky na zrušenie pridajte kláves, ktorý nie je modifikátorom.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Súbor nastavení je neplatný.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Súbor sa nedá uložiť. Skontrolujte povolenia priečinka.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Nepodarilo sa prečítať súbor.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Nepodarilo sa odstrániť súbor.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Obmedzte prístup k súboru na svoj účet a skúste to znova.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Vyberte platnú cestu k súboru.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Nepodarilo sa použiť nastavenia pracovnej plochy.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Nepodarilo sa použiť nastavenia lokálneho API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Nepodarilo sa spustiť lokálne API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Operácia lokálneho API bola zrušená.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Nepodarilo sa bezpečne pristúpiť ku kľúču lokálneho API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Nepodarilo sa potvrdiť odstránenie súboru na vyhľadanie lokálneho API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Nepodarilo sa uložiť súbor na vyhľadanie lokálneho API ako súkromný.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Nepodarilo sa zastaviť lokálne API.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Nepodarilo sa otvoriť výber priečinka.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Vyberte platný priečinok nahrávok.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Vyberte iný priečinok nahrávok než koreň súborového systému.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Vyberte priečinok nahrávok, ktorý nie je symbolickým odkazom.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Vyberte súkromný priečinok nahrávok s právom zápisu.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>Nepodarilo sa nájsť HyperWhisper na spustenie pri prihlásení.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Zvukové efekty nie sú dostupné.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Vyberte hlasitosť efektov od 0 do 100 percent.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Nepodarilo sa kopírovať do schránky.</value>
+  </data>
 </root>

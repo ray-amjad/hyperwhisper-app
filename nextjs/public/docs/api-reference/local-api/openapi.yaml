@@ -540,7 +540,7 @@ components:
         Partial Mode. Any field omitted is left untouched on the server. All
         fields are optional. `id`, `isSystemProvided`, `createdDate` and
         `modifiedDate` are read-only: the server ignores them here, and sets
-        `modifiedDate` itself on each patch. On macOS, an explicit JSON null
+        `modifiedDate` itself on each patch. On macOS and Linux, an explicit JSON null
         clears `customInstructions`, `userSystemPrompt`, `languageModel`,
         `cloudTranscriptionModel`, `cloudTranscriptionDomain`, `cloudProvider`,
         `postProcessingProvider`, `englishSpelling`, `cloudAccuracyTier`,

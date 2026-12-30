@@ -28,12 +28,15 @@ public sealed class TranscriptionWorkflow : IDisposable
     private IReadOnlyList<AudioInputDevice> _audioDevices = [];
     private string? _selectedDeviceId;
     private CancellationTokenSource? _activeOperation;
+    private bool _transcribingFile;
+    public bool IsTranscribingFile { get { lock (_sync) return _transcribingFile; } }
     private bool _cancelRequested;
     private bool _disposed;
     private TranscriptionWorkflowState _state = TranscriptionWorkflowState.Idle;
     private string _message = "Ready";
     private string? _errorCode;
     private long _completedCount;
+    private Guid _completedTranscriptId;
     // What the store refused to save when its job ended, saved again by SaveUnsavedRowsAsync.
     private readonly List<UnsavedRow> _unsavedRows = [];
     private readonly SemaphoreSlim _savingUnsavedRows = new(1, 1);
@@ -89,6 +92,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     _transcriber.Capability)
                 {
                     CompletedCount = _completedCount,
+                    CompletedTranscriptId = _completedTranscriptId,
                 };
             }
         }
@@ -323,6 +327,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 _activeOperation = operation;
                 _cancelRequested = false;
                 SetStateLocked(TranscriptionWorkflowState.Transcribing, "Transcribing file…", null);
+                _transcribingFile = true;
             }
         }
         RaiseChanged();
@@ -789,6 +794,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     TranscriptionWorkflowState.Completed,
                     BuildCompletionMessage(injectionOutcome),
                     null);
+                _completedTranscriptId = transcript.Id;
                 _completedCount++;
             }
             RaiseChanged();
@@ -1390,6 +1396,7 @@ public sealed class TranscriptionWorkflow : IDisposable
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
+        if (state != TranscriptionWorkflowState.Transcribing) _transcribingFile = false;
         _state = state;
         _message = message;
         _errorCode = errorCode;

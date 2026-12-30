@@ -37,6 +37,10 @@ if (args is [ModeEditorKeyNoticeRenderTests.ProbeArgument])
 {
     Environment.Exit(await ModeEditorKeyNoticeRenderTests.RunProbeAsync());
 }
+if (args is [ModeCardRenderTests.ProbeArgument])
+{
+    Environment.Exit(ModeCardRenderTests.RunProbe());
+}
 if (args is [MediaControlComboRenderTests.ProbeArgument])
 {
     Environment.Exit(await MediaControlComboRenderTests.RunProbeAsync());
@@ -73,6 +77,10 @@ if (args is [HistoryRevisitRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryRevisitRenderTests.RunProbe());
 }
+if (args is [EndpointWindowTests.ProbeArgument])
+{
+    Environment.Exit(EndpointWindowTests.RunProbe());
+}
 if (args is [ProviderApiKeySaveFailureRenderTests.ProbeArgument])
 {
     Environment.Exit(ProviderApiKeySaveFailureRenderTests.RunProbe());
@@ -88,6 +96,18 @@ if (args is [RadioButtonLightThemeRenderTests.ProbeArgument])
 if (args is [StatusHintRenderTests.ProbeArgument])
 {
     Environment.Exit(StatusHintRenderTests.RunProbe());
+}
+if (args is [WindowChromeRenderTests.ProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: false));
+}
+if (args is [WindowChromeRenderTests.NativeProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: true));
+}
+if (args is [WindowChromeRenderTests.FramedProbeArgument])
+{
+    Environment.Exit(WindowChromeRenderTests.RunProbe(forceNative: false, framed: true));
 }
 if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
@@ -138,6 +158,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("stop exception unwinds injection session", StopExceptionUnwindsInjection),
     ("secure completion preserves clipboard", SecureCompletionPreservesClipboard),
     ("push to talk starts stops and cancels", PushToTalkStartsStopsAndCancels),
+    ("preset and custom endpoints save and probe sibling routes", EndpointRoutes),
+    ("endpoint buttons save the chat URL and request the models URL", EndpointWindowTests.RunAsync),
+    ("custom push-to-talk keeps the other shortcuts live", CustomPushToTalk),
     ("conflicting shortcuts are rejected", ConflictingShortcutsAreRejected),
     ("reconfiguration does not duplicate shortcut readers", ReconfigurationDoesNotDuplicateReaders),
     ("interaction actions are atomic and content-free", InteractionActionsAreAtomicAndContentFree),
@@ -147,6 +170,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("context capture skips disabled OCR", ContextCaptureSkipsDisabledOcr),
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
+    ("a missing mode closes the editor after Save or Delete", MissingModeClosesEditor),
+    ("custom endpoint cards use the endpoint model", CustomEndpointCardModel),
     ("cloud provider storage values route deterministically", CloudProviderStorageRoutes),
     ("a cloud mode with a blank cloudProvider reads as HyperWhisper Cloud on its card", BlankCloudProviderReadsAsHyperWhisperCloud),
     ("audio restoration is never caller-cancelled", AudioRestorationIsNonCancelable),
@@ -193,7 +218,16 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a charged silent dictation sends its cost to the overlay", RecordingStatusAfterStopTests.ChargedSilenceReachesOverlay),
+    ("file cancellation names the file on the overlay and status bar", RecordingStatusAfterStopTests.CancelFile),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
+    ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
+    ("an API cancel releases the in-app mode and paste target", RecordingStatusAfterStopTests.ApiCancelsDictation),
+    ("an API cancel during context capture ends the pending dictation", RecordingStatusAfterStopTests.ApiCancelsDuringContextCapture),
+    ("an API cancel preempts an in-app stop queued on the UI thread", RecordingStatusAfterStopTests.ApiCancelsQueuedStop),
+    ("an API cancel interrupts a stop waiting for diagnostics", RecordingStatusAfterStopTests.ApiCancelsDuringStopDiagnostic),
+    ("an API cancel interrupts a hotkey stop waiting for diagnostics", RecordingStatusAfterStopTests.ApiCancelsDuringHotkeyStopDiagnostic),
+    ("an API cancel during transcription ends the in-app stop without an error", RecordingStatusAfterStopTests.ApiCancelsDuringTranscription),
+    ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),
@@ -201,6 +235,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the mode editor's local model combo shows the engine's model after an engine change (#1629)", ModeEditorEngineSwitchRenderTests.RunAsync),
     ("every Source segment in the mode editor shows its whole label (#635)", ModeEditorSourceSegmentRenderTests.RunAsync),
     ("the mode editor names a BYOK provider with no key and its link closes the editor for the key manager", ModeEditorKeyNoticeRenderTests.RunAsync),
+    ("a Local API mode appears on Modes and its gear leaves the active card selected through Cancel", ModeCardRenderTests.RunAsync),
     ("the Sound page's media-control ComboBox shows its whole label in every long culture", MediaControlComboRenderTests.RunAsync),
     ("leaving Model Library keeps the Whisper and LLM backend picks in the view model and settings.json (#1967)", BackendPickerPageLeaveRenderTests.RunAsync),
     ("Settings → Sound shows the saved microphone (not connected) with the fallback line, an idle level bar, and Default clears it for Home too", MicrophonePickerRenderTests.RunAsync),
@@ -228,6 +263,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
     ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
+    ("the real main window's own title bar maximises, restores, minimises and resizes, its caption buttons are named tab stops, and a window-manager frame hides them (#3236)", WindowChromeRenderTests.RunAsync),
+    ("HYPERWHISPER_LINUX_WINDOW_CHROME=native gives the real main window native chrome with no app caption buttons or grips (#3236)", WindowChromeRenderTests.RunNativeAsync),
+    ("a window manager that frames the real main window with a title bar but writes no _NET_FRAME_EXTENTS (twm) gets native chrome on its own (#3236)", WindowChromeRenderTests.RunFramedAsync),
 };
 
 foreach (var test in tests)
@@ -1269,6 +1307,52 @@ static async Task PushToTalkStartsStopsAndCancels()
         "PTT interference did not safely cancel");
 }
 
+static Task EndpointRoutes()
+{
+    foreach (var (url, ollama, root) in new[]
+    {
+        ("http://localhost:1234/v1", false, "http://localhost:1234/v1"),
+        ("http://localhost:11434/", true, "http://localhost:11434/v1"),
+        ("http://localhost:11434/chat/completions", true, "http://localhost:11434/v1"),
+        ("http://localhost:11434/v1", true, "http://localhost:11434/v1"),
+    })
+    {
+        var expected = (root + "/chat/completions", root + "/models");
+        Assert(CustomEndpointWindow.EndpointRoutes(url, ollama, false) == expected, "wrong routes for " + url);
+        Assert(CustomEndpointWindow.EndpointRoutes(expected.Item1 + "/", ollama, false) == expected, "editing doubled the path");
+    }
+    const string custom = "https://example.org/api/chat/completions?version=1";
+    Assert(CustomEndpointWindow.EndpointRoutes("http://localhost:9000/v1/?version=1", false, true)
+        == ("http://localhost:9000/v1/chat/completions?version=1", "http://localhost:9000/v1/models?version=1"),
+        "custom base URL was not expanded before the query");
+    const string explicitPath = "https://example.org/proxy/generate?version=1";
+    Assert(CustomEndpointWindow.EndpointRoutes(explicitPath, false, true).Chat == explicitPath,
+        "an explicit custom request path was rewritten");
+    Assert(CustomEndpointWindow.EndpointRoutes(custom, false, true) == (custom, "https://example.org/api/models?version=1"),
+        "custom endpoint or probe query changed");
+    return Task.CompletedTask;
+}
+
+static Task CustomPushToTalk()
+{
+    var chord = SettingsViewModel.ParseShortcut("Control, Shift", "").Value;
+    Assert(chord is { IsModifierOnly: true }, "custom push-to-talk lost its modifiers");
+    foreach (var custom in new[] { chord, null, LinuxInteractionConfiguration.Default.ToggleShortcut })
+    {
+        var fixture = new InteractionFixture();
+        using var coordinator = fixture.Create();
+        var result = coordinator.ConfigureAndStart(LinuxInteractionConfiguration.Default with
+        {
+            PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: custom),
+        });
+        Assert(result.IsSuccess == (custom == chord), "wrong push-to-talk verdict");
+        Assert(fixture.Shortcuts.Current.ContainsKey(LinuxInteractionCoordinator.ToggleActionName)
+            && fixture.Shortcuts.Current.ContainsKey(LinuxInteractionCoordinator.ChangeModeActionName)
+            && fixture.Shortcuts.StartCount == 1, "push-to-talk disarmed the other shortcuts");
+    }
+    return Task.CompletedTask;
+}
+
 static Task ConflictingShortcutsAreRejected()
 {
     var fixture = new InteractionFixture();
@@ -1424,6 +1508,53 @@ static async Task ContextSurvivesOcrFailure()
     var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
     Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+}
+
+static async Task MissingModeClosesEditor()
+{
+    var root = Directory.CreateTempSubdirectory("mode-editor-").FullName;
+    try
+    {
+        var database = new ApplicationDb(new StaticPaths(root));
+        await database.InitializeAsync();
+        var repository = new ModeRepository(database);
+        var page = new ModesViewModel(repository);
+        foreach (var delete in new[] { false, true })
+        {
+            var other = new Mode { Name = "Email", SortOrder = 1 };
+            await repository.UpsertAsync(other);
+            await page.RefreshAsync();
+            var editor = page.CreateEditor(page.Items.Single(m => m.Id == other.Id));
+            editor.Name = "";
+            Assert(!await ModeEditorWindow.TryFinishAsync(editor, delete: false), "a validation error closed the editor");
+            editor.Name = "Edited";
+            await repository.DeleteSafelyAsync(other.Id);
+            await page.RefreshAsync();
+            Assert(editor.Name == "Edited" && editor.Selected?.Id == other.Id, "the page refresh redirected the open editor");
+            Assert(await ModeEditorWindow.TryFinishAsync(editor, delete) && editor.Status.ErrorCode == "modes.not_found",
+                $"a missing mode left the editor open (delete={delete})");
+            Assert((await repository.ListAsync()).Single().Name == page.Selected!.Name, "the editor changed the fallback");
+        }
+    }
+    finally { Directory.Delete(root, true); }
+}
+
+static Task CustomEndpointCardModel()
+{
+    var settings = new PortableSettingsService(new MissingPrivateFiles(), new StaticPaths(Path.GetTempPath()));
+    var id = Guid.NewGuid();
+    settings.Set("customEndpoints", new[] { new PortableCustomPostProcessingEndpoint(
+        id, "Example", "http://localhost:9998/v1/chat/completions", "tiny-9") });
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var converter = new ModePostProcessingConverter(new CustomEndpointStore(settings, new MemoryCredentialStore()), strings);
+    var mode = new Mode { PostProcessingMode = 1, PostProcessingProvider = $"custom:{id:D}", LanguageModel = "unused" };
+    string? Label() => converter.Convert(mode, typeof(string), null, CultureInfo.InvariantCulture) as string;
+    Assert(Label() == "tiny-9", "the mode card used the API key model for a custom endpoint");
+    mode.PostProcessingProvider = $"custom:{Guid.NewGuid():D}";
+    Assert(Label() == strings["provider.custom"], "a missing endpoint showed an unrelated model");
+    mode.PostProcessingProvider = "openai";
+    Assert(Label() == mode.LanguageModel, "an API key mode lost its own model");
+    return Task.CompletedTask;
 }
 
 static Task CloudProviderStorageRoutes()

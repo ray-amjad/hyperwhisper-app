@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -109,7 +110,10 @@ public sealed partial class ApplicationBackupService
                 {
                     _settings.Replace(previousSettings);
                     _ = _settings.Save();
-                    return PlatformResult<BackupImportSummary>.Failure(saved.Error!.Code, saved.Error.Message);
+                    if (saved.Error!.Code == "private_file_write_failed")
+                        return PlatformResult<BackupImportSummary>.Failure("backup.settings_write_failed",
+                            "HyperWhisper cannot write to the settings folder. Check its permissions and try again.");
+                    return PlatformResult<BackupImportSummary>.Failure(saved.Error.Code, saved.Error.Message);
                 }
                 settingsWereSaved = true;
             }
@@ -185,16 +189,18 @@ public sealed partial class ApplicationBackupService
                 CopySetting<bool>(linuxSettings, "localApiEnabled");
                 CopyIntegerSetting(linuxSettings, "localApiPort");
                 CopySetting<bool>(linuxSettings, "autostartEnabled");
-                CopySetting<string>(linuxSettings, "toggleShortcutModifiers");
-                CopySetting<string>(linuxSettings, "toggleShortcutKey");
-                CopySetting<string>(linuxSettings, "cancelShortcutModifiers");
-                CopySetting<string>(linuxSettings, "cancelShortcutKey");
-                CopySetting<string>(linuxSettings, "changeModeShortcutModifiers");
-                CopySetting<string>(linuxSettings, "changeModeShortcutKey");
-                CopySetting<string>(linuxSettings, "pushToTalkMode");
-                CopySetting<string>(linuxSettings, "pushToTalkModifier");
-                CopySetting<string>(linuxSettings, "pushToTalkShortcutModifiers");
-                CopySetting<string>(linuxSettings, "pushToTalkShortcutKey");
+                string[] shortcutKeys =
+                [
+                    "toggleShortcutModifiers", "toggleShortcutKey", "cancelShortcutModifiers", "cancelShortcutKey",
+                    "changeModeShortcutModifiers", "changeModeShortcutKey", "pushToTalkMode", "pushToTalkModifier",
+                    "pushToTalkShortcutModifiers", "pushToTalkShortcutKey",
+                ];
+                if (shortcutKeys.Any(linuxSettings.ContainsKey))
+                {
+                    foreach (var key in shortcutKeys) CopySetting<string>(linuxSettings, key);
+                    if (SettingsViewModel.ValidateStoredShortcuts(_settings).IsFailure)
+                        throw new InvalidOperationException("Invalid shortcuts in the backup.");
+                }
                 CopySetting<bool>(linuxSettings, "pushToTalkDoublePressLock");
                 CopySetting<bool>(linuxSettings, "autoIncreaseMicVolume");
                 CopySetting<bool>(linuxSettings, "keepMicrophoneWarm");

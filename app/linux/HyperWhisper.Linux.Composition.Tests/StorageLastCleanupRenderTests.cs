@@ -58,7 +58,7 @@ static class StorageLastCleanupRenderTests
                     window.Show();
                     await Initialized(window);
                     var shell = (ApplicationShellViewModel)window.DataContext!;
-                    await Run(window, shell, database, failures);
+                    await Run(window, shell, database, services.Paths.LogsDirectory, failures);
                     exit = failures.Count == 0 ? 0 : 1;
                 }
                 catch (Exception exception) { Console.Error.WriteLine(exception); exit = 2; }
@@ -71,7 +71,7 @@ static class StorageLastCleanupRenderTests
         catch (Exception exception) { Console.Error.WriteLine(exception); return 2; }
     }
 
-    private static async Task Run(MainWindow window, ApplicationShellViewModel shell, ApplicationDb database, List<string> failures)
+    private static async Task Run(MainWindow window, ApplicationShellViewModel shell, ApplicationDb database, string logsDirectory, List<string> failures)
     {
         // Nobody edits a setting here, so nothing may save one. A cleanup that saved settings would
         // raise StorageSettingsChanged, which runs another cleanup: the line looped save -> sweep in
@@ -100,10 +100,45 @@ static class StorageLastCleanupRenderTests
         await Settle();
         Expect("Storage, after leaving Settings and coming back", Line(window), failures);
 
+        shell.Navigate("home");
+        await Settle();
+        // Refuse the delete immediately, without waiting for SQLite's lock timeout.
+        await new HistoryRepository(database).AddAsync(new Transcript
+        {
+            Text = "expired", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow.AddDays(-10),
+        });
+        await using var context = database.CreateContext();
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER refuse_cleanup BEFORE DELETE ON Transcripts BEGIN SELECT RAISE(ABORT, 'refused'); END");
+        await Sweep(window);
+        if (!File.ReadLines(Path.Combine(logsDirectory, "diagnostics", "diagnostics.log"))
+                .Any(line => line.Contains("\"component\":\"Storage\"") && line.Contains("\"outcome\":\"Failed\"")))
+            failures.Add("a refused background cleanup wrote no Storage failure");
+        for (var visit = 1; visit <= 2; visit++)
+        {
+            shell.Navigate("storage");
+            await Settle();
+            Expect($"after refused cleanup, visit {visit}", Line(window), failures);
+            if (!HasError(window)) failures.Add($"no error on Storage visit {visit} after failure on Home");
+            if (visit == 1) { shell.Navigate("home"); await Settle(); }
+        }
+        await context.Database.ExecuteSqlRawAsync("DROP TRIGGER refuse_cleanup");
+        await Sweep(window);
+        await Settle();
+        if (HasError(window) || await Remaining(database) != 0)
+            failures.Add("a successful cleanup did not clear the error and remove the expired row");
+
         Console.WriteLine($"storage-settings changes with no edit: {storageChanges}");
         if (storageChanges != 0)
             failures.Add($"{storageChanges} settings save(s) with no edit, each running another cleanup");
     }
+
+    private static Task Sweep(MainWindow window) =>
+        (Task)typeof(MainWindow).GetMethod("RunStorageMaintenanceAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(window, [CancellationToken.None])!;
+
+    private static bool HasError(Window window) => window.GetVisualDescendants().OfType<TextBlock>()
+        .Any(line => line.Name == "StorageErrorText" && line.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(line.Text));
 
     private static async Task<int> Remaining(ApplicationDb database)
     {
@@ -116,8 +151,8 @@ static class StorageLastCleanupRenderTests
         Console.WriteLine($"{label}: \"{actual}\"");
         // The start-up sweep removed the one seeded transcript; no later sweep may have replaced it.
         if (actual is null || !actual.StartsWith("Last cleanup:", StringComparison.Ordinal)
-            || !actual.Contains("; 1 transcripts and 0 audio files removed.", StringComparison.Ordinal))
-            failures.Add($"{label} reads \"{actual}\", expected the start-up sweep's \"Last cleanup: …; 1 transcripts and 0 audio files removed.\"");
+            || !actual.Contains("; 1 transcript and 0 audio files removed.", StringComparison.Ordinal))
+            failures.Add($"{label} reads \"{actual}\", expected the start-up sweep's \"Last cleanup: …; 1 transcript and 0 audio files removed.\"");
     }
 
     private static string? Line(Window window) =>

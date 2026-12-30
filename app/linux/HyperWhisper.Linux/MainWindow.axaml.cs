@@ -84,8 +84,8 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _lifetime = new();
     private readonly PeriodicTimer _storageTimer = new(TimeSpan.FromHours(1));
     private readonly LinuxStorageMaintenanceLoop _storageLoop;
+    private bool _storageErrorIsMaintenance;
     private readonly LinuxWindowStartupGate _startup = new();
-    private TranscriptStorageCleanupResult? _lastStorageCleanup;
     private bool _allowClose;
     /// <summary>Set once OnClosing has passed the minimize-to-tray branch, so nothing started
     /// from a settings save on the way out can race the shutdown (#692).</summary>
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         _localization = (Avalonia.Application.Current as App)?.Localization
             ?? throw new InvalidOperationException("The application localization service is unavailable.");
         _platformServices = platformServices ?? throw new ArgumentNullException(nameof(platformServices));
-        _storageLoop = new(_storageTimer, RunStorageMaintenanceAsync, ReportStorageMaintenanceLoopFailureAsync);
+        _storageLoop = new(_storageTimer, RunStorageMaintenanceAsync, ReportStorageMaintenanceFailureAsync);
         var priorSettings = _platformServices.PrivateFiles.ReadAllText(
             Path.Combine(_platformServices.Paths.ConfigDirectory, "settings.json"));
         _isFreshProfile = priorSettings.IsSuccess && priorSettings.Value is null;
@@ -193,6 +193,10 @@ public partial class MainWindow : Window
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
             () => new PulseStreamingAudioCapture());
+        _viewModel.Backup.Status.Localize = _localization.StatusMessage;
+        _viewModel.Settings.Status.Localize = _localization.StatusMessage;
+        _viewModel.Modes.Status.Localize = _localization.StatusMessage;
+        if (_viewModel.Credentials is { } credentials) credentials.Status.Localize = _localization.StatusMessage;
         var history = new HistoryRepository(_database, _platformServices.Paths);
         var contextCapture = new LinuxContextCaptureCoordinator(
             _platformServices.ApplicationContext, _platformServices.ScreenOcr);
@@ -232,11 +236,18 @@ public partial class MainWindow : Window
             HideFromTray,
             Quit,
             L);
+        Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter(_viewModel.CustomEndpoints, _localization);
         InitializeComponent();
+        InitializeWindowChrome();
         ComboWheelGuard.Attach(this);
         AttachVocabularyKeyHandlers();
         AttachAutoDeleteDaysTextFilter();
         DataContext = _viewModel;
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ApplicationShellViewModel.CurrentPage)) ShowCurrentPage();
+        };
+        ShowCurrentPage();
         // The library count under the title moves with the filters, so it follows the view.
         if (_viewModel.Models is { } models)
             models.PropertyChanged += (_, _) => UpdateModelLibrarySubtitle();
@@ -367,14 +378,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool MinimizeToTray => _trayAvailable && _viewModel.Settings.MinimizeToTray;
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose) return;
-        if (_viewModel.Settings.MinimizeToTray && _trayAvailable)
+        if (MinimizeToTray)
         {
             e.Cancel = true;
-            _viewModel.Microphone?.LevelTest.Stop();
-            Hide();
+            HideFromTray();
             return;
         }
         // Past the tray branch the app really is going away, so a settings edit still sitting in a
@@ -1070,12 +1082,14 @@ public partial class MainWindow : Window
     {
         try { await RunStorageMaintenanceAsync(_lifetime.Token); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch { SetStorageError(L("linux.storage.maintenance_failed")); }
+        catch { SetStorageError(L("linux.storage.maintenance_failed"), maintenance: true); }
     }
 
-    private async Task ReportStorageMaintenanceLoopFailureAsync(Exception exception)
+    private async Task ReportStorageMaintenanceFailureAsync(Exception exception)
     {
-        Dispatcher.UIThread.Post(() => SetStorageError(L("linux.storage.maintenance_failed")));
+        await Dispatcher.UIThread.InvokeAsync(() => SetStorageError(
+            L(exception is StorageCleanupPersistenceException ? "linux.storage.cleanup_failed" : "linux.storage.maintenance_failed"),
+            maintenance: true));
         _platformServices.Telemetry.Capture(exception);
         await WriteDiagnosticAsync(DiagnosticSeverity.Error, DiagnosticComponent.Storage, DiagnosticOutcome.Failed)
             .ConfigureAwait(false);
@@ -1107,10 +1121,13 @@ public partial class MainWindow : Window
                 _viewModel.History.MarkStale();
             // PersistenceFailure is a delete SQLite refused: nothing was removed. Keep the last
             // real sweep on the status line rather than a 0-row "cleanup" stamped now (#974).
-            if (cleanup.Status != StorageLifecycleStatus.PersistenceFailure)
-                _lastStorageCleanup = cleanup;
+            if (cleanup.Status == StorageLifecycleStatus.PersistenceFailure)
+            {
+                await ReportStorageMaintenanceFailureAsync(new StorageCleanupPersistenceException()).ConfigureAwait(false);
+                return cleanup;
+            }
             var inventory = await _storageCoordinator.InventoryAsync(cancellationToken).ConfigureAwait(false);
-            await Dispatcher.UIThread.InvokeAsync(() => UpdateStorageStatus(inventory, _lastStorageCleanup));
+            await Dispatcher.UIThread.InvokeAsync(() => UpdateStorageStatus(inventory, cleanup));
             return cleanup;
         }
         finally
@@ -1119,14 +1136,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateStorageStatus(RecordingInventoryResult inventory, TranscriptStorageCleanupResult? cleanup)
+    private void UpdateStorageStatus(RecordingInventoryResult inventory, TranscriptStorageCleanupResult cleanup)
     {
         var size = inventory.TotalBytes < 1024 * 1024
             ? $"{inventory.TotalBytes / 1024d:0.0} KiB"
             : $"{inventory.TotalBytes / (1024d * 1024d):0.0} MiB";
-        var cleanupText = cleanup is null || cleanup.Status == StorageLifecycleStatus.Disabled
+        var cleanupText = cleanup.Status == StorageLifecycleStatus.Disabled
             ? L("linux.storage.no_cleanup")
-            : LF("linux.storage.last_cleanup", cleanup.CompletedAtUtc.LocalDateTime,
+            : _localization.FormatLastCleanup(cleanup.CompletedAtUtc.LocalDateTime,
                 cleanup.TranscriptsDeleted, cleanup.AudioFilesDeleted);
         // Windows reports no disk usage on this page, so the inventory line has no home here any
         // more; what it fed was the Linux-only card. The last-cleanup line stays, because Windows
@@ -1134,6 +1151,8 @@ public partial class MainWindow : Window
         // Storage page is a template that exists only while shown, so a sweep before the first
         // visit, or a revisit, found no control to write into (#1371).
         _viewModel.Storage.LastCleanupText = cleanupText;
+        if (cleanup.Status == StorageLifecycleStatus.Completed)
+            SetStorageError(null, maintenance: true);
     }
 
     /// <summary>
@@ -1161,7 +1180,6 @@ public partial class MainWindow : Window
             // this check Delete Now said "Deleted 0" while every row stayed (#974).
             if (cleanup.Status == StorageLifecycleStatus.PersistenceFailure)
             {
-                SetStorageError(L("linux.storage.cleanup_failed"));
                 await ConfirmWindow.ShowNoticeAsync(this,
                     L("settings.storage.autoDelete.deleteFailed.title"),
                     LF("settings.storage.autoDelete.deleteFailed.message", L("linux.storage.cleanup_failed")));
@@ -1170,11 +1188,11 @@ public partial class MainWindow : Window
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("settings.storage.autoDelete.deleteComplete.title"),
                 LF("settings.storage.autoDelete.deleteComplete.message",
-                   _lastStorageCleanup?.AudioFilesDeleted ?? 0));
+                   cleanup.AudioFilesDeleted));
         }
         catch (Exception exception)
         {
-            SetStorageError(L("linux.storage.cleanup_failed"));
+            SetStorageError(L("linux.storage.cleanup_failed"), maintenance: true);
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("settings.storage.autoDelete.deleteFailed.title"),
                 LF("settings.storage.autoDelete.deleteFailed.message", exception.Message));
@@ -1205,18 +1223,16 @@ public partial class MainWindow : Window
         catch { SetStorageError(L("linux.storage.open_failed")); }
     }
 
-    /// <summary>
-    /// Windows keeps a collapsed StorageErrorText under the recordings-folder card and reveals it
-    /// when a folder operation fails (StorageSettingsPage.xaml:60-65). This page has the same
-    /// line, so the failures that used to be written into the Linux-only status readout land
-    /// there now instead of going nowhere.
-    /// </summary>
-    private void SetStorageError(string text)
+    // Telemetry keeps the exception type and strips the message. The coordinator returns
+    // only a status for a refused commit, so give that failure a distinct type.
+    private sealed class StorageCleanupPersistenceException : Exception { }
+
+    private void SetStorageError(string? text, bool maintenance = false)
     {
-        if (this.GetLogicalDescendants().OfType<TextBlock>()
-                .FirstOrDefault(candidate => candidate.Name == "StorageErrorText") is not { } error) return;
-        error.Text = text;
-        error.IsVisible = true;
+        // A successful sweep says nothing about a folder error, and vice versa.
+        if (text is null && maintenance != _storageErrorIsMaintenance) return;
+        _storageErrorIsMaintenance = maintenance;
+        _viewModel.Storage.ErrorText = text;
     }
 
     private void ApplyTelemetrySettings()
@@ -1269,15 +1285,12 @@ public partial class MainWindow : Window
             ? parsedMode : PushToTalkMode.Disabled;
         var modifier = Enum.TryParse<ModifierSide>(settings.PushToTalkModifier, true, out var parsedModifier)
             ? parsedModifier : ModifierSide.LeftAlt;
-        var customModifiers = Enum.TryParse<ShortcutModifiers>(settings.PushToTalkShortcutModifiers, true, out var parsedCustomModifiers)
-            ? parsedCustomModifiers : ShortcutModifiers.None;
-        GlobalShortcut? custom = string.IsNullOrWhiteSpace(settings.PushToTalkShortcutKey) ? null
-            : new GlobalShortcut(customModifiers, new ShortcutKeyCode(settings.PushToTalkShortcutKey.Trim()));
+        var custom = SettingsViewModel.ParseShortcut(settings.PushToTalkShortcutModifiers, settings.PushToTalkShortcutKey);
         var result = shortcutFailure?.Error is { } shortcutError
             ? PlatformResult.Failure(shortcutError.Code, shortcutError.Message)
             : _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
                 toggle.Value,
-                new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
+                new PushToTalkConfiguration(pttMode, modifier, custom.Value, settings.PushToTalkDoublePressLock),
                 clipboardRestoreDelay,
                 ChangeModeShortcut: changeMode.Value)
             {
@@ -1624,11 +1637,19 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
+    private (WindowState State, long Started)? _pendingTrayShow;
+
     /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
     internal void ShowFromTray()
     {
         var wasVisible = IsVisible;
-        Show(); WindowState = WindowState.Normal; Activate();
+        // KWin may already have minimised a still-visible window without telling Avalonia.
+        // Keep Show in force until the next state notification; activation can come first (#3252).
+        _pendingTrayShow = wasVisible && MinimizeToTray && WindowState != WindowState.Minimized
+            ? (WindowState, Stopwatch.GetTimestamp()) : null;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
         // Showing a hidden window raises Opened, which does this already.
         if (wasVisible) ReopenHistoryIfShown();
     }
@@ -1734,9 +1755,55 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized
-            && _trayAvailable && _viewModel.Settings.MinimizeToTray)
-            Dispatcher.UIThread.Post(Hide);
+        // One native minimise can raise Normal -> Minimized and then Minimized -> Minimized:
+        // the second is no change, and must not end the pending Show.
+        if (e.Property != WindowStateProperty || Equals(e.OldValue, e.NewValue)) return;
+        var show = _pendingTrayShow;
+        _pendingTrayShow = null;
+        if (WindowState != WindowState.Minimized || !MinimizeToTray) return;
+        // A WM can decline activation. Don't consume a later, deliberate minimise in that case.
+        var restore = show is { } pending && Stopwatch.GetElapsedTime(pending.Started) < TimeSpan.FromMilliseconds(500)
+            ? pending.State : (WindowState?)null;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsVisible || WindowState != WindowState.Minimized || !MinimizeToTray) return;
+            if (restore is { } state)
+            {
+                WindowState = state;
+                Activate();
+            }
+            else HideFromTray();
+        });
+    }
+
+    internal ApplicationLocalApiBackend CreateLocalApiBackend()
+    {
+        var modes = new ModeRepository(_database);
+        return new ApplicationLocalApiBackend(
+            modes,
+            new HistoryRepository(_database, _platformServices.Paths),
+            _workflow,
+            new LinuxLocalApiCapabilityCatalog(
+                _modelManager, _platformServices.AudioTranscriber, _platformServices.CredentialStore,
+                _platformServices.DeviceIdentity, _settings),
+            _platformServices.PrivateFiles,
+            _platformServices.Paths,
+            AppVersion,
+            new LinuxLocalApiPostProcessor(_postProcessingRouter, modes),
+            vocabulary: new VocabularyRepository(_database),
+            // The same projection dictation runs under, so /transcribe
+            // honours "Remove filler words" instead of the workflow's
+            // hard-coded default (issue #530).
+            outputOptions: _viewModel.CreateOutputOptions,
+            // A non-WAV upload to a Parakeet mode is converted to WAV with
+            // the same ffmpeg import Transcribe File uses, so the daemon can
+            // read it and its reply wait scales with the length (#1572).
+            audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
+            // /recording/toggle records with the mode picked in the app (#2406).
+            selectedModeId: () => _viewModel.Modes.Selected?.Id,
+            stopAppRecording: token => _recordingSession.TryStopFromApiAsync(_interaction, token),
+            cancelAppRecording: _interaction.TryCancelDictationAsync,
+            modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
     }
 
     private async Task ApplyLocalApiSettingsAsync(CancellationToken cancellationToken)
@@ -1754,29 +1821,7 @@ public partial class MainWindow : Window
                 await Dispatcher.UIThread.InvokeAsync(UpdateLocalApiConnectionUi);
                 return;
             }
-            var modes = new ModeRepository(_database);
-            var backend = new ApplicationLocalApiBackend(
-                modes,
-                new HistoryRepository(_database, _platformServices.Paths),
-                _workflow,
-                new LinuxLocalApiCapabilityCatalog(
-                    _modelManager, _platformServices.AudioTranscriber, _platformServices.CredentialStore,
-                    _platformServices.DeviceIdentity, _settings),
-                _platformServices.PrivateFiles,
-                _platformServices.Paths,
-                AppVersion,
-                new LinuxLocalApiPostProcessor(_postProcessingRouter, modes),
-                vocabulary: new VocabularyRepository(_database),
-                // The same projection dictation runs under, so /transcribe
-                // honours "Remove filler words" instead of the workflow's
-                // hard-coded default (issue #530).
-                outputOptions: _viewModel.CreateOutputOptions,
-                // A non-WAV upload to a Parakeet mode is converted to WAV with
-                // the same ffmpeg import Transcribe File uses, so the daemon can
-                // read it and its reply wait scales with the length (#1572).
-                audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
-                // /recording/toggle records with the mode picked in the app (#2406).
-                selectedModeId: () => _viewModel.Modes.Selected?.Id);
+            var backend = CreateLocalApiBackend();
             _localApiHost = new PortableLocalApiHost(
                 _platformServices.PrivateFiles, _platformServices.Paths, backend, AppVersion,
                 _viewModel.Settings.LocalApiPort);
@@ -1981,6 +2026,7 @@ public partial class MainWindow : Window
     private void OnShortcutBoxLostFocus(object? sender, RoutedEventArgs e)
     {
         ForgetRecorderKeys();
+        if (sender is TextBox box) ClearShortcutError(box);
         Dispatcher.UIThread.Post(PauseShortcutsForRecorder);
     }
 
@@ -2182,29 +2228,18 @@ public partial class MainWindow : Window
             if (validated.IsFailure)
             {
                 _viewModel.Settings.Status.Failure(validated.Error!.Code, validated.Error.Message);
-                ShowStorageError(validated.Error.Message);
+                SetStorageError(validated.Error.Message);
                 return;
             }
             _viewModel.Settings.RecordingsDirectory = validated.Value!;
-            ShowStorageError(null);
+            SetStorageError(null);
             _viewModel.Settings.Status.Success(L("linux.storage.restart_required"));
         }
         catch
         {
             _viewModel.Settings.Status.Failure("storage.folder_picker_failed", L("linux.error.file_picker_failed"));
-            ShowStorageError(L("linux.error.file_picker_failed"));
+            SetStorageError(L("linux.error.file_picker_failed"));
         }
-    }
-
-    /// <summary>
-    /// Windows keeps a collapsed error line inside the recordings card and reveals it when a
-    /// chosen folder is rejected, rather than only reporting through the page footer.
-    /// </summary>
-    private void ShowStorageError(string? message)
-    {
-        if (FindNamed<TextBlock>("StorageErrorText") is not { } line) return;
-        line.Text = message ?? string.Empty;
-        line.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void OnRevealLocalApiToken(object? sender, RoutedEventArgs e)
@@ -2663,6 +2698,18 @@ public partial class MainWindow : Window
         if (_viewModel.History.SearchCommand.CanExecute(null)) _viewModel.History.SearchCommand.Execute(null);
     }
 
+    // Keep the library and its realized rows attached after the first visit. The other
+    // pages still release their templates when navigation replaces their content.
+    private void ShowCurrentPage()
+    {
+        var page = _viewModel.CurrentPage;
+        var library = page is ModelLibraryViewModel;
+        PageContent.Content = library ? null : page;
+        PageContent.IsVisible = !library;
+        if (library) ModelLibraryContent.Content ??= page;
+        ModelLibraryContent.IsVisible = library;
+    }
+
     private void OnNavigationChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (Navigation.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
@@ -2898,15 +2945,8 @@ public partial class MainWindow : Window
         menu.Open(button);
     }
 
-    // The window owns its caption, so minimise, close and the drag are all handled here.
-    private void OnMinimizeWindow(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void OnCloseWindow(object? sender, RoutedEventArgs e) => Close();
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-    }
+    // The title row's handlers (minimise, maximise/restore, close, move, resize) live in
+    // MainWindow.Chrome.cs (#3236).
 
     private static void Select(ListBox list, string tag)
     {
@@ -2941,15 +2981,21 @@ public partial class MainWindow : Window
     /// rather than record or the app is busy, and none on an error line, as Windows' status.failed has none.
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
     internal static string StatusBarLine(UiStatus status, string? shortcut, string hintFormat,
-        LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
+        LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording)
+    {
+        var line = ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
             withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
+        if (recording is not { CanStop: true }) return line;
+        if (!status.HasError) return LinuxInteractionRecordingSession.RecordingStatus;
+        // API capture has no in-app overlay to indicate that the microphone is live.
+        return session is { HasPreparedAudio: true } ? line : $"{LinuxInteractionRecordingSession.RecordingStatus} - {line}";
+    }
 
     private IDisposable? _statusBarWatch;
 
     /// <summary>Calls <paramref name="changed"/> whenever an input of <see cref="StatusBarLine"/> changes, on
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
-    /// CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
+    /// CanStop, CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
     /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
@@ -2958,7 +3004,8 @@ public partial class MainWindow : Window
         PropertyChangedEventHandler onStatus = (_, _) => changed();
         PropertyChangedEventHandler onRecording = (_, e) =>
         {
-            if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanCancel)
+            if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanStop)
+                or nameof(TranscriptionWorkflowViewModel.CanCancel)
                 or nameof(TranscriptionWorkflowViewModel.IsImporting))
                 changed();
         };
@@ -3319,28 +3366,19 @@ public partial class MainWindow : Window
     // Windows opens the mode editor as a modal dialog from the header's Create Mode and from the
     // gear on a card. The page itself is only the card grid.
 
-    private void OnCreateMode(object? sender, RoutedEventArgs e) => ShowModeEditor(isCreate: true);
+    private void OnCreateMode(object? sender, RoutedEventArgs e) => ShowModeEditor(null);
 
     private void OnEditMode(object? sender, RoutedEventArgs e)
     {
-        if (sender is Control { Tag: Mode mode }) _viewModel.Modes.Selected = mode;
-        ShowModeEditor(isCreate: false);
+        if (sender is Control { Tag: Mode mode }) ShowModeEditor(mode);
     }
 
-    /// <summary>
-    /// Windows opens a fresh window over a copy of the entity, so the active mode is untouched
-    /// while the dialog is open and Cancel changes nothing. The snapshot is taken BEFORE
-    /// NewCommand resets the fields, which is what lets Cancel put the previous mode's values —
-    /// and, on the create path, the previously selected mode — back.
-    /// </summary>
-    private async void ShowModeEditor(bool isCreate)
+    private async void ShowModeEditor(Mode? target)
     {
         if (Program.IsSmokeTest) return;
-        var modes = _viewModel.Modes;
-        var snapshot = modes.CaptureEditorState();
-        if (isCreate && modes.NewCommand.CanExecute(null)) modes.NewCommand.Execute(null);
-        var editor = new ModeEditorWindow(modes, isCreate, snapshot);
-        await editor.ShowDialog(this);
+        var modes = _viewModel.Modes.CreateEditor(target);
+        var editor = new ModeEditorWindow(modes, target is null, snapshot: null);
+        if (await editor.ShowDialog<bool>(this)) await _viewModel.ReloadModesAsync();
         if (editor.ManageKeysProvider is not { } provider) return;
         // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
         NavigateFromModel("models");

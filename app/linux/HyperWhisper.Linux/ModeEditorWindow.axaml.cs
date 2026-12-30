@@ -13,16 +13,13 @@ namespace HyperWhisper.Linux;
 /// The mode editor as a modal dialog, which is where Windows has always put it. The Modes page
 /// keeps only the card grid; the gear on a card and the header's Create Mode both open this.
 ///
-/// Windows builds a fresh window over a copy of the Mode entity and writes it only on Save, so
-/// Cancel discards. Linux binds the dialog to the one shared <see cref="ModesViewModel"/> the
-/// page uses, so the same contract is met by snapshotting every editor field before the dialog
-/// opens and restoring that snapshot on Cancel — without which re-opening the editor on the SAME
-/// mode showed the abandoned edits, because the Selected setter short-circuits on an equal value.
+/// The page gives the dialog its own view model. Only a completed write or a missing mode
+/// asks the page to reload. Cancel leaves the active mode and its settings alone.
 /// </summary>
 public partial class ModeEditorWindow : Window
 {
     private readonly ModesViewModel? _modes;
-    private readonly bool _isCreate;
+    private bool _writing;
     private ModesViewModel.ModeEditorSnapshot? _snapshot;
     private bool _committed;
     private bool _closing;
@@ -30,6 +27,7 @@ public partial class ModeEditorWindow : Window
     public ModeEditorWindow()
     {
         AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
         ComboWheelGuard.Attach(this);
     }
 
@@ -39,7 +37,6 @@ public partial class ModeEditorWindow : Window
         : this()
     {
         _modes = modes ?? throw new ArgumentNullException(nameof(modes));
-        _isCreate = isCreate;
         _snapshot = snapshot;
         DataContext = modes;
         modes.BeginEditorSession();
@@ -110,12 +107,28 @@ public partial class ModeEditorWindow : Window
     private void Save()
     {
         if (_modes is null) { Close(); return; }
-        if (!_modes.CanSave) return;
-        if (_modes.SaveCommand.CanExecute(null)) _modes.SaveCommand.Execute(null);
-        // A failed save keeps the dialog open so the error line under the cards is readable.
-        if (_modes.Status.HasError) return;
+        if (_modes.CanSave) Finish(delete: false);
+    }
+
+    private async void Finish(bool delete)
+    {
+        if (_modes is null || _writing || _closing) return;
+        _writing = true;
+        try
+        {
+            if (!await TryFinishAsync(_modes, delete)) return;
+        }
+        finally { _writing = false; }
         _committed = true;
-        Close();
+        Close(true);
+    }
+
+    internal static async Task<bool> TryFinishAsync(ModesViewModel modes, bool delete)
+    {
+        if (delete) await modes.DeleteAsync();
+        else await modes.SaveAsync();
+        // A missing row is terminal. A second Save would edit the fallback selected by the reload.
+        return !modes.Status.HasError || modes.Status.ErrorCode == "modes.not_found";
     }
 
     /// <summary>
@@ -126,6 +139,7 @@ public partial class ModeEditorWindow : Window
     private async void OnDelete(object? sender, RoutedEventArgs e)
     {
         if (_modes is null) { Close(); return; }
+        if (_writing) return;
         if (_modes.Items.Count <= 1)
         {
             await ConfirmWindow.ShowNoticeAsync(this,
@@ -136,11 +150,7 @@ public partial class ModeEditorWindow : Window
         var confirmed = await ConfirmWindow.ShowAsync(this,
             L("mode.editor.delete.confirm.title"),
             LF("mode.editor.delete.confirm.message", _modes.Selected?.Name ?? _modes.Name));
-        if (!confirmed) return;
-        if (_modes.DeleteCommand.CanExecute(null)) _modes.DeleteCommand.Execute(null);
-        if (_modes.Status.HasError) return;
-        _committed = true;
-        Close();
+        if (confirmed) Finish(delete: true);
     }
 
     private static string LF(string key, params object[] args) =>
@@ -167,6 +177,7 @@ public partial class ModeEditorWindow : Window
 
     private void CancelAndClose()
     {
+        if (_writing) return;
         _closing = true;
         if (_modes is not null) _modes.PropertyChanged -= OnModesPropertyChanged;
         Discard();
@@ -192,11 +203,10 @@ public partial class ModeEditorWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        if (_writing) { e.Cancel = true; return; }
         // Detach BEFORE Discard: the restore it runs raises the change this handler reacts to.
         _closing = true;
         if (_modes is not null) _modes.PropertyChanged -= OnModesPropertyChanged;
-        // Nothing cancels this dialog's close. Discard has run by then, so a cancel would
-        // leave a window whose edits are already gone; add one only with a new Discard order.
         Discard();
         base.OnClosing(e);
     }

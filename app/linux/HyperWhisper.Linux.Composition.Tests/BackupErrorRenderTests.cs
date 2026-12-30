@@ -86,6 +86,13 @@ static class BackupErrorRenderTests
         await Settle();
         Expect("after choosing a file that is gone", window, shown: "Could not read", failures);
 
+        var localization = ((App)Application.Current!).Localization;
+        localization.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("de"));
+        await shell.Backup.InspectAsync();
+        await Settle();
+        Expect("missing file in German", window, shown: "Die Sicherungsdatei konnte nicht gelesen werden.", failures);
+        localization.SetCulture(System.Globalization.CultureInfo.GetCultureInfo("en"));
+
         shell.Backup.Path = good;
         await shell.Backup.InspectAsync();
         await Settle();

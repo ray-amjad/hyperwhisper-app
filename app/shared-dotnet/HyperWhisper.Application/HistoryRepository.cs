@@ -37,7 +37,10 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
 {
     private readonly ApplicationDb _database;
     private readonly string? _recordingsRoot;
+    private static readonly Lock WriteLock = new();
     private static long s_writeGeneration;
+    private static Guid? s_lastWrittenId;
+    private static long s_beforeLastRow;
 
     /// <summary>
     /// Moves on every committed transcript write, through any repository instance: the workflow,
@@ -46,9 +49,28 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
     /// last load, so a revisit can tell whether its rows are still the table (#2099). One app
     /// process has one database, so a process-wide counter only ever errs towards a reload.
     /// </summary>
-    public static long WriteGeneration => Interlocked.Read(ref s_writeGeneration);
+    public static long WriteGeneration
+    {
+        get { lock (WriteLock) return s_writeGeneration; }
+    }
 
-    private static void NoteWrite() => Interlocked.Increment(ref s_writeGeneration);
+    // A dictation can insert, trim and complete the same row. Only that contiguous run of
+    // writes is covered by fetching it once. Deletions and bulk writes break the run.
+    private static void NoteWrite(Guid? id = null)
+    {
+        lock (WriteLock)
+        {
+            if (id != s_lastWrittenId) s_beforeLastRow = s_writeGeneration;
+            s_lastWrittenId = id;
+            s_writeGeneration++;
+        }
+    }
+
+    internal static long? GenerationForRow(Guid id, long since)
+    {
+        lock (WriteLock)
+            return s_lastWrittenId == id && since >= s_beforeLastRow ? s_writeGeneration : null;
+    }
 
     public HistoryRepository(ApplicationDb database, IAppPaths? paths = null)
     {
@@ -160,7 +182,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         await using var context = _database.CreateContext();
         context.Transcripts.Add(transcript);
         await context.SaveChangesAsync(cancellationToken);
-        NoteWrite();
+        NoteWrite(transcript.Id);
     }
 
     public async Task<bool> UpdateAsync(Transcript transcript, CancellationToken cancellationToken = default)
@@ -171,7 +193,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
             return false;
         context.Transcripts.Update(transcript);
         await context.SaveChangesAsync(cancellationToken);
-        NoteWrite();
+        NoteWrite(transcript.Id);
         return true;
     }
 
@@ -203,7 +225,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
                 .SetProperty(item => item.LastRetryDate, retryDateUtc)
                 .SetProperty(item => item.RecordingId, item => item.RecordingId ?? newRecordingId), cancellationToken);
         if (affected != 1) return new(HistoryRetryStartStatus.ConcurrentlyChanged);
-        NoteWrite();
+        NoteWrite(id);
 
         var claimed = await context.Transcripts.AsNoTracking()
             .SingleAsync(item => item.Id == id, cancellationToken);

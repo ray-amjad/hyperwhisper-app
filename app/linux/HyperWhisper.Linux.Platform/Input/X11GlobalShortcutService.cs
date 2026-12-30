@@ -353,7 +353,8 @@ internal sealed class X11HotkeyConnectionFactory : IX11HotkeyConnectionFactory
 
 internal sealed class X11HotkeyConnection(IntPtr display) : IX11HotkeyConnection
 {
-    private static readonly object ErrorHandlerGate = new();
+    // Shared with X11WindowFrameExtents (#3236): XSetErrorHandler is process-wide.
+    internal static readonly object ErrorHandlerGate = new();
     // Avalonia may initialize Xlib before this adapter, so calling XInitThreads
     // here would be invalid. Serialize every operation on our private Display
     // instead; no Xlib call on this connection escapes this lock.

@@ -185,7 +185,9 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         }
     }
 
-    public void Cancel()
+    public void Cancel() => Cancel(fileTranscription: false);
+
+    internal void Cancel(bool fileTranscription)
     {
         lock (_gate)
         {
@@ -194,7 +196,8 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _recordingStarted = null;
             _micSilence = null;
             _face = RecordingFace.None;
-            ApplyLocked(new(LinuxRecordingOverlayState.Cancelled, true, _text("status.recordingCancelled"),
+            ApplyLocked(new(LinuxRecordingOverlayState.Cancelled, true,
+                _text(fileTranscription ? "status.fileTranscriptionCancelled" : "status.recordingCancelled"),
                 string.Empty, ViewModel.DurationText));
             StartTransientLocked(CancelledDuration, HideLocked);
         }

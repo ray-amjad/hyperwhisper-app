@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -31,6 +32,7 @@ static class OverlayMapHintsTests
                 try
                 {
                     await CheckManaged(manager, "recording overlay", Overlay(), failures);
+                    await CheckTopEdge(manager, failures);
                     await CheckManaged(manager, "error toast", new LinuxErrorToastWindow(), failures);
                     await CheckManaged(manager, "mode toast", new LinuxModeChangeToastWindow(), failures);
                     await CheckManaged(manager, "file progress", new LinuxFileTranscriptionProgressWindow(), failures);
@@ -48,7 +50,22 @@ static class OverlayMapHintsTests
         catch (Exception exception) { Console.Error.WriteLine(exception); return 2; }
     }
 
-    private static LinuxRecordingOverlayWindow Overlay() => new(new LinuxRecordingOverlayViewModel(), new NoPlacement());
+    private static LinuxRecordingOverlayWindow Overlay() => new(new LinuxRecordingOverlayViewModel(), new Placement(null));
+
+    private static async Task CheckTopEdge(ProbeWindowManager manager, List<string> failures)
+    {
+        var overlay = new LinuxRecordingOverlayWindow(new LinuxRecordingOverlayViewModel(), new Placement(new(0, 0)));
+        overlay.Show();
+        var screen = overlay.Screens.ScreenFromWindow(overlay) ?? overlay.Screens.Primary!;
+        var work = screen.WorkingArea;
+        var scale = screen.Scaling;
+        var target = LinuxModeChangeToastWindow.TargetAbove(overlay,
+            (int)Math.Round(200 * scale), (int)Math.Round(36 * scale), scale, work);
+        if (overlay.AnchorPosition.Y != work.Y || target.Y != work.Y || target.X < work.X)
+            failures.Add($"mode toast at {target} for a saved top-left overlay in {work}");
+        await manager.NextAsync(overlay.TryGetPlatformHandle()!.Handle);
+        overlay.Close();
+    }
 
     private static async Task CheckManaged(ProbeWindowManager manager, string name, Window window, List<string> failures)
     {
@@ -57,6 +74,29 @@ static class OverlayMapHintsTests
         for (var show = 1; show <= 2; show++)
         {
             window.Show();
+            // Before pumping X events, Position can still be (0,0) on the first map (#3269).
+            if (show == 1 && window is LinuxRecordingOverlayWindow overlay)
+            {
+                var screen = overlay.Screens.ScreenFromWindow(overlay) ?? overlay.Screens.Primary!;
+                var scale = screen.Scaling;
+                var work = screen.WorkingArea;
+                // A stale notification can arrive before X11 acknowledges the requested move.
+                typeof(WindowBase).GetMethod("HandlePositionChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(overlay, [new PixelPoint(0, 0)]);
+                var target = LinuxModeChangeToastWindow.TargetAbove(overlay,
+                    (int)Math.Round(200 * scale), (int)Math.Round(36 * scale), scale, work);
+                var expected = new PixelPoint(work.X + work.Width / 2 - (int)Math.Round(100 * scale),
+                    work.Bottom - (int)Math.Round((20 + overlay.Height + 12 + 36) * scale));
+                if (target != expected) failures.Add($"first mode toast at {target}, expected {expected}");
+
+                var anchor = overlay.AnchorPosition;
+                for (var i = 0; i < 100 && overlay.Position != anchor; i++) await Task.Delay(10);
+                if (overlay.Position != anchor) failures.Add("overlay never reached the requested position");
+                var next = new PixelPoint(anchor.X, anchor.Y - 50);
+                overlay.Position = next;
+                for (var i = 0; i < 100 && overlay.Position != next; i++) await Task.Delay(10);
+                if (overlay.AnchorPosition != next) failures.Add("mode toast did not follow the overlay after restore");
+            }
             var seen = await manager.NextAsync(window.TryGetPlatformHandle()!.Handle);
             Check($"{name}, show {show}", seen, failures);
             window.Hide();
@@ -86,9 +126,9 @@ static class OverlayMapHintsTests
         window.Close();
     }
 
-    private sealed class NoPlacement : ILinuxOverlayPlacementStore
+    private sealed class Placement(LinuxOverlayPlacement? saved) : ILinuxOverlayPlacementStore
     {
-        public LinuxOverlayPlacement? Load() => null;
+        public LinuxOverlayPlacement? Load() => saved;
         public void Save(LinuxOverlayPlacement placement) { }
     }
 

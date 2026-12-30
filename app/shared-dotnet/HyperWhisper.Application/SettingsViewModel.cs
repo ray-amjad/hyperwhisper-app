@@ -336,16 +336,7 @@ public sealed class SettingsViewModel : ViewModelBase
         AllowLocalLlmCpuFallback = _settings.Get("allowLocalLlmCpuFallback", true);
         LocalApiEnabled = _settings.Get("localApiEnabled", false);
         LocalApiPort = _settings.Get("localApiPort", 51671);
-        ToggleShortcutModifiers = _settings.Get("toggleShortcutModifiers", "Control, Alt") ?? "Control, Alt";
-        ToggleShortcutKey = _settings.Get("toggleShortcutKey", string.Empty) ?? string.Empty;
-        CancelShortcutModifiers = _settings.Get("cancelShortcutModifiers", "None") ?? "None";
-        CancelShortcutKey = _settings.Get("cancelShortcutKey", "Escape") ?? "Escape";
-        ChangeModeShortcutModifiers = _settings.Get("changeModeShortcutModifiers", "Control, Shift") ?? "Control, Shift";
-        ChangeModeShortcutKey = _settings.Get("changeModeShortcutKey", "Period") ?? "Period";
-        PushToTalkMode = _settings.Get("pushToTalkMode", "Disabled") ?? "Disabled";
-        PushToTalkModifier = _settings.Get("pushToTalkModifier", "LeftAlt") ?? "LeftAlt";
-        PushToTalkShortcutModifiers = _settings.Get("pushToTalkShortcutModifiers", "None") ?? "None";
-        PushToTalkShortcutKey = _settings.Get("pushToTalkShortcutKey", string.Empty) ?? string.Empty;
+        LoadShortcuts();
         PushToTalkDoublePressLock = _settings.Get("pushToTalkDoublePressLock", false);
         PasteResultText = _settings.Get("textOutput.pasteResultText", true);
         RemoveFillerWords = _settings.Get("textOutput.removeFillerWords", true);
@@ -384,7 +375,7 @@ public sealed class SettingsViewModel : ViewModelBase
             Notify(nameof(WhisperRestartRequired));
             Notify(nameof(LocalWhisperRuntimeStatus));
         }
-        Status.Success("Settings loaded");
+        Status.Success("Settings loaded", "settings.loaded");
     }
     public void Save()
     {
@@ -445,7 +436,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("localWhisperBackend", NormalizeWhisperBackend(LocalWhisperBackend));
         _settings.Set("allowLocalWhisperCpuFallback", AllowLocalWhisperCpuFallback);
         var result = _settings.Save();
-        if (result.IsSuccess) { Status.Success("Settings saved"); LocalApiSettingsChanged?.Invoke(this, EventArgs.Empty); DesktopSettingsChanged?.Invoke(this, EventArgs.Empty); TelemetrySettingsChanged?.Invoke(this, EventArgs.Empty); StorageSettingsChanged?.Invoke(this, EventArgs.Empty); }
+        if (result.IsSuccess) { Status.Success("Settings saved", "settings.saved"); LocalApiSettingsChanged?.Invoke(this, EventArgs.Empty); DesktopSettingsChanged?.Invoke(this, EventArgs.Empty); TelemetrySettingsChanged?.Invoke(this, EventArgs.Empty); StorageSettingsChanged?.Invoke(this, EventArgs.Empty); }
         else Status.Failure(result.Error!.Code, result.Error.Message);
         if (result.IsSuccess && shortcutValidation.IsFailure)
             Status.Failure(shortcutValidation.Error!.Code, shortcutValidation.Error.Message);
@@ -485,7 +476,33 @@ public sealed class SettingsViewModel : ViewModelBase
         PushToTalkShortcutModifiers = "None";
         PushToTalkShortcutKey = string.Empty;
         PushToTalkDoublePressLock = false;
-        Status.Success("Shortcut defaults restored; save settings to apply them");
+        Status.Success("Shortcut defaults restored; save settings to apply them", "settings.shortcuts_reset");
+    }
+
+    private void LoadShortcuts()
+    {
+        ToggleShortcutModifiers = _settings.Get("toggleShortcutModifiers", "Control, Alt") ?? "Control, Alt";
+        ToggleShortcutKey = _settings.Get("toggleShortcutKey", string.Empty) ?? string.Empty;
+        CancelShortcutModifiers = _settings.Get("cancelShortcutModifiers", "None") ?? "None";
+        CancelShortcutKey = _settings.Get("cancelShortcutKey", "Escape") ?? "Escape";
+        ChangeModeShortcutModifiers = _settings.Get("changeModeShortcutModifiers", "Control, Shift") ?? "Control, Shift";
+        ChangeModeShortcutKey = _settings.Get("changeModeShortcutKey", "Period") ?? "Period";
+        PushToTalkMode = _settings.Get("pushToTalkMode", "Disabled") ?? "Disabled";
+        PushToTalkModifier = _settings.Get("pushToTalkModifier", "LeftAlt") ?? "LeftAlt";
+        PushToTalkShortcutModifiers = _settings.Get("pushToTalkShortcutModifiers", "None") ?? "None";
+        PushToTalkShortcutKey = _settings.Get("pushToTalkShortcutKey", string.Empty) ?? string.Empty;
+    }
+
+    // Validate the merged settings in memory before a backup can replace the saved shortcuts.
+    internal static PlatformResult ValidateStoredShortcuts(PortableSettingsService settings)
+    {
+        var candidate = new SettingsViewModel(settings);
+        candidate.LoadShortcuts();
+        // An inactive custom chord can be enabled later without recording it again.
+        if (!candidate.PushToTalkUsesCustomShortcut
+            && ParseShortcut(candidate.PushToTalkShortcutModifiers, candidate.PushToTalkShortcutKey).Error is { } error)
+            return PlatformResult.Failure(error.Code, error.Message);
+        return candidate.ValidateShortcuts();
     }
 
     private PlatformResult ValidateShortcuts()
@@ -532,10 +549,13 @@ public sealed class SettingsViewModel : ViewModelBase
                 && string.Equals(configured[left].Shortcut.Key.Value, configured[right].Shortcut.Key.Value, StringComparison.OrdinalIgnoreCase))
                 return PlatformResult.Failure("settings.shortcut_conflict",
                     $"{configured[left].Name} and {configured[right].Name} must use different shortcuts.");
+        if (configured.Any(item => item.Name == "cancel" && item.Shortcut.IsModifierOnly))
+            return PlatformResult.Failure("settings.cancel_key_required", "Include a key in the cancel shortcut.");
+
         return PlatformResult.Success();
     }
 
-    private static PlatformResult<GlobalShortcut?> ParseShortcut(string? modifiersText, string? keyText)
+    public static PlatformResult<GlobalShortcut?> ParseShortcut(string? modifiersText, string? keyText)
     {
         var text = string.IsNullOrWhiteSpace(modifiersText) ? "None" : modifiersText.Trim();
         if (!Enum.TryParse<ShortcutModifiers>(text, true, out var modifiers)
@@ -544,6 +564,8 @@ public sealed class SettingsViewModel : ViewModelBase
         var key = keyText?.Trim() ?? string.Empty;
         if (modifiers == ShortcutModifiers.None && key.Length == 0)
             return PlatformResult<GlobalShortcut?>.Success(null);
+        if (modifiers == ShortcutModifiers.None && SharedCoreBridge.ShortcutVerdict(0, key) != PortableShortcutVerdict.Accept)
+            return PlatformResult<GlobalShortcut?>.Failure("settings.shortcut_typing_key", "Use F1–F24 or Escape for a shortcut without modifiers.");
         if (key.Length == 0 && CountModifiers(modifiers) == 1)
             return PlatformResult<GlobalShortcut?>.Failure("settings.shortcut_bare_modifier", "A modifier-only shortcut needs at least two modifiers.");
         return PlatformResult<GlobalShortcut?>.Success(key.Length == 0
