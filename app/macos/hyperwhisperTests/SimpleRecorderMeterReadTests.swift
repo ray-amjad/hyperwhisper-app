@@ -122,13 +122,13 @@ private final class RecordingStopper: @unchecked Sendable {
     }
 }
 
-/// A stop deadline the test fires by hand, so whether a stop times out never
-/// depends on how fast a loaded machine runs the stop against a timer (#1866).
-private final class ManualDeadline: @unchecked Sendable {
+/// A gate deadline the test fires by hand, so whether work times out never
+/// depends on how fast a loaded machine runs the work against a timer (#1866).
+final class ManualDeadline: @unchecked Sendable {
     private let pending = OSAllocatedUnfairLock<[@Sendable () -> Void]>(initialState: [])
     private let armed = DispatchSemaphore(value: 0)
 
-    /// A deadline that fires as soon as the stop is queued.
+    /// A deadline that fires as soon as the work is queued.
     static let immediately: DeadlineGate.Deadline = { fire in fire() }
 
     var deadline: DeadlineGate.Deadline {
@@ -138,7 +138,7 @@ private final class ManualDeadline: @unchecked Sendable {
         }
     }
 
-    /// True once a stop has queued its work and armed this deadline.
+    /// True once a call has queued its work and armed this deadline.
     func waitUntilArmed() async -> Bool {
         await waitOffThePool(for: armed, seconds: hangFailsafe)
     }
@@ -192,6 +192,57 @@ struct SimpleRecorderMeterReadTests {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
         return true
+    }
+
+    @Test func blockedMeterReportsOnceAtTwoSecondsAndKeepsTheReadInFlight() async throws {
+        let reader = BlockingMeterReader()
+        defer { reader.release() }
+        let recorder = Self.makeRecorder(reader: reader)
+        let reports = OSAllocatedUnfairLock(initialState: 0)
+        let reported = DispatchSemaphore(value: 0)
+        recorder.onMeterStall = {
+            reports.withLock { $0 += 1 }
+            reported.signal()
+        }
+        let avRecorder = try Self.makeAVRecorder()
+        let start = DispatchTime.now().uptimeNanoseconds
+        recorder.requestMeterRead(from: avRecorder)
+        #expect(await reader.waitUntilEntered())
+        #expect(await waitOffThePool(for: reported, seconds: hangFailsafe))
+        #expect(DispatchTime.now().uptimeNanoseconds - start >= 2_000_000_000)
+        recorder.requestMeterRead(from: avRecorder)
+        #expect(recorder.meterReadInFlight)
+        #expect(reader.readCount == 1)
+        reader.release()
+        #expect(await Self.waitUntilReadSettles(recorder))
+        #expect(reports.withLock { $0 } == 1)
+    }
+
+    @Test func finishedReadSilencesItsOwnDeadline() async throws {
+        let recorder = Self.makeRecorder(reader: BlockingMeterReader(blocks: false))
+        let deadline = ManualDeadline()
+        recorder.meterDeadline = deadline.deadline
+        recorder.onMeterStall = { Issue.record("A completed meter read reported a stall") }
+        recorder.requestMeterRead(from: try Self.makeAVRecorder())
+        #expect(await Self.waitUntilReadSettles(recorder))
+        deadline.fire()
+    }
+
+    @Test func onlyFixedMeterAndLateStopMarkersSurviveBreadcrumbFiltering() throws {
+        #expect(SentryService.isMeterStall(category: "audio.meter", message: "meter_read.stalled"))
+        #expect(!SentryService.isMeterStall(category: "audio.meter", message: "other"))
+        #expect(!SentryService.isMeterStall(category: "other", message: "meter_read.stalled"))
+        let filter = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Utilities/SentryService+Privacy.swift",
+            from: "static func sanitize(_ event: Event) -> Event? {",
+            to: "var sanitized = event.extra"
+        )
+        #expect(filter.contains("guard isMeterStall(category: crumb.category, message: crumb.message)"))
+        #expect(filter.contains("let clean = Breadcrumb("))
+        #expect(filter.contains(#"crumb.data?["stop_returned_after_ms"] as? Int"#))
+        #expect(filter.contains(#"clean.data = ["stop_returned_after_ms": elapsed]"#))
+        #expect(!filter.contains("clean.data = crumb.data"))
+        #expect(filter.contains("event.breadcrumbs = markers"))
     }
 
     @Test func meterReadRunsOffTheMainThread() async throws {
@@ -348,6 +399,13 @@ struct SimpleRecorderMeterReadTests {
         // of waiting for the read.
         deadline.fire()
         #expect(await stop.value == .timedOut)
+        let fields = recorder.stopTimeoutMetadata
+        #expect(fields["meter_read_in_flight"] as? Bool == true)
+        #expect((fields["last_meter_read_age_ms"] as? Int ?? -1) >= 0)
+        #expect(fields["input_transport"] as? String == "unknown")
+        #expect(fields["input_sample_rate"] as? Double == 0)
+        #expect(fields["input_channels"] as? Int == 0)
+        #expect(!SentryService.isRedactedExtraKey("input_transport"))
         #expect(returned.isSet)
         #expect(stopper.stopCount == 0)
 
@@ -357,6 +415,50 @@ struct SimpleRecorderMeterReadTests {
         #expect(await stopper.waitUntilStopped())
         #expect(stopper.readsInProgressAtStop == 0)
         #expect(stopper.ranOnMainThread == false)
+    }
+
+    @Test func lateReturnIsReportedOnlyAfterTheStopCompletes() async throws {
+        let queue = DispatchQueue(label: "SimpleRecorderMeterReadTests.lateStop")
+        let release = DispatchSemaphore(value: 0)
+        let returned = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let recorder = try Self.makeAVRecorder()
+        let outcome = await SimpleRecorder.stopOnMeterQueue(
+            recorder, on: queue, deadline: ManualDeadline.immediately,
+            using: { _ in _ = release.wait(timeout: .now() + hangFailsafe) },
+            lateReturn: { returned.signal() }
+        )
+        #expect(outcome == .timedOut)
+        #expect(returned.wait(timeout: .now()) == .timedOut)
+        release.signal()
+        #expect(await waitOffThePool(for: returned, seconds: hangFailsafe))
+    }
+
+    @Test func stopReturnedBeforeTimeoutWasRecordedIsNotPending() {
+        let history = SimpleRecorder.StopTimeoutHistory()
+        let timeout = history.record(returned: { true }, now: 0)
+        #expect(timeout["pending_stops"] as? Int == 0)
+        #expect(timeout["stop_timeouts_this_launch"] as? Int == 1)
+        let next = history.record(returned: { false }, now: 10_000_000)
+        #expect(next["prior_stop_still_pending"] as? Bool == false)
+        #expect(next["ms_since_last_stop_timeout"] as? Int == 10)
+    }
+
+    @Test func stopTimeoutHistoryDistinguishesStackedStopsFromRecovery() {
+        let history = SimpleRecorder.StopTimeoutHistory()
+        var first = false
+        var second = false
+        let initial = history.record(returned: { first }, now: 0)
+        #expect(initial["prior_stop_still_pending"] as? Bool == false)
+        let stacked = history.record(returned: { second }, now: 50_000_000)
+        #expect(stacked["prior_stop_still_pending"] as? Bool == true)
+        #expect(stacked["pending_stops"] as? Int == 2)
+        #expect(stacked["ms_since_last_stop_timeout"] as? Int == 50)
+        first = true
+        second = true
+        let recovered = history.record(returned: { false }, now: 100_000_000)
+        #expect(recovered["pending_stops"] as? Int == 1)
+        #expect(recovered["stop_timeouts_this_launch"] as? Int == 3)
     }
 
     @Test func stopWithNoReadInFlightStopsOffTheMainThread() async throws {
@@ -396,6 +498,8 @@ struct SimpleRecorderMeterReadTests {
         )
 
         let timeoutCheck = try #require(body.range(of: "if recorderStopOutcome == .timedOut {"))
+        #expect(body.contains("var metadata = simpleRecorder.stopTimeoutMetadata"))
+        #expect(body.contains(#"metadata["default_input_changed"] = defaultInputChanged"#))
         let cancelledBranch = try #require(body.range(of: "if cancelled {"))
         #expect(timeoutCheck.lowerBound < cancelledBranch.lowerBound)
     }
@@ -414,6 +518,10 @@ struct SimpleRecorderMeterReadTests {
         let detach = try #require(body.range(of: "sessionManager.detachCurrentSession()"))
         let wait = try #require(body.range(of: "await simpleRecorder.stopRecording()"))
         #expect(detach.lowerBound < wait.lowerBound)
+        let baseline = try #require(body.range(of: "let initialInputGeneration = defaultInputAtStart"))
+        let comparison = try #require(body.range(of: "deviceManager.defaultInputGeneration != initialInputGeneration"))
+        #expect(baseline.lowerBound < wait.lowerBound)
+        #expect(wait.upperBound < comparison.lowerBound)
 
         let afterWait = String(body[wait.upperBound...])
         for shared in ["self.finalURL", "self.rawURL", " rawURL = nil", "resolveCurrentSession()",

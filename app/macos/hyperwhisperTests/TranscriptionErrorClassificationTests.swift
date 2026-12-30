@@ -13,6 +13,90 @@ import Testing
 
 struct TranscriptionErrorClassificationTests {
 
+    @MainActor
+    @Test func parakeetPreparationFailureReachesThePipelineWithDiagnostics() async throws {
+        let provider = ParakeetProvider()
+        let pipeline = TranscriptionPipeline()
+        var preparationFailure: TranscriptionAttemptFailure?
+        pipeline.providerCoordinator.engineOverrideForTesting = provider
+        pipeline.providerCoordinator.selectionOverrideForTesting = { _ in
+            do {
+                try await provider.prepareRuntime(for: .v3) { throw CocoaError(.fileReadCorruptFile) }
+                return provider
+            } catch let failure as TranscriptionAttemptFailure {
+                preparationFailure = failure
+                throw failure
+            }
+        }
+        do {
+            _ = try await pipeline.transcribeWithDetails(
+                audioURL: URL(fileURLWithPath: "/unused.wav"), mode: nil, audioDurationSeconds: 1
+            )
+            Issue.record("Preparation unexpectedly succeeded")
+        } catch TranscriptionError.providerNotAvailable(let name, let reason) {
+            #expect(name == "Parakeet")
+            #expect(reason == ParakeetProvider.ReportedFailureReason.initializeRuntime)
+        }
+        let failure = try #require(preparationFailure)
+        let snapshot = try #require(failure.parakeet)
+        #expect(snapshot.tags == ["provider_reason": "init_runtime", "model_residency": "evicted"])
+        #expect(snapshot.filesPresent == provider.isAvailable(for: ParakeetModelManager.Constants.v3ModelId))
+        #expect(pipeline.shouldCaptureTranscriptionErrorInSentry(failure.underlying, parakeetFailure: snapshot))
+    }
+
+    @Test func parakeetFailureKeepsTheOriginalErrorAndOnlyReportsTypedDiagnostics() throws {
+        typealias Diagnostics = ParakeetProvider.FailureDiagnostics
+        #expect(Diagnostics.Reason.allCases.map(\.rawValue) == [
+            "unknown_model", "init_runtime", "load_runtime", "file_missing",
+            "file_unreadable", "unsupported_language", "evicting", "decode_failed"
+        ])
+        let failure = Diagnostics(reason: .decodeFailed, residency: .loaded, filesPresent: false)
+            .wrapping(.providerNotAvailable(provider: "Parakeet", reason: "untrusted detail"))
+        let snapshot = try #require(failure.parakeet)
+        #expect(snapshot.tags == ["provider_reason": "decode_failed", "model_residency": "loaded"])
+        #expect(!snapshot.filesPresent)
+        guard case .providerNotAvailable(_, let reason)? = failure.underlying as? TranscriptionError else {
+            Issue.record("Lost the provider error")
+            return
+        }
+        #expect(reason == "untrusted detail")
+        let pipeline = "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift"
+        let attempt = try ProductionSource.slice(
+            of: pipeline,
+            from: "catch let failure as TranscriptionAttemptFailure",
+            to: "throw failure.underlying"
+        )
+        #expect(attempt.contains("parakeetFailure = failure.parakeet"))
+
+        let failureBranch = try ProductionSource.slice(
+            of: pipeline,
+            from: "let stateAtFailure = jobStates[jobKind] ?? state",
+            to: "throw error"
+        )
+        let call = try #require(failureBranch.range(of: "captureTranscriptionFailureInSentry("))
+        let arguments = failureBranch[call.upperBound...].prefix { $0 != ")" }
+        #expect(arguments.contains("parakeetFailure: parakeetFailure"))
+
+        let capture = try ProductionSource.slice(
+            of: pipeline,
+            from: "func captureTranscriptionFailureInSentry(",
+            to: "TranscriptionPipeline.transcribeWithDetails failed"
+        )
+        #expect(capture.contains("errorTags.merge(parakeetFailure.tags)"))
+        #expect(capture.contains("extras[\"model_files_present\"] = parakeetFailure.filesPresent"))
+    }
+
+    @Test func parakeetLoadFailuresKeepTheirReasonOnTheOriginalReport() throws {
+        let code = try ProductionSource.code(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Providers/Local/ParakeetProvider.swift"
+        )
+        #expect(code.contains("runtime.currentManager(for: targetVersion, reason: .initializeRuntime)"))
+        #expect(code.contains("runtime.currentManager(for: targetVersion, reason: .loadRuntime)"))
+        #expect(code.contains(#""provider_reason": reason.rawValue"#))
+        #expect(code.contains(#""provider_reason": FailureDiagnostics.Reason.unknownModel.rawValue"#))
+        #expect(code.contains(#""model_files_present": cachePresent"#))
+    }
+
     @Test func transcriptionErrorSentryDecisionIsExhaustive() {
         for (error, shouldReport) in Self.transcriptionErrorCases {
             #expect(
@@ -105,6 +189,60 @@ struct TranscriptionErrorClassificationTests {
         #expect(sanitized.userInfo.isEmpty)
         #expect(!sanitized.localizedDescription.contains("/Users/private"))
         #expect(!sanitized.localizedDescription.contains("secret-value"))
+    }
+
+    // MARK: - #2764: a provider's 413 names no sizes
+
+    @Test(arguments: ["Gemini", "OpenAI"])
+    func aFileTooLargeWithoutSizesNamesTheProviderAndNoSizes(providerName: String) {
+        let mapped = RustCoreMapping.mapTranscriptionError(.FileTooLarge, providerName: providerName)
+
+        #expect(!mapped.localizedDescription.contains("0 MB"), "\(mapped.localizedDescription)")
+        #expect(mapped.localizedDescription.contains(providerName))
+        #expect(mapped.localizedDescription.contains("transcribe.file.error.size.title".localized))
+
+        let (_, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(!message.contains("0 bytes"), "\(message)")
+    }
+
+    @Test func aDuration413TakesPrecedenceOverCompatibilitySizes() {
+        let body = Data(#"{"actual_seconds":63,"max_seconds":55,"actual_size_mb":1.91,"max_size_mb":9}"#.utf8)
+        let mapped = HyperWhisperRoutedTranscription.mapBackendError(
+            .FileTooLarge, resp: HttpResponse(status: 413, headers: [], body: body), providerName: "Google Chirp"
+        )
+        let (code, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(code == .invalidRequest)
+        #expect(!mapped.isRetryable)
+        for text in [mapped.localizedDescription, message] {
+            #expect(text.contains("63 s"))
+            #expect(text.contains("55 s"))
+            #expect(text.contains("Google Chirp"))
+            #expect(!text.contains("MB"))
+        }
+    }
+
+    @Test func aSize413WithoutBothDurationsKeepsItsSizes() {
+        let body = Data(#"{"max_seconds":55,"actual_size_mb":30,"max_size_mb":25}"#.utf8)
+        let mapped = HyperWhisperRoutedTranscription.mapBackendError(
+            .FileTooLarge, resp: HttpResponse(status: 413, headers: [], body: body), providerName: "HyperWhisper Cloud"
+        )
+        #expect(mapped.localizedDescription.contains("30 MB"))
+        #expect(mapped.localizedDescription.contains("25 MB"))
+    }
+
+    @Test func aFileTooLargeWithSizesStillShowsThem() {
+        let mb: Int64 = 1024 * 1024
+        let mapped = RustCoreMapping.mapTranscriptionError(
+            .FileTooLarge,
+            providerName: "HyperWhisper Cloud",
+            fileTooLargeBytes: 30 * mb,
+            fileTooLargeLimit: 25 * mb
+        )
+        #expect(mapped.localizedDescription.contains("30 MB"))
+        #expect(mapped.localizedDescription.contains("25 MB"))
+
+        let (_, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(message.contains("\(25 * mb) bytes"))
     }
 
     // MARK: - HYPERWHISPER-T2: the refusal status has to survive the boundary
@@ -270,7 +408,8 @@ struct TranscriptionErrorClassificationTests {
         (.localSpeechModelEvicted(model: "base.en"), true),
         (.localSpeechModelEvicted(model: nil), true),
         // A too-short file is the user's input, not a defect (#1427).
-        (.audioTooShort(fileSize: 3278), false)
+        (.audioTooShort(fileSize: 3278), false),
+        (.audioTooLong(actualSeconds: 63, maxSeconds: 55, providerName: "P"), true)
     ]
 
     private static let cloudErrorCases: [(HyperWhisperCloudError, Bool)] = [
@@ -308,7 +447,7 @@ struct TranscriptionErrorClassificationTests {
         case .invalidResponse, .modelNotDownloaded, .modelProtected, .audioFileNotFound,
              .apiKeyMissing, .maxRetriesExceeded, .unauthorized, .invalidRequest,
              .streamingInterrupted, .busy, .invalidAudioFormat, .audioConversionFailed,
-             .audioFileTooLarge, .localSpeechModelEvicted:
+             .audioFileTooLarge, .audioTooLong, .localSpeechModelEvicted:
             return true
         }
     }

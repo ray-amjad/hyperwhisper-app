@@ -543,7 +543,7 @@ struct OnboardingFlowContainer: View {
 
     /// Onboarding spells the caps out as words, so every token maps to a label.
     private var shortcutKeys: [String] {
-        let description = KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription)?.description
+        let description = KeyboardShortcuts.Name.toggleShortcutDescription
             ?? "keyboard.option.space".localized
         return ShortcutKeyTokens.tokenize(description).map { token in
             switch token {

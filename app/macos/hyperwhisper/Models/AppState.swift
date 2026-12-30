@@ -121,6 +121,7 @@ extension AppState {
     /// the menu bar, the sidebar, `navigate(to:)` and every direct write are
     /// all covered by one rule.
     func routePageChange(to item: NavigationItem) {
+        if item != .modelLibrary, modelLibraryFocus != nil { modelLibraryFocus = nil }
         switch pageChangeGate.request(item, sheetPresented: mainWindowHasPageSheet) {
         case .show(let page):
             // Inside the caller's transaction, so `navigate(to:)` still animates.
@@ -498,6 +499,16 @@ class AppState: ObservableObject {
     /// Fixes Sentry HYPERWHISPER-KP (DB on Main Thread during Recording Start).
     @Published var selectedModeSnapshot: ModeSnapshot?
 
+    // A shortcut can beat the first draw or the windowless launch fallback.
+    // Consume this once so it never records or cycles from the seeded mode.
+    var pendingLaunchModeRestoration: (@MainActor () -> Void)?
+
+    func restoreLaunchModeIfNeeded() {
+        guard let restore = pendingLaunchModeRestoration else { return }
+        pendingLaunchModeRestoration = nil
+        restore()
+    }
+
     /// The publisher the ASR-preparation sink is keyed on (#318).
     ///
     /// Stored so there is exactly one *definition* of this chain, named once and
@@ -529,6 +540,8 @@ class AppState: ObservableObject {
             .removeDuplicates()
             .eraseToAnyPublisher()
 
+    private let isOnline: () -> Bool
+
     /// Cached list of all modes sorted by sortOrder as value snapshots. Seeded
     /// synchronously once at launch, then refreshed off-main on Mode saves.
     /// Recording UI reads this instead of Mode managed objects so SwiftUI
@@ -554,10 +567,28 @@ class AppState: ObservableObject {
     @Published var currentAudioLevel: Float = 0.0
     
     /// Last transcribed text
-    @Published var lastTranscription: String = ""
+    @Published var lastTranscription: String = "" {
+        didSet {
+            lastTranscriptionIsError = false
+            lastTranscriptionHasModelToast = false
+        }
+    }
+
+    /// Whether `lastTranscription` is a failure message. The user's own words
+    /// can start with "Error:" too, so the text cannot tell (#3016). Every new
+    /// text resets it: a failure sets the text first, then this.
+    var lastTranscriptionIsError = false
+    var lastTranscriptionHasModelToast = false
 
     /// Whether auto-paste did not occur and the dialog should offer manual copy.
     @Published var transcriptionPasteFailed: Bool = false
+
+    /// A failed paste can reopen the dialog after it missed the loading state.
+    var transcriptForManualCopy: String? {
+        guard recordingState == .idle, transcriptionPasteFailed, !lastTranscriptionIsError,
+              !lastTranscription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return lastTranscription
+    }
 
     /// Whether AI post‑processing is currently streaming
     @Published var isStreaming: Bool = false
@@ -596,6 +627,8 @@ class AppState: ObservableObject {
             // never carry a mode picker over to it (#1617), nor the History
             // row of the file before it (#1636).
             if pendingRetryAudioPath != oldValue {
+                deferredHistoryPath = nil
+                pendingRetryDeleted = false
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
                 pendingRetryRecordingID = nil
@@ -625,6 +658,38 @@ class AppState: ObservableObject {
     /// The pending file is kept either way.
     @Published var pendingRetryNeedsModePick = false
 
+    /// Pill Retries that have not ended. `recordingState` says so only once the
+    /// mode is looked up. A count, because a second click supersedes the first.
+    var pendingRetriesRunning = 0 {
+        didSet {
+            guard pendingRetriesRunning == 0, let path = deferredHistoryPath else { return }
+            deferredHistoryPath = nil
+            clearPendingRetry(handledInHistory: [path])
+        }
+    }
+
+    private var deferredHistoryPath: String?
+    private(set) var pendingRetryDeleted = false
+
+    /// History retried or deleted the rows of these audio files (#1923). When
+    /// one is the pending file, the "Ready to retry" pill has nothing left to
+    /// offer: clear it and close the dialog.
+    ///
+    /// A pill Retry owns the file from its click. Remember a History action
+    /// during lookup, and suppress delivery and saving if the row is deleted
+    /// while the provider is still working.
+    func clearPendingRetry(handledInHistory audioPaths: [String], deleted: Bool = false) {
+        guard let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+        if pendingRetriesRunning > 0, deleted || recordingState == .idle {
+            deferredHistoryPath = path
+            if deleted { pendingRetryDeleted = true }
+            return
+        }
+        guard recordingState == .idle else { return }
+        pendingRetryAudioPath = nil
+        showRecordingDialog = false
+    }
+
     /// Bumped by every flow that takes over `recordingState` and the recording
     /// dialog: a dictation start or stop, a pending-file retry, a file
     /// transcription. A pending-file retry that finds it moved on since it began
@@ -636,6 +701,7 @@ class AppState: ObservableObject {
     /// recording dialog, and returns that flow's generation.
     @discardableResult
     func beginTranscriptionSession() -> UInt64 {
+        restoreLaunchModeIfNeeded()
         transcriptionSessionGeneration &+= 1
         return transcriptionSessionGeneration
     }
@@ -651,6 +717,9 @@ class AppState: ObservableObject {
     
     /// Whether to show the local mode suggestion in API key alert (for new installs)
     @Published var showLocalModeSuggestion: Bool = false
+
+    /// One-shot model lookup from a transcription error, including a deferred editor jump.
+    @Published var modelLibraryFocus: String?
 
     /// One-shot request consumed by ModelLibraryView to present the API keys manager.
     @Published var shouldOpenModelLibraryAPIKeys: Bool = false
@@ -689,9 +758,20 @@ class AppState: ObservableObject {
     
     // MARK: - Initialization
     
-    init() {
+    init(
+        initialModes: [ModeSnapshot]? = nil,
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
+    ) {
+        self.isOnline = isOnline
+
         // Set up any initial subscriptions or observers
         setupSubscriptions()
+
+        // Warm the sorted-mode snapshot cache synchronously, once, at launch.
+        // This runs on the uncontended main thread during init — never inside
+        // the "Recording Start" transaction. Subsequent mode edits refresh the
+        // cache off-main via the save subscription above.
+        cachedSortedModeSnapshots = initialModes ?? PersistenceController.shared.fetchAllModes().map(ModeSnapshot.init)
         
         // Load saved state from UserDefaults if needed
         loadSavedState()
@@ -877,11 +957,11 @@ class AppState: ObservableObject {
     /// - `showInlineError` shows a compact pill above the recording dialog which stays open
     ///
     /// - Parameter error: The TranscriptionError to display
-    func showInlineError(_ error: TranscriptionError) {
+    func showInlineError(_ error: TranscriptionError, modelID: String? = nil) {
         // Ensure UI mutations happen on the main thread
         if !Thread.isMainThread {
             DispatchQueue.main.async { [weak self] in
-                self?.showInlineError(error)
+                self?.showInlineError(error, modelID: modelID)
             }
             return
         }
@@ -890,7 +970,7 @@ class AppState: ObservableObject {
         // The inline toast appears ABOVE the dialog
 
         // Show the compact inline toast using the error's own properties
-        InlineErrorToastManager.shared.show(error: error, appState: self)
+        InlineErrorToastManager.shared.show(error: error, modelID: modelID, appState: self)
 
         // Store the error message for reference
         errorMessage = error.localizedDescription
@@ -996,6 +1076,7 @@ class AppState: ObservableObject {
 
     func modeEditorDidClose(session: UUID) {
         guard openModeEditorSession == session else { return }
+        if pendingModeEditorNavigation == .modelLibrary { modelLibraryFocus = nil }
         openModeEditorSession = nil
         modeEditorHasUnsavedChanges = false
         pendingModeEditorNavigation = nil
@@ -1068,6 +1149,7 @@ class AppState: ObservableObject {
 
     /// "Keep Editing" in the editor's prompt: forget the held-back page.
     func keepEditingModeEditor() {
+        modelLibraryFocus = nil
         pendingModeEditorNavigation = nil
     }
     
@@ -1173,10 +1255,12 @@ class AppState: ObservableObject {
         if cachedSortedModeSnapshots.isEmpty {
             refreshCachedSortedModes()
         }
-        let allModes = cachedSortedModeSnapshots
+        return Self.availableModes(cachedSortedModeSnapshots, isOnline: isOnline())
+    }
 
+    static func availableModes(_ allModes: [ModeSnapshot], isOnline: Bool) -> [ModeSnapshot] {
         // If online, return all modes
-        guard !NetworkStatus.shared.isOnline else {
+        guard !isOnline else {
             return allModes
         }
 
@@ -1305,6 +1389,8 @@ class AppState: ObservableObject {
     /// This method fetches available modes (filtered by network status), finds the current one, and selects the next
     /// If at the end of the list, it wraps around to the first mode
     func cycleToNextMode() {
+        restoreLaunchModeIfNeeded()
+
         // STEP 1: Get only available modes (filtered by network status)
         let modes = getAvailableModes()
 
@@ -1449,11 +1535,16 @@ class AppState: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // Warm the sorted-mode snapshot cache synchronously, once, at launch.
-        // This runs on the uncontended main thread during init — never inside
-        // the "Recording Start" transaction. Subsequent mode edits refresh the
-        // cache off-main via the save subscription above.
-        cachedSortedModeSnapshots = PersistenceController.shared.fetchAllModes().map(ModeSnapshot.init)
+        // Posted on the main thread by History's retry and delete paths.
+        NotificationCenter.default
+            .publisher(for: .transcriptAudioHandledInHistory)
+            .sink { [weak self] note in
+                self?.clearPendingRetry(
+                    handledInHistory: note.object as? [String] ?? [],
+                    deleted: note.userInfo?["deleted"] as? Bool == true
+                )
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Mode Preparation (#318)

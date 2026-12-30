@@ -32,7 +32,12 @@ struct PendingRetrySavesTranscriptTests {
 
     // MARK: - Fixtures
 
-    private struct Row: Sendable {
+    private struct Row: Sendable, Equatable {
+        let id: UUID?
+        let recordingID: String?
+        let mode: String?
+        let date: Date?
+        let duration: TimeInterval
         let status: String?
         let failedReason: String?
         let text: String?
@@ -54,6 +59,11 @@ struct PendingRetrySavesTranscriptTests {
             let fetched = (try? context.fetch(request)) ?? []
             return fetched.map { transcript in
                 Row(
+                    id: transcript.id,
+                    recordingID: transcript.recordingID,
+                    mode: transcript.mode,
+                    date: transcript.date,
+                    duration: transcript.duration,
                     status: transcript.value(forKey: "status") as? String,
                     failedReason: transcript.value(forKey: "failedReason") as? String,
                     text: transcript.text,
@@ -72,11 +82,13 @@ struct PendingRetrySavesTranscriptTests {
 
     /// The row the stop flow writes when the recorded file cannot be read.
     @MainActor
-    private func makeFailedRow(in persistence: PersistenceController) async throws -> NSManagedObjectID {
+    private func makeFailedRow(
+        in persistence: PersistenceController, path: String = Self.audioPath
+    ) async throws -> NSManagedObjectID {
         let id = await persistence.createFailedTranscriptInBackground(
             duration: 4.2,
             mode: "LocNemo",
-            audioFilePath: Self.audioPath,
+            audioFilePath: path,
             failedReason: "Audio file could not be read",
             errorText: "Error: Audio file could not be read"
         )
@@ -169,6 +181,116 @@ struct PendingRetrySavesTranscriptTests {
         #expect(row.text == "The quick brown fox.")
         #expect(row.postProcessedText == "The quick brown fox.")
         #expect(row.transcribedText == "the quick brown fox")
+    }
+
+    @MainActor
+    @Test(arguments: [true, false])
+    func deletionWhileSavingDoesNotRecreateTheFailedRow(success: Bool) async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let audioURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        let failedID = try await makeFailedRow(in: persistence, path: audioURL.path)
+        let context = persistence.container.viewContext
+        let row = try #require(try context.existingObject(with: failedID) as? Transcript)
+        let state = AppState()
+        state.pendingRetryAudioPath = audioURL.path
+        state.pendingRetriesRunning = 1
+        // The helper must suspend on the row write before it can update the row.
+        let write = Task<NSManagedObjectID?, Never> { @MainActor in
+            persistence.deleteTranscript(row)
+            return failedID
+        }
+        let savedID: NSManagedObjectID?
+        if success {
+            savedID = await RecordingTranscriptionFlow.savePendingRetryTranscript(
+                makeResult(postProcessed: false), failedRowWrite: write, audioURL: audioURL,
+                modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
+            )
+        } else {
+            savedID = await RecordingTranscriptionFlow.savePendingRetryFailure(
+                TranscriptionError.noSpeechDetected, failedRowWrite: write, audioURL: audioURL,
+                modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
+            )
+        }
+        #expect(state.pendingRetryDeleted)
+        state.pendingRetriesRunning = 0
+        #expect(savedID == nil)
+        #expect(await rows(in: persistence).isEmpty)
+    }
+
+    private final class PausedFallbackWriter: PersistenceController {
+        var pauseNextSave: AutoDeleteWriterGate?
+        var pauseOnCompletion = false
+
+        override func saveWriterContext(_ context: NSManagedObjectContext) throws {
+            if pauseOnCompletion && !context.insertedObjects.isEmpty {
+                return try super.saveWriterContext(context)
+            }
+            let gate = pauseNextSave
+            pauseNextSave = nil
+            gate?.block()
+            try super.saveWriterContext(context)
+        }
+    }
+
+    enum FallbackSave: CaseIterable, Sendable {
+        case success, failure, sharedPathInsert, sharedPathCompletion, completedSharedPath
+    }
+
+    @MainActor
+    @Test(arguments: FallbackSave.allCases)
+    func deletionDuringFallbackSaveRemovesOnlyTheNewRow(_ save: FallbackSave) async throws {
+        let persistence = PausedFallbackWriter(inMemory: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        let failedID = try await makeFailedRow(in: persistence, path: url.path)
+        let context = persistence.container.viewContext
+        let row = try #require(try context.existingObject(with: failedID) as? Transcript)
+        let sharedPath = save == .sharedPathInsert || save == .sharedPathCompletion || save == .completedSharedPath
+        if sharedPath {
+            // Same duration as the missing file, so completion would also consider it a twin.
+            let other = persistence.createProcessingTranscript(duration: 0, mode: "Other", audioFilePath: url.path)
+            if save == .completedSharedPath {
+                other.status = "completed"
+                other.text = "Already completed"
+            } else {
+                other.text = "Still processing"
+            }
+            try context.save()
+        }
+        let before = await rows(in: persistence).filter { $0.status != "failed" }
+        try #require(before.count == (sharedPath ? 1 : 0))
+        let state = AppState()
+        state.pendingRetryAudioPath = url.path
+        state.pendingRetriesRunning = 1
+
+        // No ID reached the retry. Pause after the guard, just before Core Data saves.
+        let gate = AutoDeleteWriterGate()
+        persistence.pauseOnCompletion = save == .sharedPathCompletion || save == .completedSharedPath
+        persistence.pauseNextSave = gate
+        defer { gate.release() }
+        let retry = Task { @MainActor in
+            if save != .failure {
+                return await RecordingTranscriptionFlow.savePendingRetryTranscript(
+                    makeResult(postProcessed: false), failedRowWrite: nil, audioURL: url,
+                    modeName: nil, recordingID: RecordingID.make(), persistence: persistence,
+                    wasDeleted: { state.pendingRetryDeleted }
+                )
+            }
+            return await RecordingTranscriptionFlow.savePendingRetryFailure(
+                TranscriptionError.noSpeechDetected, failedRowWrite: nil, audioURL: url,
+                modeName: nil, transcriptionProvider: "local", persistence: persistence,
+                wasDeleted: { state.pendingRetryDeleted }
+            )
+        }
+        try #require(await gate.waitUntilBlocked())
+        persistence.deleteTranscript(row)
+        #expect(state.pendingRetryDeleted)
+        gate.release()
+        let savedID = await retry.value
+        #expect(gate.releasedByTest)
+        state.pendingRetriesRunning = 0
+        #expect(savedID == nil)
+        let remaining = await rows(in: persistence)
+        #expect(remaining == before)
     }
 
     /// No failed row (no write was handed over): the transcript is still
@@ -316,6 +438,10 @@ struct PendingRetrySavesTranscriptTests {
         #expect(success.contains("failedRowWrite: failedRowWrite"),
                 "the retry no longer completes the failed row: \(success)")
         #expect(success.contains("appState.pendingRetryFailedRowWrite"), "\(success)")
+        let save = try #require(success.range(of: "await Self.savePendingRetryTranscript("))
+        let clear = try #require(success.range(of: "appState.pendingRetryAudioPath = nil"))
+        #expect(save.lowerBound < clear.lowerBound)
+        #expect(success[save.upperBound...].contains("canCreateFallback:"))
     }
 
     /// A stale retry must still write nothing (#1276): delivery and the save

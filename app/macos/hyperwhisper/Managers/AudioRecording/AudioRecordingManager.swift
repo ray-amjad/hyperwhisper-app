@@ -492,6 +492,21 @@ class AudioRecordingManager: NSObject, ObservableObject {
     /// `cancelShortcutHandlerRegistered` in RecordingTranscriptionFlow.)
     private static var customPushToTalkHandlersConfigured = false
 
+    /// Whether another shortcut uses the saved push-to-talk combo, which
+    /// Settings allows while the combo is not in use. The library registers a
+    /// combo once for all its names, so disabling it would disable that one too.
+    private var pushToTalkComboIsShared: Bool {
+        guard let combo = KeyboardShortcuts.getShortcut(for: .pushToTalk) else { return false }
+        return KeyboardShortcuts.Name.allCases.contains {
+            if $0 == .cancelRecording,
+               !CancelRecordingShortcut.isActive || (appState?.recordingState ?? .idle) == .idle {
+                return false
+            }
+            return $0 != .pushToTalk && KeyboardShortcuts.isEnabled(for: $0)
+                && KeyboardShortcuts.getShortcut(for: $0) == combo
+        }
+    }
+
     /// Configure Push to Talk monitors based on current settings
     public func setupPushToTalk() {
         guard let settingsManager = settingsManager else { return }
@@ -508,21 +523,53 @@ class AudioRecordingManager: NSObject, ObservableObject {
             return
         }
 
-        let pushToTalkMode = settingsManager.pushToTalkMode
+        // A start still waiting to record goes: its key's release can no longer
+        // arrive once the key is reconfigured below (#3117).
+        recordingTranscriptionFlow.abandonPendingPushToTalkStart()
+
+        let rightCommandToggle = KeyboardShortcuts.Name.toggleUsesRightCommand
+        // An imported conflict must never run both actions for one key.
+        let pushToTalkMode: PushToTalkMode = rightCommandToggle && settingsManager.pushToTalkMode == .rightCommand
+            ? .disabled : settingsManager.pushToTalkMode
         AppLogger.audio.debug("Configuring Push to Talk for mode: \(pushToTalkMode.rawValue)")
 
         // Stop existing monitoring (both bare modifier and ensure clean slate)
         BareModifierKeyMonitor.shared.stop()
         
+        if rightCommandToggle {
+            KeyboardShortcuts.disable(.toggleRecordingWithTranscription)
+            if AccessibilityHelper.shared.hasAccessibilityPermission() {
+                BareModifierKeyMonitor.shared.onRightCommandTap = { [weak self] in
+                    guard KeyboardShortcuts.isEnabled else { return }
+                    self?.toggleRecordingFromShortcut()
+                }
+                // Bare PTT modes start this same tap below.
+                if pushToTalkMode == .disabled || pushToTalkMode == .custom {
+                    BareModifierKeyMonitor.shared.start(mode: nil)
+                }
+            } else {
+                waitForAccessibilityPermissionIfNeeded()
+            }
+        } else {
+            KeyboardShortcuts.enable(.toggleRecordingWithTranscription)
+        }
+
         // Configure double press behavior
         // Combo modes (FN+Control, FN+Option) don't support double-press-to-lock —
         // a quick press-and-release should silently exit, not start recording.
         let isComboMode = pushToTalkMode == .fnControl || pushToTalkMode == .fnOption
         BareModifierKeyMonitor.shared.doublePressEnabled = isComboMode ? false : settingsManager.pushToTalkDoublePressEnabled
 
+        // The custom combo is a system-wide hotkey: hold it only in custom mode (#3235).
+        if pushToTalkMode == .custom {
+            KeyboardShortcuts.enable(.pushToTalk)
+        } else if !pushToTalkComboIsShared {
+            KeyboardShortcuts.disable(.pushToTalk)
+        }
+
         if pushToTalkMode == .disabled {
             AppLogger.audio.debug("📴 Push to Talk is disabled")
-        } else if [.fn, .control, .leftOption, .rightOption, .fnControl, .fnOption].contains(pushToTalkMode) {
+        } else if pushToTalkMode != .custom {
             // BARE MODIFIER MODE (single key or combo)
 
             if AccessibilityHelper.shared.hasAccessibilityPermission() {
@@ -568,7 +615,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
                         }
                         // Only stop if we're actually recording
                         guard self.isRecording else {
-                            AppLogger.ui.debug("🚫 Bare modifier stop signal but not recording - ignoring")
+                            AppLogger.ui.debug("🚫 Bare modifier stop signal but not recording - abandoning any pending start")
+                            self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                             return
                         }
 
@@ -598,22 +646,23 @@ class AudioRecordingManager: NSObject, ObservableObject {
                         AppLogger.ui.debug("⚠️ Other key pressed while modifier held - cancelling recording")
                         if self.isRecording {
                             self.stopPushToTalkRecordingWithoutTranscription()
+                        } else {
+                            self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                         }
                     }
                 }
 
-                Task { @MainActor in
-                    switch pushToTalkMode {
-                    case .fnControl: BareModifierKeyMonitor.shared.start(combo: [.fn, .control])
-                    case .fnOption: BareModifierKeyMonitor.shared.start(combo: [.fn, .leftOption])
-                    case .fn: BareModifierKeyMonitor.shared.start(mode: .fn)
-                    case .control: BareModifierKeyMonitor.shared.start(mode: .control)
-                    case .leftOption: BareModifierKeyMonitor.shared.start(mode: .leftOption)
-                    case .rightOption: BareModifierKeyMonitor.shared.start(mode: .rightOption)
-                    default: return
-                    }
-                    AppLogger.ui.debug("✅ Bare modifier monitor started for \(pushToTalkMode.rawValue)")
+                switch pushToTalkMode {
+                case .fnControl: BareModifierKeyMonitor.shared.start(combo: [.fn, .control])
+                case .fnOption: BareModifierKeyMonitor.shared.start(combo: [.fn, .leftOption])
+                case .fn: BareModifierKeyMonitor.shared.start(mode: .fn)
+                case .control: BareModifierKeyMonitor.shared.start(mode: .control)
+                case .leftOption: BareModifierKeyMonitor.shared.start(mode: .leftOption)
+                case .rightOption: BareModifierKeyMonitor.shared.start(mode: .rightOption)
+                case .rightCommand: BareModifierKeyMonitor.shared.start(mode: .rightCommand)
+                case .disabled, .custom: return
                 }
+                AppLogger.ui.debug("✅ Bare modifier monitor started for \(pushToTalkMode.rawValue)")
             } else {
                 AppLogger.ui.warning("🚫 Bare modifier mode selected but Accessibility permission not granted")
                 waitForAccessibilityPermissionIfNeeded()
@@ -636,7 +685,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
 
             KeyboardShortcuts.onKeyDown(for: .pushToTalk) { [weak self] in
                 Task { @MainActor in
-                    guard let self = self else { return }
+                    // A combo shared with another shortcut still arrives here (#3235).
+                    guard let self = self, self.settingsManager?.pushToTalkMode == .custom else { return }
                     self.transcriptionPipeline?.prewarmCloudConnectionIfActive()
                     if self.appState?.isToggleRecordingShortcutHeld == true {
                         AppLogger.ui.debug("🚫 Push to Talk pressed while toggle shortcut held - ignoring")
@@ -655,9 +705,12 @@ class AudioRecordingManager: NSObject, ObservableObject {
             KeyboardShortcuts.onKeyUp(for: .pushToTalk) { [weak self] in
                 Task { @MainActor in
                     guard let self = self else { return }
-                    
+                    // Mode changed since: only a recording this key still holds ends here.
+                    guard self.settingsManager?.pushToTalkMode == .custom || self.needsPushToTalkReconfigure else { return }
+
                     if !self.isRecording {
-                        AppLogger.ui.debug("🚫 Push to Talk released but not recording - ignoring")
+                        AppLogger.ui.debug("🚫 Push to Talk released but not recording - abandoning any pending start")
+                        self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                         return
                     }
 
@@ -862,9 +915,19 @@ class AudioRecordingManager: NSObject, ObservableObject {
         )
     }
 
-    /// Entry point for the global toggle shortcut.
+    /// DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
+    /// Problem: Users pressing shortcuts rapidly (within 300ms) could trigger multiple
+    /// recording sessions before the first one initializes, causing file conflicts
+    /// Solution: Ignore toggle requests that come within 300ms of the previous one
+    private static var lastToggleTime: Date?
+    private static let debounceInterval: TimeInterval = 0.3 // 300ms between toggles
+
+    /// Entry point for both Carbon shortcuts and bare Right Command.
     /// Simply toggles recording on/off - works regardless of how recording was started.
     func toggleRecordingFromShortcut(trigger: RecordingTriggerSource = .shortcut) {
+        let now = Date()
+        if let last = Self.lastToggleTime, now.timeIntervalSince(last) < Self.debounceInterval { return }
+        Self.lastToggleTime = now
         toggleRecordingWithTranscription(trigger: trigger)
     }
 
@@ -1202,7 +1265,7 @@ class AudioRecordingManager: NSObject, ObservableObject {
             AppLogger.audio.info("Input-level preview started")
             return true
         } catch {
-            AppLogger.audio.error("Failed to start input-level preview: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("Failed to start input-level preview: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }

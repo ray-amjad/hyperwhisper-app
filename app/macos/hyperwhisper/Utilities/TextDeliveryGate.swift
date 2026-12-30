@@ -14,7 +14,7 @@ import Foundation
 ///
 /// Transcription reaches other apps through two independent sinks:
 /// - CGEvent keystroke typing + clipboard paste — `TextInputService`
-///   (`typeText`, `typeTextAsync`, `typeSegment`, `pasteTextForStreaming`)
+///   (`typeText`, `typeSegment`, `pasteTextForStreaming`)
 /// - accessibility-driven paste — `AutoPasteHandler.handleAutoPaste`
 ///
 /// Each sink checks `isSuppressed` before emitting, so suppression is defined in

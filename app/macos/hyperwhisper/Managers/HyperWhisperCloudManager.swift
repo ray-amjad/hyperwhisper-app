@@ -266,7 +266,7 @@ class HyperWhisperCloudManager: ObservableObject {
 
             let errorMessage = "Failed to fetch credits: \(error.localizedDescription)"
             lastError = errorMessage
-            AppLogger.network.error("HyperWhisper Cloud credit fetch failed · error=\(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("HyperWhisper Cloud credit fetch failed · error=\(AppLogger.errorSummary(error), privacy: .public)")
             if error is URLError {
                 throw HyperWhisperCloudError.transientNetwork(error.localizedDescription)
             }

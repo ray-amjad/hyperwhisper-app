@@ -94,6 +94,16 @@ struct NoSpeechResultFailsRowTests {
         #expect(outcome.errorText.isEmpty)
     }
 
+    @Test func dictationChecksForSpeechBeforeDeliveringOrSaving() throws {
+        let beforeDelivery = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+StopRecording.swift",
+            from: "let transcriptionResult = try await transcriptionMgr.transcribeWithDetails(",
+            to: "appState?.lastTranscription = transcriptionResult.text"
+        )
+        #expect(beforeDelivery.contains("try transcriptionResult.throwIfNoSpeech()"))
+        #expect(!beforeDelivery.contains("saveBatchTranscript("))
+    }
+
     // MARK: - The three save sites, read from the production source
 
     /// Each site's code from the engine call to its row save.

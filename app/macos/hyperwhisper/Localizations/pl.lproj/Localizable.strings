@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Wyłączony";
 "settings.shortcuts.pushToTalk.mode.fn" = "Klawisz FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Klawisz Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Prawy klawisz Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Przytrzymaj prawy Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Niestandardowy skrót";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Naciśnij dwukrotnie, aby zablokować nagrywanie";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Włącz Dostępność później, a tekst zamiast tego pojawi się przy kursorze.";
 "onboarding.tryIt.listening" = "Nasłuchiwanie";
 "onboarding.tryIt.empty" = "Jeszcze nic. Rozpocznij nagrywanie, aby zobaczyć tu tekst.";
-"onboarding.tryIt.transcriptMeta" = "%1$d słów · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Słowa: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Spróbuj powiedzieć";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper zamienia to, co mówię, w tekst dokładnie tam, gdzie właśnie piszę.”";
 "onboarding.tryIt.detail" = "Naciśnij skrót, powiedz zdanie, naciśnij ponownie.";
@@ -902,6 +904,8 @@ Przed usunięciem zaktualizuj te tryby, aby korzystały z innego modelu.";
 "transcription.error.providerNotAvailable" = "Dostawca transkrypcji nie jest dostępny. Sprawdź ustawienia i spróbuj ponownie.";
 "transcription.error.providerNotAvailable.provider" = "%@ nie jest dostępny. Sprawdź ustawienia i spróbuj ponownie.";
 "transcription.error.providerNotAvailable.detail" = "%@ nie jest dostępny: %@";
+"transcription.error.speechAsset.unsupported" = "Ten język nie jest obsługiwany. Wybierz inny język.";
+"transcription.error.speechAsset.installation" = "Nie udało się zainstalować zasobów rozpoznawania mowy. Spróbuj ponownie.";
 "transcription.error.modelNotDownloaded" = "Najpierw pobierz model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Tryb %1$@ używa modelu %2$@, który nie jest pobrany. Pobierz go w Bibliotece modeli.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ nie jest pobrany. Pobierz go w Bibliotece modeli.";

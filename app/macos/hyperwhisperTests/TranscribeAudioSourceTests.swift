@@ -49,6 +49,17 @@ private func withRecordingsRoot(_ body: (_ recordings: URL, _ outside: URL) thro
 
 extension RecordingsFolderRefusalTests {
 
+    @Test func theLocalAPIUsesTheStorageDefaultWhenNoFolderIsSet() throws {
+        let roots = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/LocalAPI/Endpoints/TranscribeAudioSource.swift",
+            from: "private static func allowedRoots()",
+            to: "private static func isURL("
+        )
+        #expect(roots.contains("StorageSettingsManager.defaultRecordingsFolderURL"))
+        #expect(!roots.contains(".documentDirectory"))
+        #expect(roots.contains("guard !recordingsPath.isEmpty else { return [] }"))
+    }
+
     /// Positive control: a real file inside the recordings folder is accepted,
     /// and the root it is accepted under is that folder. Without this, the
     /// refusals below would also pass if the allow-list refused everything.

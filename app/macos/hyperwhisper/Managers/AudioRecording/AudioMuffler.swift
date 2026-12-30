@@ -107,7 +107,7 @@ final class AudioMuffler: @unchecked Sendable {
                 addDefaultOutputListener()
                 AppLogger.audio.info("🔉 Muffle: other audio muffled for recording")
             } catch {
-                AppLogger.audio.error("🔉 Muffle: failed to start (\(error.localizedDescription, privacy: .public)); recording continues")
+                AppLogger.audio.error("🔉 Muffle: failed to start (\(AppLogger.errorSummary(error), privacy: .public)); recording continues")
                 teardown()
             }
         }
@@ -225,7 +225,7 @@ final class AudioMuffler: @unchecked Sendable {
             AppLogger.audio.info("🔉 Muffle: \(reason, privacy: .public)")
         } catch {
             // build() cleaned up its own partial graph; this removes the old one.
-            AppLogger.audio.error("🔊 Muffle: rebuild failed (\(error.localizedDescription, privacy: .public)); muffle removed so audio plays normally")
+            AppLogger.audio.error("🔊 Muffle: rebuild failed (\(AppLogger.errorSummary(error), privacy: .public)); muffle removed so audio plays normally")
             teardown()
         }
     }

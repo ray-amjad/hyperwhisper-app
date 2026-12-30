@@ -41,6 +41,7 @@ import AppKit
 /// - control: Hold Control key to record (bare modifier, requires Accessibility permission)
 /// - leftOption: Hold Left Option key to record (bare modifier, requires Accessibility permission)
 /// - rightOption: Hold Right Option key to record (bare modifier, requires Accessibility permission)
+/// - rightCommand: Hold Right Command to record
 /// - custom: Use custom keyboard shortcut via KeyboardShortcuts library
 enum PushToTalkMode: String, CaseIterable, Codable {
     case disabled
@@ -48,6 +49,7 @@ enum PushToTalkMode: String, CaseIterable, Codable {
     case control
     case leftOption
     case rightOption
+    case rightCommand
     case fnControl
     case fnOption
     case custom
@@ -64,6 +66,8 @@ enum PushToTalkMode: String, CaseIterable, Codable {
             return NSLocalizedString("settings.shortcuts.pushToTalk.mode.leftOption", value: "Left Option Key", comment: "")
         case .rightOption:
             return NSLocalizedString("settings.shortcuts.pushToTalk.mode.rightOption", value: "Right Option Key", comment: "")
+        case .rightCommand:
+            return "settings.shortcuts.pushToTalk.mode.rightCommand".localized
         case .fnControl:
             return NSLocalizedString("settings.shortcuts.pushToTalk.mode.fnControl", value: "FN + Control", comment: "")
         case .fnOption:
@@ -157,6 +161,20 @@ class SettingsManager: ObservableObject {
     /// Push to Talk mode - determines which key(s) trigger recording
     /// New setting that replaces the simple boolean toggle
     @AppStorage("pushToTalkMode") var pushToTalkMode: PushToTalkMode = .disabled
+
+    /// The key Push to Talk used when it was last turned off, so turning it on
+    /// again brings that choice back (#3307), including after backup restore.
+    @AppStorage("pushToTalkLastMode") var pushToTalkLastMode: PushToTalkMode = .fn
+
+    /// The Push to Talk switch in Settings.
+    func setPushToTalkEnabled(_ isEnabled: Bool) {
+        if isEnabled {
+            pushToTalkMode = pushToTalkLastMode
+        } else {
+            if pushToTalkMode != .disabled { pushToTalkLastMode = pushToTalkMode }
+            pushToTalkMode = .disabled
+        }
+    }
 
     /// Push to Talk Double Press - determines if double pressing the PTT key toggles recording
     @AppStorage("pushToTalkDoublePressEnabled") var pushToTalkDoublePressEnabled: Bool = true

@@ -92,6 +92,9 @@ enum TranscriptionError: LocalizedError, CustomNSError {
     /// wording; a file import shows its own "file is too short" message.
     ///
     /// - Parameter fileSize: the audio file's size in bytes, for logs.
+    case audioTooShort(fileSize: Int64)
+
+    /// Cloud refused the clip's duration, independently of its byte size.
     ///
     /// ⚠️ APPEND-ONLY ENUM — always add new cases at the END, never in the
     /// middle, and move this warning down to stay on the last case.
@@ -99,15 +102,16 @@ enum TranscriptionError: LocalizedError, CustomNSError {
     /// and in logs. It is pinned per case in `errorCode` (the `CustomNSError`
     /// conformance below), not left to Swift's synthesized index, which
     /// changes whenever a case is inserted or gains or loses a payload. A new
-    /// case appends the next unused number there (25 next); never reuse or
+    /// case appends the next unused number there (26 next); never reuse or
     /// change a number, or historical Sentry triage stops matching.
-    case audioTooShort(fileSize: Int64)
+    case audioTooLong(actualSeconds: Int, maxSeconds: Int, providerName: String)
 
     var errorDescription: String? {
         switch self {
         case .providerNotAvailable(let provider, let reason):
             if let provider = provider, let reason = reason {
-                return "transcription.error.providerNotAvailable.detail".localized(arguments: provider, reason)
+                let detail = speechAssetFailure?.localizedReason() ?? reason
+                return "transcription.error.providerNotAvailable.detail".localized(arguments: provider, detail)
             } else if let provider = provider {
                 return "transcription.error.providerNotAvailable.provider".localized(arguments: provider)
             }
@@ -151,10 +155,19 @@ enum TranscriptionError: LocalizedError, CustomNSError {
             return "transcription.error.invalidAudioFormat".localized
         case .audioConversionFailed:
             return "transcription.error.audioConversionFailed".localized
+        case .audioFileTooLarge(_, let limit, let providerName) where limit <= 0:
+            // A provider's own 413 names no sizes (#2764): say which provider
+            // refused the file, without "0 MB exceeds 0 MB".
+            return "\(providerName): \("transcribe.file.error.size.title".localized)"
         case .audioFileTooLarge(let fileSize, let limit, let providerName):
-            let fileSizeStr = formatFileSize(fileSize)
-            let limitStr = formatFileSize(limit)
-            return "transcription.error.audioFileTooLarge".localized(arguments: fileSizeStr, limitStr, providerName)
+            let (fileSizeStr, limitStr) = formatFileSizeComparison(fileSize, limit: limit)
+            // Just over the cap the comparison uses exact bytes to avoid
+            // displaying two equal rounded sizes. Keep the familiar MB limit too.
+            let cap = limitStr.hasSuffix(" B") && limit == CloudProvider.hyperwhisper.maxFileSizeBytes
+                ? "\(limitStr) (\(limit / 1_048_576) MB)" : limitStr
+            return "transcription.error.audioFileTooLarge".localized(arguments: fileSizeStr, cap, providerName)
+        case .audioTooLong(let actual, let maximum, let providerName):
+            return "transcribe.file.error.size.message".localized(arguments: "\(actual) s", "\(maximum) s", providerName)
         case .serverError(let statusCode, let message):
             return "transcription.error.serverError".localized(arguments: statusCode, message)
         case .rateLimited(let retryAfter):
@@ -196,8 +209,37 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         }
     }
 
+    // macOS manages Speech assets. These remain user-recoverable failures,
+    // with no Model Library download or automatic retry.
+    enum SpeechAssetFailure: String, CaseIterable {
+        case unsupported = "This language is unsupported. Choose another language."
+        case installation = "Speech assets could not be installed. Try again."
+
+        // Keep the reason stable for classification and Local API clients.
+        var error: TranscriptionError {
+            .providerNotAvailable(provider: "Apple Speech", reason: rawValue)
+        }
+
+        func localizedReason(in bundle: Bundle = .main) -> String {
+            let key: String
+            switch self {
+            case .unsupported: key = "transcription.error.speechAsset.unsupported"
+            case .installation: key = "transcription.error.speechAsset.installation"
+            }
+            return bundle.localizedValueIfPresent(forKey: key) ?? rawValue
+        }
+    }
+
+    private var speechAssetFailure: SpeechAssetFailure? {
+        guard case .providerNotAvailable(let provider, let reason?) = self, provider == "Apple Speech" else { return nil }
+        return SpeechAssetFailure(rawValue: reason)
+    }
+
+    var isSpeechAssetFailure: Bool { speechAssetFailure != nil }
+
     /// Whether this error is retryable
     var isRetryable: Bool {
+        if isSpeechAssetFailure { return false }
         if case .unauthorized(let provider, let statusCode) = self,
            provider == "HyperWhisper Cloud",
            statusCode == 403 {
@@ -211,7 +253,7 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         // `.localSpeechModelEvicted` is NOT retryable: the pass already reloaded
         // the model once and lost it again, so the pressure is sustained and an
         // automatic retry would reload and lose it over and over.
-        case .audioFileNotFound, .apiKeyMissing(_), .modelNotDownloaded, .modelProtected, .maxRetriesExceeded, .unauthorized, .invalidRequest, .busy, .invalidAudioFormat, .audioConversionFailed, .audioFileTooLarge(_, _, _), .insufficientCredits(_, _), .quotaExceeded(_, _), .noSpeechDetected, .localRuntimeUnavailable(_), .cloudAccountRequired(_), .localSpeechModelEvicted(_), .audioTooShort(_):
+        case .audioFileNotFound, .apiKeyMissing(_), .modelNotDownloaded, .modelProtected, .maxRetriesExceeded, .unauthorized, .invalidRequest, .busy, .invalidAudioFormat, .audioConversionFailed, .audioFileTooLarge(_, _, _), .insufficientCredits(_, _), .quotaExceeded(_, _), .noSpeechDetected, .localRuntimeUnavailable(_), .cloudAccountRequired(_), .localSpeechModelEvicted(_), .audioTooShort(_), .audioTooLong:
             return false
         }
     }
@@ -245,7 +287,7 @@ enum TranscriptionError: LocalizedError, CustomNSError {
              .providerNotAvailable, .modelNotDownloaded, .modelProtected, .audioFileNotFound,
              .maxRetriesExceeded, .invalidRequest, .streamingInterrupted, .busy,
              .invalidAudioFormat, .audioConversionFailed, .audioFileTooLarge(_, _, _),
-             .localRuntimeUnavailable(_), .localSpeechModelEvicted(_), .audioTooShort(_):
+             .localRuntimeUnavailable(_), .localSpeechModelEvicted(_), .audioTooShort(_), .audioTooLong:
             // Nothing in Settings frees memory; the user's action is elsewhere.
             return false
         }
@@ -310,6 +352,7 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         case .invalidAudioFormat: return 22
         case .audioConversionFailed: return 23
         case .noSpeechDetected: return 24
+        case .audioTooLong: return 25
         }
     }
 

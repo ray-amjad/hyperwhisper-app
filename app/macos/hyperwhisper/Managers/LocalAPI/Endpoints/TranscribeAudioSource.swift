@@ -655,8 +655,7 @@ enum TranscribeAudioSource {
         if let recordings = defaults.string(forKey: "recordingsFolder"), !recordings.isEmpty {
             recordingsPath = recordings
         } else {
-            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-            recordingsPath = (documents?.appendingPathComponent("hyperwhisper/recordings").path) ?? ""
+            recordingsPath = StorageSettingsManager.defaultRecordingsFolderURL?.path ?? ""
         }
         guard !recordingsPath.isEmpty else { return [] }
         return [URL(fileURLWithPath: recordingsPath).resolvingSymlinksInPath().standardizedFileURL]

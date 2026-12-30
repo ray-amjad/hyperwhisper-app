@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Devre Dışı";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Tuşu";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Tuşu";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Sağ Command Tuşu";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Sağ Command tuşunu basılı tutun";
 "settings.shortcuts.pushToTalk.mode.custom" = "Özel Kısayol";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Kaydı kilitlemek için iki kez basın";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Erişilebilirliği daha sonra açarsanız metin bunun yerine imlecinize gelir.";
 "onboarding.tryIt.listening" = "Dinliyor";
 "onboarding.tryIt.empty" = "Henüz bir şey yok. Metnin burada belirdiğini görmek için bir kayıt başlatın.";
-"onboarding.tryIt.transcriptMeta" = "%1$d kelime · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Kelime sayısı: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Şunu söylemeyi deneyin";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper söylediklerimi, tam da yazdığım yerde metne dönüştürüyor.”";
 "onboarding.tryIt.detail" = "Kısayola basın, cümleyi söyleyin, tekrar basın.";
@@ -902,6 +904,8 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "transcription.error.providerNotAvailable" = "Transkripsiyon sağlayıcısı kullanılamaz. Ayarlarınızı kontrol edin ve tekrar deneyin.";
 "transcription.error.providerNotAvailable.provider" = "%@ kullanılamaz. Ayarlarınızı kontrol edin ve tekrar deneyin.";
 "transcription.error.providerNotAvailable.detail" = "%@ kullanılamaz: %@";
+"transcription.error.speechAsset.unsupported" = "Bu dil desteklenmiyor. Başka bir dil seçin.";
+"transcription.error.speechAsset.installation" = "Konuşma tanıma kaynakları yüklenemedi. Tekrar deneyin.";
 "transcription.error.modelNotDownloaded" = "Lütfen önce bir model indirin";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ modu %2$@ modelini kullanıyor, ancak bu model indirilmemiş. Model Kütüphanesi'nden indirin.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ modeli indirilmemiş. Model Kütüphanesi'nden indirin.";

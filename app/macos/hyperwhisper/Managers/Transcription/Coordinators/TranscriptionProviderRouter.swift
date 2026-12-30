@@ -88,6 +88,8 @@ class TranscriptionProviderRouter {
 
     // MARK: - Dependencies
 
+    private let isOnline: () -> Bool
+
     /// Health monitor for validating provider readiness
     weak var providerHealthManager: CloudProviderHealthManager?
 
@@ -116,8 +118,10 @@ class TranscriptionProviderRouter {
     init(
         cloudWhisperExecute: @escaping RustRetry.Executor = { request, session in
             try await RustHTTPExecutor.execute(request, session: session)
-        }
+        },
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
     ) {
+        self.isOnline = isOnline
         // Providers will be configured as needed
         openAIProvider = CloudWhisperProvider(provider: .openai, execute: cloudWhisperExecute)
         groqProvider = CloudWhisperProvider(provider: .groq, execute: cloudWhisperExecute)
@@ -368,7 +372,8 @@ class TranscriptionProviderRouter {
         guard let manager = localModelManager else {
             throw TranscriptionError.localRuntimeUnavailable(reason: "manager unavailable")
         }
-        let installed = manager.downloadedModels
+        let installed = await manager.verifiedModels(preferred: mode?.languageModel ?? "")
+        try Task.checkCancellation()
         guard !installed.isEmpty else {
             throw TranscriptionError.localRuntimeUnavailable(reason: "no local model downloaded")
         }
@@ -385,7 +390,7 @@ class TranscriptionProviderRouter {
         do {
             _ = try await server.ensureRunning(modelId: resolved.id, modelURL: modelURL)
         } catch {
-            AppLogger.network.error("Local LLM pre-flight failed · model=\(resolved.id, privacy: .public) · error=\(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("Local LLM pre-flight failed · model=\(resolved.id, privacy: .public) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             throw TranscriptionError.localRuntimeUnavailable(reason: error.localizedDescription)
         }
     }
@@ -582,7 +587,7 @@ class TranscriptionProviderRouter {
             facts.health = RustCoreMapping.preflightHealth(status)
         }
         facts.providerReady = provider.isAvailable
-        facts.online = NetworkStatus.shared.isOnline
+        facts.online = isOnline()
 
         guard case let .blocked(_, reason) = cloudPreflightPlan(facts: facts) else {
             return provider
@@ -923,12 +928,12 @@ class TranscriptionProviderRouter {
                 }
             }
 
-            // Keep explicit local selection local. `prepareIfNeeded` resolves
+            // Keep explicit local selection local. `prepareForSelection` resolves
             // legacy Parakeet aliases by version and throws
             // `.modelNotDownloaded` if the corresponding weights are absent.
             // That avoids silently uploading audio or starting a download
             // without user consent.
-            try await parakeetProvider.prepareIfNeeded(language: language, modelId: modelId)
+            try await parakeetProvider.prepareForSelection(language: language, modelId: modelId)
             AppLogger.transcription.info("✅ Parakeet provider selected for model: \(modelId)")
             return ProviderSelection(provider: parakeetProvider, cloudProviderType: nil)
         }

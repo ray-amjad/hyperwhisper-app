@@ -136,7 +136,7 @@ class CustomPostProcessingManager: ObservableObject {
         endpoints.append(endpoint)
         saveEndpoints()
 
-        logger.info("Added custom endpoint: \(endpoint.name, privacy: .public)")
+        logger.info("Added custom endpoint")
         return endpoint
     }
 
@@ -208,7 +208,7 @@ class CustomPostProcessingManager: ObservableObject {
         // STEP 5: Save changes
         saveEndpoints()
 
-        logger.info("Updated custom endpoint: \(self.endpoints[index].name, privacy: .public)")
+        logger.info("Updated custom endpoint")
     }
 
     /// Delete a custom endpoint
@@ -220,8 +220,6 @@ class CustomPostProcessingManager: ObservableObject {
             return
         }
 
-        let name = endpoints[index].name
-
         // STEP 2: Remove from list
         endpoints.remove(at: index)
 
@@ -231,7 +229,7 @@ class CustomPostProcessingManager: ObservableObject {
         // STEP 4: Save changes
         saveEndpoints()
 
-        logger.info("Deleted custom endpoint: \(name, privacy: .public)")
+        logger.info("Deleted custom endpoint")
     }
 
     /// Duplicate a custom endpoint with smart numbering
@@ -293,7 +291,7 @@ class CustomPostProcessingManager: ObservableObject {
             } catch {
                 // NON-CRITICAL ERROR: API key copy failed
                 // Continue with duplication - user can add key manually via Edit
-                logger.warning("Failed to copy API key for duplicated endpoint: \(error.localizedDescription, privacy: .public)")
+                logger.warning("Failed to copy API key for duplicated endpoint: \(AppLogger.errorSummary(error), privacy: .public)")
                 // Clear test status since endpoint may not work without API key
                 newEndpoint.clearTestStatus()
             }
@@ -303,7 +301,7 @@ class CustomPostProcessingManager: ObservableObject {
         endpoints.append(newEndpoint)
         saveEndpoints()
 
-        logger.info("Duplicated custom endpoint: \(original.name, privacy: .public) → \(newName, privacy: .public)")
+        logger.info("Duplicated custom endpoint")
         return newEndpoint
     }
 
@@ -382,7 +380,7 @@ class CustomPostProcessingManager: ObservableObject {
         request.timeoutInterval = 30
 
         // STEP 2: Send the request
-        logger.info("Testing endpoint: \(endpoint.name, privacy: .public) at \(endpoint.displayURL, privacy: .public)")
+        logger.info("Testing custom endpoint")
 
         do {
             let (data, response) = try await session.data(for: request)
@@ -394,8 +392,7 @@ class CustomPostProcessingManager: ObservableObject {
 
             // STEP 4: Handle error status codes
             if httpResponse.statusCode != 200 {
-                let errorBody = String(data: data, encoding: .utf8) ?? "No error details"
-                logger.warning("Endpoint test failed with status \(httpResponse.statusCode, privacy: .public): \(errorBody, privacy: .public)")
+                logger.warning("Endpoint test failed with status \(httpResponse.statusCode, privacy: .public)")
                 return .failure(error: "HTTP \(httpResponse.statusCode): \(parseErrorMessage(from: data) ?? "Unknown error")")
             }
 
@@ -412,15 +409,14 @@ class CustomPostProcessingManager: ObservableObject {
             }
 
             // STEP 6: Success!
-            let preview = String(content.prefix(50))
-            logger.info("Endpoint test succeeded: \(endpoint.name, privacy: .public) - response: \(preview, privacy: .public)")
+            logger.info("Endpoint test succeeded")
             return .success(responsePreview: content)
 
         } catch let error as URLError {
-            logger.error("Endpoint test network error: \(error.localizedDescription, privacy: .public)")
+            logger.error("Endpoint test network error: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(error: "Network error: \(error.localizedDescription)")
         } catch {
-            logger.error("Endpoint test error: \(error.localizedDescription, privacy: .public)")
+            logger.error("Endpoint test error: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(error: error.localizedDescription)
         }
     }
@@ -442,7 +438,7 @@ class CustomPostProcessingManager: ObservableObject {
             endpoints = try decoder.decode([CustomPostProcessingEndpoint].self, from: data)
             logger.info("Loaded \(self.endpoints.count, privacy: .public) custom endpoints")
         } catch {
-            logger.error("Failed to decode custom endpoints: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to decode custom endpoints: \(AppLogger.errorSummary(error), privacy: .public)")
             endpoints = []
         }
     }
@@ -459,7 +455,7 @@ class CustomPostProcessingManager: ObservableObject {
 
             logger.debug("Saved \(self.endpoints.count, privacy: .public) custom endpoints")
         } catch {
-            logger.error("Failed to encode custom endpoints: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to encode custom endpoints: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Failed to save endpoints: \(error.localizedDescription)"
         }
     }

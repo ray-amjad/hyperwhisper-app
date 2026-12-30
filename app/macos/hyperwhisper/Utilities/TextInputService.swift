@@ -41,7 +41,7 @@ private actor TextInputCoordinator {
 /// TEXT INPUT STRATEGIES:
 /// This service provides multiple methods for inserting text into the focused application:
 ///
-/// 1. **Character Typing** (`typeText`, `typeTextAsync`):
+/// 1. **Character Typing** (`typeText`):
 ///    - Types each character individually using CGEvent keyboard simulation
 ///    - Preserves clipboard contents
 ///    - Works with any Unicode character including emoji
@@ -62,9 +62,6 @@ private actor TextInputCoordinator {
 /// ```swift
 /// // For streaming transcription with language awareness
 /// await TextInputService.shared.typeSegment(text, language: "ja")
-///
-/// // For simple async typing
-/// await TextInputService.shared.typeTextAsync(text)
 /// ```
 final class TextInputService {
 
@@ -146,7 +143,7 @@ final class TextInputService {
     ///
     /// THREADING:
     /// This method uses Thread.sleep for timing, so it blocks the calling thread.
-    /// For streaming transcription, call from a background task or use typeTextAsync.
+    /// For asynchronous input, use `typeSegment`.
     ///
     /// - Parameter text: The text to type
     /// - Returns: true if typing succeeded, false otherwise
@@ -191,7 +188,7 @@ final class TextInputService {
             }
 
             // Explicitly clear modifier flags so a held PTT modifier cannot turn the
-            // character into a shortcut (e.g. Ctrl+W). Mirrors sendTab().
+            // character into a shortcut (e.g. Ctrl+W).
             keyDown.flags = []
             keyUp.flags = []
 
@@ -211,17 +208,6 @@ final class TextInputService {
 
         logger.info("✅ Typed \(text.count, privacy: .public) characters")
         return true
-    }
-
-    /// Async version of typeText that doesn't block the main thread.
-    /// Uses Task.sleep instead of Thread.sleep for non-blocking delays.
-    ///
-    /// - Parameter text: The text to type
-    /// - Returns: true if typing succeeded, false otherwise
-    func typeTextAsync(_ text: String) async -> Bool {
-        return await coordinator.run { [self] in
-            await typeTextAsyncUnlocked(text)
-        }
     }
 
     private func typeTextAsyncUnlocked(_ text: String) async -> Bool {
@@ -267,7 +253,7 @@ final class TextInputService {
             }
 
             // Explicitly clear modifier flags so a held PTT modifier cannot turn the
-            // character into a shortcut (e.g. Ctrl+W). Mirrors sendTab().
+            // character into a shortcut (e.g. Ctrl+W).
             keyDown.flags = []
             keyUp.flags = []
 

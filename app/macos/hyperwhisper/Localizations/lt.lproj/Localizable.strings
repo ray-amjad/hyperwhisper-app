@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Išjungta";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN raktas";
 "settings.shortcuts.pushToTalk.mode.control" = "Control raktas";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Dešinysis „Command“ klavišas";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Laikykite nuspaudę dešinįjį „Command“";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pasirinktinė nuoroda";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvigubas spustelėjimas apraiškai užfiksuoti";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Vėliau įjunkite Pritaikymą neįgaliesiems ir tekstas atsiras prie žymeklio vietoje.";
 "onboarding.tryIt.listening" = "Klausoma";
 "onboarding.tryIt.empty" = "Kol kas nieko nėra. Pradėkite įrašymą, kad tekstas atsirastų čia.";
-"onboarding.tryIt.transcriptMeta" = "%1$d žodžiai · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Žodžiai: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Pabandykite pasakyti";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper paverčia tai, ką sakau, tekstu tiesiai ten, kur rašau.“";
 "onboarding.tryIt.detail" = "Paspauskite spartųjį klavišą, pasakykite sakinį, paspauskite dar kartą.";
@@ -902,6 +904,8 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "transcription.error.providerNotAvailable" = "Transkriptsiniu teikėjas nėra pasiekiamas. Patikrinkite savo nustatymus ir bandykite iš naujo.";
 "transcription.error.providerNotAvailable.provider" = "%@ nėra pasiekiama. Patikrinkite savo nustatymus ir bandykite iš naujo.";
 "transcription.error.providerNotAvailable.detail" = "%@ nėra pasiekiama: %@";
+"transcription.error.speechAsset.unsupported" = "Ši kalba nepalaikoma. Pasirinkite kitą kalbą.";
+"transcription.error.speechAsset.installation" = "Nepavyko įdiegti kalbos atpažinimo išteklių. Bandykite dar kartą.";
 "transcription.error.modelNotDownloaded" = "Pirmiausia atsisiųskite modelį";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režimas %1$@ naudoja modelį %2$@, kuris neatsisiųstas. Atsisiųskite jį Modelių bibliotekoje.";
 "transcription.error.modelNotDownloaded.model" = "Modelis %1$@ neatsisiųstas. Atsisiųskite jį Modelių bibliotekoje.";

@@ -43,6 +43,15 @@ class AssemblyAIProvider: TranscriptionProvider {
     /// Shared URLSession for connection reuse across upload and polling steps.
     private lazy var session: URLSession = URLSession(configuration: .credentialBearing)
 
+    // URLRequest limits inactivity. Keep the overall transfer cap as well,
+    // without shortening the upload/poll session's budget.
+    private static let dictationTimeoutSeconds = TimeInterval(assemblyaiDictationTimeoutMs()) / 1000
+    private static let dictationSession: URLSession = {
+        let config = URLSessionConfiguration.credentialBearing
+        config.timeoutIntervalForResource = dictationTimeoutSeconds
+        return URLSession(configuration: config)
+    }()
+
     /// Short-timeout session dedicated to the sync fast path — a single
     /// blocking call that must fail fast enough to still fall back to async,
     /// not `session`'s larger multi-step retry budget.
@@ -118,14 +127,11 @@ class AssemblyAIProvider: TranscriptionProvider {
                 vocabulary: RustCoreMapping.boostVocabularyTerms(from: vocabulary),
                 apiKey: apiKey, model: "dictation", shareAnonymousSpeedData: !LatencyOptOut.isEnabled
             )
-            let config = URLSessionConfiguration.credentialBearing
-            config.timeoutIntervalForRequest = TimeInterval(assemblyaiDictationTimeoutMs()) / 1000
-            config.timeoutIntervalForResource = config.timeoutIntervalForRequest
-            let dictationSession = URLSession(configuration: config)
-            defer { dictationSession.invalidateAndCancel() }
             do {
                 let request = try assemblyaiBuildDictationRequest(params: dictationParams)
-                let response = try await RustHTTPExecutor.execute(request, session: dictationSession)
+                let response = try await RustHTTPExecutor.execute(
+                    request, session: Self.dictationSession, timeoutInterval: Self.dictationTimeoutSeconds
+                )
                 try Task.checkCancellation()
                 return try assemblyaiParseDictationResponse(resp: response).text
             } catch { throw mapError(error) }
@@ -316,7 +322,7 @@ class AssemblyAIProvider: TranscriptionProvider {
                 throw CancellationError()
             } catch {
                 // Network errors during polling are non-fatal; log and continue.
-                logger.warning("AssemblyAI poll network error (non-fatal) · attempt=\(attempts, privacy: .public) · error=\(error.localizedDescription, privacy: .public)")
+                logger.warning("AssemblyAI poll network error (non-fatal) · attempt=\(attempts, privacy: .public) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             }
 
             try await Task.sleep(nanoseconds: 1_000_000_000)
@@ -376,7 +382,7 @@ class AssemblyAIProvider: TranscriptionProvider {
         do {
             request = try assemblyaiBuildSyncRequest(params: params)
         } catch {
-            logger.warning("AssemblyAI sync request build failed (non-fatal): \(error.localizedDescription, privacy: .public) — falling back to async")
+            logger.warning("AssemblyAI sync request build failed (non-fatal): \(AppLogger.errorSummary(error), privacy: .public) — falling back to async")
             return nil
         }
 
@@ -393,7 +399,7 @@ class AssemblyAIProvider: TranscriptionProvider {
             // Covers the sync-specific timeout (NSURLErrorTimedOut from
             // `syncSession`'s shorter budget) along with any other transport
             // failure — all non-fatal here, the async pipeline is the recovery.
-            logger.warning("AssemblyAI sync transport error (non-fatal, \(durationSeconds, privacy: .public)s clip): \(error.localizedDescription, privacy: .public) — falling back to async")
+            logger.warning("AssemblyAI sync transport error (non-fatal, \(durationSeconds, privacy: .public)s clip): \(AppLogger.errorSummary(error), privacy: .public) — falling back to async")
             return nil
         }
 

@@ -169,7 +169,7 @@ extension MistralProvider {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Mistral health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Mistral health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Mistral health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }

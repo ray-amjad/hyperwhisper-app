@@ -228,7 +228,7 @@ Text("vocabulary.duplicate.message".localized(arguments: duplicateWord))
             )
             return
         } catch {
-            AppLogger.coreData.error("Vocabulary import read failed: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary import read failed: \(AppLogger.errorSummary(error), privacy: .public)")
             showTransferError(
                 title: "vocabulary.import.error.title".localized,
                 message: "vocabulary.import.error.unreadable".localized
@@ -271,7 +271,7 @@ Text("vocabulary.duplicate.message".localized(arguments: duplicateWord))
                 url.lastPathComponent
             )
         } catch {
-            AppLogger.coreData.error("Vocabulary export write failed: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary export write failed: \(AppLogger.errorSummary(error), privacy: .public)")
             showTransferError(
                 title: "vocabulary.export.error.title".localized,
                 message: "vocabulary.export.error.write".localized

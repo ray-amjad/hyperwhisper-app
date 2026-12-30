@@ -7,7 +7,6 @@
 
 import CoreData
 import Foundation
-import KeyboardShortcuts
 
 /// The mode the user picked for a pending-file retry, after the mode that made
 /// the recording was deleted (#1617). Plain values, not the Core Data `Mode`,
@@ -25,26 +24,31 @@ extension RecordingTranscriptionFlow {
     /// - Parameter pickedMode: the mode the user chose in the recording dialog's
     ///   picker after the session's mode turned out to be deleted (#1617);
     ///   `nil` retries with the session's own mode, as before.
-    func retryPendingFile(with pickedMode: PendingRetryModeChoice? = nil) {
+    func retryPendingFile(with pickedMode: PendingRetryModeChoice? = nil, persistence: PersistenceController = .shared) {
         toggleTask?.cancel()
         // A retry is a session of its own: an older retry still in flight is
         // superseded by this one and writes nothing when it ends (#1276).
         guard let appState = appState else { return }
         appState.pendingRetryNeedsModePick = false
         let identity = PendingRetryIdentity(sessionGeneration: appState.beginTranscriptionSession())
+        activePendingRetry = identity
         // #1636: a Retry is a new delivery. Paste where the user is at the
         // click, as a recording start does, not into the app that was
         // frontmost when the failed recording began (minutes ago, maybe).
         // The pill is a non-activating panel, so the click leaves that app
         // frontmost.
         capturePasteTarget()
+        appState.pendingRetriesRunning += 1
         toggleTask = Task {
-            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode)
+            defer {
+                appState.pendingRetriesRunning -= 1
+                if activePendingRetry == identity { activePendingRetry = nil }
+            }
+            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode, persistence: persistence)
         }
     }
 
-    /// Whether a newer flow (a dictation, a file transcription, another retry)
-    /// has started since this retry began. See `PendingRetryIdentity`.
+    /// Whether the dialog cancelled this retry or a newer flow took over.
     private func isPendingRetrySuperseded(_ identity: PendingRetryIdentity) -> Bool {
         guard let appState = appState else { return true }
         let superseded = identity.isSuperseded(
@@ -53,7 +57,7 @@ extension RecordingTranscriptionFlow {
         if superseded {
             AppLogger.audio.info("Pending-file retry superseded by a newer flow; leaving shared state to it")
         }
-        return superseded
+        return superseded || activePendingRetry != identity
     }
 
     /// The mode a pending-file retry transcribes with, or `nil` when the user
@@ -89,7 +93,8 @@ extension RecordingTranscriptionFlow {
 
     private func retryTranscriptionFromPendingPath(
         identity: PendingRetryIdentity,
-        pickedMode: PendingRetryModeChoice?
+        pickedMode: PendingRetryModeChoice?,
+        persistence: PersistenceController
     ) async {
         guard !isPendingRetrySuperseded(identity) else { return }
 
@@ -107,6 +112,7 @@ extension RecordingTranscriptionFlow {
                 appState.pendingRetryAudioPath = nil
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \("recording.retry.failed.missing".localized)"
+                appState.lastTranscriptionIsError = true
                 appState.showRecordingDialog = true
             }
             return
@@ -114,11 +120,27 @@ extension RecordingTranscriptionFlow {
 
         let resolvedMode = await Self.resolvePendingRetryMode(
             pickedMode: pickedMode,
-            sessionModeId: activeSessionModeId
+            sessionModeId: activeSessionModeId,
+            persistence: persistence
         )
+        await retryAfterModeLookup(resolvedMode, audioURL: audioURL, identity: identity, persistence: persistence)
+    }
 
-        // The mode lookup suspends; a new dictation may have started meanwhile.
-        guard !isPendingRetrySuperseded(identity) else { return }
+    func retryAfterModeLookup(
+        _ resolvedMode: Mode?,
+        audioURL: URL,
+        identity: PendingRetryIdentity,
+        persistence: PersistenceController
+    ) async {
+        // The lookup suspends. History can delete the audio even if the mode
+        // still exists, or a new dictation can take over the dialog.
+        let path = audioURL.path
+        guard !isPendingRetrySuperseded(identity), let appState, appState.pendingRetryAudioPath == path else { return }
+        guard FileManager.default.fileExists(atPath: path) else {
+            appState.pendingRetryAudioPath = nil
+            appState.showRecordingDialog = false
+            return
+        }
 
         // #1617: the mode was deleted (or the picked one was deleted since).
         // Send nothing and ask: the dialog shows a mode picker and retries with
@@ -126,17 +148,16 @@ extension RecordingTranscriptionFlow {
         // is kept whether the user picks a mode or dismisses the picker.
         guard let transcriptionMode = resolvedMode else {
             AppLogger.audio.warning("Pending-file retry: its mode no longer exists; asking the user to pick one, no request sent")
-            await MainActor.run {
-                appState.pendingRetryNeedsModePick = true
-                appState.showRecordingDialog = true
-            }
+            appState.pendingRetryNeedsModePick = true
+            appState.showRecordingDialog = true
             return
         }
 
-        let recordingID = await PersistenceController.shared.recordingIDForSend(
+        let recordingID = await persistence.recordingIDForSend(
             of: await appState.pendingRetryFailedRowWrite?.value,
             fallback: appState.pendingRetryRecordingID
         )
+        guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
         // #1636: the clipboard snapshot the paste's restore writes back, taken
         // now, as a recording start takes it. The failed recording's snapshot
@@ -147,11 +168,14 @@ extension RecordingTranscriptionFlow {
 
         // The clipboard read suspends (up to 1 s); a newer flow may own the
         // dialog now, and took its own snapshot.
-        guard !isPendingRetrySuperseded(identity) else { return }
+        guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
-        await MainActor.run {
-            appState.recordingState = .transcribing
-            appState.showRecordingDialog = true
+        appState.recordingState = .transcribing
+        appState.showRecordingDialog = true
+        defer {
+            if appState.pendingRetryDeleted, !isPendingRetrySuperseded(identity) {
+                appState.recordingState = .idle
+            }
         }
 
         do {
@@ -169,6 +193,8 @@ extension RecordingTranscriptionFlow {
 
             // A newer flow owns the dialog, the state and the session mode now.
             guard !isPendingRetrySuperseded(identity) else { return }
+            guard !appState.pendingRetryDeleted else { return }
+            try Task.checkCancellation()
 
             // #1636: the write of the History row saved for THIS file when it
             // could not be read. Taken before the path is cleared below (which
@@ -186,21 +212,18 @@ extension RecordingTranscriptionFlow {
             // "Pasted!" only after a real paste), then save. Before #1636 the
             // retry only set the text: nothing was pasted, copied or saved.
             let pasteStart = Date()
-            await MainActor.run {
-                appState.lastTranscription = transcriptionResult.text
-                appState.recordingState = .idle
-                appState.pendingRetryAudioPath = nil
-                // The recording's session ended at its stop: no onboarding
-                // gate of its own is left, and a newer session would have
-                // superseded this retry.
-                deliverBatchTranscript(
-                    transcriptionResult,
-                    transcriptionMode: transcriptionMode,
-                    sessionStartedSuppressed: false,
-                    trigger: .unknown,
-                    pasteStart: pasteStart
-                )
-            }
+            appState.lastTranscription = transcriptionResult.text
+            appState.recordingState = .idle
+            // The recording's session ended at its stop: no onboarding
+            // gate of its own is left, and a newer session would have
+            // superseded this retry.
+            deliverBatchTranscript(
+                transcriptionResult,
+                transcriptionMode: transcriptionMode,
+                sessionStartedSuppressed: false,
+                trigger: .unknown,
+                pasteStart: pasteStart
+            )
             clearActiveSessionMode()
 
             let savedTranscriptID = await Self.savePendingRetryTranscript(
@@ -208,8 +231,17 @@ extension RecordingTranscriptionFlow {
                 failedRowWrite: failedRowWrite,
                 audioURL: audioURL,
                 modeName: transcriptionMode.name,
-                recordingID: recordingID
+                recordingID: recordingID,
+                persistence: persistence,
+                canCreateFallback: { appState.pendingRetryAudioPath == path },
+                wasDeleted: { appState.pendingRetryAudioPath == path && appState.pendingRetryDeleted }
             )
+
+            // History needs the path throughout the save. A newer retry may own it now.
+            if activePendingRetry == identity, appState.pendingRetryAudioPath == path {
+                guard !appState.pendingRetryDeleted else { return }
+                appState.pendingRetryAudioPath = nil
+            }
 
             // Same storage step as a dictation's success: the row now holds a
             // completed transcript, so its WAV may be compressed to M4A.
@@ -226,7 +258,7 @@ extension RecordingTranscriptionFlow {
         } catch {
             // Superseded: the newer flow's own request cancelled this one (or it
             // failed while the newer flow ran). Its error is not the user's.
-            guard !isPendingRetrySuperseded(identity) else { return }
+            guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
             // A missing model names the mode that uses it, in the row's
             // reason and the dialog (#1518).
@@ -248,11 +280,14 @@ extension RecordingTranscriptionFlow {
                         for: error,
                         modelId: transcriptionMode.model
                     ),
-                    recordingID: recordingID
+                    recordingID: recordingID,
+                    persistence: persistence,
+                    canCreateFallback: { appState.pendingRetryAudioPath == path },
+                    wasDeleted: { appState.pendingRetryAudioPath == path && appState.pendingRetryDeleted }
                 )
 
                 // The save suspends; a newer flow may own the dialog now.
-                guard !isPendingRetrySuperseded(identity) else { return }
+                guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
                 // The next Retry of this file updates the row just saved, not
                 // a new one per attempt.
@@ -261,25 +296,39 @@ extension RecordingTranscriptionFlow {
                 }
             }
 
-            await MainActor.run {
-                appState.recordingState = .idle
-                appState.lastTranscription = "Error: \(failure.localizedDescription)"
-                appState.showRecordingDialog = true
+            appState.recordingState = .idle
+            appState.lastTranscription = "Error: \(failure.localizedDescription)"
+            appState.lastTranscriptionIsError = true
+            if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
+                appState.showInlineError(typed, modelID: transcriptionMode.model)
+                appState.lastTranscriptionHasModelToast = true
             }
+            appState.showRecordingDialog = true
         }
     }
 
     /// Handle recording start failures
-    func handleRecordingStartFailure(_ error: Error) async {
+    func handleRecordingStartFailure(_ failure: Error) async {
+        // Keep the original AudioError, NSError code and user-facing message.
+        let gateFailure = failure as? RecorderStartGate.Failure
+        let error: Error = gateFailure == nil ? failure : AudioError.audioSystemNotResponding
         let (message, microphoneInUse) = messageForRecordingStartError(error)
 
         if error is CancellationError {
-            AppLogger.audio.info("Recording start cancelled: \(error.localizedDescription)")
+            AppLogger.audio.info("Recording start cancelled")
         } else if microphoneInUse {
-            AppLogger.audio.warning("Recording start blocked: microphone busy · error: \(error.localizedDescription)")
+            AppLogger.audio.warning("Recording start blocked: microphone busy")
         } else {
-            let metadata = recordingStartFailureMetadata(error: error)
-            AppLogger.logAudioError("Failed to start recording", error: error, metadata: metadata)
+            var metadata = recordingStartFailureMetadata(error: error)
+            if let gateFailure { metadata.merge(gateFailure.metadata) { _, value in value } }
+            // Recorder initialization errors can embed a file path in their reason.
+            let reported: Error
+            if case .recordingFailed? = error as? AudioError {
+                reported = SentryService.identifierOnlyError(error)
+            } else {
+                reported = error
+            }
+            AppLogger.logAudioError("Failed to start recording", error: reported, metadata: metadata)
         }
 
         powerActivityManager.endPowerActivity()
@@ -305,8 +354,6 @@ extension RecordingTranscriptionFlow {
         metadata["recordingLifecycleHasPermission"] = recordingLifecycle.hasMicrophonePermission
 
         let selectedDevice = recordingLifecycle.deviceManager.selectedDevice
-        metadata["selectedDeviceName"] = selectedDevice?.name ?? "system_default"
-        metadata["selectedDeviceUID"] = selectedDevice?.uid ?? "system_default"
         if let uid = selectedDevice?.uid,
            let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: uid) {
             metadata["selectedDeviceTransportType"] = CoreAudioDeviceHelper.transportTypeString(for: deviceID) ?? "unknown"
@@ -348,9 +395,6 @@ extension RecordingTranscriptionFlow {
         let deviceManager = recordingLifecycle.deviceManager
         let systemDefaultUID = deviceManager.systemDefaultDeviceUID
         let activeUID = deviceManager.activeInputDeviceIdentifier ?? selectedDevice?.uid ?? systemDefaultUID
-        metadata["systemDefaultDeviceUID"] = systemDefaultUID ?? "unknown"
-        metadata["activeDeviceName"] = deviceManager.activeInputDeviceName
-        metadata["activeDeviceUID"] = activeUID ?? "unknown"
         metadata["activeDeviceIsDefault"] = (activeUID != nil && activeUID == systemDefaultUID)
 
         let activeDeviceID = activeUID
@@ -370,33 +414,13 @@ extension RecordingTranscriptionFlow {
 
         let availableDevices = deviceManager.availableDevices
         metadata["availableInputDeviceCount"] = availableDevices.count
-        metadata["availableInputDevices"] = summarizeAvailableDevices(availableDevices, maxDevices: 20)
 
         metadata["recordingFailureStage"] = recordingFailureStage(for: error)
 
         let nsError = error as NSError
         metadata["errorDomain"] = nsError.domain
         metadata["errorCode"] = nsError.code
-        metadata["errorDescription"] = nsError.localizedDescription
-        if let failureReason = nsError.userInfo[NSLocalizedFailureReasonErrorKey] as? String {
-            metadata["errorFailureReason"] = failureReason
-        }
-
         return metadata
-    }
-
-    private func summarizeAvailableDevices(_ devices: [AudioDevice], maxDevices: Int) -> [String] {
-        let trimmed = devices.prefix(maxDevices)
-        return trimmed.map { device in
-            let transport: String
-            if let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: device.uid),
-               let transportType = CoreAudioDeviceHelper.transportTypeString(for: deviceID) {
-                transport = transportType
-            } else {
-                transport = "unknown"
-            }
-            return "\(device.name) (\(transport))"
-        }
     }
 
     private func recordingFailureStage(for error: Error) -> String {
@@ -472,7 +496,7 @@ extension RecordingTranscriptionFlow {
         previousFrontmostBundleID = nil
 
         // STEP 3: Disable cancel shortcut
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         appState?.showCancelConfirmation = false
 
         AppLogger.audio.debug("🧹 Cleaned up failed recording attempt")
@@ -509,7 +533,15 @@ extension RecordingTranscriptionFlow {
     ///   groups on, snapshotted off the Core Data `Mode` by the caller (which is
     ///   where the resolved mode is in scope). Value-typed and `Sendable` so it
     ///   can cross onto the detached capture task.
-    func handleTranscriptionError(_ error: Error, processingTranscriptID: NSManagedObjectID?, modeIdentity: NoSpeechModeIdentity?, attemptDiagnostics: TranscriptionAttemptDiagnostics?, duration: TimeInterval, audioURL: URL) {
+    func handleTranscriptionError(
+        _ error: Error,
+        processingTranscriptID: NSManagedObjectID?,
+        modeIdentity: NoSpeechModeIdentity?,
+        attemptDiagnostics: TranscriptionAttemptDiagnostics?,
+        providerFailed: Bool,
+        duration: TimeInterval,
+        audioURL: URL
+    ) {
         // HYPERWHISPER-EX: `TranscriptionPipeline` deliberately excludes
         // `.noSpeechDetected` from Sentry capture as "user-recoverable", which
         // also hid every case where the audio DID contain speech and a provider
@@ -523,7 +555,9 @@ extension RecordingTranscriptionFlow {
         // It subsumes the previous mic-auto-boost-only capture — that signal
         // now rides along as the `mic_boost_failed` tag, so a quiet recording
         // caused by a failed boost stays distinguishable from a provider fault.
-        if let te = error as? TranscriptionError, case .noSpeechDetected = te {
+        // An empty successful result also fails the row, but has no provider
+        // failure snapshot and must not be reported as a backend rejection.
+        if providerFailed, let te = error as? TranscriptionError, case .noSpeechDetected = te {
             let micBoostFailed = recordingLifecycle.lastMicBoostFailed
             let deviceName = recordingLifecycle.deviceManager.activeInputDeviceName
             Task.detached(priority: .utility) {
@@ -584,7 +618,7 @@ extension RecordingTranscriptionFlow {
                     appState?.recordingState = .idle
 
                     // CRITICAL: Disable cancel shortcut on error
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     clearActiveSessionMode()
 
                     powerActivityManager.endPowerActivity()
@@ -603,17 +637,21 @@ extension RecordingTranscriptionFlow {
             // Handle generic transcription failure
             Task {
                 await MainActor.run {
+                    appState?.recordingState = .idle
+                    appState?.lastTranscription = "Error: \(failure.localizedDescription)"
+                    appState?.lastTranscriptionIsError = true
                     if isNetworkOutage {
                         appState?.errorMessage = ""
                         appState?.showErrorAlert = false
+                    } else if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
+                        appState?.showInlineError(typed, modelID: modeIdentity?.localEngine)
+                        appState?.lastTranscriptionHasModelToast = true
                     } else {
                         appState?.showError(failure.localizedDescription)
                     }
-                    appState?.recordingState = .idle
-                    appState?.lastTranscription = "Error: \(failure.localizedDescription)"
 
                     // CRITICAL: Disable cancel shortcut on error
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     clearActiveSessionMode()
 
                     // Sentry capture handled in TranscriptionPipeline to avoid duplicates.
@@ -642,6 +680,7 @@ extension RecordingTranscriptionFlow {
                     }
                 }
             }
+            let error = SentryService.identifierOnlyError(error)
             AppLogger.audio.error("❌ Transcription error: \(error)")
         }
     }

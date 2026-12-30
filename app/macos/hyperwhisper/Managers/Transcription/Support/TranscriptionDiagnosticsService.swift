@@ -366,7 +366,7 @@ enum TranscriptionDiagnosticsService {
 
         var extras: [String: Any] = [
             "audio_file_exists": audioFileExists,
-            "audio_file_extension": audioFileExtension,
+            "audio_file_extension": AudioConstants.diagnosticAudioFormat(audioFileExtension),
             "audio_file_size_bytes": audio.fileSizeBytes,
             "audio_duration_seconds": audio.durationSeconds,
             "audio_peak_dbfs": audio.peakDbfs,

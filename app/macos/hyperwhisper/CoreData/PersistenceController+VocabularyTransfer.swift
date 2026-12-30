@@ -96,7 +96,7 @@ extension PersistenceController {
                 try context.save()
             } catch {
                 context.rollback()
-                AppLogger.coreData.error("Vocabulary import save failed: \(error, privacy: .public)")
+                AppLogger.coreData.error("Vocabulary import save failed: \(AppLogger.errorSummary(error), privacy: .public)")
                 throw error
             }
         }

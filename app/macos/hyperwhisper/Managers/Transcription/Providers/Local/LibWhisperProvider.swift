@@ -819,10 +819,8 @@ class LibWhisperProvider: TranscriptionProvider {
             logger.error("❌ Audio conversion error: \(error.localizedDescription)")
 
             switch error {
-            case .invalidAudioFile, .unsupportedFormat:
+            case .invalidAudioFile, .unsupportedFormat, .emptyAudioFile:
                 throw TranscriptionError.invalidAudioFormat
-            case .emptyAudioFile:
-                throw TranscriptionError.audioFileNotFound
             case .conversionFailed:
                 throw TranscriptionError.audioConversionFailed
             }

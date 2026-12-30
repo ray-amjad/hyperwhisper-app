@@ -45,6 +45,20 @@ enum LocalAudioSampleLoader {
 
     static let targetSampleRate: Double = 16000
 
+    /// The same refusal for an engine that reads the file itself (Parakeet,
+    /// #1855). A file that does not open here is left to that engine's reader.
+    static func refuseIfNoFrames(at url: URL, providerName: String, logger: Logger) throws {
+        guard let file = try? AVAudioFile(forReading: url) else { return }
+        try refuseIfNoFrames(file, providerName: providerName, logger: logger)
+    }
+
+    private static func refuseIfNoFrames(_ file: AVAudioFile, providerName: String, logger: Logger) throws {
+        guard file.length > 0 else {
+            logger.error("\(providerName, privacy: .public) audio file has no audio frames; refusing it before inference; frames=\(file.length, privacy: .public)")
+            throw TranscriptionError.invalidAudioFormat
+        }
+    }
+
     /// Load `url` and convert it to 16 kHz mono Float32 samples.
     ///
     /// - Parameters:
@@ -67,10 +81,7 @@ enum LocalAudioSampleLoader {
         }
     ) throws -> [Float] {
         let file = try AVAudioFile(forReading: url)
-        guard file.length > 0 else {
-            logger.error("\(providerName, privacy: .public) audio file has no audio frames; refusing it before inference; frames=\(file.length, privacy: .public)")
-            throw TranscriptionError.invalidAudioFormat
-        }
+        try refuseIfNoFrames(file, providerName: providerName, logger: logger)
         let targetFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: targetSampleRate, channels: 1, interleaved: false)!
 
         guard let converter = AVAudioConverter(from: file.processingFormat, to: targetFormat) else {

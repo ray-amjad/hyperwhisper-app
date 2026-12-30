@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "अक्षम";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN कुंजी";
 "settings.shortcuts.pushToTalk.mode.control" = "Control कुंजी";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "दाईं Command कुंजी";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "दाईं Command कुंजी दबाए रखें";
 "settings.shortcuts.pushToTalk.mode.custom" = "कस्टम शॉर्टकट";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "रिकॉर्डिंग लॉक करने के लिए दोहरी दबाव करें";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "बाद में एक्सेसिबिलिटी ऑन करें और टेक्स्ट इसके बजाय आपके कर्सर पर आएगा।";
 "onboarding.tryIt.listening" = "सुन रहा है";
 "onboarding.tryIt.empty" = "अभी तक कुछ नहीं। यहां टेक्स्ट आते देखने के लिए रिकॉर्डिंग शुरू करें।";
-"onboarding.tryIt.transcriptMeta" = "%1$d शब्द · %2$@";
+"onboarding.tryIt.transcriptMeta" = "शब्द: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "कहकर देखें";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper जो मैं बोलता हूं उसे टेक्स्ट में बदल देता है, ठीक वहीं जहां मैं टाइप कर रहा हूं।”";
 "onboarding.tryIt.detail" = "शॉर्टकट दबाएं, लाइन बोलें, फिर से दबाएं।";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "ट्रांसक्रिप्शन प्रदाता उपलब्ध नहीं है। अपनी सेटिंग्स जांचें और फिर से प्रयास करें।";
 "transcription.error.providerNotAvailable.provider" = "%@ उपलब्ध नहीं है। अपनी सेटिंग्स जांचें और फिर से प्रयास करें।";
 "transcription.error.providerNotAvailable.detail" = "%@ उपलब्ध नहीं है: %@";
+"transcription.error.speechAsset.unsupported" = "इस भाषा का समर्थन नहीं किया जाता। कोई दूसरी भाषा चुनें।";
+"transcription.error.speechAsset.installation" = "वाक् पहचान के संसाधन इंस्टॉल नहीं हो सके। फिर से कोशिश करें।";
 "transcription.error.modelNotDownloaded" = "कृपया पहले एक मॉडल डाउनलोड करें";
 "transcription.error.modelNotDownloaded.modelAndMode" = "मोड %1$@ मॉडल %2$@ का उपयोग करता है, जो डाउनलोड नहीं है। इसे मॉडल लाइब्रेरी में डाउनलोड करें।";
 "transcription.error.modelNotDownloaded.model" = "मॉडल %1$@ डाउनलोड नहीं है। इसे मॉडल लाइब्रेरी में डाउनलोड करें।";

@@ -116,6 +116,7 @@ class AIPostProcessor: ObservableObject {
 
     /// Settings manager for API keys
     private let settingsManager: SettingsManager
+    private let isOnline: () -> Bool
 
     /// License manager for HyperWhisper Cloud authentication
     /// Required for standalone HyperWhisper Cloud post-processing
@@ -137,8 +138,12 @@ class AIPostProcessor: ObservableObject {
 
     // MARK: - Initialization
     
-    init(settingsManager: SettingsManager) {
+    init(
+        settingsManager: SettingsManager,
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
+    ) {
         self.settingsManager = settingsManager
+        self.isOnline = isOnline
     }
     
     // MARK: - Public Methods
@@ -153,7 +158,13 @@ class AIPostProcessor: ObservableObject {
     ///   - mode: The transcription mode containing preset and processing settings
     ///   - applicationContext: Optional pre-captured application context (if nil, will gather fresh)
     /// - Returns: The AI-enhanced text, or original text if post-processing fails
-    func performAIPostProcessing(text: String, mode: Mode?, applicationContext: ApplicationContext? = nil, mutationSignal: MutationSignal? = nil) async throws -> String {
+    func performAIPostProcessing(
+        text: String,
+        mode: Mode?,
+        applicationContext: ApplicationContext? = nil,
+        mutationSignal: MutationSignal? = nil,
+        byokSession: URLSession? = nil
+    ) async throws -> String {
         let signal = mutationSignal ?? MutationSignal()
         didMutateLastRun = false
         // CHECK IF POST-PROCESSING IS ENABLED:
@@ -216,7 +227,8 @@ class AIPostProcessor: ObservableObject {
                 providerString: providerString,
                 mode: mode,
                 applicationContext: applicationContext,
-                mutationSignal: signal
+                mutationSignal: signal,
+                byokSession: byokSession
             )
         }
 
@@ -253,7 +265,7 @@ class AIPostProcessor: ObservableObject {
         
         // CONNECTIVITY CHECK:
         // If offline, skip AI post-processing and return original text
-        if processingMode.requiresInternet && !NetworkStatus.shared.isOnline {
+        if processingMode.requiresInternet && !isOnline() {
             AppLogger.transcription.warning("Offline; skipping AI post-processing and returning original text")
             return text
         }
@@ -336,27 +348,8 @@ class AIPostProcessor: ObservableObject {
         // Fetch vocabulary data for improved accuracy
         let vocabularyItems = PersistenceController.shared.fetchAllVocabularyItems()
         
-        // LOG APPLICATION CONTEXT:
-        // Use pre-captured context if available, otherwise gather fresh.
-        // Privacy: Only metadata is logged. Focused text snippet is NOT logged.
         let appContext = applicationContext ?? ApplicationContextGatherer.shared.gatherContext()
-        AppLogger.transcription.info("=== APPLICATION CONTEXT ===")
-        AppLogger.transcription.info("Context source: \(applicationContext != nil ? "Pre-captured at recording start" : "Fresh gather", privacy: .public)")
-        AppLogger.transcription.info("Active App: \(appContext.appName, privacy: .public)")
-        AppLogger.transcription.info("Bundle ID: \(appContext.bundleId, privacy: .public)")
-        AppLogger.transcription.info("Category: \(appContext.category, privacy: .public)")
-        AppLogger.transcription.info("Description: \(appContext.description, privacy: .public)")
-        // The tab title is the name of the page the user is reading, and the
-        // focused-element title is the name of the field or document they are
-        // typing into. Both are user content and must never reach a log — os.log
-        // lines are attached to Sentry captures as the `recent_logs` extra. Log
-        // only whether each was resolved, which is all the prompt branches on.
-        AppLogger.transcription.info("Browser Tab Title present: \(appContext.browserTabTitle != nil, privacy: .public)")
-        AppLogger.transcription.info("Context Quality: \(appContext.contextQuality, privacy: .public)")
-        AppLogger.transcription.info("Focused Element Role: \(appContext.focusedElement.role ?? "None", privacy: .public)")
-        AppLogger.transcription.info("Focused Element Title present: \(appContext.focusedElement.title != nil, privacy: .public)")
-        AppLogger.transcription.info("Text Input Format: \(appContext.textInputFormat, privacy: .public)")
-        AppLogger.transcription.info("=== END CONTEXT ===")
+        appContext.logSummary(preCaptured: applicationContext != nil)
 
         let systemPrompt = PromptBuilder.systemPrompt(for: mode, applicationContext: appContext)
         let systemInfo = PromptBuilder.systemInfo(for: mode, vocabulary: vocabularyItems, applicationContext: appContext)
@@ -379,7 +372,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.warning("Could not build the post-processing request for \(provider.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.warning("Could not build the post-processing request for \(provider.displayName, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.timeoutInterval = 30
@@ -397,7 +390,7 @@ class AIPostProcessor: ObservableObject {
                 AppLogger.network.debug("Request provider: \(provider.displayName, privacy: .public)")
                 AppLogger.logTranscription(.apiCall(endpoint: endpoint, status: 0))
                 
-                let (data, response) = try await CredentialNetworkCache.session.data(for: request)
+                let (data, response) = try await (byokSession ?? CredentialNetworkCache.session).data(for: request)
                 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw TranscriptionError.invalidResponse(details: nil)
@@ -464,9 +457,10 @@ class AIPostProcessor: ObservableObject {
                 }
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK:
             // If all retries fail, return the original text
-            AppLogger.transcription.error("AI post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("AI post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
 
             // NOTIFY USER of actionable credential errors (can be fixed in Settings)
             if let transcriptionError = error as? TranscriptionError,
@@ -578,6 +572,7 @@ class AIPostProcessor: ObservableObject {
             var resolvedModel: String?
             var modelsDisagreed = false
             for segment in segments {
+                try Task.checkCancellation()
                 let completed = processed.joined(separator: "\n\n")
                 let segmentSignal = MutationSignal()
                 let output = try await performAIPostProcessingStreaming(
@@ -635,6 +630,7 @@ class AIPostProcessor: ObservableObject {
             let originalUpdate = onStreamingTextUpdate
             defer { onStreamingTextUpdate = originalUpdate }
             for segment in segments {
+                try Task.checkCancellation()
                 let completed = processed.joined(separator: "\n\n")
                 onStreamingTextUpdate = { chunk in
                     let prefix = completed.isEmpty ? "" : completed + "\n\n"
@@ -746,32 +742,14 @@ class AIPostProcessor: ObservableObject {
 
         // From here `provider` is guaranteed `.localLLM` — every other provider was
         // routed to the non-streaming path above. The local LLM needs no API key.
-        if processingMode.requiresInternet && !NetworkStatus.shared.isOnline { return text }
+        if processingMode.requiresInternet && !isOnline() { return text }
 
         // BUILD SYSTEM PROMPT (centralized):
         // Fetch vocabulary data for improved accuracy
         let vocabularyItems = PersistenceController.shared.fetchAllVocabularyItems()
         
-        // LOG APPLICATION CONTEXT (streaming):
-        // Use pre-captured context if available, otherwise gather fresh
         let appContext = applicationContext ?? ApplicationContextGatherer.shared.gatherContext()
-        AppLogger.transcription.info("=== APPLICATION CONTEXT (Streaming) ===")
-        AppLogger.transcription.info("Context source: \(applicationContext != nil ? "Pre-captured at recording start" : "Fresh gather", privacy: .public)")
-        AppLogger.transcription.info("Active App: \(appContext.appName, privacy: .public)")
-        AppLogger.transcription.info("Bundle ID: \(appContext.bundleId, privacy: .public)")
-        AppLogger.transcription.info("Category: \(appContext.category, privacy: .public)")
-        AppLogger.transcription.info("Description: \(appContext.description, privacy: .public)")
-        // The tab title is the name of the page the user is reading, and the
-        // focused-element title is the name of the field or document they are
-        // typing into. Both are user content and must never reach a log — os.log
-        // lines are attached to Sentry captures as the `recent_logs` extra. Log
-        // only whether each was resolved, which is all the prompt branches on.
-        AppLogger.transcription.info("Browser Tab Title present: \(appContext.browserTabTitle != nil, privacy: .public)")
-        AppLogger.transcription.info("Context Quality: \(appContext.contextQuality, privacy: .public)")
-        AppLogger.transcription.info("Focused Element Role: \(appContext.focusedElement.role ?? "None", privacy: .public)")
-        AppLogger.transcription.info("Focused Element Title present: \(appContext.focusedElement.title != nil, privacy: .public)")
-        AppLogger.transcription.info("Text Input Format: \(appContext.textInputFormat, privacy: .public)")
-        AppLogger.transcription.info("=== END CONTEXT ===")
+        appContext.logSummary(label: "Streaming", preCaptured: applicationContext != nil)
 
         let systemPrompt = PromptBuilder.systemPrompt(for: mode, applicationContext: appContext)
         let systemInfo = PromptBuilder.systemInfo(for: mode, vocabulary: vocabularyItems, applicationContext: appContext)
@@ -829,7 +807,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.warning("Could not build the streaming post-processing request: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.warning("Could not build the streaming post-processing request: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
@@ -855,7 +833,7 @@ class AIPostProcessor: ObservableObject {
         var sawTerminator = false
         do {
             AppLogger.network.debug("Starting streaming post-processing via SSE")
-            AppLogger.network.info("POST (streaming) \(request.url?.absoluteString ?? "", privacy: .public)")
+            AppLogger.network.info("POST (streaming) \(provider.displayName, privacy: .public)")
             AppLogger.network.debug("Request model: \(languageModel, privacy: .public)")
             AppLogger.network.debug("Request provider: \(provider.displayName, privacy: .public)")
             let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -980,24 +958,25 @@ class AIPostProcessor: ObservableObject {
             throw cancel
         } catch {
             onStreamingStateChange?(false)
+            try Self.rethrowIfCancelled(error)
             if receivedAnyChunk {
                 // Local-LLM stream threw mid-response after partial output. As above, the
                 // partial text only lived in the preview surface — nothing was typed — so
                 // deliver the RAW transcript instead of throwing .streamingInterrupted
                 // (which the error handler treats as a total failure and pastes nothing).
-                AppLogger.transcription.warning("Streaming interrupted after partial output — delivering raw transcript: \(error.localizedDescription, privacy: .public)")
+                AppLogger.transcription.warning("Streaming interrupted after partial output — delivering raw transcript: \(AppLogger.errorSummary(error), privacy: .public)")
                 emitStreamingUpdate("")
                 onPostProcessingError?(.localRuntimeUnavailable(reason: error.localizedDescription))
                 return trimmed
             } else {
                 // No chunks arrived — check if this is an actionable credential error
-                AppLogger.transcription.debug("Streaming failed early: \(error.localizedDescription, privacy: .public)")
+                AppLogger.transcription.debug("Streaming failed early: \(AppLogger.errorSummary(error), privacy: .public)")
 
                 // NOTIFY USER of actionable credential errors (can be fixed in Settings)
                 // Return original text as fallback instead of retrying (avoids duplicate request)
                 if let transcriptionError = error as? TranscriptionError,
                    transcriptionError.shouldSurfaceInline {
-                    AppLogger.transcription.warning("Streaming post-processing failed with actionable error: \(transcriptionError.localizedDescription, privacy: .public)")
+                    AppLogger.transcription.warning("Streaming post-processing failed with actionable error: \(AppLogger.errorSummary(transcriptionError), privacy: .public)")
                     onPostProcessingError?(transcriptionError)
                     return trimmed
                 }
@@ -1069,7 +1048,7 @@ class AIPostProcessor: ObservableObject {
         }
 
         // STEP 3: Check network connectivity
-        guard NetworkStatus.shared.isOnline else {
+        guard isOnline() else {
             AppLogger.transcription.warning("HyperWhisper Cloud post-processing skipped: Offline")
             return text
         }
@@ -1116,7 +1095,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.error("Failed to build the HyperWhisper Cloud post-processing request: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Failed to build the HyperWhisper Cloud post-processing request: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
 
@@ -1207,6 +1186,7 @@ class AIPostProcessor: ObservableObject {
                 throw TranscriptionError.invalidResponse(details: "HTTP \(httpResponse.statusCode)")
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK: Return original text on failure
             // A 5xx `serverError` carries the Cloud's `message`, which can hold an
             // upstream provider's error body that echoes the transcript (#1669).
@@ -1299,7 +1279,8 @@ class AIPostProcessor: ObservableObject {
         providerString: String,
         mode: Mode?,
         applicationContext: ApplicationContext?,
-        mutationSignal: MutationSignal? = nil
+        mutationSignal: MutationSignal? = nil,
+        byokSession: URLSession? = nil
     ) async throws -> String {
         let signal = mutationSignal ?? MutationSignal()
         // STEP 1: Parse endpoint ID from provider string
@@ -1328,7 +1309,7 @@ class AIPostProcessor: ObservableObject {
         }
 
         // STEP 4: Check network connectivity
-        guard NetworkStatus.shared.isOnline else {
+        guard isOnline() else {
             AppLogger.transcription.warning("Custom endpoint post-processing skipped: Offline")
             return text
         }
@@ -1355,7 +1336,7 @@ class AIPostProcessor: ObservableObject {
         // the `--TRANSCRIPT--` wrapper and the Groq host sniff (a custom endpoint
         // pointed at Groq's own API hits the same undocumented completion-token
         // default) all live there.
-        let apiKey = KeychainManager.shared.getCustomEndpointAPIKey(for: endpointId)
+        let apiKey = manager.getAPIKey(for: endpointId)
         var request: URLRequest
         do {
             let built = try llmBuildRequest(params: HwLlmParams(
@@ -1369,15 +1350,14 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.error("Custom endpoint post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Custom endpoint post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.timeoutInterval = 60
 
         // STEP 7: Log request details
         AppLogger.transcription.info("Starting custom endpoint post-processing")
-        AppLogger.network.info("POST \(endpoint.displayURL, privacy: .public)")
-        AppLogger.network.debug("Model: \(endpoint.modelName, privacy: .public)")
+        AppLogger.network.info("POST custom endpoint")
 
         // STEP 8: Perform request with retry logic
         let config = RetryConfiguration.postProcessing
@@ -1386,7 +1366,7 @@ class AIPostProcessor: ObservableObject {
             return try await performWithRetry(config: config) { attempt in
                 AppLogger.network.debug("Custom endpoint post-processing attempt \(attempt, privacy: .public) of \(config.maxAttempts, privacy: .public)")
 
-                let (data, response) = try await CredentialNetworkCache.session.data(for: request)
+                let (data, response) = try await (byokSession ?? CredentialNetworkCache.session).data(for: request)
 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw TranscriptionError.invalidResponse(details: "Invalid server response")
@@ -1416,7 +1396,7 @@ class AIPostProcessor: ObservableObject {
                     }
 
                     AppLogger.transcription.info("Custom endpoint post-processing completed successfully")
-                    AppLogger.network.info("Response from \(endpoint.name, privacy: .public): \(evaluation.text.count, privacy: .public) characters")
+                    AppLogger.network.info("Custom endpoint response: \(evaluation.text.count, privacy: .public) characters")
                     self.didMutateLastRun = true; signal.didMutate = true
                     // Record what RAN (#314). The provider stays the caller's own
                     // `custom:<uuid>` string — that IS the resolved provider, and
@@ -1449,8 +1429,9 @@ class AIPostProcessor: ObservableObject {
                 }
             }
         } catch {
+            try Self.rethrowIfCancelled(error)
             // FALLBACK: Return original text on failure
-            AppLogger.transcription.error("Custom endpoint post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Custom endpoint post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
 
             // NOTIFY USER of actionable credential errors (can be fixed in Settings)
             if let transcriptionError = error as? TranscriptionError,
@@ -1476,7 +1457,8 @@ class AIPostProcessor: ObservableObject {
             AppLogger.transcription.info("AIPostProcessor [\(passLabel, privacy: .public)]: localModelManager is nil — skipping local LLM post-processing")
             return nil
         }
-        let installedModels = localManager.downloadedModels
+        let installedModels = await localManager.verifiedModels(preferred: languageModel)
+        guard !Task.isCancelled else { return nil }
         guard !installedModels.isEmpty else {
             AppLogger.transcription.warning("Local LLM selected but no downloaded weights available; returning original text.")
             return nil
@@ -1509,7 +1491,7 @@ class AIPostProcessor: ObservableObject {
             }
             return resolvedId
         } catch {
-            AppLogger.transcription.error("Local LLM runtime not ready: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Local LLM runtime not ready: \(AppLogger.errorSummary(error), privacy: .public)")
             onPostProcessingError?(TranscriptionError.localRuntimeUnavailable(reason: error.localizedDescription))
             return nil
         }
@@ -1526,7 +1508,7 @@ class AIPostProcessor: ObservableObject {
         } catch let error as LlamaServerController.Error {
             switch error {
             case .launchFailed, .healthCheckFailed:
-                AppLogger.transcription.warning("Local runtime launch failed (\(error.localizedDescription, privacy: .public)) — retrying once")
+                AppLogger.transcription.warning("Local runtime launch failed (\(AppLogger.errorSummary(error), privacy: .public)) — retrying once")
                 return try await server.ensureRunning(modelId: resolved.id, modelURL: modelURL)
             case .executableNotFound, .modelNotFound, .unsupportedArchitecture, .needsNativeRelaunch:
                 throw error
@@ -1535,6 +1517,14 @@ class AIPostProcessor: ObservableObject {
     }
 
     // MARK: - Failure Classification
+
+    /// Every post-processing `catch` falls back to the raw transcript, and the
+    /// caller pastes what it gets. A cancelled pass must throw instead, or the
+    /// cancelled dictation is pasted (#3115). Reads the task, not only the
+    /// error: a cancelled `URLSession` request throws `URLError.cancelled`.
+    private static func rethrowIfCancelled(_ error: Error) throws {
+        if error is CancellationError || Task.isCancelled { throw CancellationError() }
+    }
 
     /// Returns `true` when the error indicates the embedded llama-server (the local LLM runtime)
     /// is not reachable for the duration of the call — connection refused, dropped TCP, timeout,

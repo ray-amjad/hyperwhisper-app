@@ -17,7 +17,7 @@
 //  CI runner the Swift pool ran 150 ms timers 18-21 s late, so any test that
 //  raced real time against a sub-second limit, or bounded a wait by 10 s,
 //  failed with correct code. Waits for something that MUST happen are bounded
-//  only by `hangGuard`; one test still runs the default `SuspendingClock` timer.
+//  only by `hangGuard`.
 //
 
 import Foundation
@@ -233,16 +233,18 @@ struct AppleSpeechTimeLimitTests {
 
     /// The provider's real hook: `cancelAndFinishNow()` ends the hung stream.
     /// Here the hook releases the stub, and the abandoned work then finishes.
-    /// The one test on the default `SuspendingClock` timer: it only waits for the
-    /// timeout, so a late timer makes it slower, never wrong.
     @Test func theHookCanEndTheHungWork() async {
         let parking = Parking()
-        defer { parking.release() }
+        let deadline = ManualDeadline()
+        defer { parking.release(); deadline.fire() }
         let workEnded = DispatchSemaphore(value: 0)
+        let ended = DispatchSemaphore(value: 0)
 
-        await #expect(throws: AppleSpeechTimeLimit.TimedOut.self) {
-            try await AppleSpeechTimeLimit.run(
+        let caller = Task {
+            defer { ended.signal() }
+            return try await AppleSpeechTimeLimit.run(
                 limit: .milliseconds(100),
+                sleep: { try await deadline.sleep($0) },
                 onTimeout: { parking.release() },
                 operation: {
                     defer { workEnded.signal() }
@@ -250,6 +252,11 @@ struct AppleSpeechTimeLimitTests {
                 }
             )
         }
+        #expect(await waitOffThePool(for: deadline.armed, seconds: Self.hangGuard))
+        #expect(await waitOffThePool(for: parking.didPark, seconds: Self.hangGuard))
+        deadline.fire()
+        await Self.expectEnds(ended, "the deadline did not end run") { parking.release() }
+        await #expect(throws: AppleSpeechTimeLimit.TimedOut.self) { try await caller.value }
         #expect(await waitOffThePool(for: workEnded, seconds: Self.hangGuard), "the hook did not end the hung work")
     }
 

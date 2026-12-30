@@ -147,6 +147,7 @@ class AudioDeviceManager {
 
     private let notificationSnapshotProvider: NotificationSnapshotProvider
     private let notificationScanReporter: NotificationScanReporter?
+    private(set) var defaultInputGeneration: UInt = 0
     private var notificationRefreshGeneration = 0
     /// The newest notification generation that published, or that later work invalidated.
     /// Two active scans may publish in completion order. Once a burst creates pending work,
@@ -326,6 +327,7 @@ class AudioDeviceManager {
     }
 
     private func requestNotificationRefresh(reason: DeviceScanOrigin) {
+        if reason == .coreAudioDefaultInput { defaultInputGeneration &+= 1 }
         let request = makeNotificationRefreshRequest(reason: reason)
         guard activeNotificationScanCount < maximumConcurrentNotificationScans else {
             // A third request turns this into a burst. Supersede both active reads while

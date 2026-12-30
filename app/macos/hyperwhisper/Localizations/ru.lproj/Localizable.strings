@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Отключено";
 "settings.shortcuts.pushToTalk.mode.fn" = "Клавиша FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Клавиша Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Правая клавиша Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Удерживайте правую клавишу Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Пользовательский ярлык";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Двойной щелчок для блокировки записи";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Включите Универсальный доступ позже, и текст вместо этого будет появляться у курсора.";
 "onboarding.tryIt.listening" = "Слушаю";
 "onboarding.tryIt.empty" = "Пока пусто. Начните запись, чтобы увидеть текст здесь.";
-"onboarding.tryIt.transcriptMeta" = "%1$d слов · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Слова: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Попробуйте сказать";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper превращает то, что я говорю, в текст прямо там, где я печатаю.”";
 "onboarding.tryIt.detail" = "Нажмите сочетание клавиш, скажите фразу, нажмите ещё раз.";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "Провайдер транскрипции недоступен. Проверьте параметры и повторите попытку.";
 "transcription.error.providerNotAvailable.provider" = "%@ недоступен. Проверьте параметры и повторите попытку.";
 "transcription.error.providerNotAvailable.detail" = "%@ недоступен: %@";
+"transcription.error.speechAsset.unsupported" = "Этот язык не поддерживается. Выберите другой язык.";
+"transcription.error.speechAsset.installation" = "Не удалось установить ресурсы для распознавания речи. Повторите попытку.";
 "transcription.error.modelNotDownloaded" = "Пожалуйста, сначала загрузите модель";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Режим %1$@ использует модель %2$@, которая не загружена. Загрузите её в Библиотеке моделей.";
 "transcription.error.modelNotDownloaded.model" = "Модель %1$@ не загружена. Загрузите её в Библиотеке моделей.";

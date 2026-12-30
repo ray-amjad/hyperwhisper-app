@@ -409,7 +409,9 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                 result = try await Qwen3AsrRuntimeLoad.loadWithFallback(
                     attempts: CohereTranscribeRuntimeLoad.computeUnitAttempts
                 ) { units in
-                    try await CoherePipeline.loadModels(
+                    SentryService.localEngine(.cohere, starting: true)
+                    defer { SentryService.localEngine(.cohere, starting: false) }
+                    return try await CoherePipeline.loadModels(
                         encoderDir: directory,
                         decoderDir: directory,
                         vocabDir: directory,
@@ -460,7 +462,9 @@ final class CohereTranscribeProvider: TranscriptionProvider {
             models: CoherePipeline.LoadedModels,
             language: CohereAsrConfig.Language?
         ) async throws -> CoherePipeline.TranscriptionResult {
-            try await pipeline.transcribeLong(
+            SentryService.localEngine(.cohere, starting: true)
+            defer { SentryService.localEngine(.cohere, starting: false) }
+            return try await pipeline.transcribeLong(
                 audio: samples,
                 models: models,
                 language: language,
@@ -615,7 +619,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                     data: [
                         "errorDomain": nsError.domain,
                         "errorCode": nsError.code,
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "language": languageLabel,
                         "modelId": modelId
                     ]

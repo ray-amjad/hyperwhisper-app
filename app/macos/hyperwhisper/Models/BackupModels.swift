@@ -476,6 +476,7 @@ struct BackupTextOutputSettings: Codable {
 struct BackupShortcutSettings: Codable {
     let pushToTalkMode: String
     let pushToTalkDoublePressEnabled: Bool
+    var pushToTalkLastMode: String? = nil
     var quickCaptureEnabled: Bool? = nil
     var quickCaptureModeId: String? = nil
     /// The key combo of every `KeyboardShortcuts.Name`, keyed by its raw value

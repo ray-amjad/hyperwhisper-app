@@ -22,10 +22,6 @@
 //    (`HyperWhisperCloudProvider` and `HyperWhisperRoutedTranscription`), NOT to
 //    `RustRetry.perform`. Eleven BYOK providers share `RustRetry` but not this
 //    endpoint, and they all accept m4a natively.
-//  - No new `TranscriptionError` case. When recovery is impossible the ORIGINAL
-//    server error is rethrown unchanged, so error classification, the Sentry
-//    `errorCode` positional index, and every exhaustive switch stay untouched.
-//    Diagnostics ride on a breadcrumb instead.
 //  - The temp-file / size / delete / send boundaries are injected closures so
 //    the retry-once contract and the cleanup-on-every-path guarantee are
 //    testable with zero disk I/O, zero network and zero audio.
@@ -48,17 +44,19 @@ enum CloudAudioFormatRecovery {
     /// the value here keeps the retry independent of UTType.
     static let wavContentType = "audio/wav"
 
-    /// Upper bound for the re-encoded upload.
-    ///
-    /// Mirrors `AZURE_MAI_MAX_BYTES` (hyperwhisper-cloud/src/lib/constants.ts) —
-    /// 300 MB. DRIFT RISK: this is a hand-copied mirror of a server constant. If
-    /// the server raises or lowers its cap, this value must follow, or an upload
-    /// that the server would accept gets skipped here (or one it rejects gets
-    /// sent). The server checks its byte cap BEFORE its format gate, so an
-    /// oversized WAV would come back as a 413 rather than a 415 — which is why
-    /// the size check has to happen before the retry, not after it.
-    static let maxReencodedUploadBytes: Int64 = 300 * 1024 * 1024
+    /// The Cloud body cap applies before any upstream provider's format gate.
+    static let maxReencodedUploadBytes = CloudProvider.hyperwhisper.maxFileSizeBytes
     static let metaMuseMaxReencodedUploadBytes: Int64 = 32 * 1024 * 1024
+
+    /// Check the actual upload, including a retry's replacement WAV.
+    static func validateUploadSize(_ bytes: Int64) throws {
+        let cloud = CloudProvider.hyperwhisper
+        guard bytes <= cloud.maxFileSizeBytes else {
+            throw TranscriptionError.audioFileTooLarge(
+                fileSize: bytes, limit: cloud.maxFileSizeBytes, providerName: cloud.displayName
+            )
+        }
+    }
 
     /// True for both ways Muse can be selected. The direct target must never be
     /// inferred from a stale cloud tier on another BYOK provider.
@@ -131,8 +129,8 @@ enum CloudAudioFormatRecovery {
     /// - Returns: Whatever `send` returned, from whichever attempt succeeded.
     ///
     /// - Throws: On an ineligible failure, the original error UNCHANGED. When the
-    ///   re-encode fails or the result is too large, the ORIGINAL 415 — never the
-    ///   converter's `AudioError.exportFailed`, and never a synthesized 413. When
+    ///   re-encode fails, the original 415. A WAV over the Cloud body cap
+    ///   reports its actual size. A tighter Muse-only gate keeps the 415. When
     ///   the retry itself fails, the retry's own error (freshest verdict, same as
     ///   `performTranscribeRequestWithLicenseRecovery`). Cancellation outranks all
     ///   of that: a task cancelled on the way to any "recovery impossible" exit
@@ -215,14 +213,13 @@ enum CloudAudioFormatRecovery {
             throw originalError
         }
 
-        guard reencodedBytes <= maximumReencodedBytes else {
+        let cap = min(maximumReencodedBytes, maxReencodedUploadBytes)
+        guard reencodedBytes <= cap else {
             // Cancellation outranks the size verdict: a user who stopped the
             // transcription must not be told the audio was too large.
             try Task.checkCancellation()
-            // Uploading this would earn a 413 instead of the 415, which is a
-            // worse error for the same underlying problem. Keep the 415.
             AppLogger.network.warning(
-                "Cloud audio WAV re-encode exceeds the upload cap · bytes=\(reencodedBytes, privacy: .public) · capBytes=\(maximumReencodedBytes, privacy: .public) · preserving the original 415"
+                "Cloud audio WAV re-encode exceeds the upload cap · bytes=\(reencodedBytes, privacy: .public) · capBytes=\(cap, privacy: .public)"
             )
             recordOutcome(
                 sourceExtension: sourceExtension,
@@ -230,6 +227,7 @@ enum CloudAudioFormatRecovery {
                 reencodedBytes: reencodedBytes,
                 retryStatus: "not_attempted_over_cap"
             )
+            try validateUploadSize(reencodedBytes)
             throw originalError
         }
 
@@ -285,12 +283,12 @@ enum CloudAudioFormatRecovery {
 
     // MARK: - Diagnostics
 
-    /// Lowercased file extension, or `"none"`. EXTENSION ONLY — never a path or
+    /// Known audio format, "other" or "none". EXTENSION ONLY — never a path or
     /// a file name: this code path has already leaked a real user home directory
     /// into an error report once.
     private static func displayExtension(of url: URL) -> String {
-        let ext = url.pathExtension.lowercased()
-        return ext.isEmpty ? "none" : ext
+        let ext = url.pathExtension
+        return ext.isEmpty ? "none" : AudioConstants.diagnosticAudioFormat(ext)
     }
 
     /// One breadcrumb per recovery attempt, so a retry that still fails is

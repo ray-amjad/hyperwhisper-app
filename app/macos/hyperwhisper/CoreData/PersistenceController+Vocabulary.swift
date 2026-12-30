@@ -110,7 +110,7 @@ extension PersistenceController {
             let count = try container.viewContext.count(for: request)
             return count > 0
         } catch {
-            AppLogger.coreData.error("Failed to check vocabulary existence: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to check vocabulary existence: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to check vocabulary existence", tags: ["component": "PersistenceController", "operation": "vocabularyItemExists"])
             return false
         }
@@ -150,7 +150,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request)
         } catch {
-            AppLogger.coreData.error("Failed to fetch vocabulary: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch vocabulary: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch vocabulary", tags: ["component": "PersistenceController", "operation": "fetchAllVocabularyItems"])
             return []
         }

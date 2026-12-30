@@ -20,6 +20,27 @@ import Testing
 @Suite("Sentry diagnostic routing")
 struct SentryDiagnosticRoutingTests {
 
+    // Check both configurations without starting the SDK or sending a transaction.
+    @Test func performanceSamplingDependsOnBuildConfiguration() throws {
+        let options = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Utilities/SentryService+Lifecycle.swift",
+            from: "SentrySDK.start { options in",
+            to: "SentrySDK.configureScope"
+        )
+        let lines = options.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let sampling = lines.filter { ["#if DEBUG", "#else", "#endif"].contains($0) || $0.contains("SampleRate") }
+        #expect(sampling == [
+            "#if DEBUG",
+            "options.tracesSampleRate = 1.0",
+            "options.profilesSampleRate = 1.0",
+            "#else",
+            "options.tracesSampleRate = 0.1",
+            "options.profilesSampleRate = 0.1",
+            "#endif"
+        ])
+        #expect(!options.contains("tracesSampler"))
+    }
+
     /// The cheap store takes everything a person would not open one at a time.
     @Test func nonErrorSeveritiesBecomeLogs() {
         #expect(SentryService.store(for: .debug) == .log)
@@ -161,6 +182,8 @@ struct SentryDiagnosticRoutingTests {
     @Test func theAllowListMatchesExactly() {
         #expect(!SentryService.isRedactedExtraKey("transcriptionState"))
         #expect(!SentryService.isRedactedExtraKey("isHyperwhisperTranscription"))
+        #expect(!SentryService.isRedactedExtraKey("audioFileExtension"))
+        #expect(!SentryService.isRedactedExtraKey("sourceExtension"))
         #expect(!SentryService.isRedactedExtraKey("fileExtension"))
         #expect(!SentryService.isRedactedExtraKey("audio_file_extension"))
         #expect(!SentryService.isRedactedExtraKey("save_context"))

@@ -42,7 +42,7 @@ extension BackupManager {
         } catch {
             let message = Self.decodeErrorMessage(for: error)
             lastError = message
-            AppLogger.settings.error("Failed to decode v2 backup: \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("Failed to decode v2 backup: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(message)
         }
 
@@ -70,7 +70,7 @@ extension BackupManager {
                 settingsApplied = true
             } catch {
                 // Never abort the import for a settings problem — log and continue.
-                AppLogger.settings.warning("v2 import: settings step failed, continuing with modes/vocab/keys: \(error.localizedDescription, privacy: .public)")
+                AppLogger.settings.warning("v2 import: settings step failed, continuing with modes/vocab/keys: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
 

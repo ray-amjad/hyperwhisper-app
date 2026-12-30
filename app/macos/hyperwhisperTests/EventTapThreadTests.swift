@@ -393,16 +393,75 @@ struct EventTapThreadTests {
         #expect(await waitOffThePool(for: handlerFired, seconds: Self.hangGuard))
         #expect((keyCode == 53 ? escape : returnKey).firedOnMain)
 
-        // The same key, but the overlay ends between the swallow and the
-        // main-thread block.
+        // A fresh confirmation: the control already used the first one's action.
+        let replacement = EventTapThread(
+            name: "test.overlay.replacement",
+            context: CancelOverlayTapHandlers(onReturn: { returnKey.fire() }, onEscape: { escape.fire() })
+        )
+        let replacementInfo = Unmanaged.passUnretained(replacement).toOpaque()
         let swallowed = Self.offMainBlocking {
-            cancelOverlayEventTapCallback(Self.proxy, .keyUp, keyUp, info) == nil
+            cancelOverlayEventTapCallback(Self.proxy, .keyUp, keyUp, replacementInfo) == nil
         }
         #expect(swallowed)
-        host.stop()
+        replacement.stop()
         #expect(!(await waitOffThePool(for: handlerFired, seconds: 0.5)))
         #expect(!(await waitOffThePool(for: escape.fired, seconds: 0.05)))
         #expect(!(await waitOffThePool(for: returnKey.fired, seconds: 0.05)))
+    }
+
+    /// Two quick Return presses arrive before main runs the first one's handler.
+    /// The confirmation closes with the first, but SwiftUI stops the tap only
+    /// later, so the second must find nothing to confirm (#1386). Return right
+    /// after Escape ("No") must not cancel either.
+    @MainActor
+    @Test(arguments: [([36, 36], 1), ([36, 76], 1), ([53, 36], 0), ([36], 1)] as [([CGKeyCode], Int)])
+    func quickKeysOnTheCancelConfirmationCancelAtMostOnce(keyCodes: [CGKeyCode], cancels: Int) async throws {
+        let appState = AppState()
+        appState.showCancelConfirmation = true
+        var cancelCount = 0
+        let host = EventTapThread(
+            name: "test.overlay.double",
+            context: RecordingDialog.cancelConfirmationKeys(appState: appState) {
+                cancelCount += 1
+                appState.showCancelConfirmation = false // as cancelRecording() does
+            }
+        )
+        let info = Unmanaged.passUnretained(host).toOpaque()
+
+        for keyCode in keyCodes {
+            let keyUp = try Self.key(keyCode, down: false)
+            #expect(Self.offMainBlocking { cancelOverlayEventTapCallback(Self.proxy, .keyUp, keyUp, info) == nil })
+        }
+        #expect(cancelCount == 0, "main has not run a handler yet")
+
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        #expect(cancelCount == cancels)
+        #expect(!appState.showCancelConfirmation)
+    }
+
+    /// The local monitor and the tap use the same decision after the first
+    /// Return has closed the confirmation. No timer or Accessibility access needed.
+    @MainActor
+    @Test(arguments: [Int64(36), Int64(76)])
+    func aSecondReturnAfterConfirmationIsConsumedWithoutAnotherAction(_ code: Int64) throws {
+        var cancels = 0
+        let handlers = CancelOverlayTapHandlers(onReturn: { cancels += 1 }, onEscape: { Issue.record("unexpected Escape") })
+        func consume(_ key: Int64, down: Bool, at time: DispatchTime) -> Bool {
+            handlers.intercept(keyCode: key, isDown: down, now: time) { action in action() }
+        }
+
+        #expect(consume(code, down: false, at: .now()))
+        #expect(cancels == 1)
+        let deadline = try #require(handlers.returnDeadline)
+        let during = deadline - .milliseconds(100)
+        #expect(consume(code, down: true, at: during))
+        #expect(consume(code, down: false, at: during))
+        #expect(!consume(53, down: true, at: during))
+        #expect(!consume(0, down: true, at: during))
+        #expect(!consume(code, down: true, at: deadline))
+        #expect(!consume(code, down: false, at: deadline))
+        #expect(handlers.returnDeadline == deadline)
+        #expect(cancels == 1)
     }
 
     @Test func thePushToTalkCallbackPassesEventsThroughAndReEnablesOnTheCallingThread() async throws {

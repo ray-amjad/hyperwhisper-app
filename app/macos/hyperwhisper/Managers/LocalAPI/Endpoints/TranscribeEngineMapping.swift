@@ -422,13 +422,17 @@ enum TranscribeEngineMapping {
         if modelString == "cloud" || modelString.isEmpty {
             return mode.cloudProvider ?? "cloud"
         }
-        if modelString.hasPrefix("parakeet-tdt-") { return "parakeet" }
+        return localApiEngineWireLabel(id: engineId(forModelString: modelString))
+    }
+
+    private static func engineId(forModelString modelString: String) -> HwLocalApiEngineId {
+        if modelString.hasPrefix("parakeet-tdt-") { return .parakeet }
         // Cohere Transcribe 2 answers `parakeet`, its Local API engine on every platform.
-        if CohereTranscribeModels.isCohereModel(modelString) { return "parakeet" }
-        if modelString.hasPrefix("nemotron-asr-3.5-") { return "nemotron" }
-        if modelString == "apple-speech-analyzer" { return "appleSpeech" }
-        if modelString == Qwen3AsrModelManager.Constants.modelId { return "qwen3Asr" }
-        return "whisperLocal"
+        if CohereTranscribeModels.isCohereModel(modelString) { return .parakeet }
+        if modelString.hasPrefix("nemotron-asr-3.5-") { return .nemotron }
+        if modelString == "apple-speech-analyzer" { return .appleSpeech }
+        if modelString == Qwen3AsrModelManager.Constants.modelId { return .qwen3Asr }
+        return .whisperLocal
     }
 
     /// The `model` a response carries: the model that ACTUALLY RAN, not the one

@@ -7,7 +7,6 @@
 
 import AVFoundation
 import Foundation
-import KeyboardShortcuts
 
 extension RecordingTranscriptionFlow {
 
@@ -43,8 +42,8 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        isStopInProgress = true
-        defer { isStopInProgress = false }
+        stopState = .inProgress
+        defer { stopState = .idle }
         let flowStart = Date()
         // WS4: lightweight per-stage timings (ms). -1 = stage not reached.
         var wavReadyMs = -1
@@ -115,7 +114,7 @@ extension RecordingTranscriptionFlow {
                 await MainActor.run {
                     appState?.recordingState = .idle
                     appState?.showRecordingDialog = false
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     appState?.showError(AudioError.recorderStopTimedOut.localizedDescription)
                 }
                 clearActiveSessionMode()
@@ -146,7 +145,7 @@ extension RecordingTranscriptionFlow {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
                 appState?.lastTranscription = ""
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
             clearActiveSessionMode()
             powerActivityManager.endPowerActivity()
@@ -207,7 +206,7 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
 
             clearActiveSessionMode()
@@ -272,7 +271,7 @@ extension RecordingTranscriptionFlow {
                         "modeId": reportedModeId,
                         "audioFileExists": FileManager.default.fileExists(atPath: audioURL.path),
                         "audioFileSizeBytes": unreadableFileSize,
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "recordingsFolderIsDefault": !recordingsFolder.isEmpty && recordingsFolder == defaultRecordingsFolder,
                         "recordingsFolderIsInHome": recordingsFolder.hasPrefix(NSHomeDirectory() + "/"),
                         "recordingsFolderWritable": !recordingsFolder.isEmpty && FileManager.default.isWritableFile(atPath: recordingsFolder)
@@ -293,7 +292,13 @@ extension RecordingTranscriptionFlow {
             }
             await MainActor.run {
                 appState?.recordingState = .idle
+                CancelRecordingShortcut.setActive(false)
+                guard stopState != .cancelled else {
+                    clearActiveSessionMode()
+                    return
+                }
                 appState?.lastTranscription = "Error: \("audio.error.readFile".localized)"
+                appState?.lastTranscriptionIsError = true
                 appState?.pendingRetryAudioPath = audioURL.path
                 // #1636: the pill's Retry completes THIS row. The write itself
                 // is handed over, in the same turn as the path that shows the
@@ -302,7 +307,6 @@ extension RecordingTranscriptionFlow {
                 appState?.pendingRetryFailedRowWrite = failedRowWrite
                 appState?.pendingRetryRecordingID = recordingID
                 appState?.showRecordingDialog = true
-                KeyboardShortcuts.disable(.cancelRecording)
             }
             _ = await failedRowWrite.value
 
@@ -347,6 +351,7 @@ extension RecordingTranscriptionFlow {
 
         // Step 2: Update state to show transcription in progress
         await MainActor.run {
+            guard stopState != .cancelled else { return }
             appState?.recordingState = .transcribing
         }
         transcribingUIStart = Date()
@@ -385,7 +390,9 @@ extension RecordingTranscriptionFlow {
         let uiDurationAllowanceMs = Int(effectiveAudioDurationSeconds * slowTranscribingUIPerAudioSecondMs)
 
         // Step 4: Perform transcription
+        var receivedResult = false
         do {
+            try stopState.checkCancellation()
             guard let transcriptionMgr = transcriptionPipeline else {
                 throw AudioError.noTranscriptionPipeline
             }
@@ -453,6 +460,7 @@ extension RecordingTranscriptionFlow {
                 audioDurationSeconds: effectiveAudioDurationSeconds,
                 recordingID: recordingID
             )
+            receivedResult = true
             transcribeMs = transcribeStart.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
 
             // No local usage recording — local transcription is unlimited (open source).
@@ -461,14 +469,16 @@ extension RecordingTranscriptionFlow {
             // the completed transcript on the serial background writer. The order swap
             // keeps the ~tens-of-ms Core Data update off the stop→paste path.
             let pasteStart = Date()
-            await MainActor.run {
+            try await MainActor.run {
+                try stopState.checkCancellation()
+                try transcriptionResult.throwIfNoSpeech()
                 appState?.lastTranscription = transcriptionResult.text
                 appState?.recordingState = .idle
                 appState?.pendingRetryAudioPath = nil
 
                 // CRITICAL: Disable cancel shortcut when transcription completes
                 // Without this, the shortcut stays active even when idle
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
                 clearActiveSessionMode()
 
                 powerActivityManager.endPowerActivity()
@@ -588,7 +598,7 @@ extension RecordingTranscriptionFlow {
                 appState?.recordingState = .idle
 
                 // CRITICAL: Disable cancel shortcut when cancelled
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
             AppLogger.audio.info("❌ Transcription cancelled (no error shown)")
             clearActiveSessionMode()
@@ -649,6 +659,7 @@ extension RecordingTranscriptionFlow {
                 // on a detached task, where a managed object must not follow.
                 modeIdentity: TranscriptionDiagnosticsService.modeIdentity(for: transcriptionMode),
                 attemptDiagnostics: transcriptionPipeline?.lastFailedAttemptDiagnostics,
+                providerFailed: !receivedResult,
                 duration: recordingDuration,
                 audioURL: audioURL
             )

@@ -137,4 +137,5 @@ struct AutoDeleteTransactionSnapshot: Sendable {
     let hasMore: Bool
     /// The deleted rows, whose running retries must stop (#1743).
     var transcriptIDs: [UUID] = []
+    var deletedObjectIDs: [NSManagedObjectID] = []
 }

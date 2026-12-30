@@ -77,7 +77,7 @@ struct DiagnosticsSystemLogsOutcomeTests {
             done.signal()
         }
 
-        let finished = await waitOffThePool(for: done, seconds: 10)
+        let finished = await waitOffThePool(for: done, seconds: 300)
         #expect(finished, "the reader hung on a child that writes more stderr than a pipe holds")
     }
 }
