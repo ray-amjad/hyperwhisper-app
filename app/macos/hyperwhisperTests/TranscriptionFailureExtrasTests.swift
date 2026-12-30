@@ -443,6 +443,18 @@ struct TranscriptionFailureExtrasTests {
         #expect(extras["stageElapsedMs"] as? Int == 1_200)
     }
 
+    @Test func successReportsCompletionAfterTakingTheTimestamp() throws {
+        let success = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift",
+            from: "let result = try await Self.value(of: task)",
+            to: "return result"
+        )
+        let timestamp = try #require(success.range(of: "let now = Date()"))
+        let report = try #require(success.range(of: "await reportTranscriptionCompleted("))
+        #expect(timestamp.lowerBound < report.lowerBound)
+        #expect(success[report.upperBound...].contains("result, now: now"))
+    }
+
     @Test func plainTranscriptionScalesWithAudioDuration() {
         let thresholds = TranscriptionPipeline.slowTranscriptionThresholds(
             isLocalLLM: false, wasPostProcessed: false, audioDurationSeconds: 2.25

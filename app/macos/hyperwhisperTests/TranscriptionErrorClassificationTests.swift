@@ -60,12 +60,28 @@ struct TranscriptionErrorClassificationTests {
             return
         }
         #expect(reason == "untrusted detail")
-        let capture = try ProductionSource.slice(
-            of: "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift",
+        let pipeline = "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift"
+        let attempt = try ProductionSource.slice(
+            of: pipeline,
             from: "catch let failure as TranscriptionAttemptFailure",
+            to: "throw failure.underlying"
+        )
+        #expect(attempt.contains("parakeetFailure = failure.parakeet"))
+
+        let failureBranch = try ProductionSource.slice(
+            of: pipeline,
+            from: "let stateAtFailure = jobStates[jobKind] ?? state",
+            to: "throw error"
+        )
+        let call = try #require(failureBranch.range(of: "captureTranscriptionFailureInSentry("))
+        let arguments = failureBranch[call.upperBound...].prefix { $0 != ")" }
+        #expect(arguments.contains("parakeetFailure: parakeetFailure"))
+
+        let capture = try ProductionSource.slice(
+            of: pipeline,
+            from: "func captureTranscriptionFailureInSentry(",
             to: "TranscriptionPipeline.transcribeWithDetails failed"
         )
-        #expect(capture.contains("parakeetFailure = failure.parakeet"))
         #expect(capture.contains("errorTags.merge(parakeetFailure.tags)"))
         #expect(capture.contains("extras[\"model_files_present\"] = parakeetFailure.filesPresent"))
     }
