@@ -69,7 +69,7 @@
     "zod": "^4.0.17"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.64.0",
+    "@cloudflare/vite-plugin": "1.72.4",
     "@cloudflare/workers-types": "^5.20261225.1",
     "@electric-sql/pglite": "0.5.8",
     "@eslint/compat": "2.1.0",
