@@ -306,7 +306,7 @@ internal sealed partial class WindowsLocalApiBackend
                     $"Engine '{HyperwhisperCoreMethods.LocalApiEngineWireLabel(resolved.Value)}' is not available on Windows");
             default:
                 throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.EngineUnavailable,
+                    LocalApiErrorCode.InvalidRequest,
                     $"Unknown engine '{engine}'");
         }
     }

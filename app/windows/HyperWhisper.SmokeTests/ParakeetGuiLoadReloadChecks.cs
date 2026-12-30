@@ -13,8 +13,11 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.LocalApi;
+using HyperWhisper.Services.Transcription;
 
 namespace HyperWhisper.SmokeTests;
 
@@ -31,6 +34,10 @@ internal static class ParakeetGuiLoadReloadChecks
             () => OffContext(HousekeepingUnloadSparesGuiLoadAsync));
         run("Parakeet: a GUI job's ReserveForJob lease keeps another model's idle reload waiting until disposed (#1618)",
             () => OffContext(JobLeaseHoldsIdleReloadAsync));
+        run("Parakeet: /transcribe reports cold and reload time, with zero load_ms when warm (#3041)",
+            () => OffContext(LoadAndReloadReportLoadMsAsync));
+        run("Parakeet: a requested quit logs Info, an unrequested exit still warns with its code (#3040)",
+            () => OffContext(DaemonExitLogLevelAsync));
     }
 
     /// <summary>
@@ -141,6 +148,80 @@ internal static class ParakeetGuiLoadReloadChecks
         }
     }
 
+    private static async Task CheckDaemonLoadAsync(
+        StandInDaemon standIn, ParakeetTranscriptionService service, string? language, bool expectReload)
+    {
+        var previous = standIn.CurrentProcess;
+        var load = service.ReloadWhenIdleAsync(
+            Path.GetFileName(standIn.ModelDirectory), standIn.ModelDirectory, language, CancellationToken.None);
+        if (expectReload)
+        {
+            await standIn.WaitStartedAsync(previous);
+            await Task.Delay(50); // Make the wait for READY measurable even on a fast machine.
+            standIn.SendReady();
+        }
+
+        using var lease = await load.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert(lease.Reloaded == expectReload, $"expected reload={expectReload}, got {lease.Reloaded}");
+    }
+
+    private static async Task LoadAndReloadReportLoadMsAsync()
+    {
+        using var standIn = new StandInDaemon("timing");
+        using var service = standIn.CreateService();
+        var mode = new Mode { Name = "Local API timings", ProviderType = "local", LocalEngine = "parakeet" };
+        var result = new TranscriptionResult("hello", "hello", "Parakeet");
+        var decode = TimeSpan.FromMilliseconds(300);
+
+        // A cold start, a language switch that forces a reload, then the same warm model.
+        foreach (var (language, reload) in new[] { ((string?)null, true), ("en", true), ("en", false) })
+        {
+            using var scope = LocalModelLoadTiming.Begin();
+            await CheckDaemonLoadAsync(standIn, service, language, reload);
+            var load = scope.Elapsed;
+            var (latencyMs, loadMs) = WindowsLocalApiBackend.MeasureTimings(decode, load, load);
+            var response = WindowsLocalApiBackend.BuildResponse(result, mode, latencyMs, loadMs);
+            Assert(reload ? response.LoadMs >= 25 : response.LoadMs == 0,
+                $"reload={reload}: unexpected load_ms {response.LoadMs}");
+            Assert(response.DecodeMs == 300 && response.LatencyMs == response.LoadMs + 300,
+                $"load {response.LoadMs}, decode {response.DecodeMs}, latency {response.LatencyMs}");
+        }
+
+        // A restart inside transcription is already included in the orchestrator's elapsed time.
+        var restart = WindowsLocalApiBackend.MeasureTimings(
+            TimeSpan.FromMilliseconds(1300), TimeSpan.Zero, TimeSpan.FromMilliseconds(1000));
+        Assert(restart == (1300, 1000), $"auto-restart: latency {restart.LatencyMs}, load {restart.LoadMs}");
+    }
+
+    private static async Task DaemonExitLogLevelAsync()
+    {
+        using var standIn = new StandInDaemon("exit");
+        using var service = standIn.CreateService();
+        var warning = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var quit = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.LogDaemonExit = (warn, message) => (warn ? warning : quit).TrySetResult(message);
+
+        await CheckDaemonLoadAsync(standIn, service, null, expectReload: true);
+        var oldDaemon = standIn.CurrentProcess!;
+        await CheckDaemonLoadAsync(standIn, service, "en", expectReload: true);
+
+        // Replay an exit callback that arrived after teardown disposed the old process.
+        service.OnDaemonExited(oldDaemon, EventArgs.Empty);
+        Assert(!warning.Task.IsCompleted, "a graceful reload logged a crash warning");
+        Assert(quit.Task.IsCompleted && quit.Task.Result.Contains("quit", StringComparison.Ordinal),
+            "the requested quit was not logged at Info");
+        Assert(service.IsAvailable, "the old daemon's late exit marked the replacement unavailable");
+
+        // The stand-in exits on its next input line, without an app-requested quit.
+        var current = standIn.CurrentProcess!;
+        current.StandardInput.WriteLine("exit");
+        current.StandardInput.Flush();
+        var message = await warning.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        Assert(message.Contains($"exited unexpectedly (exit code: {current.ExitCode})", StringComparison.Ordinal),
+            $"the unexpected exit warning lost its exit code: {message}");
+        Assert(!service.IsInitialized, "the exited daemon still reads as ready");
+    }
+
     /// <summary>The reload stopped the old daemon and tried to start a model with no directory.</summary>
     private static async Task AssertReloadTriedMissingModelAsync(Task<ParakeetTranscriptionService.ModelLease> reload)
     {
@@ -197,13 +278,15 @@ internal static class ParakeetGuiLoadReloadChecks
             },
         };
 
-        public bool Started => Volatile.Read(ref _process) != null;
+        public Process? CurrentProcess => Volatile.Read(ref _process);
+
+        public bool Started => CurrentProcess != null;
 
         /// <summary>The stand-in's process id, once the load has started it.</summary>
-        public async Task<int> WaitStartedAsync()
+        public async Task<int> WaitStartedAsync(Process? previous = null)
         {
             var clock = Stopwatch.StartNew();
-            while (Volatile.Read(ref _process) == null)
+            while (ReferenceEquals(CurrentProcess, previous))
             {
                 Assert(clock.Elapsed < TimeSpan.FromSeconds(15), "the GUI load never started its daemon");
                 await Task.Delay(20);

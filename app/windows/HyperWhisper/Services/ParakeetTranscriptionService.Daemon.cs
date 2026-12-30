@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
@@ -16,25 +17,40 @@ public partial class ParakeetTranscriptionService
     // DAEMON LIFECYCLE
     // =========================================================================
 
-    /// <summary>
-    /// Handles the daemon process exiting unexpectedly (crash detection).
-    /// Sets _isReady to false so subsequent transcription attempts will fail fast
-    /// or trigger auto-restart.
-    /// </summary>
-    private void OnDaemonExited(object? sender, EventArgs e)
+    // A delayed exit event must still find its own quit/kill request after a reload.
+    // Weak keys let disposed processes go once no event can reference them (#3040).
+    private static readonly ConditionalWeakTable<Process, string> s_requestedExits = new();
+
+    internal void OnDaemonExited(object? sender, EventArgs e)
     {
+        if (sender is not Process process)
+        {
+            return;
+        }
+
         var exitCode = -1;
         try
         {
-            exitCode = _daemonProcess?.ExitCode ?? -1;
+            exitCode = process.ExitCode;
         }
         catch
         {
-            // Process may already be disposed
+            // Process may already be disposed (a reload's teardown)
         }
 
-        _isReady = false;
-        LoggingService.Warn($"ParakeetTranscriptionService: Daemon process exited unexpectedly (exit code: {exitCode})");
+        if (ReferenceEquals(_daemonProcess, process))
+        {
+            _isReady = false;
+        }
+
+        if (s_requestedExits.TryGetValue(process, out var requestedBy))
+        {
+            LogDaemonExit(false, $"ParakeetTranscriptionService: Daemon process exited after {requestedBy} (exit code: {exitCode})");
+        }
+        else
+        {
+            LogDaemonExit(true, $"ParakeetTranscriptionService: Daemon process exited unexpectedly (exit code: {exitCode})");
+        }
     }
 
     /// <summary>
@@ -228,6 +244,7 @@ public partial class ParakeetTranscriptionService
             if (process != null && !process.HasExited)
             {
                 LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
+                s_requestedExits.AddOrUpdate(process, "kill");
                 process.Kill(entireProcessTree: true);
             }
         }
@@ -357,12 +374,14 @@ public partial class ParakeetTranscriptionService
         try
         {
             // Step 1: Send quit command if daemon is running
-            if (_daemonProcess != null && !_daemonProcess.HasExited && _stdinWriter != null)
+            if (_daemonProcess is { HasExited: false } daemon && _stdinWriter != null)
             {
                 try
                 {
                     LoggingService.Debug("ParakeetTranscriptionService: Sending quit command to daemon...");
                     var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
+                    // The exit event can fire before WriteLine returns.
+                    s_requestedExits.AddOrUpdate(daemon, "quit");
                     _stdinWriter.WriteLine(quitCommand);
                     _stdinWriter.Flush();
                 }

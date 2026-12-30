@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Transcription;
 
 namespace HyperWhisper.Services;
 
@@ -38,6 +39,9 @@ public partial class ParakeetTranscriptionService
         // that answers "which model was this".
         LoggingService.Info($"  Model: {Path.GetFileName(modelDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}");
 
+        // A reload includes teardown of the old daemon through READY on the new one (#3041).
+        var loadClock = Stopwatch.StartNew();
+
         // Dispose any existing daemon first
         DisposeModelCore(advanceTeardownGeneration, transcriptionLockHeld, idleReloadCancellation);
         idleReloadCancellation.ThrowIfCancellationRequested();
@@ -66,6 +70,7 @@ public partial class ParakeetTranscriptionService
                 .ConfigureAwait(false);
 
             LoggingService.Info("========== PARAKEET TRANSCRIPTION SERVICE READY ==========");
+            LocalModelLoadTiming.Add(loadClock.Elapsed);
         }
         catch (TranscriptionException)
         {
