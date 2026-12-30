@@ -762,10 +762,14 @@ internal static class ScriptGuardPorts
             Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a background load without a recording lost its busy toast");
         });
 
-        run("dictation: a file pick waits and keeps its mode when loading starts during the dialog", () => CheckPick(false));
-        run("dictation: a file pick waits and keeps its mode when loading started before the dialog", () => CheckPick(true));
+        run("dictation: a file pick waits and keeps its mode when loading starts during the dialog",
+            () => CheckPick(alreadyLoading: false, recordingAtPick: false));
+        run("dictation: a file pick waits and keeps its mode when loading started before the dialog",
+            () => CheckPick(alreadyLoading: true, recordingAtPick: true));
+        run("dictation: a file pick waits and keeps its mode when recording starts during the dialog",
+            () => CheckPick(alreadyLoading: false, recordingAtPick: true));
 
-        static void CheckPick(bool alreadyLoading)
+        static void CheckPick(bool alreadyLoading, bool recordingAtPick)
         {
             var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
             var queue = new HyperWhisper.Services.OpenedFiles.OpenedFileQueue(TimeSpan.FromMilliseconds(5));
@@ -793,7 +797,7 @@ internal static class ScriptGuardPorts
                 {
                     dialog.FileName = path;
                     if (!alreadyLoading) StartLoading();
-                    else
+                    if (recordingAtPick)
                     {
                         vm.IsModelLoading = false;
                         SetField(vm, "_isRecording", true); // Startup finished inside the dialog.
@@ -801,7 +805,7 @@ internal static class ScriptGuardPorts
                     return true;
                 };
                 vm.TranscribeFileWithModeAsync(pick).GetAwaiter().GetResult();
-                Assert(queue.PendingCount == 1 && toasts.Count == 0, "the pick was lost or ran during startup");
+                Assert(queue.PendingCount == 1 && toasts.Count == 0, "the pick was lost or ran during dictation");
 
                 SetField(vm, "_isRecording", false);
                 SetField(vm, "_selectedMode", recording);

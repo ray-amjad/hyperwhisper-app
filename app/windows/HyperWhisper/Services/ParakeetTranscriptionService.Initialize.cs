@@ -114,7 +114,8 @@ public partial class ParakeetTranscriptionService
             for (var attempt = 0; attempt < 2; attempt++)
             {
                 teardown.ThrowIfCancellationRequested();
-                await WriteRequestAsync(clip, warmUp: attempt == 1).ConfigureAwait(false);
+                bool bypassVad = attempt == 1;
+                await WriteRequestAsync(clip, warmUp: bypassVad).ConfigureAwait(false);
                 read = _stdoutReader!.ReadLineAsync();
                 var line = await read.WaitAsync(timeout, WarmUpClock, teardown).ConfigureAwait(false);
                 if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
@@ -125,7 +126,8 @@ public partial class ParakeetTranscriptionService
                 if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _)
                     || !root.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String)
                     return;
-                if (!string.IsNullOrWhiteSpace(text.GetString()))
+                // Without VAD the encoder ran even if it produced no words.
+                if (bypassVad || !string.IsNullOrWhiteSpace(text.GetString()))
                 {
                     LastWarmUpDecoded = true;
                     return;

@@ -32,7 +32,7 @@ internal static class ParakeetGuiLoadReloadChecks
             () => OffContext(TimedUnloadAsync));
         run("Parakeet: a preload decodes speech after READY before a queued dictation (#2859)",
             () => OffContext(() => PreloadWarmUpAsync(teardown: false)));
-        run("Parakeet: retry empty VAD once without segmentation, never count a daemon error as a decode (#2859)",
+        run("Parakeet: empty text after bypassing VAD counts as a decode but a daemon error does not (#2859)",
             () => OffContext(async () =>
             {
                 await PreloadWarmUpAsync(false, """{"text":"","duration_ms":15}""");
@@ -523,7 +523,7 @@ internal static class ParakeetGuiLoadReloadChecks
                 )
                 if "!line:~-8,6!"=="warmup" (
                     echo !line!>retry.txt
-                    echo {"text":"discard","duration_ms":1}
+                    echo {"text":"","duration_ms":1}
                     goto read
                 )
                 echo {"text":"hello","duration_ms":1}

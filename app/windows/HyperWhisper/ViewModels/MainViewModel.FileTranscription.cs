@@ -117,9 +117,9 @@ public partial class MainViewModel
             return;
         }
 
-        // The shortcut can start dictation inside the dialog. During startup
-        // keep the pick on its requested mode until the whole dictation ends.
-        if (queuePick || (ActiveRecordingMode != null && !IsRecording && !IsTranscribing))
+        // A shortcut can start dictation while the dialog is open. Its mode
+        // stays active through recording and transcription.
+        if (queuePick || ActiveRecordingMode != null)
         {
             _openedFiles.EnqueuePick(dialog.FileName, path => TranscribeFileAsync(path, mode));
             return;
