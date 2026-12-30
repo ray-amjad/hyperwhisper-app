@@ -1447,6 +1447,9 @@ Puede volver a descargarlo más tarde.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Ya hay una grabación o una transcripción de archivo en curso. Vuelve a intentarlo con el archivo cuando termine.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Usa un audio más corto. El audio dura unos {0} s. El límite de {2} es de {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>El archivo es demasiado grande para este proveedor. Tamaño máximo: {0}</value>
   </data>

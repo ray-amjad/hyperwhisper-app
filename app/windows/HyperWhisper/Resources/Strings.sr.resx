@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Снимање или транскрипција датотеке је већ у току. Покушајте поново са датотеком када се заврши.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Користите краћи снимак. Снимак траје око {0} с. Ограничење за {2} је {1} с.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

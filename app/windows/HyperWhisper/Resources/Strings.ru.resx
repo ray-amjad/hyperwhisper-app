@@ -1360,6 +1360,9 @@
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Уже идёт запись или расшифровка файла. Попробуйте файл снова, когда она завершится.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Используйте запись покороче. Запись длится около {0} с. Ограничение для {2} — {1} с.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Файл слишком большой для этого провайдера. Максимальный размер: {0}</value>
   </data>

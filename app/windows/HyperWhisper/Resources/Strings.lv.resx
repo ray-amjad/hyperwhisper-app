@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Jau notiek ierakstīšana vai faila transkribēšana. Mēģiniet failu vēlreiz, kad tā būs pabeigta.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Izmantojiet īsāku ierakstu. Ieraksta ilgums ir aptuveni {0} s. Pakalpojumā {2} maksimālais ilgums ir {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

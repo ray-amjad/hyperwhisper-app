@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Jau vyksta įrašymas arba failo transkribavimas. Bandykite failą dar kartą, kai baigsis.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Naudokite trumpesnį įrašą. Įrašas trunka apie {0} sek. „{2}“ leidžiama trukmė yra iki {1} sek.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

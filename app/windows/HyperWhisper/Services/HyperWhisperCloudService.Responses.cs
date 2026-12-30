@@ -21,10 +21,10 @@ public partial class HyperWhisperCloudService
 {
     /// <summary>
     /// Map a non-2xx HW-Cloud response into a TranscriptionException, enriching the
-    /// 402 credit context + 413 size context from the body. Called by the retry
+    /// 402 credit context + 413 upload limit context from the body. Called by the retry
     /// wrapper on give-up.
     /// </summary>
-    private static TranscriptionException MapCloudError(uniffi.hyperwhisper_core.HttpResponse resp)
+    internal static TranscriptionException MapCloudError(uniffi.hyperwhisper_core.HttpResponse resp)
     {
         try
         {
@@ -34,17 +34,7 @@ public partial class HyperWhisperCloudService
         }
         catch (HwTranscriptionException ex)
         {
-            var (remaining, required) = RustCoreMapping.CreditContext(resp);
-            var (tooBigBytes, tooBigLimit) = RustCoreMapping.FileTooLargeContext(resp);
-            return RustCoreMapping.MapTranscriptionError(
-                ex,
-                "HyperWhisper Cloud",
-                httpStatusCode: (int)resp.@status,
-                insufficientCredits: resp.@status == 402,
-                creditsRemaining: remaining,
-                creditsRequired: required,
-                fileTooLargeBytes: tooBigBytes,
-                fileTooLargeLimit: tooBigLimit);
+            return RustCoreMapping.MapBackendError(ex, "HyperWhisper Cloud", resp);
         }
     }
 

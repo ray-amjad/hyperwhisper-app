@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Вече тече запис или транскрибиране на файл. Опитайте файла отново, когато приключи.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Използвайте по-кратък запис. Записът е около {0} сек. Ограничението за {2} е {1} сек.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

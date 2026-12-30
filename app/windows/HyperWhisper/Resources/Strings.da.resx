@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>En optagelse eller filtransskription kører allerede. Prøv filen igen, når den er færdig.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Brug et kortere lydklip. Klippet varer ca. {0} sek. Grænsen for {2} er {1} sek.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

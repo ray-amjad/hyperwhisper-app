@@ -1447,6 +1447,9 @@
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>已有录音或文件转录正在进行。完成后请重新尝试该文件。</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>请使用更短的音频。这段音频约为 {0} 秒。{2} 最多支持 {1} 秒。</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>文件对于此提供商来说太大了。最大大小: {0}</value>
   </data>

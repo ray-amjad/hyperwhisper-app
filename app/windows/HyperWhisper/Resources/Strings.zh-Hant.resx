@@ -1360,6 +1360,9 @@
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>已有錄音或檔案轉錄正在進行。完成後請重新嘗試該檔案。</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>請使用較短的音訊。這段音訊約為 {0} 秒。{2} 最多支援 {1} 秒。</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>檔案過大，此服務商無法處理。檔案大小上限：{0}</value>
   </data>

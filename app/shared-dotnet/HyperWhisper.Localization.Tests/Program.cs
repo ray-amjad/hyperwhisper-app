@@ -5,6 +5,7 @@ using HyperWhisper.Localization;
 var tests = new (string Name, Action Run)[]
 {
     ("all 40 catalogs load", AllCatalogsLoad),
+    ("audio length refusals show both durations in every language", AudioLengthRefusals),
     ("smoke cultures localize", SmokeCulturesLocalize),
     ("parent and missing cultures fall back", MissingCulturesFallBack),
     ("missing keys are rejected", MissingKeysAreRejected),
@@ -199,7 +200,9 @@ static void AllCatalogsLoad()
     // `.endpointsNotApplied` are new (#2480). The Windows import line says when a custom
     // endpoint's stored key was removed, or the endpoint was left out.
     // 853 -> 854 (#1453): the Mode editor offers a retry when a delete fails.
-    Equal(854, PortableLocalizer.BaseKeyCount, "base key count");
+    // 854 -> 857: errors.insufficientCredits, settings.shortcuts.mouseButton and settings.models.unloadIdle.
+    // 857 -> 858: errors.audioTooLong shows the duration and provider limit.
+    Equal(858, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
@@ -212,6 +215,21 @@ static void AllCatalogsLoad()
                 $"HyperWhisper.Localization.Resources.Strings.{culture.Name}.resources",
                 StringComparer.Ordinal),
             $"{culture.Name} satellite catalog");
+    }
+}
+
+static void AudioLengthRefusals()
+{
+    var english = new PortableLocalizer(CultureInfo.InvariantCulture);
+    var key = english.Key("errors.audioTooLong");
+    foreach (var culture in PortableLocalizer.SupportedCultures)
+    {
+        var localizer = new PortableLocalizer(culture);
+        NotEqual(english.Get(key), localizer.Get(key), culture.Name);
+        var text = localizer.Format(key, 63, 55, "Google Chirp");
+        Contains("63", text, culture.Name);
+        Contains("55", text, culture.Name);
+        Contains("Google Chirp", text, culture.Name);
     }
 }
 

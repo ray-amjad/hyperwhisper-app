@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Upptaka eða umritun skrár er þegar í gangi. Reyndu skrána aftur þegar henni lýkur.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Notaðu styttri upptöku. Upptakan er um {0} sek. Hámarkið fyrir {2} er {1} sek.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

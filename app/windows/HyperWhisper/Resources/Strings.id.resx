@@ -1360,6 +1360,9 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Perekaman atau transkripsi file sedang berjalan. Coba file itu lagi setelah selesai.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Gunakan klip yang lebih pendek. Durasi audio sekitar {0} detik. Batas untuk {2} adalah {1} detik.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File terlalu besar untuk penyedia ini. Ukuran maksimum: {0}</value>
   </data>

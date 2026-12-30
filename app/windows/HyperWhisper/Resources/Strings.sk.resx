@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Už prebieha nahrávanie alebo prepis súboru. Skúste súbor znova, keď sa skončí.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Použite kratšiu nahrávku. Nahrávka trvá približne {0} s. Limit pre {2} je {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

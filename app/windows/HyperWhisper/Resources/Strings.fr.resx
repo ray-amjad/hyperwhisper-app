@@ -1360,6 +1360,9 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Un enregistrement ou une transcription de fichier est déjà en cours. Réessayez avec le fichier une fois terminé.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Utilisez un extrait plus court. L’audio dure environ {0} s. La limite pour {2} est de {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Le fichier est trop volumineux pour ce fournisseur. Taille maximale : {0}</value>
   </data>

@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Tallennus tai tiedoston litterointi on jo käynnissä. Yritä tiedostoa uudelleen, kun se on valmis.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Käytä lyhyempää äänitettä. Äänite kestää noin {0} s. Palvelun {2} enimmäiskesto on {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

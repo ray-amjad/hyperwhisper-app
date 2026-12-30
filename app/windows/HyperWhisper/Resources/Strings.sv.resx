@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>En inspelning eller filtranskribering pågår redan. Försök med filen igen när den är klar.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Använd ett kortare ljudklipp. Klippet är cirka {0} sekunder långt. Gränsen för {2} är {1} sekunder.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

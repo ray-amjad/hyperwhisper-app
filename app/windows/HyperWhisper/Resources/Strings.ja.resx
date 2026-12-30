@@ -1447,6 +1447,9 @@
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>録音またはファイルの文字起こしが既に実行中です。完了してからもう一度ファイルをお試しください。</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>もっと短い音声を使用してください。音声の長さは約{0}秒です。{2}の上限は{1}秒です。</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>このプロバイダーにはファイルが大きすぎます。最大サイズ: {0}</value>
   </data>

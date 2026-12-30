@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>يجري بالفعل تسجيل أو تفريغ ملف. أعد محاولة الملف عند انتهائه.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>استخدم مقطعًا أقصر. مدة التسجيل نحو {0} ثانية. الحد الأقصى لدى {2} هو {1} ثانية.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

@@ -123,6 +123,41 @@ internal static class TranscriptionRetryHandlerChecks
                     $"a cloud (own key) retry saved route '{rig.Saved[0].TranscriptionRoute}'");
             }));
 
+        run("history retry: a Cloud length refusal shows and saves both durations", () =>
+            WithAudio(audio =>
+            {
+                var response = new uniffi.hyperwhisper_core.HttpResponse(413, [],
+                    """{"actual_seconds":63,"max_seconds":55,"actual_size_mb":1.91,"max_size_mb":9}"""u8.ToArray());
+                var failure = HyperWhisperCloudService.MapCloudError(response);
+                var rig = new Rig((_, _, _, _, _, _, _) => Task.FromException<TranscriptionResult>(failure));
+                var vm = FailedTranscript(audio);
+                var thrown = Catch(() => rig.Handler.RetryTranscriptionAsync(vm, CloudMode()));
+
+                var expected = HyperWhisper.Localization.Loc.S("errors.audioTooLong", 63, 55, "HyperWhisper Cloud");
+                Assert(ReferenceEquals(thrown, failure) && failure.HttpStatusCode == 413
+                    && expected.Contains("63") && expected.Contains("55") && failure.Message == expected
+                    && vm.FailedReason == expected && rig.Saved.Single().FailedReason == expected,
+                    $"the retry showed '{vm.FailedReason}'");
+            }));
+
+        run("cloud: incomplete or invalid durations keep the 413 size message", () =>
+        {
+            string[] bodies =
+            [
+                """{"max_seconds":55,"actual_size_mb":31,"max_size_mb":25}""",
+                """{"actual_seconds":63,"max_seconds":0,"actual_size_mb":31,"max_size_mb":25}""",
+                """{"actual_seconds":55,"max_seconds":55,"actual_size_mb":31,"max_size_mb":25}""",
+                """{"actual_seconds":"63","max_seconds":55,"actual_size_mb":31,"max_size_mb":25}""",
+            ];
+            foreach (var body in bodies)
+            {
+                var failure = HyperWhisperCloudService.MapCloudError(new uniffi.hyperwhisper_core.HttpResponse(
+                    413, [], System.Text.Encoding.UTF8.GetBytes(body)));
+                Assert(failure.Code == TranscriptionErrorCode.FileTooLarge && failure.Message.Contains("25 MB")
+                    && failure.GetUserMessage().Contains("too large"), $"lost size refusal for {body}");
+            }
+        });
+
         run("history retry: a TranscriptionException saves Failed with its user message, and the caller still sees it (#1037)", () =>
             WithAudio(audio =>
             {

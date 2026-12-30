@@ -1360,6 +1360,9 @@ You can re-download it later.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Már folyamatban van egy felvétel vagy fájlátírás. Próbálja újra a fájlt, ha befejeződött.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Használj rövidebb hangfelvételt. A felvétel körülbelül {0} másodperces. A maximális hossz a(z) {2} esetén {1} másodperc.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>
   </data>

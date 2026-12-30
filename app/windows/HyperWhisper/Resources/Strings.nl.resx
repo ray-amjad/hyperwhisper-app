@@ -1360,6 +1360,9 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Er loopt al een opname of bestandstranscriptie. Probeer het bestand opnieuw wanneer die klaar is.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Gebruik een kortere opname. De opname duurt ongeveer {0} seconden. De limiet voor {2} is {1} seconden.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Het bestand is te groot voor deze provider. Maximale grootte: {0}</value>
   </data>

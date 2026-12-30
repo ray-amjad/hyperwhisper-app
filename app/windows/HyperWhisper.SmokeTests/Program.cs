@@ -20,7 +20,6 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Net.WebSockets;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -13620,6 +13619,22 @@ internal static class Program
                 Assert(ex.Message.Contains("remaining: 3", StringComparison.Ordinal)
                         && ex.Message.Contains("required: 12", StringComparison.Ordinal),
                     $"the credit numbers were lost: '{ex.Message}'");
+            });
+
+            RunAsync("routed: a duration 413 takes precedence over compatibility sizes", async () =>
+            {
+                var (handler, error) = await RunRoutedAsync("google-chirp", null,
+                    HttpStatusCode.RequestEntityTooLarge,
+                    """{"actual_seconds":63,"max_seconds":55,"actual_size_mb":1.91,"max_size_mb":9}""");
+                Assert(handler.Sends == 1, "a duration refusal was retried");
+                Assert(error is TranscriptionException { HttpStatusCode: 413 }, $"unexpected refusal: {error}");
+                var ex = (TranscriptionException)error!;
+                var expected = HyperWhisper.Localization.Loc.S("errors.audioTooLong", 63, 55, "Routed test");
+                Assert(expected.Contains("63") && expected.Contains("55") && expected.Contains("Routed test")
+                    && !expected.Contains("MB"), $"missing duration details: {expected}");
+                Assert(ex.Message == expected && MainViewModel.TranscriptionFailureToast(ex).Message == expected
+                    && MainViewModel.TranscriptionFailureStatusText(ex).Contains(expected),
+                    $"dictation or file import lost the duration: {ex.Message}");
             });
 
             RunAsync("routed: a 413 with max_size_mb/actual_size_mb carries the size context", async () =>
