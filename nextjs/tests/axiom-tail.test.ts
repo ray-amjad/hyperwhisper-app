@@ -13,7 +13,7 @@ const trace = {
   exceptions: [{ message: "private", stack: "private" }],
 };
 
-test("a tail batch sends only fixed categories, levels and timestamps", async (t) => {
+test("unknown messages send only fixed categories, levels and timestamps", async (t) => {
   const bodies: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "https://api.axiom.co/v1/datasets/fixture/ingest");
@@ -35,6 +35,30 @@ test("a tail batch sends only fixed categories, levels and timestamps", async (t
   assert.deepEqual(JSON.parse(bodies[0]), [
     { _time: new Date(timestamp).toISOString(), level: "error", category: "stripe" },
     { _time: new Date(timestamp).toISOString(), level: "warn", category: "other" },
+  ]);
+});
+
+test("failed operations keep only known event names and database diagnostics", async (t) => {
+  let body = "";
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    body = String(init.body);
+    return new Response();
+  });
+  const refund = "Stripe webhook: Error processing refund:";
+  const messages = [
+    [refund, { kind: "DrizzleQueryError", code: "23505", query: "private", params: ["private"] }],
+    [refund, { kind: "DatabaseError", code: "private" }],
+    ["Stripe webhook: Error processing dispute:", { kind: "private", code: "private" }],
+    [refund + " private", { kind: "DatabaseError", code: "23505" }],
+  ];
+  const logs = messages.map((message) => ({ level: "error", timestamp, message }));
+  await tailWorker.tail([{ logs }], { AXIOM_DATASET: "fixture", AXIOM_TOKEN: "private" });
+  const base = { _time: new Date(timestamp).toISOString(), level: "error", category: "stripe" };
+  assert.deepEqual(JSON.parse(body), [
+    { ...base, event: "stripe.refund_failed", kind: "DrizzleQueryError", code: "23505" },
+    { ...base, event: "stripe.refund_failed", kind: "DatabaseError" },
+    { ...base, event: "stripe.dispute_failed" },
+    base,
   ]);
 });
 

@@ -161,8 +161,10 @@ Past logs: Workers & Pages -> `hyperwhisper-web-prod` -> Logs (observability is 
 ### Optional website log export to Axiom
 
 The standalone tail Worker is disconnected by default. It sends one row per
-console entry with the time, severity and a fixed category. It drops console
-text, exceptions and request data. Leave raw Logpush and other drains off.
+console entry with the time, severity and a fixed category. Known failures
+also include a fixed event name and, when recognized, a database error kind
+and code. It drops raw console text, exceptions and request data.
+Leave raw Logpush and other drains off.
 
 1. Before enabling, decide which website environments to attach, review the
    volume, retention and privacy disclosure, and approve the destination.

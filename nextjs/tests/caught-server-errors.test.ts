@@ -69,6 +69,7 @@ async function check(method?: string, route?: string) {
     assert.deepEqual(event.tags, { method, route, routeType: "route" });
     assert.equal(event.exception.values.length, 1);
     assert.equal(event.request, undefined);
+    return event.exception.values[0];
   }
 }
 
@@ -93,6 +94,48 @@ for (const [method, route, status] of [
     await check(method, route);
   });
 }
+
+test("a failed device write reports once without invalidating the key", async () => {
+  const { register } = await import("../src/server/http/license/register");
+  const app = new Hono<AppEnv>();
+  register(app);
+  failWrite = true;
+  const route = "/api/license/validate";
+  const response = await app.request(route, {
+    method: "POST",
+    body: JSON.stringify({ license_key: marker, device_id: marker, device_name: marker }),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { valid: true });
+  const exception = await check("POST", route);
+  assert.equal(exception.value, "Device tracking error:");
+  assert.equal(exception.stacktrace.frames.at(-1).filename, "caught-server-errors.test.ts");
+});
+
+test("refund faults retain the kind and original code location without raw details", async () => {
+  const { POST } = await loadStripeWebhookRoute();
+  fakeEnv.STRIPE_WEBHOOK_SECRET = marker;
+  behaviour.verifiedEvent = refundEvent();
+  const message = `${marker}\n    at ${marker}.js:1:2`;
+  for (const [error, kind, line] of [
+    [Object.assign(new Error(message), { query: "select ?", params: [marker] }), "DatabaseError", 23],
+    [new TypeError(message, { cause: new Error(marker) }), "TypeError", 41],
+  ] as const) {
+    sent.length = 0;
+    error.name = marker;
+    error.stack = `${error}\n    at ${marker} (assets/refunds.js:${line}:7)`;
+    behaviour.refundError = error;
+    const response = await POST(webhookRequest(behaviour.verifiedEvent, { "stripe-signature": marker }));
+    assert.equal(response.status, 500);
+    const exception = await check("POST", "/api/webhooks/stripe");
+    assert.equal(exception.type, kind);
+    assert.equal(exception.value, "Stripe webhook: Error processing refund:");
+    const frame = exception.stacktrace.frames.at(-1);
+    assert.match(frame.filename, /refunds\.js$/);
+    assert.equal(frame.lineno, line);
+    assert.equal(frame.colno, 7);
+  }
+});
 
 for (const [event, field] of [
   [checkoutEvent({ purchaseType: "credits" }), "creditError"],

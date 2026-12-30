@@ -16,7 +16,6 @@ import { countFailOpen } from "@/lib/rate-limit-gate";
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
 import { reportRouteFailure } from "@/src/server/http/route-failure";
-import { describeDbError } from "@/lib/shared/db-error";
 import { env } from "@/src/env/server.mjs";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
 import { isStorableText } from "@/src/lib/license-key-input";
@@ -117,6 +116,7 @@ function deviceFields(payload: Record<string, unknown>): {
  * This is non-blocking - errors are logged but don't fail the validation.
  */
 async function trackDeviceValidation(
+  req: Request,
   licenseKeyId: string,
   deviceId: string,
   deviceName?: string,
@@ -125,7 +125,7 @@ async function trackDeviceValidation(
     await upsertDeviceValidation(licenseKeyId, deviceId, deviceName);
   } catch (error) {
     // Log but don't fail validation - tracking is non-critical
-    console.error("Device tracking error:", describeDbError(error));
+    reportRouteFailure(req, "validate", "Device tracking error:", error);
   }
 }
 
@@ -227,7 +227,7 @@ export async function POST(req: Request) {
     // DEVICE TRACKING: Record device validation for fair usage monitoring
     const { deviceId, deviceName } = deviceFields(payload);
     if (deviceId) {
-      await trackDeviceValidation(license.id, deviceId, deviceName);
+      await trackDeviceValidation(req, license.id, deviceId, deviceName);
     }
 
     // License is valid - return extended info if requested
