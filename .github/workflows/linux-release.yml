@@ -249,6 +249,18 @@ jobs:
             echo "::error::LINUX_APT_SIGNING_KEY is not an importable GPG key. Re-author it in Infisical (--env=prod)."
             exit 1
           fi
+          # Use the same first secret key as generate-apt-repository.sh. A public
+          # key also imports successfully, and some secret keys cannot sign.
+          fingerprint="$(
+            gpg --batch --homedir "$gnupg_home" --with-colons --list-secret-keys \
+              | awk -F: '$1 == "fpr" { print $10; exit }'
+          )"
+          if [[ -z "$fingerprint" ]] || ! gpg --batch --homedir "$gnupg_home" \
+              --pinentry-mode error --local-user "$fingerprint" --detach-sign \
+              --output - </dev/null >/dev/null 2>&1; then
+            echo "::error::LINUX_APT_SIGNING_KEY must contain a private key that can sign without prompting. Update it in Infisical (--env=prod)."
+            exit 1
+          fi
           echo "APT SSH and signing credentials accepted."
 
       - name: Confirm required gates tested this exact commit
