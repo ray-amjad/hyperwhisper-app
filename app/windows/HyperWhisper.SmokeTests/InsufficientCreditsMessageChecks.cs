@@ -29,8 +29,38 @@ internal static class InsufficientCreditsMessageChecks
                 $"a 402 mapped to {mapped.Code} (insufficient={mapped.IsInsufficientCredits})");
             Assert(mapped.Message == "Insufficient credits (remaining: 0.5)",
                 $"FailedReason would read '{mapped.Message}'");
-            Assert(mapped.GetUserMessage() == "Insufficient credits. Add more credits in Settings.",
+            Assert(mapped.GetUserMessage() == Loc.S("errors.insufficientCredits"),
                 $"the status bar would read '{mapped.GetUserMessage()}'");
+        });
+
+        run("cloud 402: localized guidance opens Cloud settings only for Cloud credits (#2798)", () =>
+        {
+            var original = Resources.Strings.Culture;
+            try
+            {
+                var mapped = MapCloud402(CloudBody);
+                Resources.Strings.Culture = System.Globalization.CultureInfo.GetCultureInfo("en");
+                Assert(mapped.GetUserMessage() == "Insufficient credits. Add more credits in Settings.",
+                    $"the English guidance changed to '{mapped.GetUserMessage()}'");
+
+                Resources.Strings.Culture = System.Globalization.CultureInfo.GetCultureInfo("de");
+                var toast = MainViewModel.TranscriptionFailureToast(mapped);
+                Assert(toast.Message == Loc.S("errors.insufficientCredits") && toast.Message.Contains("Einstellungen"),
+                    $"the German toast read '{toast.Message}'");
+                Assert(MainViewModel.TranscriptionFailureStatusText(mapped) == Loc.S("status.failed", toast.Message),
+                    "the status line lost the localized guidance");
+                Assert(toast.ShowSettingsButton && toast.SettingsSection == "Cloud" && !toast.OpenApiKeysManager,
+                    "the button should open the Cloud credits page");
+
+                var quota = new TranscriptionException(TranscriptionErrorCode.QuotaExceeded, "quota", "Groq", 429);
+                var byok = MainViewModel.TranscriptionFailureToast(quota);
+                Assert(!byok.ShowSettingsButton && byok.SettingsSection == null && byok.Message.Contains("Groq"),
+                    "a provider quota must keep its own billing guidance");
+            }
+            finally
+            {
+                Resources.Strings.Culture = original;
+            }
         });
 
         run("cloud 402: a sent credits_required rounds so a short balance never reads as enough (#2807)", () =>

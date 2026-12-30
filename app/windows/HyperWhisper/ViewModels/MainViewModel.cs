@@ -64,7 +64,43 @@ public partial class MainViewModel : ViewModelBase
     private bool _isStoppingRecording;
     private bool _isCancellingRecording;
     private Services.ApplicationContext? _capturedApplicationContext;
+
+    // Set before the first await of a start, including context capture and model
+    // loading. Notify the tray even when a failed start never sets IsRecording.
     private Mode? _activeRecordingMode;
+    private Mode? ActiveRecordingMode
+    {
+        get => _activeRecordingMode;
+        set => SetProperty(ref _activeRecordingMode, value);
+    }
+
+    /// <summary>
+    /// A recording start that has not opened the microphone yet: it is still capturing
+    /// the application context or loading a model (#3018). Null while none is. UI thread only.
+    /// </summary>
+    private PendingRecordingStart? _pendingRecordingStart;
+
+    /// <summary>
+    /// A dictation's hold on the shared Parakeet daemon (#2839), from the start's model
+    /// check to the end of its transcription: a Local API or History Retry reload for
+    /// another model waits for it. Null when no Parakeet dictation runs.
+    /// </summary>
+    private IDisposable? _parakeetRecordingLease;
+
+    private void ReleaseParakeetRecordingLease()
+    {
+        Interlocked.Exchange(ref _parakeetRecordingLease, null)?.Dispose();
+    }
+
+    private sealed class PendingRecordingStart(bool fromPushToTalk)
+    {
+        /// <summary>Held by the push-to-talk key, so letting go of the key ends it.</summary>
+        public bool FromPushToTalk { get; } = fromPushToTalk;
+
+        /// <summary>The user stopped or cancelled before the microphone opened; it must stay closed.</summary>
+        public bool Abandoned { get; set; }
+    }
+
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
 
     // DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
@@ -246,7 +282,7 @@ public partial class MainViewModel : ViewModelBase
         _vocabularyService = VocabularyService.Instance;
         _settingsService = SettingsService.Instance;
         _storageService = StorageService.Instance;
-        _shortcutService = new KeyboardShortcutService();
+        _shortcutService = new KeyboardShortcutService { CanCancel = CanCancelShortcut };
         _pushToTalkMonitor = new PushToTalkMonitor();
 
         // Initialize handler delegates for proper unsubscription
@@ -330,8 +366,10 @@ public partial class MainViewModel : ViewModelBase
     // transcription and the paste target only through these, so the smoke suite
     // can drive that whole path with fakes. Its check pins the rule that a mode
     // switch mid-dictation (tray or hotkey) leaves the recording on the mode it
-    // started with. All three are null in the app.
+    // started with. All are null in the app.
     // =========================================================================
+
+    internal Func<Mode, Task>? CaptureRecordingContextOverride { get; set; }
 
     /// <summary>Test seam: null in the app, which records with <see cref="_recorderService"/>.</summary>
     internal IDictationRecorder? DictationRecorderOverride { get; set; }
@@ -378,8 +416,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// A provider's cached health changed, e.g. the probe after a key save found the
     /// key rejected (#2547). Same UI-thread hop as a licence or key change. Only the
-    /// selected mode's provider can change the bar, and a re-probe's interim Checking
-    /// is skipped so the last verdict stays on screen instead of flashing Ready.
+    /// selected mode's provider can change the bar. The last credential verdict
+    /// stays available while a re-probe runs.
     /// </summary>
     private void OnTranscriptionProviderHealthChanged(object? sender, CloudTranscriptionProvider provider)
         => RunModelStatusRefreshOnUiThread(() =>
@@ -389,7 +427,6 @@ public partial class MainViewModel : ViewModelBase
             {
                 var mode = SelectedMode;
                 if (mode == null || CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider) != provider) return;
-                if (ModelStatusProviderHealth.GetStatus(provider) == ProviderHealth.Checking) return;
             }
             catch (Exception ex)
             {
@@ -483,8 +520,16 @@ public partial class MainViewModel : ViewModelBase
     public void StopCloudKeepalive()
         => _transcriptionOrchestrator.StopKeepalive();
 
+    private void UpdateModelIdleTimeout()
+    {
+        TimeSpan? timeout = _settingsService.UnloadIdleModels ? TimeSpan.FromMinutes(1) : null;
+        _transcriptionService.SetIdleTimeout(timeout);
+        _parakeetTranscriptionService.SetIdleTimeout(timeout);
+    }
+
     private void OnSettingsChanged(object? sender, EventArgs e)
     {
+        UpdateModelIdleTimeout();
         RegisterShortcutsFromSettings();
         // After, not before: RegisterShortcutsFromSettings is what refreshes HotkeyText,
         // and the Start Recording badge shows the same chord the status bar does.
@@ -503,6 +548,10 @@ public partial class MainViewModel : ViewModelBase
             { "changeMode", _settingsService.ChangeModeShortcut }
         };
 
+        var pushToTalk = _settingsService.PushToTalk;
+        if (pushToTalk is { Mode: PushToTalkMode.Custom, CustomShortcut: { IsMouseShortcut: true } button })
+            shortcuts["pushToTalk"] = button;
+
         _shortcutService.AttachWindowIfNeeded();
         var results = _shortcutService.RegisterShortcuts(shortcuts);
 
@@ -513,10 +562,10 @@ public partial class MainViewModel : ViewModelBase
             if (kvp.Value.IsFailure)
             {
                 int win32Error = ShortcutValidationService.ExtractWin32ErrorCode(kvp.Value.Error);
-                string userMessage = ShortcutValidationService.GetRegistrationErrorMessage(
-                    win32Error,
-                    shortcuts[kvp.Key]
-                );
+                var shortcut = shortcuts[kvp.Key];
+                string userMessage = win32Error == 0 && _shortcutService.FindMouseShortcutOwner(shortcut) is { } owner
+                    ? Loc.S("settings.shortcuts.error.duplicate", Loc.S($"settings.shortcuts.{owner}.label"), shortcut.ToDisplayString())
+                    : ShortcutValidationService.GetRegistrationErrorMessage(win32Error, shortcut);
                 conflictMessages.Add(userMessage);
                 LoggingService.Warn($"Shortcut registration failed for '{kvp.Key}': {kvp.Value.Error}");
             }
@@ -527,7 +576,7 @@ public partial class MainViewModel : ViewModelBase
         HotkeyText = shortcuts["toggle"].ToDisplayString();
         StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
 
-        _pushToTalkMonitor.Configure(_settingsService.PushToTalk);
+        _pushToTalkMonitor.Configure(pushToTalk);
         _pushToTalkMonitor.Start();
     }
 
@@ -544,6 +593,8 @@ public partial class MainViewModel : ViewModelBase
             UpdateModelStatus();
             InitializeShortcuts();
             InitializeLocalModelHealthMonitoring();
+            _parakeetTranscriptionService.IdleUnloaded = OnModelIdleUnloaded;
+            UpdateModelIdleTimeout();
             _pasteService = new SmartPasteService();
             await AutoLoadModelAsync();
             await InitializeGettingStartedAsync();
@@ -743,8 +794,8 @@ public partial class MainViewModel : ViewModelBase
     /// The error toast for a failed transcription (issue #1842). Dictation and
     /// Transcribe File all build their toast here, so a credential error routes to Settings
     /// the same way on every path: ApiKeyMissing/Unauthorized open the API-keys manager,
-    /// CloudAccountRequired opens the HW Cloud page (account key entry, NOT the BYOK
-    /// manager). Any other failure shows its message with no button.
+    /// a missing Cloud account or insufficient credits open the Cloud page.
+    /// Any other failure shows its message with no button.
     /// </summary>
     internal static ErrorToastEventArgs TranscriptionFailureToast(Exception ex)
     {
@@ -756,7 +807,8 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var isCredentialError = txEx.Code is TranscriptionErrorCode.ApiKeyMissing or TranscriptionErrorCode.Unauthorized;
-        var isCloudAccountError = txEx.Code == TranscriptionErrorCode.CloudAccountRequired;
+        var isCloudAccountError = txEx.Code == TranscriptionErrorCode.CloudAccountRequired
+            || (txEx.Code == TranscriptionErrorCode.QuotaExceeded && txEx.IsInsufficientCredits);
         return new ErrorToastEventArgs(
             txEx.GetUserMessage(),
             showSettingsButton: isCredentialError || isCloudAccountError,
@@ -1011,7 +1063,12 @@ public partial class MainViewModel : ViewModelBase
 
         // A failed preload must not abort startup, so the error is reported and
         // dropped here. StartRecordingAsync retries the load and shows the toast.
-        try { await LoadModelAsync(); }
+        try
+        {
+            await LoadModelAsync(isPreload: true);
+            if (mode.LocalEngine != "parakeet" && IsLocalProviderReady(mode))
+                _transcriptionService.PrewarmSelectedModel();
+        }
         catch (Exception ex) { ReportBackgroundModelLoadFailure("startup", mode, ex); }
     }
 
@@ -1020,7 +1077,7 @@ public partial class MainViewModel : ViewModelBase
     // reached Sentry with no engine and no model (HYPERWHISPER-XG).
     private async void LoadModelInBackground(Mode mode)
     {
-        try { await LoadModelAsync(); }
+        try { await LoadModelAsync(isPreload: true); }
         catch (Exception ex) { ReportBackgroundModelLoadFailure("mode_switch", mode, ex); }
     }
 
@@ -1061,6 +1118,13 @@ public partial class MainViewModel : ViewModelBase
     // =========================================================================
     // BROKEN LOCAL MODELS (#1598)
     // =========================================================================
+
+    private void OnModelIdleUnloaded()
+    {
+        var dispatcher = WpfApplication.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.HasShutdownStarted)
+            dispatcher.BeginInvoke(UpdateModelStatus);
+    }
 
     private void InitializeLocalModelHealthMonitoring()
     {
@@ -1258,16 +1322,28 @@ public partial class MainViewModel : ViewModelBase
             }
 
             // Eagerly load local model in background so it's ready when the user starts recording
-            if (value.ProviderType != "cloud" && PlatformHelper.SupportsLocalTranscription)
+            if (value.ProviderType != "cloud"
+                && PlatformHelper.SupportsLocalTranscription
+                && IsLocalModelDownloaded(value))
             {
-                var model = WhisperModelInfo.AllModels.FirstOrDefault(m => m.Type == value.ModelType);
-                if (model != null && _modelService.IsModelDownloaded(model))
-                {
-                    LoadModelInBackground(value);
-                }
+                LoadModelInBackground(value);
             }
         }
     }
+
+    /// <summary>
+    /// A Parakeet-family load replaces the one shared daemon and ends what runs on it, and
+    /// every mode write re-selects the current mode (#3184). So the preload is left out
+    /// while a dictation, a file job, the Local API or a History retry needs the daemon;
+    /// the next recording start loads the model (<see cref="IsLocalProviderReady(Mode)"/>).
+    /// Ask it holding <see cref="_modelLoadLock"/>: a preload queues behind the GUI's own
+    /// load, it does not give way to it.
+    /// </summary>
+    private bool ParakeetPreloadWouldEndAJob() =>
+        IsRecording
+        || IsTranscribing
+        || _parakeetFileJobOwnsDaemon
+        || _parakeetTranscriptionService.IsInUse;
 
     partial void OnIsRecordingChanged(bool value)
     {
@@ -1277,7 +1353,7 @@ public partial class MainViewModel : ViewModelBase
         // loads the model while the user speaks, and cannot idle out mid-recording.
         if (value)
         {
-            var mode = _activeRecordingMode;
+            var mode = ActiveRecordingMode;
             if (mode != null && mode.ProviderType != "cloud" && mode.LocalEngine != "parakeet")
             {
                 _transcriptionService.NotifyWhisperRecordingStarted();
@@ -1291,6 +1367,7 @@ public partial class MainViewModel : ViewModelBase
         if (!value && !IsTranscribing)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
+            LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
     }
 
@@ -1299,6 +1376,8 @@ public partial class MainViewModel : ViewModelBase
         if (!value && !IsRecording)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
+            // File transcription restores its selected model separately.
+            if (!_fileTranscriptionActive) LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
     }
 
@@ -1452,9 +1531,13 @@ public partial class MainViewModel : ViewModelBase
     /// and shows nothing — the transcript survives only in History.
     /// </summary>
     public bool HasDictationInFlight =>
-        IsRecording || IsTranscribing || IsModelLoading;
+        ActiveRecordingMode != null || IsRecording || IsTranscribing || IsModelLoading;
 
-    private async Task LoadModelAsync()
+    /// <param name="isPreload">
+    /// Nobody waits for this load, so a Parakeet one gives way to a job on the daemon
+    /// (<see cref="ParakeetPreloadWouldEndAJob"/>).
+    /// </param>
+    private async Task LoadModelAsync(bool isPreload = false)
     {
         if (!PlatformHelper.SupportsLocalTranscription)
         {
@@ -1467,7 +1550,7 @@ public partial class MainViewModel : ViewModelBase
         // Route to engine-specific loader
         if (SelectedMode.LocalEngine == "parakeet")
         {
-            await LoadParakeetModelAsync();
+            await LoadParakeetModelAsync(isPreload: isPreload);
         }
         else
         {
@@ -1505,7 +1588,7 @@ public partial class MainViewModel : ViewModelBase
         // Not while an unload is pending (#1609): the model is about to go, so
         // queue on the lock behind the unload and load it again.
         if (_transcriptionService.IsLoadedAndStaying(modelPath)) return;
-        if (ParakeetFileJobKeepsWhisperOut()) return;
+        if (ParakeetJobKeepsWhisperOut()) return;
 
         // Serialize model loads — concurrent WhisperFactory.FromPath calls cause
         // native access violations (0xC0000005) in the whisper.cpp library.
@@ -1514,7 +1597,7 @@ public partial class MainViewModel : ViewModelBase
         {
             // Re-check after acquiring lock (another caller may have loaded it)
             if (_transcriptionService.IsLoadedAndStaying(modelPath)) return;
-            if (ParakeetFileJobKeepsWhisperOut()) return;
+            if (ParakeetJobKeepsWhisperOut()) return;
 
             // Inside the lock (#1534): a Parakeet load can hold the lock while it
             // waits out a running Whisper job, and a Whisper load queued behind it
@@ -1556,35 +1639,33 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private volatile bool _parakeetFileJobOwnsDaemon;
 
-    /// <summary>Set when a Whisper load was held out by that file job, so it runs once the job ends.</summary>
-    private volatile bool _whisperLoadHeldForParakeetFileJob;
+    /// <summary>Run a deferred Whisper preload once the Parakeet job ends.</summary>
+    private volatile bool _whisperLoadHeldForParakeetJob;
 
-    private bool ParakeetFileJobKeepsWhisperOut()
+    private bool ParakeetJobKeepsWhisperOut()
     {
-        if (!_parakeetFileJobOwnsDaemon) return false;
+        // A dictation stays on the mode it started with through transcription.
+        // During startup it can still follow a switch to another mode.
+        var dictating = (IsRecording || IsTranscribing)
+            && ActiveRecordingMode is { } mode && UsesLocalParakeet(mode);
+        if (!_parakeetFileJobOwnsDaemon && !dictating) return false;
 
-        LoggingService.Info("LoadWhisperModelAsync: A Parakeet file transcription owns the engine; not loading Whisper");
-        _whisperLoadHeldForParakeetFileJob = true;
+        LoggingService.Info("LoadWhisperModelAsync: Waiting for the Parakeet job to finish");
+        _whisperLoadHeldForParakeetJob = true;
         UpdateModelStatus();
         return true;
     }
 
-    /// <summary>
-    /// Call once the Parakeet file job no longer needs its daemon (it ended, or
-    /// its load failed). Clear <see cref="_parakeetFileJobOwnsDaemon"/> first, so
-    /// the idle housekeeping can dispose the daemon again. Pass keepStatusText when
-    /// the job left a result on the status bar (#1519): the load must not replace it
-    /// with Loading and then Ready.
-    /// </summary>
-    private void LoadWhisperHeldOutByParakeetFileJob(bool keepStatusText)
+    /// <summary>Recheck the selection when a deferred load can run.</summary>
+    private void LoadWhisperHeldOutByParakeetJob(bool keepStatusText)
     {
-        if (!_whisperLoadHeldForParakeetFileJob) return;
-        _whisperLoadHeldForParakeetFileJob = false;
+        if (!_whisperLoadHeldForParakeetJob) return;
+        _whisperLoadHeldForParakeetJob = false;
 
         var mode = SelectedMode;
         if (mode == null || mode.ProviderType == "cloud" || mode.LocalEngine == "parakeet") return;
 
-        LoggingService.Info("MainViewModel: Parakeet file transcription ended; loading the Whisper model it held out");
+        LoggingService.Info("MainViewModel: Parakeet job ended; loading the Whisper model it held out");
         LoadHeldWhisperModelInBackground(mode, keepStatusText);
     }
 
@@ -1597,7 +1678,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <param name="keepStatusText">As for <see cref="LoadWhisperModelAsync"/>.</param>
-    private async Task LoadParakeetModelAsync(bool keepStatusText = false)
+    /// <param name="isPreload">As for <see cref="LoadModelAsync"/>.</param>
+    private async Task LoadParakeetModelAsync(bool keepStatusText = false, bool isPreload = false)
     {
         var mode = SelectedMode;
         if (mode == null) return;
@@ -1618,7 +1700,7 @@ public partial class MainViewModel : ViewModelBase
         // #1534: the work under the model lock lives in its own method, so a
         // `return` inside its try cannot skip the follow-up below. (It did: the
         // superseded reload sat after the finally and never ran.)
-        var outcome = await LoadParakeetModelUnderLockAsync(mode, model, language, keepStatusText);
+        var outcome = await LoadParakeetModelUnderLockAsync(mode, model, language, keepStatusText, isPreload);
         if (outcome != ParakeetLoadOutcome.SupersededAfterWhisperUnload)
         {
             return;
@@ -1638,7 +1720,7 @@ public partial class MainViewModel : ViewModelBase
         var current = SelectedMode;
         if (current != null && current.ProviderType != "cloud" && IsLocalModelDownloaded(current))
         {
-            await LoadModelAsync();
+            await LoadModelAsync(isPreload);
         }
     }
 
@@ -1665,7 +1747,7 @@ public partial class MainViewModel : ViewModelBase
     /// finally only.
     /// </summary>
     private async Task<ParakeetLoadOutcome> LoadParakeetModelUnderLockAsync(
-        Mode mode, ParakeetModelInfo model, string? language, bool keepStatusText = false)
+        Mode mode, ParakeetModelInfo model, string? language, bool keepStatusText = false, bool isPreload = false)
     {
         await _modelLoadLock.WaitAsync();
         try
@@ -1682,6 +1764,14 @@ public partial class MainViewModel : ViewModelBase
             {
                 // Nothing touched yet; the newest selection's own load handles it.
                 LoggingService.Info("LoadParakeetModelAsync: Mode changed while waiting for the model lock; skipped the Parakeet daemon");
+                return ParakeetLoadOutcome.SupersededBeforeUnload;
+            }
+
+            // Asked here so that a preload does not unload Whisper for a daemon it may not
+            // start. TryLoadIfIdleAsync below decides again, in one step with the load (#3184).
+            if (isPreload && ParakeetPreloadWouldEndAJob())
+            {
+                LoggingService.Info("LoadParakeetModelAsync: A job is using the Parakeet daemon; skipped the preload");
                 return ParakeetLoadOutcome.SupersededBeforeUnload;
             }
 
@@ -1720,7 +1810,20 @@ public partial class MainViewModel : ViewModelBase
                 return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
             }
 
-            await _parakeetTranscriptionService.InitializeAsync(_parakeetModelService.GetModelDirectory(model), language);
+            var modelDirectory = _parakeetModelService.GetModelDirectory(model);
+            if (!isPreload)
+            {
+                await _parakeetTranscriptionService.InitializeAsync(modelDirectory, language);
+            }
+            else if (!await _parakeetTranscriptionService.TryLoadIfIdleAsync(modelDirectory, language))
+            {
+                LoggingService.Info("LoadParakeetModelAsync: Parakeet preload did not complete");
+                if (unloaded) return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
+                UpdateModelStatus();
+                if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
+                return ParakeetLoadOutcome.SupersededBeforeUnload;
+            }
+
             IsModelLoaded = true;
             ModelStatus = Loc.S("status.model.parakeet.ready", model.DisplayName, _parakeetTranscriptionService.ActiveProvider ?? "CPU");
             if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
@@ -1856,8 +1959,8 @@ public partial class MainViewModel : ViewModelBase
                 hasApiKey: !usesAccountKey
                     && provider != CloudTranscriptionProvider.None
                     && ModelStatusApiKeys.HasApiKey(provider),
-                // The cached probe verdict only; the status bar never probes.
-                health: ModelStatusProviderHealth.GetStatus(provider));
+                // A re-probe or TTL expiry must not hide a rejected key.
+                health: ModelStatusProviderHealth.GetLastCredentialVerdict(provider));
             // Option A: when it is Ready, name the MODEL (the logo and route badge beside it say
             // who made it and where it runs). While a credential is missing or rejected, name what
             // holds that credential instead: "HyperWhisper Cloud (Not activated)", not
@@ -1965,10 +2068,16 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    internal bool CanCancelShortcut() =>
+        IsRecording || IsTranscribing || _pendingRecordingStart is { Abandoned: false };
+
     private async Task HandleShortcutPressedAsync(KeyboardShortcutService.ShortcutEventArgs e)
     {
         switch (e.Name)
         {
+            case "pushToTalk":
+                _pushToTalkMonitor.HandleMouseButton(down: true);
+                break;
             case "toggle":
                 _transcriptionOrchestrator.PrewarmCloudConnectionIfActive(SelectedMode);
                 if (_hotkeyBlocked || IsTranscribing)
@@ -1994,10 +2103,12 @@ public partial class MainViewModel : ViewModelBase
                 _lastToggleTime = DateTime.Now;
 
                 if (IsRecording) await StopRecordingAndTranscribeAsync();
+                else if (_pendingRecordingStart is { Abandoned: false }) AbandonPendingRecordingStart("toggle shortcut");
                 else await StartRecordingAsync();
                 break;
             case "cancel":
                 if (IsRecording || IsTranscribing) await HandleCancelRequest();
+                else AbandonPendingRecordingStart("cancel shortcut");
                 break;
             case "changeMode":
                 // CycleMode goes through TrySelectMode, which refuses while the
@@ -2012,6 +2123,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OnShortcutReleased(object? sender, KeyboardShortcutService.ShortcutEventArgs e)
     {
+        if (e.Name == "pushToTalk") _pushToTalkMonitor.HandleMouseButton(down: false);
         if (e.Name == "toggle")
         {
             _toggleShortcutHeld = false;
@@ -2037,11 +2149,13 @@ public partial class MainViewModel : ViewModelBase
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (!IsRecording)
             {
-                await StartRecordingAsync();
+                await StartRecordingAsync(fromPushToTalk: true);
 
                 // If recording failed to start (early return in StartRecordingAsync),
                 // reset the monitor so it doesn't carry stale PttActive/LatchActive state.
-                if (!IsRecording) _pushToTalkMonitor.ResetToIdle();
+                // Not while a newer press's start is pending: the monitor is tracking that
+                // key now, and a reset would lose its release (#3018).
+                if (!IsRecording && _pendingRecordingStart?.FromPushToTalk != true) _pushToTalkMonitor.ResetToIdle();
             }
             else
             {
@@ -2053,7 +2167,7 @@ public partial class MainViewModel : ViewModelBase
         catch (Exception ex)
         {
             LoggingService.Error($"OnPushToTalkPressed: unhandled error - {ex.Message}", ex);
-            _pushToTalkMonitor.ResetToIdle();
+            if (!IsRecording && _pendingRecordingStart?.FromPushToTalk != true) _pushToTalkMonitor.ResetToIdle();
         }
     }
 
@@ -2065,6 +2179,7 @@ public partial class MainViewModel : ViewModelBase
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (IsRecording) await StopRecordingAndTranscribeAsync();
+            else if (_pendingRecordingStart?.FromPushToTalk == true) AbandonPendingRecordingStart("push-to-talk release");
         }
         catch (Exception ex)
         {
@@ -2081,6 +2196,7 @@ public partial class MainViewModel : ViewModelBase
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (IsRecording) await CancelRecordingAsync();
+            else if (_pendingRecordingStart?.FromPushToTalk == true) AbandonPendingRecordingStart("push-to-talk interference");
         }
         catch (Exception ex)
         {
@@ -2089,7 +2205,20 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public async Task StartRecordingAsync()
+    /// <summary>
+    /// Ends a start that is still waiting for its model (#3018): it finishes the load, so
+    /// the model is warm for the next dictation, and then leaves the microphone closed.
+    /// </summary>
+    private void AbandonPendingRecordingStart(string reason)
+    {
+        if (_pendingRecordingStart is not { Abandoned: false } start) return;
+
+        start.Abandoned = true;
+        LoggingService.Info($"MainViewModel: Recording start abandoned before the microphone opened ({reason})");
+    }
+
+    /// <param name="fromPushToTalk">The push-to-talk key is held for this start, so its release abandons it.</param>
+    public async Task StartRecordingAsync(bool fromPushToTalk = false)
     {
         // ONBOARDING EXCLUSIVITY. The global toggle shortcut is a process-wide
         // WH_KEYBOARD_LL hook, so WPF modality cannot reach it: without this guard
@@ -2123,41 +2252,103 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        // No local trial gate — local transcription is unlimited (open source).
+        // One start at a time (#3018): a second one would open the microphone twice.
+        // An abandoned start does not count: a quick tap and then a real press must
+        // record, so the new start replaces it and the old one only unwinds.
+        if (_pendingRecordingStart is { Abandoned: false })
+        {
+            LoggingService.Info("StartRecordingAsync: Ignored while another recording start is pending");
+            return;
+        }
+
+        var start = new PendingRecordingStart(fromPushToTalk);
+        _pendingRecordingStart = start;
 
         var recordingMode = SelectedMode;
-        _activeRecordingMode = recordingMode;
-
-        LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
-
-        // Capture the foreground window before any UI is shown.
-        // The clipboard session starts later, after model readiness checks, so failed starts
-        // do not cancel pending clipboard restoration from the previous recording.
-        _pasteService?.CaptureForegroundWindow();
-
-        // Capture application context BEFORE showing overlay (overlay steals focus).
-        // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
-        await TryCaptureApplicationContextAsync(recordingMode);
-
-        // CLOUD VS LOCAL MODEL LOADING
-        // Cloud modes don't need a local model loaded - they use the API
-        // Local modes need the Whisper model loaded into GPU memory
-        if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
+        IDisposable? parakeetLease = null;
+        void UpdateParakeetLease(Mode mode)
         {
-            var readyMode = await LoadModelForRecordingAsync(recordingMode);
-            if (readyMode == null)
+            if (UsesLocalParakeet(mode))
             {
-                CleanupFailedRecordingStart();
-                return;
+                parakeetLease ??= _parakeetTranscriptionService.ReserveForJob();
+            }
+            else
+            {
+                parakeetLease?.Dispose();
+                parakeetLease = null;
+            }
+        }
+
+        try
+        {
+            DismissCancelConfirmation();
+            ActiveRecordingMode = recordingMode;
+
+            LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
+
+            // Capture the foreground window before any UI is shown.
+            // The clipboard session starts later, after model readiness checks, so failed starts
+            // do not cancel pending clipboard restoration from the previous recording.
+            _pasteService?.CaptureForegroundWindow();
+
+            // Reserve before checking readiness so an idle reload cannot replace the model.
+            UpdateParakeetLease(recordingMode);
+
+            // After idle shutdown, overlap native loading with context capture
+            // and microphone setup as well as the recording itself.
+            if (recordingMode.ProviderType != "cloud" && recordingMode.LocalEngine != "parakeet"
+                && IsLocalProviderReady(recordingMode))
+                _transcriptionService.PrewarmSelectedModel();
+
+            // Capture application context BEFORE showing overlay (overlay steals focus).
+            // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
+            await (CaptureRecordingContextOverride?.Invoke(recordingMode)
+                ?? TryCaptureApplicationContextAsync(recordingMode));
+            if (start.Abandoned) return;
+
+            if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
+            {
+                var readyMode = await LoadModelForRecordingAsync(recordingMode, start, UpdateParakeetLease);
+                if (start.Abandoned) return;
+                if (readyMode == null)
+                {
+                    CleanupFailedRecordingStart();
+                    return;
+                }
+
+                if (!ReferenceEquals(readyMode, recordingMode))
+                {
+                    DropScreenOcrTheModeDoesNotWant(readyMode);
+                }
+
+                recordingMode = readyMode;
+                ActiveRecordingMode = readyMode;
             }
 
-            if (!ReferenceEquals(readyMode, recordingMode))
+            if (UsesLocalParakeet(recordingMode))
             {
-                DropScreenOcrTheModeDoesNotWant(readyMode);
+                _parakeetRecordingLease = parakeetLease;
+                parakeetLease = null;
             }
-
-            recordingMode = readyMode;
-            _activeRecordingMode = readyMode;
+        }
+        catch
+        {
+            // A newer press may already own the file gate.
+            if (ReferenceEquals(_pendingRecordingStart, start)) ActiveRecordingMode = null;
+            throw;
+        }
+        finally
+        {
+            parakeetLease?.Dispose();
+            if (ReferenceEquals(_pendingRecordingStart, start))
+            {
+                _pendingRecordingStart = null;
+                if (start.Abandoned)
+                {
+                    _capturedApplicationContext = null;
+                    ActiveRecordingMode = null;
+                }
+            }
         }
 
         AudioEnvironmentService.AudioEnvironmentRestoreClaim? audioRestoreClaim = null;
@@ -2267,7 +2458,8 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// Loads the local model a dictation start needs, and returns the mode the
-    /// recording is for once that mode's engine is ready; null after a toast.
+    /// recording is for once that mode's engine is ready; null after a toast, or when
+    /// the start was abandoned during the load.
     ///
     /// The load can wait out a whole Whisper file job (#1534), and the user can
     /// switch mode during it. <see cref="LoadModelAsync"/> loads for the mode
@@ -2278,7 +2470,8 @@ public partial class MainViewModel : ViewModelBase
     /// back mid-load can leave the engine down again, so it loads again, a few
     /// times at most.
     /// </summary>
-    private async Task<Mode?> LoadModelForRecordingAsync(Mode recordingMode)
+    private async Task<Mode?> LoadModelForRecordingAsync(
+        Mode recordingMode, PendingRecordingStart start, Action<Mode> updateParakeetLease)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -2294,16 +2487,22 @@ public partial class MainViewModel : ViewModelBase
 
             try
             {
+                // LoadModelAsync follows the selection, which can change during context capture.
+                updateParakeetLease(SelectedMode ?? recordingMode);
                 await LoadModelAsync();
             }
             catch (Exception ex)
             {
                 LoggingService.Error($"StartRecordingAsync: Model load failed - {ex.Message}");
+                if (start.Abandoned) return null;
                 ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
                     Loc.S("errors.modelLoadFailed"),
                     showSettingsButton: false));
                 return null;
             }
+
+            // The user stopped during the load: no further load, no toast (#3018).
+            if (start.Abandoned) return null;
 
             var selected = SelectedMode;
             if (selected != null && !ReferenceEquals(selected, recordingMode))
@@ -2312,6 +2511,8 @@ public partial class MainViewModel : ViewModelBase
                 recordingMode = selected;
             }
 
+            // A switch during the load can land on an already warm daemon.
+            updateParakeetLease(recordingMode);
             if (recordingMode.ProviderType == "cloud" || IsLocalProviderReady(recordingMode))
             {
                 return recordingMode;
@@ -2414,11 +2615,14 @@ public partial class MainViewModel : ViewModelBase
         if (recordingMode.EnableScreenOCR && recordingMode.PostProcessingMode != 0)
         {
             // ast-grep-ignore: no-unguarded-optional-assembly-use -- this IS the guarded boundary, reached only through OptionalAssemblyGuard.TryRunAsync.
-            _capturedApplicationContext ??= new HyperWhisper.Services.ApplicationContext();
-            _capturedApplicationContext.ScreenOCRText = await ScreenOCRCaptureService.Instance.CaptureAndOcrAsync();
-            if (_capturedApplicationContext.ScreenOCRText != null)
+            var context = _capturedApplicationContext ??= new HyperWhisper.Services.ApplicationContext();
+            // Kept in a local across the wait: a newer start may own the field by the time
+            // this start's screen has been read (#3018).
+            var screenText = await ScreenOCRCaptureService.Instance.CaptureAndOcrAsync();
+            context.ScreenOCRText = screenText;
+            if (screenText != null)
             {
-                LoggingService.Info($"Screen OCR captured: {_capturedApplicationContext.ScreenOCRText.Length} characters");
+                LoggingService.Info($"Screen OCR captured: {screenText.Length} characters");
             }
         }
     }
@@ -2441,12 +2645,13 @@ public partial class MainViewModel : ViewModelBase
 
     private void CleanupFailedRecordingStart()
     {
+        ReleaseParakeetRecordingLease();
         DictationRecorder.RestoreMicVolume();
         RestoreAudioEnvironment();
         ResumeMicrophoneKeepWarm();
         _pasteService?.EndRecordingSession();
         _capturedApplicationContext = null;
-        _activeRecordingMode = null;
+        ActiveRecordingMode = null;
     }
 
 
@@ -2490,7 +2695,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task StopRecordingAndTranscribeAsync()
     {
         LoggingService.LogPerformanceMarker("TranscriptionFlow", "StopRecordingAndTranscribeAsync invoked");
-        var recordingMode = _activeRecordingMode ?? SelectedMode;
+        var recordingMode = ActiveRecordingMode ?? SelectedMode;
         if (recordingMode == null)
         {
             LoggingService.Warn("StopRecordingAndTranscribeAsync: No active recording mode");
@@ -2507,6 +2712,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _isStoppingRecording = true;
+        DismissCancelConfirmation();
 
         _durationGuard = null;
         _durationTimer?.Stop();
@@ -2585,7 +2791,7 @@ public partial class MainViewModel : ViewModelBase
             try
             {
                 var fileInfo = new FileInfo(permanentAudioPath);
-                LoggingService.Info($"TranscriptionFlow: Audio saved to history ({permanentAudioPath}, {fileInfo.Length:N0} bytes, {RecordingDuration.TotalSeconds:F2}s)");
+                LoggingService.Info($"TranscriptionFlow: Audio saved to history ({LoggingService.DescribePath(permanentAudioPath)}, {fileInfo.Length:N0} bytes, {RecordingDuration.TotalSeconds:F2}s)");
             }
             catch (Exception ex)
             {
@@ -2642,61 +2848,13 @@ public partial class MainViewModel : ViewModelBase
             providerStopwatch.Stop();
             LoggingService.Info($"TranscriptionFlow: Transcription completed in {providerStopwatch.ElapsedMilliseconds}ms via {result.TranscriptionProvider}");
 
-            // HISTORY INTEGRATION - STEP 5: Update transcript with success
-            // This changes status from "processing" to "completed" in History view
-            transcript.Text = result.FinalText;
-            transcript.TranscribedText = result.RawText;
-            transcript.PostProcessedText = result.PostProcessedText;
-            transcript.Status = TranscriptStatus.Completed;
-            transcript.TranscriptionProvider = result.TranscriptionProvider;
-            transcript.PostProcessingProvider = result.PostProcessingProvider;
+            ApplyTranscriptionResult(transcript, result);
             // Option A: save the model with the row so History can draw logo + model + badge.
             WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
 
-            // No local usage recording — local transcription is unlimited (open source).
-
             // STEP 6: Smart paste FIRST, then persist to DB (paste is latency-critical)
-            string modeLanguage = recordingMode.Language ?? "auto";
-            string textToProcess = result.FinalText;
-            if (recordingMode.RemoveTrailingPeriod)
-            {
-                textToProcess = TranscriptionTextProcessing.RemoveTrailingPeriod(textToProcess);
-            }
-
-            // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
-            if (SettingsService.Instance.AutocapitalizeInsert)
-            {
-                var ctx = TextFieldContextHelper.GetFocusedElementContext();
-                textToProcess = TranscriptionTextProcessing.ApplyAutocapitalize(textToProcess, ctx);
-            }
-
-            string spacedText = TranscriptionTextProcessing.AppendTrailingSpace(textToProcess, modeLanguage);
-
-            SmartPasteResult pasteResult = SmartPasteResult.Failed;
-            // Stays false on the auto-paste-disabled branch, which reports its
-            // own refused copy below.
-            var autoPasteLostTranscript = false;
-            if (SettingsService.Instance.AutoPasteEnabled)
-            {
-                (pasteResult, autoPasteLostTranscript) = DeliverAutoPasteOverride != null
-                    ? await DeliverAutoPasteOverride(spacedText)
-                    : await DeliverAutoPasteAsync(_pasteService, spacedText);
-            }
-            else
-            {
-                // The return value decides the result. CopyToClipboard refuses
-                // while TextDeliveryGate is up, and reporting "Copied" for text
-                // that reached no sink at all is how a transcript gets lost with a
-                // success overlay on top of it.
-                var copied = _pasteService?.CopyToClipboard(spacedText) ?? false;
-                pasteResult = copied ? SmartPasteResult.CopiedToClipboard : SmartPasteResult.Failed;
-                LoggingService.Debug(copied
-                    ? "MainViewModel: Auto-paste disabled, text copied to clipboard only"
-                    : "MainViewModel: Auto-paste disabled and the clipboard copy was refused; text was not delivered");
-
-                if (!copied)
-                    ReportUndeliveredTranscript();
-            }
+            string spacedText = PrepareInsertText(recordingMode, result);
+            var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
             // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
             // SecureFieldSkipped intentionally left the transcription on the clipboard
@@ -2839,6 +2997,8 @@ public partial class MainViewModel : ViewModelBase
             _hotkeyBlocked = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Hotkey unblocked");
             EndJobStatus();
+            // Before IsTranscribing: its idle housekeeping may dispose the daemon now.
+            ReleaseParakeetRecordingLease();
             IsTranscribing = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", $"Exit transcribing state after {hangWatch.ElapsedMilliseconds}ms");
             hangCts.Cancel();
@@ -2851,7 +3011,7 @@ public partial class MainViewModel : ViewModelBase
             // Mark the recording session as complete. This allows the clipboard
             // restoration to clear its saved data after restoration is complete.
             _pasteService?.EndRecordingSession();
-            _activeRecordingMode = null;
+            ActiveRecordingMode = null;
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {
                 _activeTranscriptionCts = null;
@@ -2861,6 +3021,70 @@ public partial class MainViewModel : ViewModelBase
 
             // NOTE: Audio file is no longer deleted - kept for history and retry
         }
+    }
+
+    private static void ApplyTranscriptionResult(Transcript transcript, TranscriptionResult result)
+    {
+        // HISTORY INTEGRATION - STEP 5: Update transcript with success
+        // This changes status from "processing" to "completed" in History view
+        transcript.Text = result.FinalText;
+        transcript.TranscribedText = result.RawText;
+        transcript.PostProcessedText = result.PostProcessedText;
+        transcript.Status = TranscriptStatus.Completed;
+        transcript.TranscriptionProvider = result.TranscriptionProvider;
+        transcript.PostProcessingProvider = result.PostProcessingProvider;
+
+        // No local usage recording — local transcription is unlimited (open source).
+    }
+
+    private static string PrepareInsertText(Mode recordingMode, TranscriptionResult result)
+    {
+        string modeLanguage = recordingMode.Language ?? "auto";
+        string textToProcess = result.FinalText;
+        if (recordingMode.RemoveTrailingPeriod)
+        {
+            textToProcess = TranscriptionTextProcessing.RemoveTrailingPeriod(textToProcess);
+        }
+
+        // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
+        if (SettingsService.Instance.AutocapitalizeInsert)
+        {
+            var ctx = TextFieldContextHelper.GetFocusedElementContext();
+            textToProcess = TranscriptionTextProcessing.ApplyAutocapitalize(textToProcess, ctx);
+        }
+
+        return TranscriptionTextProcessing.AppendTrailingSpace(textToProcess, modeLanguage);
+    }
+
+    private async Task<(SmartPasteResult Result, bool LostTranscript)> DeliverInsertTextAsync(string spacedText)
+    {
+        SmartPasteResult pasteResult = SmartPasteResult.Failed;
+        // Stays false on the auto-paste-disabled branch, which reports its
+        // own refused copy below.
+        var autoPasteLostTranscript = false;
+        if (SettingsService.Instance.AutoPasteEnabled)
+        {
+            (pasteResult, autoPasteLostTranscript) = DeliverAutoPasteOverride != null
+                ? await DeliverAutoPasteOverride(spacedText)
+                : await DeliverAutoPasteAsync(_pasteService, spacedText);
+        }
+        else
+        {
+            // The return value decides the result. CopyToClipboard refuses
+            // while TextDeliveryGate is up, and reporting "Copied" for text
+            // that reached no sink at all is how a transcript gets lost with a
+            // success overlay on top of it.
+            var copied = _pasteService?.CopyToClipboard(spacedText) ?? false;
+            pasteResult = copied ? SmartPasteResult.CopiedToClipboard : SmartPasteResult.Failed;
+            LoggingService.Debug(copied
+                ? "MainViewModel: Auto-paste disabled, text copied to clipboard only"
+                : "MainViewModel: Auto-paste disabled and the clipboard copy was refused; text was not delivered");
+
+            if (!copied)
+                ReportUndeliveredTranscript();
+        }
+
+        return (pasteResult, autoPasteLostTranscript);
     }
 
     /// <summary>
@@ -2926,6 +3150,14 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showingCancelConfirmation;
 
+    private void DismissCancelConfirmation()
+    {
+        if (!ShowingCancelConfirmation) return;
+
+        ShowingCancelConfirmation = false;
+        HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// Called when user presses Escape during recording.
     /// Implements the same logic as macOS TranscriptionCoordinator.handleCancelShortcut():
@@ -2941,8 +3173,7 @@ public partial class MainViewModel : ViewModelBase
         // Escape dismisses confirmation and resumes recording
         if (ShowingCancelConfirmation)
         {
-            ShowingCancelConfirmation = false;
-            HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
+            DismissCancelConfirmation();
             LoggingService.Debug("Cancel confirmation dismissed, continuing recording");
             return;
         }
@@ -3005,12 +3236,7 @@ public partial class MainViewModel : ViewModelBase
     /// Stops recording and hides the overlay without transcribing.
     /// </summary>
     [RelayCommand]
-    public async Task ConfirmCancelRecordingAsync()
-    {
-        ShowingCancelConfirmation = false;
-        HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
-        await CancelRecordingAsync();
-    }
+    public Task ConfirmCancelRecordingAsync() => CancelRecordingAsync();
 
     /// <summary>
     /// Actually cancels the recording: stops recorder, cleans up, hides overlay.
@@ -3027,6 +3253,9 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
+            // Cancellation discards the take, even if stopping the recorder fails.
+            ReleaseParakeetRecordingLease();
+            DismissCancelConfirmation();
             LoggingService.Debug($"Cancelling recording (duration: {RecordingDuration.TotalSeconds:F1}s)");
 
             _durationGuard = null;
@@ -3050,7 +3279,7 @@ public partial class MainViewModel : ViewModelBase
                         try
                         {
                             File.Delete(tempPath);
-                            LoggingService.Debug($"Deleted cancelled recording: {tempPath}");
+                            LoggingService.Debug($"Deleted cancelled recording: {LoggingService.DescribePath(tempPath)}");
                         }
                         catch (Exception ex)
                         {
@@ -3074,6 +3303,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            ActiveRecordingMode = null;
             _isCancellingRecording = false;
         }
 
@@ -3115,8 +3345,11 @@ public partial class MainViewModel : ViewModelBase
         // StartRecordingAsync then reports it as not downloaded instead of
         // recording into a load failure.
         if (!IsLocalModelDownloaded(mode)) return false;
+        // The daemon can hold another Parakeet-family model, or this one started for a
+        // language it must be restarted to change (#3184).
         if (mode.LocalEngine == "parakeet")
-            return _parakeetTranscriptionService.IsAvailable;
+            return _parakeetTranscriptionService.IsAvailable
+                && !_parakeetTranscriptionService.NeedsReload(mode.LocalParakeetModel!, mode.Language);
         // A model a pending unload is about to dispose is not ready (#1609), and
         // neither is another mode's model (#1809): a load for mode A that ends
         // after a switch to mode B must not let B record with A's model.
@@ -3372,6 +3605,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task CleanupAsync()
     {
         // Unsubscribe from all events to prevent memory leaks
+        AbandonPendingRecordingStart("window cleanup");
         CancelActiveTranscription();
         _activeTranscriptionCts?.Dispose();
         _activeTranscriptionCts = null;
@@ -3386,6 +3620,7 @@ public partial class MainViewModel : ViewModelBase
         _shortcutService.ShortcutPressed -= OnShortcutPressed;
         _shortcutService.ShortcutReleased -= OnShortcutReleased;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+        _parakeetTranscriptionService.IdleUnloaded = null;
         LocalModelHealth.Changed -= OnLocalModelHealthChanged;
         ModelDownloadService.Instance.DownloadChanged -= OnModelDownloadChanged;
         _transcriptionOrchestrator.PostProcessingWarning -= _orchestratorWarningHandler;
@@ -3401,7 +3636,9 @@ public partial class MainViewModel : ViewModelBase
             _recorderService.RestoreMicVolume();
             await RestoreAudioEnvironmentImmediatelyAsync();
             ResumeMicrophoneKeepWarm();
-            _activeRecordingMode = null;
+            ActiveRecordingMode = null;
+            // The daemon outlives this window, so the hold on it must not.
+            ReleaseParakeetRecordingLease();
             var shouldFlushPendingClipboardRestore = _pasteService?.HasPendingClipboardRestore == true;
             _pasteService?.EndRecordingSession();
             if (shouldFlushPendingClipboardRestore)

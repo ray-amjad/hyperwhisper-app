@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
@@ -16,25 +17,50 @@ public partial class ParakeetTranscriptionService
     // DAEMON LIFECYCLE
     // =========================================================================
 
-    /// <summary>
-    /// Handles the daemon process exiting unexpectedly (crash detection).
-    /// Sets _isReady to false so subsequent transcription attempts will fail fast
-    /// or trigger auto-restart.
-    /// </summary>
-    private void OnDaemonExited(object? sender, EventArgs e)
+    // A delayed exit event must still find its own quit/kill request after a reload.
+    // Weak keys let disposed processes go once no event can reference them (#3040).
+    private sealed record RequestedExit(string Reason, int? Code = null);
+    private static readonly ConditionalWeakTable<Process, RequestedExit> s_requestedExits = new();
+
+    private readonly object _quitSync = new();
+
+    internal void OnDaemonExited(object? sender, EventArgs e)
     {
-        var exitCode = -1;
+        if (sender is not Process process)
+        {
+            return;
+        }
+
+        int? exitCode = null;
         try
         {
-            exitCode = _daemonProcess?.ExitCode ?? -1;
+            exitCode = process.ExitCode;
         }
         catch
         {
-            // Process may already be disposed
+            // Process may already be disposed (a reload's teardown)
         }
 
-        _isReady = false;
-        LoggingService.Warn($"ParakeetTranscriptionService: Daemon process exited unexpectedly (exit code: {exitCode})");
+        if (ReferenceEquals(_daemonProcess, process))
+        {
+            _isReady = false;
+        }
+
+        RequestedExit? request;
+        lock (_quitSync)
+        {
+            s_requestedExits.TryGetValue(process, out request);
+        }
+
+        exitCode ??= request?.Code ?? -1;
+        if (request != null && (request.Reason == "kill" || exitCode == 0))
+        {
+            LogDaemonExit(false, $"ParakeetTranscriptionService: Daemon process exited after {request.Reason} (exit code: {exitCode})");
+        }
+        else
+        {
+            LogDaemonExit(true, $"ParakeetTranscriptionService: Daemon process exited unexpectedly (exit code: {exitCode})");
+        }
     }
 
     /// <summary>
@@ -93,6 +119,8 @@ public partial class ParakeetTranscriptionService
         // dies writes its cause last. One capture per daemon start, so it starts empty.
         private readonly Queue<string> _tail = new();
         private int _lineCount;
+        // Followed line by line, so noise after a step cannot push it out of the tail (#3284).
+        private string _startStage = StartStageNoOutput;
         private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Add(string line)
@@ -103,15 +131,16 @@ public partial class ParakeetTranscriptionService
                 _tail.Enqueue(line);
                 if (_tail.Count > StartFailureTailLines) _tail.Dequeue();
                 _lineCount++;
+                _startStage = NextStartStage(_startStage, line);
             }
         }
 
-        /// <summary>Every stderr line the daemon wrote so far, and its last ones.</summary>
-        public (int LineCount, IReadOnlyList<string> Tail) TailSnapshot()
+        /// <summary>The start-up step reached, how many stderr lines the daemon wrote so far, and its last ones.</summary>
+        public (string StartStage, int LineCount, IReadOnlyList<string> Tail) TailSnapshot()
         {
             lock (_lines)
             {
-                return (_lineCount, _tail.ToArray());
+                return (_startStage, _lineCount, _tail.ToArray());
             }
         }
 
@@ -218,18 +247,42 @@ public partial class ParakeetTranscriptionService
             "Parakeet");
     }
 
-    private static void KillDaemonProcess(Process? process)
+    internal void SendQuit(Process daemon, TextWriter input)
     {
+        var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
+        // An exit during the write must wait for its outcome. A broken
+        // pipe means the daemon may have exited on its own.
+        lock (_quitSync)
+        {
+            input.WriteLine(quitCommand);
+            input.Flush();
+            s_requestedExits.AddOrUpdate(daemon, new("quit"));
+        }
+    }
+
+    internal static void KillDaemonProcess(Process? process, Action<Process>? kill = null)
+    {
+        if (process == null) return;
+        RequestedExit? previous = null;
+        RequestedExit? attempt = null;
         try
         {
-            if (process != null && !process.HasExited)
-            {
-                LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
-                process.Kill(entireProcessTree: true);
-            }
+            if (process.HasExited) return;
+            LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
+            s_requestedExits.TryGetValue(process, out previous);
+            attempt = new("kill");
+            s_requestedExits.AddOrUpdate(process, attempt);
+            if (kill == null) process.Kill(entireProcessTree: true);
+            else kill(process);
         }
         catch (Exception ex)
         {
+            // Quit can win the race between HasExited and Kill. Undo only this attempt.
+            if (attempt != null && s_requestedExits.TryGetValue(process, out var current) && ReferenceEquals(current, attempt))
+            {
+                if (previous != null) s_requestedExits.AddOrUpdate(process, previous);
+                else s_requestedExits.Remove(process);
+            }
             LoggingService.Warn($"ParakeetTranscriptionService: Failed to kill daemon process: {ex.Message}");
         }
     }
@@ -289,7 +342,11 @@ public partial class ParakeetTranscriptionService
         // wait below either lets it finish (a short clip) or cancels it as Cancelled. An
         // idle reload holding the lock has no grace (no active request budget) and is
         // cancelled at once (#1608 review).
-        _isReady = false;
+        lock (_drainSync)
+        {
+            _isReady = false;
+            CancelIdleTimerLocked();
+        }
         if (!transcriptionLockHeld)
         {
             CancelAndWaitForInFlightDrain("model disposal");
@@ -354,14 +411,12 @@ public partial class ParakeetTranscriptionService
         try
         {
             // Step 1: Send quit command if daemon is running
-            if (_daemonProcess != null && !_daemonProcess.HasExited && _stdinWriter != null)
+            if (_daemonProcess is { HasExited: false } daemon && _stdinWriter != null)
             {
                 try
                 {
                     LoggingService.Debug("ParakeetTranscriptionService: Sending quit command to daemon...");
-                    var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
-                    _stdinWriter.WriteLine(quitCommand);
-                    _stdinWriter.Flush();
+                    SendQuit(daemon, _stdinWriter);
                 }
                 catch (Exception ex)
                 {
@@ -383,7 +438,7 @@ public partial class ParakeetTranscriptionService
                 }
                 else
                 {
-                    LoggingService.Debug("ParakeetTranscriptionService: Daemon exited gracefully");
+                    LoggingService.Debug("ParakeetTranscriptionService: Daemon exited before the timeout");
                 }
             }
 
@@ -405,6 +460,9 @@ public partial class ParakeetTranscriptionService
                 try
                 {
                     _daemonProcess.Exited -= OnDaemonExited;
+                    // A queued callback can run after Dispose makes ExitCode unreadable.
+                    if (s_requestedExits.TryGetValue(_daemonProcess, out var request) && request.Reason == "quit")
+                        s_requestedExits.AddOrUpdate(_daemonProcess, request with { Code = TryGetEarlyExitCode(_daemonProcess, 0) });
                     _daemonProcess.Dispose();
                 }
                 catch (Exception ex)

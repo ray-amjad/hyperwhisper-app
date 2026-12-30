@@ -7,12 +7,13 @@
 //  - TranscribeParams builder  (raw vocabulary, explicit audio mime, apiKey, etc.)
 //  - CloudTranscriptionProvider -> HwProvider  (health + routed)
 //  - routed X-STT-Provider header string -> HwProvider
-//  - HW-Cloud / routed 402 credit + 413 size context parsing from a response body
+//  - HW-Cloud / routed 402 credit + 413 upload limit context parsing from a response body
 //
 // TODO-verify (Windows/CI): Rust shared-core swap — compile-only; verify in CI.
 
 using System.Globalization;
 using System.Text.Json;
+using HyperWhisper.Localization;
 using HyperWhisper.Models;
 
 // Binding types. Qualify aggressively at call sites where collisions exist
@@ -235,29 +236,51 @@ internal static class RustCoreMapping
     private static string OneDecimal(double value) =>
         double.IsFinite(value) ? value.ToString("0.#", CultureInfo.InvariantCulture) : "0";
 
-    /// <summary>
-    /// Read the HW-Cloud / routed 413 size context (<c>actual_size_mb</c> /
-    /// <c>max_size_mb</c>) from an error response body, in bytes. Returns (0, 0)
-    /// when absent. Mirrors macOS <c>fileTooLargeContext</c>.
-    /// </summary>
-    internal static (long Bytes, long Limit) FileTooLargeContext(HttpResponse response)
+    /// <summary>Shared by HyperWhisper Cloud and its routed providers.</summary>
+    internal static TranscriptionException MapBackendError(
+        HwTranscriptionException error, string providerName, HttpResponse response)
     {
+        int status = response.@status;
+        if (status == 402)
+        {
+            var (remaining, required) = CreditContext(response);
+            return MapTranscriptionError(error, providerName, status,
+                insufficientCredits: true, creditsRemaining: remaining, creditsRequired: required);
+        }
+
+        if (status != 413)
+            return MapTranscriptionError(error, providerName, status);
+
         try
         {
             using var doc = JsonDocument.Parse(response.@body);
             var root = doc.RootElement;
-            long limit = root.TryGetProperty("max_size_mb", out var m) && m.TryGetInt64(out var mv)
-                ? mv * 1_048_576
-                : 0;
-            long bytes = root.TryGetProperty("actual_size_mb", out var a) && a.TryGetDouble(out var av)
-                ? (long)(av * 1_048_576)
-                : 0;
-            return (bytes, limit);
+            if (root.ValueKind != JsonValueKind.Object)
+                return MapTranscriptionError(error, providerName, status);
+
+            long ReadInteger(string name) =>
+                root.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.Number
+                    && field.TryGetInt64(out var value) ? value : 0;
+
+            // Duration refusals include compatibility sizes. InvalidRequest lets
+            // the toast, History and retry all display the same localized Message.
+            long seconds = ReadInteger("actual_seconds");
+            long limit = ReadInteger("max_seconds");
+            if (limit > 0 && seconds > limit)
+            {
+                return new TranscriptionException(TranscriptionErrorCode.InvalidRequest,
+                    Loc.S("errors.audioTooLong", seconds, limit, providerName), providerName, status);
+            }
+
+            long bytes = root.TryGetProperty("actual_size_mb", out var size) && size.ValueKind == JsonValueKind.Number
+                && size.TryGetDouble(out var mb) ? (long)(mb * 1_048_576) : 0;
+            return MapTranscriptionError(error, providerName, status,
+                fileTooLargeBytes: bytes, fileTooLargeLimit: ReadInteger("max_size_mb") * 1_048_576);
         }
-        catch
+        catch (JsonException)
         {
-            return (0, 0);
+            // A proxy can return a bare 413. Keep the generic size message.
+            return MapTranscriptionError(error, providerName, status);
         }
     }
-
 }

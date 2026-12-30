@@ -67,9 +67,6 @@ struct AppleSiliconSpeechEngineTests {
         await Self.expectUnsupported(provider: "Nemotron") {
             try await provider.prepareIfNeeded(language: nil, modelId: id)
         }
-        await Self.expectUnsupported(provider: "Nemotron") {
-            _ = try await provider.sharedModels(for: .latin)
-        }
         #expect(!manager.isVariantBroken(id))
     }
 

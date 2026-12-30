@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Onvoldoende tegoed. Voeg meer tegoed toe in Instellingen.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Geen spraak gevonden in de opname.</value>
   </data>
@@ -1095,6 +1098,9 @@ Deze actie kan niet ongedaan worden gemaakt.</value>
 
 Je hebt minstens één modus nodig.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>De modus kon niet worden verwijderd. Probeer het opnieuw.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Opname in-/uitschakelen</value>
@@ -1106,7 +1112,13 @@ Je hebt minstens één modus nodig.</value>
     <value>Modus wijzigen</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klik en druk op de toetsen die je wilt gebruiken</value>
+    <value>Klik hier en druk op een toetsencombinatie of op muisknop 4 of 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Muisknop {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Lokale spraakmodellen na 1 minuut inactiviteit uit het geheugen verwijderen</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Sneltoetsen met slechts één modificatietoets zoals Ctrl, Alt, Shift of Win worden niet ondersteund. Gebruik een toets met modificatietoetsen of een sneltoets met meerdere modificatietoetsen, bijvoorbeeld Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@ Je kunt het later opnieuw downloaden.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Er loopt al een opname of bestandstranscriptie. Probeer het bestand opnieuw wanneer die klaar is.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Gebruik een kortere opname. De opname duurt ongeveer {0} seconden. De limiet voor {2} is {1} seconden.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Het bestand is te groot voor deze provider. Maximale grootte: {0}</value>
@@ -1600,7 +1615,7 @@ Je kunt het later opnieuw downloaden.</value>
     <value>Aangepaste snelkoppeling</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klik en druk op de toetsen voor push-to-talk</value>
+    <value>Klik hier en druk op een toetsencombinatie of op muisknop 4 of 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dubbel drukken om opname te vergrendelen</value>

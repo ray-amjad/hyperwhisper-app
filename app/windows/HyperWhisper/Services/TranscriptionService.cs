@@ -31,7 +31,7 @@ namespace HyperWhisper.Services;
 ///
 /// MODEL STATE:
 /// <see cref="InitializeAsync"/> selects a model; it does not start the worker
-/// (D5), so a launch-time load leaves the GPU idle. <see cref="IsInitialized"/>
+/// (D5). The desktop then prewarms its startup selection. <see cref="IsInitialized"/>
 /// means "a model is selected and can serve", and stays true across the worker's
 /// idle exits. A Whisper recording warms the worker up
 /// (<see cref="NotifyWhisperRecordingStarted"/>); any transcription starts it on
@@ -80,6 +80,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
         Path.Combine(Path.GetTempPath(), "HyperWhisper", WorkerFolderName);
 
     private readonly WhisperWorkerClient _worker;
+
+    internal void SetIdleTimeout(TimeSpan? timeout) => _worker.SetIdleTimeout(timeout);
 
     /// <summary>
     /// The most <see cref="Dispose"/> blocks its caller (often the UI thread) on
@@ -269,8 +271,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     /// Selects the Whisper model to serve.
     ///
     /// Checks that the file exists, detects the GPU and records the choice. It
-    /// does NOT start the worker or read the model (D5, issue #1194): the worker
-    /// loads it when a Whisper recording starts or a transcription needs it. A
+    /// hints the file into the Windows cache without starting the worker (#1194).
+    /// The worker loads it on prewarm or when a transcription needs it. A
     /// broken model file is therefore found at that first load, and marked
     /// through <see cref="LocalModelHealth"/> then (#1598).
     ///
@@ -480,6 +482,14 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     // KEEP-WARM (D5)
     // =========================================================================
 
+    // Start native loading before the microphone opens. No hold here:
+    // startup without a recording and abandoned starts must still idle out.
+    internal void PrewarmSelectedModel()
+    {
+        if (IsSupported && IsLoadedAndStaying() && !_worker.IsRunning)
+            _ = WarmUpInBackgroundAsync();
+    }
+
     /// <summary>
     /// A Whisper-mode recording started. If the worker is down, start it and load
     /// the model now, in parallel with the recording, so most of the start and
@@ -567,6 +577,8 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
         IReadOnlyList<string>? vocabulary,
         CancellationToken cancellationToken)
     {
+        // Keep the worker across audio preparation and gaps between chunks.
+        using var hold = _worker.HoldWarm();
         string modelPath;
         await _modelLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -822,7 +834,7 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
             {
                 LoggingService.Info($"  Worker start and model load: {transcript.StartAndLoad.TotalMilliseconds:0}ms");
             }
-            WhisperLoadTiming.Add(transcript.StartAndLoad);
+            LocalModelLoadTiming.Add(transcript.StartAndLoad);
             return transcript;
         }
         finally

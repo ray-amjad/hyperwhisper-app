@@ -18,6 +18,18 @@ internal sealed partial class WindowsLocalApiBackend
     // Mode resolution
     // =========================================================================
 
+    private static Mode LoadSavedMode(string modeId)
+    {
+        if (!Guid.TryParse(modeId, out var guid))
+        {
+            throw WindowsLocalApiFailure.Business(
+                LocalApiErrorCode.InvalidRequest,
+                $"'{modeId}' is not a valid mode id");
+        }
+        return ModeService.Instance.GetMode(guid)
+            ?? throw SharedApi.LocalApiFailureException.ModeNotFound(modeId);
+    }
+
     /// <summary>
     /// Pick the Mode to drive the transcription. Three branches, matching the
     /// macOS `TranscribeEndpoint.resolve(...)`:
@@ -39,19 +51,7 @@ internal sealed partial class WindowsLocalApiBackend
         var modeId = req.ModeId?.Trim();
         if (!string.IsNullOrEmpty(modeId))
         {
-            if (!Guid.TryParse(modeId, out var guid))
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.InvalidRequest,
-                    $"'{modeId}' is not a valid mode id");
-            }
-            var stored = ModeService.Instance.GetMode(guid);
-            if (stored == null)
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.ModeNotFound,
-                    $"No mode with id '{modeId}'");
-            }
+            var stored = LoadSavedMode(modeId);
             if (!hasOverride)
             {
                 return stored;
@@ -313,7 +313,7 @@ internal sealed partial class WindowsLocalApiBackend
                     $"Engine '{HyperwhisperCoreMethods.LocalApiEngineWireLabel(resolved.Value)}' is not available on Windows");
             default:
                 throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.EngineUnavailable,
+                    LocalApiErrorCode.InvalidRequest,
                     $"Unknown engine '{engine}'");
         }
     }

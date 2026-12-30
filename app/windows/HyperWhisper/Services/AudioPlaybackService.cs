@@ -94,7 +94,7 @@ public class AudioPlaybackService : IDisposable
 
             if (string.IsNullOrEmpty(audioPath) || !File.Exists(audioPath))
             {
-                LoggingService.Warn($"AudioPlaybackService: Cannot load - file not found: {audioPath}");
+                LoggingService.Warn($"AudioPlaybackService: Cannot load - file not found: {LoggingService.DescribePath(audioPath)}");
                 return false;
             }
 
@@ -109,7 +109,7 @@ public class AudioPlaybackService : IDisposable
             _waveOut.PlaybackStopped += OnPlaybackStopped;
 
             LoadedFilePath = audioPath;
-            LoggingService.Debug($"AudioPlaybackService: Loaded {audioPath} ({TotalDuration:mm\\:ss})");
+            LoggingService.Debug($"AudioPlaybackService: Loaded {LoggingService.DescribePath(audioPath)} ({TotalDuration:mm\\:ss})");
 
             // Notify listeners that the authoritative duration is now available.
             // Wrapped in try/catch so one bad handler cannot break the raising code.
@@ -119,14 +119,14 @@ public class AudioPlaybackService : IDisposable
             }
             catch (Exception ex)
             {
-                LoggingService.Error($"AudioPlaybackService: DurationReady handler threw: {ex.Message}", ex);
+                LoggingService.Error($"AudioPlaybackService: DurationReady handler threw: {ex.GetType().Name}", ex);
             }
 
             return true;
         }
         catch (Exception ex)
         {
-            LoggingService.Error($"AudioPlaybackService: Failed to load {audioPath}: {ex.Message}");
+            LoggingService.Error($"AudioPlaybackService: Failed to load {LoggingService.DescribePath(audioPath)}: {ex.GetType().Name}");
             Cleanup();
             return false;
         }
@@ -260,7 +260,7 @@ public class AudioPlaybackService : IDisposable
 
         if (e.Exception != null)
         {
-            LoggingService.Error($"AudioPlaybackService: Playback error: {e.Exception.Message}");
+            LoggingService.Error($"AudioPlaybackService: Playback error: {e.Exception.GetType().Name}");
             PlaybackFailed?.Invoke(e.Exception);
         }
     }

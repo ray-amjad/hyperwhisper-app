@@ -484,6 +484,9 @@ class TranscriptionProviderRouter {
             guard let m = model?.trimmingCharacters(in: .whitespacesAndNewlines), !m.isEmpty else {
                 throw TranscribeEndpoint.APIInputError.whisperModelRequired
             }
+            if m.lowercased() == "cloud" {
+                throw TranscribeEndpoint.APIInputError.whisperModelNotLocal(m)
+            }
             modelString = m
         case .parakeet:
             // Cohere Transcribe 2 is a model of the `parakeet` engine on the

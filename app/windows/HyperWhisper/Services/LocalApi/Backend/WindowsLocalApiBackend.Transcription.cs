@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.Versioning;
 using HyperWhisper.Data.Entities;
@@ -58,6 +59,10 @@ internal sealed partial class WindowsLocalApiBackend
         // Held from the Parakeet model check until this request's transcription has
         // ended, so no other caller's idle reload swaps the model in between (#1608).
         IDisposable? parakeetModelLease = null;
+
+        // A Parakeet reload can happen before transcription. Whisper startup and
+        // Parakeet auto-restart happen inside it. Count both on this request's flow.
+        using var modelLoad = LocalModelLoadTiming.Begin();
         try
         {
             if (!LocalModeModel.IsCloud(effectiveMode))
@@ -87,11 +92,9 @@ internal sealed partial class WindowsLocalApiBackend
                 }
             }
 
-            // Whisper's worker start and model load land here when this request
-            // paid them (a cold start after an idle exit), so load_ms holds
-            // them and decode_ms the rest (#1932).
-            using var whisperLoad = WhisperLoadTiming.Begin();
-            var started = DateTime.UtcNow;
+            // Include the actual load, excluding time queued behind another job (#1608).
+            var loadBeforeTranscription = modelLoad.Elapsed;
+            var transcriptionClock = Stopwatch.StartNew();
             TranscriptionResult result;
             try
             {
@@ -119,8 +122,8 @@ internal sealed partial class WindowsLocalApiBackend
                 throw WindowsLocalApiFailure.Business(LocalApiErrorCode.TranscriptionFailed, ex.Message);
             }
 
-            var latencyMs = (int)Math.Round((DateTime.UtcNow - started).TotalMilliseconds);
-            var loadMs = (int)Math.Round(whisperLoad.Elapsed.TotalMilliseconds);
+            var (latencyMs, loadMs) = MeasureTimings(
+                transcriptionClock.Elapsed, loadBeforeTranscription, modelLoad.Elapsed);
             return BuildResponse(result, effectiveMode, latencyMs, loadMs);
         }
         finally
@@ -130,7 +133,7 @@ internal sealed partial class WindowsLocalApiBackend
             try { File.Delete(audioPath); }
             catch (Exception ex)
             {
-                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {audioPath}: {ex.Message}");
+                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {LoggingService.DescribePath(audioPath)}: {ex.GetType().Name}");
             }
             LocalApiScratchFiles.Untrack(audioPath);
         }
@@ -178,7 +181,7 @@ internal sealed partial class WindowsLocalApiBackend
             try { File.Delete(tempPath); }
             catch (Exception cleanupEx)
             {
-                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {tempPath}: {cleanupEx.Message}");
+                LoggingService.Debug($"LocalAPI /transcribe: failed to delete temp file {LoggingService.DescribePath(tempPath)}: {cleanupEx.GetType().Name}");
             }
 
             throw WindowsLocalApiFailure.Business(
@@ -272,8 +275,7 @@ internal sealed partial class WindowsLocalApiBackend
     /// </remarks>
     /// <param name="latencyMs">The whole transcription, load included.</param>
     /// <param name="loadMs">
-    /// The part of it spent starting the Whisper worker and loading the model;
-    /// zero when the worker was warm, or for another engine. decode_ms is the rest.
+    /// Local engine startup and model load time. Zero for warm or cloud requests.
     /// </param>
     internal static SharedApi.TranscriptionResult BuildResponse(
         TranscriptionResult result,
@@ -291,6 +293,20 @@ internal sealed partial class WindowsLocalApiBackend
             loadMs,
             latencyMs - loadMs,
             latencyMs);
+    }
+
+    /// <summary>
+    /// Only add the pre-transcription load to latency. Any restart during
+    /// transcription already counts towards latency and also belongs in load_ms.
+    /// </summary>
+    internal static (int LatencyMs, int LoadMs) MeasureTimings(
+        TimeSpan transcription,
+        TimeSpan loadBeforeTranscription,
+        TimeSpan totalLoad)
+    {
+        var latencyMs = (int)Math.Round((transcription + loadBeforeTranscription).TotalMilliseconds);
+        var loadMs = (int)Math.Round(totalLoad.TotalMilliseconds);
+        return (latencyMs, loadMs);
     }
 
     /// <returns>

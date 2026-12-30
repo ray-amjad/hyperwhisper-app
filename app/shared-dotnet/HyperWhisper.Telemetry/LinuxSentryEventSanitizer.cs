@@ -24,7 +24,7 @@ namespace HyperWhisper.Telemetry;
 /// <c>SentryExceptions[]</c> (the value, i.e. the issue TITLE, the mechanism's
 /// description/help link/source/<c>data</c>, and every stack-frame path and context
 /// line), the stack frames of <c>SentryThreads[]</c>, <c>Message.Formatted</c> /
-/// <c>.Message</c>, <c>ServerName</c> (a Linux hostname is often <c>bob-laptop</c>),
+/// <c>.Message</c>, <c>ServerName</c> (removed entirely),
 /// <c>DebugImages[].CodeFile</c> / <c>.DebugFile</c> (a per-user install under
 /// <c>~/.local</c> puts the account name in every module path), and
 /// <c>Fingerprint</c> (Sentry's <c>{{ default }}</c> directive is left verbatim).
@@ -159,10 +159,7 @@ internal static class LinuxSentryEventSanitizer
             }
         }
 
-        if (sentryEvent.ServerName is not null)
-        {
-            sentryEvent.ServerName = Redact(sentryEvent.ServerName, rules);
-        }
+        sentryEvent.ServerName = null;
 
         // Null stays null: writing an empty list would add a "debug_meta" key.
         if (sentryEvent.DebugImages is not null)

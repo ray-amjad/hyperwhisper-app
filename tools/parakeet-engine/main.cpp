@@ -1007,7 +1007,7 @@ int main(int argc, char** argv) {
         std::string full_text;
         bool stream_error = false;
 
-        if (use_vad && vad && !is_online) {
+        if (use_vad && vad && !is_online && command != "warmup") {
             // ── VAD-based chunked transcription (offline engines only) ──
             // Feed audio through VAD to get speech segments, then transcribe each.
             // The online Nemotron engine deliberately SKIPS VAD: a cache-aware

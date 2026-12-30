@@ -323,6 +323,8 @@ The same fold applies to a Mode you write. `POST /modes` or `PATCH /modes/{id}` 
 
 ### Mode write rules
 
+On Windows, retry the request if `POST /modes`, `PATCH /modes/{id}`, or `DELETE /modes/{id}` returns `WRITE_FAILED`. The database refused the change. The response is HTTP 200 with `ok: false`. Deleting the last Mode still returns `INVALID_REQUEST`.
+
 `POST /modes` and `PATCH /modes/{id}` reject an empty mode name and a case-insensitive duplicate. Windows trims whitespace at the start and end of the name. macOS also normalizes Unicode and trims invisible-only characters from the boundaries. A macOS name must contain at least one visible base character.
 
 Exactly one Mode is the default Mode, and its name is fixed. Two rules follow, and all three platforms apply them:

@@ -151,7 +151,7 @@ pub fn evaluate_completion(
                 .all(|c| matches!(c, '<' | '>' | '/' | '|') || c.is_whitespace())
                 && original_transcript
                     .chars()
-                    .any(crate::agreement::is_letter_or_digit)
+                    .any(is_letter_or_digit)
             {
                 // A fragment of a wrapper cannot replace words. Spoken punctuation
                 // and emoji are still valid answers.
@@ -393,6 +393,17 @@ fn replaced_prohibition(sentence: &[&str], added: &[&str], original: &str) -> bo
         && !original
             .unicode_words()
             .any(|w| matches!(w, "sorry" | "mean" | "meant" | "actually" | "instead"))
+}
+
+/// .NET `char.IsLetterOrDigit`: the letter categories plus `Nd`, not `Nl`/`No`.
+fn is_letter_or_digit(c: char) -> bool {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric();
+    }
+    let mut buf = [0u8; 4];
+    RE.get_or_init(|| regex::Regex::new(r"^[\p{L}\p{Nd}]$").unwrap())
+        .is_match(c.encode_utf8(&mut buf))
 }
 
 #[cfg(test)]

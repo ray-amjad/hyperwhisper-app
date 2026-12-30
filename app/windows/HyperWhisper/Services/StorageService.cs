@@ -128,7 +128,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"StorageService: Failed to open recordings folder: {ex.Message}");
+            LoggingService.Warn($"StorageService: Failed to open recordings folder: {ex.GetType().Name}");
             error = ex.Message;
             return false;
         }
@@ -180,15 +180,15 @@ public class StorageService
             }
             catch (Exception deleteEx)
             {
-                LoggingService.Warn($"StorageService: Failed to delete WAV after M4A conversion: {deleteEx.Message}");
+                LoggingService.Warn($"StorageService: Failed to delete WAV after M4A conversion: {deleteEx.GetType().Name}");
             }
 
-            LoggingService.Info($"StorageService: Compressed recording to {outputPath}");
+            LoggingService.Info($"StorageService: Compressed recording to {LoggingService.DescribePath(outputPath)}");
             return outputPath;
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"StorageService: M4A conversion failed for {wavPath}: {ex.Message}");
+            LoggingService.Warn($"StorageService: M4A conversion failed for {LoggingService.DescribePath(wavPath)}: {ex.GetType().Name}");
             return null;
         }
     }
@@ -208,7 +208,7 @@ public class StorageService
         {
             if (EnsureFolderWritable(candidate, create: true, out _))
             {
-                LoggingService.Warn($"StorageService: Falling back to {candidate} (reason: {error})");
+                LoggingService.Warn("StorageService: Using fallback recordings folder");
                 _settingsService.RecordingsFolder = candidate;
                 _settingsService.UserChoseAlternateStorage = true;
                 ValidationError = null;

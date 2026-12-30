@@ -53,7 +53,15 @@ public class PostProcessingService : IDisposable
     // Null in the app, which uses SharedCloudService. Only the smoke tests pass one.
     private readonly HyperWhisperCloudService? _cloudService;
     private readonly LocalLlmModelService _localLlmModelService;
-    private readonly LocalLlmService _localLlmService;
+
+    // /post-process has a wrapper per request to isolate WarningOccurred. Only
+    // local requests borrow its weights, independently of dictation's model.
+    private static readonly Lazy<LocalLlmService> DictationLlm = new(() => new LocalLlmService());
+    private static readonly LocalApiLlmCache ApiLlm = new(TimeSpan.FromMinutes(5));
+    private readonly LocalLlmService? _ownedLocalLlm;
+    private readonly LocalApiLlmCache? _apiCache;
+    private readonly Lazy<LocalLlmService>? _borrowedLlm;
+    internal LocalLlmService LocalLlm => _ownedLocalLlm ?? _borrowedLlm?.Value ?? DictationLlm.Value;
     private bool _disposed;
 
     // =========================================================================
@@ -69,8 +77,16 @@ public class PostProcessingService : IDisposable
         : this(
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
             new LocalLlmModelService(),
-            new LocalLlmService())
+            localLlmService: null)
     {
+    }
+
+    internal static PostProcessingService ForLocalApi(LocalApiLlmCache? cache = null) => new(cache ?? ApiLlm);
+
+    private PostProcessingService(LocalApiLlmCache cache) : this()
+    {
+        _apiCache = cache;
+        _borrowedLlm = new(cache.Acquire);
     }
 
     /// <summary>
@@ -78,21 +94,19 @@ public class PostProcessingService : IDisposable
     /// through a scripted <see cref="HttpMessageHandler"/> (#741).
     /// </summary>
     /// <remarks>
-    /// The service OWNS all three: <see cref="Dispose()"/> disposes
-    /// <paramref name="httpClient"/> and <paramref name="localLlmService"/>, as
-    /// it always has for the ones the public constructor builds. Do not pass in
-    /// an instance something else still uses.
+    /// The service owns the HTTP client and any injected local LLM. A null
+    /// local LLM uses the process-wide service, which outlives this request.
     /// </remarks>
     internal PostProcessingService(
         HttpClient httpClient,
         LocalLlmModelService localLlmModelService,
-        LocalLlmService localLlmService,
+        LocalLlmService? localLlmService,
         HyperWhisperCloudService? cloudService = null)
     {
         _cloudService = cloudService;
         _httpClient = httpClient;
         _localLlmModelService = localLlmModelService;
-        _localLlmService = localLlmService;
+        _ownedLocalLlm = localLlmService;
     }
 
     // =========================================================================
@@ -617,7 +631,7 @@ public class PostProcessingService : IDisposable
 
         var modelPath = _localLlmModelService.GetModelPath(model);
         LoggingService.Info($"PostProcessingService: Processing with local LLM {model.DisplayName}");
-        return await _localLlmService.GenerateAsync(modelPath, systemPrompt, userMessage, cancellationToken);
+        return await LocalLlm.GenerateAsync(modelPath, systemPrompt, userMessage, cancellationToken);
     }
 
     // =========================================================================
@@ -692,6 +706,12 @@ public class PostProcessingService : IDisposable
     // IDISPOSABLE
     // =========================================================================
 
+    internal static void ShutdownLocalLlm()
+    {
+        ApiLlm.Dispose();
+        if (DictationLlm.IsValueCreated) DictationLlm.Value.Dispose();
+    }
+
     public void Dispose()
     {
         Dispose(true);
@@ -705,7 +725,8 @@ public class PostProcessingService : IDisposable
             if (disposing)
             {
                 _httpClient.Dispose();
-                _localLlmService.Dispose();
+                if (_borrowedLlm?.IsValueCreated == true) _apiCache!.Release();
+                _ownedLocalLlm?.Dispose();
             }
             _disposed = true;
         }

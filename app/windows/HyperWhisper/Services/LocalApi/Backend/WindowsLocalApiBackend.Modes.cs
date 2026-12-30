@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Text.Json;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Utilities;
+using Microsoft.EntityFrameworkCore;
 using uniffi.hyperwhisper_core;
 
 namespace HyperWhisper.Services.LocalApi;
@@ -178,7 +179,7 @@ internal sealed partial class WindowsLocalApiBackend
 
         // `useStreamingTranscription` is accepted and ignored: streaming mode
         // was removed, and a script that still sends it must keep working.
-        ModeService.Instance.SaveMode(mode);
+        SaveMode(() => ModeService.Instance.SaveMode(mode));
         return ValueTask.FromResult(ToJson(ToDto(mode)));
     }
 
@@ -279,7 +280,7 @@ internal sealed partial class WindowsLocalApiBackend
         }
         existing.ModifiedDate = DateTime.UtcNow;
         // `useStreamingTranscription` is ignored, as on create.
-        ModeService.Instance.UpdateMode(existing);
+        SaveMode(() => ModeService.Instance.UpdateMode(existing));
 
         // Re-read rather than echoing the entity we just sent in. Making
         // this mode the default clears the flag on another row, and the
@@ -295,25 +296,32 @@ internal sealed partial class WindowsLocalApiBackend
     /// </summary>
     public ValueTask<bool> DeleteModeAsync(string id, CancellationToken cancellationToken)
     {
-        var mode = FindMode(id);
-        if (mode == null)
-        {
-            return ValueTask.FromResult(false);
-        }
+        if (!Guid.TryParse(id?.Trim(), out var modeId)) return ValueTask.FromResult(false);
 
-        // ModeService.DeleteMode() refuses to delete the last remaining
-        // Mode and returns false in that case — mirror to INVALID_REQUEST
-        // so the wire shape matches macOS's "Cannot delete the last
-        // remaining mode" error.
-        if (!ModeService.Instance.DeleteMode(mode.Id))
+        var result = ModeService.Instance.DeleteMode(modeId);
+        if (result.IsFailure) throw ModeWriteFailed("delete");
+        if (result.Value == ModeDeleteOutcome.LastMode)
         {
             throw WindowsLocalApiFailure.Business(
                 LocalApiErrorCode.InvalidRequest,
                 "Cannot delete the last remaining mode",
                 "Create a replacement mode first, then delete this one.");
         }
-        return ValueTask.FromResult(true);
+        return ValueTask.FromResult(result.Value == ModeDeleteOutcome.Deleted);
     }
+
+    private static void SaveMode(Action save)
+    {
+        try { save(); }
+        catch (Exception ex) when (ex is DbUpdateException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            throw ModeWriteFailed("save");
+        }
+    }
+
+    private static HyperWhisper.LocalApi.LocalApiFailureException ModeWriteFailed(string action) =>
+        WindowsLocalApiFailure.Business(LocalApiErrorCode.WriteFailed,
+            $"Could not {action} the mode.", "Try again.");
 
     private static Mode? FindMode(string? id) =>
         Guid.TryParse(id?.Trim(), out var guid) ? ModeService.Instance.GetMode(guid) : null;

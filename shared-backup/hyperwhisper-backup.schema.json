@@ -61,6 +61,16 @@
               }
             }
           }
+        },
+        "windows": {
+          "properties": {
+            "settings": {
+              "properties": {
+                "unloadIdleModels": { "type": "boolean", "default": false, "description": "Unload local speech models after one idle minute." }
+              },
+              "description": "Windows shortcut strings can end in Mouse4 or Mouse5, optionally preceded by modifiers."
+            }
+          }
         }
       },
       "additionalProperties": true

@@ -46,10 +46,8 @@ final class NemotronProvider: TranscriptionProvider {
             if let cached = sharedByVariant[variant] { return cached }
             if let inFlight = loadTasks[variant] { return try await inFlight.value }
 
-            // The one load point for batch (`prepareIfNeeded` / `transcribe`) and
-            // live streaming (`sharedModels(for:)`), so the Sentry capture lives
-            // here (#1980): it fires once per failed load, inside the task, not
-            // once per caller awaiting it.
+            // Capture a failed load once inside the task, even when both
+            // prepareIfNeeded and transcribe are awaiting it (#1980).
             let task = Task<SharedNemotronMultilingualModels, Error> {
                 do {
                     SentryService.localEngine(.nemotron, starting: true)
@@ -117,8 +115,7 @@ final class NemotronProvider: TranscriptionProvider {
 
         /// Drop the cached shared bundle for a single variant and cancel any
         /// in-flight load task for it. Used after `deleteModel` so the next
-        /// `transcribe` / streaming session re-downloads and re-preloads from
-        /// disk instead of returning the stale in-memory bundle.
+        /// transcription reloads the model from disk.
         func invalidate(variant: NemotronModelManager.Variant) async {
             if let task = loadTasks.removeValue(forKey: variant) {
                 task.cancel()
@@ -264,16 +261,6 @@ final class NemotronProvider: TranscriptionProvider {
             "nemotron_variant": variantSlug,
             "nemotron_error_domain": errorDomain,
         ]
-    }
-
-    /// Public, cache-reusing access to the preloaded `SharedNemotronMultilingualModels`
-    /// for a given variant. Streaming sessions share the Runtime actor's cache so
-    /// the first PTT after a batch transcribe (or another streaming session) skips
-    /// the ~1–3 s CoreML compile+load.
-    func sharedModels(for variant: NemotronModelManager.Variant) async throws -> SharedNemotronMultilingualModels {
-        try capability.requireNativeSpeechRuntime(provider: name)
-        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
-        return try await runtime.currentShared(for: variant)
     }
 
     /// Drop a variant from the Runtime cache. Call after the on-disk install

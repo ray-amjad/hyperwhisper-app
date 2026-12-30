@@ -1,8 +1,7 @@
 //! UniFFI surface for the push-to-talk state machine (`hw_input::ptt`, issue #287).
 //!
 //! Mirrors the leaf crate's records and enums so `hw-input` stays uniffi-free,
-//! the same way `ffi_prompt` mirrors `hw-text` and `ffi_live` mirrors
-//! `hw_net::live`.
+//! the same way `ffi_prompt` mirrors `hw-text`.
 //!
 //! Everything here is `ptt_`-prefixed and session-free. There is no Rust-owned
 //! object: [`ptt_step`] takes the whole machine record and returns the next one,

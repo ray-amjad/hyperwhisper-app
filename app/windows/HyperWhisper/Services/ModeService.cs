@@ -8,6 +8,8 @@ using HyperWhisper.Utilities;
 
 namespace HyperWhisper.Services;
 
+public enum ModeDeleteOutcome { NotFound, LastMode, Deleted }
+
 /// <summary>
 /// MODE SERVICE
 ///
@@ -478,7 +480,7 @@ public class ModeService
     }
 
     /// <summary>Deletes a mode. Cannot delete the last remaining mode.</summary>
-    public bool DeleteMode(Guid id)
+    public Result<ModeDeleteOutcome> DeleteMode(Guid id)
     {
         Mode? mode = null;
         Mode? newSelectedMode = null;
@@ -489,49 +491,39 @@ public class ModeService
             {
                 using var context = new HyperWhisperDbContext();
 
-                // Cannot delete if it's the last mode
-                if (context.Modes.Count() <= 1)
-                {
-                    LoggingService.Warn("ModeService: Cannot delete last mode");
-                    return false;
-                }
-
-                mode = context.Modes.Find(id);
+                var modes = context.Modes.OrderBy(m => m.SortOrder).ToList();
+                mode = modes.FirstOrDefault(m => m.Id == id);
                 if (mode == null)
                 {
                     LoggingService.Warn($"ModeService: Mode {id} not found");
-                    return false;
+                    return Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.NotFound);
                 }
-
-                var modeName = mode.Name; // Capture for logging
-                context.Modes.Remove(mode);
-                context.SaveChanges();
-
-                // Deleting the default mode used to leave no default at all, and
-                // the app then merely ACTED as if the lowest-SortOrder mode were
-                // one — with an editable name and no hint (issue #536). Move the
-                // flag for real instead.
-                if (ApplyDefaultModeInvariant(context, null, null))
+                if (modes.Count == 1)
                 {
-                    context.SaveChanges();
+                    LoggingService.Warn("ModeService: Cannot delete last mode");
+                    return Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.LastMode);
                 }
+
+                // Save the delete and the replacement default together. If either
+                // write fails, the original mode must still be there to retry.
+                modes.Remove(mode);
+                context.Modes.Remove(mode);
+                DefaultModePolicy.Apply(modes);
+                context.SaveChanges();
 
                 // If deleted mode was selected, select first remaining mode
                 if (SettingsService.Instance.SelectedModeId == id)
                 {
-                    newSelectedMode = context.Modes.OrderBy(m => m.SortOrder).FirstOrDefault();
-                    if (newSelectedMode != null)
-                    {
-                        SettingsService.Instance.SelectedModeId = newSelectedMode.Id;
-                    }
+                    newSelectedMode = modes[0];
+                    SettingsService.Instance.SelectedModeId = newSelectedMode.Id;
                 }
 
-                LoggingService.Info($"ModeService: Deleted mode '{modeName}'");
+                LoggingService.Info($"ModeService: Deleted mode '{mode.Name}'");
             }
-            catch (DbUpdateException ex)
+            catch (Exception ex) when (ex is DbUpdateException or Microsoft.Data.Sqlite.SqliteException)
             {
                 LoggingService.Error($"ModeService: Database error deleting mode {id}", ex);
-                return false;
+                return Result<ModeDeleteOutcome>.Failure(ex);
             }
         }
 
@@ -544,7 +536,7 @@ public class ModeService
         {
             ModeChanged?.Invoke(this, mode);
         }
-        return true;
+        return Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.Deleted);
     }
 
     /// <summary>Updates an existing mode.</summary>

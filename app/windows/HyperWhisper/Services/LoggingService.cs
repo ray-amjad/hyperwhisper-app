@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using HyperWhisper.Models;
 using HyperWhisper.Services.LocalApi;
 
@@ -45,7 +46,7 @@ namespace HyperWhisper.Services;
 /// Usage:
 /// LoggingService.Info("Application started");
 /// LoggingService.Error("Failed to load library", ex);
-/// LoggingService.Debug($"Model path: {path}");
+/// LoggingService.Debug($"Model file: {LoggingService.DescribePath(path)}");
 /// </summary>
 public static class LoggingService
 {
@@ -126,7 +127,7 @@ public static class LoggingService
     /// that ships with a support bundle. The extension is what a diagnosis
     /// actually needs, so that is what this returns.
     /// </summary>
-    /// <returns><c>"(none)"</c>, <c>"(no extension)"</c>, or e.g. <c>"*.wav"</c>.</returns>
+    /// <returns><c>"(none)"</c>, <c>"(no extension)"</c>, <c>"(other extension)"</c>, or a known type such as <c>"*.wav"</c>.</returns>
     public static string DescribePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "(none)";
@@ -136,7 +137,14 @@ public static class LoggingService
         // back from the last separator, so it cannot fault on a hostile string.
         var extension = Path.GetExtension(path);
 
-        return string.IsNullOrEmpty(extension) ? "(no extension)" : $"*{extension}";
+        if (string.IsNullOrEmpty(extension)) return "(no extension)";
+
+        // An arbitrary suffix (including a dotfile's entire name) is user input.
+        return extension.ToLowerInvariant() switch
+        {
+            ".wav" or ".mp3" or ".m4a" or ".json" or ".zip" => $"*{extension}",
+            _ => "(other extension)",
+        };
     }
 
     // =========================================================================
@@ -183,13 +191,12 @@ public static class LoggingService
     }
 
     /// <summary>
-    /// Logs a WARN level message with exception details. The exception message and
-    /// stack trace go through <see cref="SentryService.RedactUserIdentifiers(string?)"/>:
-    /// a .NET IO exception names the full path, which sits under the user's profile.
+    /// Logs the exception type and Windows code. Exception text can contain
+    /// user-picked names, paths and content.
     /// </summary>
     public static void Warn(string message, Exception ex)
     {
-        WriteLog("WARN", $"{message}\n  Exception: {ex.GetType().Name}: {SentryService.RedactUserIdentifiers(ex.Message)}\n  StackTrace: {SentryService.RedactUserIdentifiers(ex.StackTrace)}");
+        WriteLog("WARN", $"{message}\n  Exception: {ex.GetType().Name} (0x{ex.HResult:X8})");
     }
 
     /// <summary>
@@ -202,29 +209,16 @@ public static class LoggingService
     }
 
     /// <summary>
-    /// Logs an ERROR level message with full exception details.
-    /// Includes inner exceptions for complete debugging information. Each message and
-    /// stack trace is redacted the way <see cref="Warn(string, Exception)"/> does it.
-    /// Written to disk before this returns, like <see cref="Error(string)"/>.
+    /// Logs exception types, codes and frames without messages or source paths.
     /// </summary>
     public static void Error(string message, Exception ex)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine(message);
-        sb.AppendLine($"  Exception Type: {ex.GetType().FullName}");
-        sb.AppendLine($"  Message: {SentryService.RedactUserIdentifiers(ex.Message)}");
-        sb.AppendLine($"  StackTrace: {SentryService.RedactUserIdentifiers(ex.StackTrace)}");
-
-        // Log inner exceptions for complete picture
-        var inner = ex.InnerException;
-        int depth = 1;
-        while (inner != null)
+        var sb = new StringBuilder(message);
+        for (Exception? current = ex; current != null; current = current.InnerException)
         {
-            sb.AppendLine($"  Inner Exception [{depth}]: {inner.GetType().FullName}");
-            sb.AppendLine($"    Message: {SentryService.RedactUserIdentifiers(inner.Message)}");
-            sb.AppendLine($"    StackTrace: {SentryService.RedactUserIdentifiers(inner.StackTrace)}");
-            inner = inner.InnerException;
-            depth++;
+            sb.AppendLine();
+            sb.AppendLine($"  Exception Type: {current.GetType().FullName} (0x{current.HResult:X8})");
+            sb.Append($"  StackTrace: {new System.Diagnostics.StackTrace(current, false)}");
         }
 
         WriteLog("ERROR", sb.ToString(), flushNow: true);
@@ -241,7 +235,6 @@ public static class LoggingService
     /// - Architecture (x64/x86/ARM64) determines which DLL to load
     /// - OS version can affect DLL compatibility
     /// - Process architecture must match DLL architecture
-    /// - Working directory affects relative path DLL loading
     /// </summary>
     public static void LogSystemInfo()
     {
@@ -254,11 +247,7 @@ public static class LoggingService
         sb.AppendLine($"  CLR Version: {Environment.Version}");
         sb.AppendLine($"  64-bit OS: {Environment.Is64BitOperatingSystem}");
         sb.AppendLine($"  64-bit Process: {Environment.Is64BitProcess}");
-        sb.AppendLine($"  Machine Name: {Environment.MachineName}");
         sb.AppendLine($"  Processor Count: {Environment.ProcessorCount}");
-        sb.AppendLine($"  Working Directory: {SentryService.RedactUserIdentifiers(Environment.CurrentDirectory)}");
-        sb.AppendLine($"  Executable Path: {SentryService.RedactUserIdentifiers(Environment.ProcessPath)}");
-        sb.AppendLine($"  AppDomain Base Directory: {SentryService.RedactUserIdentifiers(AppDomain.CurrentDomain.BaseDirectory)}");
         sb.AppendLine("=========================================");
 
         Info(sb.ToString());
@@ -310,7 +299,7 @@ public static class LoggingService
             }
             catch (Exception wmiEx)
             {
-                sb.AppendLine($"  WMI GPU query failed: {wmiEx.Message}");
+                sb.AppendLine($"  WMI GPU query failed: {wmiEx.GetType().Name}");
             }
 
             // Log process memory usage (can indicate GPU memory pressure)
@@ -324,12 +313,12 @@ public static class LoggingService
             }
             catch (Exception memEx)
             {
-                sb.AppendLine($"  Memory query failed: {memEx.Message}");
+                sb.AppendLine($"  Memory query failed: {memEx.GetType().Name}");
             }
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"  GPU diagnostics failed: {ex.Message}");
+            sb.AppendLine($"  GPU diagnostics failed: {ex.GetType().Name}");
         }
 
         sb.AppendLine("======================================");
@@ -364,6 +353,22 @@ public static class LoggingService
     // CORE LOG WRITING
     // =========================================================================
 
+    // Remove web addresses first. Both "s:/" and "//" look like file
+    // paths, but a URL can be followed by a useful exception code.
+    // An apostrophe is valid within a URL. Keep a closing quote before
+    // whitespace or end of line, including the "': " before an exception.
+    private static readonly Regex WebUrl = new(
+        @"https?://(?:[^\s'""<>]|'(?!:?(?:\s|$)))+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    // A path may contain spaces and punctuation. Drop the remainder of that
+    // physical line, including the leaf, even on a different drive or share.
+    private static readonly Regex PathTail = new(
+        @"(?:[A-Za-z]:[\\/]|\\\\|//|%(?:USERPROFILE|LOCALAPPDATA)%[\\/])[^\r\n]*",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    private static string SanitizeLogText(string text) =>
+        SentryService.RedactLogIdentifiers(PathTail.Replace(WebUrl.Replace(text, "[url]"), "[path]"));
+
     /// <summary>
     /// Formats a log entry and queues it for the background writer.
     ///
@@ -380,7 +385,7 @@ public static class LoggingService
         {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
             var threadId = Environment.CurrentManagedThreadId;
-            var logLine = $"[{timestamp}] [{level,-5}] [T{threadId:D4}] {message}{Environment.NewLine}";
+            var logLine = $"[{timestamp}] [{level,-5}] [T{threadId:D4}] {SanitizeLogText(message)}{Environment.NewLine}";
 
             _pending.Enqueue(new PendingLine(CurrentLogPath, logLine));
             EnsureWriterStarted();
@@ -707,8 +712,8 @@ public static class LoggingService
                 }
             }
 
-            File.WriteAllText(Path.Combine(tempRoot, "system-info.txt"), BuildSystemInfo(), Encoding.UTF8);
-            File.WriteAllText(Path.Combine(tempRoot, "runtime-state.txt"), BuildRuntimeStateSnapshot(), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(tempRoot, "system-info.txt"), SanitizeLogText(BuildSystemInfo()), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(tempRoot, "runtime-state.txt"), SanitizeLogText(BuildRuntimeStateSnapshot()), Encoding.UTF8);
 
             if (File.Exists(destinationPath))
             {
@@ -716,7 +721,7 @@ public static class LoggingService
             }
 
             ZipFile.CreateFromDirectory(tempRoot, destinationPath, CompressionLevel.Optimal, includeBaseDirectory: false);
-            Info($"LoggingService: Exported diagnostics to {SentryService.RedactUserIdentifiers(destinationPath)}");
+            Info($"LoggingService: Exported diagnostics to {DescribePath(destinationPath)}");
             return destinationPath;
         }
         finally
@@ -730,7 +735,7 @@ public static class LoggingService
             }
             catch (Exception ex)
             {
-                Warn($"LoggingService: Failed to clean diagnostics temp directory: {ex.Message}");
+                Warn($"LoggingService: Failed to clean diagnostics temp directory: {ex.GetType().Name}");
             }
         }
     }
@@ -744,9 +749,15 @@ public static class LoggingService
     {
         using var input = new FileStream(source, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
-        using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
-        input.CopyTo(output);
-        output.Dispose();
+        // Older versions wrote paths directly. Scrub the exported copy only.
+        using var reader = new StreamReader(input);
+        using (var output = new StreamWriter(destination, append: false, encoding: Utf8NoBom))
+        {
+            while (reader.ReadLine() is { } line)
+            {
+                output.WriteLine(SanitizeLogText(line));
+            }
+        }
 
         // File.Copy kept the source's time, which the zip entry carries.
         File.SetLastWriteTime(destination, File.GetLastWriteTime(source));
@@ -766,10 +777,8 @@ public static class LoggingService
             OS Architecture: {RuntimeInformation.OSArchitecture}
             Process Architecture: {RuntimeInformation.ProcessArchitecture}
             Framework: {RuntimeInformation.FrameworkDescription}
-            Machine Name: {Environment.MachineName}
             Processor Count: {Environment.ProcessorCount}
             Working Set MB: {process.WorkingSet64 / 1024 / 1024}
-            Log Directory: {SentryService.RedactUserIdentifiers(LogDirectory)}
 
             Included Files:
             - logs/hyperwhisper-*.log
@@ -826,7 +835,7 @@ public static class LoggingService
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"Settings snapshot failed: {ex.GetType().Name}: {ex.Message}");
+            sb.AppendLine($"Settings snapshot failed: {ex.GetType().Name}");
             sb.AppendLine();
         }
     }
@@ -850,7 +859,7 @@ public static class LoggingService
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"Local API snapshot failed: {ex.GetType().Name}: {ex.Message}");
+            sb.AppendLine($"Local API snapshot failed: {ex.GetType().Name}");
             sb.AppendLine();
         }
     }
@@ -886,7 +895,7 @@ public static class LoggingService
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"Provider configuration snapshot failed: {ex.GetType().Name}: {ex.Message}");
+            sb.AppendLine($"Provider configuration snapshot failed: {ex.GetType().Name}");
             sb.AppendLine();
         }
     }
@@ -916,7 +925,7 @@ public static class LoggingService
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"Local model snapshot failed: {ex.GetType().Name}: {ex.Message}");
+            sb.AppendLine($"Local model snapshot failed: {ex.GetType().Name}");
             sb.AppendLine();
         }
     }
@@ -939,7 +948,7 @@ public static class LoggingService
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"Custom endpoint snapshot failed: {ex.GetType().Name}: {ex.Message}");
+            sb.AppendLine($"Custom endpoint snapshot failed: {ex.GetType().Name}");
             sb.AppendLine();
         }
     }

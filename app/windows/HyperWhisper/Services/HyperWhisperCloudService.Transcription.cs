@@ -211,7 +211,7 @@ public partial class HyperWhisperCloudService
                 // maps its parse error with those diagnostics attached, and ends
                 // in a five-line banner. RustSingleShot's own header lists which
                 // of those it fixes.
-                // MapCloudError below adds the 402 credit / 413 size context.
+                // MapCloudError below adds the 402 credit / 413 upload limit context.
                 parseError: MapCloudError,
                 cancellationToken: cancellationToken,
                 onTransportError: ex =>

@@ -69,7 +69,7 @@ internal static class Program
                 try
                 {
                     var started = Stopwatch.StartNew();
-                    var text = engine.Transcribe(request.AudioPath);
+                    var text = engine.Transcribe(request.AudioPath, request.Command == "warmup");
                     started.Stop();
                     WriteJson(new TranscribeResponse(text, started.ElapsedMilliseconds));
                 }
@@ -490,7 +490,7 @@ internal sealed class EngineSession : IDisposable
         return new EngineSession(options, recognizer, null, vad, provider);
     }
 
-    public string Transcribe(string audioPath)
+    public string Transcribe(string audioPath, bool warmUp = false)
     {
         var audio = Program.ReadAudio(audioPath);
         Program.LogInfo($"Audio: {audio.Samples.Length} samples at {audio.SampleRate} Hz");
@@ -511,7 +511,7 @@ internal sealed class EngineSession : IDisposable
             return recognizer.GetResult(stream).Text ?? "";
         }
 
-        if (_vad != null)
+        if (_vad != null && !warmUp)
         {
             return DecodeOfflineWithVad(audio);
         }

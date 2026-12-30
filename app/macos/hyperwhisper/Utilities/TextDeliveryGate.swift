@@ -12,25 +12,13 @@ import Foundation
 /// Gate that every transcript-delivery sink consults before emitting text into
 /// another application.
 ///
-/// Transcription reaches other apps through two independent sinks:
-/// - CGEvent keystroke typing + clipboard paste — `TextInputService`
-///   (`typeText`, `typeSegment`, `pasteTextForStreaming`)
-/// - accessibility-driven paste — `AutoPasteHandler.handleAutoPaste`
-///
-/// Each sink checks `isSuppressed` before emitting, so suppression is defined in
-/// exactly ONE place and no *caller* can leak text by forgetting a per-call
-/// guard. New delivery paths inherit suppression for free the moment they route
-/// through a sink — which is what previously went wrong: guards lived at caller
-/// sites, so the streaming live-typing path was missed.
-///
+/// The accessibility paste path checks this gate before sending text.
 /// Currently suppressed for the entire lifetime of the first-run onboarding sheet
 /// (driven by `AppState.showOnboarding`), where transcripts are surfaced inline
 /// only and must never reach another app — regardless of trigger (global
 /// shortcut, or the in-onboarding "give it a try" button).
 ///
-/// Backed by an atomic because the streaming callbacks and `TextInputService`'s
-/// serial coordinator both run off the main actor and must read the flag without
-/// hopping to `@MainActor`.
+/// The atomic flag can be read from any thread.
 enum TextDeliveryGate {
     private static let suppressed = ManagedAtomic<Bool>(false)
 

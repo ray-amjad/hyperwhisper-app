@@ -139,13 +139,7 @@ public partial class SettingsService
         {
             _settings.ChangeModeShortcut = DefaultChangeModeShortcut.ToPersistedString();
         }
-        _settings.PushToTalk ??= new PushToTalkSettings();
-
-        // Migrate Ctrl PTT modifier — Ctrl conflicts with too many system shortcuts
-        if (string.Equals(_settings.PushToTalk.Modifier, "Ctrl", StringComparison.OrdinalIgnoreCase))
-            _settings.PushToTalk.Modifier = "LeftAlt";
-
-        _settings.PushToTalk = ResetPushToTalkIfUnsafe(_settings.PushToTalk);
+        _settings.PushToTalk = NormalizeStoredPushToTalk(_settings.PushToTalk ?? new());
 
         _settings.Version = LatestSettingsVersion;
     }
@@ -158,8 +152,12 @@ public partial class SettingsService
     /// A custom key that is stored but not live (Mode is not Custom) is only cleared,
     /// so a working Modifier push-to-talk is not switched off.
     /// </summary>
-    private static PushToTalkSettings ResetPushToTalkIfUnsafe(PushToTalkSettings ptt)
+    internal static PushToTalkSettings NormalizeStoredPushToTalk(PushToTalkSettings ptt)
     {
+        // Migrate Ctrl PTT modifier — Ctrl conflicts with too many system shortcuts
+        if (string.Equals(ptt.Modifier, "Ctrl", StringComparison.OrdinalIgnoreCase))
+            ptt.Modifier = "LeftAlt";
+
         if (ptt.CustomShortcut is not { } custom
             || !ShortcutValidationService.IsUnsafeStoredActionShortcut(custom))
             return ptt;
@@ -167,13 +165,13 @@ public partial class SettingsService
         if (ptt.Mode != PushToTalkMode.Custom)
         {
             LoggingService.Warn(
-                $"SettingsService: Push-to-talk custom key from settings.json ({custom.ToDisplayString()}) would fire while the user types. Cleared it; push-to-talk mode {ptt.Mode} is unchanged.");
+                $"SettingsService: Push-to-talk stored custom key ({custom.ToDisplayString()}) would fire while the user types. Cleared it; push-to-talk mode {ptt.Mode} is unchanged.");
             ptt.CustomShortcut = null;
             return ptt;
         }
 
         LoggingService.Warn(
-            $"SettingsService: Push-to-talk custom key from settings.json ({custom.ToDisplayString()}) would fire while the user types. Push-to-talk is turned off.");
+            $"SettingsService: Push-to-talk stored custom key ({custom.ToDisplayString()}) would fire while the user types. Push-to-talk is turned off.");
         return new PushToTalkSettings();
     }
 

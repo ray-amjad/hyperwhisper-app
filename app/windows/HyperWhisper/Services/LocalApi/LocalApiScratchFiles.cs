@@ -64,7 +64,7 @@ internal static class LocalApiScratchFiles
             try { entry.Value?.Dispose(); }
             catch (Exception ex)
             {
-                LoggingService.Debug($"LocalAPI scratch: failed to release lock on {entry.Key}: {ex.Message}");
+                LoggingService.Debug($"LocalAPI scratch: failed to release lock on {LoggingService.DescribePath(entry.Key)}: {ex.GetType().Name}");
             }
 
             if (TryDelete(entry.Key))
@@ -122,7 +122,7 @@ internal static class LocalApiScratchFiles
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LoggingService.Debug($"LocalAPI scratch: could not list {directory}: {ex.Message}");
+            LoggingService.Debug($"LocalAPI scratch: could not list scratch directory: {ex.GetType().Name}");
             return 0;
         }
 
@@ -164,7 +164,7 @@ internal static class LocalApiScratchFiles
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LoggingService.Debug($"LocalAPI scratch: could not delete {path}: {ex.Message}");
+            LoggingService.Debug($"LocalAPI scratch: could not delete {LoggingService.DescribePath(path)}: {ex.GetType().Name}");
             return false;
         }
     }

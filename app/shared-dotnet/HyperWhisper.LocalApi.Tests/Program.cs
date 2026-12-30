@@ -178,7 +178,7 @@ static Task ErrorCodeParity()
 {
     var shared = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.LocalApiAllErrorCodes()
         .Select(uniffi.hyperwhisper_core.HyperwhisperCoreMethods.LocalApiErrorCodeWireValue).ToArray();
-    Assert(shared.Length == 14, $"the shared closed set is {shared.Length} codes, not 14");
+    Assert(shared.Length == 15, $"the shared closed set is {shared.Length} codes, not 15");
     Assert(LocalApiErrorCodes.All.SequenceEqual(shared, StringComparer.Ordinal),
         $"head codes drifted from the shared set: {string.Join(',', LocalApiErrorCodes.All)}");
 

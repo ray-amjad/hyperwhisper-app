@@ -166,14 +166,7 @@ impl LiveSession {
 
     /// Decode one frame WITHOUT touching the session.
     ///
-    /// Split out of [`LiveSession::parse`] so a caller that guards this object
-    /// with a lock can do the decode outside it: the JSON is unbounded in size
-    /// and the session is reached from the socket loop AND the platform's
-    /// real-time audio thread, so a decode inside the critical section is time
-    /// the audio thread can be made to wait for. `ffi_live::HwLiveSession::parse`
-    /// is that caller. `None` covers both "not JSON" and "not an object", which
-    /// are the two shapes that mean [`LiveEvent::Ignore`] — a provider adding a
-    /// frame shape must never end a recording in progress.
+    /// Ignore malformed frames and non-object JSON.
     pub fn decode(text: &str) -> Option<serde_json::Value> {
         match serde_json::from_str::<serde_json::Value>(text) {
             Ok(root) if root.is_object() => Some(root),

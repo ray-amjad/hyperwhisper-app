@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Onboarding;
+using HyperWhisper.Services.Transcription;
 
 namespace HyperWhisper.Services;
 
@@ -38,6 +40,9 @@ public partial class ParakeetTranscriptionService
         // that answers "which model was this".
         LoggingService.Info($"  Model: {Path.GetFileName(modelDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))}");
 
+        // A reload includes teardown of the old daemon through READY on the new one (#3041).
+        var loadClock = Stopwatch.StartNew();
+
         // Dispose any existing daemon first
         DisposeModelCore(advanceTeardownGeneration, transcriptionLockHeld, idleReloadCancellation);
         idleReloadCancellation.ThrowIfCancellationRequested();
@@ -66,6 +71,7 @@ public partial class ParakeetTranscriptionService
                 .ConfigureAwait(false);
 
             LoggingService.Info("========== PARAKEET TRANSCRIPTION SERVICE READY ==========");
+            LocalModelLoadTiming.Add(loadClock.Elapsed);
         }
         catch (TranscriptionException)
         {
@@ -80,6 +86,75 @@ public partial class ParakeetTranscriptionService
         catch (Exception ex)
         {
             throw UnexpectedStartFailure(process, ex);
+        }
+    }
+
+    internal TimeProvider WarmUpClock { get; set; } = TimeProvider.System;
+
+    // A reply can leave the daemon ready for dictation without warming the encoder.
+    internal bool LastWarmUpDecoded { get; private set; }
+
+    // The preload owns the transcription lock. A dictation arriving after
+    // READY queues behind the warm-up. Silence would be dropped by VAD.
+    private async Task WarmUpParakeetAsync(CancellationToken teardown)
+    {
+        LastWarmUpDecoded = false;
+        var clip = OnboardingLiveDependencies.ExtractSampleClip();
+        if (clip == null) return;
+
+        var process = _daemonProcess;
+        Task<string?>? read = null;
+        try
+        {
+            teardown.ThrowIfCancellationRequested();
+            var timeout = ComputeResponseTimeout(
+                ResponseFloorSeconds(_isQwen3, _isOnline), TryGetAudioDurationSeconds(clip));
+            // Retry an empty VAD result once, decoding the entire sample.
+            // The command applies only to this request, never to dictation.
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                teardown.ThrowIfCancellationRequested();
+                bool bypassVad = attempt == 1;
+                await WriteRequestAsync(clip, warmUp: bypassVad).ConfigureAwait(false);
+                read = _stdoutReader!.ReadLineAsync();
+                var line = await read.WaitAsync(timeout, WarmUpClock, teardown).ConfigureAwait(false);
+                if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
+
+                LoggingService.Debug($"ParakeetTranscriptionService: Warm-up reply: {DescribeDaemonResponse(line)}");
+                using var reply = JsonDocument.Parse(line);
+                var root = reply.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _)
+                    || !root.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String)
+                    return;
+                // Without VAD the encoder ran even if it produced no words.
+                if (bypassVad || !string.IsNullOrWhiteSpace(text.GetString()))
+                {
+                    LastWarmUpDecoded = true;
+                    return;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // A malformed reply is not a successful decode.
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException)
+        {
+            // A missing reply could otherwise become the next job's transcript.
+            StopDaemonInstance(process);
+            if (read != null) _ = ObserveInFlightReadAsync(read);
+            teardown.ThrowIfCancellationRequested();
+            throw new TranscriptionException(
+                ex is TimeoutException ? TranscriptionErrorCode.DaemonTimeout : TranscriptionErrorCode.DaemonCrashed,
+                "Parakeet daemon did not finish warm-up.", "Parakeet", ex);
+        }
+        finally
+        {
+            try { File.Delete(clip); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LoggingService.Debug($"ParakeetTranscriptionService: Warm-up cleanup failed ({ex.GetType().Name})");
+            }
         }
     }
 
@@ -203,7 +278,7 @@ public partial class ParakeetTranscriptionService
         // stopped the daemon, so the stderr tail is complete.
         IReadOnlyList<KeyValuePair<string, object>> StartFailureFields(string failure, int? exitCode, long elapsedMilliseconds)
         {
-            var (lineCount, tail) = stderrCapture.TailSnapshot();
+            var (stage, lineCount, tail) = stderrCapture.TailSnapshot();
             return BuildStartFailureFields(
                 failure,
                 exitCode,
@@ -212,6 +287,7 @@ public partial class ParakeetTranscriptionService
                 launch.SupportsLanguageHint ? launch.DaemonLanguage : null,
                 readySeconds,
                 elapsedMilliseconds,
+                stage,
                 lineCount,
                 tail,
                 SentryService.RedactUserIdentifiers);
