@@ -591,6 +591,10 @@ export async function deleteAccountKey(input: {
   });
 }
 
+export type RevokeAccountKeyResult =
+  | { revoked: true; revokedKey: string }
+  | { revoked: false };
+
 /**
  * Revoke a license key and sign its owner out of the web portal, atomically.
  *
@@ -611,13 +615,13 @@ export async function deleteAccountKey(input: {
  * delete from the audit trail and bring the row back onto the owner's
  * dashboard, which hides only `deleted` rows. The status test is in the
  * UPDATE, so a delete committing first is seen even under a race. Returns
- * whether this call revoked the key.
+ * the string revoked by this update only for invalidating the cloud cache.
  */
 export async function revokeAccountKey(
   id: string,
   userId: string,
   options: { actingUserId?: string } = {},
-): Promise<{ revoked: boolean }> {
+): Promise<RevokeAccountKeyResult> {
   if (USE_D1) return d1.revokeAccountKey(id, userId, options);
 
   return db.transaction(async (tx) => {
@@ -630,13 +634,13 @@ export async function revokeAccountKey(
           ne(accountKeys.status, ACCOUNT_KEY_DELETED_STATUS),
         ),
       )
-      .returning({ id: accountKeys.id });
+      .returning({ key: accountKeys.key });
 
-    if (updated.length === 0) return { revoked: false };
+    if (updated.length === 0) return { revoked: false } as const;
 
     await revokeWebAccess(userId, { ...options, tx });
 
-    return { revoked: true };
+    return { revoked: true, revokedKey: updated[0].key } as const;
   });
 }
 
@@ -1077,24 +1081,40 @@ export async function getAccountKeyCustomerPage({
 // Device Validations
 // ---------------------------------------------------------------------------
 
+/**
+ * Rotation keeps the row id. Check the stored string in the device write so a
+ * validation that read the old key cannot re-register a cleared device. D1
+ * serializes writes. On Postgres FOR SHARE waits for a rotation in progress
+ * and holds off a later rotation until this write is visible to its sweep.
+ */
 export async function upsertDeviceValidation(
-  licenseKeyId: string,
+  license: Pick<AccountKeyRow, "id" | "key">,
   deviceId: string,
-  deviceName?: string
+  deviceName?: string,
 ): Promise<void> {
+  const now = new Date();
+  const currentKey = db
+    .select({
+      id: sql`${crypto.randomUUID()}`,
+      licenseKeyId: accountKeys.id,
+      deviceId: sql`${deviceId}`,
+      deviceName: sql`${deviceName || null}`,
+      createdAt: sql`${sql.param(now, deviceValidations.createdAt)}`,
+      lastValidatedAt: sql`${sql.param(now, deviceValidations.lastValidatedAt)}`,
+    })
+    .from(accountKeys)
+    .where(
+      and(eq(accountKeys.id, license.id), eq(accountKeys.key, license.key)),
+    );
+
   await db
     .insert(deviceValidations)
-    .values({
-      licenseKeyId,
-      deviceId,
-      deviceName: deviceName || null,
-      lastValidatedAt: new Date(),
-    })
+    .select(USE_D1 ? currentKey : currentKey.for("share"))
     .onConflictDoUpdate({
       target: [deviceValidations.licenseKeyId, deviceValidations.deviceId],
       set: {
         deviceName: deviceName || null,
-        lastValidatedAt: new Date(),
+        lastValidatedAt: now,
       },
     });
 }

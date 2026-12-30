@@ -2,7 +2,11 @@ import { validation } from "../input";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
-import { upsertDeviceValidation, getCreditBalance } from "@/src/lib/db-layer";
+import {
+  upsertDeviceValidation,
+  getCreditBalance,
+  type AccountKeyRow,
+} from "@/src/lib/db-layer";
 import {
   checkLicenseKey,
   invalidLicenseResponse,
@@ -19,6 +23,8 @@ import { describeDbError } from "@/lib/shared/db-error";
 import { env } from "@/src/env/server.mjs";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
 import { isStorableText } from "@/src/lib/license-key-input";
+
+const MAX_DEVICE_NAME_LENGTH = 255;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -54,6 +60,13 @@ function deviceFields(payload: Record<string, unknown>): {
 
   if (deviceName !== undefined && !isStorableText(deviceName)) {
     deviceName = deviceName.replaceAll("\0", " ").trim();
+  }
+
+  if (deviceName && deviceName.length > MAX_DEVICE_NAME_LENGTH) {
+    // Count code points so truncation never splits a surrogate pair.
+    deviceName = Array.from(deviceName)
+      .slice(0, MAX_DEVICE_NAME_LENGTH)
+      .join("");
   }
 
   return { deviceId, deviceName };
@@ -116,12 +129,12 @@ function deviceFields(payload: Record<string, unknown>): {
  * This is non-blocking - errors are logged but don't fail the validation.
  */
 async function trackDeviceValidation(
-  licenseKeyId: string,
+  license: AccountKeyRow,
   deviceId: string,
   deviceName?: string,
 ): Promise<void> {
   try {
-    await upsertDeviceValidation(licenseKeyId, deviceId, deviceName);
+    await upsertDeviceValidation(license, deviceId, deviceName);
   } catch (error) {
     // Log but don't fail validation - tracking is non-critical
     console.error("Device tracking error:", describeDbError(error));
@@ -226,7 +239,7 @@ export async function POST(req: Request) {
     // DEVICE TRACKING: Record device validation for fair usage monitoring
     const { deviceId, deviceName } = deviceFields(payload);
     if (deviceId) {
-      await trackDeviceValidation(license.id, deviceId, deviceName);
+      await trackDeviceValidation(license, deviceId, deviceName);
     }
 
     // License is valid - return extended info if requested
