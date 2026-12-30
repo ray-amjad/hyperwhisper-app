@@ -768,7 +768,7 @@ final class NemotronModelManager: ObservableObject {
             logger.info("Nemotron \(variant.rawValue, privacy: .public) download cancelled")
         } else {
             let message = lastError?.localizedDescription ?? "Download failed — check your connection and try again."
-            logger.error("Nemotron \(variant.rawValue, privacy: .public) download failed after \(Constants.maxDownloadAttempts) attempts: \(message, privacy: .public)")
+            logger.error("Nemotron \(variant.rawValue, privacy: .public) download failed after \(Constants.maxDownloadAttempts) attempts: \(AppLogger.errorSummary(lastError), privacy: .public)")
             errorMessage = message
         }
 

@@ -317,8 +317,7 @@ extension AppDelegate: SPUUpdaterDelegate {
     /// Called when updater starts checking for updates
     func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
         logger.info("Appcast loaded successfully", context: [
-            "itemCount": String(appcast.items.count),
-            "appcastURL": updater.feedURL?.absoluteString ?? "unknown"
+            "itemCount": String(appcast.items.count)
         ])
         
         // Log details about available updates
@@ -341,7 +340,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         
         // Log additional update details
         logger.info("Update details", context: [
-            "fileURL": item.fileURL?.absoluteString ?? "unknown",
             "fileSize": String(item.contentLength),
             "criticalUpdate": String(item.isCriticalUpdate)
         ])
@@ -378,7 +376,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         // Log additional context about the failure
         logger.error("Download failure details", error: error as NSError, context: [
             "updateVersion": item.displayVersionString,
-            "fileURL": item.fileURL?.absoluteString ?? "unknown",
             "expectedSize": String(item.contentLength)
         ])
     }
@@ -419,7 +416,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         let phase = determineUpdatePhase(from: nsError)
         let context = [
             "phase": phase,
-            "feedURL": updater.feedURL?.absoluteString ?? "unknown",
             "automaticChecks": String(updater.automaticallyChecksForUpdates),
             "sessionInProgress": String(updater.sessionInProgress)
         ]

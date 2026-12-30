@@ -791,7 +791,7 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.transcription.error("Local LLM runtime executable missing")
             appState?.showError("llama.runtime.missing".localized)
         case .launchFailed(let message):
-            AppLogger.transcription.error("Failed to launch local LLM runtime: \(message, privacy: .public)")
+            AppLogger.transcription.error("Failed to launch local LLM runtime: \(AppLogger.errorSummary(serverError), privacy: .public)")
             appState?.showError("Could not start the local LLM runtime. \(message)")
         case .healthCheckFailed:
             AppLogger.transcription.error("Local LLM runtime failed health check")

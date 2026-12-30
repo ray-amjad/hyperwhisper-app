@@ -24,6 +24,19 @@ struct PublicLogPrivacyTests {
         #expect(offenders.isEmpty)
     }
 
+    // Both errors can contain paths. The runtime launch message also reaches the inline toast.
+    @Test(arguments: [
+        "Transcription/Models/NemotronModelManager.swift",
+        "Transcription/Coordinators/TranscriptionModelManager.swift",
+        "LlamaServerController.swift",
+        "AudioRecording/RecordingFlow/InlineErrorToastManager.swift"
+    ])
+    func errorMessagesStayOutOfPublicLogs(file: String) throws {
+        let code = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/" + file)
+        let publicMessage = #"\\\(\s*message\s*,\s*privacy\s*:\s*\.public\b"#
+        #expect(code.range(of: publicMessage, options: .regularExpression) == nil)
+    }
+
     @Test func noPublicFilePaths() throws {
         let offenders = try publicInterpolations(
             matching: #"\b(?:path(?:\(\))?|absoluteString|\w+Path|filePathToRemove|recordingsFolder)"#
@@ -34,7 +47,6 @@ struct PublicLogPrivacyTests {
         let controller = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/LlamaServerController.swift")
         #expect(!controller.contains("arguments.joined("))
         #expect(!controller.contains("recentRuntimeLines.joined("))
-        #expect(!controller.contains(#"\(message, privacy: .public)"#))
     }
 
     @Test func updateLogsAndBreadcrumbsOmitFilePaths() throws {
@@ -45,7 +57,7 @@ struct PublicLogPrivacyTests {
             "Managers/AudioRecording/Recording/CrashRecoveryManager.swift"
         ] {
             let code = try ProductionSource.code(of: "app/macos/hyperwhisper/" + file)
-            let pathField = #""(?:path|appPath|logPath|rawPath|finalPath)"\s*:"#
+            let pathField = #""(?:path|appPath|logPath|rawPath|finalPath|\w*URL)"\s*(?::|\]\s*=)"#
             #expect(code.range(of: pathField, options: .regularExpression) == nil, "\(file) includes a path field")
         }
         let updates = try ProductionSource.code(of: "app/macos/hyperwhisper/Utilities/UpdateLogger.swift")

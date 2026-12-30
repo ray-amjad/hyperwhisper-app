@@ -96,7 +96,7 @@ final class InlineErrorToastManager {
 
         self.appState = appState
 
-        logger.info("📢 Showing inline error toast: \(message, privacy: .public)")
+        logger.info("📢 Showing inline error toast")
 
         // Build the SwiftUI view
         let toastView = InlineErrorToast(
