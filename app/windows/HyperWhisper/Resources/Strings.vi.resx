@@ -437,7 +437,7 @@
     <value>Ghi lỗi</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Tự động gửi báo cáo sự cố để giúp chúng tôi khắc phục lỗi. Bản chép lời của bạn không được gửi đi.</value>
+    <value>Tự động gửi báo cáo sự cố để giúp chúng tôi khắc phục lỗi. Bản chép lời của bạn không bao giờ được gửi đi.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Chia sẻ dữ liệu tốc độ ẩn danh</value>
@@ -463,7 +463,7 @@
     <value>Chủ đề</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Chọn giao diện bạn muốn</value>
+    <value>Chọn bảng màu bạn muốn</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
     <value>Theo hệ thống</value>
@@ -612,7 +612,7 @@
     <value>API Whisper nhanh, độ trễ thấp của Groq Cloud</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Các mô hình Deepgram Nova có thể điều chỉnh theo lĩnh vực</value>
+    <value>Các mô hình Deepgram Nova được tinh chỉnh theo từng lĩnh vực</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>Các mô hình chuyển giọng nói thành văn bản Universal-2 và Universal-3 Pro của AssemblyAI</value>
@@ -883,7 +883,7 @@ Hành động này không thể được hoàn tác.</value>
     <value>Không thể bắt đầu ghi âm</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Chuyển đổi giọng nói thất bại: {0}</value>
+    <value>Chuyển giọng nói thành văn bản thất bại: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
     <value>Thử lại không thành công: {0}</value>
@@ -1629,7 +1629,7 @@ Bạn có thể tải lại sau.</value>
     <value>Giữ phím để ghi âm, thả ra khi hoàn tất</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Nhấn để nói</value>
+    <value>Bấm để nói</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Chưa gán</value>
@@ -2036,7 +2036,7 @@ Bạn có thể tải lại sau.</value>
     <value>API cục bộ</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>API HTTP chỉ hoạt động trên máy này, dành cho ứng dụng MCP, tập lệnh đo hiệu năng và tự động hóa qua dòng lệnh. Mặc định tắt. Khi bật, HyperWhisper lắng nghe tại 127.0.0.1 và ghi cổng cùng mã thông báo xác thực vào %LOCALAPPDATA%\HyperWhisper\local-api.json với quyền truy cập tệp hạn chế.</value>
+    <value>API HTTP chỉ hoạt động trên máy này, dành cho ứng dụng MCP, tập lệnh đo hiệu năng và tự động hóa qua dòng lệnh. Mặc định tắt. Khi bật, HyperWhisper lắng nghe tại 127.0.0.1 và ghi cổng cùng mã thông báo Bearer vào %LOCALAPPDATA%\HyperWhisper\local-api.json với quyền truy cập tệp hạn chế.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>Máy chủ đã bật</value>

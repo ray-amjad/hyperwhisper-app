@@ -469,7 +469,7 @@
     <value>Rendszerbeállítás</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatikus váltás a Windows beállításai alapján</value>
+    <value>Automatikus váltás a világos és a sötét téma között a Windows beállításai alapján</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
     <value>Világos</value>
@@ -927,7 +927,7 @@ Ez a művelet nem vonható vissza.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Megszakítás?</value>
+    <value>Felvétel megszakítása?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Nincs hang: {0}</value>
@@ -980,7 +980,7 @@ Ez a művelet nem vonható vissza.</value>
     <value>Felhőmodell</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Pontos felhőalapú átírás</value>
+    <value>A felhőalapú átírás pontossága</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
     <value>Groq Whisper – a leggyorsabb átírás, a legalacsonyabb költség</value>
@@ -1001,7 +1001,7 @@ Ez a művelet nem vonható vissza.</value>
     <value>A Parakeet modellek nem támogatják az egyéni szókincset.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>A Nova modelleknél az automatikus nyelvfelismerés kikapcsolja az egyéni szókincset. A szókincs hangsúlyozásához válasszon ki egy nyelvet.</value>
+    <value>A Nova modelleknél az automatikus nyelvfelismerés kikapcsolja az egyéni szókincset. Az egyéni szókincs előnyben részesítéséhez válasszon ki egy nyelvet.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
     <value>MI-alapú utófeldolgozás bekapcsolása</value>
@@ -2121,7 +2121,7 @@ Később újra letöltheti.</value>
     <value>Vágólapra másolva.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Nincs megnyitott hálózati foglalat.</value>
+    <value>Nincs címhez kötött hálózati foglalat.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Indítás…</value>

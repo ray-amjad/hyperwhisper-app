@@ -512,7 +512,7 @@
     <value>Päivitä</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minuuttia jäljellä</value>
+    <value>min jäljellä</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Ladataan krediittisaldoa...</value>
@@ -770,7 +770,7 @@ Tätä toimintoa ei voi perua.</value>
     <value>Sisäinen virhe: nauhoituspolkua ei ole määritetty</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Nauhoituksen pysäyttäminen epäonnistui</value>
+    <value>Nauhoituksen lopettaminen epäonnistui</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
     <value>Äänilaitteiden luettelointi epäonnistui</value>
@@ -927,7 +927,7 @@ Tätä toimintoa ei voi perua.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Hylkää nauhoitus?</value>
+    <value>Hylätäänkö?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Ei ääntä laitteesta {0}</value>
@@ -938,7 +938,7 @@ Tätä toimintoa ei voi perua.</value>
     <value>Tilan asetukset</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Paikallinen transkriptio ei ole käytettävissä ARM64 Windowsissa. Käytä pilvipalveluntarjoajaa.</value>
+    <value>Paikallinen transkriptio ei ole käytettävissä Windowsin ARM64-versiossa. Käytä pilvipalveluntarjoajaa.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
     <value>Esiasetus</value>
@@ -1001,7 +1001,7 @@ Tätä toimintoa ei voi perua.</value>
     <value>Parakeet-mallit eivät tue mukautettua sanastoa.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Mukautettu sanasto ei ole käytössä, kun Nova-mallien kieli tunnistetaan automaattisesti. Valitse tietty kieli, jotta sanaston painotus toimii.</value>
+    <value>Mukautettu sanasto ei ole käytössä, kun Nova-mallit tunnistavat kielen automaattisesti. Valitse tietty kieli, jotta sanaston painotus toimii.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
     <value>Ota tekoälyjälkikäsittely käyttöön</value>
@@ -1064,7 +1064,7 @@ Tätä toimintoa ei voi perua.</value>
     <value>Erittäin nopea päättely Whisper-malleilla</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Reaaliaikainen transkriptio mukautetun sanaston tuella</value>
+    <value>Reaaliaikainen transkriptio, jossa painotetaan mukautetun sanaston sanoja</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
     <value>Tarkka transkriptio puhujien erottelulla</value>
@@ -1240,7 +1240,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Poistetaan...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Edellinen puhdistus: {0} – poistettu {1} nauhoitusta</value>
+    <value>Edellinen puhdistus: {0} – poistettuja nauhoituksia: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Puhdistusta ei ole vielä tehty</value>
@@ -1255,7 +1255,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Puhdistus valmis</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Poistettu {0} nauhoitusta</value>
+    <value>Poistettuja nauhoituksia: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Siivous epäonnistui</value>
@@ -1352,7 +1352,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Valitse transkriptoitava äänitiedosto</value>
+    <value>Valitse litteroitava äänitiedosto</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
     <value>Tiedostoa ei löytynyt</value>
@@ -1731,10 +1731,10 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Asetukset...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Aloita/pysäytä nauhoitus</value>
+    <value>Aloita/lopeta nauhoitus</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Pysäytä nauhoitus</value>
+    <value>Lopeta nauhoitus</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofoni</value>
@@ -1755,7 +1755,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Lisää...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transkriptoi tiedosto</value>
+    <value>Litteroi tiedosto</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Versio {0}</value>
@@ -1800,7 +1800,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Sovita alkukirjain kohdistimen ympärillä olevaan tekstiin</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Jotkin sovellukset, kuten selaimet ja Electron-sovellukset, eivät välttämättä anna tietoa kohdistetusta tekstikentästä. Tällöin automaattinen alkukirjaimen mukautus ei muuta lisättävää tekstiä. Toiminto toimii silti useimmissa tavallisissa tekstieditoreissa ja Office-sovelluksissa.</value>
+    <value>Jotkin sovellukset, kuten selaimet ja Electron-sovellukset, eivät välttämättä anna tietoa kohdistetusta tekstikentästä. Tällöin automaattinen alkukirjaimen mukautus ei muuta lisättävää tekstiä. Toiminto toimii silti useimmissa Windowsille kehitetyissä tekstieditoreissa ja Office-sovelluksissa.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Piilota leikepöydän historiasta</value>
@@ -1878,7 +1878,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Yksikään malli ei vastaa suodattimia.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>Yksikään malli ei vastaa hakua: {0}.</value>
+    <value>Mikään malli ei vastaa seuraavia ehtoja: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
     <value>Malleja ei ole käytettävissä.</value>
@@ -2004,7 +2004,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
     <value>Säästetty tällä viikolla</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minuuttia</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Muuta oletettua kirjoitusnopeutta</value>

@@ -773,7 +773,7 @@
     <value>Nepavyko sustabdyti įrašymo</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Nepavyko aptikti garso įrenginių</value>
+    <value>Nepavyko gauti garso įrenginių sąrašo</value>
   </data>
 
   <!-- Settings - Models -->
@@ -800,7 +800,7 @@
     <value>Paruošta – spauskite {0}, kad pradėtumėte įrašyti</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Nepavyko aptikti garso įrenginių</value>
+    <value>Nepavyko gauti garso įrenginių sąrašo</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
     <value>Įkeliamas {0}...</value>
@@ -914,7 +914,7 @@
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatinis</value>
+    <value>Automatinė</value>
   </data>
 
   <!-- Status Bar -->
@@ -1228,7 +1228,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
     <value>Automatiškai trinti senus įrašus, kad sutaupytumėte vietos diske</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Ištrinti senesnius nei</value>
+    <value>Ištrinti įrašus, senesnius nei</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>d.</value>
@@ -1630,7 +1630,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
     <value>Laikykite klavišą, kad įrašytumėte, atleiskite baigę</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Spustelti ir kalbėti</value>
+    <value>Laikyti nuspaudus ir kalbėti</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Nepriskirta</value>
@@ -1707,10 +1707,10 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Sumažinti</value>
+    <value>Suskleisti</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Padidinti</value>
+    <value>Išskleisti</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
     <value>Uždaryti</value>
@@ -1797,13 +1797,13 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
     <value>Automatiškai pritaikyti didžiąsias raides</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Įterpiant tekstą atsižvelgti į žymeklio vietą</value>
+    <value>Įterpiant tekstą pritaikyti didžiąsias ir mažąsias raides pagal tekstą aplink žymeklį</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
     <value>Kai kurios programos, pavyzdžiui, naršyklės ir „Electron“ programos, gali neleisti nustatyti aktyvaus teksto lauko. Tokiais atvejais automatinis didžiųjų raidžių pritaikymas įterps tekstą nepakeistą. Daugumoje įprastų redaktorių ir „Office“ programų ši funkcija veikia.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Slėpti iš iškarpinės istorijos</value>
+    <value>Slėpti iškarpinės istorijoje</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
     <value>Nerodyti transkribuotų tekstų „Windows“ iškarpinės istorijoje</value>
@@ -2121,7 +2121,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
     <value>Nukopijuota į iškarpinę.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>Neatidarytas joks tinklo prievadas.</value>
+    <value>Nė vienas tinklo lizdas nesusietas.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
     <value>Paleidžiama…</value>
