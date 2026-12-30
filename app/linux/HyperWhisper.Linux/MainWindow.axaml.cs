@@ -1755,7 +1755,9 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != WindowStateProperty) return;
+        // One native minimise can raise Normal -> Minimized and then Minimized -> Minimized:
+        // the second is no change, and must not end the pending Show.
+        if (e.Property != WindowStateProperty || Equals(e.OldValue, e.NewValue)) return;
         var show = _pendingTrayShow;
         _pendingTrayShow = null;
         if (WindowState != WindowState.Minimized || !MinimizeToTray) return;
