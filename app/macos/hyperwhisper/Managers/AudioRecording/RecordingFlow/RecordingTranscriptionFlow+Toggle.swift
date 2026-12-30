@@ -65,6 +65,7 @@ extension RecordingTranscriptionFlow {
                 ]
             )
         }
+        if !stopOnly { startGeneration &+= 1 }
         currentRecordingTriggerSource = trigger
         toggleTask?.cancel()
         // Task cancellation does not reach a recorder that is opening.
@@ -232,7 +233,7 @@ extension RecordingTranscriptionFlow {
         // the cancel would be lost and the transcript pasted (#3115).
         if appState.recordingState == .transcribing || appState.recordingState == .postProcessing || isStopInProgress {
             AppLogger.ui.debug("❌ Cancelled transcription/processing via shortcut")
-            isStopCancelled = true
+            if isStopInProgress { stopState = .cancelled }
             transcriptionPipeline?.cancelTranscription(.dictation)
             toggleTask?.cancel() // Ensure the coordinator task is also cancelled
 

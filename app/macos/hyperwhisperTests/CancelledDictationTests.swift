@@ -53,16 +53,32 @@ struct CancelledDictationTests {
     func theCancelShortcutDuringAStopIsSeenByTheStopFlow(state: RecordingState) throws {
         let appState = AppState()
         let flow = RecordingFlowRig.flow(appState: appState)
-        flow.isStopInProgress = true  // `.recording`: the audio is still being finalized
+        flow.stopState = .inProgress  // `.recording`: the audio is still being finalized
         appState.recordingState = state
         appState.showRecordingDialog = true
-        try flow.throwIfStopCancelled()
+        try flow.stopState.checkCancellation()
 
         flow.handleCancelShortcut()
 
-        #expect(throws: CancellationError.self) { try flow.throwIfStopCancelled() }
+        #expect(throws: CancellationError.self) { try flow.stopState.checkCancellation() }
         #expect(appState.recordingState == .idle)
         #expect(!appState.showRecordingDialog)
+    }
+
+    @Test func cancellingOutsideAStopDoesNotBlockTheNextToggle() {
+        let appState = AppState()
+        let flow = RecordingFlowRig.flow(appState: appState)
+        appState.recordingState = .postProcessing
+        flow.handleCancelShortcut()
+        #expect(!flow.isStopInProgress)
+    }
+
+    @Test func aCancelledTaskCannotDeliverEvenBeforeTheStopStateChanges() async {
+        let check = Task { @MainActor in
+            try RecordingTranscriptionFlow.StopState.inProgress.checkCancellation()
+        }
+        check.cancel()
+        await #expect(throws: CancellationError.self) { try await check.value }
     }
 
     /// The stop flow needs a finished recording, so its wiring is read from the
@@ -73,7 +89,7 @@ struct CancelledDictationTests {
             from: "let transcriptionResult = try await",
             to: "deliverBatchTranscript("
         )
-        #expect(afterTranscription.contains("try throwIfStopCancelled()"))
+        #expect(afterTranscription.contains("try stopState.checkCancellation()"))
     }
 }
 

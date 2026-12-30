@@ -13,6 +13,15 @@ extension RecordingTranscriptionFlow {
 
     // MARK: - Start Recording
 
+    func clearAbandonedStart(attemptId: String, generation: UInt64) {
+        guard currentRecordingAttemptId == attemptId else { return }
+        currentRecordingAttemptId = nil
+        // A second key-down may already own the trigger but have no attempt ID yet.
+        if startGeneration == generation { currentRecordingTriggerSource = .unknown }
+        sessionStartedWithTextDeliverySuppressed = false
+        clearActiveSessionMode()
+    }
+
     /// Handle starting recording with fast activation
     ///
     /// **TWO-PHASE APPROACH FOR FAST RECORDING:**
@@ -49,6 +58,7 @@ extension RecordingTranscriptionFlow {
         let attemptId = UUID().uuidString
         currentRecordingAttemptId = attemptId
 
+        let generation = startGeneration
         let resolvedTrigger = currentRecordingTriggerSource
         sessionStartedWithTextDeliverySuppressed = RecordingTextDeliveryPolicy.shouldSuppress(
             sessionStartedSuppressed: false,
@@ -186,25 +196,18 @@ extension RecordingTranscriptionFlow {
         }
         logPreflightCheckpoint(.microphonePermission)
 
-        guard hasPermission else {
-            await MainActor.run {
-                appState?.showRecordingDialog = false
-                permissionManager.showPermissionDeniedAlert = true
-            }
-            finishStartTransaction(.internalError, outcome: .microphonePermissionDenied)
-            return
-        }
-
         // The key may be up, or a newer toggle in, since the prompt was shown (#3117).
         guard !Task.isCancelled else {
             AppLogger.audio.info("Recording start abandoned before the recorder opened")
-            if currentRecordingAttemptId == attemptId {
-                currentRecordingAttemptId = nil
-                currentRecordingTriggerSource = .unknown
-                sessionStartedWithTextDeliverySuppressed = false
-                clearActiveSessionMode()
-            }
+            clearAbandonedStart(attemptId: attemptId, generation: generation)
             finishStartTransaction(.cancelled, outcome: .cancelledByNewerToggle)
+            return
+        }
+
+        guard hasPermission else {
+            appState?.showRecordingDialog = false
+            permissionManager.showPermissionDeniedAlert = true
+            finishStartTransaction(.internalError, outcome: .microphonePermissionDenied)
             return
         }
 
@@ -259,10 +262,7 @@ extension RecordingTranscriptionFlow {
             // `currentRecordingAttemptId` and taken the power assertion for itself, and
             // clearing either here would sabotage a recording that is genuinely live.
             if currentRecordingAttemptId == attemptId {
-                currentRecordingAttemptId = nil
-                currentRecordingTriggerSource = .unknown
-                sessionStartedWithTextDeliverySuppressed = false
-                clearActiveSessionMode()
+                clearAbandonedStart(attemptId: attemptId, generation: generation)
                 powerActivityManager.endPowerActivity()
             }
 

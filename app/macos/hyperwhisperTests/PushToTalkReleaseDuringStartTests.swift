@@ -7,9 +7,8 @@
 //  went on, the microphone opened with no key held, and pressing the key again
 //  did not stop it.
 //
-//  The start runs on the real flow and lifecycle; only the microphone
-//  permission answer is held by the test. No test reaches the microphone: the
-//  start must be abandoned before the recorder opens.
+//  Hold the permission prompt or the last directory wait so key-up and
+//  cancellation can be placed precisely before the recorder opens.
 //
 
 import CoreAudio
@@ -17,7 +16,7 @@ import Foundation
 import Testing
 @testable import HyperWhisper
 
-/// The macOS microphone prompt, answered "Allow" by the test.
+/// The macOS microphone prompt, answered by the test.
 private final class HeldPermissionManager: MicrophonePermissionManager {
     private(set) var isWaiting = false
     private var answer: CheckedContinuation<Bool, Never>?
@@ -29,16 +28,30 @@ private final class HeldPermissionManager: MicrophonePermissionManager {
         }
     }
 
-    func allow() {
-        answer?.resume(returning: true)
+    func respond(granted: Bool) {
+        answer?.resume(returning: granted)
         answer = nil
+    }
+}
+
+/// Count attempts even if a cancelled start would never publish a live recorder.
+private final class RecorderSpy: SimpleRecorder {
+    private(set) var opens = 0
+
+    override func startRecording(to url: URL, route: MicrophoneCaptureRoute) async throws -> RecorderStartOutcome {
+        opens += 1
+        return .superseded
     }
 }
 
 /// Records the volume writes instead of making them.
 private final class RestoreRecorder: AudioDeviceManager {
     private(set) var restored: [Float] = []
-    override func restoreInputVolume(_ volume: Float, deviceID: AudioDeviceID?) { restored.append(volume) }
+    private(set) var restoredDevice: AudioDeviceID?
+    override func restoreInputVolume(_ volume: Float, deviceID: AudioDeviceID?) {
+        restored.append(volume)
+        restoredDevice = deviceID
+    }
 }
 
 @MainActor
@@ -58,15 +71,17 @@ struct PushToTalkReleaseDuringStartTests {
         return (flow, start)
     }
 
-    @Test func aReleaseWhileThePromptIsUpAbandonsTheStart() async throws {
+    @Test(arguments: [true, false])
+    func aReleaseWhileThePromptIsUpAbandonsTheStart(granted: Bool) async throws {
         let appState = AppState()
         let permission = HeldPermissionManager()
         let (flow, start) = try await pendingStart(by: .pushToTalk, appState, permission)
 
         flow.abandonPendingPushToTalkStart()
-        permission.allow()
+        permission.respond(granted: granted)
         await start.value
 
+        #expect(!permission.showPermissionDeniedAlert)
         #expect(!flow.recordingLifecycle.isRecording, "the microphone opened with no key held")
         #expect(!appState.showRecordingDialog)
         #expect(appState.recordingState == .idle)
@@ -74,6 +89,34 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(flow.currentRecordingAttemptId == nil)
         #expect(appState.activeSessionModeName == nil)
         if flow.recordingLifecycle.isRecording { _ = await flow.recordingLifecycle.stopRecording(cancelled: true) }
+    }
+
+    @Test func denialWhileTheKeyIsStillHeldShowsTheAlert() async throws {
+        let permission = HeldPermissionManager()
+        let (_, start) = try await pendingStart(by: .pushToTalk, AppState(), permission)
+        permission.respond(granted: false)
+        await start.value
+        #expect(permission.showPermissionDeniedAlert)
+    }
+
+    @Test func anAbandonedStartCannotClearTheNextPressBeforeItsTaskRuns() async throws {
+        let permission = HeldPermissionManager()
+        let (flow, first) = try await pendingStart(by: .pushToTalk, AppState(), permission)
+        let attemptId = try #require(flow.currentRecordingAttemptId)
+        let generation = flow.startGeneration
+        flow.abandonPendingPushToTalkStart()
+
+        // Stay on the main actor through key-down, the first start's cleanup and key-up.
+        flow.toggleRecordingWithTranscription(trigger: .pushToTalk)
+        let second = try #require(flow.toggleTask)
+        flow.clearAbandonedStart(attemptId: attemptId, generation: generation)
+        flow.abandonPendingPushToTalkStart()
+        #expect(second.isCancelled)
+
+        second.cancel()
+        permission.respond(granted: true)
+        await first.value
+        await second.value
     }
 
     @Test func aReleaseBeforeTheStartRunsAbandonsIt() async throws {
@@ -99,27 +142,33 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(!start.isCancelled)
         #expect(flow.toggleTask == start)
         start.cancel()  // so the test never reaches the microphone
-        permission.allow()
+        permission.respond(granted: true)
         await start.value
     }
 
-    /// Past the prompt, the lifecycle's own waits (recordings folder, device
-    /// retry) come before the recorder opens.
-    @Test func aCancelledStartNeverOpensTheRecorder() async {
-        let lifecycle = RecordingFlowRig.flow(appState: AppState()).recordingLifecycle
-        let start = Task { @MainActor in try await lifecycle.startRecording() }
-        start.cancel()
-
-        switch await start.result {
-        case .success(.started):
-            Issue.record("a cancelled start opened the microphone")
-            _ = await lifecycle.stopRecording(cancelled: true)
-        case .success(.superseded):
-            break
-        case .failure(let error):
-            // A Mac with no microphone waits for one first.
-            #expect(error is CancellationError)
+    /// Skip device discovery so this also exercises the last wait on a Mac with no input.
+    @Test func aCancelledStartNeverOpensTheRecorder() async throws {
+        let recorder = RecorderSpy()
+        let lifecycle = RecordingLifecycle(
+            simpleRecorder: recorder, audioFileConverter: AudioFileConverter(),
+            deviceManager: AudioDeviceManager(registerNotificationListeners: false),
+            sessionManager: RecordingSessionManager(), audioSessionManager: .shared
+        )
+        let entered = ResidencyGate()
+        let release = ResidencyGate()
+        let start = Task { @MainActor in
+            try await lifecycle.startRecording(on: .systemDefault) { _ in
+                entered.signal()
+                await release.wait()
+            }
         }
+        await entered.wait()
+        start.cancel()
+        release.open()
+
+        let outcome = try await start.value
+        if case .started = outcome { Issue.record("a cancelled start went live") }
+        #expect(recorder.opens == 0)
         #expect(!lifecycle.isRecording)
     }
 
@@ -138,7 +187,7 @@ struct PushToTalkReleaseDuringStartTests {
 
     /// The boost runs on its own: when it ends after a quick stop put the volume
     /// back, nothing else will, so it must undo itself.
-    @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() {
+    @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() async {
         let devices = RestoreRecorder()
         let lifecycle = RecordingLifecycle(
             simpleRecorder: SimpleRecorder(),
@@ -147,16 +196,20 @@ struct PushToTalkReleaseDuringStartTests {
             sessionManager: RecordingSessionManager(),
             audioSessionManager: .shared
         )
-        lifecycle.beginMicBoost()
-        lifecycle.restoreMicVolume()
-        #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
+        lifecycle.isRecording = true
+        let first = lifecycle.recordingGeneration
+        _ = await lifecycle.stopRecording(cancelled: true)
+        #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7, generation: first))
         #expect(devices.restored.isEmpty)
 
-        // A newer recording is on its way to its own stop, which restores the volume.
-        lifecycle.beginMicBoost()
-        #expect(lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
-        #expect(!lifecycle.claimMicVolumeSlot(0.9, deviceID: 7))
-        lifecycle.restoreMicVolume()
-        #expect(devices.restored == [0.4])
+        // The old boost finishes first after a restart on a different microphone.
+        lifecycle.isRecording = true
+        let second = lifecycle.recordingGeneration
+        #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7, generation: first))
+        #expect(lifecycle.claimMicVolumeSlot(0.6, deviceID: 8, generation: second))
+        #expect(!lifecycle.claimMicVolumeSlot(0.9, deviceID: 8, generation: second))
+        _ = await lifecycle.stopRecording(cancelled: true)
+        #expect(devices.restored == [0.6])
+        #expect(devices.restoredDevice == 8)
     }
 }

@@ -778,23 +778,9 @@ struct RecordingDialog: View {
         appState.lastTranscription = ""
         appState.transcriptionPasteFailed = false
 
-<<<<<<< HEAD
         // The flow knows whether the recorder, finalization or transcription is active.
         audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
         closeDialog()
-=======
-        if isLoading || isPostProcessing {
-            // Cancel during transcription - same path as the cancel shortcut
-            audioManager.handleCancelShortcut()
-            closeDialog()
-        } else {
-            // Cancel during recording
-            audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
-
-            // Use closeDialog() for consistent cleanup - ensures window properly closes
-            closeDialog()
-        }
->>>>>>> origin/percy/fix-3115-macos-cancel-ptt
 
         recordingDialogLogger.info("❌ Recording/transcription cancelled from dialog")
     }

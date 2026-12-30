@@ -117,11 +117,14 @@ class RecordingLifecycle {
     private var recordingMuffledAudio = false
 
     /// Bumped each time a recording goes live and each time one stops, so a
-    /// delayed media-control apply can tell whether its recording is still live.
-    private var recordingGeneration: UInt64 = 0
+    /// delayed media control or microphone boost can identify its recording.
+    private(set) var recordingGeneration: UInt64 = 0
 
     /// The delayed media-control apply (after the start chime), if one is pending.
     private var pendingMediaControlTask: Task<Void, Never>?
+
+    /// The next boost waits for any late volume rollback before reading its baseline.
+    private var micBoostTask: Task<Void, Never>?
 
     /// Original microphone input volume for restoration after recording
     /// Used by the "Automatically increase microphone volume" feature.
@@ -133,10 +136,6 @@ class RecordingLifecycle {
     /// differ (failed default switch, mid-recording device change), which would write
     /// the saved volume to the wrong device (issue #235).
     private var originalMicVolumeDeviceID: AudioDeviceID?
-
-    /// Whether `restoreMicVolume()` is still to come for a boosted recording. The
-    /// boost runs on its own and can finish after a quick stop.
-    private var micBoostAwaitsRestore = false
 
     /// HYPERWHISPER-EX: set when the fire-and-forget mic auto-boost task
     /// (`startMicBoost`) fails via `setInputVolumeScalar`. The
@@ -444,6 +443,14 @@ class RecordingLifecycle {
         // Cancelled during the waits above (#3117): stop before anything is changed.
         guard !Task.isCancelled else { return .superseded }
 
+        return try await startRecording(on: captureRoute, ensureDirectory: RecordingLifecycle.ensureDirectoryExists(at:))
+    }
+
+    /// Final startup step once input discovery has selected a route.
+    func startRecording(
+        on captureRoute: MicrophoneCaptureRoute,
+        ensureDirectory: (URL) async -> Void
+    ) async throws -> RecorderStartOutcome {
         // DEFENSIVE: Ensure recordings directory exists before creating audio file
         // Resolve the directory on the main actor (it reads `settingsManager`), then
         // do the blocking filesystem work off it — see `ensureDirectoryExists(at:)`.
@@ -454,7 +461,7 @@ class RecordingLifecycle {
         // because this is a suspension point: leaving it between the path derivation and
         // the recorder start put an `await` in the middle of the region that decides who
         // owns the recording state.
-        await RecordingLifecycle.ensureDirectoryExists(at: self.recordingsDirectory)
+        await ensureDirectory(recordingsDirectory)
 
         // The last wait before the microphone opens (#3117).
         guard !Task.isCancelled else { return .superseded }
@@ -623,34 +630,22 @@ class RecordingLifecycle {
         // If the task completes before recording stops, the original volume will be restored.
         // If recording stops first, the task undoes its own boost (`claimMicVolumeSlot`).
         //
-        // `originalMicVolume` IS WRITE-ONCE, AND THAT IS LOAD-BEARING
-        // ---------------------------------------------------------------------------------
-        // Each start launches its own independent task, so two recordings close together run two
-        // read-boost-store sequences with nothing between them. The read and the write
-        // straddle a blocking CoreAudio call, so the second task can read the volume the
-        // first task has *already boosted* and store 0.9 as "the original". That corruption
-        // is sticky and escapes the app entirely: on stop, `restoreInputVolume` writes 0.9
-        // back, the next recording reads 0.9, stores 0.9, restores 0.9 — and the user's
-        // input device stays pinned at 90% for every application on the machine until they
-        // reset it by hand in System Settings.
-        //
-        // An attempt-ownership guard does not fix this, which is why there isn't one: the
-        // task that reads the already-boosted 0.9 is the *newer* attempt, so it is exactly
-        // the one an attempt guard would let through. What fixes it is claiming the single
-        // saved-volume slot atomically on the main actor and refusing to overwrite a claim
-        // that is already held. A task that cannot claim the slot does not simply give up —
-        // it undoes its own boost, so no device is ever left raised with nobody holding its
-        // true original.
+        // A second recording on the same mic must not save the first boost's
+        // 0.9 as its original volume. Only the detached boosts wait on each other.
         if settingsManager?.autoIncreaseMicVolume == true {
-            beginMicBoost()
+            let generation = recordingGeneration
+            let previousBoost = micBoostTask
 
-            Task.detached(priority: .userInitiated) { [weak self] in
+            micBoostTask = Task.detached(priority: .userInitiated) { [weak self] in
+                await previousBoost?.value
                 AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
 
                 guard self != nil else {
                     AppLogger.audio.warning("🎚️ [ASYNC] Task cancelled - self was deallocated")
                     return
                 }
+
+                guard await self?.recordingGeneration == generation else { return }
 
                 // The pinned device the recorder opens, or the system default
                 guard let deviceID = boostDeviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
@@ -689,11 +684,11 @@ class RecordingLifecycle {
                     let newStr = newVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil"
                     AppLogger.audio.info("🎚️ [ASYNC] SUCCESS - Volume changed from \(originalStr, privacy: .public) → \(newStr, privacy: .public)")
 
-                    // Claim the single saved-volume slot on the main actor. Write-once:
-                    // see the note at the top of `startMicBoost` for why an overwrite here pins the
-                    // user's microphone at 90% system-wide.
+                    // A stop or restart during the CoreAudio calls invalidates this claim.
                     let claimed = await MainActor.run { [weak self] () -> Bool in
-                        guard let self, self.claimMicVolumeSlot(originalVolume, deviceID: deviceID) else { return false }
+                        guard let self, self.claimMicVolumeSlot(
+                            originalVolume, deviceID: deviceID, generation: generation
+                        ) else { return false }
                         AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
                         return true
                     }
@@ -703,12 +698,6 @@ class RecordingLifecycle {
                         // recording this boost was for has already ended, so nothing
                         // will ever restore OUR boost. Undo it here, off the main actor,
                         // while we still hold this device's true pre-boost volume.
-                        //
-                        // Same-device case: we read after the owner's boost, so
-                        // `originalVolume` is already 0.9 and this write is a no-op.
-                        // Different-device case: our device goes back to where we found
-                        // it and the recording simply runs unboosted, which is the safe
-                        // side of a "nice to have".
                         AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed, or the recording is over - reverting this task's own boost instead of overwriting it")
                         _ = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: originalVolume)
                     }
@@ -732,12 +721,10 @@ class RecordingLifecycle {
     /// Makes a start that is opening the recorder discard it (`.superseded`).
     func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
 
-    func beginMicBoost() { micBoostAwaitsRestore = true }
-
     /// Saves the volume a boost found, for `restoreMicVolume()`. False when another
     /// boost holds the slot or no restore will come: the boost must undo itself.
-    func claimMicVolumeSlot(_ volume: Float, deviceID: AudioDeviceID) -> Bool {
-        guard micBoostAwaitsRestore, originalMicVolume == nil else { return false }
+    func claimMicVolumeSlot(_ volume: Float, deviceID: AudioDeviceID, generation: UInt64) -> Bool {
+        guard isRecording, generation == recordingGeneration, originalMicVolume == nil else { return false }
         originalMicVolume = volume
         originalMicVolumeDeviceID = deviceID
         return true
@@ -745,7 +732,6 @@ class RecordingLifecycle {
 
     /// Undoes the microphone boost. Every stop does it.
     func restoreMicVolume() {
-        micBoostAwaitsRestore = false
         guard let volume = originalMicVolume else { return }
         deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
         originalMicVolume = nil
