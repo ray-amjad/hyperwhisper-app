@@ -128,6 +128,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private sealed class DictationSession
     {
         public bool Ended { get; set; }
+        public volatile bool ApiStopPending;
     }
 
     // Read by a press on any thread; written only under _operation. Null while none is open.
@@ -563,21 +564,27 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     /// Return null for a recording we did not start. Never stop a later session queued ahead of us.</summary>
     public Task? TryStopDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop,
         CancellationToken cancellationToken) =>
-        TryEndDictationAsync(_ => StopCoreAsync(cancellationToken, stop), cancellationToken);
+        TryEndDictationAsync(stop, cancellationToken);
 
     public Task? TryCancelDictationAsync(CancellationToken cancellationToken) =>
-        TryEndDictationAsync(session => ConfirmCancelCoreAsync(session, cancellationToken), cancellationToken);
+        TryEndDictationAsync(null, cancellationToken);
 
-    private Task? TryEndDictationAsync(Func<DictationSession, ValueTask> end, CancellationToken cancellationToken)
+    private Task? TryEndDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>>? stop,
+        CancellationToken cancellationToken)
     {
         var session = _session;
         if (session is null) return null;
+        // Cancel can arrive while stop is waiting for the UI thread. Let the first callback
+        // cancel that session and clean it up before any transcription can start.
+        session.ApiStopPending = stop is not null;
         return _dispatcher.InvokeAsync(async () =>
         {
             await _operation.WaitAsync(cancellationToken);
             try
             {
-                if (!_disposed && session == _session) await end(session);
+                if (_disposed || session != _session) return;
+                if (stop is not null && session.ApiStopPending) await StopCoreAsync(cancellationToken, stop);
+                else await ConfirmCancelCoreAsync(session, cancellationToken);
             }
             finally { _operation.Release(); }
         }, cancellationToken).AsTask();

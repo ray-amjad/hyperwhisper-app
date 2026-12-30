@@ -52,6 +52,50 @@ static class RecordingStatusAfterStopTests
         Check(injection.Events.Count == 4, "the API recording reused the cancelled paste session");
     });
 
+    public static Task ApiCancelsQueuedStop()
+    {
+        var dispatcher = new GatedDispatcher();
+        return RunWithApiAsync(async (shell, session, interaction, api, injection, database) =>
+        {
+            shell.Settings.PasteResultText = true;
+            await interaction.StartRecordingAsync();
+            var stop = api.ToggleRecordingAsync(default).AsTask();
+            Check(!stop.IsCompleted && session.IsActive && !session.IsProcessing, "stop did not wait for dispatch");
+            var cancel = api.CancelRecordingAsync(default).AsTask();
+            dispatcher.Release();
+
+            var state = await cancel.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(injection.InjectedText is null, "the queued stop pasted after cancellation");
+            Check(state.State == "cancelled" && !(await new HistoryRepository(database).ListAsync()).Any(),
+                "the queued stop completed transcription after cancellation");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "cancelling the queued stop did not release audio and the paste target");
+            try { await stop; throw new InvalidOperationException("the cancelled stop reported success"); }
+            catch (LocalApiFailureException) { }
+        }, dispatcher);
+    }
+
+    private sealed class GatedDispatcher : IUiDispatcher
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Task? _tail;
+        public bool CheckAccess() => false;
+        public void Post(Action action) => _ = InvokeAsync(() => { action(); return ValueTask.CompletedTask; });
+        public ValueTask InvokeAsync(Func<ValueTask> action, CancellationToken cancellationToken = default)
+        {
+            var previous = _tail ?? _gate.Task;
+            return new ValueTask(_tail = RunAsync());
+
+            async Task RunAsync()
+            {
+                await previous;
+                cancellationToken.ThrowIfCancellationRequested();
+                await action();
+            }
+        }
+        public void Release() => _gate.SetResult();
+    }
+
     public static Task ApiRecordingStatus() => RunWithApiAsync(async (shell, session, _, api, injection, _) =>
     {
         var line = "";
@@ -216,13 +260,13 @@ static class RecordingStatusAfterStopTests
         RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted);
 
     private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
-        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body)
+        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null)
     {
         var injection = new FakeTextInjection();
         return RunCoreAsync(injection, async (shell, session, _, database, workflow, paths) =>
         {
             using var interaction = new LinuxInteractionCoordinator(
-                new FakeShortcuts(), new FakePushToTalk(), injection, session, new InlineDispatcher());
+                new FakeShortcuts(), new FakePushToTalk(), injection, session, dispatcher ?? new InlineDispatcher());
             var api = new ApplicationLocalApiBackend(new ModeRepository(database), new HistoryRepository(database),
                 workflow, new EmptyCatalog(), new MissingPrivateFiles(), paths, "1.0",
                 selectedModeId: () => shell.Modes.Selected?.Id,
