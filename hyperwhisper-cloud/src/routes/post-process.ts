@@ -329,7 +329,7 @@ async function handlePostProcess(c: Context) {
         endpoint: '/post-process',
         llm_provider: providerUsed,
       },
-      { onFailure: charge.onFailure }
+      { requestId, onFailure: charge.onFailure }
     );
     failedDeduction.recorded.catch(console.error);
     countCharge(failedDeduction.recorded);
@@ -353,7 +353,7 @@ async function handlePostProcess(c: Context) {
       endpoint: '/post-process',
       llm_provider: providerUsed,
     },
-    { onFailure: charge.onFailure }
+    { requestId, onFailure: charge.onFailure }
   );
   deduction.recorded.catch(console.error);
   countCharge(deduction.recorded);

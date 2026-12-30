@@ -1,7 +1,7 @@
 // CREDIT VALIDATION + DEDUCTION
 // Handles preflight credit checks and post-usage deduction
 
-import { readCreditPoolId, readExpiry, type AuthContext } from './auth';
+import { readCreditPoolId, readExpiry, readSettlementRef, refreshLowBalance, type AuthContext } from './auth';
 import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
 import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { isRecord, roundToTenth } from '../lib/utils';
@@ -12,7 +12,7 @@ import { logEvent } from '../lib/logging';
 import { machineLabels } from '../lib/fly-machine';
 import { backgroundWork } from '../lib/background-work';
 import { buildChargeBody, utf8ByteLength } from '../lib/charge-body';
-import { logCreditsShortfall, requestHoldFor, takeHoldForSettle, type CreditHold } from './credit-holds';
+import { logCreditsShortfall, releaseRequestHold, requestHoldFor, takeHoldForSettle, type CreditHold } from './credit-holds';
 
 export type CreditsResult =
   | { ok: true }
@@ -41,6 +41,37 @@ export async function validateCredits(
   auth: AuthContext,
   estimatedCredits: number,
   options: { hold?: boolean; provisional?: boolean } = {}
+): Promise<CreditsResult> {
+  const first = await checkCredits(auth, estimatedCredits, options);
+  if (first.ok) return first;
+
+  const fresh = await refreshRefusedCredits(auth, estimatedCredits);
+  if (!fresh) return first;
+  if (!fresh.ok) return fresh;
+
+  // Discard the admission script's old refusal (or provisional hold).
+  // The new balance and pool must pass the same reservation as a cache hit.
+  await releaseRequestHold(auth);
+  return checkCredits(auth, estimatedCredits, options);
+}
+
+/** One bounded refresh for a refused HTTP preflight or live session hold. */
+export async function refreshRefusedCredits(auth: AuthContext, needed: number): Promise<CreditsResult | undefined> {
+  const fresh = await refreshLowBalance(auth, needed);
+  if (!fresh || !fresh.ok) return fresh;
+  if (fresh.value.licenseKey !== auth.licenseKey) return;
+  auth.credits = fresh.value.credits;
+  auth.creditPoolId = fresh.value.creditPoolId;
+  auth.settlementRef = fresh.value.settlementRef;
+  const balance = roundToTenth(auth.credits);
+  if (balance < needed) return { ok: false, response: insufficientCreditsResponse(balance, needed) };
+  return { ok: true };
+}
+
+async function checkCredits(
+  auth: AuthContext,
+  estimatedCredits: number,
+  options: { hold?: boolean; provisional?: boolean },
 ): Promise<CreditsResult> {
   const balance = roundToTenth(auth.credits);
   if (balance < estimatedCredits) {
@@ -111,6 +142,7 @@ export function networkErrorCode(error: unknown): string {
 }
 
 export interface DeductCreditsOptions {
+  requestId?: string;
   /**
    * Called once, after the usage write, when the license API refused it or the
    * request failed, with the credits that write would have recorded. It does
@@ -170,11 +202,13 @@ function isLicenseRefusal(status: number, error: unknown): boolean {
 }
 
 async function recordLicenseUsage(
-  licenseKey: string,
+  auth: AuthContext,
   creditsUsed: number,
-  metadata: Record<string, unknown>
+  metadata: Record<string, unknown>,
+  requestId?: string,
 ): Promise<DeductionFailure | undefined> {
   const apiBase = licenseApiBaseUrl();
+  const licenseKey = auth.identifier;
   // Set once the license API accepts the write. A later throw (a 2xx with a
   // malformed body, a failed cache write) means the charge landed, so it is
   // warned about below but not reported as a failure.
@@ -185,7 +219,13 @@ async function recordLicenseUsage(
   try {
     // Bounded well under the licence API's 16 KB limit, whatever the metadata
     // holds: an oversized body is refused and the charge never lands.
-    const charge = buildChargeBody(licenseKey, creditsUsed, metadata);
+    const secret = internalSecret();
+    // A live client knows its request id. Only this charge knows the random
+    // suffix, so nobody can pre-claim the id on the public credits route.
+    const settlement = secret && auth.settlementRef && requestId
+      ? { reference: auth.settlementRef, idempotencyKey: `${requestId}:${crypto.randomUUID()}` }
+      : undefined;
+    const charge = buildChargeBody(licenseKey, creditsUsed, metadata, settlement);
     if (charge.truncated) {
       // Never the metadata itself: the oversized part is caller-supplied.
       console.warn(JSON.stringify({
@@ -198,19 +238,41 @@ async function recordLicenseUsage(
     // when the site was asked, the pool balance (#2026, see
     // `WRITE_POOL_BALANCE_SCRIPT`) and the key's own entry (#1899, see
     // `WRITE_LICENSE_SCRIPT`) alike.
-    const issuedAtMs = Date.now();
-    // Says the call is this service's (#2021). Unset: the charge goes out without it.
-    const secret = internalSecret();
-    sentAt = performance.now();
-    const response = await fetch(`${apiBase}/api/license/credits`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(secret ? { [INTERNAL_SECRET_HEADER]: secret } : {}),
-      },
-      body: charge.body,
-      signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
-    });
+    let issuedAtMs = Date.now();
+    const send = () => {
+      sentAt = performance.now();
+      return fetch(`${apiBase}/api/license/credits`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(secret ? { [INTERNAL_SECRET_HEADER]: secret } : {}),
+        },
+        body: charge.body,
+        signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
+      });
+    };
+
+    let response: Response;
+    try {
+      response = await send();
+    } catch (error) {
+      // Only a failed fetch with no HTTP answer. A legacy site, an old
+      // cache entry or a missing secret all keep the single-send protocol.
+      if (!settlement) throw error;
+      console.warn(JSON.stringify({
+        event: 'credits.charge_retry',
+        requestId,
+        endpoint: metadata.endpoint,
+        errorCode: networkErrorCode(error),
+        chargeElapsedMs: Math.round(performance.now() - sentAt),
+        region: machineLabels().region,
+      }));
+      await Bun.sleep(250 + Math.random() * 250);
+      const retriedAtMs = Date.now();
+      response = await send();
+      // A replay must not overwrite a newer balance or key invalidation.
+      if (response.headers.get('Idempotency-Replayed') !== 'true') issuedAtMs = retriedAtMs;
+    }
 
     if (!response.ok) {
       const errorData: unknown = await response.json().catch(() => ({}));
@@ -248,8 +310,10 @@ async function recordLicenseUsage(
       // reply: the site has no secret, so holds go per key.
       const creditPoolId = isRecord(data) ? readCreditPoolId(data.credit_pool_id) : undefined;
       await cacheLicense(licenseKey, {
-        isValid: true,
+        // Rotation invalidates this key, but the pool still needs its new balance.
+        isValid: response.headers.get('X-Credit-Key-Rotated') !== 'true',
         credits: creditsRemaining,
+        ...readSettlementRef(response.headers),
         cachedAt: new Date().toISOString(),
         ...(creditPoolId ? { creditPoolId } : {}),
         issuedAtMs,
@@ -375,7 +439,7 @@ async function performDeduction(
       return 0;
     }
 
-    const failure = await recordLicenseUsage(auth.identifier, creditsUsed, metadata);
+    const failure = await recordLicenseUsage(auth, creditsUsed, metadata, options.requestId);
     if (failure && options.onFailure) {
       try {
         options.onFailure(failure, creditsUsed);

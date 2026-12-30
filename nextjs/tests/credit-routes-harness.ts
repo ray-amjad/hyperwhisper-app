@@ -201,10 +201,10 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     deductCreditBalance: async (
       userId: string,
       amount: number,
-    ): Promise<number> => {
+    ) => {
       calls.deductCreditBalance.push({ userId, amount });
       if (behaviour.deductError) throw behaviour.deductError;
-      return behaviour.balanceAfterDeduct;
+      return { status: "applied", balance: behaviour.balanceAfterDeduct, deductedAmount: amount };
     },
   },
 });

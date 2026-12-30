@@ -17,7 +17,7 @@ import { createHmac } from "node:crypto";
  * id until its cache is rewritten (its next charge, balance refresh or
  * validation; at most the 1 hour cache TTL), so for that long one user's keys
  * can hold against two pools, and holds already taken under the old id count
- * against it until they end (15 minutes at most). Rotate when traffic is low.
+ * against it until they end. Rotate when traffic is low.
  */
 export function creditPoolIdFor(
   userId: string,

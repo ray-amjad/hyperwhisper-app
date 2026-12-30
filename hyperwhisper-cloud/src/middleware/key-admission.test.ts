@@ -348,10 +348,56 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(logs.some((line) => line.includes('rate_limit.rejected') && line.includes('"bucket":"key"'))).toBe(true);
   });
 
-  test('a balance under the floor is a 402 that holds nothing', async () => {
+  test('a top-up replaces a cached zero and its refused reservation before transcription', async () => {
+    await cache(entryOf({ credits: 0 }));
+    siteLicense.body = { valid: true, credits: 500, credit_pool_id: POOL };
+    const answer = upstream;
+    let held = false;
+    upstream = async () => {
+      held = Boolean(await redis.send('EXISTS', holdKeys(`pool:${POOL}`, KEY).holds));
+      return answer();
+    };
+    expect((await transcribe()).status).toBe(200);
+    expect(held).toBe(true);
+    await settle();
+    expect(siteCalls).toEqual(['validate', 'credits']);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a top-up can also replace a cached zero in the shared pool alone', async () => {
+    await cache(entryOf({ creditPoolId: POOL }));
+    await redis.send('SET', `credit_pool_balance:${POOL}`, JSON.stringify({ credits: 0 }));
+    siteLicense.body = { valid: true, credits: 500, credit_pool_id: POOL };
+    expect((await transcribe()).status).toBe(200);
+    await settle();
+    expect(siteCalls).toEqual(['validate', 'credits']);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('an empty shared pool is checked once before a live upgrade is refused', async () => {
+    await cache(entryOf({ creditPoolId: POOL }));
+    await redis.send('SET', `credit_pool_balance:${POOL}`, JSON.stringify({ credits: 0 }));
+    siteLicense.body = { valid: true, credits: 0, credit_pool_id: POOL };
+    const response = await server.fetch(new Request(`http://t.test/ws/streaming-deepgram?account_key=${KEY}`, {
+      headers: { 'Fly-Client-IP': IP, Upgrade: 'websocket' },
+    })) as Response;
+    expect(response.status).toBe(402);
+    expect(siteCalls).toEqual(['validate']);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a fresh zero needs no second lookup', async () => {
+    siteLicense.body = { valid: true, credits: 0 };
+    expect((await transcribe()).status).toBe(402);
+    expect(siteCalls).toEqual(['validate']);
+  });
+
+  test('a cached zero still empty at the site refreshes once across routes', async () => {
+    siteLicense.body = { valid: true, credits: 0 };
     await cache(entryOf({ credits: 0 }));
     expect((await transcribe()).status).toBe(402);
     expect((await postProcess()).status).toBe(402);
+    expect(siteCalls).toEqual(['validate']);
     await settle();
     expect(await holdFields()).toEqual([]);
   });
@@ -401,6 +447,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
   });
 
   test('/usage and the live upgrades count in the same buckets', async () => {
+    siteLicense.body = { valid: true, credits: 0 };
     await cache(entryOf({ credits: 0 }));
     const usage = await server.fetch(new Request(`http://t.test/usage?account_key=${KEY}`, { headers: { 'Fly-Client-IP': IP } })) as Response;
     expect(usage.status).toBe(200);

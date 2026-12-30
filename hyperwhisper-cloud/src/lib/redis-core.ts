@@ -84,6 +84,8 @@ export interface CachedLicense {
    * sent none; holds are then per key.
    */
   creditPoolId?: string;
+  /** Site-issued reference for internal, idempotent settlement only. */
+  settlementRef?: string;
   /**
    * Epoch ms taken just BEFORE the licence API request whose reply this is was
    * sent (#2026). Orders writes of the pool balance, which several requests
