@@ -287,9 +287,10 @@ public partial class RecordingOverlayWindow : Window
     {
         if (xRatio >= 0 && yRatio >= 0)
         {
-            // Restore from saved ratios
-            double x = screen.Left + xRatio * screen.Width;
-            double y = screen.Top + yRatio * screen.Height;
+            // Saved ratios already include the taskbar offset. If the taskbar
+            // now covers the saved position, move it to the work area's edge.
+            double x = Math.Max(screen.Left, xRatio * screen.Width);
+            double y = Math.Max(screen.Top, yRatio * screen.Height);
 
             // Validate: ensure center point is on-screen
             double centerX = x + width / 2;
@@ -307,7 +308,7 @@ public partial class RecordingOverlayWindow : Window
     }
 
     internal static (double X, double Y) OverlayRatios(Rect screen, System.Windows.Point at) =>
-        ((at.X - screen.Left) / screen.Width, (at.Y - screen.Top) / screen.Height);
+        (at.X / screen.Width, at.Y / screen.Height);
 
     private void SetupSpinnerAnimation()
     {
@@ -670,7 +671,7 @@ public partial class RecordingOverlayWindow : Window
             {
                 _positionSaveTimer.Stop();
 
-                // Measure from the work area's origin in physical pixels.
+                // Keep the original format: absolute pixels divided by work area size.
                 // PositionOverlay restores the same ratios in monitor DIP.
                 var primary = MonitorWorkArea.Primary();
                 if (primary is not { } wa) return;

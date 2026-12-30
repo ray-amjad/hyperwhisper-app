@@ -114,6 +114,8 @@ public class CloudProviderHealthService : IDisposable
     // Never hold this lock while reading the vault, probing or notifying the UI.
     private readonly object _transcriptionLock = new();
     private readonly Dictionary<CloudTranscriptionProvider, ProviderHealth> _credentialVerdicts = new();
+    // A success retires older probes without invalidating other transcriptions using the same key.
+    private readonly Dictionary<CloudTranscriptionProvider, long> _probeGenerations = new();
     private readonly ConcurrentDictionary<string, (ProviderHealth Status, DateTime CachedAt)> _cache = new();
     private readonly ConcurrentDictionary<string, System.Timers.Timer> _debounceTimers = new();
 
@@ -242,7 +244,7 @@ public class CloudProviderHealthService : IDisposable
             }
         }
 
-        var generation = CaptureTranscriptionCredentialGeneration(provider);
+        var generation = CaptureProbeGeneration(provider);
         string? apiKey = GetTranscriptionApiKey(provider);
         if (string.IsNullOrEmpty(apiKey))
         {
@@ -261,11 +263,16 @@ public class CloudProviderHealthService : IDisposable
         return status;
     }
 
+    private long CaptureProbeGeneration(CloudTranscriptionProvider provider)
+    {
+        lock (_transcriptionLock) return _probeGenerations.GetValueOrDefault(provider);
+    }
+
     private bool TryUpdateProbeStatus(CloudTranscriptionProvider provider, long generation, ProviderHealth status)
     {
         lock (_transcriptionLock)
         {
-            if (generation != CaptureTranscriptionCredentialGeneration(provider)) return false;
+            if (generation != _probeGenerations.GetValueOrDefault(provider)) return false;
             UpdateCache($"transcription:{provider}", status);
             if (status is ProviderHealth.Healthy or ProviderHealth.Unauthorized)
                 _credentialVerdicts[provider] = status;
@@ -330,6 +337,7 @@ public class CloudProviderHealthService : IDisposable
         lock (_transcriptionLock)
         {
             _transcriptionCredentialGenerations.AddOrUpdate(provider, 1, (_, generation) => generation + 1);
+            _probeGenerations[provider] = _probeGenerations.GetValueOrDefault(provider) + 1;
             _credentialVerdicts.Remove(provider);
             _recentFailures.TryRemove(provider, out _);
             UpdateCache(key, ProviderHealth.Unknown);
@@ -687,7 +695,7 @@ public class CloudProviderHealthService : IDisposable
     /// keeps its normal cache age and still probes when that raw cache expires.
     /// Do not "tidy" the override into the cache or RefreshAsync's return value.
     ///
-    /// A success that clears a rejection notifies the status bar. UI listeners
+    /// A success that clears a rejection or ends Checking notifies listeners. They
     /// queue background notifications so transcription never waits on the UI.
     /// </remarks>
     /// <param name="provider">The provider the attempt actually ran against.</param>
@@ -710,12 +718,14 @@ public class CloudProviderHealthService : IDisposable
             }
             else
             {
+                _probeGenerations[provider] = _probeGenerations.GetValueOrDefault(provider) + 1;
                 _recentFailures.TryRemove(provider, out _);
+                var checking = GetStatus(provider) == ProviderHealth.Checking;
                 // A real success starts a fresh TTL even if the probe was healthy.
                 UpdateCache($"transcription:{provider}", ProviderHealth.Healthy);
                 var rejected = _credentialVerdicts.GetValueOrDefault(provider) == ProviderHealth.Unauthorized;
                 _credentialVerdicts[provider] = ProviderHealth.Healthy;
-                if (!rejected) return;
+                if (!rejected && !checking) return;
             }
         }
 
@@ -776,7 +786,7 @@ public class CloudProviderHealthService : IDisposable
     /// </summary>
     internal void SetCachedTranscriptionStatusForTests(CloudTranscriptionProvider provider, ProviderHealth status)
     {
-        TryUpdateProbeStatus(provider, CaptureTranscriptionCredentialGeneration(provider), status);
+        TryUpdateProbeStatus(provider, CaptureProbeGeneration(provider), status);
     }
 
     /// <summary>

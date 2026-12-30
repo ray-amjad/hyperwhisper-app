@@ -15920,7 +15920,7 @@ internal static class Program
                 Assert(handler.LastAuthorizationScheme is null, "Gemini sent an authorization header");
             });
 
-            RunAsync("credential health: repeated verdicts notify and a replaced key discards in-flight probes (#2556)", async () =>
+            RunAsync("credential health: repeated verdicts notify and success or a key edit retires older probes (#2556)", async () =>
             {
                 const CloudTranscriptionProvider provider = CloudTranscriptionProvider.Groq;
                 var vault = new InMemoryCredentialBackend();
@@ -15934,6 +15934,22 @@ internal static class Program
                 await health.RefreshAsync(provider, force: true);
                 Assert(events.SequenceEqual(new[] { ProviderHealth.Checking, ProviderHealth.Unauthorized }),
                     "an unchanged rejection did not notify after Checking");
+
+                var generation = health.CaptureTranscriptionCredentialGeneration(provider);
+                handler.Next = () =>
+                {
+                    health.RecordTranscriptionOutcome(provider, generation, null);
+                    return Respond(HttpStatusCode.Unauthorized, "{}");
+                };
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.Last() == ProviderHealth.Healthy && health.GetStatus(provider) == ProviderHealth.Healthy
+                       && health.GetLastCredentialVerdict(provider) == ProviderHealth.Healthy,
+                    "an earlier probe overruled a successful transcription");
+
+                handler.Next = () => Respond(HttpStatusCode.Unauthorized, "{}");
+                await health.RefreshAsync(provider, force: true);
+                Assert(health.GetLastCredentialVerdict(provider) == ProviderHealth.Unauthorized,
+                    "a probe started after success must still be able to reject the key");
 
                 handler.Next = () =>
                 {
@@ -16580,6 +16596,8 @@ internal static class Program
                         $"a successful transcription did not clear the rejection: '{vm.ModelStatus}'");
 
                     Probe(ProviderHealth.Unauthorized);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
+                        $"a new rejection after success did not update the status bar: '{vm.ModelStatus}'");
                     Probe(ProviderHealth.Healthy);
                     Assert(vm.ModelStatus.EndsWith(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                         $"a healthy probe did not bring the status bar back to Ready: '{vm.ModelStatus}'");
@@ -20976,6 +20994,9 @@ internal static class Program
                 var area = new Rect(200, 60, 1720, 1000);
                 Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, -1, -1) == new Point(960, 1000),
                     "the overlay must be centered and sit 20 DIP above the bottom");
+                // Earlier versions divided the absolute position by the work area size.
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, 960d / 1720, 300d / 1000)
+                       == new Point(960, 300), "a legacy position gained the taskbar offsets a second time");
                 var nearEdge = new Point(217, 70);
                 var ratios = RecordingOverlayWindow.OverlayRatios(area, nearEdge);
                 Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, ratios.X, ratios.Y) == nearEdge,
