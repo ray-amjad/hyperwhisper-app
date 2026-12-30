@@ -197,6 +197,10 @@ class TranscriptionRetryController {
         // the row as it was, not flipped to "processing".
         try Task.checkCancellation()
 
+        // Read now: a mode deleted during the retry reads as nil.
+        let modeName = mode.name
+        let modelId = mode.model
+
         // What the steps below change, so a retry a newer file job replaces
         // can put the row back exactly as it was (#1425).
         let rowBeforeRetry = RowBeforeRetry(of: transcript)
@@ -219,6 +223,7 @@ class TranscriptionRetryController {
         // Save changes to Core Data before starting transcription
         // This ensures UI updates immediately even if transcription takes time
         persistence.save()
+        PersistenceController.announceHandledInHistory(audioPaths: [audioPath])
 
         // VAD SILENCE TRIMMING (Optional)
         // Uses VADProcessingService to analyze audio and trim leading/trailing silence.
@@ -338,7 +343,15 @@ class TranscriptionRetryController {
 
             // FAILURE HANDLING: Update transcript with error information
             // This helps users understand why the retry failed
-            let failure = Self.failedRow(after: error, audioDuration: transcript.duration)
+            // A missing model names the mode that uses it, and the row keeps
+            // the engine, as after a first failure (#1518, #2189).
+            let failure = Self.failedRow(
+                after: TranscriptionError.attachingMode(modeName, to: error),
+                audioDuration: transcript.duration
+            )
+            if let provider = FileTranscriptionFlow.failedRowProvider(for: error, modelId: modelId) {
+                transcript.setValue(provider, forKey: "transcriptionProvider")
+            }
             transcript.setValue("failed", forKey: "status")
             transcript.setValue(failure.failedReason, forKey: "failedReason")
             transcript.text = failure.text

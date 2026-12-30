@@ -512,6 +512,8 @@ final class ParakeetProvider: TranscriptionProvider {
             throw TranscriptionError.audioTooShort(fileSize: size)
         }
 
+        try LocalAudioSampleLoader.refuseIfNoFrames(at: audioURL, providerName: "Parakeet", logger: logger)
+
         // STEP 2.6: V2 LANGUAGE VALIDATION
         // Parakeet V2 only supports English - catch language mismatches early
         // with a clear error message instead of a confusing FluidAudio failure

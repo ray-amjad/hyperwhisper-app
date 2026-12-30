@@ -77,13 +77,7 @@ struct ShortcutsSettingsSection: View {
                     isOn: Binding(
                         get: { settingsManager.pushToTalkMode != .disabled },
                         set: { isEnabled in
-                            if isEnabled {
-                                // Enable with default mode (FN key)
-                                settingsManager.pushToTalkMode = .fn
-                            } else {
-                                // Disable Push to Talk
-                                settingsManager.pushToTalkMode = .disabled
-                            }
+                            settingsManager.setPushToTalkEnabled(isEnabled)
                             // Notify app to update monitors
                             NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
                         }

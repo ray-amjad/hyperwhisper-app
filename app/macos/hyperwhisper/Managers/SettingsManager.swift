@@ -158,6 +158,21 @@ class SettingsManager: ObservableObject {
     /// New setting that replaces the simple boolean toggle
     @AppStorage("pushToTalkMode") var pushToTalkMode: PushToTalkMode = .disabled
 
+    /// The key Push to Talk used when it was last turned off, so turning it on
+    /// again brings that choice back (#3307). Not a setting of its own, so it is
+    /// not in the backup schema.
+    @AppStorage("pushToTalkLastMode") private var pushToTalkLastMode: PushToTalkMode = .fn
+
+    /// The Push to Talk switch in Settings.
+    func setPushToTalkEnabled(_ isEnabled: Bool) {
+        if isEnabled {
+            pushToTalkMode = pushToTalkLastMode
+        } else {
+            if pushToTalkMode != .disabled { pushToTalkLastMode = pushToTalkMode }
+            pushToTalkMode = .disabled
+        }
+    }
+
     /// Push to Talk Double Press - determines if double pressing the PTT key toggles recording
     @AppStorage("pushToTalkDoublePressEnabled") var pushToTalkDoublePressEnabled: Bool = true
 

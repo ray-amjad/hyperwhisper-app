@@ -405,6 +405,39 @@ struct EventTapThreadTests {
         #expect(!(await waitOffThePool(for: returnKey.fired, seconds: 0.05)))
     }
 
+    /// Two quick Return presses arrive before main runs the first one's handler.
+    /// The confirmation closes with the first, but SwiftUI stops the tap only
+    /// later, so the second must find nothing to confirm (#1386). Return right
+    /// after Escape ("No") must not cancel either.
+    @MainActor
+    @Test(arguments: [([CGKeyCode(36), 36], 1), ([36, 76], 1), ([53, 36], 0), ([36], 1)])
+    func quickKeysOnTheCancelConfirmationCancelAtMostOnce(keyCodes: [CGKeyCode], cancels: Int) async throws {
+        let appState = AppState()
+        appState.showCancelConfirmation = true
+        var cancelCount = 0
+        let host = EventTapThread(
+            name: "test.overlay.double",
+            context: RecordingDialog.cancelConfirmationKeys(appState: appState) {
+                cancelCount += 1
+                appState.showCancelConfirmation = false // as cancelRecording() does
+            }
+        )
+        let info = Unmanaged.passUnretained(host).toOpaque()
+
+        for keyCode in keyCodes {
+            let keyUp = try Self.key(keyCode, down: false)
+            #expect(Self.offMainBlocking { cancelOverlayEventTapCallback(Self.proxy, .keyUp, keyUp, info) == nil })
+        }
+        #expect(cancelCount == 0, "main has not run a handler yet")
+
+        // Each key hops to main twice; two more hops behind them see both done.
+        for _ in 0..<3 {
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        }
+        #expect(cancelCount == cancels)
+        #expect(!appState.showCancelConfirmation)
+    }
+
     @Test func thePushToTalkCallbackPassesEventsThroughAndReEnablesOnTheCallingThread() async throws {
         let recorder = EnableRecorder()
         let port = Self.makePort()

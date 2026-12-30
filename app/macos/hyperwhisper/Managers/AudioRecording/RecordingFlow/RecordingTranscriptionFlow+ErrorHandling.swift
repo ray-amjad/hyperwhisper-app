@@ -39,11 +39,17 @@ extension RecordingTranscriptionFlow {
         // The pill is a non-activating panel, so the click leaves that app
         // frontmost.
         capturePasteTarget()
+        appState.pendingRetriesRunning += 1
         toggleTask = Task {
+<<<<<<< HEAD
             defer {
                 if activePendingRetry == identity { activePendingRetry = nil }
             }
             await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode, persistence: persistence)
+=======
+            defer { appState.pendingRetriesRunning -= 1 }
+            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode)
+>>>>>>> origin/percy/fix-3131-macos-recording-group
         }
     }
 
@@ -131,6 +137,13 @@ extension RecordingTranscriptionFlow {
         // the user's pick. `pendingRetryAudioPath` is left alone, so the audio
         // is kept whether the user picks a mode or dismisses the picker.
         guard let transcriptionMode = resolvedMode else {
+            // History deleted the row and its audio during the lookup (#1923):
+            // there is nothing left to pick a mode for.
+            guard FileManager.default.fileExists(atPath: path) else {
+                appState.pendingRetryAudioPath = nil
+                appState.showRecordingDialog = false
+                return
+            }
             AppLogger.audio.warning("Pending-file retry: its mode no longer exists; asking the user to pick one, no request sent")
             await MainActor.run {
                 appState.pendingRetryNeedsModePick = true

@@ -753,7 +753,7 @@ class LibWhisperProvider: TranscriptionProvider {
     /// 
     /// - Parameter audioURL: URL of the audio file
     /// - Returns: Audio samples in Float32 format at 16kHz mono
-    private func loadAndConvertAudio(from audioURL: URL) async throws -> [Float] {
+    func loadAndConvertAudio(from audioURL: URL) async throws -> [Float] {
         // Use the new robust AudioConverter utility
         let converter = AudioConverter()
         
@@ -796,10 +796,8 @@ class LibWhisperProvider: TranscriptionProvider {
             logger.error("❌ Audio conversion error: \(error.localizedDescription)")
 
             switch error {
-            case .invalidAudioFile, .unsupportedFormat:
+            case .invalidAudioFile, .unsupportedFormat, .emptyAudioFile:
                 throw TranscriptionError.invalidAudioFormat
-            case .emptyAudioFile:
-                throw TranscriptionError.audioFileNotFound
             case .conversionFailed:
                 throw TranscriptionError.audioConversionFailed
             }

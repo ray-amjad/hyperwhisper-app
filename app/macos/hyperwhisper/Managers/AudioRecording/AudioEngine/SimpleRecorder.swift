@@ -9,6 +9,7 @@
 import Foundation
 import AVFoundation
 import CoreAudio
+import os
 
 /// How a `SimpleRecorder.startRecording(to:)` attempt ended.
 ///
@@ -44,6 +45,53 @@ enum RecorderStopOutcome: Sendable {
     /// stuck on the AudioQueue lock. The file was never finalised: do not read it.
     /// The stop still runs when the lock frees, so the microphone is released then.
     case timedOut
+}
+
+/// What the recorder knows when a stop times out (#3131). Numbers and booleans
+/// only: it goes into the `recorder_stop_timed_out` Sentry event.
+struct RecorderStopTimeoutDiagnostics: Equatable {
+    /// An earlier `stop()` has not returned yet, so this one waits behind it.
+    let priorStopStillPending: Bool
+    /// Every `stop()` that has not returned yet, this one included.
+    let pendingStops: Int
+    /// Stop timeouts since the app started, this one included.
+    let stopTimeoutsThisLaunch: Int
+    /// Nil for the first timeout of the launch.
+    let msSinceLastStopTimeout: Int?
+    let meterReadInFlight: Bool
+    /// Time since a meter read last returned. Nil when none has.
+    let lastMeterReadAgeMs: Int?
+
+    var metadata: [String: Any] {
+        var fields: [String: Any] = [
+            "prior_stop_still_pending": priorStopStillPending,
+            "pending_stops": pendingStops,
+            "stop_timeouts_this_launch": stopTimeoutsThisLaunch,
+            "meter_read_in_flight": meterReadInFlight
+        ]
+        fields["ms_since_last_stop_timeout"] = msSinceLastStopTimeout
+        fields["last_meter_read_age_ms"] = lastMeterReadAgeMs
+        return fields
+    }
+}
+
+/// Counts the stops handed to the meter queue and the ones that returned
+/// (#3131). The queue is serial, so stops return in the order they were queued.
+final class RecorderStopCounter: Sendable {
+    private let counts = OSAllocatedUnfairLock(initialState: (queued: 0, returned: 0))
+
+    /// Counts a stop as queued and returns its number, starting at 1.
+    func queued() -> Int {
+        counts.withLock { $0.queued += 1; return $0.queued }
+    }
+
+    func returned() {
+        counts.withLock { $0.returned += 1 }
+    }
+
+    func pending(asOfStop number: Int) -> (total: Int, earlier: Int) {
+        counts.withLock { ($0.queued - $0.returned, max(0, number - 1 - $0.returned)) }
+    }
 }
 
 /// Simple audio recorder using AVAudioRecorder
@@ -246,6 +294,61 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// Production never changes it.
     var stopDeadline: DeadlineGate.Deadline = DeadlineGate.after(SimpleRecorder.recorderStopTimeout)
 
+    // MARK: - Stop timeout diagnostics (#3131)
+
+    private let stopCounter = RecorderStopCounter()
+    private var stopTimeoutsThisLaunch = 0
+    private var lastStopTimeoutAt: DispatchTime?
+    private var lastMeterReadAt: DispatchTime?
+
+    /// Set by each `stopRecording()` that returns `.timedOut`.
+    private(set) var lastStopTimeoutDiagnostics: RecorderStopTimeoutDiagnostics?
+
+    /// Receives how long after its request a timed-out `stop()` returned, in
+    /// milliseconds. Runs on `meterQueue`.
+    typealias LateStopReporter = @Sendable (_ afterMs: Int) -> Void
+
+    /// The production report: a breadcrumb, so the next event carries it.
+    nonisolated static let defaultLateStopReporter: LateStopReporter = { afterMs in
+        SentryService.addBreadcrumb(
+            message: "Recording stop returned after its timeout",
+            category: "audio.recording",
+            level: .warning,
+            data: ["stop_returned_after_ms": afterMs]
+        )
+    }
+
+    /// The late-stop report. Test seam, like `recorderStopper`.
+    var lateStopReporter: LateStopReporter = SimpleRecorder.defaultLateStopReporter
+
+    nonisolated private static func msSince(_ start: DispatchTime) -> Int {
+        Int((DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000)
+    }
+
+    /// `recorderStopper`, counted: every live recorder's stop goes through it.
+    private func countedStop() -> (number: Int, stopper: RecorderStopper) {
+        let counter = stopCounter
+        let stopper = recorderStopper
+        return (counter.queued(), { recorder in
+            stopper(recorder)
+            counter.returned()
+        })
+    }
+
+    private func noteStopTimeout(ofStop number: Int) {
+        stopTimeoutsThisLaunch += 1
+        let pending = stopCounter.pending(asOfStop: number)
+        lastStopTimeoutDiagnostics = RecorderStopTimeoutDiagnostics(
+            priorStopStillPending: pending.earlier > 0,
+            pendingStops: pending.total,
+            stopTimeoutsThisLaunch: stopTimeoutsThisLaunch,
+            msSinceLastStopTimeout: lastStopTimeoutAt.map(Self.msSince),
+            meterReadInFlight: meterReadInFlight,
+            lastMeterReadAgeMs: lastMeterReadAt.map(Self.msSince)
+        )
+        lastStopTimeoutAt = .now()
+    }
+
     /// Test seam: put `recorder` in the installed slot without starting it, the
     /// meter loop, or `isRecording`, so a test can reach the publish guards in
     /// `finishMeterRead`. Production never calls it.
@@ -297,7 +400,7 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// The meter read itself (`updateMeters` + `averagePower`) DID move, to
     /// `meterQueue` — see `requestMeterRead(from:)` (Sentry HYPERWHISPER-KB) —
     /// and so did the live recorder's `stop()`, behind it on the same queue —
-    /// see `stopOnMeterQueue(_:on:deadline:using:)` (#1359). Resuming the
+    /// see `stopOnMeterQueue(_:on:deadline:using:reportLateStop:)` (#1359). Resuming the
     /// continuation establishes the happens-before edge for each handoff, which
     /// is why no `@unchecked Sendable` conformance is needed anywhere.
     ///
@@ -546,7 +649,7 @@ class SimpleRecorder: NSObject, ObservableObject {
             // awaited: it only has to land on the meter queue, behind any read.
             if let displaced = retireActiveRecorder() {
                 let queue = meterQueue
-                let stopper = recorderStopper
+                let stopper = countedStop().stopper
                 queue.async {
                     SimpleRecorder.stopAndReleaseLater(displaced, on: queue, using: stopper)
                 }
@@ -643,13 +746,16 @@ class SimpleRecorder: NSObject, ObservableObject {
         _ recorder: any LiveAudioRecording,
         on queue: DispatchQueue,
         deadline: @escaping DeadlineGate.Deadline,
-        using stopper: @escaping RecorderStopper
+        using stopper: @escaping RecorderStopper,
+        reportLateStop: @escaping LateStopReporter
     ) async -> RecorderStopOutcome {
+        let requestedAt = DispatchTime.now()
         let gate = DeadlineGate(queue: queue, deadline: deadline, queuedPastDeadline: .runAnyway)
         let outcome = await gate.run({
             SimpleRecorder.stopAndReleaseLater(recorder, on: queue, using: stopper)
         }, discardLate: { _ in
             AppLogger.audio.warning("AVAudioRecorder.stop() returned only after its stop had timed out - the microphone is released now")
+            reportLateStop(msSince(requestedAt))
         })
         switch outcome {
         case .finished:
@@ -724,16 +830,19 @@ class SimpleRecorder: NSObject, ObservableObject {
             return .stopped
         }
 
+        let counted = countedStop()
         let outcome = await SimpleRecorder.stopOnMeterQueue(
             retired,
             on: meterQueue,
             deadline: stopDeadline,
-            using: recorderStopper
+            using: counted.stopper,
+            reportLateStop: lateStopReporter
         )
         switch outcome {
         case .stopped:
             AppLogger.audio.info("SimpleRecorder stopped recording")
         case .timedOut:
+            noteStopTimeout(ofStop: counted.number)
             AppLogger.audio.error("SimpleRecorder stop timed out: AVAudioRecorder.stop() did not return in time, likely behind a meter read stuck on the AudioQueue lock")
         }
         return outcome
@@ -834,6 +943,7 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// if the recorder that was read is still the live one of the same start.
     private func finishMeterRead(level: Float, peakDbfs: Float, recorderID: ObjectIdentifier, generation: Int) {
         meterReadInFlight = false
+        lastMeterReadAt = .now()
         guard generation == startGeneration,
               let recorder,
               ObjectIdentifier(recorder) == recorderID else { return }

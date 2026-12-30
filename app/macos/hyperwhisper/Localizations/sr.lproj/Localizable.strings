@@ -922,7 +922,7 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "transcription.error.busy" = "Услуга транскрипције је тренутно заузета";
 "transcription.error.invalidAudioFormat" = "Неподржан формат звука";
 "transcription.error.audioConversionFailed" = "Неуспешна конверзија звука у захтевани формат";
-"transcription.error.audioFileTooLarge" = "Датотека премалена: %@ прелази %@ границу за %@";
+"transcription.error.audioFileTooLarge" = "Датотека превелика: %@ прелази %@ границу за %@";
 "transcription.error.serverError" = "Грешка сервера (%d): %@";
 "transcription.error.rateLimited.seconds" = "Ограничена брзина: Превише захтева. Молимо чекај %d секунди и покушај поново.";
 "transcription.error.rateLimited.generic" = "Ограничена брзина: Превише захтева. Молимо чекај тренутак и покушај поново.";
@@ -1089,7 +1089,7 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 // MARK: - File Transcription
 "select.audio.file" = "Изабери Звучну Датотеку";
 "transcribe.file.error.title" = "Грешка Транскрипције";
-"transcribe.file.error.size.title" = "Датотека Премалена";
+"transcribe.file.error.size.title" = "Датотека Превелика";
 "transcribe.file.error.size.message" = "Изабрана датотека (%@) прелази %@ границу за %@.";
 "transcribe.file.error.format.title" = "Неподржан Формат";
 "transcribe.file.error.format.message" = ".%@ датотеке нису подржане од %@. Подржани формати: %@";
