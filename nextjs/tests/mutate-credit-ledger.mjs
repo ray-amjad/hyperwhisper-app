@@ -1,9 +1,9 @@
 /**
- * Mutation proof for tests/credit-ledger.test.ts.
+ * Mutation proof for the credit ledger and temporary key tests.
  *
  * Each entry below does ONE exact string replace in `src/lib/credit-ledger.ts`
- * (or the mutant's own `file`; the provisioning mutants live in
- * `src/lib/db-layer.ts`), runs the one test file, then puts the source back.
+ * (or the mutant's own `file`; the temporary key mutants live in
+ * `src/lib/temporary-keys.ts`), runs the one test file, then puts the source back.
  * A mutant that still PASSES means the tests are hollow there. A mutant whose
  * string is not found exactly once is SKIPPED, and a skip fails the run like
  * a survivor: a stale string must not shrink the proof silently.
@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/credit-ledger.test.ts";
 const FILE = "src/lib/credit-ledger.ts";
-const DB_LAYER = "src/lib/db-layer.ts";
+const TEMPORARY = "src/lib/temporary-keys.ts";
 
 const MUTANTS = [
   {
@@ -202,28 +202,28 @@ const MUTANTS = [
     to: "    .orderBy(creditGrants.createdAt);\n\n  return rows.map((row) => ({",
   },
   {
-    name: "provision grants 500 credits instead of 5000",
-    file: DB_LAYER,
-    from: "const INTERNAL_BUNDLE_CREDITS = 5000;",
-    to: "const INTERNAL_BUNDLE_CREDITS = 500;",
+    name: "give a temporary key ten times the credit allowance",
+    file: TEMPORARY,
+    from: "const TEMPORARY_KEY_CREDITS = 500;",
+    to: "const TEMPORARY_KEY_CREDITS = 5000;",
   },
   {
-    name: "provision keys the bundle by user, not by key",
-    file: DB_LAYER,
-    from: "      sourceType: \"internal_bundle\",\n      sourceId: license.id,",
-    to: "      sourceType: \"internal_bundle\",\n      sourceId: license.userId,",
+    name: "let a temporary key live for a day",
+    file: TEMPORARY,
+    from: "const TEMPORARY_KEY_LIFETIME_MS = HOUR_MS;",
+    to: "const TEMPORARY_KEY_LIFETIME_MS = DAY_MS;",
   },
   {
-    name: "provision without normalising the email",
-    file: DB_LAYER,
-    from: "  const normalizedEmail = email.toLowerCase().trim();",
-    to: "  const normalizedEmail = email;",
+    name: "let a temporary key's credits outlive it",
+    file: TEMPORARY,
+    from: "    expiresAt: made.expiresAt,",
+    to: "",
   },
   {
-    name: "provision a key as pending, not granted",
-    file: DB_LAYER,
-    from: "        userId: userResult.id,\n        status: \"granted\",",
-    to: "        userId: userResult.id,\n        status: \"pending\",",
+    name: "let the temporary key tool revoke a customer's key",
+    file: TEMPORARY,
+    from: "if (!row?.expiresAt) return null;",
+    to: "if (!row) return null;",
   },
 ];
 
@@ -245,7 +245,7 @@ for (const mutant of MUTANTS) {
   try {
     execFileSync(
       "node",
-      ["--import", "tsx", "--experimental-test-module-mocks", "--test", TEST],
+      ["--import", "tsx", "--experimental-test-module-mocks", "--test", file === TEMPORARY ? "tests/temporary-keys.test.ts" : TEST],
       { stdio: "pipe" },
     );
   } catch {

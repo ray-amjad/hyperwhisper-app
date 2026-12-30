@@ -70,8 +70,9 @@ function post(path: string, body: unknown) {
   return new Request(`https://site.test${path}`, { method: "POST", body: JSON.stringify(body) });
 }
 
+type Reply = Record<string, unknown>;
 const check = async (key: string) =>
-  (await validate(post("/api/license/validate", { license_key: key, include_credits: true }))).json();
+  (await validate(post("/api/license/validate", { license_key: key, include_credits: true }))).json() as Reply;
 
 /** Time goes by: every stored moment moves back. (Postgres has its own clock.) */
 async function pass(ms: number) {
@@ -107,7 +108,7 @@ test("a new key works for one hour with 500 credits, and says when it ends", asy
 
   const spent = await (
     await spendCredits(post("/api/license/credits", { license_key: made.accountKey, amount: 20 }))
-  ).json();
+  ).json() as Reply;
 
   assert.equal(spent.credits_remaining, 480);
   assert.equal(spent.expires_at, made.expiresAt);
@@ -118,17 +119,15 @@ test("a new key works for one hour with 500 credits, and says when it ends", asy
     }),
   );
 
-  assert.equal((await balance.json()).expires_at, made.expiresAt);
+  assert.equal((await balance.json() as Reply).expires_at, made.expiresAt);
 });
 
 test("after its end the key is refused everywhere, and its credits are gone", async () => {
   const made = await create();
 
   await pass(HOUR + 1000);
-  assert.deepEqual(
-    { valid: false, error: "License is expired" },
-    (({ valid, error }) => ({ valid, error }))(await check(made.accountKey)),
-  );
+  const { valid, error } = await check(made.accountKey);
+  assert.deepEqual({ valid, error }, { valid: false, error: "License is expired" });
   const spend = await spendCredits(
     post("/api/license/credits", { license_key: made.accountKey, amount: 1 }),
   );
