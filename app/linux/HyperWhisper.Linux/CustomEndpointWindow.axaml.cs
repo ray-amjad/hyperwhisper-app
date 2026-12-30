@@ -93,7 +93,7 @@ public partial class CustomEndpointWindow : Window
     /// </summary>
     private void OnTabChanged(object? sender, RoutedEventArgs e)
     {
-        if (_isLoading || sender is not RadioButton { IsChecked: true }) return;
+        if (_isLoading || sender is not RadioButton { IsChecked: true } selected) return;
         var name = Field("EndpointNameInput");
         var url = Field("EndpointUrlInput");
         if (name is null || url is null) return;
@@ -105,12 +105,13 @@ public partial class CustomEndpointWindow : Window
             || url.Text == EndpointRoutes(OllamaUrl, true, false).Chat
             || url.Text == EndpointRoutes(LmStudioUrl, false, false).Chat;
 
-        if (Checked("EndpointTabLmStudio"))
+        // IsCheckedChanged fires before Avalonia unchecks the previous radio button.
+        if (selected.Name == "EndpointTabLmStudio")
         {
             if (nameIsDefault) name.Text = LmStudioName;
             if (urlIsDefault) url.Text = LmStudioUrl;
         }
-        else if (Checked("EndpointTabOllama"))
+        else if (selected.Name == "EndpointTabOllama")
         {
             if (nameIsDefault) name.Text = OllamaName;
             if (urlIsDefault) url.Text = OllamaUrl;

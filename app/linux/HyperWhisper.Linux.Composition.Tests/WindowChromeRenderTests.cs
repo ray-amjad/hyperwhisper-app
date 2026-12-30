@@ -76,7 +76,7 @@ static class WindowChromeRenderTests
                     await Settle();
                     if (forceNative) ExpectNative("after the window opened", window, failures);
                     else if (framed) await RunFramed(window, failures);
-                    else await RunAppChrome(window, failures);
+                    else await RunAppChrome(window, windowManager!, failures);
                     exit = failures.Count == 0 ? 0 : 1;
                 }
                 catch (Exception exception) { Console.Error.WriteLine(exception); exit = 2; }
@@ -89,7 +89,7 @@ static class WindowChromeRenderTests
         catch (Exception exception) { Console.Error.WriteLine(exception); return 2; }
     }
 
-    private static async Task RunAppChrome(MainWindow window, List<string> failures)
+    private static async Task RunAppChrome(MainWindow window, FakeX11WindowManager manager, List<string> failures)
     {
         void Check(bool condition, string message) { if (!condition) failures.Add(message); }
 
@@ -276,14 +276,33 @@ static class WindowChromeRenderTests
             if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
                 sawMinimized = true;
         };
-        void NativeMinimize()
+        void SetNativeMinimized(bool minimized)
         {
             var display = XOpenDisplay(IntPtr.Zero);
             if (display == IntPtr.Zero) throw new InvalidOperationException("could not open the probe display");
-            try { _ = XIconifyWindow(display, xid, 0); }
+            try
+            {
+                if (minimized) _ = XIconifyWindow(display, xid, 0);
+                else _ = XMapWindow(display, xid);
+            }
             finally { _ = XCloseDisplay(display); }
         }
-        NativeMinimize();
+        // The request is already on the X server, but the WM has not written HIDDEN yet.
+        manager.AllowMinimize.Reset();
+        try
+        {
+            SetNativeMinimized(true);
+            Check(!X11WindowFrameExtents.IsHidden(xid), "the WM hid the window before the early Show");
+            window.ShowFromTray();
+        }
+        finally { manager.AllowMinimize.Set(); }
+        await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
+        Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
+            "Show before HIDDEN lost to the pending native minimise");
+        await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
+
+        sawMinimized = false;
+        SetNativeMinimized(true);
         // Wait for the WM to commit the minimise, leaving Avalonia's notification queued.
         Check(SpinWait.SpinUntil(() => X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
             "the WM did not mark the window hidden");
@@ -295,9 +314,29 @@ static class WindowChromeRenderTests
         Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
             "a late native minimise defeated tray Show");
         await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
+
+        // Let the WM restore before Avalonia reads either property notification. It sees
+        // Normal throughout, so only the WM can tell us this Show has completed.
+        sawMinimized = false;
+        SetNativeMinimized(true);
+        Check(SpinWait.SpinUntil(() => X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
+            "the WM did not hide the window before the coalesced restore");
+        window.ShowFromTray();
+        SetNativeMinimized(false);
+        Check(SpinWait.SpinUntil(() => !X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
+            "the WM did not complete the coalesced restore");
+        await Settle();
+        Check(!sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
+            "expected a WM restore without an Avalonia state change");
+        SetNativeMinimized(true);
+        await Eventually(() => !window.IsVisible);
+        Check(!window.IsVisible, "a completed Show swallowed a later native minimise");
+
+        window.ShowFromTray();
+        await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
         // A second Show on a normal window gets no state change. A new minimise is intentional.
         window.ShowFromTray();
-        NativeMinimize();
+        SetNativeMinimized(true);
         await Eventually(() => !window.IsVisible);
         Check(!window.IsVisible, "a subsequent native minimise did not hide to tray");
         Console.WriteLine("app chrome, maximise/restore, double-click, minimise, grips, resize and the native fallback checked");
