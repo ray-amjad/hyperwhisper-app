@@ -73,7 +73,7 @@ static class HistoryShowInFolderRenderTests
         foreach (var text in new[] { "failed", "no network" })
             await repository.AddAsync(new Transcript
             {
-                Text = text, Status = TranscriptStatus.Failed, FailedReason = "no network", Date = DateTime.UtcNow,
+                Text = text, Status = TranscriptStatus.Failed, FailedReason = "no network", TranscribedText = "the raw words", Date = DateTime.UtcNow,
             });
         var shell = (ApplicationShellViewModel)window.DataContext!;
         var history = shell.History;
@@ -103,6 +103,14 @@ static class HistoryShowInFolderRenderTests
             Check(visible == shown, $"{text}: the button is {(visible ? "shown" : "hidden")}");
             Check(Visible(window, "HistoryPlaybackBand") == band, $"{text}: the band is {(band ? "hidden" : "shown")}");
             Check(Visible(window, "HistoryFailureReason") == reason, $"{text}: the failure reason is {(reason ? "hidden" : "shown")}");
+            if (text == "no network")
+            {
+                // The original text leaves the reason out, so the band comes, and goes again with the processed text.
+                history.ShowRawTranscript = true;
+                await Until(() => Visible(window, "HistoryFailureReason"), "Show Original did not bring the failure reason");
+                history.ShowRawTranscript = false;
+                await Until(() => !Visible(window, "HistoryPlaybackBand"), "the band stayed after Show Original was turned off");
+            }
             if (text == "broken") Check(!history.IsPlaybackAvailable, "the broken recording is playable, so the row proves nothing");
         }
         Check(Button(window)!.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == "Show in Folder"), "the label is not Show in Folder");
