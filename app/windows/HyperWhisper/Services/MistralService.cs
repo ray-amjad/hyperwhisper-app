@@ -119,7 +119,7 @@ public class MistralService : ApiKeyTranscriptionServiceBase
             Http,
             "Mistral",
             buildRequest: () => HyperwhisperCoreMethods.MistralBuildTranscribeRequest(coreParams),
-            parseResponse: HyperwhisperCoreMethods.MistralParseTranscribeResponse,
+            parseResponse: response => HyperwhisperCoreMethods.MistralParseTranscribeResponse(response, coreParams.vocabulary),
             totalSw: totalSw,
             cancellationToken: cancellationToken);
     }

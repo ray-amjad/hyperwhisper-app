@@ -354,13 +354,13 @@ public sealed class CloudTranscriptionService : IDisposable
     {
         var response = await SendWithRetryAsync(
             () => BuildSingleRequest(provider, parameters),
-            response => ParseSingleResponse(provider, response),
+            response => ParseSingleResponse(provider, response, parameters.vocabulary),
             provider,
             "transcribe",
             state,
             cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return ParseSingleResponse(provider, response);
+        return ParseSingleResponse(provider, response, parameters.vocabulary);
     }
 
     private async Task<HwTranscript> TranscribeAssemblyAiAsync(
@@ -693,12 +693,13 @@ public sealed class CloudTranscriptionService : IDisposable
         _ => throw new ArgumentOutOfRangeException(nameof(provider)),
     };
 
-    private static HwTranscript ParseSingleResponse(CloudTranscriptionProvider provider, HttpResponse response) => provider switch
+    private static HwTranscript ParseSingleResponse(
+        CloudTranscriptionProvider provider, HttpResponse response, List<string> vocabulary) => provider switch
     {
         CloudTranscriptionProvider.OpenAi => HyperwhisperCoreMethods.OpenaiParseTranscribeResponse(response),
         CloudTranscriptionProvider.Groq => HyperwhisperCoreMethods.GroqParseTranscribeResponse(response),
         CloudTranscriptionProvider.ElevenLabs => HyperwhisperCoreMethods.ElevenlabsParseTranscribeResponse(response),
-        CloudTranscriptionProvider.Mistral => HyperwhisperCoreMethods.MistralParseTranscribeResponse(response),
+        CloudTranscriptionProvider.Mistral => HyperwhisperCoreMethods.MistralParseTranscribeResponse(response, vocabulary),
         CloudTranscriptionProvider.Grok => HyperwhisperCoreMethods.GrokParseTranscribeResponse(response),
         CloudTranscriptionProvider.Deepgram => HyperwhisperCoreMethods.DeepgramParseTranscribeResponse(response),
         CloudTranscriptionProvider.AzureMai => HyperwhisperCoreMethods.AzureMaiParseTranscribeResponse(response),

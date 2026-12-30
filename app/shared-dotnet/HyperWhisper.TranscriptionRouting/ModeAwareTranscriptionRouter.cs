@@ -342,11 +342,17 @@ public sealed class ModeAwareTranscriptionRouter :
     }
 
     /// <summary>
-    /// The model a BYOK adapter puts in its OWN request body: the stored id
-    /// verbatim, or the provider's catalog default when the field is blank.
+    /// The model a BYOK adapter puts in its own request body. Soniox resolves
+    /// retired ids before sending. Blank ids use the provider's catalog default.
     /// </summary>
-    private static string BodyModel(CloudTranscriptionProvider provider, string? storedModel) =>
-        string.IsNullOrWhiteSpace(storedModel) ? DefaultModel(provider) : storedModel.Trim();
+    private static string BodyModel(CloudTranscriptionProvider provider, string? storedModel)
+    {
+        if (string.IsNullOrWhiteSpace(storedModel)) return DefaultModel(provider);
+        var model = storedModel.Trim();
+        return provider == CloudTranscriptionProvider.Soniox
+            ? SharedCoreBridge.ResolveCloudSttModelAlias(model, ProviderIdentifier(provider))
+            : model;
+    }
 
     /// <summary>
     /// The model id that will ACTUALLY transcribe a request routed to

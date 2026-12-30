@@ -485,7 +485,7 @@ enum TranscriptionDiagnosticsService {
         var peak: Float = 0
         var sumSquares: Double = 0
         var nonSilentCount: UInt64 = 0
-        for sample in samples {
+        for sample in samples where sample.isFinite {
             let amplitude = abs(sample)
             if amplitude > peak { peak = amplitude }
             sumSquares += Double(amplitude) * Double(amplitude)

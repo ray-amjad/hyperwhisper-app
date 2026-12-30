@@ -481,6 +481,11 @@ enum TranscribeEngineMapping {
         if provider == .microsoftAzureSpeech {
             return AzureMAIProvider.routedModelId(storedModelId: mode.cloudTranscriptionModel) ?? ""
         }
+        if provider == .soniox {
+            let id = mode.cloudTranscriptionModel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return id.isEmpty ? CloudTranscriptionModels.defaultModel(for: .soniox)
+                : cloudSttResolveModelAlias(modelId: id, provider: CloudProvider.soniox.rawValue)
+        }
         // Every other BYOK provider sends this field verbatim, so it is already the model
         // that runs — except when it is unset, where the provider applies its
         // own default. An unrecognised `cloudProvider` string (any value can

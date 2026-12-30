@@ -4172,6 +4172,41 @@
       }
     },
     {
+      "name": "toMacos: an explicit JSON null keeps the live value",
+      "direction": "toMacos",
+      "universal": {
+        "general": {
+          "launchMinimized": null,
+          "showRecordingWindow": false,
+          "enableSoundEffects": null
+        },
+        "textOutput": {
+          "pasteResultText": null,
+          "removeFillerWords": true
+        },
+        "storage": {
+          "storeAsM4A": null,
+          "keepAudioFiles": null
+        },
+        "advanced": {
+          "maxRecordingDuration": null
+        }
+      },
+      "expectedMacos": {
+        "general": {
+          "showRecordingWindow": false
+        },
+        "audio": {},
+        "storage": {},
+        "textOutput": {
+          "removeFillerWords": true
+        },
+        "shortcuts": {},
+        "aiModel": {},
+        "advanced": {}
+      }
+    },
+    {
       "name": "toMacos: a LEGACY FLAT extension blob is routed home by the per-key owning-category map",
       "note": "The Wave-2 export wrote macOS-only keys flat. Unknown flat keys fall into aiModel, matching the legacy catch-all so an old round trip stays exact.",
       "direction": "toMacos",

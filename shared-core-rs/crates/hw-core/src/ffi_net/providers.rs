@@ -38,11 +38,6 @@ single_shot!(
     hw_net::providers::groq
 );
 single_shot!(
-    mistral_build_transcribe_request,
-    mistral_parse_transcribe_response,
-    hw_net::providers::mistral
-);
-single_shot!(
     grok_build_transcribe_request,
     grok_parse_transcribe_response,
     hw_net::providers::grok
@@ -81,6 +76,26 @@ single_shot!(
     meta_parse_transcribe_response,
     hw_net::providers::meta
 );
+
+// Mistral also needs the request vocabulary to undo echoed context_bias joins.
+#[uniffi::export]
+pub fn mistral_build_transcribe_request(
+    params: TranscribeParams,
+) -> Result<HttpRequest, HwTranscriptionError> {
+    hw_net::providers::mistral::build_transcribe_request(&params.into())
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn mistral_parse_transcribe_response(
+    resp: HttpResponse,
+    vocabulary: Vec<String>,
+) -> Result<HwTranscript, HwTranscriptionError> {
+    hw_net::providers::mistral::parse_transcribe_response(&resp.into(), &vocabulary)
+        .map(Into::into)
+        .map_err(Into::into)
+}
 
 // ===========================================================================
 // HyperWhisper Cloud (single-shot + credit helpers)

@@ -180,7 +180,7 @@ struct TranscriptionLabel: Hashable, Sendable {
             route: .ownKey,
             vendorKey: entry.vendor,
             vendorName: vendorDisplayName(of: entry),
-            modelId: modelId,
+            modelId: entry.id == CloudProvider.soniox.rawValue ? resolved : modelId,
             modelName: (name?.isEmpty == false ? name : nil) ?? (modelId.isEmpty ? entry.displayName : modelId)
         )
     }

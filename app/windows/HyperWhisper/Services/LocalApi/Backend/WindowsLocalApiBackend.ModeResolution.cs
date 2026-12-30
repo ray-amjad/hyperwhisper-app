@@ -383,9 +383,12 @@ internal sealed partial class WindowsLocalApiBackend
                     CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue(),
                     mode.CloudTranscriptionModel);
             }
-            // A BYOK provider sends this field verbatim, so it is already the
-            // model that ran — except when it is unset, where the provider
-            // applies its own default.
+            if (provider == CloudTranscriptionProvider.Soniox)
+            {
+                return string.IsNullOrWhiteSpace(mode.CloudTranscriptionModel)
+                    ? CloudTranscriptionModels.GetDefault(provider)?.Id ?? ""
+                    : CloudTranscriptionModels.ResolveSonioxModelAlias(mode.CloudTranscriptionModel.Trim());
+            }
             return !string.IsNullOrEmpty(mode.CloudTranscriptionModel)
                 ? mode.CloudTranscriptionModel
                 : CloudTranscriptionModels.GetDefault(provider)?.Id ?? "";

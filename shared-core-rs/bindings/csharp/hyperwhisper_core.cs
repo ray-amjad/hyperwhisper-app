@@ -2451,7 +2451,7 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(RustBuffer @resp,RustBuffer @vocabulary,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -5670,8 +5670,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response();
-            if (checksum != 51263) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response` checksum `51263`, library returned `{checksum}`");
+            if (checksum != 43159) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response` checksum `43159`, library returned `{checksum}`");
             }
         }
         {
@@ -25403,10 +25403,10 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <exception cref="HwTranscriptionException"></exception>
-    public static HwTranscript MistralParseTranscribeResponse(HttpResponse @resp) {
+    public static HwTranscript MistralParseTranscribeResponse(HttpResponse @resp, List<string> @vocabulary) {
         return FfiConverterTypeHwTranscript.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), FfiConverterSequenceString.INSTANCE.Lower(@vocabulary), ref _status)
 ));
     }
 

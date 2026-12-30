@@ -270,6 +270,8 @@ public static class TranscriptionLabels
             {
                 if (string.IsNullOrEmpty(ownModelId))
                     ownModelId = SharedCoreBridge.CloudSttDefaultModel(own.EntryId) ?? string.Empty;
+                else if (own.EntryId == "soniox")
+                    ownModelId = SharedCoreBridge.ResolveCloudSttModelAlias(ownModelId, provider);
                 ownModelName = SharedCoreBridge.CloudSttModelDisplayName(own.EntryId, ownModelId, provider);
             }
         }

@@ -25580,10 +25580,11 @@ public func mistralBuildTranscribeRequest(params: TranscribeParams)throws  -> Ht
     )
 })
 }
-public func mistralParseTranscribeResponse(resp: HttpResponse)throws  -> HwTranscript {
+public func mistralParseTranscribeResponse(resp: HttpResponse, vocabulary: [String])throws  -> HwTranscript {
     return try  FfiConverterTypeHwTranscript.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_mistral_parse_transcribe_response(
-        FfiConverterTypeHttpResponse.lower(resp),$0
+        FfiConverterTypeHttpResponse.lower(resp),
+        FfiConverterSequenceString.lower(vocabulary),$0
     )
 })
 }
@@ -27386,7 +27387,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_mistral_build_transcribe_request() != 9363) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response() != 51263) {
+    if (uniffi_hyperwhisper_core_checksum_func_mistral_parse_transcribe_response() != 43159) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_mode_check_default_flag() != 22196) {

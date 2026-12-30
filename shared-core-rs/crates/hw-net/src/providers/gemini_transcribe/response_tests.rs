@@ -86,6 +86,15 @@ fn bad_key_400_is_unauthorized_not_bad_request() {
 }
 
 #[test]
+fn oversize_inline_payload_400_is_file_too_large() {
+    let body = r#"{"error":{"code":400,"message":"Request payload size exceeds the limit: 20971520 bytes.","status":"INVALID_ARGUMENT"}}"#;
+    assert_eq!(
+        parse_transcribe_response(&resp(400, body)).unwrap_err(),
+        TranscriptionError::FileTooLarge
+    );
+}
+
+#[test]
 fn other_400s_stay_bad_request() {
     let body = r#"{"error":{"message":"custom_vocabulary is incompatible with diarization"}}"#;
     match parse_transcribe_response(&resp(400, body)).unwrap_err() {

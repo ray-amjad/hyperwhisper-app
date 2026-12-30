@@ -544,7 +544,7 @@ static async Task TestSingleShotProvidersAsync()
         new ProviderCase(CloudTranscriptionProvider.OpenAi, "whisper-1", "{\"text\":\"openai text\"}", "openai text"),
         new ProviderCase(CloudTranscriptionProvider.Groq, "whisper-large-v3", "{\"text\":\"groq text\"}", "groq text"),
         new ProviderCase(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", "{\"text\":\"eleven text\"}", "eleven text"),
-        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"mistral text\"}", "mistral text"),
+        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"HyperWhisper_Cloud\"}", "HyperWhisper Cloud"),
         new ProviderCase(CloudTranscriptionProvider.Grok, "grok-2-audio", "{\"text\":\"grok text\"}", "grok text"),
         new ProviderCase(CloudTranscriptionProvider.Deepgram, "nova-3", "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"deepgram text\"}]}]}}", "deepgram text"),
         new ProviderCase(CloudTranscriptionProvider.AzureMai, "mai-1.5", "{\"text\":\"azure text\",\"cost\":{\"credits\":1.0}}", "azure text", true),
@@ -566,7 +566,7 @@ static async Task TestSingleShotProvidersAsync()
                 audio,
                 value.Model,
                 Language: "en",
-                Vocabulary: ["UniFFI"],
+                Vocabulary: value.Provider == CloudTranscriptionProvider.Mistral ? ["HyperWhisper Cloud"] : ["UniFFI"],
                 BaseUrl: value.UsesLicense ? "https://routing.test" : null,
                 RoutedProvider: value.Provider switch
                 {
