@@ -148,6 +148,7 @@ extension RecordingTranscriptionFlow {
         _ transcriptionResult: TranscriptionResult,
         to transcriptID: NSManagedObjectID,
         completesFailedRowByRetry: Bool = false,
+        isRetryFallback: Bool = false,
         persistence: PersistenceController = .shared
     ) async -> Bool {
         // The label the pipeline took when it selected the provider, not the
@@ -160,6 +161,7 @@ extension RecordingTranscriptionFlow {
             postProcessingProvider: transcriptionResult.postProcessingProvider,
             wordTimestampsJSON: transcriptionResult.timestamps?.wordTimestampsJSON(),
             completesFailedRowByRetry: completesFailedRowByRetry,
+            isRetryFallback: isRetryFallback,
             modeLabel: transcriptionResult.modeLabel
         )
     }
@@ -210,23 +212,26 @@ extension RecordingTranscriptionFlow {
         let duration = await audioDurationSeconds(of: audioURL)
         guard canCreateFallback(), !wasDeleted() else { return nil }
         AppLogger.audio.warning("Pending-file retry: no failed History row to complete; saving the transcript as a new row")
-        guard let (newID, inserted) = await persistence.createOrReuseProcessingTranscriptInBackground(
+        guard let newID = await persistence.createProcessingTranscriptInBackground(
             duration: duration,
             mode: modeName,
             audioFilePath: audioURL.path,
             trimmedAudioPath: nil,
-            recordingID: recordingID
+            recordingID: recordingID,
+            isRetryFallback: true
         ) else {
             AppLogger.audio.error("Pending-file retry: could not save the transcript to History")
             return nil
         }
         guard !wasDeleted() else {
-            if inserted { await discardRetryFallback(newID, in: persistence) }
+            await discardRetryFallback(newID, in: persistence)
             return nil
         }
-        let completed = await saveBatchTranscript(transcriptionResult, to: newID, persistence: persistence)
+        let completed = await saveBatchTranscript(
+            transcriptionResult, to: newID, isRetryFallback: true, persistence: persistence
+        )
         guard !wasDeleted() else {
-            if inserted { await discardRetryFallback(newID, in: persistence) }
+            await discardRetryFallback(newID, in: persistence)
             return nil
         }
         guard completed else {

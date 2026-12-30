@@ -1113,8 +1113,9 @@ class PersistenceController: ObservableObject {
 
     /// Create a processing transcript on the serial writer.
     ///
-    /// Shares `createProcessingTranscript`'s idempotency guard, and additionally
-    /// accepts the VAD trimmed path so the separate `setTrimmedAudioPath` write
+    /// Shares `createProcessingTranscript`'s idempotency guard except for a retry
+    /// fallback, which must own the row it may have to discard after a History delete.
+    /// Accepts the VAD trimmed path so the separate `setTrimmedAudioPath` write
     /// collapses into this single create. Returns the permanent object ID **only if
     /// the row was actually saved** — a dangling ID after a failed save would make
     /// later status/text updates silently write to a row that doesn't exist.
@@ -1123,24 +1124,11 @@ class PersistenceController: ObservableObject {
         mode: String?,
         audioFilePath: String?,
         trimmedAudioPath: String?,
-        recordingID: String? = nil
+        recordingID: String? = nil,
+        isRetryFallback: Bool = false
     ) async -> NSManagedObjectID? {
-        await createOrReuseProcessingTranscriptInBackground(
-            duration: duration, mode: mode, audioFilePath: audioFilePath,
-            trimmedAudioPath: trimmedAudioPath, recordingID: recordingID
-        )?.id
-    }
-
-    /// A retry may undo its own insertion, never a processing row it found.
-    func createOrReuseProcessingTranscriptInBackground(
-        duration: TimeInterval,
-        mode: String?,
-        audioFilePath: String?,
-        trimmedAudioPath: String?,
-        recordingID: String?
-    ) async -> (id: NSManagedObjectID, inserted: Bool)? {
-        return await performWriteRequiringSave { context -> (id: NSManagedObjectID, inserted: Bool)? in
-            let reused = Self.reuseProcessingTranscript(
+        return await performWriteRequiringSave { context -> NSManagedObjectID? in
+            let reused = isRetryFallback ? nil : Self.reuseProcessingTranscript(
                 in: context,
                 audioFilePath: audioFilePath,
                 duration: duration,
@@ -1166,7 +1154,7 @@ class PersistenceController: ObservableObject {
                 AppLogger.coreData.error("Failed to obtain permanent ID for processing transcript: \(error.localizedDescription)")
                 return nil
             }
-            return (transcript.objectID, reused == nil)
+            return transcript.objectID
         }
     }
 
@@ -1223,6 +1211,7 @@ class PersistenceController: ObservableObject {
         postProcessingProvider: String? = nil,
         wordTimestampsJSON: String? = nil,
         completesFailedRowByRetry: Bool = false,
+        isRetryFallback: Bool = false,
         modeLabel: TranscriptionLabel? = nil,
         stampsModeLabel: Bool = true
     ) async -> Bool {
@@ -1265,7 +1254,10 @@ class PersistenceController: ObservableObject {
 
             // In this same save: a rollback brings the id back with the row.
             Self.retireRecordingID(of: transcript, in: context)
-            Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
+            Self.collapseTransientTwins(
+                of: transcript, in: context, transcribedText: transcribedText,
+                preserveProcessingRows: isRetryFallback
+            )
             return true
         }
         return result.value && result.saved
@@ -1405,7 +1397,8 @@ class PersistenceController: ObservableObject {
     static func collapseTransientTwins(
         of transcript: Transcript,
         in context: NSManagedObjectContext,
-        transcribedText: String
+        transcribedText: String,
+        preserveProcessingRows: Bool = false
     ) {
         guard let rawPath = transcript.audioFilePath else { return }
         let audioPath = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1421,7 +1414,7 @@ class PersistenceController: ObservableObject {
 
         for candidate in candidates {
             let status = candidate.value(forKey: "status") as? String ?? ""
-            guard status == "processing" || status == "completed" else { continue }
+            guard status == "completed" || (status == "processing" && !preserveProcessingRows) else { continue }
 
             let candidateDate = candidate.date ?? .distantPast
             let isNearInTime = abs(candidateDate.timeIntervalSince(anchorDate)) <= transientTwinDateWindow

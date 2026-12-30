@@ -32,7 +32,12 @@ struct PendingRetrySavesTranscriptTests {
 
     // MARK: - Fixtures
 
-    private struct Row: Sendable {
+    private struct Row: Sendable, Equatable {
+        let id: UUID?
+        let recordingID: String?
+        let mode: String?
+        let date: Date?
+        let duration: TimeInterval
         let status: String?
         let failedReason: String?
         let text: String?
@@ -54,6 +59,11 @@ struct PendingRetrySavesTranscriptTests {
             let fetched = (try? context.fetch(request)) ?? []
             return fetched.map { transcript in
                 Row(
+                    id: transcript.id,
+                    recordingID: transcript.recordingID,
+                    mode: transcript.mode,
+                    date: transcript.date,
+                    duration: transcript.duration,
                     status: transcript.value(forKey: "status") as? String,
                     failedReason: transcript.value(forKey: "failedReason") as? String,
                     text: transcript.text,
@@ -209,8 +219,12 @@ struct PendingRetrySavesTranscriptTests {
 
     private final class PausedFallbackWriter: PersistenceController {
         var pauseNextSave: AutoDeleteWriterGate?
+        var pauseOnCompletion = false
 
         override func saveWriterContext(_ context: NSManagedObjectContext) throws {
+            if pauseOnCompletion && !context.insertedObjects.isEmpty {
+                return try super.saveWriterContext(context)
+            }
             let gate = pauseNextSave
             pauseNextSave = nil
             gate?.block()
@@ -218,30 +232,42 @@ struct PendingRetrySavesTranscriptTests {
         }
     }
 
+    enum FallbackSave: CaseIterable, Sendable {
+        case success, failure, sharedPathInsert, sharedPathCompletion
+    }
+
     @MainActor
-    @Test(arguments: [(true, false), (false, false), (true, true)])
-    func deletionDuringFallbackSaveRemovesOnlyTheNewRow(success: Bool, reuse: Bool) async throws {
+    @Test(arguments: FallbackSave.allCases)
+    func deletionDuringFallbackSaveRemovesOnlyTheNewRow(_ save: FallbackSave) async throws {
         let persistence = PausedFallbackWriter(inMemory: true)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
         let failedID = try await makeFailedRow(in: persistence, path: url.path)
         let context = persistence.container.viewContext
         let row = try #require(try context.existingObject(with: failedID) as? Transcript)
-        if reuse {
-            _ = persistence.createProcessingTranscript(duration: 1, audioFilePath: url.path)
+        let sharedPath = save == .sharedPathInsert || save == .sharedPathCompletion
+        if sharedPath {
+            // Same duration as the missing file, so completion would also consider it a twin.
+            let other = persistence.createProcessingTranscript(duration: 0, mode: "Other", audioFilePath: url.path)
+            other.text = "Still processing"
+            try context.save()
         }
+        let before = await rows(in: persistence).filter { $0.status == "processing" }
+        try #require(before.count == (sharedPath ? 1 : 0))
         let state = AppState()
         state.pendingRetryAudioPath = url.path
         state.pendingRetriesRunning = 1
 
         // No ID reached the retry. Pause after the guard, just before Core Data saves.
         let gate = AutoDeleteWriterGate()
+        persistence.pauseOnCompletion = save == .sharedPathCompletion
         persistence.pauseNextSave = gate
         defer { gate.release() }
         let retry = Task { @MainActor in
-            if success {
+            if save != .failure {
                 return await RecordingTranscriptionFlow.savePendingRetryTranscript(
                     makeResult(postProcessed: false), failedRowWrite: nil, audioURL: url,
-                    modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
+                    modeName: nil, recordingID: RecordingID.make(), persistence: persistence,
+                    wasDeleted: { state.pendingRetryDeleted }
                 )
             }
             return await RecordingTranscriptionFlow.savePendingRetryFailure(
@@ -259,8 +285,7 @@ struct PendingRetrySavesTranscriptTests {
         state.pendingRetriesRunning = 0
         #expect(savedID == nil)
         let remaining = await rows(in: persistence)
-        #expect(remaining.count == (reuse ? 1 : 0))
-        if reuse { #expect(remaining.first?.status == "processing") }
+        #expect(remaining == before)
     }
 
     /// No failed row (no write was handed over): the transcript is still
