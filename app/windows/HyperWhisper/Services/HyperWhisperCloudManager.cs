@@ -369,6 +369,51 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
     }
 
     /// <summary>
+    /// Makes the Cloud service re-read its cached verdict for <paramref name="licenseKey"/>:
+    /// this route overwrites the entry /transcribe and /post-process are judged by.
+    /// Returns true only when the reply says the key is licensed; any other reply, a
+    /// timeout or a network error is false. A caller's cancel throws.
+    ///
+    /// Not <see cref="FetchCreditsAsync"/>: that one answers with the old balance while
+    /// another fetch runs, hides a cancel, and writes the state the credits panel shows.
+    /// </summary>
+    internal async Task<bool> RefreshServerLicenseCacheAsync(string licenseKey, CancellationToken cancellationToken)
+    {
+        // Text that cannot be a key is not a legal header value either.
+        if (!AccountKeyFormat.IsPlausible(licenseKey))
+        {
+            LoggingService.Warn("HyperWhisperCloudManager: Licence cache refresh skipped, the stored text cannot be a key");
+            return false;
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{NetworkConfig.UsageEndpoint}?force_refresh=true");
+            request.Headers.Add("User-Agent", $"HyperWhisper-Windows/{ClientInfoHeaders.Version}");
+            ClientInfoHeaders.Apply(request);
+            // In the header, never in the URL, which ends up in logs (#2012).
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", AccountKeyFormat.Normalize(licenseKey));
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh refused (HTTP {(int)response.StatusCode})");
+                return false;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<HyperWhisperCloudCredits>(json)?.IsLicensed == true;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+            && ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh failed ({ex.GetType().Name})");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Refreshes credits, bypassing cache.
     /// Convenience method for UI refresh buttons.
     /// </summary>

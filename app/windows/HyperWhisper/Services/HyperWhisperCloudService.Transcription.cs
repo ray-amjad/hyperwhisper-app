@@ -196,13 +196,13 @@ public partial class HyperWhisperCloudService
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            response = await RustRetry.PerformAsync(
+            Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) => RustRetry.PerformAsync(
                 // Resolved per attempt so the post-rebuild attempts actually run
                 // on the fresh pool (a plain HttpClient argument would pin the
                 // stale pre-rebuild client for the whole sequence).
                 () => Volatile.Read(ref _httpClient),
                 buildRequest: () => ClientInfoHeaders.Apply(
-                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams)),
+                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot, and not only because of this mapper.
                 // This sequence resolves its client per attempt (above), passes
                 // an onTransportError hook (below), reads credit and diagnostic
@@ -226,6 +226,10 @@ public partial class HyperWhisperCloudService
                     }
                     return Task.CompletedTask;
                 });
+
+            response = _licenseRecovery is null
+                ? await Send(identifier)
+                : await _licenseRecovery.SendAsync(identifier, Send, cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {
