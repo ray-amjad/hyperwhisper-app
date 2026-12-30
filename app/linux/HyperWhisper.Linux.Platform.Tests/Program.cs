@@ -248,6 +248,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction ignores toggle and push-to-talk while a result is in flight", InteractionIgnoresInputWhileProcessing),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
+    ("a refused shortcut set still takes the restore delay and double-press lock (#2934)", InteractionKeepShortcuts),
+    ("a refused shortcut set does not strand a held push-to-talk press (#2934)", InteractionKeepShortcutsWhileHeld),
+    ("a shortcut recorder pauses every shortcut and gets them back after (#3297)", InteractionPause),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
     ("clipboard restore delay applies when shortcuts cannot start", RestoreDelayWithoutShortcuts),
     ("clipboard restore delay applies when push-to-talk cannot start", RestoreDelayWithoutPushToTalk),
@@ -4686,6 +4689,122 @@ static Task InteractionActionRollback()
     return Task.CompletedTask;
 }
 
+static async Task InteractionKeepShortcuts()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, pushToTalk, injection, new FakeInteractionRecordingSession { Active = true }, new ImmediateUiDispatcher());
+    var original = InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control, new("F9"))),
+    };
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    var bindings = string.Join(',', shortcuts.Current);
+    Assert.True(coordinator.ConfigureAndStart(original with { ChangeModeShortcut = original.ToggleShortcut }).IsFailure);
+
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    Assert.Equal(original.PushToTalk with { DoublePressLock = true }, pushToTalk.Configuration);
+    Assert.Equal(1, shortcuts.RegistrationHistory.Count);
+    Assert.Equal(bindings, string.Join(',', shortcuts.Current));
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(TimeSpan.FromSeconds(3), injection.ScheduledRestoreDelays[^1]);
+}
+
+static async Task InteractionPause()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var recording = new FakeInteractionRecordingSession();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, pushToTalk, new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    var failures = new List<string>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error.Code);
+    var original = InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control, new("F9"))),
+    };
+    void Live(string expected, PushToTalkMode mode)
+    {
+        Assert.Equal(expected, string.Join(',', shortcuts.Current.Select(item => item.Name)));
+        Assert.Equal(mode, pushToTalk.Configuration.Mode);
+    }
+    const string All = "toggle-transcription,cancel-transcription,change-mode";
+    Assert.Success(coordinator.ConfigureAndStart(original));
+
+    // A push-to-talk recording whose key is still down gets its release: nothing would hear it later.
+    pushToTalk.Press();
+    Assert.Equal(1, recording.StartCalls);
+    coordinator.SetPaused(true);
+    Assert.Equal(1, recording.StopCalls);
+    Live("", PushToTalkMode.Disabled);
+
+    // A recording from the button must not bring Escape or the rest back while paused.
+    await coordinator.StartRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+    coordinator.SetPaused(false);
+    Live(All + ",session-cancel-transcription", PushToTalkMode.CustomShortcut);
+    coordinator.SetPaused(true);
+    await coordinator.StopRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+
+    // A push-to-talk press ignored during another recording must not end that recording later.
+    coordinator.SetPaused(false);
+    await coordinator.StartRecordingAsync();
+    var stops = recording.StopCalls;
+    pushToTalk.Press();
+    coordinator.SetPaused(true);
+    Assert.Equal(stops, recording.StopCalls);
+    await coordinator.StopRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+
+    // A chord recorded meanwhile is still refused when the desktop refuses it, and goes live on resume.
+    shortcuts.FailNextName = "toggle-transcription";
+    Assert.True(coordinator.ConfigureAndStart(original).IsFailure);
+    Live("", PushToTalkMode.Disabled);
+    var changed = new GlobalShortcut(ShortcutModifiers.Control, new("F10"));
+    Assert.Success(coordinator.ConfigureAndStart(original with { ToggleShortcut = changed }));
+    Live("", PushToTalkMode.Disabled);
+    coordinator.SetPaused(false);
+    Live(All, PushToTalkMode.CustomShortcut);
+    Assert.Equal(changed, shortcuts.Current[0].Shortcut);
+    Assert.Equal(0, failures.Count);
+
+    // Another program took a chord meanwhile: say so.
+    coordinator.SetPaused(true);
+    shortcuts.FailNextName = "toggle-transcription";
+    coordinator.SetPaused(false);
+    Assert.Equal("shortcut.conflict", string.Join(',', failures));
+}
+
+static Task InteractionKeepShortcutsWhileHeld()
+{
+    var keys = new FakeGlobalShortcutService(); var scheduler = new FakePushToTalkScheduler();
+    using var monitor = new LinuxPushToTalkMonitor(keys, scheduler);
+    var pressed = 0; var released = 0;
+    monitor.Pressed += (_, _) => pressed++; monitor.Released += (_, _) => released++;
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), monitor, new FakeInteractionTextInjection(),
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.Modifier, ModifierSide.LeftAlt),
+    }));
+    keys.Emit("push-to-talk", true); scheduler.Advance(TimeSpan.FromMilliseconds(250));
+    Assert.Equal(1, pressed);
+
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    Assert.Equal(1, released);
+
+    // The new lock value counts from the next press: a quick double tap now stays on.
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(1500));
+    Assert.Equal(2, pressed); Assert.Equal(1, released);
+    return Task.CompletedTask;
+}
+
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
     new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Shift, new("Space")),
     new PushToTalkConfiguration(PushToTalkMode.Disabled),
@@ -5894,6 +6013,7 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
     public void Release() => Released?.Invoke(this, EventArgs.Empty);
     public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
+    public void SetDoublePressLock(bool enabled) => Configuration = Configuration with { DoublePressLock = enabled };
     public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public PlatformResult Start() { StartCalls++; return StartResult; }
     public void Reset() { }

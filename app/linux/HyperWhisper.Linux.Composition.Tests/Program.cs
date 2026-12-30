@@ -57,6 +57,10 @@ if (args is [AutoDeleteDaysCommitRenderTests.ProbeArgument])
 {
     Environment.Exit(AutoDeleteDaysCommitRenderTests.RunProbe());
 }
+if (args is [ShortcutRefusalRenderTests.ProbeArgument])
+{
+    Environment.Exit(ShortcutRefusalRenderTests.RunProbe());
+}
 if (args is [StorageLastCleanupRenderTests.ProbeArgument])
 {
     Environment.Exit(StorageLastCleanupRenderTests.RunProbe());
@@ -100,6 +104,30 @@ if (args is [OverlayPointerTests.ProbeArgument])
 if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
+}
+if (args is [ThemeSystemDefaultRenderTests.ProbeArgument])
+{
+    Environment.Exit(ThemeSystemDefaultRenderTests.RunProbe());
+}
+if (args is [ShellToastRepeatRenderTests.ProbeArgument])
+{
+    Environment.Exit(ShellToastRepeatRenderTests.RunProbe());
+}
+if (args is [HistoryStatusRenderTests.ProbeArgument])
+{
+    Environment.Exit(HistoryStatusRenderTests.RunProbe());
+}
+if (args is [GettingStartedRenderTests.ProbeArgument])
+{
+    Environment.Exit(GettingStartedRenderTests.RunProbe());
+}
+if (args is [ShortcutRecorderPauseRenderTests.ProbeArgument])
+{
+    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe(missedActivation: false));
+}
+if (args is [ShortcutRecorderPauseRenderTests.MissedActivationArgument])
+{
+    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe(missedActivation: true));
 }
 
 var tests = new (string Name, Func<Task> Run)[]
@@ -145,6 +173,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
     ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("shortcut recorder refuses a chord another active role has", ShortcutRecorderRefusesDuplicates),
     ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
@@ -175,6 +204,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("leaving Model Library keeps the Whisper and LLM backend picks in the view model and settings.json (#1967)", BackendPickerPageLeaveRenderTests.RunAsync),
     ("Settings → Sound shows the saved microphone (not connected) with the fallback line, an idle level bar, and Default clears it for Home too", MicrophonePickerRenderTests.RunAsync),
     ("the Storage auto-delete days box applies nothing until it loses focus (#2199)", AutoDeleteDaysCommitRenderTests.RunAsync),
+    ("a refused shortcut set holds back only the shortcuts, not autostart or keep-warm (#2934)", ShortcutRefusalRenderTests.RunAsync),
     ("Storage shows the start-up cleanup's Last cleanup line on the first visit and after a revisit (#1371)", StorageLastCleanupRenderTests.RunAsync),
     ("the Backup page shows an inspect failure and clears it on a good file (#2124)", BackupErrorRenderTests.RunAsync),
     ("the History detail shows the whole provider text after a cloud fallback", HistoryFallbackProviderRenderTests.RunAsync),
@@ -191,6 +221,11 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
+    ("System default after Dark repaints in the desktop's theme and follows it (#2517)", ThemeSystemDefaultRenderTests.RunAsync),
+    ("a repeated shell failure and a failed Copy account key click toast every time (#1272, #1260)", ShellToastRepeatRenderTests.RunAsync),
+    ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
+    ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
+    ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 
@@ -1019,11 +1054,44 @@ static Task ShortcutRecorderVerdictsCarryMessages()
             $"the {verdict} verdict refuses a chord with no message, so the recorder would refuse silently; add a key to LinuxShortcutRecorderRules.ErrorMessageKey");
         var message = strings.GetRequired(messageKey!);
         Assert(!string.IsNullOrWhiteSpace(message), $"{verdict} maps to blank catalogue entry {messageKey}");
-        // The user is told what to press, not told to press a modifier on its own: Evaluate judges
-        // every KeyDown alone, so "hold Ctrl and press the key again" walks the user into the
-        // singleModifier refusal on the very next press.
+        // The user is told what to press, not told to press a modifier on its own: a Ctrl pressed and
+        // let go is itself a refused chord, so "press Ctrl, then the key again" walks into singleModifier.
         Assert(!message.Contains("again", StringComparison.OrdinalIgnoreCase),
-            $"{messageKey} asks for a second press; every KeyDown is judged on its own, so that instruction paints a contradictory refusal");
+            $"{messageKey} asks for a second press; each press-and-release is judged on its own, so that instruction paints a contradictory refusal");
+    }
+    return Task.CompletedTask;
+}
+
+static Task ShortcutRecorderRefusesDuplicates()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    // The shipped defaults: toggle Ctrl+Alt, cancel Escape, change mode Ctrl+Shift+Period.
+    var settings = new SettingsViewModel(new PortableSettingsService(new MissingPrivateFiles(), "/unused/settings.json"));
+    settings.ResetShortcuts();
+    string? Label(string role, string modifiers, string key) =>
+        LinuxShortcutRecorderRules.FindDuplicate(settings, role, modifiers, key) is { } duplicate
+            ? strings.GetRequired(duplicate.LabelKey) : null;
+
+    Assert(Label("pushToTalk", "Alt, Control", "") == "Toggle Recording", "push-to-talk was accepted on the toggle chord");
+    Assert(Label("toggle", "", "Escape") == "Cancel Recording", "toggle was accepted on the cancel chord");
+    Assert(Label("cancel", "Control, Shift", "Period") == "Change Mode", "cancel was accepted on the change-mode chord");
+    Assert(Label("toggle", "Control, Alt", "") is null, "a role was compared with itself");
+
+    // #2934: Save and the interaction coordinator refuse a chord shared with push-to-talk, so the
+    // recorder must refuse it too, but only while push-to-talk uses that chord.
+    settings.PushToTalkShortcutModifiers = "Control";
+    settings.PushToTalkShortcutKey = "F9";
+    settings.PushToTalkMode = "CustomShortcut";
+    foreach (var role in new[] { "toggle", "cancel", "changeMode" })
+    {
+        Assert(Label(role, "Control", "F9") == "Push to Talk", $"{role} was accepted on the push-to-talk chord");
+        Assert(Label(role, "Control", "F10") is null, $"{role} was refused on a free chord");
+    }
+    Assert(Label("pushToTalk", "Control", "F9") is null, "push-to-talk was compared with itself");
+    foreach (var mode in new[] { "Disabled", "Modifier" })
+    {
+        settings.PushToTalkMode = mode;
+        Assert(Label("toggle", "Control", "F9") is null, $"the stored push-to-talk chord blocked toggle in {mode} mode");
     }
     return Task.CompletedTask;
 }
@@ -2464,6 +2532,7 @@ sealed class FakePushToTalk : IPushToTalkMonitor
     public event EventHandler? Released;
     public event EventHandler? Interfered;
     public void Configure(PushToTalkConfiguration configuration) { }
+    public void SetDoublePressLock(bool enabled) { }
     public PlatformResult Start() => PlatformResult.Success();
     public void RaisePressed() => Pressed?.Invoke(this, EventArgs.Empty);
     public void RaiseReleased() => Released?.Invoke(this, EventArgs.Empty);

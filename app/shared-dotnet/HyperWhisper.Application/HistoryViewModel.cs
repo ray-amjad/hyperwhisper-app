@@ -83,6 +83,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         Items.CollectionChanged += (_, _) => { if (!_suspendGroupRebuild) RebuildGroups(); };
     }
+    /// <summary>The head's resource lookup; without one, English.</summary>
+    public Func<string, string?>? Localize { get; init; }
     public ObservableCollection<Transcript> Items { get; } = new();
     /// <summary>
     /// <see cref="Items"/> with a <see cref="HistoryDateGroup"/> inserted before each new day, so
@@ -98,6 +100,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         set
         {
             if (!Set(ref _selected, value)) return;
+            // The error line is about the last action; it goes when the user moves to another row (#3064).
+            if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
             LoadSelectedPlayback();
             if (!HasRawTranscript) _showRawTranscript = false;
@@ -111,6 +115,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             Notify(nameof(HasRetryInfo));
             Notify(nameof(SelectedFormattedDate));
             Notify(nameof(ShowAudioUnavailableMessage));
+            Notify(nameof(ShowFailureReason));
             ((AsyncCommand)RetryCommand).RaiseCanExecuteChanged();
         }
     }
@@ -161,7 +166,14 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// A transcript is selected but its audio will not play — it was never kept, or the file has
     /// gone. Windows swaps the whole playback band for a one-line warning in that case.
     /// </summary>
-    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable;
+    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable && !IsSelectedFailedWithoutAudio;
+    /// <summary>
+    /// A failed row that never had audio takes the reason it failed in that band instead (#2040).
+    /// Blank text aside, the workflow already writes the reason into the transcript, so it is not repeated.
+    /// </summary>
+    public bool ShowFailureReason => IsSelectedFailedWithoutAudio
+        && !DetailText.Contains(SelectedFailureReason, StringComparison.Ordinal);
+    private bool IsSelectedFailedWithoutAudio => IsSelectedFailed && string.IsNullOrWhiteSpace(Selected?.AudioFilePath);
     /// <summary>The full date at the top of the detail pane, at 20px SemiBold on Windows.</summary>
     public string SelectedFormattedDate => Selected is null
         ? string.Empty
@@ -196,7 +208,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// (TranscriptViewModel.cs:331, HistoryPage.xaml:492).
     /// </summary>
     public bool HasRetryInfo => Selected is { RetryCount: > 0 };
-    public string SelectedFailureReason => IsSelectedFailed ? Selected?.FailedReason ?? "Transcription failed" : string.Empty;
+    public string SelectedFailureReason => !IsSelectedFailed ? string.Empty
+        : string.IsNullOrWhiteSpace(Selected?.FailedReason) ? "Transcription failed" : Selected.FailedReason;
     public bool IsRetrying
     {
         get => _isRetrying;
@@ -570,6 +583,12 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             UpdateSelection(refreshedSelection is null ? [] : [refreshedSelection]);
             Status.Failure("history.retry_cancelled", "Transcription retry cancelled");
         }
+        catch (FileNotFoundException)
+        {
+            // The row's recording is gone (#3064). The same words as the detail pane's audio line.
+            Status.Failure("history.retry_failed", LocalizedText.Format(
+                Localize, "history.audio.notAvailable", "Audio file not available"));
+        }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
         finally { IsRetrying = false; }
     }
@@ -591,11 +610,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Notify(nameof(FormattedPlayback));
         if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
-        if (loaded.IsFailure)
-        {
-            PlaybackLoadFailed = true;
-            Status.Failure(loaded.Error!.Code, loaded.Error.Message);
-        }
+        // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
+        if (loaded.IsFailure) PlaybackLoadFailed = true;
         else
         {
             PlaybackDurationSeconds = _playback.TotalDuration.TotalSeconds;
@@ -642,7 +658,6 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         IsPlaying = false;
         PlaybackLoadFailed = true;
         SetPlaybackPosition(0);
-        Status.Failure(error.Code, error.Message);
         RefreshPlaybackCommands();
     });
     private void Dispatch(Action action)
