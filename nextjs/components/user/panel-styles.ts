@@ -133,8 +133,5 @@ export const TR_HOVER = "transition-colors hover:bg-white/[.025]";
 export const SKEL =
   "rounded bg-white/[.08] animate-pulse motion-reduce:animate-none";
 
-/** Alerts: a refusal and a success, as soft tinted boxes. */
-export const ALERT_ERROR =
-  "rounded-2xl border border-rose-400/25 bg-rose-500/[.09]";
 export const ALERT_OK =
   "rounded-2xl border border-[rgba(196,181,253,.28)] bg-[rgba(196,181,253,.09)]";

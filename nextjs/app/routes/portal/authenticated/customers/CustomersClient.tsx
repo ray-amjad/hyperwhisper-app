@@ -7,11 +7,11 @@ import { errorSentence } from "@/src/lib/api/input-error";
 import { formatDate } from "@/lib/format-date";
 import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";
 import { AnimatedDialog } from "@/components/AnimatedDialog";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { HeightTween } from "@/components/ui/HeightTween";
 import { Spinner } from "@/components/ui/Spinner";
 import {
-  ALERT_ERROR,
   ALERT_OK,
   BTN_DANGER,
   BTN_PRIMARY,
@@ -431,9 +431,9 @@ export default function CustomersClient() {
                     pt-3 inside the clip carries the gap when open. */}
                 <ErrorReveal className="-mt-3" gap="pt-3">
                   {grantMutation.error && (
-                    <p className="text-rose-300 text-sm" role="alert">
+                    <ErrorMessage>
                       {errorSentence(grantMutation.error, INVALID_EMAIL)}
-                    </p>
+                    </ErrorMessage>
                   )}
                 </ErrorReveal>
                 {/* #965: the granted key rises out of a small blur
@@ -464,11 +464,7 @@ export default function CustomersClient() {
       {/* Error Message. It reveals (#2286) instead of arriving at full height
           in one frame; the space-y-6 gap rides inside the clip as pb-6. */}
       <ErrorReveal gap="pb-6">
-        {error && (
-          <div className={`p-4 ${ALERT_ERROR}`} role="alert">
-            <p className="text-rose-300">{error}</p>
-          </div>
-        )}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
       </ErrorReveal>
 
       {/* Customers Table. A search that narrows 100 rows to 2, or clearing
@@ -609,12 +605,9 @@ export default function CustomersClient() {
                                   it and pt-2 inside the clip carries it open. */}
                               <ErrorReveal className="-mt-2" gap="pt-2">
                                 {updateEmailMutation.error && (
-                                  <p
-                                    className="text-rose-300 text-xs"
-                                    role="alert"
-                                  >
+                                  <ErrorMessage>
                                     {errorSentence(updateEmailMutation.error, INVALID_EMAIL)}
-                                  </p>
+                                  </ErrorMessage>
                                 )}
                               </ErrorReveal>
                             </form>
@@ -920,12 +913,9 @@ export default function CustomersClient() {
                       box, one level up). */}
                   <ErrorReveal gap="pb-5">
                     {refundMutation.error && (
-                      <div
-                        className={`p-3.5 ${ALERT_ERROR}`}
-                        role="alert"
-                      >
-                        <p className="text-rose-300 text-sm">{errorSentence(refundMutation.error, INVALID_INPUT)}</p>
-                      </div>
+                      <ErrorMessage>
+                        {errorSentence(refundMutation.error, INVALID_INPUT)}
+                      </ErrorMessage>
                     )}
                   </ErrorReveal>
                   <div className="flex gap-3 pt-2">
@@ -1035,9 +1025,9 @@ export default function CustomersClient() {
                   the clip as pb-4. */}
               <ErrorReveal gap="pb-4">
                 {addCreditsMutation.error && (
-                  <p className="text-rose-300 text-sm" role="alert">
+                  <ErrorMessage>
                     {errorSentence(addCreditsMutation.error, INVALID_AMOUNT)}
-                  </p>
+                  </ErrorMessage>
                 )}
               </ErrorReveal>
 

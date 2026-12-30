@@ -180,6 +180,9 @@ test("with an error the field is described by the error alert", async () => {
 
   assert.match(target, /role="alert"/);
   assert.match(target, /Rate limited/);
+  assert.match(target, /\btext-red-300\b/);
+  assert.match(target, /\bbg-red-500\//);
+  assert.match(target, /\sborder\s/);
   assert.doesNotMatch(html, /downloadModal\.description/);
 });
 

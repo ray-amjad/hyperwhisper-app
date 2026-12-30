@@ -242,6 +242,18 @@ describe("revokeWebAccess", () => {
     assert.deepEqual(await sessionIds(), ["b"]);
   });
 
+  test("keepSessionId spares only the named session of the target user", async () => {
+    await seedUser("u1");
+    await seedUser("u2");
+    await seedSession("current", "u1");
+    await seedSession("old", "u1");
+    await seedSession("other", "u2");
+
+    await L.revokeWebAccess("u1", { keepSessionId: "current" });
+
+    assert.deepEqual(await sessionIds(), ["current", "other"]);
+  });
+
   test("skips the sweep when the acting user is the user", async () => {
     await seedUser("u1");
     await seedSession("a", "u1");

@@ -25,20 +25,7 @@ const mutations = {
   c: {
     file: VIEW,
     describe: 'delete the whole role="alert" region',
-    apply: (s) =>
-      s.replace(
-        `          {signOutError && (
-            <span
-              className="text-rose-300 text-sm transition-opacity duration-[280ms] ease-[var(--motion-ease-smooth-out)] starting:opacity-0 motion-reduce:transition-none"
-              role="alert"
-            >
-              {signOutError}
-            </span>
-          )}
-
-`,
-        "",
-      ),
+    apply: (s) => s.replace("{signOutError && (", "{false && ("),
   },
   d: {
     file: VIEW,

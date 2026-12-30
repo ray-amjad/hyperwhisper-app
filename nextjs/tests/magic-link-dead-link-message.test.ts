@@ -265,7 +265,7 @@ function assertShowsMessage(html: string, message: string) {
   assert.ok(html.includes(message), "the dead-link message is not on the page");
   assert.match(
     html,
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="magic-link-error"[^>]*>/,
+    /<p [^>]*role="alert"[^>]*id="magic-link-error"[^>]*>/,
   );
   // The form is there, to ask for a new link.
   assert.match(

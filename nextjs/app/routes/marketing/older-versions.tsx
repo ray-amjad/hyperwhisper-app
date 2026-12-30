@@ -5,6 +5,7 @@ import { Download, Calendar, HardDrive, Monitor, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { DuskPage, PageHero } from "@/components/landing/DuskPage";
 import { BTN_GLASS, BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import {
@@ -318,11 +319,9 @@ export default function DownloadsPage() {
         <div className={`${WRAP} max-w-[960px]`}>
           {/* Error State */}
           {error !== null && (
-            <div className="rounded-[22px] border border-red-400/30 bg-red-500/[.08] p-8 text-center">
-              <p className="text-lg text-red-300" role="alert">
-                {t("errorLoading", { error: error || t("unknownError") })}
-              </p>
-            </div>
+            <ErrorMessage>
+              {t("errorLoading", { error: error || t("unknownError") })}
+            </ErrorMessage>
           )}
 
           {/* The skeleton is aria-hidden, so this always-mounted live region

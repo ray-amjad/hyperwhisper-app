@@ -4,11 +4,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import * as admin from "@/src/lib/api/admin";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { useRevealAfterLoad } from "@/lib/use-reveal-after-load";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { HeightTween } from "@/components/ui/HeightTween";
 import { Spinner } from "@/components/ui/Spinner";
 import {
-  ALERT_ERROR,
   BTN_SECONDARY,
   BTN_SECONDARY_XS,
   CARD,
@@ -251,11 +251,7 @@ export default function DevicesClient() {
       {/* Error Message. It reveals (#2286) instead of arriving at full height
           in one frame; the space-y-6 gap rides inside the clip as pb-6. */}
       <ErrorReveal gap="pb-6">
-        {error && (
-          <div className={`p-4 ${ALERT_ERROR}`} role="alert">
-            <p className="text-rose-300">{error}</p>
-          </div>
-        )}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
       </ErrorReveal>
 
       {/* Search (#1948): the table shows one page of keys, so a key on a

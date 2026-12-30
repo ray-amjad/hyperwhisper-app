@@ -154,6 +154,21 @@ test("a feed with no versions is not kept, so the next mount asks again", async 
   assert.equal(fetches, 2);
 });
 
+test("a failed first fetch shows the shared error message", async (t) => {
+  t.after(() => {
+    status = 200;
+  });
+  status = 500;
+  await mount();
+
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ErrorMessage } = await import("../components/ui/ErrorMessage");
+  const alert = renderToStaticMarkup(createElement(ErrorMessage, null, "errorLoading"));
+
+  assert.ok((await rerender()).includes(alert));
+});
+
 test("the second mount renders the whole list first, with no skeleton", async () => {
   body = feed(["30", "20", "10"]);
   fetches = 0;
