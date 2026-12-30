@@ -88,7 +88,7 @@
     "settings.nav.cloud": "Product name: HyperWhisper Cloud"
   },
   "ceilings": {
-    "ar": 314,
+    "ar": 1,
     "bg": 1,
     "ca": 17,
     "cs": 5,
@@ -99,7 +99,7 @@
     "et": 3,
     "fi": 1,
     "fr": 24,
-    "he": 315,
+    "he": 1,
     "hi": 1,
     "hr": 3,
     "hu": 5,
