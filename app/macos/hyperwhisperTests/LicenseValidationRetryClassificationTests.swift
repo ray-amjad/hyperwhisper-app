@@ -3,8 +3,8 @@
 //  hyperwhisperTests
 //
 //  #688: `LicenseNetworkService.performValidation` decides which licence-server
-//  reply is retried (5xx, 429, a non-HTTP reply) and which is a terminal
-//  verdict on the user (any other non-200). `LicenseNetworkResilienceTests`
+//  reply is retried (5xx, 429, a non-HTTP reply) and which is terminal after one
+//  request (any other non-200). `LicenseNetworkResilienceTests`
 //  pins the retry numbers; these drive the real service through its `session:`
 //  seam with scripted replies and count how many requests each reply costs.
 //
@@ -188,7 +188,7 @@ struct LicenseValidationRetryClassificationTests {
         #expect(result.errorMessage == Self.offlineMessage)
     }
 
-    @Test func forbiddenIsATerminalVerdictAfterOneRequest() async {
+    @Test func forbiddenIsTerminalAfterOneRequest() async {
         let key = "terminal-403-\(UUID().uuidString)"
         let service = makeService(key: key, replies: [
             .http(status: 403, body: #"{"error":"License has been revoked"}"#),
@@ -318,5 +318,84 @@ struct LicenseValidationRetryClassificationTests {
         #expect(result.status == .invalid)
         #expect(licenseCachedStatusWithinGrace(store: store, nowUnixSecs: now) == .invalid)
         #expect(!licenseShouldRevalidate(store: store, nowUnixSecs: now))
+    }
+
+    // MARK: - #2060: a non-200 without `not_entitled` is not a verdict
+
+    private static let nonVerdictErrors: [(status: Int, body: String)] = [
+        (400, #"{"valid":false,"error":"Invalid request body","reason":"bad_request"}"#),
+        (403, "<html><body>Access denied by proxy</body></html>"),
+        (401, #"{"error":"Unauthorized"}"#),
+        (404, "")
+    ]
+
+    /// The cached Active verdict is served after one request, and the cache is
+    /// left stale so the next check goes back to the server.
+    @Test func nonVerdictErrorServesTheCachedVerdictAndCachesNothing() async {
+        for (status, body) in Self.nonVerdictErrors {
+            let key = "non-verdict-\(status)-\(UUID().uuidString)"
+            let store = makeStore()
+            licensePersistValidationVerdict(
+                store: store,
+                status: .active,
+                attemptedKey: key,
+                nowUnixSecs: RustLicenseTime.nowUTC() - 2 * 86_400
+            )
+            let service = makeService(key: key, replies: [.http(status: status, body: body)], store: store)
+
+            let result = await service.validateLicense(
+                key,
+                isLaunchValidation: true,
+                expectedStoredLicenseKey: key
+            )
+
+            let now = RustLicenseTime.nowUTC()
+            #expect(ScriptedLicenseURLProtocol.requests(for: key).count == 1, "HTTP \(status)")
+            #expect(result.isValid, "HTTP \(status)")
+            #expect(result.status == .active, "HTTP \(status)")
+            #expect(licenseCachedStatusWithinGrace(store: store, nowUnixSecs: now) == .active, "HTTP \(status)")
+            #expect(licenseShouldRevalidate(store: store, nowUnixSecs: now), "HTTP \(status)")
+        }
+    }
+
+    /// A first activation has no cached verdict: the message names the HTTP
+    /// error, and the key is not stored.
+    @Test func proxyForbiddenOnAFirstActivationNamesTheHTTPError() async {
+        let key = "first-403-\(UUID().uuidString)"
+        let store = makeStore()
+        let service = makeService(key: key, replies: [.http(status: 403, body: "<html>blocked</html>")], store: store)
+
+        let result = await service.activateLicense(key)
+
+        #expect(ScriptedLicenseURLProtocol.requests(for: key).count == 1)
+        #expect(!result.isValid)
+        #expect(result.errorMessage == "Server error (HTTP 403)")
+        #expect(licenseStoredLicenseKey(store: store) == nil)
+    }
+
+    /// Guard against over-fixing: the site's own refusal of the stored key is
+    /// still shown as Invalid, not covered by the cached Active verdict.
+    @Test func notEntitledForTheStoredKeyIsStillInvalid() async {
+        let key = "not-entitled-\(UUID().uuidString)"
+        let store = makeStore()
+        licensePersistValidationVerdict(
+            store: store,
+            status: .active,
+            attemptedKey: key,
+            nowUnixSecs: RustLicenseTime.nowUTC() - 2 * 86_400
+        )
+        let service = makeService(key: key, replies: [
+            .http(status: 400, body: #"{"valid":false,"error":"License is revoked","reason":"not_entitled"}"#)
+        ], store: store)
+
+        let result = await service.validateLicense(
+            key,
+            isLaunchValidation: true,
+            expectedStoredLicenseKey: key
+        )
+
+        #expect(!result.isValid)
+        #expect(result.status == .invalid)
+        #expect(result.errorMessage == "License is revoked")
     }
 }

@@ -17,7 +17,8 @@
 //  NETWORK RESILIENCE (HYPERWHISPER-F4):
 //  - validateLicense() retries a NETWORK failure (timeout/no connection/DNS/
 //    connection refused) with a short bounded backoff before giving up — a
-//    non-2xx server verdict is never retried (see licenseHttpErrorOutcome).
+//    terminal non-2xx reply is never retried (see licenseHttpErrorOutcome), and
+//    one that is not a verdict on the key keeps the cached verdict (#2060).
 //  - The launch-time revalidation (LicenseManager.loadStoredLicense(), passing
 //    isLaunchValidation: true) uses both a tighter retry budget AND a much
 //    shorter per-request timeout than explicit, user-triggered activation
@@ -324,6 +325,24 @@ class LicenseNetworkService: LicenseNetworkServing {
                                 "license_reason": reasonForDiagnostics
                             ]
                         )
+                    }
+
+                    // A non-200 without the site's `not_entitled` (a malformed-
+                    // request 400, a proxy's 403 page) is not a verdict on the
+                    // key (#2060): a key with a usable cached verdict keeps it.
+                    // Any other key (a first activation, a probe) gets the
+                    // reply's own message below, which names the HTTP error.
+                    // Returned, not thrown: the retry loop would resend the
+                    // request and capture the diagnostic above once per attempt.
+                    if !outcome.isVerdict, mode.allowsOfflineFallback {
+                        let now = RustLicenseTime.nowUTC()
+                        if licenseStoredLicenseKey(store: store) == trimmedKey,
+                           licenseCachedStatusWithinGrace(store: store, nowUnixSecs: now) != nil {
+                            AppLogger.network.warning(
+                                "License validation · \(httpResponse.statusCode, privacy: .public) reply is not a verdict on the key · serving cached verdict"
+                            )
+                            return Self.adapt(licenseOfflineFallbackOutcome(store: store, nowUnixSecs: now))
+                        }
                     }
                     return Self.adapt(outcome)
                 }
@@ -826,8 +845,8 @@ class LicenseNetworkService: LicenseNetworkServing {
     /// That belongs in backend metrics, not in a client-side Sentry event.
     ///
     /// This changes ONLY whether a Sentry event is sent, and what it is tagged
-    /// with. The verdict returned to callers is unaffected: the core's outcome
-    /// is still `.invalid`, with the same user-facing message.
+    /// with. Whether the reply is a verdict on the key is the core's decision
+    /// (`ValidationOutcome.isVerdict`, #2060).
     static func licenseVerdictReason(statusCode: Int, body: Data) -> String? {
         guard statusCode == 400 else { return nil }
         guard let decoded = try? JSONDecoder().decode(LicenseVerdictBody.self, from: body) else {

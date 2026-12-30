@@ -27482,7 +27482,40 @@ internal static class Program
                     }
                 });
 
-                // Last in the block: it overwrites the cached verdict with Invalid.
+                // #2060: only the site's own reason "not_entitled" is a decision about the key.
+                foreach (var (code, body) in new[]
+                {
+                    (HttpStatusCode.BadRequest, "{\"valid\":false,\"error\":\"Invalid request body\",\"reason\":\"bad_request\"}"),
+                    (HttpStatusCode.Forbidden, "<html><body>Access denied by proxy</body></html>"),
+                    (HttpStatusCode.Unauthorized, "{\"error\":\"Unauthorized\"}"),
+                    (HttpStatusCode.NotFound, ""),
+                })
+                {
+                    RunAsync($"validate: a {(int)code} without not_entitled keeps the stored key's cached verdict (#2060)", async () =>
+                    {
+                        var handler = new LicenceSeamReplyHandler(code, body);
+                        using var service = new LicenseNetworkService(new HttpClient(handler));
+                        var result = await service.ValidateLicenseAsync(licenceSeamStoredKey);
+                        Assert(handler.Bodies.Count == 1, $"expected one request, sent {handler.Bodies.Count}");
+                        Assert(result.IsValid && result.Status == LicenseStatus.Active,
+                            $"a non-verdict downgraded a paying user, got valid={result.IsValid} status={result.Status} message='{result.ErrorMessage}'");
+                        Assert(service.GetStoredLicenseKey() == licenceSeamStoredKey && service.GetCachedStatus() == LicenseStatus.Active,
+                            "a non-verdict must leave the stored key and its cache alone");
+                    });
+                }
+
+                RunAsync("validate: a proxy 403 for a new key names the HTTP error and stores nothing (#2060)", async () =>
+                {
+                    var handler = new LicenceSeamReplyHandler(HttpStatusCode.Forbidden, "<html>Access denied by proxy</html>");
+                    using var service = new LicenseNetworkService(new HttpClient(handler));
+                    var result = await service.ValidateLicenseAsync(licenceSeamProbeKey);
+                    Assert(!result.IsValid && result.ErrorMessage == "Server error (HTTP 403)",
+                        $"a new key has no cached verdict to serve, got valid={result.IsValid} message='{result.ErrorMessage}'");
+                    Assert(service.GetStoredLicenseKey() == licenceSeamStoredKey && service.GetCachedStatus() == LicenseStatus.Active,
+                        "an unverified new key must leave the stored key and its cache alone");
+                });
+
+                // Last in the block, with the check after it: both overwrite the cached verdict with Invalid.
                 RunAsync("validate: a real 200 {\"valid\":false} for the stored key still caches Invalid (#2916 guard)", async () =>
                 {
                     var handler = new LicenceSeamReplyHandler(HttpStatusCode.OK, "{\"valid\":false}");
@@ -27492,6 +27525,25 @@ internal static class Program
                         $"a real rejection must read as Invalid, got valid={result.IsValid} status={result.Status}");
                     Assert(service.GetCachedStatus() == LicenseStatus.Invalid,
                         $"a real rejection of the stored key must be cached, got {service.GetCachedStatus()}");
+                });
+
+                RunAsync("validate: a 400 not_entitled for the stored key still caches Invalid (#2060 guard)", async () =>
+                {
+                    using (var accepting = new LicenseNetworkService(new HttpClient(
+                        new LicenceSeamReplyHandler(HttpStatusCode.OK, "{\"valid\":true}"))))
+                    {
+                        await accepting.ValidateLicenseAsync(licenceSeamStoredKey);
+                        Assert(accepting.GetCachedStatus() == LicenseStatus.Active, "the check must start from a cached Active");
+                    }
+
+                    var handler = new LicenceSeamReplyHandler(HttpStatusCode.BadRequest,
+                        "{\"valid\":false,\"error\":\"License is revoked\",\"reason\":\"not_entitled\"}");
+                    using var service = new LicenseNetworkService(new HttpClient(handler));
+                    var result = await service.ValidateLicenseAsync(licenceSeamStoredKey);
+                    Assert(!result.IsValid && result.Status == LicenseStatus.Invalid && result.ErrorMessage == "License is revoked",
+                        $"a not_entitled reply must read as Invalid, got valid={result.IsValid} status={result.Status} message='{result.ErrorMessage}'");
+                    Assert(service.GetCachedStatus() == LicenseStatus.Invalid,
+                        $"a not_entitled reply for the stored key must be cached, got {service.GetCachedStatus()}");
                 });
             }
             finally
