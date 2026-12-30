@@ -21,6 +21,7 @@ import { sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 import {
+  afterNextAtomicWrite,
   cachedBalance,
   db,
   grantsBySource,
@@ -240,33 +241,26 @@ describe("charge.refunded with no grant: permanent cases answer 200 and log why 
   test("(c) a mint that commits after the first lookup is refunded, not called permanent", async () => {
     await seedOtherPack();
     const intent = checkoutSession({ session: "cs_race" });
-    // The refund path's only transaction is refundCreditGrant. Run it (it
+    // The refund path's only atomic write is refundCreditGrant. Run it (it
     // finds no grant), then let checkout.session.completed commit the grant
     // and its processed-event row, before the processed-event check runs.
-    const ledgerDb = db as unknown as { transaction: (...args: unknown[]) => Promise<unknown> };
-    const realTransaction = ledgerDb.transaction.bind(db);
     let minted = false;
-    const hook = mock.method(ledgerDb, "transaction", async (...args: unknown[]) => {
-      const out = await realTransaction(...args);
-      if (!minted) {
-        minted = true;
-        hook.mock.restore();
-        await L.grantCreditsForStripeEvent({
-          eventId: "evt_cs_race",
-          eventType: "checkout.session.completed",
-          stripeObjectId: "cs_race",
-          userId: "u1",
-          creditAmount: 5000,
-        });
-      }
-      return out;
+    const hook = afterNextAtomicWrite(async () => {
+      minted = true;
+      await L.grantCreditsForStripeEvent({
+        eventId: "evt_cs_race",
+        eventType: "checkout.session.completed",
+        stripeObjectId: "cs_race",
+        userId: "u1",
+        creditAmount: 5000,
+      });
     });
 
     let response: Response;
     try {
       response = await postRefund(intent);
     } finally {
-      hook.mock.restore();
+      hook.restore();
     }
 
     assert.ok(minted, "the mint never ran between the lookup and the check");

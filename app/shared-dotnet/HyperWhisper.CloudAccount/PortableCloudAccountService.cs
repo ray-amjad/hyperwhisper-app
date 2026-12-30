@@ -217,9 +217,18 @@ public sealed class PortableCloudAccountService : IDisposable
         if (key.IsFailure)
             return CloudAccountResult<CloudCreditBalance>.Failed(key.Failure!.Code, key.Failure.Message);
 
-        var uri = new Uri($"{UsageEndpoint}?identifier={Uri.EscapeDataString(key.Value!)}&force_refresh=true");
-        var transport = await SendAsync(new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken)
-            .ConfigureAwait(false);
+        // Stored text that cannot be a key is not a legal header value either: it gets the
+        // answer the server gives an unknown key, without a request.
+        if (!AccountKeyFormat.IsPlausible(key.Value))
+        {
+            var rejected = MapHttpFailure(HttpStatusCode.Unauthorized);
+            return CloudAccountResult<CloudCreditBalance>.Failed(rejected.Code, rejected.Message);
+        }
+
+        // The key goes in the header, never in the URL, which ends up in logs (#2012).
+        var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{UsageEndpoint}?force_refresh=true"));
+        request.Headers.Authorization = new("Bearer", key.Value);
+        var transport = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (transport.IsFailure)
             return CloudAccountResult<CloudCreditBalance>.Failed(transport.Failure!.Code, transport.Failure.Message);
 
@@ -325,8 +334,9 @@ public sealed class PortableCloudAccountService : IDisposable
         Verdict,
 
         /// <summary>
-        /// Nothing was decided (timeout, network failure, 429/5xx, or a 200 that
-        /// is not the validate JSON). The cached verdict may stand in.
+        /// Nothing was decided (timeout, network failure, 429/5xx, a 200 that is
+        /// not the validate JSON, or a 4xx without the server's "not_entitled"
+        /// reason). The cached verdict may stand in.
         /// </summary>
         Transient,
 
@@ -401,10 +411,21 @@ public sealed class PortableCloudAccountService : IDisposable
         if (code is >= 300 and < 400)
             return new ValidateAttempt(ValidateAttemptKind.Fatal, null, MapHttpFailure(response.StatusCode));
 
-        return new ValidateAttempt(
-            ValidateAttemptKind.Verdict,
-            PortableLicenseCore.HttpErrorOutcome(code, response.Body),
-            null);
+        var rejection = PortableLicenseCore.HttpErrorOutcome(code, response.Body);
+
+        // Only the site's own "not_entitled" is a decision about the account
+        // (#2060). A malformed-request 400 or a proxy's 403 page is transient like
+        // the 200 above: the cached verdict stands in and nothing is persisted.
+        // Not MapHttpFailure, whose text for these codes says the key was rejected.
+        if (!rejection.IsVerdict)
+            return new ValidateAttempt(
+                ValidateAttemptKind.Transient,
+                null,
+                new CloudAccountFailure(
+                    CloudAccountFailureCode.InvalidResponse,
+                    $"The account service returned an unexpected response (HTTP {code}). Check the network connection and try again."));
+
+        return new ValidateAttempt(ValidateAttemptKind.Verdict, rejection, null);
     }
 
     /// <summary>

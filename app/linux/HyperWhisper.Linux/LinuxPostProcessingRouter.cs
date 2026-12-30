@@ -32,6 +32,7 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
         string transcript,
         Mode mode,
         ApplicationContextSnapshot? applicationContext,
+        Guid? recordingId,
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -70,7 +71,8 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
                 ? mode.LanguageModel : null,
             HyperWhisperCloudModel: provider == CloudPostProcessingProvider.HyperWhisperCloud
                 ? mode.CloudPostProcessingModel : null,
-            CustomEndpoint: custom), cancellationToken).ConfigureAwait(false);
+            CustomEndpoint: custom,
+            RecordingId: recordingId), cancellationToken).ConfigureAwait(false);
         // `result.Model` is the post-fallback id the cloud service actually sent
         // (issue #314); pass it through untouched rather than re-reading
         // `mode.LanguageModel`, which is what was configured, not what ran.
@@ -95,6 +97,13 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
                     : $"postprocessing.{result.Failure?.Code.ToString().ToLowerInvariant() ?? "failed"}",
                 result.Failure?.Message ?? "Cloud post-processing failed.");
     }
+
+    public Task<PortablePostProcessingResult> ProcessAsync(
+        string transcript,
+        Mode mode,
+        ApplicationContextSnapshot? applicationContext,
+        CancellationToken cancellationToken = default) =>
+        ProcessAsync(transcript, mode, applicationContext, recordingId: null, cancellationToken);
 
     public Task<PortablePostProcessingResult> ProcessAsync(
         string transcript, Mode mode, CancellationToken cancellationToken = default) =>

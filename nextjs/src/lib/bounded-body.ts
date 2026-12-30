@@ -12,7 +12,10 @@ import { NextResponse } from "next/server";
 
 /** The reply a route sends for a body over its cap. */
 export function payloadTooLarge(): NextResponse {
-  return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  return NextResponse.json(
+    { error: "Payload too large", code: "payload_too_large" },
+    { status: 413 },
+  );
 }
 
 /**

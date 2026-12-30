@@ -189,7 +189,7 @@ under `platformExtensions.macos.settings`:
 |---|---|---|
 | `autoIncreaseMicVolume` | `SettingsData.AutoIncreaseMicVolume` | Bool; macOS also round-trips this key |
 | `autocapitalizeInsert` | `SettingsData.AutocapitalizeInsert` | Bool |
-| `customEndpoints` | `SettingsData.CustomEndpoints` | Array of custom OpenAI-compatible endpoints (`id`, `name`, `endpointURL`, `modelName`, …). Required so modes whose `postProcessingProvider` is `custom:<uuid>` resolve after restore. API keys are stored separately in Credential Manager and are NOT round-tripped. |
+| `customEndpoints` | `SettingsData.CustomEndpoints` | Array of custom OpenAI-compatible endpoints (`id`, `name`, `endpointURL`, `modelName`, …). Required so modes whose `postProcessingProvider` is `custom:<uuid>` resolve after restore. API keys are stored separately in Credential Manager and are NOT round-tripped; see the stored-key rule below. |
 
 Linux-only settings go into `platformExtensions.linux.settings` (including `themeMode` with `system`, `light`, or `dark`, and `minimizeToTray`):
 
@@ -216,8 +216,20 @@ Linux-only settings go into `platformExtensions.linux.settings` (including `them
 | `audioEnvironmentPolicy` | Linux other-audio behavior | `unchanged`, `duck`, `mute`, or `muffle`. |
 | `autoDeleteEnabled` | Linux recording-history retention preference | Bool; enables startup/hourly transcript and app-owned audio cleanup. |
 | `autoDeleteDaysOld` | Linux recording-history retention age | Integer clamped to 1–365 days. |
-| `customEndpoints` | Linux custom post-processing endpoints | Windows-compatible array of `id`, `name`, `endpointURL`, and `modelName`; credentials remain in secure storage and are never exported. |
+| `customEndpoints` | Linux custom post-processing endpoints | Windows-compatible array of `id`, `name`, `endpointURL`, and `modelName`; credentials remain in secure storage and are never exported; see the stored-key rule below. |
 | `soundEffectsVolume` | Linux recording cue volume | Number clamped to 0–1; Linux also accepts the equivalent macOS audio-extension value when importing a macOS backup. |
+
+**The stored-key rule for `customEndpoints` (Windows and Linux).** A custom endpoint's API key is
+stored under the endpoint's `id` and belongs to the address the user saved it for. An import keeps
+that key only when the endpoint is already present locally and the imported `endpointURL` is the same
+address (`LlmPostProcessing.IsSameCustomEndpointAddress`; any doubt counts as different). For every
+other imported `id`, one that is not present locally included, the importer removes the stored key
+FIRST and writes the endpoint after it. If the key cannot be removed, that endpoint is not applied
+and the local one, if any, stays. Endpoints are applied last, after the database step, so a failed
+import removes no key. If the endpoint list itself cannot be saved, the removed keys are put back,
+but only after settings.json is read and seen to hold the old list; otherwise they stay removed, and
+the import says that endpoints were left out. A key is never on disk next to an address it was not
+saved for, not even after a crash between these steps. macOS neither exports nor imports custom endpoints.
 
 The Linux `selectedModeId` setting is intentionally device-local and is not exported: a
 mode selection is transient UI state, and importing it could silently change the active

@@ -102,6 +102,9 @@ no-op build.
 
 ### Step 2 — Confirm the build is green
 
+No push starts `linux-ci.yml`. The release runs it; to know earlier, start it on `main`
+(`gh workflow run linux-ci.yml --ref main`).
+
 ```bash
 gh run list --workflow=linux-ci.yml --limit=5 \
   --json headSha,event,status,conclusion \

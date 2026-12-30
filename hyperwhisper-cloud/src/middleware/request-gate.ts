@@ -33,7 +33,7 @@ export type GateRejection =
     reason: 'auth_failed';
     response: Response;
     authDiagnostics: AuthDiagnostics;
-    /** The status `validateAuth` answered, even where `response` is the plain-text 401. */
+    /** The status `validateAuth` answered: 401, or 429/503 when the key could not be checked. */
     authStatus: number;
   };
 
@@ -54,7 +54,7 @@ export interface RequestGateOptions {
   /**
    * The WebSocket upgrades answer the IP block and an auth failure as plain
    * text (`Access denied` / `Unauthorized`), as their clients read them; every
-   * other route answers with the JSON error body.
+   * other route, and every 429 or 503, answers with the JSON error body.
    */
   plainText?: boolean;
 }
@@ -128,18 +128,23 @@ export async function openRequestGate(
       const admission = key && !options.buckets ? new KeyAdmission(key, firstHold) : undefined;
       try {
         await admission?.start();
-        const authResult = await validateAuth({ licenseKey }, false, admission?.licenseRead);
+        const authResult = await validateAuth({ licenseKey, clientIP }, false, admission?.licenseRead);
         if (!authResult.ok) {
           return {
             ok: false,
             reason: 'auth_failed',
-            response: plainText ? c.text('Unauthorized', 401) : authResult.response,
+            response: plainText && authResult.response.status === 401
+              ? c.text('Unauthorized', 401)
+              : authResult.response,
             authDiagnostics: authResult.diagnostics,
             authStatus: authResult.response.status,
           };
         }
         const auth = authResult.value;
-        const verdict = await admission?.verdictFor(auth, authResult.diagnostics.source === 'api');
+        // Typed in lower case (#2938): the script counts and holds under the
+        // spelling it was given, so the stored key goes through the separate calls.
+        const admitted = auth.licenseKey === key ? admission : undefined;
+        const verdict = await admitted?.verdictFor(auth, authResult.diagnostics.source === 'api');
         if (verdict) {
           const refused = keyVerdictResponse(options.endpoint, verdict);
           if (refused) return { ok: false, reason: 'rate_limited', response: refused };
@@ -147,7 +152,7 @@ export async function openRequestGate(
           const limited = await rateLimit(auth.licenseKey);
           if (limited) return limited;
         }
-        admission?.adoptHold(auth);
+        admitted?.adoptHold(auth);
         return { ok: true, auth, authDiagnostics: authResult.diagnostics };
       } finally {
         admission?.discard();

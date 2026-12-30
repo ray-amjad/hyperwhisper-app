@@ -23,7 +23,7 @@
  * id they would count as fresh for a full revalidate window after every
  * deploy (`/sitemap.xml` has no window: it would stay short until the next
  * revalidatePath). With no entry, the first request after a deploy renders
- * the page through Hyperdrive and writes the real render to R2.
+ * the page from the database and writes the real render to R2.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";

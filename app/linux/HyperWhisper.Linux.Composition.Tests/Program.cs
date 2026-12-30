@@ -61,6 +61,10 @@ if (args is [StorageLastCleanupRenderTests.ProbeArgument])
 {
     Environment.Exit(StorageLastCleanupRenderTests.RunProbe());
 }
+if (args is [HistoryFallbackProviderRenderTests.ProbeArgument])
+{
+    Environment.Exit(HistoryFallbackProviderRenderTests.RunProbe());
+}
 if (args is [HistoryRevisitRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryRevisitRenderTests.RunProbe());
@@ -84,6 +88,14 @@ if (args is [StatusHintRenderTests.ProbeArgument])
 if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
     Environment.Exit(OverlayMeterRenderTests.RunProbe());
+}
+if (args is [OverlayMapHintsTests.ProbeArgument])
+{
+    Environment.Exit(OverlayMapHintsTests.RunProbe());
+}
+if (args is [OverlayPointerTests.ProbeArgument])
+{
+    Environment.Exit(OverlayPointerTests.RunProbe());
 }
 if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
@@ -165,12 +177,16 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the Storage auto-delete days box applies nothing until it loses focus (#2199)", AutoDeleteDaysCommitRenderTests.RunAsync),
     ("Storage shows the start-up cleanup's Last cleanup line on the first visit and after a revisit (#1371)", StorageLastCleanupRenderTests.RunAsync),
     ("the Backup page shows an inspect failure and clears it on a good file (#2124)", BackupErrorRenderTests.RunAsync),
+    ("the History detail shows the whole provider text after a cloud fallback", HistoryFallbackProviderRenderTests.RunAsync),
     ("a History revisit with nothing changed does not reload the list; a period change or a write still does (#2099)", HistoryRevisitRenderTests.RunAsync),
     ("a failed provider-key save leaves no typed key in the shared credentials view model (#1388)", ProviderApiKeySaveFailureRenderTests.RunAsync),
     ("a Gemini key that does not start with AIza saves from the provider-key modal with no Invalid API Key notice", ProviderApiKeyNonAizaGeminiRenderTests.RunAsync),
+    ("a dictation's transcription and hosted clean-up share one recording id; own-key and Local API clean-up send none", RecordingIdCleanUpTests.RunAsync),
     ("a RadioButton's disc reaches 3:1 on the light card and keeps Windows' #FFFFFF / #212121 in dark (#2514)", RadioButtonLightThemeRenderTests.RunAsync),
     ("the overlay's macOS-style waveform keeps its 25 2 px bars inside the pill, peaks in the middle, grows with the level and animates only while shown (#2711)", OverlayMeterRenderTests.RunAsync),
     ("the status bar drops the record hint while anything is in flight (recording, finishing, Busy) and on an error line (#2599)", RecordingStatusAfterStopTests.StatusHintDroppedWhileInFlightOrOnError),
+    ("every overlay window tells the window manager not to focus it before it maps, and COSMIC still gets an override-redirect overlay (#3339)", OverlayMapHintsTests.RunAsync),
+    ("on Hyprland the overlay gives up the focus the pointer gave it before a paste, and elsewhere it stays (#3349); there a drag moves it too (#3350)", OverlayPointerTests.RunAsync),
     ("the record hint comes back after a stop that wrote its own line while still finishing (#2599)", RecordingStatusAfterStopTests.HintReturnsAfterAStopThatWroteItsOwnLine),
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),

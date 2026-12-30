@@ -67,6 +67,17 @@ function balanceOf(userId: string): number {
     .reduce((sum, g) => sum + g.remainingAmount, 0);
 }
 
+// Run against a real database in `temporary-keys.test.ts`.
+moduleMock.module(moduleUrl("../src/lib/temporary-keys.ts"), {
+  namedExports: {
+    TEMPORARY_KEY_CREDITS: 500,
+    TEMPORARY_KEY_LIFETIME_MS: 3_600_000,
+    TEMPORARY_KEYS_PER_DAY: 10,
+    createTemporaryKey: async () => null,
+    revokeTemporaryKey: async () => null,
+  },
+});
+
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
     findAccountByKey: async (key: string) => {
@@ -128,11 +139,13 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     // Here the status is read from the store at grant time, which is the
     // point: a status read any earlier must not decide the grant.
     grantCreditLotToGrantedKey: async (
-      key: string,
+      target: { key: string } | { id: string },
       data: { amount: number; sourceType: string; sourceId: string },
     ) => {
       store.grantCalls += 1;
-      const license = store.licenses.find((l) => l.key === key.trim());
+      const license = store.licenses.find((l) =>
+        "id" in target ? l.id === target.id : l.key === target.key.trim(),
+      );
 
       if (!license) return { status: "license_not_found" };
       if (license.status !== "granted") {
@@ -409,7 +422,7 @@ test("a batch answers its requests in order and skips notifications", async () =
   );
 });
 
-test("tools/list returns the three tools with their annotations", async () => {
+test("tools/list returns the tools with their annotations", async () => {
   const body = await rpc("tools/list");
   const tools = body.result.tools as Array<{
     name: string;
@@ -419,7 +432,7 @@ test("tools/list returns the three tools with their annotations", async () => {
   }>;
   assert.deepEqual(
     tools.map((t) => t.name),
-    ["find_customer", "add_credits", "add_credits_large"],
+    ["find_customer", "add_credits", "add_credits_large", "create_temporary_key", "revoke_temporary_key"],
   );
   const [find, add, large] = tools;
   assert.equal(find.annotations.readOnlyHint, true);
@@ -430,7 +443,7 @@ test("tools/list returns the three tools with their annotations", async () => {
   assert.equal(large.annotations.idempotentHint, true);
   assert.match(large.description, /approval/i);
   for (const t of tools) assert.equal(t.inputSchema.type, "object");
-  assert.deepEqual(add.inputSchema.required, ["licenseKey", "credits", "reason", "idempotencyKey"]);
+  assert.deepEqual(add.inputSchema.required, ["credits", "reason", "idempotencyKey"]);
   assert.equal(add.inputSchema.properties.credits.minimum, 1);
   assert.equal(add.inputSchema.properties.credits.maximum, 30_000);
   assert.equal(large.inputSchema.properties.credits.minimum, 30_001);
@@ -588,7 +601,7 @@ test("find_customer by email returns licenses, balance and grants", async () => 
   assert.deepEqual(customer.licenses, [
     {
       id: "lic-1",
-      key: ACTIVE_KEY,
+      key: "HW-TE…",
       status: "granted",
       email: "buyer@example.com",
       createdAt: "2025-01-02T00:00:00.000Z",
@@ -786,7 +799,7 @@ test("find_customer by an old key past the 100-key cap still returns that key", 
 
   assert.equal(customer.licenses.length, 101);
   assert.equal(matched.length, 1);
-  assert.equal(matched[0].key, ACTIVE_KEY);
+  assert.equal(matched[0].key, "HW-TE…");
   assert.equal(customer.licensesTruncated, true);
   assert.match(customer.licensesNote, /newest 100/);
 });
@@ -858,11 +871,37 @@ test("spend counts an old paid key's Stripe customer past the 100-key cap, by em
 
   // The email lookup's capped license list leaves the old key out...
   assert.equal(
-    emailCustomer.licenses.some((l: { key: string }) => l.key === ACTIVE_KEY),
+    emailCustomer.licenses.some((l: { id: string }) => l.id === store.licenses[0].id),
     false,
   );
   // ...but its purchase still counts, and both lookups agree.
   assert.equal(emailCustomer.totalSpentCents, 2535);
   assert.equal(emailCustomer.hasStripeCustomer, true);
   assert.equal(keyCustomer.totalSpentCents, 2535);
+});
+
+test("add_credits takes the license id find_customer returns, or the key, never both (#2012)", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+
+  store.licenses[0].id = id;
+  const found = await callTool("find_customer", { email: "buyer@example.com" });
+  const [license] = found.result.structuredContent.customers[0].licenses;
+
+  assert.equal(license.id, id);
+  assert.ok(!JSON.stringify(found.result).includes(ACTIVE_KEY));
+
+  const { licenseKey, ...rest } = grantArgs(100);
+  const byId = await callTool("add_credits", { ...rest, licenseKeyId: license.id });
+
+  assert.equal(byId.result.structuredContent.status, "processed");
+  for (const args of [rest, { ...rest, licenseKey, licenseKeyId: id }]) {
+    const { result } = await callTool("add_credits", args);
+
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /exactly one of `licenseKeyId` or `licenseKey`/);
+  }
+  // The mask is not a key: the answer says what to send instead.
+  const masked = await callTool("add_credits", { ...rest, licenseKey: license.key });
+
+  assert.match(masked.result.content[0].text, /licenseKeyId/);
 });

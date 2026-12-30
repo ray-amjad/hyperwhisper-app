@@ -913,6 +913,34 @@ describe('gemini live socket lifecycle', () => {
     }, 10_000);
   });
 
+  // #2637: a time limit ends the session like a client stop does.
+  test('the idle limit sends audio_stream_end and still delivers the trailing final', async () => {
+    globalThis.WebSocket = ClosingDiscardsUpstreamSocket as unknown as typeof WebSocket;
+    const clock = new FakeStreamingTimers();
+    const harness = openSession({ timers: clock });
+    harness.events.onMessage(binaryMessage(audioFrame(1)));
+
+    for (let ping = 0; ping < 4; ping += 1) {
+      clock.nowMs += 30_000;
+      clock.tickInterval();
+    }
+    expect(harness.upstream.jsonFrames.map(frameKind)).toEqual(['setup', 'audio', 'audioStreamEnd']);
+    expect(harness.upstream.closes).toHaveLength(0);
+    harness.events.onMessage(binaryMessage(audioFrame(1)));
+    expect(harness.upstream.audioFramesForwarded).toBe(1);
+
+    harness.upstream.deliver({ serverContent: { inputTranscription: { text: 'trailing words' }, generationComplete: true } });
+    liveSettleTimer(clock).fire();
+    harness.upstream.emit('close', { code: 1000 });
+    await harness.endSession();
+
+    expect(finalsOf(harness.client)).toEqual(['trailing words']);
+    expect(harness.client.messagesOfType('error')).toEqual([]);
+    expect(harness.client.messagesOfType('session_complete')).toHaveLength(1);
+    expect(harness.client.closes).toEqual([{ code: 4002, reason: 'No audio received' }]);
+    expect(licenseCharges).toHaveLength(1);
+  });
+
   describe('upstream faults', () => {
     test('maps a 1007 close on a bad key to a terminal error the client will not retry', async () => {
       const harness = openSession({ skipSetup: true });

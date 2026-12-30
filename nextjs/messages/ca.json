@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Configuració, dreceres i models.",
     "chooseModelHint": "Ordena els models segons com treballes.",
-    "accountHint": "Inicia la sessió amb la clau del compte.",
+    "accountHint": "Inicia la sessió amb el teu correu electrònic.",
     "chooseModelTitle": "Tria un model"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "S'està regenerant…",
     "rotated": "S'ha regenerat la clau. Introdueix la clau nova a HyperWhisper a cadascun dels teus dispositius.",
     "errorRateLimited": "Massa regeneracions. Torna-ho a provar més tard.",
-    "errorStale": "Aquesta clau ja s'ha regenerat. La clau actual es mostra a dalt.",
+    "errorStale": "Aquesta clau ja s'ha regenerat. Si no teniu la clau nova, afegiu-ne una altra.",
+    "errorNoReply": "És possible que aquesta clau ja s'hagi regenerat. Si no teniu la clau nova, afegiu-ne una altra.",
     "errorGeneric": "No s'ha pogut regenerar la clau. Torna-ho a provar.",
     "verifyTitle": "Confirma que ets tu per correu",
     "verifyBody": "Per regenerar la clau, primer confirma que ets tu per correu. T'enviarem un enllaç d'inici de sessió a l'adreça de correu del teu compte. Obre'l i després regenera la clau des d'aquesta pàgina.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Rebràs una clau més per a aquest compte. Fa servir els mateixos crèdits que les teves altres claus, que continuen funcionant.",
     "issueConfirm": "Afegeix la clau",
     "issuing": "S'està afegint…",
-    "issued": "S'ha afegit una clau nova. Fes servir 'Mostra' per veure-la i copiar-la.",
+    "issued": "S'ha afegit una clau nova.",
     "issueCap": "Tens {max} claus actives, el màxim que pot tenir un compte. Suprimeix-ne una per afegir-ne una altra.",
     "issueVerifyBody": "Per afegir una clau, primer confirma que ets tu per correu. T'enviarem un enllaç d'inici de sessió a l'adreça de correu del teu compte. Obre'l i després afegeix la clau des d'aquesta pàgina.",
     "issueLinkSent": "S'ha enviat l'enllaç d'inici de sessió. Obre'l des de la safata d'entrada i després afegeix la clau.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "No s'ha pogut afegir la clau. Torna-ho a provar.",
     "manageErrorRateLimited": "Massa canvis de claus. Torna-ho a provar d'aquí a un minut.",
     "cloudPurgePending": "És possible que la clau antiga continuï funcionant a HyperWhisper Cloud fins a una hora.",
-    "deleteCloudPurgePending": "És possible que aquesta clau continuï funcionant a HyperWhisper Cloud fins a una hora."
+    "deleteCloudPurgePending": "És possible que aquesta clau continuï funcionant a HyperWhisper Cloud fins a una hora.",
+    "hiddenNote": "Només es mostra l'inici de cada clau. Si necessites una clau completa, afegeix-ne una de nova: les altres claus continuen funcionant.",
+    "newKeyTitle": "Copia ara la clau nova",
+    "newKeyBody": "Aquesta és l'única vegada que es mostra sencera. Desa-la en un lloc segur i després introdueix-la a HyperWhisper.",
+    "newKeyCopy": "Copia la clau",
+    "newKeyCopied": "Copiada",
+    "newKeyCopyFailed": "No s'ha pogut copiar. Selecciona la clau de dalt i copia-la a mà.",
+    "newKeyDone": "Ja l'he desada",
+    "topUpNeedsEmail": "Per comprar crèdits aquí, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu.",
+    "billingNeedsEmail": "Per obrir el portal de facturació de Stripe, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu."
   },
   "openSource": {
     "heading": "Codi obert. Res a amagar.",
@@ -533,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "En aquesta pàgina"
+  },
+  "switchAccount": {
+    "title": "Quin compte vols recarregar?",
+    "otherAccount": "Aquest enllaç és d'un compte diferent del que tens obert.",
+    "unconfirmed": "No hem pogut confirmar que aquest enllaç sigui del compte que tens obert.",
+    "linkAccount": "Compte de l'enllaç",
+    "currentAccount": "Has iniciat la sessió com a",
+    "switch": "Canvia de compte",
+    "switching": "S'està tancant la sessió…",
+    "stay": "Continua amb aquest compte",
+    "switchHelp": "En canviar, es tanca la teva sessió aquí. Després inicies la sessió per correu.",
+    "switchFailed": "No s'ha pogut tancar la sessió. Torna-ho a provar."
   }
 }

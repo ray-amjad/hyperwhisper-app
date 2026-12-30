@@ -7,6 +7,7 @@ import { formatProviderName, type SttProviderId } from '../lib/stt-models';
 import type { PreparedTranscriptionRequest } from './transcribe-preparation';
 import type { AttemptFailure } from './transcribe-attempts';
 import { flyMachineId, machineLabels } from '../lib/fly-machine';
+import { countRepeat, watchCharge } from '../lib/recording-repeat';
 
 interface TranscriptionSuccessInput {
   result: TranscriptionResult;
@@ -119,6 +120,9 @@ interface TranscriptionCompletionInput {
   fallbackFrom: SttProviderId | undefined;
   fallbackCount: number;
   attemptFailures: AttemptFailure[];
+  /** Both only to count repeated charges (lib/recording-repeat.ts). */
+  recordingId?: string;
+  audioSha256?: string | null;
 }
 
 /**
@@ -137,6 +141,8 @@ export async function completeTranscription({
   fallbackFrom,
   fallbackCount,
   attemptFailures,
+  recordingId,
+  audioSha256 = null,
 }: TranscriptionCompletionInput) {
   const {
     requestId,
@@ -176,6 +182,7 @@ export async function completeTranscription({
 
   let creditsUsed = 0;
   if (billable) {
+    const charge = watchCharge(logDeductionFailure(requestId, startTime, '/transcribe'));
     const deduction = deductCredits(
       auth,
       result.costUsd,
@@ -188,9 +195,24 @@ export async function completeTranscription({
         stt_provider: providerName,
         stt_model: reportedModel || undefined,
       },
-      { onFailure: logDeductionFailure(requestId, startTime, '/transcribe') }
+      { onFailure: charge.onFailure }
     );
     deduction.recorded.catch(console.error);
+    countRepeat({ recorded: deduction.recorded, failed: charge.failed }, {
+      requestId,
+      startTime,
+      accountKey: auth.identifier,
+      recordingId,
+      operation: 'transcribe',
+      content: { sha256: audioSha256 },
+      requestedProvider: provider,
+      requestedModel: model,
+      answeringProvider: servedBy ?? provider,
+      answeringModel: usedModel,
+      costUsd: result.costUsd,
+      clientPlatform,
+      clientVersion,
+    });
     creditsUsed = await deduction.credits;
   }
 

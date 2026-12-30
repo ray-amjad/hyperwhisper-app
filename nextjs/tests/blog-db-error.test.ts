@@ -102,6 +102,11 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "video-transcription-software",
+  "video-audio-transcription",
+  "most-accurate-dictation-software",
+  "deposition-transcription",
+  "coding-by-voice",
   "medical-voice-recognition",
   "medical-dictation-examples",
   "dictate-in-gmail",

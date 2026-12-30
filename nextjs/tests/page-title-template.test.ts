@@ -16,6 +16,9 @@ import { fileURLToPath } from "node:url";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
+// /credits reaches the server env through its session check; no metadata does.
+process.env.SKIP_ENV_VALIDATION = "1";
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 type Catalogue = Record<string, Record<string, unknown>>;

@@ -55,18 +55,16 @@ Get-Content "$env:LOCALAPPDATA\HyperWhisper\Logs\hyperwhisper-$(Get-Date -Format
 
 For multi-line diagnostics use the `windows-log-explorer` subagent — it reads today's log file and extracts entries scoped to a specific failure.
 
-API surface (`Services/LoggingService.cs`): `Debug`/`Info`/`Warn`/`Error`, plus `LogSystemInfo`, `LogRuntimesDirectory`, `LogLoadedAssemblies`, `LogPathEnvironment`, `OpenLogDirectory`, `CleanupOldLogs(days)`.
+API surface (`Services/LoggingService.cs`): `Debug`/`Info`/`Warn`/`Error`, plus `LogSystemInfo`, `LogGpuDiagnostics`, `OpenLogDirectory`, `CleanupOldLogs(days)`.
 </important>
 
 <important if="you are debugging a `Fail to load native Wispr library` / WhisperNet load failure">
 
-`LoggingService.LogRuntimesDirectory()` dumps the DLL inventory at startup. Key signals:
+`LoggingService.LogSystemInfo()` logs the OS and process architecture at startup. Key signals:
 
 | Log entry | What it means |
 |---|---|
 | `Process Architecture: X64` / `Arm64` | Process arch — needs matching DLL set |
-| `runtimes directory does not exist` | NuGet packages not restored properly |
-| `[FILE] win-x64/whisper.dll` | DLL present |
 | `Exception Type: DllNotFoundException` | DLL missing or blocked by Mark of the Web |
 | `Exception Type: BadImageFormatException` | Architecture mismatch (x64 process loading ARM64 DLL or vice versa) |
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
+import { licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
 
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
       unparseableRequestFields(req, err),
     );
     return NextResponse.json(
-      { success: false, error: "Invalid request body" },
+      { success: false, error: "Invalid request body", code: "invalid_json", docs: licenseErrorDocs("invalid_json") },
       { status: 400 }
     );
   }
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { success: false, error: "License key is required" },
+      { success: false, error: "License key is required", code: "license_key_required", docs: licenseErrorDocs("license_key_required") },
       { status: 400 }
     );
   }

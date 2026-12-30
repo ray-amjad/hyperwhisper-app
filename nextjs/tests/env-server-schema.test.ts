@@ -19,6 +19,7 @@
  *
  * Every value below is a made-up placeholder.
  */
+import "./postgres-only";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";

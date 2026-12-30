@@ -2175,6 +2175,12 @@
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>备份中没有 API 密钥。</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>已移除地址发生变化的自定义端点所保存的 API 密钥。请重新输入。</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>部分自定义端点未导入，因为无法移除其保存的 API 密钥。</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>无法恢复设置。</value>
   </data>

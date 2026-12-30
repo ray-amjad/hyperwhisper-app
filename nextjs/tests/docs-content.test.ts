@@ -252,3 +252,38 @@ test("every docs page emits Organization, WebSite, TechArticle and BreadcrumbLis
     ["https://www.hyperwhisper.com/docs", canonical],
   );
 });
+
+test("the Cloud error codes page has every code the license routes link to", () => {
+  const page = readFileSync(join(CONTENT, "cloud-errors.mdx"), "utf8");
+  const source = readFileSync(
+    new URL("../src/lib/license-error-code.ts", import.meta.url),
+    "utf8",
+  );
+  const codes = source.match(/(?<=(?::|return|\?\?) ")[a-z]+(_[a-z]+)+(?=")/g) ?? [];
+
+  assert.ok(codes.length > 10);
+  assert.deepEqual(
+    codes.filter((code) => !page.includes(`\n### ${code}\n`)),
+    [],
+  );
+});
+
+test("no page embeds one of the removed Loom videos (#3298)", () => {
+  for (const [slug, source] of Array.from(sources)) {
+    assert.doesNotMatch(source, /loom\.com/i, slug);
+  }
+});
+
+test("each provider that lost its video says where to get a key (#3298)", () => {
+  const sections = (sources.get("api-keys") ?? "").split(/^### /m);
+
+  for (const provider of ["OpenAI", "Groq", "Deepgram", "Assembly AI", "Anthropic", "Google Gemini"]) {
+    const section = sections.find((s) => s.startsWith(`${provider}\n`));
+
+    assert.match(
+      section ?? "",
+      /\n\nGet your API key at \[[^\]]+\]\(https:\/\/[^)]+\)\.\n/,
+      provider,
+    );
+  }
+});

@@ -92,6 +92,7 @@ export const DOCS_NAV: DocGroup[] = [
   group("Plans & Billing", [
     page("licensing", "Pricing & Cloud Credits"),
     page("cloud-credits", "HyperWhisper Cloud Credits"),
+    page("cloud-errors", "Cloud Error Codes"),
     page("going-open-source", "Going Open Source"),
   ]),
   group("Transcription & Models", [

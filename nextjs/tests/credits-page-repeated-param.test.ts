@@ -10,6 +10,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { moduleMock, moduleUrl } from "./module-mock";
+
+// Signed out. `credits-switch-account.test.ts` covers a signed-in visitor.
+moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
+  namedExports: { getPortalSession: async () => null },
+});
+moduleMock.module(moduleUrl("../src/lib/account-link.ts"), {
+  namedExports: {
+    findLinkedAccount: async () => assert.fail("no lookup when signed out"),
+    describeLinkedAccount: async () => assert.fail("no lookup when signed out"),
+  },
+});
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 async function renderCredits(searchParams: SearchParams) {
@@ -33,17 +46,17 @@ async function renderCredits(searchParams: SearchParams) {
   }
 }
 
-const signInFor = (key: string) =>
-  `/en/user/sign-in?licenseKey=${encodeURIComponent(key)}&returnTo=/en/user/dashboard`;
+/** The key is dropped here: it opens nothing on the website. */
+const SIGN_IN = "/en/user/sign-in?returnTo=/en/user/dashboard";
 
-test("a repeated license_key redirects to sign-in with the first value, not a 500", async () => {
+test("a repeated license_key redirects to sign-in without the key, not a 500", async () => {
   const result = await renderCredits({ license_key: ["HW-A", "HW-B"] });
-  assert.equal(result.redirectedTo, signInFor("HW-A"));
+  assert.equal(result.redirectedTo, SIGN_IN);
 });
 
-test("a repeated id redirects to sign-in with the first value, not a 500", async () => {
+test("a repeated id redirects to sign-in without the key, not a 500", async () => {
   const result = await renderCredits({ id: ["HW-A", "HW-B"] });
-  assert.equal(result.redirectedTo, signInFor("HW-A"));
+  assert.equal(result.redirectedTo, SIGN_IN);
 });
 
 test("a repeated parameter whose first value is not a key shows the purchase page", async () => {
@@ -51,15 +64,33 @@ test("a repeated parameter whose first value is not a key shows the purchase pag
   assert.equal(result.redirectedTo, null);
 });
 
+test("a key in any case, with spaces, never gets a page (#2936)", async () => {
+  for (const key of ["hw-kbbb-3456-789a-bbbb", "Hw-A", " HW-A", "\thw-a "]) {
+    for (const params of [
+      { license_key: key },
+      { id: key },
+      // Beside a value that is not a key, the key is still in the address.
+      { id: "x", license_key: key },
+      { id: "", license_key: key },
+      { license_key: ["x", key] },
+    ]) {
+      assert.equal(
+        (await renderCredits(params)).redirectedTo,
+        SIGN_IN,
+        JSON.stringify(params),
+      );
+    }
+  }
+});
+
 test("single values behave as before", async () => {
   assert.equal(
     (await renderCredits({ license_key: "HW-A" })).redirectedTo,
-    signInFor("HW-A"),
+    SIGN_IN,
   );
-  // `id` (the legacy macOS link) still wins over `license_key`.
   assert.equal(
     (await renderCredits({ id: "HW-ID", license_key: "HW-LK" })).redirectedTo,
-    signInFor("HW-ID"),
+    SIGN_IN,
   );
   assert.equal((await renderCredits({})).redirectedTo, null);
 });

@@ -50,6 +50,8 @@ public class PostProcessingService : IDisposable
     private static readonly Lazy<HyperWhisperCloudService> SharedCloudService =
         new(() => new HyperWhisperCloudService(), LazyThreadSafetyMode.ExecutionAndPublication);
 
+    // Null in the app, which uses SharedCloudService. Only the smoke tests pass one.
+    private readonly HyperWhisperCloudService? _cloudService;
     private readonly LocalLlmModelService _localLlmModelService;
     private readonly LocalLlmService _localLlmService;
     private bool _disposed;
@@ -84,8 +86,10 @@ public class PostProcessingService : IDisposable
     internal PostProcessingService(
         HttpClient httpClient,
         LocalLlmModelService localLlmModelService,
-        LocalLlmService localLlmService)
+        LocalLlmService localLlmService,
+        HyperWhisperCloudService? cloudService = null)
     {
+        _cloudService = cloudService;
         _httpClient = httpClient;
         _localLlmModelService = localLlmModelService;
         _localLlmService = localLlmService;
@@ -115,12 +119,13 @@ public class PostProcessingService : IDisposable
         string text,
         Mode mode,
         ApplicationContext? applicationContext = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? recordingId = null)
     {
         var segments = TranscriptionTextProcessing.SplitOnDictatedBreaks(text);
         if (segments.Count <= 1)
         {
-            return await ProcessAsync(text, mode, applicationContext, cancellationToken);
+            return await ProcessAsync(text, mode, applicationContext, cancellationToken, recordingId);
         }
 
         LoggingService.Info($"PostProcessingService: dictated break(s) found — post-processing {segments.Count} segments separately");
@@ -163,7 +168,7 @@ public class PostProcessingService : IDisposable
         var anyCloudAccountMissing = false;
         foreach (var segment in segments)
         {
-            var result = await ProcessAsync(segment, mode, applicationContext, cancellationToken);
+            var result = await ProcessAsync(segment, mode, applicationContext, cancellationToken, recordingId);
             anyApplied |= result.WasApplied;
             anyFailed |= !result.WasApplied;
             anyCloudAccountMissing |= result.CloudAccountMissing;
@@ -216,12 +221,14 @@ public class PostProcessingService : IDisposable
     /// <param name="mode">The mode containing post-processing settings.</param>
     /// <param name="applicationContext">Optional application context for prompt enrichment.</param>
     /// <param name="cancellationToken">Cancellation token for the operation.</param>
+    /// <param name="recordingId">Sent only to HyperWhisper Cloud. Null for text with no recording.</param>
     /// <returns>The processed text, or the original text if processing fails or is disabled.</returns>
     public async Task<PostProcessingResult> ProcessAsync(
         string text,
         Mode mode,
         ApplicationContext? applicationContext = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? recordingId = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -272,14 +279,15 @@ public class PostProcessingService : IDisposable
 
                 LoggingService.Info("PostProcessingService: Processing with HyperWhisper Cloud");
 
-                var cloudService = SharedCloudService.Value;
+                var cloudService = _cloudService ?? SharedCloudService.Value;
                 var cloudModel = CloudPostProcessingModelExtensions.FromString(mode.CloudPostProcessingModel);
                 var response = await cloudService.PostProcessAsync(
                     text,
                     fullPrompt,
                     cloudModel.ToLlmProviderHeader(),
                     cloudModel.ToLlmModelHeader(),
-                    cancellationToken);
+                    cancellationToken,
+                    recordingId);
                 // The hosted /post-process contract already validates provider termination
                 // and strips wrapper markers before returning `corrected`. Do not apply the
                 // provider-native wrapper contract a second time on this normalized response.

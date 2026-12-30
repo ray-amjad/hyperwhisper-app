@@ -69,7 +69,8 @@ public class TranscriptionProviderFactory : IDisposable
     /// </summary>
     internal TranscriptionProviderFactory(
         Func<CloudTranscriptionProvider, string?> apiKeyLookup,
-        HttpMessageHandler? httpHandler)
+        HttpMessageHandler? httpHandler,
+        HyperWhisperCloudService? hyperWhisperCloud = null)
     {
         _apiKeyLookup = apiKeyLookup ?? throw new ArgumentNullException(nameof(apiKeyLookup));
 
@@ -84,7 +85,7 @@ public class TranscriptionProviderFactory : IDisposable
         _gemini = new Lazy<GeminiTranscriptionService>(() => new GeminiTranscriptionService(httpHandler));
         _geminiTranscribe = new Lazy<GeminiTranscribeService>(() => new GeminiTranscribeService(httpHandler));
         _meta = new Lazy<MetaMuseService>(() => new MetaMuseService(httpHandler));
-        _hyperWhisperCloud = new Lazy<HyperWhisperCloudService>(() => new HyperWhisperCloudService());
+        _hyperWhisperCloud = new Lazy<HyperWhisperCloudService>(() => hyperWhisperCloud ?? new HyperWhisperCloudService());
         _grok = new Lazy<GrokSttService>(() => new GrokSttService(httpHandler));
 
         LoggingService.Debug("TranscriptionProviderFactory: Initialized (providers will be created on first use)");
