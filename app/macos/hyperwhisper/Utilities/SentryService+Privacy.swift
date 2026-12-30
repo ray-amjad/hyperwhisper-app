@@ -13,6 +13,17 @@ import Foundation
 
 extension SentryService {
 
+    private static let meterStall = "meter_read.stalled"
+    private static let meterCategory = "audio.meter"
+
+    static func recordMeterStall() {
+        addBreadcrumb(message: meterStall, category: meterCategory, level: .warning)
+    }
+
+    static func isMeterStall(category: String?, message: String?) -> Bool {
+        category == meterCategory && message == meterStall
+    }
+
     // MARK: - Extras redaction (issue #805)
 
     /// EVERY extra and log-attribute key whose String value may leave this
@@ -116,7 +127,7 @@ extension SentryService {
 
         // Recording-start failure (RecordingTranscriptionFlow
         // .recordingStartFailureMetadata).
-        "recordingAttemptId", "recordingTriggerSource", "permissionStatus",
+        "start_gate_outcome", "recordingAttemptId", "recordingTriggerSource", "permissionStatus",
         "hasMicrophonePermission", "recordingLifecycleHasPermission",
         "selectedDeviceTransportType", "recordingsFolderIsDefault", "recordingsFolderIsInHome",
         "recordingsFolderWritable", "recordingsFolderExists", "recordingsFolderIsDirectory",
@@ -186,6 +197,7 @@ extension SentryService {
         "cohere_load_duration_ms", "cohere_load_attempts", "cohere_loaded_compute_units",
         "cohere_first_error_domain", "cohere_first_error_code",
         "cohere_last_error_domain", "cohere_last_error_code",
+        "provider_reason", "model_residency",
         "parakeet_load_stage", "parakeet_load_duration_ms", "parakeet_load_generation",
         "parakeet_another_version_was_loading", "parakeet_cache_present_after_failure",
         "parakeet_error_code", "parakeet_model_version", "parakeet_previous_version",
@@ -253,10 +265,16 @@ extension SentryService {
         // drop it. Issue #551.
         guard AppLogger.isErrorLoggingEnabled else { return nil }
 
-        // Remove breadcrumbs to avoid leaking text content via logs
-        // Note: We still collect breadcrumbs locally for debugging flow,
-        // but strip them before sending to Sentry for privacy
-        event.breadcrumbs = nil
+        // Never forward an SDK breadcrumb or its data. Rebuild only this
+        // fixed marker, preserving when the read crossed two seconds.
+        let markers = event.breadcrumbs?.compactMap { crumb -> Breadcrumb? in
+            guard isMeterStall(category: crumb.category, message: crumb.message) else { return nil }
+            let clean = Breadcrumb(level: .warning, category: meterCategory)
+            clean.message = meterStall
+            clean.timestamp = crumb.timestamp
+            return clean
+        }
+        event.breadcrumbs = markers?.isEmpty == false ? markers : nil
         // Drop any suspicious extras
         var sanitized = event.extra ?? [:]
         for (key, value) in sanitized {
@@ -271,7 +289,6 @@ extension SentryService {
         // can hold the Account Key or the user's own provider key. Every
         // decision is `SentryRedaction`'s, which the unit tests run.
         Self.scrubRequest(of: event)
-        Self.scrubText(of: event)
 
         // APP HANG GROUPING (issue #683)
         // An SDK-raised AppHang never reaches capture(error:), so this is
@@ -301,17 +318,20 @@ extension SentryService {
             (event.exceptions?.first?.stacktrace?.frames ?? []).map {
                 (image: $0.package ?? "", symbol: $0.function ?? "")
             }
+        var crashOrHang = event.level == .fatal
         if let grouping = Self.hangGrouping(
             mechanismType: event.exceptions?.first?.mechanism?.type,
             imagesAndSymbols: hangFrames,
             existingTags: event.tags
         ) {
+            crashOrHang = true
             let system = Self.hangSystemContext(HangSystemRecorder.shared.snapshot())
             event.fingerprint = grouping.fingerprint
             event.tags = grouping.tags.merging(system.tags) { _, fresh in fresh }
             event.context = Self.mergedHangContext(event.context, adding: system.context)
         }
 
+        Self.scrubText(of: event, crashOrHang: crashOrHang)
         return event
     }
 
@@ -341,8 +361,7 @@ extension SentryService {
         return span
     }
 
-    /// `options.beforeBreadcrumb`. Breadcrumbs never leave in an event
-    /// (`sanitize(_:)` drops them), but they are stored on disk and copied
+    /// `options.beforeBreadcrumb`. Original breadcrumbs are stored on disk and copied
     /// into the crash reporter's state, and an http breadcrumb carries the
     /// request `url`, `http.query` and `http.fragment`. Defence in depth.
     static func sanitize(_ breadcrumb: Breadcrumb) -> Breadcrumb? {
@@ -374,7 +393,7 @@ extension SentryService {
 
     /// Exception values, the message and tag values can quote a URL or a
     /// server reply that echoes a key.
-    private static func scrubText(of event: Event) {
+    private static func scrubText(of event: Event, crashOrHang: Bool) {
         for exception in event.exceptions ?? [] {
             exception.value = SentryRedaction.scrubFreeText(exception.value)
         }
@@ -385,7 +404,7 @@ extension SentryService {
             event.message = scrubbed
         }
         if let tags = event.tags {
-            event.tags = tags.mapValues(SentryRedaction.scrubFreeText)
+            event.tags = localEngineTags(tags, crashOrHang: crashOrHang).mapValues(SentryRedaction.scrubFreeText)
         }
     }
     #endif

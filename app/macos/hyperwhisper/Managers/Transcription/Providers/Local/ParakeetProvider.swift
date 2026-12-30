@@ -15,6 +15,35 @@ private let parakeetResidencyId = "stt.parakeet"
 @available(macOS 13.0, *)
 final class ParakeetProvider: TranscriptionProvider {
 
+    struct FailureDiagnostics: Sendable {
+        enum Reason: String, CaseIterable, Sendable {
+            case unknownModel = "unknown_model"
+            case initializeRuntime = "init_runtime"
+            case loadRuntime = "load_runtime"
+            case fileMissing = "file_missing"
+            case fileUnreadable = "file_unreadable"
+            case unsupportedLanguage = "unsupported_language"
+            case evicting
+            case decodeFailed = "decode_failed"
+        }
+
+        enum Residency: String, Sendable {
+            case loaded, evicting, evicted, loading
+        }
+
+        let reason: Reason
+        let residency: Residency
+        let filesPresent: Bool
+
+        var tags: [String: String] {
+            ["provider_reason": reason.rawValue, "model_residency": residency.rawValue]
+        }
+
+        func wrapping(_ error: TranscriptionError) -> TranscriptionAttemptFailure {
+            TranscriptionAttemptFailure(underlying: error, diagnostics: nil, parakeet: self)
+        }
+    }
+
     enum ReportedFailureReason {
         static let initializeRuntime = "Failed to initialize Parakeet runtime"
         static let loadRuntime = "Failed to load Parakeet runtime"
@@ -47,7 +76,7 @@ final class ParakeetProvider: TranscriptionProvider {
         // VERSION-AWARE MANAGER ACCESS:
         // Returns cached manager if version matches, otherwise reloads
         // This ensures the correct model is loaded for transcription
-        func currentManager(for version: AsrModelVersion) async throws -> AsrManager {
+        func currentManager(for version: AsrModelVersion, reason: FailureDiagnostics.Reason) async throws -> AsrManager {
             // STEP 1: Return cached manager if version matches
             if let manager, activeVersion == version {
                 // Cache hit — NOT a load. (The provider-level "runtime ready" log
@@ -97,6 +126,8 @@ final class ParakeetProvider: TranscriptionProvider {
             let loadActivityToken = LocalModelLoadActivity.shared.begin(modelId: parakeetResidencyId)
             let task = Task<AsrManager, Error> {
                 defer { LocalModelLoadActivity.shared.end(loadActivityToken) }
+                SentryService.localEngine(.parakeet, starting: true)
+                defer { SentryService.localEngine(.parakeet, starting: false) }
                 // Use version-specific loading API from FluidAudio
                 let models = try await AsrModels.downloadAndLoad(
                     version: version,
@@ -142,6 +173,7 @@ final class ParakeetProvider: TranscriptionProvider {
                 }
                 return value
             } catch {
+                let state = residency(for: version)
                 if loadTasks[version] == task {
                     loadTasks[version] = nil
                 }
@@ -180,6 +212,8 @@ final class ParakeetProvider: TranscriptionProvider {
                                 lastPhase: lastPhase
                             ),
                             tags: Self.failureTags(
+                                reason: reason,
+                                residency: state,
                                 requestedVersion: requestedVersion,
                                 previousVersion: previousVersion,
                                 errorDomain: nsError.domain
@@ -211,6 +245,8 @@ final class ParakeetProvider: TranscriptionProvider {
                                 lastPhase: lastPhase
                             ),
                             tags: Self.failureTags(
+                                reason: reason,
+                                residency: state,
                                 requestedVersion: requestedVersion,
                                 previousVersion: previousVersion,
                                 errorDomain: nsError.domain
@@ -245,6 +281,7 @@ final class ParakeetProvider: TranscriptionProvider {
                 "parakeet_load_generation": generation,
                 "parakeet_another_version_was_loading": anotherVersionWasLoading,
                 "parakeet_cache_present_after_failure": cachePresent,
+                "model_files_present": cachePresent,
                 "parakeet_error_code": errorCode,
             ]
             // Why it failed (#1017): fixed slugs and numbers only, never a path.
@@ -260,21 +297,41 @@ final class ParakeetProvider: TranscriptionProvider {
         }
 
         private static func failureTags(
+            reason: FailureDiagnostics.Reason,
+            residency: FailureDiagnostics.Residency,
             requestedVersion: String,
             previousVersion: String,
             errorDomain: String
         ) -> [String: String] {
             [
                 "component": "models",
+                "provider_reason": reason.rawValue,
+                "model_residency": residency.rawValue,
                 "parakeet_model_version": requestedVersion,
                 "parakeet_previous_version": previousVersion,
                 "parakeet_error_domain": errorDomain,
             ]
         }
 
+        // cleanup() suspends while the old manager is still reachable.
+        private var cleanups = 0
+
+        func residency(for version: AsrModelVersion) -> FailureDiagnostics.Residency {
+            if activeVersion == version, manager != nil {
+                return cleanups > 0 ? .evicting : .loaded
+            }
+            return loadTasks[version] == nil ? .evicted : .loading
+        }
+
+        private func cleanUpManager() async {
+            cleanups += 1
+            defer { cleanups -= 1 }
+            await manager?.cleanup()
+        }
+
         func reset() async {
             generation += 1  // Invalidate any in-flight loads (see GENERATION CHECK)
-            await manager?.cleanup()
+            await cleanUpManager()
             manager = nil
             loadTasks.removeAll()
             activeVersion = nil
@@ -290,7 +347,7 @@ final class ParakeetProvider: TranscriptionProvider {
                 task.cancel()
             }
             if activeVersion == version {
-                await manager?.cleanup()
+                await cleanUpManager()
                 manager = nil
                 activeVersion = nil
                 await ModelResidencyRegistry.shared.deregister(id: parakeetResidencyId)
@@ -351,6 +408,7 @@ final class ParakeetProvider: TranscriptionProvider {
 
         var extras: [String: Any] = [
             "parakeet_load_stage": "model_resolution",
+            "model_files_present": false,
             "parakeet_model_id_length": modelId.count,
         ]
         if let versionNumber {
@@ -363,6 +421,8 @@ final class ParakeetProvider: TranscriptionProvider {
             tags: [
                 "component": "models",
                 "parakeet_failure_kind": "unknown_model",
+                "provider_reason": FailureDiagnostics.Reason.unknownModel.rawValue,
+                "model_residency": FailureDiagnostics.Residency.evicted.rawValue,
                 "parakeet_unknown_model_class": identifierClass,
             ],
             includeRecentLogs: false
@@ -454,7 +514,7 @@ final class ParakeetProvider: TranscriptionProvider {
 
         // Load the runtime for this version
         do {
-            _ = try await runtime.currentManager(for: targetVersion)
+            _ = try await runtime.currentManager(for: targetVersion, reason: .initializeRuntime)
             logger.info("Parakeet \(String(describing: targetVersion)) runtime ready")
             await clearBrokenFlag(for: targetVersion)
         } catch {
@@ -473,6 +533,14 @@ final class ParakeetProvider: TranscriptionProvider {
     // Uses the model specified in the mode, defaulting to V3
     // Automatically switches runtime if mode uses different version
     func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> String {
+        do {
+            return try await transcribeDetailed(audioURL: audioURL, language: language, mode: mode, vocabulary: vocabulary).text
+        } catch let failure as TranscriptionAttemptFailure {
+            throw failure.underlying
+        }
+    }
+
+    func transcribeDetailed(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> TranscriptionOutcome {
         try capability.requireNativeSpeechRuntime(provider: name)
         // STEP 1: Determine which version to use from mode
         let modelId = mode?.model ?? ParakeetModelManager.Constants.v3ModelId
@@ -493,18 +561,27 @@ final class ParakeetProvider: TranscriptionProvider {
             throw TranscriptionError.modelNotDownloaded(model: Self.modelDisplayName(for: targetVersion))
         }
 
+        // Snapshot this attempt before releasing its claim. The pipeline
+        // may handle the error after a different version has been loaded.
+        func diagnostics(_ reason: FailureDiagnostics.Reason) async -> FailureDiagnostics {
+            let residency = await runtime.residency(for: targetVersion)
+            return FailureDiagnostics(reason: reason, residency: residency, filesPresent: AsrModels.modelsExist(at: directory))
+        }
+
         // STEP 2.5: PRE-FLIGHT AUDIO FILE VALIDATION
         // Catch obvious issues early before initializing the model runtime
         // This prevents confusing "audio corrupted" errors when the real issue is simpler
         let fm = FileManager.default
         guard fm.fileExists(atPath: audioURL.path) else {
             logger.error("Parakeet audio file not found")
-            throw TranscriptionError.providerNotAvailable(provider: "Parakeet", reason: "Audio file not found")
+            let failure = await diagnostics(.fileMissing)
+            throw failure.wrapping(.providerNotAvailable(provider: "Parakeet", reason: "Audio file not found"))
         }
 
         guard fm.isReadableFile(atPath: audioURL.path) else {
             logger.error("Parakeet audio file not readable")
-            throw TranscriptionError.providerNotAvailable(provider: "Parakeet", reason: "Audio file is not readable")
+            let failure = await diagnostics(.fileUnreadable)
+            throw failure.wrapping(.providerNotAvailable(provider: "Parakeet", reason: "Audio file is not readable"))
         }
 
         // A header-only WAV has no frames, even when it also fails the size check.
@@ -525,18 +602,19 @@ final class ParakeetProvider: TranscriptionProvider {
             let effectiveLanguage = mode?.language ?? language ?? "en"
             // V2 supports: "en" (English) and "auto" (will default to English)
             if effectiveLanguage != "en" && effectiveLanguage != "auto" {
-                logger.error("Parakeet V2 language mismatch: \(effectiveLanguage, privacy: .public)")
-                throw TranscriptionError.providerNotAvailable(
+                logger.error("Parakeet V2 language mismatch")
+                let failure = await diagnostics(.unsupportedLanguage)
+                throw failure.wrapping(.providerNotAvailable(
                     provider: "Parakeet V2",
                     reason: "Parakeet V2 only supports English. Please switch to Parakeet V3 for other languages, or change your mode's language setting to English."
-                )
+                ))
             }
         }
 
         // STEP 3: Get/load the appropriate runtime
         let manager: AsrManager
         do {
-            manager = try await runtime.currentManager(for: targetVersion)
+            manager = try await runtime.currentManager(for: targetVersion, reason: .loadRuntime)
         } catch {
             let nsError = error as NSError
             logger.error("Failed to initialize Parakeet \(String(describing: targetVersion)) runtime; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
@@ -563,7 +641,7 @@ final class ParakeetProvider: TranscriptionProvider {
         //   token on both exits below: no token, no release.
         // - `.evicting` — HANDLED, by failing instead of transcribing. `manager`
         //   was fetched above, before the claim, and `ParakeetRuntime.reset()`
-        //   suspends inside `await manager?.cleanup()` while still holding the
+        //   suspends inside `await cleanUpManager()` while still holding the
         //   reference — and `Runtime` is a reentrant actor, so a concurrent
         //   `currentManager(for:)` takes the cache-hit branch and hands back
         //   that same manager for the whole ~700 MB CoreML teardown. Running
@@ -581,7 +659,8 @@ final class ParakeetProvider: TranscriptionProvider {
         let parakeetReceipt = await ModelResidencyRegistry.shared.markBusy(id: parakeetResidencyId)
         if parakeetReceipt.result == .evicting {
             logger.error("Parakeet residency claim refused: the runtime is being freed under memory pressure, so the manager fetched above is mid-teardown")
-            throw TranscriptionError.localSpeechModelEvicted(model: modelId)
+            let failure = FailureDiagnostics(reason: .evicting, residency: .evicting, filesPresent: AsrModels.modelsExist(at: directory))
+            throw failure.wrapping(.localSpeechModelEvicted(model: modelId))
         }
         // The token IS the "did we claim?" flag, and it is also what repays the
         // claim: a `nil` here is the `.notResident` branch below, and there is
@@ -596,18 +675,21 @@ final class ParakeetProvider: TranscriptionProvider {
         // decoder state through `decoderState: inout` so batch jobs can run on
         // a fresh state every call (no leftover hidden state from a prior pass).
         do {
-            var decoderState = try TdtDecoderState()
-            let result = try await manager.transcribe(audioURL, decoderState: &decoderState, language: nil)
-            // The engine's own text, untouched: it is the History row's raw
-            // transcript. The phonetic pass (`applyLocalVocabularyCorrection`
-            // below) and the `\b` replacement pass run once each, in the
-            // caller, after that raw text is kept (issue #1622).
-            let text = result.text
+            let text: String
+            do {
+                SentryService.localEngine(.parakeet, starting: true)
+                defer { SentryService.localEngine(.parakeet, starting: false) }
+                var decoderState = try TdtDecoderState()
+                let result = try await manager.transcribe(audioURL, decoderState: &decoderState, language: nil)
+                // Keep the raw text. The caller applies vocabulary once.
+                text = result.text
+            }
             if let parakeetToken {
                 await ModelResidencyRegistry.shared.markIdle(parakeetToken)
             }
-            return text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return TranscriptionOutcome(text: text.trimmingCharacters(in: .whitespacesAndNewlines))
         } catch {
+            let failure = await diagnostics(.decodeFailed)
             if let parakeetToken {
                 await ModelResidencyRegistry.shared.markIdle(parakeetToken)
             }
@@ -674,10 +756,10 @@ final class ParakeetProvider: TranscriptionProvider {
             }
 
             // Expose the actual error to the user instead of generic message
-            throw TranscriptionError.providerNotAvailable(
+            throw failure.wrapping(.providerNotAvailable(
                 provider: "Parakeet",
                 reason: "Transcription failed: \(errorDescription)"
-            )
+            ))
         }
     }
 }

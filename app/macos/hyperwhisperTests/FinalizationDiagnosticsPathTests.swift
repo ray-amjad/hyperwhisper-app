@@ -27,6 +27,26 @@ struct FinalizationDiagnosticsPathTests {
     private static let dstURL = defaultFolder
         .appendingPathComponent("recording_1791139574.wav")
 
+    @MainActor
+    @Test func wavMoveRunsOffMainAndPropagatesFailureBeforePublishing() async throws {
+        struct MoveFailed: Error {}
+        do {
+            try await RecordingLifecycle.moveWAV(from: Self.rawURL, to: Self.dstURL) { _, _ in
+                #expect(!Thread.isMainThread)
+                throw MoveFailed()
+            }
+            Issue.record("A failed move must reach the raw-file fallback")
+        } catch is MoveFailed {}
+
+        let stop = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/Recording/RecordingLifecycle.swift",
+            from: "func stopRecording(cancelled: Bool = false) async",
+            to: "nonisolated static func moveWAV("
+        )
+        #expect(!stop.contains(".moveItem("))
+        #expect(stop.components(separatedBy: "try await Self.moveWAV(").count == 4)
+    }
+
     @Test func noValueContainsTheHomePathOrAccountName() {
         let diagnostics = RecordingLifecycle.pathDiagnostics(
             rawURL: Self.rawURL,

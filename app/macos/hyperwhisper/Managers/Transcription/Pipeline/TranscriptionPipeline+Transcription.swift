@@ -160,6 +160,7 @@ extension TranscriptionPipeline {
             }
         }
 
+        var parakeetFailure: ParakeetProvider.FailureDiagnostics?
         let task: Task<TranscriptionResult, Error> = Task { () -> TranscriptionResult in
             // Snapshot vocabulary for this run.
             markStage("fetch_vocabulary")
@@ -325,6 +326,7 @@ extension TranscriptionPipeline {
                     )
                 } catch let failure as TranscriptionAttemptFailure {
                     failedAttemptProviderDiagnostics = failure.diagnostics
+                    parakeetFailure = failure.parakeet
                     throw failure.underlying
                 }
                 _ = providerStart.duration(to: providerClock.now)
@@ -747,7 +749,7 @@ extension TranscriptionPipeline {
                     let currentStageElapsedMs = Int(now.timeIntervalSince(stageStart) * 1000)
                     let stageTimelineSnapshot = stageTimeline + ["\(stage)=\(currentStageElapsedMs)ms@\(totalElapsedMs)ms (failed)"]
 
-                    let extras = Self.transcriptionFailureExtras(
+                    var extras = Self.transcriptionFailureExtras(
                         modePreset: reportedModePreset,
                         modeIsSystemProvided: mode?.isSystemProvided ?? false,
                         actualProvider: capturedProviderName,
@@ -787,6 +789,11 @@ extension TranscriptionPipeline {
                     ]
                     if let httpStatus = classification.httpStatus {
                         errorTags["error_http_status"] = String(httpStatus)
+                    }
+
+                    if let parakeetFailure {
+                        errorTags.merge(parakeetFailure.tags) { _, value in value }
+                        extras["model_files_present"] = parakeetFailure.filesPresent
                     }
 
                     if shouldCaptureTranscriptionErrorInSentry(error) {

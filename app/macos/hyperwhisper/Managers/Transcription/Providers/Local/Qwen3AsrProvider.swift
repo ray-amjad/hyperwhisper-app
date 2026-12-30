@@ -246,6 +246,8 @@ final class Qwen3AsrProvider: TranscriptionProvider {
             let mgr: Qwen3AsrManager
             do {
                 let loaded = try await Qwen3AsrRuntimeLoad.loadWithFallback { units in
+                    SentryService.localEngine(.qwen3, starting: true)
+                    defer { SentryService.localEngine(.qwen3, starting: false) }
                     let candidate = Qwen3AsrManager()
                     try await candidate.loadModels(from: modelDirectory, computeUnits: units)
                     return candidate
@@ -407,6 +409,8 @@ final class Qwen3AsrProvider: TranscriptionProvider {
         logger.info("Qwen3 ASR transcribing samples=\(audioSamples.count, privacy: .public) chunks=\(chunks.count, privacy: .public) overlappingCuts=\(overlapCount, privacy: .public)")
 
         do {
+            SentryService.localEngine(.qwen3, starting: true)
+            defer { SentryService.localEngine(.qwen3, starting: false) }
             var pieces: [Qwen3AsrChunker.Piece] = []
             for chunk in chunks {
                 try Task.checkCancellation()

@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import Combine
 import Testing
 
 @testable import HyperWhisper
@@ -59,6 +60,27 @@ struct MainWindowCommandsTests {
     // MARK: - Wiring
 
     private static let appPath = "app/macos/hyperwhisper/hyperwhisperApp.swift"
+
+    @MainActor
+    @Test func statusItemUpdatesOnlyForVisibleOrAccessibilityChanges() throws {
+        typealias Display = HyperWhisperApp.MenuBarIconView.Display
+        let states: [RecordingState] = [.idle, .recording, .transcribing, .postProcessing,
+                                        .complete(""), .error(""), .idle]
+        let appState = AppState()
+        var changes: [Display] = []
+        let subscription = HyperWhisperApp.MenuBarIconView.displayChanges(for: appState)
+            .sink { changes.append($0) }
+        appState.showRecordingDialog = true
+        for state in states { appState.recordingState = state }
+        subscription.cancel()
+        #expect(changes == [.idle, .recording, .processing, .idle])
+        let app = try ProductionSource.code(of: Self.appPath)
+        for manager in ["appState", "audioManager", "transcriptionPipeline", "nemotronModelManager"] {
+            #expect(!app.contains("@StateObject private var \(manager)"))
+        }
+        #expect(app.contains("appState.$showRecordingDialog.removeDuplicates().dropFirst()"))
+        #expect(app.contains(".onReceive(Self.displayChanges(for: appState))"))
+    }
 
     @Test func theAppCommandsUseMainWindowCommands() throws {
         let commands = try ProductionSource.slice(

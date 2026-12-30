@@ -101,17 +101,65 @@ struct RecorderStartGateTests {
         #expect(gate.hasAbandonedWork == false)
     }
 
+    @Test func timeoutThenImmediateRefusalPreservesBothSnapshotsAndReportsRecovery() async throws {
+        let queue = Self.makeQueue()
+        let gate = Self.makeGate(on: queue)
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let entered = DispatchSemaphore(value: 0)
+        let returns = OSAllocatedUnfairLock(initialState: [Int]())
+        let timeout: RecorderStartGate.Failure
+        do {
+            _ = try await gate.run({
+                entered.signal()
+                _ = release.wait(timeout: .now() + Self.blockCap)
+                return 1
+            }, discardLate: { _ in }, lateReturn: { ms in
+                returns.withLock { $0.append(ms) }
+            }, timeoutError: { $0 })
+            Issue.record("Expected timeout")
+            return
+        } catch let failure as RecorderStartGate.Failure {
+            timeout = failure
+        }
+        #expect(await Self.wait(entered))
+        // Include a known interval in the blocked work even on a runner
+        // which did not start the queue until after the timeout.
+        try await Task.sleep(for: .milliseconds(10))
+        let refused = try #require(gate.failureIfBlocked())
+        release.signal()
+        #expect(await Self.drain(queue))
+        #expect(gate.failureIfBlocked() == nil)
+        #expect(timeout.metadata["start_gate_outcome"] as? String == "timed_out")
+        #expect(timeout.metadata["start_failures_this_launch"] as? Int == 1)
+        #expect(refused.metadata["start_gate_outcome"] as? String == "failed_fast_abandoned")
+        #expect(refused.metadata["start_failures_this_launch"] as? Int == 2)
+        #expect(!SentryService.isRedactedExtraKey("start_gate_outcome"))
+        for snapshot in [timeout, refused] {
+            #expect(snapshot.metadata["abandoned_call_count"] as? Int == 1)
+            #expect((snapshot.metadata["abandoned_age_ms"] as? Int ?? -1) >= 100)
+        }
+        #expect(refused.abandoned.oldestAgeMs >= timeout.abandoned.oldestAgeMs)
+        let reported = returns.withLock { $0 }
+        #expect(reported.count == 1)
+        let blockedMs = try #require(reported.first)
+        #expect(blockedMs >= 10)
+    }
+
     @Test func blockedWorkThatLaterThrowsIsNotDiscardedButStillClears() async throws {
         let queue = Self.makeQueue()
         let gate = Self.makeGate(on: queue)
         let release = DispatchSemaphore(value: 0)
         let discarded = OSAllocatedUnfairLock(initialState: false)
+        let lateReturns = OSAllocatedUnfairLock(initialState: 0)
 
         await #expect(throws: AudioError.self) {
             _ = try await gate.run({ () throws -> Int in
                 _ = release.wait(timeout: .now() + Self.blockCap)
                 throw WorkFailed()
-            }, discardLate: { _ in discarded.withLock { $0 = true } })
+            }, discardLate: { _ in discarded.withLock { $0 = true } }, lateReturn: { _ in
+                lateReturns.withLock { $0 += 1 }
+            })
         }
         #expect(gate.hasAbandonedWork)
 
@@ -119,6 +167,7 @@ struct RecorderStartGateTests {
         // The late block runs on the gate's queue; wait for it to finish.
         #expect(await Self.drain(queue))
 
+        #expect(lateReturns.withLock { $0 } == 1)
         #expect(discarded.withLock { $0 } == false)
         #expect(gate.hasAbandonedWork == false)
     }

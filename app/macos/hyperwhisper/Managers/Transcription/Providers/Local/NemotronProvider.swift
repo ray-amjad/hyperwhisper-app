@@ -52,6 +52,8 @@ final class NemotronProvider: TranscriptionProvider {
             // once per caller awaiting it.
             let task = Task<SharedNemotronMultilingualModels, Error> {
                 do {
+                    SentryService.localEngine(.nemotron, starting: true)
+                    defer { SentryService.localEngine(.nemotron, starting: false) }
                     // AN INSTALLED VARIANT LOADS WHAT IS ON DISK (FluidAudio 0.18.x).
                     // Since 0.18.4 `downloadAndPreloadShared` also fetches
                     // `encoder_v2.mlmodelc` (566 MB, FluidAudio #1141) for a 2240 ms
@@ -347,6 +349,8 @@ final class NemotronProvider: TranscriptionProvider {
         // has its own slot. Cleanup at end-of-call frees the per-stream buffers.
         let manager = StreamingNemotronMultilingualAsrManager()
         do {
+            SentryService.localEngine(.nemotron, starting: true)
+            defer { SentryService.localEngine(.nemotron, starting: false) }
             try await manager.loadFromShared(shared)
         } catch {
             let nsError = error as NSError
@@ -375,6 +379,8 @@ final class NemotronProvider: TranscriptionProvider {
         }
 
         do {
+            SentryService.localEngine(.nemotron, starting: true)
+            defer { SentryService.localEngine(.nemotron, starting: false) }
             // FluidAudio's `process(samples:)` runs every chunk it is given
             // without checking for cancellation, so a whole file in one call
             // cannot be cancelled (issue #1507). The manager streams, so feeding

@@ -194,6 +194,55 @@ struct SimpleRecorderMeterReadTests {
         return true
     }
 
+    @Test func blockedMeterReportsOnceAtTwoSecondsAndKeepsTheReadInFlight() async throws {
+        let reader = BlockingMeterReader()
+        defer { reader.release() }
+        let recorder = Self.makeRecorder(reader: reader)
+        let reports = OSAllocatedUnfairLock(initialState: 0)
+        let reported = DispatchSemaphore(value: 0)
+        recorder.onMeterStall = {
+            reports.withLock { $0 += 1 }
+            reported.signal()
+        }
+        let avRecorder = try Self.makeAVRecorder()
+        let start = DispatchTime.now().uptimeNanoseconds
+        recorder.requestMeterRead(from: avRecorder)
+        #expect(await reader.waitUntilEntered())
+        #expect(await waitOffThePool(for: reported, seconds: hangFailsafe))
+        #expect(DispatchTime.now().uptimeNanoseconds - start >= 2_000_000_000)
+        recorder.requestMeterRead(from: avRecorder)
+        #expect(recorder.meterReadInFlight)
+        #expect(reader.readCount == 1)
+        reader.release()
+        #expect(await Self.waitUntilReadSettles(recorder))
+        #expect(reports.withLock { $0 } == 1)
+    }
+
+    @Test func finishedReadSilencesItsOwnDeadline() async throws {
+        let recorder = Self.makeRecorder(reader: BlockingMeterReader(blocks: false))
+        let deadline = ManualDeadline()
+        recorder.meterDeadline = deadline.deadline
+        recorder.onMeterStall = { Issue.record("A completed meter read reported a stall") }
+        recorder.requestMeterRead(from: try Self.makeAVRecorder())
+        #expect(await Self.waitUntilReadSettles(recorder))
+        deadline.fire()
+    }
+
+    @Test func onlyTheFixedMeterMarkerSurvivesBreadcrumbFiltering() throws {
+        #expect(SentryService.isMeterStall(category: "audio.meter", message: "meter_read.stalled"))
+        #expect(!SentryService.isMeterStall(category: "audio.meter", message: "other"))
+        #expect(!SentryService.isMeterStall(category: "other", message: "meter_read.stalled"))
+        let filter = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Utilities/SentryService+Privacy.swift",
+            from: "static func sanitize(_ event: Event) -> Event? {",
+            to: "var sanitized = event.extra"
+        )
+        #expect(filter.contains("guard isMeterStall(category: crumb.category, message: crumb.message)"))
+        #expect(filter.contains("let clean = Breadcrumb("))
+        #expect(!filter.contains("crumb.data"))
+        #expect(filter.contains("event.breadcrumbs = markers"))
+    }
+
     @Test func meterReadRunsOffTheMainThread() async throws {
         let reader = BlockingMeterReader()
         defer { reader.release() }

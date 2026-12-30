@@ -45,7 +45,6 @@ private final class HeldMicVolume: AudioDeviceManager {
     func boost(using lifecycle: RecordingLifecycle) -> Task<Void, Never> {
         lifecycle.startMicBoost(
             boostDeviceID: 7,
-            copyDeviceName: { _ in "Test microphone" },
             readVolume: { _ in await self.volume },
             setVolume: { deviceID, value in await self.write(value, deviceID: deviceID) }
         )
@@ -180,7 +179,6 @@ struct PushToTalkReleaseDuringStartTests {
         let lifecycle = RecordingFlowRig.flow(appState: AppState()).recordingLifecycle
         let boost = lifecycle.startMicBoost(
             boostDeviceID: 7,
-            copyDeviceName: { _ in nil },
             readVolume: { _ in level },
             setVolume: { _, _ in
                 Issue.record("Auto-increase wrote to an input already at or above 90%")

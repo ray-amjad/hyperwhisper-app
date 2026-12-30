@@ -29,14 +29,50 @@ import os
 ///   new start can fail at once instead of queueing behind a call already known
 ///   to be stuck.
 ///
-/// `@unchecked Sendable`: no mutable state of its own; `DeadlineGate` owns the
+/// `@unchecked Sendable`: failure counter protected by a lock. `DeadlineGate` owns the
 /// lock-guarded attempt state and abandoned count. The deadline protocol lives
 /// there, shared with `ClipboardSnapshotReader` (#879), so the two cannot drift.
 /// The recorder keeps `.runAnyway`: a start whose caller timed out while it was
 /// still queued runs as before, and its recorder goes to `discardLate`.
 final class RecorderStartGate: @unchecked Sendable {
 
+    struct Failure: Error {
+        enum Outcome: String {
+            case timedOut = "timed_out"
+            case failedFast = "failed_fast_abandoned"
+        }
+
+        let outcome: Outcome
+        let abandoned: DeadlineGate.AbandonedWork
+        let failures: Int
+
+        var metadata: [String: Any] {
+            [
+                "start_gate_outcome": outcome.rawValue,
+                "abandoned_call_count": abandoned.count,
+                "abandoned_age_ms": abandoned.oldestAgeMs,
+                "start_failures_this_launch": failures
+            ]
+        }
+    }
+
     private let gate: DeadlineGate
+    private let failureCount = OSAllocatedUnfairLock(initialState: 0)
+
+    private func failure(_ outcome: Failure.Outcome, _ snapshot: DeadlineGate.AbandonedWork) -> Failure {
+        let failures = failureCount.withLock { count in
+            count += 1
+            return count
+        }
+        return Failure(outcome: outcome, abandoned: snapshot, failures: failures)
+    }
+
+    /// Take one snapshot for the refusal and the report, even if the late
+    /// call returns before the recording flow handles this error.
+    func failureIfBlocked() -> Failure? {
+        let snapshot = gate.abandonedWork
+        return snapshot.count > 0 ? failure(.failedFast, snapshot) : nil
+    }
 
     init(queue: DispatchQueue, timeout: DispatchTimeInterval) {
         self.gate = DeadlineGate(queue: queue, timeout: timeout, queuedPastDeadline: .runAnyway)
@@ -56,9 +92,17 @@ final class RecorderStartGate: @unchecked Sendable {
     ///   that throws needs no cleanup here; `work` owns that.
     func run<T>(
         _ work: @escaping () throws -> T,
-        discardLate: @escaping (T) -> Void
+        discardLate: @escaping (T) -> Void,
+        lateReturn: @escaping (Int) -> Void = { _ in },
+        timeoutError: (Failure) -> Error = { _ in AudioError.audioSystemNotResponding }
     ) async throws -> T {
-        let outcome = await gate.run({ Result { try work() } }, discardLate: { result in
+        // Both closures run on the same serial queue. Exclude queueing and cleanup.
+        var started: UInt64 = 0
+        let outcome = await gate.run({
+            started = DispatchTime.now().uptimeNanoseconds
+            return Result { try work() }
+        }, discardLate: { result in
+            lateReturn(Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000))
             if case .success(let value) = result {
                 discardLate(value)
             }
@@ -66,8 +110,8 @@ final class RecorderStartGate: @unchecked Sendable {
         switch outcome {
         case .finished(let result):
             return try result.get()
-        case .timedOut:
-            throw AudioError.audioSystemNotResponding
+        case .timedOut(let snapshot):
+            throw timeoutError(failure(.timedOut, snapshot))
         }
     }
 }

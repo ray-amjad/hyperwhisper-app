@@ -13,6 +13,43 @@ import Testing
 
 struct TranscriptionErrorClassificationTests {
 
+    @Test func parakeetFailureKeepsTheOriginalErrorAndOnlyReportsTypedDiagnostics() throws {
+        typealias Diagnostics = ParakeetProvider.FailureDiagnostics
+        #expect(Diagnostics.Reason.allCases.map(\.rawValue) == [
+            "unknown_model", "init_runtime", "load_runtime", "file_missing",
+            "file_unreadable", "unsupported_language", "evicting", "decode_failed"
+        ])
+        let failure = Diagnostics(reason: .decodeFailed, residency: .loaded, filesPresent: false)
+            .wrapping(.providerNotAvailable(provider: "Parakeet", reason: "untrusted detail"))
+        let snapshot = try #require(failure.parakeet)
+        #expect(snapshot.tags == ["provider_reason": "decode_failed", "model_residency": "loaded"])
+        #expect(!snapshot.filesPresent)
+        guard case .providerNotAvailable(_, let reason)? = failure.underlying as? TranscriptionError else {
+            Issue.record("Lost the provider error")
+            return
+        }
+        #expect(reason == "untrusted detail")
+        let capture = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift",
+            from: "catch let failure as TranscriptionAttemptFailure",
+            to: "TranscriptionPipeline.transcribeWithDetails failed"
+        )
+        #expect(capture.contains("parakeetFailure = failure.parakeet"))
+        #expect(capture.contains("errorTags.merge(parakeetFailure.tags)"))
+        #expect(capture.contains("extras[\"model_files_present\"] = parakeetFailure.filesPresent"))
+    }
+
+    @Test func parakeetLoadFailuresKeepTheirReasonOnTheOriginalReport() throws {
+        let code = try ProductionSource.code(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Providers/Local/ParakeetProvider.swift"
+        )
+        #expect(code.contains("runtime.currentManager(for: targetVersion, reason: .initializeRuntime)"))
+        #expect(code.contains("runtime.currentManager(for: targetVersion, reason: .loadRuntime)"))
+        #expect(code.contains(#""provider_reason": reason.rawValue"#))
+        #expect(code.contains(#""provider_reason": FailureDiagnostics.Reason.unknownModel.rawValue"#))
+        #expect(code.contains(#""model_files_present": cachePresent"#))
+    }
+
     @Test func transcriptionErrorSentryDecisionIsExhaustive() {
         for (error, shouldReport) in Self.transcriptionErrorCases {
             #expect(

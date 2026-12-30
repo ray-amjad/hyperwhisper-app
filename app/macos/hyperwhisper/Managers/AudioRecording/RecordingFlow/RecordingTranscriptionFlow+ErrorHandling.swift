@@ -296,16 +296,27 @@ extension RecordingTranscriptionFlow {
     }
 
     /// Handle recording start failures
-    func handleRecordingStartFailure(_ error: Error) async {
+    func handleRecordingStartFailure(_ failure: Error) async {
+        // Keep the original AudioError, NSError code and user-facing message.
+        let gateFailure = failure as? RecorderStartGate.Failure
+        let error: Error = gateFailure == nil ? failure : AudioError.audioSystemNotResponding
         let (message, microphoneInUse) = messageForRecordingStartError(error)
 
         if error is CancellationError {
-            AppLogger.audio.info("Recording start cancelled: \(error.localizedDescription)")
+            AppLogger.audio.info("Recording start cancelled")
         } else if microphoneInUse {
-            AppLogger.audio.warning("Recording start blocked: microphone busy · error: \(error.localizedDescription)")
+            AppLogger.audio.warning("Recording start blocked: microphone busy")
         } else {
-            let metadata = recordingStartFailureMetadata(error: error)
-            AppLogger.logAudioError("Failed to start recording", error: error, metadata: metadata)
+            var metadata = recordingStartFailureMetadata(error: error)
+            if let gateFailure { metadata.merge(gateFailure.metadata) { _, value in value } }
+            // Recorder initialization errors can embed a file path in their reason.
+            let reported: Error
+            if case .recordingFailed? = error as? AudioError {
+                reported = SentryService.identifierOnlyError(error)
+            } else {
+                reported = error
+            }
+            AppLogger.logAudioError("Failed to start recording", error: reported, metadata: metadata)
         }
 
         powerActivityManager.endPowerActivity()
@@ -331,8 +342,6 @@ extension RecordingTranscriptionFlow {
         metadata["recordingLifecycleHasPermission"] = recordingLifecycle.hasMicrophonePermission
 
         let selectedDevice = recordingLifecycle.deviceManager.selectedDevice
-        metadata["selectedDeviceName"] = selectedDevice?.name ?? "system_default"
-        metadata["selectedDeviceUID"] = selectedDevice?.uid ?? "system_default"
         if let uid = selectedDevice?.uid,
            let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: uid) {
             metadata["selectedDeviceTransportType"] = CoreAudioDeviceHelper.transportTypeString(for: deviceID) ?? "unknown"
@@ -374,9 +383,6 @@ extension RecordingTranscriptionFlow {
         let deviceManager = recordingLifecycle.deviceManager
         let systemDefaultUID = deviceManager.systemDefaultDeviceUID
         let activeUID = deviceManager.activeInputDeviceIdentifier ?? selectedDevice?.uid ?? systemDefaultUID
-        metadata["systemDefaultDeviceUID"] = systemDefaultUID ?? "unknown"
-        metadata["activeDeviceName"] = deviceManager.activeInputDeviceName
-        metadata["activeDeviceUID"] = activeUID ?? "unknown"
         metadata["activeDeviceIsDefault"] = (activeUID != nil && activeUID == systemDefaultUID)
 
         let activeDeviceID = activeUID
@@ -396,33 +402,13 @@ extension RecordingTranscriptionFlow {
 
         let availableDevices = deviceManager.availableDevices
         metadata["availableInputDeviceCount"] = availableDevices.count
-        metadata["availableInputDevices"] = summarizeAvailableDevices(availableDevices, maxDevices: 20)
 
         metadata["recordingFailureStage"] = recordingFailureStage(for: error)
 
         let nsError = error as NSError
         metadata["errorDomain"] = nsError.domain
         metadata["errorCode"] = nsError.code
-        metadata["errorDescription"] = nsError.localizedDescription
-        if let failureReason = nsError.userInfo[NSLocalizedFailureReasonErrorKey] as? String {
-            metadata["errorFailureReason"] = failureReason
-        }
-
         return metadata
-    }
-
-    private func summarizeAvailableDevices(_ devices: [AudioDevice], maxDevices: Int) -> [String] {
-        let trimmed = devices.prefix(maxDevices)
-        return trimmed.map { device in
-            let transport: String
-            if let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: device.uid),
-               let transportType = CoreAudioDeviceHelper.transportTypeString(for: deviceID) {
-                transport = transportType
-            } else {
-                transport = "unknown"
-            }
-            return "\(device.name) (\(transport))"
-        }
     }
 
     private func recordingFailureStage(for error: Error) -> String {
@@ -679,6 +665,7 @@ extension RecordingTranscriptionFlow {
                     }
                 }
             }
+            let error = SentryService.identifierOnlyError(error)
             AppLogger.audio.error("❌ Transcription error: \(error)")
         }
     }

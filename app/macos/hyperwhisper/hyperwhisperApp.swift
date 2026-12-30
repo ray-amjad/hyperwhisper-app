@@ -95,53 +95,48 @@ struct HyperWhisperApp: App {
     
     // MARK: - State Objects
     
-    /// @StateObject creates and owns this object for the entire app lifetime
-    /// This is our central state manager that coordinates all app functionality
-    @StateObject private var appState = AppState()
-    
-    /// Manages all audio recording functionality
-    @StateObject private var audioManager = AudioRecordingManager()
-    
-    /// Manages transcription (both local and cloud)
-    @StateObject private var transcriptionPipeline = TranscriptionPipeline()
-    
-    /// Manages app settings and preferences
-    /// Initialize this first as AppState will need the loaded modes
-    /// Uses the shared singleton so non-View code (e.g. BackupManager imports)
-    /// mutates the same instance the UI observes
+    // Keep ownership lazy (after the single-instance check). These managers
+    // are observed by the views using them. Forwarding every publication to
+    // App.body also rebuilt MenuBarExtra during recording and model downloads.
+    @MainActor
+    private final class Services: ObservableObject {
+        let appState = AppState()
+        let audioManager = AudioRecordingManager()
+        let transcriptionPipeline = TranscriptionPipeline()
+        let whisperModelManager = WhisperModelManager()
+        let parakeetModelManager = ParakeetModelManager()
+        let qwen3AsrModelManager = Qwen3AsrModelManager()
+        let nemotronModelManager = NemotronModelManager()
+        let cohereModelManager = CohereTranscribeModelManager()
+        let cloudProviderHealthManager = CloudProviderHealthManager()
+        let customPostProcessingManager = CustomPostProcessingManager()
+        let modelLibraryManager = ModelLibraryManager()
+        let hyperWhisperCloudManager: HyperWhisperCloudManager
+
+        init(licenseManager: LicenseManager) {
+            hyperWhisperCloudManager = HyperWhisperCloudManager(licenseManager: licenseManager)
+        }
+    }
+
+    @StateObject private var services: Services
+    private var appState: AppState { services.appState }
+    private var audioManager: AudioRecordingManager { services.audioManager }
+    private var transcriptionPipeline: TranscriptionPipeline { services.transcriptionPipeline }
+    private var whisperModelManager: WhisperModelManager { services.whisperModelManager }
+    private var parakeetModelManager: ParakeetModelManager { services.parakeetModelManager }
+    private var qwen3AsrModelManager: Qwen3AsrModelManager { services.qwen3AsrModelManager }
+    private var nemotronModelManager: NemotronModelManager { services.nemotronModelManager }
+    private var cohereModelManager: CohereTranscribeModelManager { services.cohereModelManager }
+    private var cloudProviderHealthManager: CloudProviderHealthManager { services.cloudProviderHealthManager }
+    private var customPostProcessingManager: CustomPostProcessingManager { services.customPostProcessingManager }
+    private var modelLibraryManager: ModelLibraryManager { services.modelLibraryManager }
+    private var hyperWhisperCloudManager: HyperWhisperCloudManager { services.hyperWhisperCloudManager }
+
+    // The window title and its two onChange handlers read these directly.
+    @StateObject private var licenseManager: LicenseManager
     @StateObject private var settingsManager = SettingsManager.shared
-
-    /// Manages whisper.cpp models from Hugging Face
-    @StateObject private var whisperModelManager = WhisperModelManager()
-
-    /// Manages local language model downloads
     @StateObject private var localModelManager = LocalModelManager()
 
-    /// Manages FluidAudio Parakeet models
-    @StateObject private var parakeetModelManager = ParakeetModelManager()
-
-    /// Manages FluidAudio Qwen3 ASR models
-    @StateObject private var qwen3AsrModelManager = Qwen3AsrModelManager()
-
-    /// Manages FluidAudio Nemotron 3.5 ASR models (latin + multilingual)
-    @StateObject private var nemotronModelManager = NemotronModelManager()
-
-    /// Manages FluidAudio Cohere Transcribe 2 models (Nano + 2B)
-    @StateObject private var cohereModelManager = CohereTranscribeModelManager()
-
-    /// Manages license validation and usage tracking
-    @StateObject private var licenseManager: LicenseManager
-    
-    /// Tracks HyperWhisper Cloud credit balance (depends on LicenseManager)
-    @StateObject private var hyperWhisperCloudManager: HyperWhisperCloudManager
-    @StateObject private var cloudProviderHealthManager = CloudProviderHealthManager()
-
-    /// Manages custom OpenAI-compatible endpoints for post-processing
-    @StateObject private var customPostProcessingManager = CustomPostProcessingManager()
-
-    /// Aggregates cloud + local models into a single Library list
-    @StateObject private var modelLibraryManager = ModelLibraryManager()
-    
     /// Core Data persistence controller.
     ///
     /// Computed, not a stored `let`: a stored property's initial value runs
@@ -163,7 +158,7 @@ struct HyperWhisperApp: App {
 
         let sharedLicenseManager = LicenseManager()
         _licenseManager = StateObject(wrappedValue: sharedLicenseManager)
-        _hyperWhisperCloudManager = StateObject(wrappedValue: HyperWhisperCloudManager(licenseManager: sharedLicenseManager))
+        _services = StateObject(wrappedValue: Services(licenseManager: sharedLicenseManager))
         // Backup imports that carry a license key force a revalidation through
         // the same manager instance the rest of the app observes.
         BackupManager.shared.licenseManager = sharedLicenseManager
@@ -199,21 +194,36 @@ struct HyperWhisperApp: App {
 @MainActor
 struct MenuBarIconView: View {
     let appState: AppState
-    @State private var recordingState: RecordingState = .idle
-    @State private var cachedIdleImage: NSImage?
-    @State private var cachedRecordingImage: NSImage?
+    enum Display: Equatable {
+        case idle, recording, processing
 
-    private let iconSize: CGFloat = 18
+        init(_ state: RecordingState) {
+            switch state {
+            case .recording: self = .recording
+            case .transcribing, .postProcessing: self = .processing
+            default: self = .idle
+            }
+        }
+    }
+
+    static func displayChanges(for appState: AppState) -> AnyPublisher<Display, Never> {
+        appState.$recordingState.map(Display.init).removeDuplicates().eraseToAnyPublisher()
+    }
+
+    @State private var display: Display = .idle
+    private static let idleImage = makeMenuBarImage(tint: .labelColor, isTemplate: true)
+    private static let recordingImage = makeMenuBarImage(tint: .systemRed, isTemplate: false)
+    private static let iconSize: CGFloat = 18
     private let containerSize: CGFloat = 22
 
     var body: some View {
         Group {
-            if recordingState == .recording, let cachedRecordingImage {
+            if display == .recording, let cachedRecordingImage = Self.recordingImage {
                 Image(nsImage: cachedRecordingImage)
                     .renderingMode(.original)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-            } else if let cachedIdleImage {
+            } else if let cachedIdleImage = Self.idleImage {
                 Image(nsImage: cachedIdleImage)
                     .renderingMode(.template)
                     .resizable()
@@ -222,25 +232,19 @@ struct MenuBarIconView: View {
                 Image(systemName: "circle.fill")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .foregroundColor(recordingState == .recording ? .red : .primary)
+                    .foregroundColor(display == .recording ? .red : .primary)
             }
         }
-        .frame(width: iconSize, height: iconSize)
+        .frame(width: Self.iconSize, height: Self.iconSize)
         .frame(width: containerSize, height: containerSize)
-        .onAppear {
-            cachedRecordingImage = makeMenuBarImage(tint: NSColor.systemRed, isTemplate: false)
-            cachedIdleImage = makeMenuBarImage(tint: NSColor.labelColor, isTemplate: true)
-            recordingState = appState.recordingState
+        .onReceive(Self.displayChanges(for: appState)) { next in
+            if display != next { display = next }
         }
-        .onReceive(appState.$recordingState) { newState in
-            guard recordingState != newState else { return }
-            recordingState = newState
-        }
-        .accessibilityLabel(accessibilityLabel(for: recordingState))
+        .accessibilityLabel(accessibilityLabel(for: display))
         .allowsHitTesting(false)
     }
 
-    private func makeMenuBarImage(tint: NSColor, isTemplate: Bool) -> NSImage? {
+    private static func makeMenuBarImage(tint: NSColor, isTemplate: Bool) -> NSImage? {
         guard let source = NSImage(named: "MenuBarIcon") else { return nil }
         let targetSize = NSSize(width: iconSize, height: iconSize)
         let image = NSImage(size: targetSize)
@@ -256,11 +260,11 @@ struct MenuBarIconView: View {
         return image
     }
 
-    private func accessibilityLabel(for state: RecordingState) -> String {
+    private func accessibilityLabel(for state: Display) -> String {
         switch state {
         case .recording:
             return "menu.bar.state.recording".localized
-        case .transcribing, .postProcessing:
+        case .processing:
             return "menu.bar.state.processing".localized
         default:
             return "menu.bar.state.idle".localized
@@ -563,22 +567,21 @@ struct MenuBarIconView: View {
                     bootstrapAppServices()
                 }
                 // Ensure overlay window opens/closes even when main window is closed
-                .onChange(of: appState.showRecordingDialog) { _, newValue in
-                if newValue {
+                .onReceive(appState.$showRecordingDialog.removeDuplicates().dropFirst()) { show in
                     Task { @MainActor in
-                        RecordingWindowManager.shared.open(
-                            appState: appState,
-                            audioManager: audioManager,
-                            transcriptionPipeline: transcriptionPipeline,
-                            settingsManager: settingsManager
-                        )
-                    }
-                } else {
-                    Task { @MainActor in
-                        RecordingWindowManager.shared.close()
+                        guard appState.showRecordingDialog == show else { return }
+                        if show {
+                            RecordingWindowManager.shared.open(
+                                appState: appState,
+                                audioManager: audioManager,
+                                transcriptionPipeline: transcriptionPipeline,
+                                settingsManager: settingsManager
+                            )
+                        } else {
+                            RecordingWindowManager.shared.close()
+                        }
                     }
                 }
-            }
         }
         // Use native menu style so submenus open to the right with system hover highlight
         .menuBarExtraStyle(.menu)

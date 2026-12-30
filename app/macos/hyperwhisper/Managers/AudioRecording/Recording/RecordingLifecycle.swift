@@ -577,7 +577,7 @@ class RecordingLifecycle {
                 // default folder from a user-chosen one.
                 AppLogger.audio.debug("Recordings directory ready · depth=\(directory.pathComponents.count, privacy: .public)")
             } catch {
-                AppLogger.audio.error("Failed to create recordings directory: \(error.localizedDescription)")
+                AppLogger.audio.error("Failed to create recordings directory: code=\((error as NSError).code)")
             }
         }
     }
@@ -616,9 +616,6 @@ class RecordingLifecycle {
     @discardableResult
     func startMicBoost(
         boostDeviceID: AudioDeviceID?,
-        copyDeviceName: @escaping @Sendable (AudioDeviceID) -> String? = {
-            CoreAudioDeviceHelper.copyDeviceName(for: $0)
-        },
         readVolume: @escaping @Sendable (AudioDeviceID) async -> Float? = {
             CoreAudioDeviceHelper.readInputVolumeScalar(for: $0)
         },
@@ -643,10 +640,8 @@ class RecordingLifecycle {
                 return
             }
 
-            // Log device info for debugging
-            let deviceName = copyDeviceName(deviceID) ?? "unknown"
             let deviceType = boostDeviceID != nil ? "pinned" : "system default"
-            AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public)): \(deviceName, privacy: .public) (ID: \(deviceID))")
+            AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public))")
 
             // Save original volume for restoration
             let originalVolume = await readVolume(deviceID)
@@ -749,7 +744,7 @@ class RecordingLifecycle {
                 try FileManager.default.removeItem(at: rawURL)
                 AppLogger.audio.info("Deleted raw recording file after failed start: \(rawURL.lastPathComponent, privacy: .public)")
             } catch {
-                AppLogger.audio.warning("Failed to delete raw recording file after failed start: \(error.localizedDescription)")
+                AppLogger.audio.warning("Failed to delete raw recording file after failed start: code=\((error as NSError).code)")
             }
         }
 
@@ -954,7 +949,6 @@ class RecordingLifecycle {
                             category: "audio.recording",
                             level: .warning,
                             data: [
-                                "rawPath": rawURL.lastPathComponent,
                                 "fileExists": fileExists,
                                 "fileSizeBytes": fileSize,
                                 "minimumSizeBytes": 5000,
@@ -971,8 +965,6 @@ class RecordingLifecycle {
 
                 if AppLogger.isErrorLoggingEnabled {
                     var breadcrumbData: [String: Any] = [
-                        "rawPath": rawURL.path,
-                        "destPath": dstURL.path,
                         "recordingDurationMs": Int(duration * 1_000)
                     ]
                     if let sessionId = stoppingSession?.id?.uuidString {
@@ -993,7 +985,7 @@ class RecordingLifecycle {
                     // WAV is small enough for direct upload - rename from .incomplete to final name
                     // Background M4A conversion will happen after transcription if storeAsM4A is enabled
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                    try FileManager.default.moveItem(at: rawURL, to: finalWavURL)
+                    try await Self.moveWAV(from: rawURL, to: finalWavURL)
                     stoppedFileURL = finalWavURL
                     AppLogger.audio.info("WAV file size (\(wavSize / 1024)KB) is under 25MB - using WAV: \(finalWavURL.lastPathComponent, privacy: .public)")
 
@@ -1002,7 +994,6 @@ class RecordingLifecycle {
                             message: "Using WAV directly (under 25MB threshold)",
                             category: "audio.recording",
                             data: [
-                                "wavPath": finalWavURL.path,
                                 "wavSizeBytes": wavSize,
                                 "sampleRate": 16000,
                                 "channels": 1
@@ -1037,7 +1028,6 @@ class RecordingLifecycle {
                                 message: "Converted large WAV to M4A",
                                 category: "audio.recording",
                                 data: [
-                                    "m4aPath": m4aURL.path,
                                     "originalWavSizeBytes": wavSize,
                                     "attempts": m4aResult.attempts
                                 ]
@@ -1062,7 +1052,6 @@ class RecordingLifecycle {
                                     message: "AVAssetExportSession fallback succeeded for large WAV",
                                     category: "audio.recording",
                                     data: [
-                                        "m4aPath": m4aURL.path,
                                         "originalWavSizeBytes": wavSize,
                                         "primaryAttempts": m4aResult.attempts
                                     ]
@@ -1076,8 +1065,7 @@ class RecordingLifecycle {
 
                             // Rename the temp WAV to final name
                             let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                            try? FileManager.default.removeItem(at: finalWavURL)
-                            try? FileManager.default.moveItem(at: rawURL, to: finalWavURL)
+                            try await Self.moveWAV(from: rawURL, to: finalWavURL)
                             stoppedFileURL = finalWavURL
 
                             // Set warning to surface to user - the file is oversized and may cause issues
@@ -1090,11 +1078,8 @@ class RecordingLifecycle {
                                     category: "audio.recording",
                                     level: .warning,
                                     data: [
-                                        "wavPath": finalWavURL.path,
                                         "wavSizeBytes": wavSize,
-                                        "primaryAttempts": m4aResult.attempts,
-                                        "primaryError": m4aResult.lastError?.localizedDescription ?? "unknown",
-                                        "exportSessionError": exportSessionResult.error?.localizedDescription ?? "unknown"
+                                        "primaryAttempts": m4aResult.attempts
                                     ]
                                 )
                             }
@@ -1112,7 +1097,6 @@ class RecordingLifecycle {
                 metadata["phase"] = "wav_finalization_error"
                 metadata["errorType"] = String(describing: type(of: error))
                 metadata["errorCode"] = (error as NSError).code
-                metadata["errorDescription"] = (error as NSError).localizedDescription
                 metadata["recordingDurationMs"] = Int(duration * 1000)
 
                 // ACCIDENTAL-TAP FILTER (HYPERWHISPER-F1):
@@ -1146,11 +1130,11 @@ class RecordingLifecycle {
 
                 if isAccidentalTap {
                     // Log locally at warning level; skip Sentry capture.
-                    AppLogger.audio.warning("Audio finalization: recording too short (accidental tap): \(error.localizedDescription, privacy: .public)")
+                    AppLogger.audio.warning("Audio finalization: recording too short (accidental tap): code=\((error as NSError).code, privacy: .public)")
                 } else {
                     AppLogger.logAudioError(
                         "Audio finalization failed",
-                        error: error,
+                        error: error is AudioError ? error : SentryService.identifierOnlyError(error),
                         metadata: metadata
                     )
                 }
@@ -1169,15 +1153,14 @@ class RecordingLifecycle {
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
                     do {
                         if finalWavURL != rawURL {
-                            try? FileManager.default.removeItem(at: finalWavURL)
-                            try FileManager.default.moveItem(at: rawURL, to: finalWavURL)
+                            try await Self.moveWAV(from: rawURL, to: finalWavURL)
                             AppLogger.audio.warning("Using raw WAV as last resort: \(finalWavURL.lastPathComponent, privacy: .public)")
                             stoppedFileURL = finalWavURL
                         } else {
                             stoppedFileURL = rawURL
                         }
                     } catch {
-                        AppLogger.audio.error("Failed to move WAV fallback file: \(error.localizedDescription)")
+                        AppLogger.audio.error("Failed to move WAV fallback file, code=\((error as NSError).code)")
                         stoppedFileURL = rawURL
                     }
                 }
@@ -1219,7 +1202,7 @@ class RecordingLifecycle {
                     duration: duration,
                     audioFormat: formatLabel
                 )
-                AppLogger.audio.info("✅ Updated recording session: duration=\(String(format: "%.1f", duration))s, path=\(fileURL.path)")
+                AppLogger.audio.info("✅ Updated recording session: duration=\(String(format: "%.1f", duration))s")
             } else {
                 await sessionManager.deleteSession(session)
             }
@@ -1245,6 +1228,16 @@ class RecordingLifecycle {
             conversionWarning: result.conversionWarning,
             recordingSession: stoppedRecordingSession
         )
+    }
+
+    /// Only the stopping session's URLs cross the actor boundary. A failed
+    /// rename leaves the source available to the raw-file fallback.
+    nonisolated static func moveWAV(
+        from source: URL, to destination: URL,
+        move: @escaping @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) async throws {
+        let result = await offMainActor { Result { try move(source, destination) } }
+        try result.get()
     }
 
     // MARK: - Conversion Helpers
@@ -1366,12 +1359,6 @@ class RecordingLifecycle {
 
         var diagnostics: [String: Any] = [
             "availableInputDeviceCount": devices.count,
-            "availableInputDevices": summarizeDevices(devices, maxDevices: 20),
-            "selectedInputDeviceName": selectedDevice?.name ?? "system_default",
-            "selectedInputDeviceUID": selectedDevice?.uid ?? "system_default",
-            "activeInputDeviceName": deviceManager.activeInputDeviceName,
-            "activeInputDeviceUID": activeDeviceUID ?? "unknown",
-            "systemDefaultInputDeviceUID": deviceManager.systemDefaultDeviceUID ?? "unknown",
             "inputVolumeScalar": deviceManager.inputVolumeScalar ?? -1
         ]
 
@@ -1386,20 +1373,6 @@ class RecordingLifecycle {
         }
 
         return diagnostics
-    }
-
-    private func summarizeDevices(_ devices: [AudioDevice], maxDevices: Int) -> [String] {
-        devices.prefix(maxDevices).map { device in
-            let transport: String
-            if let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: device.uid),
-               let transportType = CoreAudioDeviceHelper.transportTypeString(for: deviceID) {
-                transport = transportType
-            } else {
-                transport = "unknown"
-            }
-
-            return "\(device.name) (\(transport))"
-        }
     }
 
     /// Polls until the raw WAV file exists and has meaningful audio content.
@@ -1569,7 +1542,7 @@ class RecordingLifecycle {
                 )
             } catch {
                 lastError = error
-                AppLogger.audio.warning("M4A conversion attempt \(attempt) failed: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.warning("M4A conversion attempt \(attempt) failed: code=\((error as NSError).code, privacy: .public)")
 
                 if attempt < maxAttempts {
                     // Exponential backoff: 100ms, 200ms, 400ms, 800ms
@@ -1631,7 +1604,7 @@ class RecordingLifecycle {
 
             return ExportSessionFallbackResult(success: true, error: nil)
         } catch {
-            AppLogger.audio.warning("AVAssetExportSession fallback failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.warning("AVAssetExportSession fallback failed: code=\((error as NSError).code, privacy: .public)")
             return ExportSessionFallbackResult(success: false, error: error)
         }
     }
@@ -1786,7 +1759,6 @@ class RecordingLifecycle {
                     message: "Background WAV→M4A conversion succeeded",
                     category: "audio.recording",
                     data: [
-                        "m4aPath": m4aURL.path,
                         "sampleRate": sampleRate,
                         "channels": channels,
                         "bitrate": bitrate
@@ -1796,7 +1768,7 @@ class RecordingLifecycle {
             return // Success - exit early
 
         } catch {
-            AppLogger.audio.warning("Background primary M4A conversion failed: \(error.localizedDescription, privacy: .public) - trying fallback")
+            AppLogger.audio.warning("Background primary M4A conversion failed: code=\((error as NSError).code, privacy: .public) - trying fallback")
         }
 
         // Stage 2: Try AVAssetExportSession fallback
@@ -1833,14 +1805,13 @@ class RecordingLifecycle {
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Background WAV→M4A conversion succeeded (fallback)",
-                    category: "audio.recording",
-                    data: ["m4aPath": m4aURL.path]
+                    category: "audio.recording"
                 )
             }
 
         } catch {
             // Both methods failed - keep WAV file, transcription already succeeded
-            AppLogger.audio.warning("Background M4A conversion failed (both methods), keeping WAV: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.warning("Background M4A conversion failed (both methods), keeping WAV: code=\((error as NSError).code, privacy: .public)")
 
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
@@ -1848,8 +1819,7 @@ class RecordingLifecycle {
                     category: "audio.recording",
                     level: .warning,
                     data: [
-                        "wavPath": wavURL.path,
-                        "fallbackError": error.localizedDescription
+                        "errorCode": (error as NSError).code
                     ]
                 )
             }

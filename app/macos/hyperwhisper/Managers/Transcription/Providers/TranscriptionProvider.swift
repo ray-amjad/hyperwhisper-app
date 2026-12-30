@@ -105,6 +105,8 @@ struct TranscriptionAttemptFailure: Error {
     let underlying: Error
     /// Metadata from the final response the failed attempt handled.
     let diagnostics: TranscriptionAttemptDiagnostics?
+    /// Local model state belongs to this failed call, even across a reload.
+    var parakeet: ParakeetProvider.FailureDiagnostics? = nil
 }
 
 /// Protocol that all transcription providers must implement
