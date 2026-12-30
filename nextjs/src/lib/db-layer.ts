@@ -1095,12 +1095,16 @@ export async function upsertDeviceValidation(
   const now = new Date();
   const currentKey = db
     .select({
-      id: sql`${crypto.randomUUID()}`,
+      id: sql<string>`${crypto.randomUUID()}`.as("id"),
       licenseKeyId: accountKeys.id,
-      deviceId: sql`${deviceId}`,
-      deviceName: sql`${deviceName || null}`,
-      createdAt: sql`${sql.param(now, deviceValidations.createdAt)}`,
-      lastValidatedAt: sql`${sql.param(now, deviceValidations.lastValidatedAt)}`,
+      deviceId: sql<string>`${deviceId}`.as("device_id"),
+      deviceName: sql<string | null>`${deviceName || null}`.as("device_name"),
+      createdAt: sql<Date>`${sql.param(now, deviceValidations.createdAt)}`.as(
+        "created_at",
+      ),
+      lastValidatedAt: sql<Date>`${sql.param(now, deviceValidations.lastValidatedAt)}`.as(
+        "last_validated_at",
+      ),
     })
     .from(accountKeys)
     .where(
