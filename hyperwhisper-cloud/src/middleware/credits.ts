@@ -9,6 +9,7 @@ import { creditsForCost } from '../lib/cost-calculator';
 import { insufficientCreditsResponse } from '../lib/responses';
 import { cacheLicense } from '../lib/redis';
 import { logEvent } from '../lib/logging';
+import { captureServerError } from '../lib/error-tracking';
 import { machineLabels } from '../lib/fly-machine';
 import { backgroundWork } from '../lib/background-work';
 import { buildChargeBody, utf8ByteLength } from '../lib/charge-body';
@@ -90,7 +91,7 @@ export type DeductionFailure =
 /** How deep `networkErrorCode` follows `cause`: undici nests one level, never a loop. */
 const MAX_CAUSE_DEPTH = 5;
 /** A code is a short token (`ECONNRESET`, `UND_ERR_SOCKET`); anything else is not logged. */
-const ERROR_CODE_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
+const ERROR_CODE_PATTERN = /^(?:E[A-Z0-9_]{1,63}|UND_ERR_[A-Z0-9_]{1,56}|AbortError|TimeoutError|TypeError|SyntaxError|Error)$/;
 
 /**
  * A short code for why the licence API fetch threw. The first string `code` on
@@ -149,7 +150,7 @@ export function logDeductionFailure(
         ? { reason: 'http_error', status: failure.status }
         : {
             reason: 'network_error',
-            error: failure.error,
+            error: 'fetch failed',
             chargeElapsedMs: failure.chargeElapsedMs,
             errorCode: failure.errorCode,
             region: failure.region,
@@ -217,7 +218,6 @@ async function recordLicenseUsage(
       const errorMessage = isRecord(errorData) ? errorData.error : undefined;
       console.warn('POST /api/license/credits failed', {
         status: response.status,
-        error: errorMessage || 'Unknown error',
         creditsUsed,
       });
       if (isLicenseRefusal(response.status, errorMessage)) {
@@ -258,15 +258,14 @@ async function recordLicenseUsage(
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn('POST /api/license/credits network error', {
-      error: message,
-    });
+    const errorCode = networkErrorCode(error);
+    console.warn('POST /api/license/credits network error', { errorCode });
     if (accepted) return undefined;
     return {
       kind: 'network',
       error: message,
       chargeElapsedMs: Math.round(performance.now() - sentAt),
-      errorCode: networkErrorCode(error),
+      errorCode,
       region: machineLabels().region,
     };
   }
@@ -376,9 +375,15 @@ async function performDeduction(
     }
 
     const failure = await recordLicenseUsage(auth.identifier, creditsUsed, metadata);
-    if (failure && options.onFailure) {
+    if (failure) {
+      // The response body and network exception can both contain request data.
+      const reason = failure.kind === 'http' ? `HTTP ${failure.status}` : 'network error';
+      captureServerError(new Error(`Credit deduction failed: ${reason}`), {
+        method: 'POST',
+        route: '/api/license/credits',
+      });
       try {
-        options.onFailure(failure, creditsUsed);
+        options.onFailure?.(failure, creditsUsed);
       } catch {
         // A reporting callback must not turn a dropped charge into a rejection.
       }

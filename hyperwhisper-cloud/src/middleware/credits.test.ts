@@ -325,7 +325,7 @@ describe('deductCredits / drainPendingDeductions', () => {
       ),
       provider: 'malformed-success-provider',
       warning: 'POST /api/license/credits network error',
-      warningDetails: { error: expect.stringMatching(/json|unexpected|expected.*(?:property|identifier)/i) },
+      warningDetails: { errorCode: 'SyntaxError' },
     },
     {
       label: 'a 503 response has a non-JSON body',
@@ -337,7 +337,7 @@ describe('deductCredits / drainPendingDeductions', () => {
       ),
       provider: 'non-json-failure-provider',
       warning: 'POST /api/license/credits failed',
-      warningDetails: { status: 503, error: 'Unknown error', creditsUsed: creditsForCost(0.05) },
+      warningDetails: { status: 503, creditsUsed: creditsForCost(0.05) },
     },
   ];
 
@@ -377,7 +377,6 @@ describe('deductCredits / drainPendingDeductions', () => {
         'POST /api/license/credits failed',
         {
           status,
-          error: 'synthetic upstream failure',
           creditsUsed: creditsForCost(costUsd),
         },
       ]]);
@@ -399,7 +398,7 @@ describe('deductCredits / drainPendingDeductions', () => {
     expect(cacheWrites).toHaveLength(0);
     expect(warnings).toEqual([[
       'POST /api/license/credits network error',
-      { error: 'synthetic connection reset' },
+      { errorCode: 'Error' },
     ]]);
     await expectNoPendingDeductions();
   });
@@ -711,7 +710,7 @@ describe('credits.deduction_failed carries the network failure\'s timing, code a
         elapsedMs: expect.any(Number),
         endpoint: '/transcribe',
         reason: 'network_error',
-        error: (thrown as Error).message,
+        error: 'fetch failed',
         chargeElapsedMs: expect.any(Number),
         errorCode,
         region: 'lhr',

@@ -15,6 +15,7 @@ import {
 import { countFailOpen } from "@/lib/rate-limit-gate";
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
+import { reportRouteFailure } from "@/src/server/http/route-failure";
 import { describeDbError } from "@/lib/shared/db-error";
 import { env } from "@/src/env/server.mjs";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
@@ -248,7 +249,7 @@ export async function POST(req: Request) {
     // Basic response for macOS app compatibility
     return Response.json({ valid: true });
   } catch (error) {
-    console.error("License validation error:", describeDbError(error));
+    reportRouteFailure(req, "validate", "License validation error:", error);
 
     // An unexpected fault: we could not establish the license's state, which is
     // exactly `lookup_failed`. Not a verdict — the client must keep reporting it.
