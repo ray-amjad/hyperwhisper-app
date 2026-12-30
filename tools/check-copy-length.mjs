@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LIMIT = 40;
-const READ = /^nextjs\/(app|components)\/.*(\.tsx|(copy|faq|email|notice)[^/]*\.ts)$|^nextjs\/messages\/en\.json$|^app\/macos\/hyperwhisper\/Localizations\/Base\.lproj\/Localizable\.strings$/i;
+const READ = /^nextjs\/(app|components)\/.*(\.tsx|(copy|faq|email|notice|template|message|label|content|meta)[^.]*\.ts)$|^nextjs\/messages\/en\.json$|^app\/macos\/hyperwhisper\/Localizations\/Base\.lproj\/Localizable\.strings$/i;
 // Not covered: legal pages, blog posts, guides, comparison pages, lessons and staff pages.
 const SKIP = /\.(test|spec|stories)\.|\/(admin|staff|docs|blog|legal|terms|privacy|refund|changelog|alternatives|compare)/i;
 const REASONS = {}; // "path/file.json:key.of.text": "why it must be longer"
@@ -29,9 +29,15 @@ const REASON = /copy-length:\s*\S.{9,}/;
 
 const words = (text) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const clean = (text) => text.replace(/\s+/g, " ").trim();
-// A string can hold several blocks: blank lines, new lines, HTML paragraphs.
-const blocks = (text) => text.split(/\n|<\/?(?:p|li|ul|ol|div|h\d|td|tr|br)\b[^>]*>/i).map(clean);
-const isProse = (text) => /\p{L}[.?!:,](\s|$)/u.test(text);
+// A string can hold several blocks: blank lines, list items, HTML paragraphs.
+// One new line alone does not start a block: templates wrap their lines.
+const blocks = (text) => text.split(/\n\s*\n|\n(?=\s*(?:[•*-]|\d+[.)])\s)|<\/?(?:p|li|ul|ol|div|h\d|td|tr|br)\b[^>]*>/i).map((b) => clean(b.replace(/<[^>]+>/g, "")));
+// Not class names, style sheets, SVG paths or markup: most of it is plain words.
+const isProse = (text) => {
+  const all = text.split(" ");
+  const plain = all.filter((w) => /^[("'“‘*[]*[\p{L}\p{M}’']+[)"'”’*\].,:;?!…]*$/u.test(w)).length;
+  return plain >= all.length * 0.6 && (text.match(/[\w-]+:\s*[^;:]{1,60};/g) ?? []).length < 2;
+};
 
 function fromCode(file, source) {
   ts ??= createRequire(path.join(ROOT, TYPESCRIPT_FROM, "package.json"))("typescript");
@@ -56,14 +62,16 @@ function fromCode(file, source) {
     if (ts.isJsxText(n)) return clean(` ${n.text} `) ? n.text.replace(/\s+/g, " ") : "";
     if (ts.isJsxExpression(n)) return n.expression ? joined(n.expression) : "";
     if (ts.isJsxElement(n)) return n.children.map(inlineText).join("");
-    return tag(n) === "br" ? "\n" : " ";
+    return tag(n) === "br" ? "<br>" : " ";
   };
   const visit = (node) => {
     if (ts.isImportDeclaration(node)) return;
     // Text for developers and models, not for customers.
     if (ts.isCallExpression(node) && /(^|\.)(describe|cn|cva|log|warn|error|debug|info|sql)$/.test(node.expression.getText())) return;
     if (ts.isJsxAttribute(node) && /class(Name)?$/i.test(node.name.getText())) return;
-    if ((ts.isJsxElement(node) || ts.isJsxFragment(node)) && node.children.some((c) => ts.isJsxText(c) && c.text.trim())) {
+    if (ts.isTaggedTemplateExpression(node) && /sql|css/i.test(node.tag.getText())) return;
+    const isBlock = ts.isJsxElement(node) && /^(p|li|dd|dt|td|h\d)$/.test(tag(node));
+    if ((ts.isJsxElement(node) || ts.isJsxFragment(node)) && (isBlock || node.children.some((c) => ts.isJsxText(c) && c.text.trim()))) {
       // Runs of text and inline tags make one block; a block tag ends it.
       let run = [];
       const flush = () => {
@@ -134,8 +142,14 @@ function selfTest() {
     ["a line break starts a block", `<p>${short}<br />${short}</p>`, 0],
     ["a string in an attribute", `<Card description="${long}" />`, 1],
     ["blank lines in a string", `<Card description={"${short}\\n\\n${short}"} />`, 0],
+    ["no punctuation", `<p>${"word ".repeat(41)}</p>`, 1],
+    ["a paragraph of inline tags only", `<p><b>${"word ".repeat(25)}</b><i>${"word ".repeat(25)}</i></p>`, 1],
+    ["lines that only wrap are one block", "<Mail html={`<p>" + "word ".repeat(21) + "\n" + "word ".repeat(21) + "</p>`} />", 1],
+    ["list items in a string are blocks", `<Card description={"${short}\\n- ${short}"} />`, 0],
+    ["style sheets are not text", `<Card css={"${"color: red; margin: 0 auto; ".repeat(15)}"} />`, 0],
     ["joined strings", `<Card description={"${short}" + " and more."} />`, 1],
     ["class names are not text", `<p className="${long}">Hi.</p>`, 0],
+    ["class names in a constant", `<Card look={"${"flex min-w-0 md:px-4 text-sm ".repeat(12)}"} />`, 0],
     ["a written reason passes", `<div>\n{/* copy-length: the law asks for this sentence */}\n<p>${long}</p></div>`, 0],
     ["an empty reason fails", `<div>\n{/* copy-length: */}\n<p>${long}</p></div>`, 1],
   ];
