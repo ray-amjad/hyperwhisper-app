@@ -62,7 +62,7 @@ enum TranscribeEndpoint {
         // Determine the Mode (saved) or build a transient one from engine/model/language.
         let resolution: ProviderResolution
         do {
-            resolution = try await resolve(req: req, pipeline: pipeline)
+            resolution = try await resolve(req: req, router: pipeline.providerCoordinator, persistence: .shared)
         } catch {
             let (code, message, hint) = LocalAPIResponder.mapTranscriptionError(error)
             return LocalAPIResponder.failure(code: code, message: message, hint: hint)
@@ -420,11 +420,8 @@ enum TranscribeEndpoint {
             )
         }
 
-        /// `mode_id` + a Whisper `engine` + `model: "cloud"` (issue #1934, Ray's
-        /// decision 2026-10-18): INVALID_REQUEST, not MODEL_NOT_FOUND. `cloud` is
-        /// a real model, but not one a local engine can run, and the request
-        /// fails the same way every time. It used to be ENGINE_UNAVAILABLE
-        /// "Unknown local model: cloud", "Try again later".
+        /// A Whisper engine with `model: "cloud"` is INVALID_REQUEST with or
+        /// without `mode_id`. Cloud is a real choice, but Whisper cannot run it.
         static func whisperModelNotLocal(_ model: String) -> APIInputError {
             APIInputError(
                 code: .invalidRequest,
@@ -438,7 +435,7 @@ enum TranscribeEndpoint {
 
     /// Bundle of values produced by resolving the request inputs into a
     /// concrete provider + (optional) Mode that the provider can read.
-    private struct ProviderResolution {
+    struct ProviderResolution {
         let provider: TranscriptionProvider
         let mode: Mode?
         let vocabulary: [Vocabulary]
@@ -460,19 +457,18 @@ enum TranscribeEndpoint {
     }
 
     @MainActor
-    private static func resolve(
+    static func resolve(
         req: TranscribeRequest,
-        pipeline: TranscriptionPipeline
+        router: TranscriptionProviderRouter,
+        persistence: PersistenceController
     ) async throws -> ProviderResolution {
-        let router = pipeline.providerCoordinator
-
         // The SAME snapshot `TranscriptionPipeline` takes for a dictation run.
         // Every branch below used to pass `[]`, so a local engine skipped the
         // phonetic and substring matching it does for dictation, and a cloud
         // provider was sent no keyterm / initial_prompt biasing (issue #530).
         // Taken once, before any await, so all branches of one request see one
         // vocabulary.
-        let vocabulary = PersistenceController.shared.fetchAllVocabularyItems()
+        let vocabulary = persistence.fetchAllVocabularyItems()
 
         let trimmedEngine = req.engine?.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedModel = req.model?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -482,11 +478,17 @@ enum TranscribeEndpoint {
             || (trimmedLanguage?.isEmpty == false)
 
         if let modeId = req.mode_id?.trimmingCharacters(in: .whitespacesAndNewlines), !modeId.isEmpty {
-            let stored = try storedMode(forId: modeId, fetch: PersistenceController.shared.fetchMode(withId:))
+            let stored = try storedMode(forId: modeId, fetch: persistence.fetchMode(withId:))
 
             // Pure mode_id call → use saved Mode untouched.
             if !hasOverride {
-                let selection = try await router.selectProvider(for: stored, vocabulary: vocabulary, stageWhisperModel: false)
+                let model = stored.model
+                let selection: TranscriptionProviderRouter.ProviderSelection
+                do {
+                    selection = try await router.selectProvider(for: stored, vocabulary: vocabulary, stageWhisperModel: false)
+                } catch {
+                    throw TranscribeEngineMapping.savedModeSelectionError(error, model: model)
+                }
                 return ProviderResolution(
                     provider: selection.provider,
                     mode: stored,

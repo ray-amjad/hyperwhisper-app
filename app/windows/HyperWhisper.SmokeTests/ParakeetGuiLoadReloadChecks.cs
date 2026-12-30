@@ -13,7 +13,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using HyperWhisper.Data.Entities;
+using HyperWhisper.Data;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
 using HyperWhisper.Services.LocalApi;
@@ -38,6 +38,8 @@ internal static class ParakeetGuiLoadReloadChecks
             () => OffContext(LoadAndReloadReportLoadMsAsync));
         run("Parakeet: a requested quit logs Info, an unrequested exit still warns with its code (#3040)",
             () => OffContext(DaemonExitLogLevelAsync));
+        run("Parakeet: an exit during a failed quit write still warns (#3040)",
+            () => OffContext(FailedQuitStillWarnsAsync));
     }
 
     /// <summary>
@@ -149,42 +151,75 @@ internal static class ParakeetGuiLoadReloadChecks
     }
 
     private static async Task CheckDaemonLoadAsync(
-        StandInDaemon standIn, ParakeetTranscriptionService service, string? language, bool expectReload)
+        StandInDaemon standIn, ParakeetTranscriptionService service, string? language)
     {
         var previous = standIn.CurrentProcess;
         var load = service.ReloadWhenIdleAsync(
             Path.GetFileName(standIn.ModelDirectory), standIn.ModelDirectory, language, CancellationToken.None);
-        if (expectReload)
-        {
-            await standIn.WaitStartedAsync(previous);
-            await Task.Delay(50); // Make the wait for READY measurable even on a fast machine.
-            standIn.SendReady();
-        }
-
+        await standIn.WaitStartedAsync(previous);
+        standIn.SendReady();
         using var lease = await load.WaitAsync(TimeSpan.FromSeconds(20));
-        Assert(lease.Reloaded == expectReload, $"expected reload={expectReload}, got {lease.Reloaded}");
+        Assert(lease.Reloaded, "the daemon did not reload");
     }
 
     private static async Task LoadAndReloadReportLoadMsAsync()
     {
+        Assert(AppPaths.IsAppDataRootOverridden, "the timing check needs the suite's scratch profile");
+        await DatabaseInitializer.InitializeAsync();
         using var standIn = new StandInDaemon("timing");
         using var service = standIn.CreateService();
-        var mode = new Mode { Name = "Local API timings", ProviderType = "local", LocalEngine = "parakeet" };
-        var result = new TranscriptionResult("hello", "hello", "Parakeet");
-        var decode = TimeSpan.FromMilliseconds(300);
-
-        // A cold start, a language switch that forces a reload, then the same warm model.
-        foreach (var (language, reload) in new[] { ((string?)null, true), ("en", true), ("en", false) })
+        using var orchestrator = new TranscriptionOrchestrator();
+        var models = new ParakeetModelService();
+        // Keep the process-wide server untouched and never start an HTTP listener.
+        var server = (LocalApiServer)Activator.CreateInstance(typeof(LocalApiServer), nonPublic: true)!;
+        ScriptGuardPorts.SetField(server, "_orchestrator", orchestrator);
+        ScriptGuardPorts.SetField(server, "_parakeetModels", models);
+        ScriptGuardPorts.SetField(server, "_parakeetTranscriptionProvider", service);
+        var backend = new WindowsLocalApiBackend(server);
+        var model = ParakeetModelInfo.AllModels.Single(m => m.Id == "parakeet-v3");
+        var directory = models.GetModelDirectory(model);
+        Assert(!Directory.Exists(directory), "the scratch profile already has the model");
+        Directory.CreateDirectory(directory);
+        try
         {
-            using var scope = LocalModelLoadTiming.Begin();
-            await CheckDaemonLoadAsync(standIn, service, language, reload);
-            var load = scope.Elapsed;
-            var (latencyMs, loadMs) = WindowsLocalApiBackend.MeasureTimings(decode, load, load);
-            var response = WindowsLocalApiBackend.BuildResponse(result, mode, latencyMs, loadMs);
-            Assert(reload ? response.LoadMs >= 25 : response.LoadMs == 0,
-                $"reload={reload}: unexpected load_ms {response.LoadMs}");
-            Assert(response.DecodeMs == 300 && response.LatencyMs == response.LoadMs + 300,
-                $"load {response.LoadMs}, decode {response.DecodeMs}, latency {response.LatencyMs}");
+            // The real install check requires each file's catalog size. The stand-in reads none.
+            foreach (var (name, size) in model.FileSizes!)
+            {
+                using var file = File.Create(Path.Combine(directory, name));
+                file.SetLength(size);
+            }
+
+            using var audio = new MemoryStream();
+            using (var wav = new NAudio.Wave.WaveFileWriter(audio, new NAudio.Wave.WaveFormat(16000, 16, 1)))
+            {
+                wav.Write(new byte[32000], 0, 32000);
+            }
+            var content = audio.ToArray();
+
+            // Cold start, a language switch that forces a reload, then the same warm model.
+            foreach (var (language, reload) in new[] { ((string?)null, true), ("en", true), ("en", false) })
+            {
+                var previous = standIn.CurrentProcess;
+                var upload = new HyperWhisper.LocalApi.AudioUpload(
+                    "job.wav", "audio/wav", content, null, "parakeet", model.Id, language);
+                var request = backend.TranscribeAsync(upload, CancellationToken.None).AsTask();
+                if (reload)
+                {
+                    await standIn.WaitStartedAsync(previous);
+                    await Task.Delay(50); // Make the wait for READY measurable.
+                    standIn.SendReady();
+                }
+
+                var response = await request.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert(reload ? response.LoadMs >= 25 : response.LoadMs == 0,
+                    $"reload={reload}: unexpected load_ms {response.LoadMs}");
+                Assert(response.DecodeMs >= 0 && response.LatencyMs == response.LoadMs + response.DecodeMs,
+                    $"load {response.LoadMs}, decode {response.DecodeMs}, latency {response.LatencyMs}");
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
         }
 
         // A restart inside transcription is already included in the orchestrator's elapsed time.
@@ -201,9 +236,9 @@ internal static class ParakeetGuiLoadReloadChecks
         var quit = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         service.LogDaemonExit = (warn, message) => (warn ? warning : quit).TrySetResult(message);
 
-        await CheckDaemonLoadAsync(standIn, service, null, expectReload: true);
+        await CheckDaemonLoadAsync(standIn, service, null);
         var oldDaemon = standIn.CurrentProcess!;
-        await CheckDaemonLoadAsync(standIn, service, "en", expectReload: true);
+        await CheckDaemonLoadAsync(standIn, service, "en");
 
         // Replay an exit callback that arrived after teardown disposed the old process.
         service.OnDaemonExited(oldDaemon, EventArgs.Empty);
@@ -220,6 +255,33 @@ internal static class ParakeetGuiLoadReloadChecks
         Assert(message.Contains($"exited unexpectedly (exit code: {current.ExitCode})", StringComparison.Ordinal),
             $"the unexpected exit warning lost its exit code: {message}");
         Assert(!service.IsInitialized, "the exited daemon still reads as ready");
+    }
+
+    private static async Task FailedQuitStillWarnsAsync()
+    {
+        using var standIn = new StandInDaemon("broken-pipe");
+        using var service = standIn.CreateService();
+        await CheckDaemonLoadAsync(standIn, service, null);
+        var daemon = standIn.CurrentProcess!;
+        var logged = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.LogDaemonExit = (warn, _) => logged.TrySetResult(warn);
+
+        // The daemon leaves after HasExited returned false, before quit reaches it.
+        using var input = daemon.StandardInput;
+        SetField(service, "_stdinWriter", new BrokenPipeWriter(input));
+        service.DisposeModel();
+        service.OnDaemonExited(daemon, EventArgs.Empty); // Also cover a delayed callback.
+        Assert(await logged.Task.WaitAsync(TimeSpan.FromSeconds(5)), "a failed quit write hid an unexpected daemon exit");
+    }
+
+    private sealed class BrokenPipeWriter(StreamWriter input) : StreamWriter(Stream.Null)
+    {
+        public override void WriteLine(string? value)
+        {
+            input.WriteLine("exit");
+            input.Flush();
+            throw new IOException("Broken pipe");
+        }
     }
 
     /// <summary>The reload stopped the old daemon and tried to start a model with no directory.</summary>
@@ -239,7 +301,8 @@ internal static class ParakeetGuiLoadReloadChecks
     /// A stand-in parakeet-engine for a real InitializeAsync: cmd.exe, which ValidatePaths
     /// accepts as the daemon binary. It waits for one stdin line and prints the READY line
     /// only when that line is "go" (the service's quit command makes it exit instead, so a
-    /// teardown closes its stdout as a killed daemon would), then waits for the quit.
+    /// teardown closes its stdout as a killed daemon would), then answers audio requests
+    /// until it receives a quit or exit line.
     /// </summary>
     internal sealed class StandInDaemon : IDisposable
     {
@@ -252,7 +315,16 @@ internal static class ParakeetGuiLoadReloadChecks
             _root = NewScratchFolder(name);
             ModelDirectory = Path.Combine(_root, "stand-in-parakeet");
             Directory.CreateDirectory(ModelDirectory);
-            File.WriteAllText(Path.Combine(_root, "ready.json"), "{\"status\":\"ready\",\"provider\":\"cpu\"}\r\n");
+            File.WriteAllText(Path.Combine(_root, "daemon.cmd"), """
+                set /p line=
+                if not "!line!"=="go" exit /b
+                echo {"status":"ready","provider":"cpu"}
+                :read
+                set /p "line=" || exit /b
+                if not "!line:~2,10!"=="audio_path" exit /b
+                echo {"text":"hello","duration_ms":1}
+                goto read
+                """);
         }
 
         public string ModelDirectory { get; }
@@ -267,7 +339,7 @@ internal static class ParakeetGuiLoadReloadChecks
                 var startInfo = process.StartInfo;
                 startInfo.ArgumentList.Clear();
                 startInfo.WorkingDirectory = _root;
-                startInfo.Arguments = "/d /q /v:on /c set /p line= & if \"!line!\"==\"go\" (type ready.json & set /p quit=)";
+                startInfo.Arguments = "/d /q /v:on /c daemon.cmd";
                 var started = process.Start();
                 if (started)
                 {

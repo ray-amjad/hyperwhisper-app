@@ -493,7 +493,7 @@ struct LocalAPIContractTests {
     @Test func resolveAsksRequiredEngineForTheEngineOnlyForm() throws {
         let resolveBody = try ProductionSource.slice(
             of: "app/macos/hyperwhisper/Managers/LocalAPI/Endpoints/TranscribeEndpoint.swift",
-            from: "private static func resolve(",
+            from: "static func resolve(",
             to: "static func requiredEngine("
         )
         #expect(resolveBody.contains("let engine = try requiredEngine(req.engine)"))

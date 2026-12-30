@@ -21,6 +21,8 @@ public partial class ParakeetTranscriptionService
     // Weak keys let disposed processes go once no event can reference them (#3040).
     private static readonly ConditionalWeakTable<Process, string> s_requestedExits = new();
 
+    private readonly object _quitSync = new();
+
     internal void OnDaemonExited(object? sender, EventArgs e)
     {
         if (sender is not Process process)
@@ -43,7 +45,13 @@ public partial class ParakeetTranscriptionService
             _isReady = false;
         }
 
-        if (s_requestedExits.TryGetValue(process, out var requestedBy))
+        string? requestedBy;
+        lock (_quitSync)
+        {
+            s_requestedExits.TryGetValue(process, out requestedBy);
+        }
+
+        if (requestedBy != null)
         {
             LogDaemonExit(false, $"ParakeetTranscriptionService: Daemon process exited after {requestedBy} (exit code: {exitCode})");
         }
@@ -380,10 +388,14 @@ public partial class ParakeetTranscriptionService
                 {
                     LoggingService.Debug("ParakeetTranscriptionService: Sending quit command to daemon...");
                     var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
-                    // The exit event can fire before WriteLine returns.
-                    s_requestedExits.AddOrUpdate(daemon, "quit");
-                    _stdinWriter.WriteLine(quitCommand);
-                    _stdinWriter.Flush();
+                    // An exit during the write must wait for its outcome. A broken
+                    // pipe means the daemon may have exited on its own.
+                    lock (_quitSync)
+                    {
+                        _stdinWriter.WriteLine(quitCommand);
+                        _stdinWriter.Flush();
+                        s_requestedExits.AddOrUpdate(daemon, "quit");
+                    }
                 }
                 catch (Exception ex)
                 {
