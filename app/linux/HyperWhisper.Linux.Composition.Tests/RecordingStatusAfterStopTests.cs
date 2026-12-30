@@ -52,6 +52,38 @@ static class RecordingStatusAfterStopTests
         Check(injection.Events.Count == 4, "the API recording reused the cancelled paste session");
     });
 
+    public static Task ApiCancelsDuringContextCapture()
+    {
+        var context = new GatedContextProvider();
+        return RunWithApiAsync(async (_, session, interaction, api, injection, _) =>
+        {
+            var start = interaction.StartRecordingAsync();
+            await context.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!session.IsActive && injection.Events.SequenceEqual(["capture", "session-start"]),
+                "context capture did not hold startup before recording");
+            var cancel = api.CancelRecordingAsync(default).AsTask();
+            context.Release.SetResult();
+            await start.WaitAsync(TimeSpan.FromSeconds(5));
+            var state = await cancel.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!session.IsActive && state.State == "cancelled", "recording started after API cancel");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "API cancel during startup left audio or the paste session open");
+        }, contextProvider: context);
+    }
+
+    private sealed class GatedContextProvider : IApplicationContextProvider
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async ValueTask<PlatformResult<ApplicationContextSnapshot?>> GatherAsync(CancellationToken cancellationToken = default)
+        {
+            Entered.SetResult();
+            await Release.Task.WaitAsync(cancellationToken);
+            return PlatformResult<ApplicationContextSnapshot?>.Success(null);
+        }
+        public void Dispose() { }
+    }
+
     public static Task ApiCancelsQueuedStop()
     {
         var dispatcher = new GatedDispatcher();
@@ -260,7 +292,8 @@ static class RecordingStatusAfterStopTests
         RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted);
 
     private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
-        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null)
+        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null,
+        IApplicationContextProvider? contextProvider = null)
     {
         var injection = new FakeTextInjection();
         return RunCoreAsync(injection, async (shell, session, _, database, workflow, paths) =>
@@ -273,7 +306,7 @@ static class RecordingStatusAfterStopTests
                 stopAppRecording: token => session.TryStopFromApiAsync(interaction, token),
                 cancelAppRecording: interaction.TryCancelDictationAsync);
             await body(shell, session, interaction, api, injection, database);
-        });
+        }, contextProvider: contextProvider);
     }
 
     private sealed class EmptyCatalog : ILocalApiCapabilityCatalog
@@ -288,7 +321,7 @@ static class RecordingStatusAfterStopTests
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay,
             ApplicationDb, TranscriptionWorkflow, IAppPaths, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
-        Action? onCaptureStarted = null)
+        Action? onCaptureStarted = null, IApplicationContextProvider? contextProvider = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-958-status-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -317,7 +350,7 @@ static class RecordingStatusAfterStopTests
             var overlay = new StatusTestOverlay();
             var session = new LinuxInteractionRecordingSession(
                 shell, workflow, services,
-                new LinuxContextCaptureCoordinator(new FakeContextProvider(), new FakeOcr()),
+                new LinuxContextCaptureCoordinator(contextProvider ?? new FakeContextProvider(), new FakeOcr()),
                 overlay, micSilence: micSilence);
             await body(shell, session, overlay, database, workflow, paths);
         }

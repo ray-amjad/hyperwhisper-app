@@ -221,6 +221,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
     ("an API cancel releases the in-app mode and paste target", RecordingStatusAfterStopTests.ApiCancelsDictation),
+    ("an API cancel during context capture ends the pending dictation", RecordingStatusAfterStopTests.ApiCancelsDuringContextCapture),
     ("an API cancel preempts an in-app stop queued on the UI thread", RecordingStatusAfterStopTests.ApiCancelsQueuedStop),
     ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
