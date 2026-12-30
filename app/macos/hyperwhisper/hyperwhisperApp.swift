@@ -99,11 +99,12 @@ struct HyperWhisperApp: App {
     // are observed by the views using them. Forwarding every publication to
     // App.body also rebuilt MenuBarExtra during recording and model downloads.
     @MainActor
-    private final class Services: ObservableObject {
+    final class Services: ObservableObject {
         let appState = AppState()
         let audioManager = AudioRecordingManager()
         let transcriptionPipeline = TranscriptionPipeline()
         let whisperModelManager = WhisperModelManager()
+        let localModelManager: LocalModelManager
         let parakeetModelManager = ParakeetModelManager()
         let qwen3AsrModelManager = Qwen3AsrModelManager()
         let nemotronModelManager = NemotronModelManager()
@@ -113,7 +114,8 @@ struct HyperWhisperApp: App {
         let modelLibraryManager = ModelLibraryManager()
         let hyperWhisperCloudManager: HyperWhisperCloudManager
 
-        init(licenseManager: LicenseManager) {
+        init(licenseManager: LicenseManager, localModelManager: LocalModelManager? = nil) {
+            self.localModelManager = localModelManager ?? LocalModelManager()
             hyperWhisperCloudManager = HyperWhisperCloudManager(licenseManager: licenseManager)
         }
     }
@@ -123,6 +125,7 @@ struct HyperWhisperApp: App {
     private var audioManager: AudioRecordingManager { services.audioManager }
     private var transcriptionPipeline: TranscriptionPipeline { services.transcriptionPipeline }
     private var whisperModelManager: WhisperModelManager { services.whisperModelManager }
+    private var localModelManager: LocalModelManager { services.localModelManager }
     private var parakeetModelManager: ParakeetModelManager { services.parakeetModelManager }
     private var qwen3AsrModelManager: Qwen3AsrModelManager { services.qwen3AsrModelManager }
     private var nemotronModelManager: NemotronModelManager { services.nemotronModelManager }
@@ -132,10 +135,9 @@ struct HyperWhisperApp: App {
     private var modelLibraryManager: ModelLibraryManager { services.modelLibraryManager }
     private var hyperWhisperCloudManager: HyperWhisperCloudManager { services.hyperWhisperCloudManager }
 
-    // The window title and its two onChange handlers read these directly.
+    // The window title and automatic update setting read these directly.
     @StateObject private var licenseManager: LicenseManager
     @StateObject private var settingsManager = SettingsManager.shared
-    @StateObject private var localModelManager = LocalModelManager()
 
     /// Core Data persistence controller.
     ///
@@ -273,6 +275,16 @@ struct MenuBarIconView: View {
 }
 
     // MARK: - Scene Configuration
+
+    // Keep download observation in the window so progress doesn't invalidate the scene.
+    private struct LocalModelChanges: ViewModifier {
+        @ObservedObject var manager: LocalModelManager
+        let action: ([LocalModel], [LocalModel]) -> Void
+
+        func body(content: Content) -> some View {
+            content.onChange(of: manager.downloadedModels, initial: true, action)
+        }
+    }
 
     /// The main window's localized title, by license. The Window menu's
     /// reopen item reads the same string (#1526).
@@ -421,7 +433,7 @@ struct MenuBarIconView: View {
                         )
                     }
                 }
-                .onChange(of: localModelManager.downloadedModels, initial: true) { previous, _ in
+                .modifier(LocalModelChanges(manager: localModelManager) { previous, _ in
                     cloudProviderHealthManager.refreshAllPostProcessing(force: true)
                     // A background checksum check changes future choices. Re-preparing
                     // here would stop a server still loading or using the old weights.
@@ -432,7 +444,7 @@ struct MenuBarIconView: View {
                     Task { @MainActor in
                         await transcriptionPipeline.refreshLocalRuntime(forModeId: appState.selectedModeId)
                     }
-                }
+                })
 
                 // Handle app lifecycle events
                 .onAppear {

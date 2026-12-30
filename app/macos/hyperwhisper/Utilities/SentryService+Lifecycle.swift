@@ -205,6 +205,7 @@ extension SentryService {
             // before opt-out cannot add a new log to the SDK batch afterwards.
             options.beforeSendLog = Self.sanitize
         }
+        replayLocalEngineActivity()
 
         // DEVICE/SYSTEM TAGS
         // Set global tags for filtering issues by hardware/software configuration

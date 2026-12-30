@@ -62,6 +62,37 @@ struct MainWindowCommandsTests {
     private static let appPath = "app/macos/hyperwhisper/hyperwhisperApp.swift"
 
     @MainActor
+    @Test func localDownloadPublishesWithoutInvalidatingTheStatusItem() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manager = LocalModelManager(directory: directory)
+        let services = HyperWhisperApp.Services(
+            licenseManager: LicenseManager(networkService: StubLicenseNetwork(), loadStoredLicenseOnInit: false),
+            localModelManager: manager
+        )
+        var model = try #require(manager.availableModels.first)
+        model.localURL = directory.appendingPathComponent(model.filename)
+
+        var downloads = 0
+        var sceneChanges = 0
+        var iconChanges = 0
+        let window = services.localModelManager.$downloadedModels.dropFirst().sink { _ in downloads += 1 }
+        let scene = services.objectWillChange.sink { _ in sceneChanges += 1 }
+        let icon = HyperWhisperApp.MenuBarIconView.displayChanges(for: services.appState)
+            .dropFirst().sink { _ in iconChanges += 1 }
+        withExtendedLifetime((window, scene, icon)) {
+            manager.replaceDownloadedModelsForTesting([model])
+        }
+        #expect(downloads == 1)
+        #expect(sceneChanges == 0)
+        #expect(iconChanges == 0)
+
+        let app = try ProductionSource.code(of: Self.appPath)
+        #expect(!app.contains("@StateObject private var localModelManager"))
+        #expect(app.contains(".modifier(LocalModelChanges(manager: localModelManager)"))
+    }
+
+    @MainActor
     @Test func statusItemUpdatesOnlyForVisibleOrAccessibilityChanges() throws {
         typealias Display = HyperWhisperApp.MenuBarIconView.Display
         let states: [RecordingState] = [.idle, .recording, .transcribing, .postProcessing,

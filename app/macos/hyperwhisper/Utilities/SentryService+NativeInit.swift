@@ -26,6 +26,10 @@ extension SentryService {
 
         mutating func update(_ engine: LocalEngine, starting: Bool) -> String? {
             counts[engine] = max(0, (counts[engine] ?? 0) + (starting ? 1 : -1))
+            return activeTag
+        }
+
+        var activeTag: String? {
             let active = LocalEngine.allCases.filter { counts[$0, default: 0] > 0 }
             return active.isEmpty ? nil : active.map(\.rawValue).joined(separator: ",")
         }
@@ -39,18 +43,30 @@ extension SentryService {
     static func localEngine(_ engine: LocalEngine, starting: Bool) {
         #if canImport(Sentry)
         localActivity.withLock { activity in
-            let active = activity.update(engine, starting: starting)
-            guard isReportingEnabled else { return }
-            SentrySDK.configureScope { scope in
-                if let active {
-                    scope.setTag(value: active, key: activeCoreMLKey)
-                } else {
-                    scope.removeTag(key: activeCoreMLKey)
-                }
-            }
+            writeLocalEngineTag(activity.update(engine, starting: starting))
         }
         #endif
     }
+
+    #if canImport(Sentry)
+    /// A new scope can start midway through a load or inference.
+    static func replayLocalEngineActivity() {
+        localActivity.withLock { activity in
+            writeLocalEngineTag(activity.activeTag)
+        }
+    }
+
+    private static func writeLocalEngineTag(_ active: String?) {
+        guard isReportingEnabled else { return }
+        SentrySDK.configureScope { scope in
+            if let active {
+                scope.setTag(value: active, key: activeCoreMLKey)
+            } else {
+                scope.removeTag(key: activeCoreMLKey)
+            }
+        }
+    }
+    #endif
 
     /// Keep the scope marker off ordinary events, including no-speech
     /// reports which have their own per-attempt local_engine.

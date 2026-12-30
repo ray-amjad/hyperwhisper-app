@@ -20,6 +20,28 @@ import Testing
 @Suite("Native init diagnostics")
 struct NativeInitDiagnosticsTests {
 
+    @Test func startingReportingMidCallRestoresOnlyEnginesStillRunning() throws {
+        var activity = SentryService.LocalEngineActivity()
+        _ = activity.update(.parakeet, starting: true)
+        _ = activity.update(.cohere, starting: true)
+        _ = activity.update(.cohere, starting: false)
+
+        // Starting the SDK must populate a fresh scope without adding a call.
+        let marker = try #require(activity.activeTag)
+        let scope = [SentryService.activeCoreMLKey: marker]
+        #expect(SentryService.localEngineTags(scope, crashOrHang: true)["local_engine"] == "parakeet")
+        #expect(SentryService.localEngineTags(scope, crashOrHang: false).isEmpty)
+        _ = activity.update(.parakeet, starting: false)
+        #expect(activity.activeTag == nil)
+
+        let startup = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Utilities/SentryService+Lifecycle.swift",
+            from: "options.beforeSendLog = Self.sanitize",
+            to: "SentrySDK.configureScope { scope in"
+        )
+        #expect(startup.contains("replayLocalEngineActivity()"))
+    }
+
     @Test func overlappingCoreMLCallsKeepOnlyActiveFamiliesOnCrashAndHangEvents() {
         var activity = SentryService.LocalEngineActivity()
         let first = activity.update(.qwen3, starting: true)
