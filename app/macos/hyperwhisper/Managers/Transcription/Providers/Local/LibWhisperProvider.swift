@@ -454,7 +454,7 @@ class LibWhisperProvider: TranscriptionProvider {
             try Task.checkCancellation()
 
             // Load and convert audio to required format
-            let samples = try await loadAndConvertAudio(from: audioURL)
+            let samples = try await Self.loadAndConvertAudio(from: audioURL, logger: logger)
             logger.info("🎧 Loaded audio samples: \(samples.count)")
             if samples.isEmpty {
                 logger.error("❌ No audio samples after conversion")
@@ -719,7 +719,7 @@ class LibWhisperProvider: TranscriptionProvider {
 
     /// Keep the shared core's short tail after speech, unless VAD already trimmed
     /// this pass. Send only whole 50 ms windows across UniFFI for long recordings.
-    static func trimTrailingSilence(_ samples: inout [Float]) throws {
+    private static func trimTrailingSilence(_ samples: inout [Float]) throws {
         guard !VADProcessingResult.currentAudioWasTrimmed else { return }
         let window = 16_000 / 20
         var rms = [Double]()
@@ -775,7 +775,7 @@ class LibWhisperProvider: TranscriptionProvider {
     /// 
     /// - Parameter audioURL: URL of the audio file
     /// - Returns: Audio samples in Float32 format at 16kHz mono
-    private func loadAndConvertAudio(from audioURL: URL) async throws -> [Float] {
+    static func loadAndConvertAudio(from audioURL: URL, logger: Logger) async throws -> [Float] {
         // Use the new robust AudioConverter utility
         let converter = AudioConverter()
         
@@ -787,7 +787,7 @@ class LibWhisperProvider: TranscriptionProvider {
             progressHandler: { progress in
                 // Log progress for long conversions
                 if progress.truncatingRemainder(dividingBy: 0.25) < 0.01 {
-                    self.logger.debug("🎵 Audio conversion: \(Int(progress * 100))%")
+                    logger.debug("🎵 Audio conversion: \(Int(progress * 100))%")
                 }
             }
         )

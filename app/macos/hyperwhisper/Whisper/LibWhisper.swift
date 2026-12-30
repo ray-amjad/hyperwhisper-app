@@ -222,6 +222,15 @@ actor WhisperContext {
     var currentPrompt: String? { prompt }
     
     // MARK: - Transcription
+
+    /// The context-bound whisper.cpp calls for one synchronous transcription.
+    struct Decoder {
+        let layers: () -> (encoder: Int32, decoder: Int32)
+        let resetTimings: () -> Void
+        let full: (whisper_full_params, UnsafePointer<Float>?, Int32) -> Int32
+        let segmentCount: () -> Int32
+        let segmentText: (Int32) -> String?
+    }
     
     /// Perform transcription on audio samples
     /// - Parameters:
@@ -233,8 +242,8 @@ actor WhisperContext {
     ///   - abortSignal: Stops the decode at the next window or graph once triggered;
     ///                  the call then returns false (or true with partial text).
     /// - Returns: true if transcription succeeded
-    func fullTranscribe(samples: [Float], translate: Bool = false, beamSearch: Bool = false, temperature: Float = 0.0, wordTimestamps: Bool = false, abortSignal: WhisperAbortSignal? = nil) -> Bool {
-        guard let context = context else { 
+    func fullTranscribe(samples: [Float], translate: Bool = false, beamSearch: Bool = false, temperature: Float = 0.0, wordTimestamps: Bool = false, abortSignal: WhisperAbortSignal? = nil, decoder: Decoder? = nil) -> Bool {
+        guard let decoder = decoder ?? context.map(Self.nativeDecoder) else {
             logger.error("No context available for transcription")
             return false 
         }
@@ -283,10 +292,11 @@ actor WhisperContext {
         // only for a recording that fits in one window.
         params.n_max_text_ctx = Self.maxTextContext(sampleCount: samples.count, default: params.n_max_text_ctx)
         if !params.detect_language {
+            let layers = decoder.layers()
             params.audio_ctx = Self.audioContext(
                 samples: samples,
-                encoderLayers: whisper_model_n_audio_layer(context),
-                decoderLayers: whisper_model_n_text_layer(context)
+                encoderLayers: layers.encoder,
+                decoderLayers: layers.decoder
             )
         }
         params.single_segment = false   // Allow multiple segments
@@ -325,7 +335,7 @@ actor WhisperContext {
         // Caller can implement this by calling with different temperatures
 
         // Reset timing information
-        whisper_reset_timings(context)
+        decoder.resetTimings()
 
         // Perform transcription.
         //
@@ -340,7 +350,7 @@ actor WhisperContext {
             var ok = true
             withExtendedLifetime(abortSignal) {
                 samples.withUnsafeBufferPointer { samplesBuffer in
-                    if whisper_full(context, params, samplesBuffer.baseAddress, Int32(samplesBuffer.count)) != 0 {
+                    if decoder.full(params, samplesBuffer.baseAddress, Int32(samplesBuffer.count)) != 0 {
                         if abortSignal?.isTriggered == true {
                             logger.info("whisper_full aborted: the pass was cancelled")
                         } else {
@@ -359,9 +369,9 @@ actor WhisperContext {
             // A shortened window can loop. Retry once before reading the kept
             // text and timestamps, while both C strings are still bound.
             var characters = 0
-            for i in 0..<whisper_full_n_segments(context) {
-                if let text = whisper_full_get_segment_text(context, i) {
-                    characters += String(cString: text).utf16.count
+            for i in 0..<decoder.segmentCount() {
+                if let text = decoder.segmentText(i) {
+                    characters += text.utf16.count
                 }
             }
             guard Self.looksRunaway(characters: characters, sampleCount: samples.count) else { return true }
@@ -390,6 +400,19 @@ actor WhisperContext {
         }
     }
     
+    private static func nativeDecoder(_ context: OpaquePointer) -> Decoder {
+        Decoder(
+            layers: { (whisper_model_n_audio_layer(context), whisper_model_n_text_layer(context)) },
+            resetTimings: { whisper_reset_timings(context) },
+            full: { whisper_full(context, $0, $1, $2) },
+            segmentCount: { whisper_full_n_segments(context) },
+            segmentText: { index in
+                guard let text = whisper_full_get_segment_text(context, index) else { return nil }
+                return String(cString: text)
+            }
+        )
+    }
+
     /// Get the transcribed text from the last transcription
     /// - Returns: Transcribed text
     func getTranscription() -> String {
