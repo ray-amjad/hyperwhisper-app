@@ -379,12 +379,21 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
     /// </summary>
     internal async Task<bool> RefreshServerLicenseCacheAsync(string licenseKey, CancellationToken cancellationToken)
     {
-        var url = $"{NetworkConfig.UsageEndpoint}?identifier={Uri.EscapeDataString(licenseKey)}&force_refresh=true";
+        // Text that cannot be a key is not a legal header value either.
+        if (!AccountKeyFormat.IsPlausible(licenseKey))
+        {
+            LoggingService.Warn("HyperWhisperCloudManager: Licence cache refresh skipped, the stored text cannot be a key");
+            return false;
+        }
+
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{NetworkConfig.UsageEndpoint}?force_refresh=true");
             request.Headers.Add("User-Agent", $"HyperWhisper-Windows/{ClientInfoHeaders.Version}");
             ClientInfoHeaders.Apply(request);
+            // In the header, never in the URL, which ends up in logs (#2012).
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", AccountKeyFormat.Normalize(licenseKey));
 
             using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)

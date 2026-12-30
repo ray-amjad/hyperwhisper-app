@@ -18,7 +18,7 @@ namespace HyperWhisper.SmokeTests;
 internal static class CloudLicenseRecoveryChecks
 {
     private const string StaleKey = "stale-key";
-    private const string FreshKey = "fresh key"; // the space proves the URL escaping
+    private const string FreshKey = "fresh-key";
     private static readonly Guid RecordingId = Guid.NewGuid();
 
     public static void RunAll(Action<string, Action> run)
@@ -96,7 +96,8 @@ internal static class CloudLicenseRecoveryChecks
             using var manager = new HyperWhisperCloudManager(new HttpClient(handler), () => DateTime.UnixEpoch);
             Assert(Await(manager.RefreshServerLicenseCacheAsync(FreshKey, CancellationToken.None)), "a licensed reply was refused");
             var uri = handler.Uris.Single();
-            Assert(uri.AbsolutePath == "/usage" && uri.Query == "?identifier=fresh%20key&force_refresh=true", $"asked {uri}");
+            Assert(uri.AbsolutePath == "/usage" && uri.Query == "?force_refresh=true", $"asked {uri}");
+            Assert(handler.Keys.Single() == FreshKey, "the key is not in the Authorization header");
             Assert(manager.Credits == null && !manager.HasError && !manager.IsFetchingCredits, "the refresh wrote panel state");
         });
 
@@ -120,6 +121,11 @@ internal static class CloudLicenseRecoveryChecks
                 Assert(!Await(manager.RefreshServerLicenseCacheAsync(FreshKey, CancellationToken.None)), $"reply {i} counted as licensed");
                 Assert(!manager.HasError, $"reply {i} wrote an error on the credits panel");
             }
+
+            var unsent = new Handler(_ => Reply(HttpStatusCode.OK, "{\"is_licensed\":true}"));
+            using var notAKey = new HyperWhisperCloudManager(new HttpClient(unsent), () => DateTime.UnixEpoch);
+            Assert(!Await(notAKey.RefreshServerLicenseCacheAsync("not\r\na key", CancellationToken.None)), "text that cannot be a key counted as licensed");
+            Assert(unsent.Uris.Count == 0, "text that cannot be a key was sent");
 
             using var cts = new CancellationTokenSource();
             using var cancelled = new HyperWhisperCloudManager(
@@ -185,11 +191,13 @@ internal static class CloudLicenseRecoveryChecks
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public readonly List<Uri> Uris = [];
+        public readonly List<string?> Keys = [];
         public readonly List<string?> RecordingIds = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uris.Add(request.RequestUri!);
+            Keys.Add(KeyOf(request));
             RecordingIds.Add(request.Headers.TryGetValues("X-HyperWhisper-Recording-Id", out var ids) ? ids.Single() : null);
             return Task.FromResult(respond(request));
         }
@@ -197,19 +205,19 @@ internal static class CloudLicenseRecoveryChecks
 
     // Refuses the stale key and accepts the fresh one.
     private static Handler StaleVerdict(HttpStatusCode refusal) => new(request =>
-        KeyOf(request.RequestUri!) == FreshKey
+        KeyOf(request) == FreshKey
             ? Reply(HttpStatusCode.OK, "{\"text\":\"hello\"}")
             : Reply(refusal, "{\"error\":\"Invalid license key\"}"));
 
-    private static string? KeyOf(Uri uri) => System.Web.HttpUtility.ParseQueryString(uri.Query)["license_key"];
+    private static string? KeyOf(HttpRequestMessage request) =>
+        request.Headers.Authorization is { Scheme: "Bearer" } header ? header.Parameter : null;
 
     private static void ExpectUploads(Handler handler)
     {
-        var keys = handler.Uris.Select(KeyOf).ToList();
-        Assert(keys.SequenceEqual([StaleKey, FreshKey]), $"uploaded {keys.Count} time(s): {string.Join(", ", keys)}");
+        Assert(handler.Keys.SequenceEqual([StaleKey, FreshKey]), $"uploaded {handler.Keys.Count} time(s): {string.Join(", ", handler.Keys)}");
         Assert(handler.Uris.All(uri => uri.AbsolutePath == "/transcribe"), "an upload went to another path");
-        string Rest(Uri uri) => uri.Query.Replace("fresh%20key", "K").Replace("fresh+key", "K").Replace(StaleKey, "K");
-        Assert(Rest(handler.Uris[0]) == Rest(handler.Uris[1]), "more than the key changed between the uploads");
+        Assert(handler.Uris[0] == handler.Uris[1], "more than the key changed between the uploads");
+        Assert(!handler.Uris[0].Query.Contains(StaleKey) && !handler.Uris[1].Query.Contains(FreshKey), "a key is in the URL");
         Assert(handler.RecordingIds.All(id => id == RecordingId.ToString("D")), "an upload lost the recording ID");
     }
 
