@@ -121,7 +121,7 @@ struct PendingRetryHandledInHistoryTests {
         pipeline.providerCoordinator.selectionOverrideForTesting = { _ in
             #expect(state.recordingState == .transcribing)
             self.persistence.deleteTranscript(row)
-            throw TranscriptionError.noSpeechDetected
+            throw TranscriptionError.noSpeechDetected()
         }
         let identity = PendingRetryIdentity(sessionGeneration: state.beginTranscriptionSession())
         flow.activePendingRetry = identity

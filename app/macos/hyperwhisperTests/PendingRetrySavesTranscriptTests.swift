@@ -207,7 +207,7 @@ struct PendingRetrySavesTranscriptTests {
             )
         } else {
             savedID = await RecordingTranscriptionFlow.savePendingRetryFailure(
-                TranscriptionError.noSpeechDetected, failedRowWrite: write, audioURL: audioURL,
+                TranscriptionError.noSpeechDetected(), failedRowWrite: write, audioURL: audioURL,
                 modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
             )
         }
@@ -276,7 +276,7 @@ struct PendingRetrySavesTranscriptTests {
                 )
             }
             return await RecordingTranscriptionFlow.savePendingRetryFailure(
-                TranscriptionError.noSpeechDetected, failedRowWrite: nil, audioURL: url,
+                TranscriptionError.noSpeechDetected(), failedRowWrite: nil, audioURL: url,
                 modeName: nil, transcriptionProvider: "local", persistence: persistence,
                 wasDeleted: { state.pendingRetryDeleted }
             )
