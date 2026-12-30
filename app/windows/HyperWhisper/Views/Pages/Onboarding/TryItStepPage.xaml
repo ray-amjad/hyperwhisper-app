@@ -198,7 +198,7 @@
                                           onboarding:OnboardingStage.BubblesMouseWheel="True"
                                           Visibility="{Binding ShowsTranscriptBody, Converter={StaticResource OnboardingBoolToVisibility}}">
                                 <TextBlock Style="{StaticResource TranscriptBodyStyle}"
-                                           Text="{Binding Transcript}"/>
+                                           Text="{Binding TranscriptBody}"/>
                             </ScrollViewer>
 
                             <TextBlock Style="{StaticResource OnboardingRowCaptionStyle}"

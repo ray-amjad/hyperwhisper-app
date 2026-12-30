@@ -52,11 +52,7 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
 
     private void OnIsRecordingChanged(object? sender, EventArgs e) => IsRecording = _audio.IsRecording;
 
-    private void OnTranscriptChanged(object? sender, EventArgs e)
-    {
-        TranscriptIsError = _audio.TranscriptIsError;
-        Transcript = _audio.Transcript;
-    }
+    private void OnTranscriptChanged(object? sender, EventArgs e) => Transcript = _audio.Transcript;
 
     private void OnTranscriptWarningChanged(object? sender, EventArgs e) =>
         TranscriptWarning = _audio.TranscriptWarning;

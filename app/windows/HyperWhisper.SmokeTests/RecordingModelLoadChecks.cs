@@ -224,6 +224,46 @@ internal static class RecordingModelLoadChecks
             });
         });
 
+        run("dictation: a pending Whisper start reserves the daemon only when it switches to Parakeet (#2839)", () =>
+            WithRig(async rig =>
+            {
+                var model = WhisperModelInfo.AllModels.Single(m => m.Type == "tiny");
+                var path = new WhisperModelService().GetModelPath(model);
+                Assert(!File.Exists(path), "precondition: the scratch profile already has the Whisper model");
+                try
+                {
+                    Program.WriteGgmlFile(path, model.SizeInBytes);
+                    var whisper = new Mode { ProviderType = "local", LocalEngine = "whisper", ModelType = model.Type };
+                    ScriptGuardPorts.SetField(rig.Vm, "_selectedMode", whisper);
+                    rig.Vm.CaptureRecordingContextOverride = _ =>
+                    {
+                        Assert(!rig.Service.IsInUse, "Whisper reserved Parakeet during context capture");
+                        return Task.CompletedTask;
+                    };
+
+                    // Pause the Whisper load behind another GUI load, then let that load
+                    // finish with Whisper ready so no native worker needs to start.
+                    await rig.ModelLoadLock.WaitAsync();
+                    var start = rig.Vm.StartRecordingAsync();
+                    var whisperWaitingWithoutLease = !start.IsCompleted && !rig.Service.IsInUse;
+                    ParakeetGuiLoadReloadChecks.AttachFakeWarmDaemon(rig.Service, ModelId);
+                    Assert(rig.Vm.TrySelectMode(rig.Local), "could not switch to Parakeet");
+                    rig.MarkWhisperLoaded(path);
+                    rig.ModelLoadLock.Release();
+
+                    await start.WaitAsync(TimeSpan.FromSeconds(5));
+                    Assert(whisperWaitingWithoutLease, "Whisper blocked an idle Parakeet reload");
+                    Assert(rig.Vm.IsRecording && ParakeetGuiLoadReloadChecks.PendingRequests(rig.Service) == 1,
+                        "the recording did not take a lease on the newly selected Parakeet model");
+                    await rig.Vm.ConfirmCancelRecordingAsync();
+                    Assert(!rig.Service.IsInUse, "cancelling the switched recording left a lease behind");
+                }
+                finally
+                {
+                    File.Delete(path);
+                }
+            }));
+
         run("dictation: the model stays put from the start of a recording to the end of its transcription (#2839)", () =>
         {
             foreach (var cancel in new[] { false, true })
@@ -299,6 +339,12 @@ internal static class RecordingModelLoadChecks
 
         public SemaphoreSlim ModelLoadLock =>
             (SemaphoreSlim)typeof(MainViewModel).GetField("_modelLoadLock", Instance)!.GetValue(Vm)!;
+
+        public void MarkWhisperLoaded(string path)
+        {
+            var service = typeof(MainViewModel).GetField("_transcriptionService", Instance)!.GetValue(Vm);
+            typeof(TranscriptionService).GetProperty(nameof(TranscriptionService.LoadedModelPath))!.SetValue(service, path);
+        }
 
         public Task UntilLoadedAsync() =>
             Until(() => Service.IsAvailable && Service.LoadedModelId == ModelId && !Vm.IsModelLoading, "the model never loaded");

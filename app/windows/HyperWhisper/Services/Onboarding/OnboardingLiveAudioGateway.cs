@@ -93,7 +93,6 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
     private int _previewDeviceNumber = -1;
 
     private string _transcript = string.Empty;
-    private bool _transcriptIsError;
     private string? _transcriptWarning;
     private bool _isRecording;
     private bool _disposed;
@@ -493,8 +492,6 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
 
     public string Transcript => _transcript;
 
-    public bool TranscriptIsError => _transcriptIsError;
-
     public event EventHandler? TranscriptChanged;
 
     public string? TranscriptWarning => _transcriptWarning;
@@ -514,7 +511,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
 
         if (_availability != OnboardingDeviceAvailability.Available)
         {
-            PublishError(Loc.S("errors.noMicrophone"));
+            PublishTranscript(Error(Loc.S("errors.noMicrophone")));
             return false;
         }
 
@@ -532,7 +529,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         {
             LoggingService.Error($"LiveOnboardingAudioGateway: could not start recording: {ex.Message}", ex);
             SetRecording(false);
-            PublishError(MicrophoneFailureText("errors.recordingStartFailed"));
+            PublishTranscript(Error(MicrophoneFailureText("errors.recordingStartFailed")));
             return false;
         }
     }
@@ -588,13 +585,13 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         catch (Exception ex)
         {
             LoggingService.Error($"LiveOnboardingAudioGateway: stop failed: {ex.Message}", ex);
-            PublishError(Loc.S("audio.error.stopRecordingFailed"));
+            PublishTranscript(Error(Loc.S("audio.error.stopRecordingFailed")));
             return;
         }
 
         if (stopped.IsFailure || string.IsNullOrEmpty(stopped.Value))
         {
-            PublishError(stopped.Error ?? Loc.S("audio.error.stopRecordingFailed"));
+            PublishTranscript(Error(stopped.Error ?? Loc.S("audio.error.stopRecordingFailed")));
             return;
         }
 
@@ -604,7 +601,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         {
             LoggingService.Warn("LiveOnboardingAudioGateway: the input device delivered no audio; not transcribing");
             TryDelete(stopped.Value!);
-            PublishError(MicrophoneFailureText("errors.microphoneSentNoAudio"));
+            PublishTranscript(Error(MicrophoneFailureText("errors.microphoneSentNoAudio")));
             return;
         }
 
@@ -629,7 +626,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         var extracted = OnboardingLiveDependencies.ExtractSampleClip();
         if (extracted is null)
         {
-            PublishError(Loc.S("onboarding.tryIt.sample.missing"));
+            PublishTranscript(Error(Loc.S("onboarding.tryIt.sample.missing")));
             return;
         }
 
@@ -654,7 +651,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
             var conversion = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
             if (conversion.IsFailure)
             {
-                PublishError(conversion.Error ?? Loc.S("app.unknown.error"));
+                PublishTranscript(Error(conversion.Error ?? Loc.S("app.unknown.error")));
                 return;
             }
 
@@ -665,7 +662,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
             {
                 // The reason is known here, so name it. "An unknown error occurred"
                 // was a stand-in for a string that did not exist in any .resx.
-                PublishError(Loc.S("errors.noModeSelected"));
+                PublishTranscript(Error(Loc.S("errors.noModeSelected")));
                 return;
             }
 
@@ -679,7 +676,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
             // LocalParakeetModel but leaves ModelType null, so MainViewModel's
             // eager load never fires, ParakeetTranscriptionService.IsAvailable is
             // false, and the orchestrator threw ModelNotLoaded - rendered as
-            // "Local transcription model not loaded" on the very step that
+            // "Error: Local transcription model not loaded" on the very step that
             // is supposed to prove the product works.
             if (localProvider is not null)
             {
@@ -726,7 +723,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         catch (Exception ex)
         {
             LoggingService.Error($"LiveOnboardingAudioGateway: transcription failed: {ex.Message}", ex);
-            PublishError(ex.Message);
+            PublishTranscript(Error(ex.Message));
         }
         finally
         {
@@ -788,7 +785,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
                 var info = ParakeetModelInfo.AllModels.FirstOrDefault(m => m.Id == modelId);
                 if (info is null || !_parakeetModels.IsModelDownloaded(info))
                 {
-                    PublishError(Loc.S("errors.modelNotDownloaded", modelId ?? ""));
+                    PublishTranscript(Error(Loc.S("errors.modelNotDownloaded", modelId ?? "")));
                     return (false, null);
                 }
 
@@ -814,7 +811,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
                 var info = WhisperModelInfo.AllModels.FirstOrDefault(m => m.Type == modelType);
                 if (info is null || !_whisperModels.IsModelDownloaded(info))
                 {
-                    PublishError(Loc.S("errors.modelNotDownloaded", modelType ?? ""));
+                    PublishTranscript(Error(Loc.S("errors.modelNotDownloaded", modelType ?? "")));
                     return (false, null);
                 }
 
@@ -842,7 +839,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         catch (Exception ex)
         {
             LoggingService.Error($"LiveOnboardingAudioGateway: local model load failed: {ex.Message}", ex);
-            PublishError(Loc.S("errors.modelLoadFailed"));
+            PublishTranscript(Error(Loc.S("errors.modelLoadFailed")));
             return (false, null);
         }
     }
@@ -851,13 +848,16 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
     // PLUMBING
     // =========================================================================
 
-    private void PublishError(string message) => PublishTranscript(message, isError: true);
+    /// <summary>
+    /// The "Error:" sentinel the seam documents, so the view can render a failure
+    /// differently from a transcript without a second channel.
+    /// </summary>
+    private static string Error(string message) => $"Error: {message}";
 
-    private void PublishTranscript(string value, bool isError = false)
+    private void PublishTranscript(string value)
     {
-        if (_transcript == value && _transcriptIsError == isError) return;
+        if (_transcript == value) return;
         _transcript = value;
-        _transcriptIsError = isError;
         TranscriptChanged?.Invoke(this, EventArgs.Empty);
     }
 

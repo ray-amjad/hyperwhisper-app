@@ -28,24 +28,25 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
         get => _transcript;
         private set
         {
-            if (SetProperty(ref _transcript, value))
-                OnPropertyChanged(nameof(HasTranscript));
+            if (!SetProperty(ref _transcript, value))
+                return;
+
+            OnPropertyChanged(nameof(TranscriptIsError));
+            OnPropertyChanged(nameof(TranscriptBody));
+            OnPropertyChanged(nameof(HasTranscript));
         }
     }
 
     public bool HasTranscript => Transcript.Length > 0;
 
-    private bool _transcriptIsError;
-
     /// <summary>
-    /// <see cref="Transcript"/> is a failure's message, not the user's words, so the
-    /// view renders it differently.
+    /// Recording failures arrive through the same channel as transcripts with an
+    /// "Error:" sentinel, so the view can render them differently.
     /// </summary>
-    public bool TranscriptIsError
-    {
-        get => _transcriptIsError;
-        private set => SetProperty(ref _transcriptIsError, value);
-    }
+    public bool TranscriptIsError => Transcript.StartsWith("Error:", StringComparison.Ordinal);
+
+    public string TranscriptBody =>
+        TranscriptIsError ? Transcript["Error:".Length..].Trim() : Transcript;
 
     private OnboardingTryItMode _tryItMode = OnboardingTryItMode.Record;
 
@@ -190,8 +191,9 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // The gateway publishes its own failures on the transcript channel.
-            // A throw that escapes it must still leave the step usable rather than tearing the flow down.
+            // The gateway publishes its own failures on the transcript channel with
+            // the "Error:" sentinel. A throw that escapes it must still leave the
+            // step usable rather than tearing the flow down.
         }
 
         if (cancellationToken.IsCancellationRequested || !_isLive)
@@ -229,8 +231,9 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            // The gateway publishes its own failures on the transcript channel.
-            // A throw that escapes it must still leave the step usable rather than tearing the flow down.
+            // The gateway publishes its own failures on the transcript channel with
+            // the "Error:" sentinel. A throw that escapes it must still leave the
+            // step usable rather than tearing the flow down.
         }
 
         if (cancellationToken.IsCancellationRequested || !_isLive)

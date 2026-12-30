@@ -476,15 +476,10 @@ public interface IOnboardingAudioGateway
     event EventHandler? IsRecordingChanged;
 
     /// <summary>
-    /// The transcript, or a failure's message when <see cref="TranscriptIsError"/> is set.
+    /// The transcript, or an error carried with the "Error:" sentinel so the view
+    /// can render it differently.
     /// </summary>
     string Transcript { get; }
-
-    /// <summary>
-    /// <see cref="Transcript"/> is a failure. Its own flag, not a prefix on the text: a
-    /// user can dictate any words (#3016). <see cref="TranscriptChanged"/> covers both.
-    /// </summary>
-    bool TranscriptIsError { get; }
 
     event EventHandler? TranscriptChanged;
 

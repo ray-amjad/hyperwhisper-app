@@ -375,7 +375,6 @@ internal sealed class FakeOnboardingAudio : IOnboardingAudioGateway
     public float InputLevel { get; private set; }
     public bool IsRecording { get; private set; }
     public string Transcript { get; private set; } = string.Empty;
-    public bool TranscriptIsError { get; private set; }
     public string? TranscriptWarning { get; private set; }
 
     public event EventHandler? DevicesChanged;
@@ -432,7 +431,7 @@ internal sealed class FakeOnboardingAudio : IOnboardingAudioGateway
         StartRecordingCalls++;
         if (Availability != OnboardingDeviceAvailability.Available)
         {
-            PublishTranscript("no microphone", isError: true);
+            PublishTranscript("Error: no microphone");
             return false;
         }
 
@@ -525,10 +524,9 @@ internal sealed class FakeOnboardingAudio : IOnboardingAudioGateway
         DevicesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void PublishTranscript(string text, bool isError = false)
+    public void PublishTranscript(string text)
     {
         Transcript = text;
-        TranscriptIsError = isError;
         TranscriptChanged?.Invoke(this, EventArgs.Empty);
     }
 

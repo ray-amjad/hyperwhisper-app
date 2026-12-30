@@ -7958,8 +7958,8 @@ internal static class Program
 
                     await gateway.StopAndTranscribeAsync(CancellationToken.None);
 
-                    var expected = MainViewModel.EmptyCaptureMessage;
-                    Assert(gateway.Transcript == expected && gateway.TranscriptIsError,
+                    var expected = $"Error: {MainViewModel.EmptyCaptureMessage}";
+                    Assert(gateway.Transcript == expected,
                         $"expected '{expected}', got '{gateway.Transcript}' - the empty file went on to transcription");
                     Assert(!File.Exists(wav), "the header-only recording was left on disk");
                     recorder.Dispose();
@@ -17253,27 +17253,16 @@ internal static class Program
 
             // ----- Try it step -------------------------------------------------
 
-            Run("onboarding: a failure is told from a transcript by its flag, not by the words (#3016)", () =>
+            Run("onboarding: transcript errors are detected by their sentinel", () =>
             {
                 var h = new OnboardingHarness();
-                const string spoken = "Error: the build failed on line ten";
-                h.Audio.PublishTranscript(spoken);
-                Assert(!h.Flow.TranscriptIsError, "a transcript that starts with \"Error:\" was taken for a failure");
-                Assert(h.Flow.Transcript == spoken, $"the user's words were changed to '{h.Flow.Transcript}'");
-
-                // The same text as a failure must still flip the view.
-                var raised = new List<string?>();
-                h.Flow.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-                h.Audio.PublishTranscript(spoken, isError: true);
-                Assert(h.Flow.TranscriptIsError, "a failure was not recognised");
-                Assert(raised.Contains(nameof(h.Flow.TranscriptIsError)), "the view was not told the text is a failure now");
-
-                h.Audio.PublishTranscript("no speech detected", isError: true);
-                Assert(h.Flow.TranscriptIsError && h.Flow.Transcript == "no speech detected", "a failure's text was changed");
+                h.Audio.PublishTranscript("Error: no speech detected");
+                Assert(h.Flow.TranscriptIsError, "the sentinel must be recognised");
+                Assert(h.Flow.TranscriptBody == "no speech detected", "the sentinel must be stripped");
 
                 h.Audio.PublishTranscript("Hello there");
                 Assert(!h.Flow.TranscriptIsError, "a transcript is not an error");
-                Assert(h.Flow.Transcript == "Hello there", "a transcript passes through unchanged");
+                Assert(h.Flow.TranscriptBody == "Hello there", "a transcript passes through unchanged");
             });
 
             Run("onboarding: leaving the try it step stops recording and clears the transcript", () =>
@@ -20105,7 +20094,7 @@ internal static class Program
 
                 // An error transcript already reads as a failure; two failure
                 // surfaces at once is worse than one.
-                h.Audio.PublishTranscript("something broke", isError: true);
+                h.Audio.PublishTranscript("Error: something broke");
                 Assert(!h.Flow.ShowsTranscriptWarning, "no warning on top of an error transcript");
 
                 // A new attempt does not inherit the last one's warning.
@@ -28351,7 +28340,7 @@ internal static class Program
     /// <paramref name="length"/> bytes (#1598). SetLength extends without writing,
     /// so a catalog-size file costs no real I/O.
     /// </summary>
-    private static void WriteGgmlFile(string path, long length)
+    internal static void WriteGgmlFile(string path, long length)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);

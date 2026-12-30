@@ -2234,6 +2234,19 @@ public partial class MainViewModel : ViewModelBase
 
         var recordingMode = SelectedMode;
         IDisposable? parakeetLease = null;
+        void UpdateParakeetLease(Mode mode)
+        {
+            if (UsesLocalParakeet(mode))
+            {
+                parakeetLease ??= _parakeetTranscriptionService.ReserveForJob();
+            }
+            else
+            {
+                parakeetLease?.Dispose();
+                parakeetLease = null;
+            }
+        }
+
         try
         {
             DismissCancelConfirmation();
@@ -2246,10 +2259,8 @@ public partial class MainViewModel : ViewModelBase
             // do not cancel pending clipboard restoration from the previous recording.
             _pasteService?.CaptureForegroundWindow();
 
-            // A local start can switch to Parakeet while loading. Reserve before checking
-            // readiness so an idle reload cannot replace the model we are about to use.
-            if (recordingMode.ProviderType != "cloud")
-                parakeetLease = _parakeetTranscriptionService.ReserveForJob();
+            // Reserve before checking readiness so an idle reload cannot replace the model.
+            UpdateParakeetLease(recordingMode);
 
             // Capture application context BEFORE showing overlay (overlay steals focus).
             // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
@@ -2259,7 +2270,7 @@ public partial class MainViewModel : ViewModelBase
 
             if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
             {
-                var readyMode = await LoadModelForRecordingAsync(recordingMode, start);
+                var readyMode = await LoadModelForRecordingAsync(recordingMode, start, UpdateParakeetLease);
                 if (start.Abandoned) return;
                 if (readyMode == null)
                 {
@@ -2421,7 +2432,8 @@ public partial class MainViewModel : ViewModelBase
     /// back mid-load can leave the engine down again, so it loads again, a few
     /// times at most.
     /// </summary>
-    private async Task<Mode?> LoadModelForRecordingAsync(Mode recordingMode, PendingRecordingStart start)
+    private async Task<Mode?> LoadModelForRecordingAsync(
+        Mode recordingMode, PendingRecordingStart start, Action<Mode> updateParakeetLease)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -2437,6 +2449,8 @@ public partial class MainViewModel : ViewModelBase
 
             try
             {
+                // LoadModelAsync follows the selection, which can change during context capture.
+                updateParakeetLease(SelectedMode ?? recordingMode);
                 await LoadModelAsync();
             }
             catch (Exception ex)
@@ -2459,6 +2473,8 @@ public partial class MainViewModel : ViewModelBase
                 recordingMode = selected;
             }
 
+            // A switch during the load can land on an already warm daemon.
+            updateParakeetLease(recordingMode);
             if (recordingMode.ProviderType == "cloud" || IsLocalProviderReady(recordingMode))
             {
                 return recordingMode;
