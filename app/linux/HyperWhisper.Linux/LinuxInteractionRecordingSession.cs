@@ -147,6 +147,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             await _services.InsertionContext.GetCursorContextAsync(cancellationToken));
 
         var captured = await _contextCapture.CaptureAsync(_mode.EnableScreenOCR, cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         _context = captured.Snapshot;
         if (captured.OcrFailure is not null)
         {
@@ -192,6 +193,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
         StopAsync(cancellationToken, null);
 
+    public ValueTask<InteractionStopOutcome> StopDictationAsync(LinuxInteractionCoordinator coordinator,
+        CancellationToken cancellationToken) => StopAsync(cancellationToken, null, coordinator);
+
     // Keep the workflow's exact failure for the API, including account and cancellation errors.
     internal Task<PortableTranscriptionResult>? TryStopFromApiAsync(
         LinuxInteractionCoordinator coordinator, CancellationToken cancellationToken)
@@ -213,7 +217,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     {
         // The "No sound from {mic}" clock stops with the capture, open session or not (#2411).
         _micSilence.Stop();
-        if (!IsActive) return new(PlatformResult.Failure("interaction.not_recording", "No transcription is active."), false);
+        if (!IsActive && coordinator?.ApiCancelRequested != true)
+            return new(PlatformResult.Failure("interaction.not_recording", "No transcription is active."), false);
         // The stop is under way from here, and the finally below clears it whatever throws (#2599).
         Volatile.Write(ref _finishing, true);
         Thread.MemoryBarrier();

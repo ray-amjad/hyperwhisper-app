@@ -57,14 +57,16 @@ public sealed partial class ApplicationLocalApiBackend
         await _recordingToggle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // The coordinator owns the paste session while context capture still leaves the workflow idle.
-            // An in-flight API stop marks its session cancelled and returns null so we interrupt the workflow.
-            var cancel = _workflow.Snapshot.State is TranscriptionWorkflowState.Idle or TranscriptionWorkflowState.Recording
-                or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing
+            // During context capture the workflow still shows idle or the previous job's final state.
+            // An in-flight stop returns null so we interrupt the workflow directly.
+            var before = _workflow.Snapshot;
+            var cancel = before.State != TranscriptionWorkflowState.Retrying
                 ? _cancelAppRecording?.Invoke(cancellationToken) : null;
             await (cancel ?? _workflow.CancelAsync()).ConfigureAwait(false);
             _activeRecordingRequest = null;
-            return ToRecordingState(_workflow.Snapshot);
+            var after = _workflow.Snapshot;
+            return cancel is not null && !before.CanCancel && !after.CanCancel
+                ? new RecordingState(false, "cancelled") : ToRecordingState(after);
         }
         finally { _recordingToggle.Release(); }
     }

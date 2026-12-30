@@ -52,6 +52,8 @@ public interface IInteractionRecordingSession
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default);
     ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default);
+    ValueTask<InteractionStopOutcome> StopDictationAsync(LinuxInteractionCoordinator coordinator,
+        CancellationToken cancellationToken) => StopAsync(cancellationToken);
     ValueTask CancelAsync(CancellationToken cancellationToken = default);
     async ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
     {
@@ -128,7 +130,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private sealed class DictationSession
     {
         public bool Ended { get; set; }
-        public bool ApiStopStarted;
+        public CancellationTokenSource? PendingStart;
+        public bool StopStarted;
         public volatile bool ApiCancelRequested;
     }
 
@@ -584,10 +587,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             lock (session)
             {
                 if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
-                // A hotkey stop also holds _operation. Interrupt it directly, without queuing behind it.
-                if (!session.ApiStopStarted && _recording.IsProcessing) return null;
+                if (!session.StopStarted && _recording.IsProcessing) return null;
+                if (session.PendingStart is null && !_recording.IsActive) return null;
                 session.ApiCancelRequested = true;
-                if (session.ApiStopStarted) return null;
+                if (session.StopStarted) return null;
+                // Context capture and OCR hold _operation until startup unwinds.
+                session.PendingStart?.Cancel();
             }
             // Once marked, the session must finish cancelling even if the caller disconnects.
             cancellationToken = CancellationToken.None;
@@ -598,14 +603,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             try
             {
                 if (_disposed || session != _session) return;
-                lock (session)
-                    session.ApiStopStarted = stop is not null && !session.ApiCancelRequested;
-                if (stop is not null && session.ApiStopStarted)
-                {
-                    await StopCoreAsync(cancellationToken, stop);
-                    if (session.ApiCancelRequested)
-                        _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
-                }
+                if (stop is not null) await StopCoreAsync(cancellationToken, stop);
                 else await ConfirmCancelCoreAsync(session, cancellationToken);
             }
             finally { _operation.Release(); }
@@ -648,7 +646,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         CancellationToken cancellationToken)
     {
         if (_recording.HasOpenSession) return;
-        _session = new DictationSession();
+        using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var session = _session = new DictationSession { PendingStart = start };
         var recording = false;
         // On Wayland this launches the AT-SPI walk that records the focused field and returns without
         // waiting for its answer; the paste awaits it, so the walk no longer delays the recording start.
@@ -656,7 +655,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _textInjection.StartSession();
         try
         {
-            var started = await _recording.StartAsync(kind, cancellationToken);
+            var started = await _recording.StartAsync(kind, start.Token);
             if (started.IsSuccess)
             {
                 recording = true;
@@ -669,8 +668,10 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             DisarmDurationLimit();
             RaiseFailure(started.Error!);
         }
+        catch (OperationCanceledException) when (session.ApiCancelRequested && !cancellationToken.IsCancellationRequested) { }
         finally
         {
+            lock (session) session.PendingStart = null;
             if (!recording) EndDictationSession();
             if (!_recording.HasOpenSession)
             {
@@ -682,7 +683,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     private ValueTask StopCoreAsync(CancellationToken cancellationToken) =>
-        StopCoreAsync(cancellationToken, _recording.StopAsync);
+        StopCoreAsync(cancellationToken, token => _recording.StopDictationAsync(this, token));
 
     private async ValueTask StopCoreAsync(CancellationToken cancellationToken,
         Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop)
@@ -692,6 +693,16 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         // Only a live recording can be stopped. A stop that waited behind the one that ended its recording
         // finds none, or another job: a waiting file import starts as soon as the dictation is done.
         if (!_recording.HasOpenSession || _recording.IsProcessing) return;
+        var session = _session;
+        if (session is not null)
+        {
+            lock (session) session.StopStarted = !session.ApiCancelRequested;
+            if (!session.StopStarted)
+            {
+                await ConfirmCancelCoreAsync(session, CancellationToken.None);
+                return;
+            }
+        }
         InteractionStopOutcome outcome;
         try
         {
@@ -708,7 +719,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _textInjection.EndSession();
             _pushToTalk.ResetToIdle();
         }
-        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
+        if (session?.ApiCancelRequested == true)
+            _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
+        else if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
         if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
     }
 
