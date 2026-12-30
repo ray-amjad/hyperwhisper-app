@@ -28,7 +28,7 @@ struct DeadlineGateTests {
 
     @Test func aQueuedTimeoutHasNoBlockedAgeUntilWorkEnters() async throws {
         let queue = DispatchQueue(label: "DeadlineGateTests.queued")
-        let gate = DeadlineGate(queue: queue, timeout: .milliseconds(100), queuedPastDeadline: .runAnyway)
+        let gate = DeadlineGate(queue: queue, deadline: ManualDeadline.immediately, queuedPastDeadline: .runAnyway)
         let release = DispatchSemaphore(value: 0)
         let entered = DispatchSemaphore(value: 0)
         let finish = DispatchSemaphore(value: 0)
@@ -57,7 +57,8 @@ struct DeadlineGateTests {
         policy: DeadlineGate.QueuedPastDeadline
     ) async -> (ran: Bool, discarded: Bool) {
         let queue = DispatchQueue(label: "DeadlineGateTests.\(UUID().uuidString)")
-        let gate = DeadlineGate(queue: queue, timeout: .milliseconds(100), queuedPastDeadline: policy)
+        let deadline = ManualDeadline()
+        let gate = DeadlineGate(queue: queue, deadline: deadline.deadline, queuedPastDeadline: policy)
         let release = DispatchSemaphore(value: 0)
         let ran = OSAllocatedUnfairLock(initialState: false)
         let discarded = OSAllocatedUnfairLock(initialState: false)
@@ -79,6 +80,11 @@ struct DeadlineGateTests {
             }, discardLate: { _ in discarded.withLock { $0 = true } })
         }
 
+        // Each call arms its deadline after enqueueing. Even .skip must run
+        // the first call, so fire only once it has entered and both have armed.
+        #expect(await deadline.waitUntilArmed())
+        #expect(await deadline.waitUntilArmed())
+        deadline.fire()
         let firstOutcome = await first.value
         let secondOutcome = await second.value
         if case .finished = firstOutcome { Issue.record("Expected the blocked call to time out") }

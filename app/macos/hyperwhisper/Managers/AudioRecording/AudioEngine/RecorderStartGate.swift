@@ -83,8 +83,12 @@ final class RecorderStartGate: @unchecked Sendable {
         return snapshot.count > 0 ? failure(.failedFast, snapshot) : nil
     }
 
-    init(queue: DispatchQueue, timeout: DispatchTimeInterval) {
-        self.gate = DeadlineGate(queue: queue, timeout: timeout, queuedPastDeadline: .runAnyway)
+    convenience init(queue: DispatchQueue, timeout: DispatchTimeInterval) {
+        self.init(queue: queue, deadline: DeadlineGate.after(timeout))
+    }
+
+    init(queue: DispatchQueue, deadline: @escaping DeadlineGate.Deadline) {
+        self.gate = DeadlineGate(queue: queue, deadline: deadline, queuedPastDeadline: .runAnyway)
     }
 
     /// True while a call that already timed out is still blocked on the queue.

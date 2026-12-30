@@ -88,6 +88,8 @@ class TranscriptionProviderRouter {
 
     // MARK: - Dependencies
 
+    private let isOnline: () -> Bool
+
     /// Health monitor for validating provider readiness
     weak var providerHealthManager: CloudProviderHealthManager?
 
@@ -116,8 +118,10 @@ class TranscriptionProviderRouter {
     init(
         cloudWhisperExecute: @escaping RustRetry.Executor = { request, session in
             try await RustHTTPExecutor.execute(request, session: session)
-        }
+        },
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
     ) {
+        self.isOnline = isOnline
         // Providers will be configured as needed
         openAIProvider = CloudWhisperProvider(provider: .openai, execute: cloudWhisperExecute)
         groqProvider = CloudWhisperProvider(provider: .groq, execute: cloudWhisperExecute)
@@ -583,7 +587,7 @@ class TranscriptionProviderRouter {
             facts.health = RustCoreMapping.preflightHealth(status)
         }
         facts.providerReady = provider.isAvailable
-        facts.online = NetworkStatus.shared.isOnline
+        facts.online = isOnline()
 
         guard case let .blocked(_, reason) = cloudPreflightPlan(facts: facts) else {
             return provider

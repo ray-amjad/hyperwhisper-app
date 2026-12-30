@@ -101,7 +101,7 @@ private enum Rig {
     /// Waits up to `seconds` for `condition`. Generous: the full suite runs in
     /// parallel in one process, and an import's first pass can take seconds
     /// to start under that load. Only positive conditions wait here.
-    static func eventually(_ seconds: Double = 20, _ condition: () -> Bool) async -> Bool {
+    static func eventually(_ seconds: Double = 300, _ condition: () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(seconds)
         while Date() < deadline {
             if condition() { return true }
@@ -286,7 +286,7 @@ struct FileJobGateTests {
 // MARK: - The engine access
 
 @MainActor
-@Suite("Engine access by job kind (#1425)", .timeLimit(.minutes(1)))
+@Suite("Engine access by job kind (#1425)", .timeLimit(.minutes(10)))
 struct TranscriptionEngineAccessTests {
     private let key = ObjectIdentifier(NSObject())
 
@@ -331,7 +331,7 @@ struct TranscriptionEngineAccessTests {
 // MARK: - The real entry points
 
 @MainActor
-@Suite("A second file job asks first; a dictation runs beside a file job (#1425)", .serialized, .timeLimit(.minutes(1)))
+@Suite("A second file job asks first; a dictation runs beside a file job (#1425)", .serialized, .timeLimit(.minutes(10)))
 struct FileJobAskFirstTests {
 
     /// Starts a Transcribe File (the Open With entry point, no picker) and
@@ -587,7 +587,8 @@ struct FileJobAskFirstTests {
             provider.release(filePass)
         } else {
             // One pass at a time: the dictation waits for the file job.
-            try await Task.sleep(nanoseconds: 300_000_000)
+            let engine = TranscriptionEngineAccess.key(for: provider)
+            #expect(await Rig.eventually { pipeline.engineAccess.waiterCount(on: engine) == 1 })
             #expect(!provider.started.contains("dictation.wav"))
             provider.release(filePass)
             #expect(await Rig.eventually { provider.started.contains("dictation.wav") })

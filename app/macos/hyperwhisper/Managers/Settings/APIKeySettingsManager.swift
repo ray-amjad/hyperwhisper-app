@@ -47,6 +47,7 @@ class APIKeySettingsManager: ObservableObject {
     // MARK: - API Keys
 
     private let keychain: APIKeyStoring
+    private let isOnline: () -> Bool
     private var cachedKeys: [KeychainManager.APIKeyType: String] = [:]
 
     // A view can read a key while rendering. Cache even missing keys silently,
@@ -187,8 +188,12 @@ class APIKeySettingsManager: ObservableObject {
 
     // MARK: - Initialization
 
-    init(keychain: APIKeyStoring = KeychainManager.shared) {
+    init(
+        keychain: APIKeyStoring = KeychainManager.shared,
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
+    ) {
         self.keychain = keychain
+        self.isOnline = isOnline
         // Legacy keys must be migrated before the first lookup.
         if keychain.migrateFromUserDefaults() {
             logger.info("✅ API keys successfully migrated to secure keychain storage")
@@ -319,7 +324,7 @@ class APIKeySettingsManager: ObservableObject {
 
         // Check if we're offline first - if so and cloud is needed, return early
         let isCloudTranscription = (mode.model ?? "base").lowercased() == "cloud"
-        if isCloudTranscription && !NetworkStatus.shared.isOnline {
+        if isCloudTranscription && !isOnline() {
             return [MissingAPIKey(context: .offline)]
         }
 
@@ -362,7 +367,7 @@ class APIKeySettingsManager: ObservableObject {
         var missingKeys: [MissingAPIKey] = []
 
         let isCloudTranscription = snapshot.model.lowercased() == "cloud"
-        if isCloudTranscription && !NetworkStatus.shared.isOnline {
+        if isCloudTranscription && !isOnline() {
             return [MissingAPIKey(context: .offline)]
         }
 

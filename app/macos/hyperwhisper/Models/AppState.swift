@@ -1242,10 +1242,12 @@ class AppState: ObservableObject {
         if cachedSortedModeSnapshots.isEmpty {
             refreshCachedSortedModes()
         }
-        let allModes = cachedSortedModeSnapshots
+        return Self.availableModes(cachedSortedModeSnapshots, isOnline: NetworkStatus.shared.isOnline)
+    }
 
+    static func availableModes(_ allModes: [ModeSnapshot], isOnline: Bool) -> [ModeSnapshot] {
         // If online, return all modes
-        guard !NetworkStatus.shared.isOnline else {
+        guard !isOnline else {
             return allModes
         }
 

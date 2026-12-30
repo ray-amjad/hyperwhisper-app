@@ -37,6 +37,20 @@ import Atomics
 /// All methods are async and can be called from any actor context.
 class AudioFileConverter {
 
+    /// Tests can fail a specific step after the real reader and writer have started.
+    struct PumpOperations: Sendable {
+        var append: @Sendable (AVAssetWriterInput, CMSampleBuffer) -> Bool = { $0.append($1) }
+        var readerStatus: @Sendable (AVAssetReader) -> AVAssetReader.Status = { $0.status }
+        var finalWriterStatus: @Sendable (AVAssetWriter) -> AVAssetWriter.Status = { $0.status }
+        var cancelWriting: @Sendable (AVAssetWriter) -> Void = { $0.cancelWriting() }
+    }
+
+    private let pump: PumpOperations
+
+    init(pump: PumpOperations = PumpOperations()) {
+        self.pump = pump
+    }
+
     // MARK: - Public Methods
 
     /// Compress audio to AAC M4A using source sample rate and channels
@@ -537,7 +551,7 @@ class AudioFileConverter {
             let isFinished = ManagedAtomic(false)
 
             // Request media data and append samples as they become available
-            writerInput.requestMediaDataWhenReady(on: queue) {
+            writerInput.requestMediaDataWhenReady(on: queue) { [pump] in
                 // Early exit if already finished (another path resumed the continuation)
                 if isFinished.load(ordering: .acquiring) { return }
 
@@ -547,12 +561,12 @@ class AudioFileConverter {
 
                     if let sampleBuffer = readerOutput.copyNextSampleBuffer() {
                         // Append the sample buffer to the writer
-                        if !writerInput.append(sampleBuffer) {
+                        if !pump.append(writerInput, sampleBuffer) {
                             // Append failed - atomically mark as finished and cancel
                             if isFinished.exchange(true, ordering: .acquiring) == false {
                                 AppLogger.audio.error("\(logPrefix, privacy: .public): writerInput.append() returned false; writerStatus=\(assetWriter.status.rawValue) writerError=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
                                 assetReader.cancelReading()
-                                assetWriter.cancelWriting()
+                                pump.cancelWriting(assetWriter)
                                 continuation.resume(returning: false)
                             }
                             return
@@ -564,16 +578,18 @@ class AudioFileConverter {
                             writerInput.markAsFinished()
 
                             // Check reader status to distinguish success from failure
-                            if assetReader.status == .failed || assetReader.status == .cancelled {
-                                AppLogger.audio.error("\(logPrefix, privacy: .public): reader ended in status=\(assetReader.status.rawValue) error=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
-                                assetWriter.cancelWriting()
+                            let status = pump.readerStatus(assetReader)
+                            if status == .failed || status == .cancelled {
+                                AppLogger.audio.error("\(logPrefix, privacy: .public): reader ended in status=\(status.rawValue) error=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
+                                pump.cancelWriting(assetWriter)
                                 continuation.resume(returning: false)
                             } else {
                                 // Reader finished successfully, finalize writing
                                 assetWriter.finishWriting {
-                                    let completed = assetWriter.status == .completed
+                                    let status = pump.finalWriterStatus(assetWriter)
+                                    let completed = status == .completed
                                     if !completed {
-                                        AppLogger.audio.error("\(logPrefix, privacy: .public): writer.finishWriting completed with status=\(assetWriter.status.rawValue) error=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
+                                        AppLogger.audio.error("\(logPrefix, privacy: .public): writer.finishWriting completed with status=\(status.rawValue) error=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
                                     }
                                     continuation.resume(returning: completed)
                                 }

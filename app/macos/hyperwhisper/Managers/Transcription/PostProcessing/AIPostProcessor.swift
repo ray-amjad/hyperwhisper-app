@@ -107,6 +107,7 @@ class AIPostProcessor: ObservableObject {
 
     /// Settings manager for API keys
     private let settingsManager: SettingsManager
+    private let isOnline: () -> Bool
 
     /// License manager for HyperWhisper Cloud authentication
     /// Required for standalone HyperWhisper Cloud post-processing
@@ -128,8 +129,12 @@ class AIPostProcessor: ObservableObject {
 
     // MARK: - Initialization
     
-    init(settingsManager: SettingsManager) {
+    init(
+        settingsManager: SettingsManager,
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
+    ) {
         self.settingsManager = settingsManager
+        self.isOnline = isOnline
     }
     
     // MARK: - Public Methods
@@ -144,7 +149,13 @@ class AIPostProcessor: ObservableObject {
     ///   - mode: The transcription mode containing preset and processing settings
     ///   - applicationContext: Optional pre-captured application context (if nil, will gather fresh)
     /// - Returns: The AI-enhanced text, or original text if post-processing fails
-    func performAIPostProcessing(text: String, mode: Mode?, applicationContext: ApplicationContext? = nil, mutationSignal: MutationSignal? = nil) async throws -> String {
+    func performAIPostProcessing(
+        text: String,
+        mode: Mode?,
+        applicationContext: ApplicationContext? = nil,
+        mutationSignal: MutationSignal? = nil,
+        byokSession: URLSession? = nil
+    ) async throws -> String {
         let signal = mutationSignal ?? MutationSignal()
         didMutateLastRun = false
         // CHECK IF POST-PROCESSING IS ENABLED:
@@ -244,7 +255,7 @@ class AIPostProcessor: ObservableObject {
         
         // CONNECTIVITY CHECK:
         // If offline, skip AI post-processing and return original text
-        if processingMode.requiresInternet && !NetworkStatus.shared.isOnline {
+        if processingMode.requiresInternet && !isOnline() {
             AppLogger.transcription.warning("Offline; skipping AI post-processing and returning original text")
             return text
         }
@@ -369,7 +380,7 @@ class AIPostProcessor: ObservableObject {
                 AppLogger.network.debug("Request provider: \(provider.displayName, privacy: .public)")
                 AppLogger.logTranscription(.apiCall(endpoint: endpoint, status: 0))
                 
-                let (data, response) = try await CredentialNetworkCache.session.data(for: request)
+                let (data, response) = try await (byokSession ?? CredentialNetworkCache.session).data(for: request)
                 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw TranscriptionError.invalidResponse(details: nil)
@@ -721,7 +732,7 @@ class AIPostProcessor: ObservableObject {
 
         // From here `provider` is guaranteed `.localLLM` — every other provider was
         // routed to the non-streaming path above. The local LLM needs no API key.
-        if processingMode.requiresInternet && !NetworkStatus.shared.isOnline { return text }
+        if processingMode.requiresInternet && !isOnline() { return text }
 
         // BUILD SYSTEM PROMPT (centralized):
         // Fetch vocabulary data for improved accuracy
@@ -1027,7 +1038,7 @@ class AIPostProcessor: ObservableObject {
         }
 
         // STEP 3: Check network connectivity
-        guard NetworkStatus.shared.isOnline else {
+        guard isOnline() else {
             AppLogger.transcription.warning("HyperWhisper Cloud post-processing skipped: Offline")
             return text
         }
@@ -1284,7 +1295,7 @@ class AIPostProcessor: ObservableObject {
         }
 
         // STEP 4: Check network connectivity
-        guard NetworkStatus.shared.isOnline else {
+        guard isOnline() else {
             AppLogger.transcription.warning("Custom endpoint post-processing skipped: Offline")
             return text
         }

@@ -27,10 +27,6 @@ struct RecorderStartGateTests {
         DispatchQueue(label: "RecorderStartGateTests.\(UUID().uuidString)")
     }
 
-    private static func makeGate(on queue: DispatchQueue = makeQueue(), timeoutMs: Int = 100) -> RecorderStartGate {
-        RecorderStartGate(queue: queue, timeout: .milliseconds(timeoutMs))
-    }
-
     /// Wait on a thread of its own, so a blocked semaphore never starves the
     /// cooperative pool that every other suite shares.
     private static func wait(_ semaphore: DispatchSemaphore, seconds: Double = 120) async -> Bool {
@@ -39,8 +35,6 @@ struct RecorderStartGateTests {
 
     /// True once every block already on `queue` has finished. The queue is serial,
     /// so the marker runs only after an abandoned call and its count decrement.
-    /// Not a `gate.run`: that has its own 100 ms deadline, which a loaded runner
-    /// can miss.
     private static func drain(_ queue: DispatchQueue) async -> Bool {
         let drained = DispatchSemaphore(value: 0)
         queue.async { drained.signal() }
@@ -48,7 +42,7 @@ struct RecorderStartGateTests {
     }
 
     @Test func workThatFinishesInTimeReturnsItsValue() async throws {
-        let gate = Self.makeGate(timeoutMs: 120_000)
+        let gate = RecorderStartGate(queue: Self.makeQueue(), deadline: { _ in })
         let discarded = OSAllocatedUnfairLock(initialState: false)
 
         let value = try await gate.run({ 42 }, discardLate: { _ in discarded.withLock { $0 = true } })
@@ -59,7 +53,7 @@ struct RecorderStartGateTests {
     }
 
     @Test func workThatThrowsInTimeRethrowsItsError() async {
-        let gate = Self.makeGate(timeoutMs: 120_000)
+        let gate = RecorderStartGate(queue: Self.makeQueue(), deadline: { _ in })
 
         await #expect(throws: WorkFailed.self) {
             _ = try await gate.run({ () throws -> Int in throw WorkFailed() }, discardLate: { _ in })
@@ -67,9 +61,19 @@ struct RecorderStartGateTests {
         #expect(gate.hasAbandonedWork == false)
     }
 
+    @Test func aDeadlineFiredAfterSuccessDoesNotBlockTheNextStart() async throws {
+        let deadline = ManualDeadline()
+        let gate = RecorderStartGate(queue: Self.makeQueue(), deadline: deadline.deadline)
+        let value = try await gate.run({ 42 }, discardLate: { _ in Issue.record("Discarded a completed start") })
+        #expect(value == 42)
+        #expect(await deadline.waitUntilArmed())
+        deadline.fire()
+        #expect(gate.failureIfBlocked() == nil)
+    }
+
     @Test func blockedWorkTimesOutThenItsLateValueIsDiscarded() async throws {
         let queue = Self.makeQueue()
-        let gate = Self.makeGate(on: queue)
+        let gate = RecorderStartGate(queue: queue, deadline: ManualDeadline.immediately)
         let release = DispatchSemaphore(value: 0)
         let discardedValue = OSAllocatedUnfairLock<Int?>(initialState: nil)
         let discardRan = DispatchSemaphore(value: 0)
@@ -103,7 +107,7 @@ struct RecorderStartGateTests {
 
     @Test func supersededTimeoutDoesNotCountAsAReportedFailure() async throws {
         let queue = Self.makeQueue()
-        let gate = Self.makeGate(on: queue)
+        let gate = RecorderStartGate(queue: queue, deadline: ManualDeadline.immediately)
         let release = DispatchSemaphore(value: 0)
         defer { release.signal() }
         do {
@@ -120,29 +124,34 @@ struct RecorderStartGateTests {
 
     @Test func timeoutThenImmediateRefusalPreservesBothSnapshotsAndReportsRecovery() async throws {
         let queue = Self.makeQueue()
-        let gate = Self.makeGate(on: queue)
+        let deadline = ManualDeadline()
+        let gate = RecorderStartGate(queue: queue, deadline: deadline.deadline)
         let release = DispatchSemaphore(value: 0)
         defer { release.signal() }
         let entered = DispatchSemaphore(value: 0)
         let returns = OSAllocatedUnfairLock(initialState: [Int]())
-        let timeout: RecorderStartGate.Failure
-        do {
-            _ = try await gate.run({
+        let start = Task {
+            try await gate.run({
                 entered.signal()
                 _ = release.wait(timeout: .now() + Self.blockCap)
                 return 1
             }, discardLate: { _ in }, lateReturn: { ms in
                 returns.withLock { $0.append(ms) }
             }, timeoutError: { $0 })
+        }
+        #expect(await deadline.waitUntilArmed())
+        #expect(await Self.wait(entered))
+        // Include a known interval in the blocked work before taking either snapshot.
+        try await Task.sleep(for: .milliseconds(10))
+        deadline.fire()
+        let timeout: RecorderStartGate.Failure
+        do {
+            _ = try await start.value
             Issue.record("Expected timeout")
             return
         } catch let failure as RecorderStartGate.Timeout {
             timeout = gate.propagated(failure)
         }
-        #expect(await Self.wait(entered))
-        // Include a known interval in the blocked work even on a runner
-        // which did not start the queue until after the timeout.
-        try await Task.sleep(for: .milliseconds(10))
         let refused = try #require(gate.failureIfBlocked())
         release.signal()
         #expect(await Self.drain(queue))
@@ -156,7 +165,7 @@ struct RecorderStartGateTests {
             #expect(snapshot.metadata["abandoned_call_count"] as? Int == 1)
             #expect((snapshot.metadata["abandoned_age_ms"] as? Int ?? -1) >= 0)
         }
-        #expect(refused.abandoned.oldestAgeMs >= 10)
+        #expect(timeout.abandoned.oldestAgeMs >= 10)
         #expect(refused.abandoned.oldestAgeMs >= timeout.abandoned.oldestAgeMs)
         let reported = returns.withLock { $0 }
         #expect(reported.count == 1)
@@ -166,7 +175,7 @@ struct RecorderStartGateTests {
 
     @Test func blockedWorkThatLaterThrowsIsNotDiscardedButStillClears() async throws {
         let queue = Self.makeQueue()
-        let gate = Self.makeGate(on: queue)
+        let gate = RecorderStartGate(queue: queue, deadline: ManualDeadline.immediately)
         let release = DispatchSemaphore(value: 0)
         let discarded = OSAllocatedUnfairLock(initialState: false)
         let lateReturns = OSAllocatedUnfairLock(initialState: 0)

@@ -122,13 +122,13 @@ private final class RecordingStopper: @unchecked Sendable {
     }
 }
 
-/// A stop deadline the test fires by hand, so whether a stop times out never
-/// depends on how fast a loaded machine runs the stop against a timer (#1866).
-private final class ManualDeadline: @unchecked Sendable {
+/// A gate deadline the test fires by hand, so whether work times out never
+/// depends on how fast a loaded machine runs the work against a timer (#1866).
+final class ManualDeadline: @unchecked Sendable {
     private let pending = OSAllocatedUnfairLock<[@Sendable () -> Void]>(initialState: [])
     private let armed = DispatchSemaphore(value: 0)
 
-    /// A deadline that fires as soon as the stop is queued.
+    /// A deadline that fires as soon as the work is queued.
     static let immediately: DeadlineGate.Deadline = { fire in fire() }
 
     var deadline: DeadlineGate.Deadline {
@@ -138,7 +138,7 @@ private final class ManualDeadline: @unchecked Sendable {
         }
     }
 
-    /// True once a stop has queued its work and armed this deadline.
+    /// True once a call has queued its work and armed this deadline.
     func waitUntilArmed() async -> Bool {
         await waitOffThePool(for: armed, seconds: hangFailsafe)
     }

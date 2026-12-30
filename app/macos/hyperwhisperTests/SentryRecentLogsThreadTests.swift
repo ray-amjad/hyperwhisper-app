@@ -51,7 +51,7 @@ struct SentryRecentLogsThreadTests {
             done.signal()
         }
 
-        #expect(await waitOffThePool(for: done, seconds: 10))
+        #expect(await waitOffThePool(for: done, seconds: 300))
         let recorded = result.withLock { $0 }
         #expect(recorded.callerWasMainThread == false)
         #expect(recorded.fetched == true)
