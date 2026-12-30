@@ -15,11 +15,15 @@ const mutations = new Set([
   "admin.customers.refund",
 ]);
 
+export function screenPath(name, legacy) {
+  const group = legacy ? "trpc" : "app";
+  const operation = legacy ? name : name.replaceAll(".", "/");
+  return `/api/${group}/${operation}`;
+}
+
 export function adapter(request, legacy) {
   return async function call(name, input, cookie) {
-    const path = legacy
-      ? "/api/trpc/" + name
-      : "/api/app/" + name.replaceAll(".", "/");
+    const path = screenPath(name, legacy);
     const portArg = process.argv.find((arg) => arg.startsWith("--port="));
     const portIndex = process.argv.indexOf("--port");
     const origin =

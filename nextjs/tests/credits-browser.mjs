@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
+import { screenPath } from "./http/adapter.mjs";
 import { withWorker } from "./http/worker.mjs";
 import { hash, mailbox, seed } from "./http/fixtures.mjs";
 import { checkoutUrl, fakeServices } from "./http/outbound.mjs";
@@ -161,7 +162,7 @@ await withWorker(
           const address = "download-" + width + "@example.test";
           await input.fill(address);
           const submitted = tab.waitForResponse(
-            "**/api/trpc/download.recordDownload",
+            origin + screenPath("download.recordDownload", true),
           );
           await input.press("Enter");
           const response = await submitted;
