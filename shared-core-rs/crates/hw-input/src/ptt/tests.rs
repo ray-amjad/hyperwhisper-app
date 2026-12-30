@@ -63,6 +63,12 @@ impl Driver {
         Self::new(PttConfig::new(2000, 100, double_press_lock))
     }
 
+    fn windows(double_press_lock: bool) -> Self {
+        let mut d = Self::linux(double_press_lock);
+        d.config.has_hardware_probe = true;
+        d
+    }
+
     /// macOS: 1000 ms minimum lock, no key-up debounce.
     fn macos(double_press_lock: bool) -> Self {
         Self::new(PttConfig::new(1000, 0, double_press_lock))
@@ -225,7 +231,11 @@ fn push_to_talk_double_lock() {
 fn fast_double_tap_locks_inside_the_release_debounce() {
     // The second tap can start or finish after the original 250 ms deadline.
     for tap_ms in [60, 100, 200] {
-        for mut d in [Driver::linux(true), Driver::macos(true)] {
+        for mut d in [
+            Driver::linux(true),
+            Driver::windows(true),
+            Driver::macos(true),
+        ] {
             d.press();
             d.advance(tap_ms);
             d.release();
@@ -240,66 +250,17 @@ fn fast_double_tap_locks_inside_the_release_debounce() {
     }
 }
 
+// Down 0, up 60, down 120, up 180/300, another key 20 ms later.
+// No further press. On origin/main both shortcuts cancel before recording.
 #[test]
-fn interference_during_the_second_release_debounce_still_allows_locking() {
-    // Tap two can finish on either side of the 250 ms activation deadline.
-    for second_up in [300, 180] {
-        let mut d = Driver::linux(true);
-        d.press();
-        d.advance(60);
-        d.release();
-        d.advance(60);
-        d.press();
-        d.advance(second_up - 120);
-        d.release();
-        d.advance(20);
-        d.send(PttEvent::Interference);
-        d.advance(80);
-
-        assert_eq!(d.state.state, PttState::LatchActive);
-        assert_eq!(d.state.last_lock_ms, Some(second_up));
-        assert_eq!((d.pressed, d.released, d.interfered), (1, 0, 0));
-    }
-}
-
-// Down 0, false up 200, down 230, activation 250, real up 300, stop 400.
-// If the probe still reports held at 400, the next real up must stop instead.
-#[test]
-fn unconfirmed_release_spanning_activation_is_a_hold() {
-    for held in [false, true] {
-        let mut d = Driver::linux(true);
-        d.press();
-        d.advance(200);
-        d.release();
-        d.advance(30);
-        d.press();
-        d.advance(20);
-        assert_eq!(d.pressed, 1);
-        assert!(d.state.entered_via_hold);
-        d.advance(50);
-        d.release();
-        d.physically_held = held;
-        d.advance(100);
-        if held {
-            assert_eq!(d.state.state, PttState::PttActive);
-            assert!(d.state.key_down && d.state.entered_via_hold);
-            d.physically_held = false;
-            d.release();
-            d.advance(100);
-        }
-        assert_eq!(d.state.state, PttState::Idle);
-        assert_eq!((d.pressed, d.released, d.interfered), (1, 1, 0));
-        assert!(d.deadlines.is_empty());
-    }
-}
-
-// Down 0, up 60, down 120, false up 180 or 300, another key 20 ms later.
-// A returning down or the hardware check proves the shortcut was still held.
-#[test]
-fn interference_during_a_spurious_second_release_cancels() {
+fn interference_during_the_second_release_requires_confirmation() {
     for second_up in [180, 300] {
-        for probe in [false, true] {
-            let mut d = Driver::linux(true);
+        for probe in [None, Some(true), Some(false)] {
+            let mut d = if probe.is_some() {
+                Driver::windows(true)
+            } else {
+                Driver::linux(true)
+            };
             d.press();
             d.advance(60);
             d.release();
@@ -309,35 +270,99 @@ fn interference_during_a_spurious_second_release_cancels() {
             d.release();
             d.advance(20);
             d.send(PttEvent::Interference);
-            if probe {
-                d.physically_held = true;
+            if let Some(held) = probe {
+                assert_eq!(d.interfered, 0);
+                d.physically_held = held;
             } else {
-                d.advance(10);
-                d.press();
+                assert_eq!(d.reason(), PttReason::InterferenceCancelled);
             }
             d.advance(2000);
-            assert_eq!(d.state, PttMachineState::idle());
-            assert_eq!(
-                (d.pressed, d.released, d.interfered),
-                (usize::from(second_up > 250), 0, 1)
-            );
+            if probe == Some(false) {
+                assert_eq!(d.state.state, PttState::LatchActive);
+                assert_eq!(d.state.last_lock_ms, Some(second_up));
+                assert_eq!((d.pressed, d.released, d.interfered), (1, 0, 0));
+            } else {
+                assert_eq!(d.state, PttMachineState::idle());
+                let starts = usize::from(probe.is_some() && second_up > 250);
+                assert_eq!((d.pressed, d.released, d.interfered), (starts, 0, 1));
+                assert_eq!(d.keyboard_resets, 1);
+            }
             assert!(!d.interference_armed);
             assert!(d.deadlines.is_empty());
         }
     }
 }
 
+// Down 0, up 60, down 120, up 180, interference 200, down 210.
+// The returning press alone cannot confirm what happened at 180.
 #[test]
-fn spurious_second_release_during_a_fast_double_tap_never_locks() {
-    // The original activation timer can fire before or during the second debounce.
-    for second_up in [180, 300] {
-        let mut d = Driver::linux(true);
+fn returning_press_during_interference_waits_for_the_probe() {
+    for held in [true, false] {
+        let mut d = Driver::windows(true);
         d.press();
         d.advance(60);
         d.release();
         d.advance(60);
         d.press();
-        d.advance(second_up - 120);
+        d.advance(60);
+        d.release();
+        d.advance(20);
+        d.send(PttEvent::Interference);
+        d.advance(10);
+        d.press();
+        assert_eq!(d.interfered, 0);
+        d.physically_held = held;
+        d.advance(70);
+        assert_eq!(d.interfered, usize::from(held));
+        assert_eq!(
+            d.state.state,
+            if held {
+                PttState::Idle
+            } else {
+                PttState::LatchActive
+            }
+        );
+        assert!(d.deadlines.is_empty());
+    }
+}
+
+// Down 0, up 200, down 230, up 300. Crossing 250 isn't evidence of a hold.
+// On origin/main the 100 ms debounce merges these into one tap at 400 and
+// stops at 1900. Fast double taps must lock just like zero-debounce macOS.
+#[test]
+fn genuine_double_tap_spanning_activation_locks() {
+    for mut d in [
+        Driver::linux(true),
+        Driver::windows(true),
+        Driver::macos(true),
+    ] {
+        d.press();
+        d.advance(200);
+        d.release();
+        d.advance(30);
+        d.press();
+        d.advance(70);
+        d.release();
+        d.advance(100);
+        assert_eq!(d.state.state, PttState::LatchActive);
+        assert_eq!(d.state.last_lock_ms, Some(300));
+        d.advance(2000);
+        assert_eq!((d.pressed, d.released, d.interfered), (1, 0, 0));
+        assert!(d.deadlines.is_empty());
+    }
+}
+
+#[test]
+fn spurious_second_release_during_a_fast_double_tap_never_locks() {
+    // The original activation timer can fire before or during the second debounce.
+    for (first_up, second_down, second_up) in [(60, 120, 180), (60, 120, 300), (200, 230, 300)] {
+        let mut d = Driver::windows(true);
+        d.press();
+        d.advance(first_up);
+        d.release();
+        d.advance(second_down - first_up);
+        d.press();
+        d.advance(second_up - second_down);
         d.release();
         d.physically_held = true;
         d.advance(100);
@@ -374,10 +399,40 @@ fn fast_tap_window_ends_at_release_even_if_confirmation_is_late() {
     assert_eq!(d.state.last_lock_ms, Some(180));
 }
 
+// These are the no-probe timer deadlines on origin/main. A second press
+// that stays down is not a double tap, and neither is a single release.
+#[test]
+fn no_probe_preserves_activation_and_single_tap_deadlines() {
+    for lock in [false, true] {
+        let mut d = Driver::linux(lock);
+        d.press();
+        d.advance(200);
+        d.release();
+        d.advance(30);
+        d.press();
+        d.advance(319);
+        assert_eq!(d.pressed, 0);
+        d.advance(1); // first debounce at 300, then 250 ms activation
+        assert_eq!(d.reason(), PttReason::HoldActivated);
+        d.release();
+        d.advance(100);
+        assert_eq!((d.pressed, d.released), (1, 1));
+    }
+
+    let mut d = Driver::linux(true);
+    d.press();
+    d.advance(100);
+    d.release();
+    d.advance(1599);
+    assert_eq!((d.pressed, d.released), (1, 0));
+    d.advance(1); // debounce at 200, then the 1500 ms window
+    assert_eq!(d.reason(), PttReason::LatchTimeoutStopped);
+}
+
 #[test]
 fn spurious_release_keeps_the_original_activation_deadline() {
     for lock in [false, true] {
-        let mut d = Driver::linux(lock);
+        let mut d = Driver::windows(lock);
         d.press();
         d.advance(200);
         d.release();
@@ -397,7 +452,7 @@ fn spurious_release_keeps_the_original_activation_deadline() {
 
 #[test]
 fn lock_window_runs_from_the_first_release() {
-    let mut d = Driver::linux(true);
+    let mut d = Driver::windows(true);
     d.press();
     d.advance(100);
     d.release();
@@ -829,7 +884,7 @@ fn zero_debounce_commits_the_release_in_one_step() {
 /// original activation deadline still applies.
 #[test]
 fn hardware_held_key_discards_a_spurious_release_during_activation() {
-    let mut d = Driver::linux(false);
+    let mut d = Driver::windows(false);
     d.press();
 
     // The head loses the key-down that came back inside the debounce window, so
@@ -851,7 +906,7 @@ fn hardware_held_key_discards_a_spurious_release_during_activation() {
 
 #[test]
 fn hardware_held_after_the_activation_deadline_starts_immediately() {
-    let mut d = Driver::linux(true);
+    let mut d = Driver::windows(true);
     d.press();
     d.advance(200);
     d.release();
@@ -964,9 +1019,9 @@ fn every_stop_disarms_interference() {
     d.press();
     d.release();
     d.advance(100);
-    d.advance(1300);
+    d.advance(1400);
     d.press();
-    d.advance(190); // 1590 ms since the first release: past the window
+    d.advance(200); // 1600 ms since the first tap: past the window
     d.release();
     assert_eq!(d.released, 1);
     assert!(!d.interference_armed);

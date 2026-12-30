@@ -11063,7 +11063,8 @@ internal record HwPttConfig (
     /// `0` commits a release immediately, which is what macOS does.
     /// </summary>
     ulong @keyUpDebounceMs, 
-    bool @doublePressLock
+    bool @doublePressLock,
+    bool @hasHardwareProbe
 ) {
 }
 
@@ -11076,7 +11077,8 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             @doublePressWindowMs: FfiConverterUInt64.INSTANCE.Read(stream),
             @minimumLockMs: FfiConverterUInt64.INSTANCE.Read(stream),
             @keyUpDebounceMs: FfiConverterUInt64.INSTANCE.Read(stream),
-            @doublePressLock: FfiConverterBoolean.INSTANCE.Read(stream)
+            @doublePressLock: FfiConverterBoolean.INSTANCE.Read(stream),
+            @hasHardwareProbe: FfiConverterBoolean.INSTANCE.Read(stream)
         );
     }
 
@@ -11086,7 +11088,8 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@doublePressWindowMs)
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@minimumLockMs)
             + FfiConverterUInt64.INSTANCE.AllocationSize(value.@keyUpDebounceMs)
-            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@doublePressLock);
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@doublePressLock)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@hasHardwareProbe);
     }
 
     public override void Write(HwPttConfig value, BigEndianStream stream) {
@@ -11095,6 +11098,7 @@ class FfiConverterTypeHwPttConfig: FfiConverterRustBuffer<HwPttConfig> {
             FfiConverterUInt64.INSTANCE.Write(value.@minimumLockMs, stream);
             FfiConverterUInt64.INSTANCE.Write(value.@keyUpDebounceMs, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@doublePressLock, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@hasHardwareProbe, stream);
     }
 }
 

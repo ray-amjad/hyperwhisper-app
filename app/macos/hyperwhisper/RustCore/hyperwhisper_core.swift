@@ -7105,18 +7105,20 @@ public struct HwPttConfig {
      */
     public var keyUpDebounceMs: UInt64
     public var doublePressLock: Bool
+    public var hasHardwareProbe: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(activationDelayMs: UInt64, doublePressWindowMs: UInt64, minimumLockMs: UInt64, 
         /**
          * `0` commits a release immediately, which is what macOS does.
-         */keyUpDebounceMs: UInt64, doublePressLock: Bool) {
+         */keyUpDebounceMs: UInt64, doublePressLock: Bool, hasHardwareProbe: Bool) {
         self.activationDelayMs = activationDelayMs
         self.doublePressWindowMs = doublePressWindowMs
         self.minimumLockMs = minimumLockMs
         self.keyUpDebounceMs = keyUpDebounceMs
         self.doublePressLock = doublePressLock
+        self.hasHardwareProbe = hasHardwareProbe
     }
 }
 
@@ -7139,6 +7141,9 @@ extension HwPttConfig: Equatable, Hashable {
         if lhs.doublePressLock != rhs.doublePressLock {
             return false
         }
+        if lhs.hasHardwareProbe != rhs.hasHardwareProbe {
+            return false
+        }
         return true
     }
 
@@ -7148,6 +7153,7 @@ extension HwPttConfig: Equatable, Hashable {
         hasher.combine(minimumLockMs)
         hasher.combine(keyUpDebounceMs)
         hasher.combine(doublePressLock)
+        hasher.combine(hasHardwareProbe)
     }
 }
 
@@ -7163,7 +7169,8 @@ public struct FfiConverterTypeHwPttConfig: FfiConverterRustBuffer {
                 doublePressWindowMs: FfiConverterUInt64.read(from: &buf), 
                 minimumLockMs: FfiConverterUInt64.read(from: &buf), 
                 keyUpDebounceMs: FfiConverterUInt64.read(from: &buf), 
-                doublePressLock: FfiConverterBool.read(from: &buf)
+                doublePressLock: FfiConverterBool.read(from: &buf),
+                hasHardwareProbe: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -7173,6 +7180,7 @@ public struct FfiConverterTypeHwPttConfig: FfiConverterRustBuffer {
         FfiConverterUInt64.write(value.minimumLockMs, into: &buf)
         FfiConverterUInt64.write(value.keyUpDebounceMs, into: &buf)
         FfiConverterBool.write(value.doublePressLock, into: &buf)
+        FfiConverterBool.write(value.hasHardwareProbe, into: &buf)
     }
 }
 
