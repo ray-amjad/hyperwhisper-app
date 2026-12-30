@@ -507,6 +507,15 @@ export async function addCredits(
       });
     }
 
+    // A temporary test key (`temporary-keys.ts`) cannot be topped up: these
+    // credits would outlive its hour.
+    if (license.expiresAt) {
+      throw new ApiError({
+        code: "BAD_REQUEST",
+        message: "This is a temporary test key. It cannot get more credits.",
+      });
+    }
+
     // Credits are pooled per account: grant to and read the license's owning
     // user, so the added credits land on the same wallet every key reads.
     log.userId = license.userId;
