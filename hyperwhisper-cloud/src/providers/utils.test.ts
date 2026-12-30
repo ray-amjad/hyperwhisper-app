@@ -11,14 +11,17 @@ import {
   isExplicitLanguage,
   providerHttpError,
   quotaExhaustedReason,
-  readRequiredJsonString,
+  readJson200,
   readPollJson,
+  readRequiredJsonString,
+  readTranscriptText,
   splitVocabularyTerms,
   upstreamDurationOrNull,
 } from './utils';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import { readUpstreamError } from './upstream-error';
 import type { TranscriptionResult } from './types';
+import { captureProviderEvent } from './test-support';
 import { saveEnv } from '../test-support/env';
 
 describe('computeUploadTimeoutMs (size-scaled audio-upload budget)', () => {
@@ -625,6 +628,34 @@ describe('emptyTranscriptOutcome — request-length fallback is opt-in (issue #7
       }));
       expect(result).toBe(noSpeechResult);
     }
+  });
+});
+
+test.each([
+  ['null', 'json_null'],
+  ['["private"]', 'json_array'],
+  ['"private"', 'json_string'],
+])('readJson200 logs only the shape of a %s response', async (raw, bodyKind) => {
+  const details = await captureProviderEvent('provider.parse_error', async () => {
+    const response = new Response(raw, { headers: { 'content-type': 'application/json' } });
+    await expect(readJson200('test', 'Test', response, performance.now())).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+  expect(details).toEqual({
+    provider: 'test', requestId: undefined, attempt: undefined, elapsedMs: expect.any(Number),
+    contentType: 'application/json', contentEncoding: 'none', bodyLength: raw.length, bodyKind,
+  });
+});
+
+describe('readTranscriptText', () => {
+  test('reports only the field and its type when a transcript is not a string', async () => {
+    const details = await captureProviderEvent('provider.parse_error', async () => {
+      expect(() => readTranscriptText(
+        'test', 'Test', 'text', { content: 'private' }, 200, performance.now(), { requestId: 'r1', attempt: 2 },
+      )).toThrow(ProviderUnavailableError);
+    });
+    expect(details).toEqual({
+      provider: 'test', requestId: 'r1', attempt: 2, elapsedMs: expect.any(Number), field: 'text', fieldType: 'object',
+    });
   });
 });
 

@@ -13,7 +13,8 @@
 // `./redis-core`, so a plain import always resolves to the real thing whatever
 // order bun walks the tree in.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { redisServerPath, useRedisServer } from '../test-support/redis-server';
 // The REAL error classes, not a hand-rolled stand-in. A fixture that assigns
 // `error.name = 'UpstashError'` only ever confirms the fixture's own field, so
 // it cannot notice the library renaming or restructuring what it throws. This
@@ -1064,56 +1065,17 @@ describe('the round trip a request actually makes', () => {
 // The licence-entry script run for real, against a local redis-server, through
 // `cacheLicense` and `getCachedLicense` (only the transport is swapped: Bun's RESP
 // client for Upstash's REST one, serialising as Upstash does). Skipped where no
-// `redis-server` binary is on PATH, as `credit-hold-store.test.ts` is.
-const redisServerPath = Bun.which('redis-server');
-
+// `redis-server` binary is on PATH.
 describe.skipIf(!redisServerPath)('the licence entry on redis-server (#1899)', () => {
-  const port = 20_000 + Math.floor(Math.random() * 20_000);
-  let server: ReturnType<typeof Bun.spawn> | undefined;
-  let client: InstanceType<typeof Bun.RedisClient> | undefined;
-
-  const store: RedisStore = {
-    async get<TData = unknown>(key: string): Promise<TData | null> {
-      const raw = await client!.send('GET', [key]) as string | null;
-      return raw === null ? null : JSON.parse(raw) as TData;
-    },
-    async set(key: string, value: unknown, opts: { ex: number }): Promise<unknown> {
-      return await client!.send('SET', [key, JSON.stringify(value), 'EX', String(opts.ex)]);
-    },
-    async eval<TArgs extends unknown[], TData = unknown>(script: string, keys: string[], args: TArgs): Promise<TData> {
-      return await client!.send('EVAL', [script, String(keys.length), ...keys, ...args.map(String)]) as TData;
-    },
-  };
-  const write = (license: CachedLicense) => cacheLicense(() => store, 'KEY-123', license);
-  const read = () => getCachedLicense(() => store, 'KEY-123');
+  const { send, store } = useRedisServer();
+  const write = (license: CachedLicense) => cacheLicense(store, 'KEY-123', license);
+  const read = () => getCachedLicense(store, 'KEY-123');
 
   const refusalAt = (issuedAtMs: number): CachedLicense => ({ isValid: false, credits: 0, cachedAt: 'r', issuedAtMs });
   const validAt = (issuedAtMs: number, credits = 12): CachedLicense => ({ isValid: true, credits, cachedAt: 'v', issuedAtMs });
 
-  beforeAll(async () => {
-    server = Bun.spawn([redisServerPath!, '--port', String(port), '--save', '', '--appendonly', 'no'], {
-      stdout: 'ignore',
-      stderr: 'ignore',
-    });
-    client = new Bun.RedisClient(`redis://127.0.0.1:${port}`);
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      try {
-        await client.send('PING', []);
-        return;
-      } catch {
-        await Bun.sleep(50);
-      }
-    }
-    throw new Error('redis-server did not start');
-  });
-
-  afterAll(() => {
-    client?.close();
-    server?.kill();
-  });
-
   beforeEach(async () => {
-    await client!.send('FLUSHALL', []);
+    await send('FLUSHALL');
   });
 
   test('a slow success to a call asked BEFORE a refusal leaves the refusal in place', async () => {
@@ -1148,21 +1110,21 @@ describe.skipIf(!redisServerPath)('the licence entry on redis-server (#1899)', (
   });
 
   test('replaces a stored entry with no stamp, or one that is not JSON', async () => {
-    await client!.send('SET', [ENTRY, JSON.stringify(validLicense)]);
+    await send('SET', ENTRY, JSON.stringify(validLicense));
     await write(refusalAt(1));
     expect(await read()).toEqual(refusalAt(1));
-    await client!.send('SET', [ENTRY, 'not json']);
+    await send('SET', ENTRY, 'not json');
     await write(refusalAt(1));
     expect(await read()).toEqual(refusalAt(1));
   });
 
   test('a written entry carries the 1 hour TTL; a dropped one does not refresh it', async () => {
     await write(refusalAt(2_000));
-    await client!.send('EXPIRE', [ENTRY, '10']);
+    await send('EXPIRE', ENTRY, '10');
     await write(validAt(1_000));
-    expect(Number(await client!.send('TTL', [ENTRY]))).toBeLessThanOrEqual(10);
+    expect(Number(await send('TTL', ENTRY))).toBeLessThanOrEqual(10);
     await write(refusalAt(3_000));
-    expect(Number(await client!.send('TTL', [ENTRY]))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
+    expect(Number(await send('TTL', ENTRY))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
   });
 
   test('of many replies landing at once, the one asked last is what stays', async () => {
@@ -1176,22 +1138,22 @@ describe.skipIf(!redisServerPath)('the licence entry on redis-server (#1899)', (
   // Account Key rotation: the site calls /internal/license-cache/invalidate.
   test('invalidating a cached VALID key makes the next read a refusal for the full hour', async () => {
     await write(validAt(1_000));
-    expect(await invalidateCachedLicense(() => store, 'KEY-123', 5_000)).toBe(true);
+    expect(await invalidateCachedLicense(store, 'KEY-123', 5_000)).toBe(true);
     const after = await read();
     expect(after?.isValid).toBe(false);
     expect(after?.issuedAtMs).toBe(5_000);
-    expect(Number(await client!.send('TTL', [ENTRY]))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
+    expect(Number(await send('TTL', ENTRY))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
   });
 
   test('a slow "valid" reply asked BEFORE the rotation cannot undo the invalidation', async () => {
-    await invalidateCachedLicense(() => store, 'KEY-123', 5_000);
+    await invalidateCachedLicense(store, 'KEY-123', 5_000);
     // A charge or validate sent at 4 999, before the site rotated the key.
     await write(validAt(4_999, 99));
     expect((await read())?.isValid).toBe(false);
   });
 
   test('invalidating a key with no entry still stores the refusal', async () => {
-    expect(await invalidateCachedLicense(() => store, 'KEY-123', 5_000)).toBe(true);
+    expect(await invalidateCachedLicense(store, 'KEY-123', 5_000)).toBe(true);
     expect((await read())?.isValid).toBe(false);
   });
 });

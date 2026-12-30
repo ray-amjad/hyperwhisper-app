@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { saveEnv, stubEnv } from './env';
 
 const NAME = 'HW_TEST_SUPPORT_ENV_PROBE';
 
-afterEach(() => {
-  delete process.env[NAME];
+let restoreProbe: () => void;
+beforeEach(() => {
+  restoreProbe = stubEnv(NAME, undefined);
 });
+afterEach(() => restoreProbe());
 
 describe('stubEnv', () => {
   test('sets a var that was unset, and the restore deletes the key again', () => {

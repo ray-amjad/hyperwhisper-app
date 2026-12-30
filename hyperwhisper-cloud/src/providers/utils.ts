@@ -365,6 +365,78 @@ export function unparsedBodyKind(raw: string): 'html' | 'json_truncated' | 'othe
   return 'other';
 }
 
+type TranscriptField = 'text' | 'combinedPhrases[0].text';
+
+function responseHeadersForLog(response: Response) {
+  return {
+    contentType: response.headers.get('content-type') ?? 'unknown',
+    contentEncoding: response.headers.get('content-encoding') ?? 'none',
+  };
+}
+
+function readErrorShape(error: unknown) {
+  return { errorName: error instanceof Error ? error.name : typeof error };
+}
+
+function malformedBodyShape(raw: string, parsed?: unknown) {
+  const bodyKind = parsed === undefined ? unparsedBodyKind(raw)
+    : Array.isArray(parsed) ? 'json_array'
+    : parsed === null ? 'json_null'
+    : `json_${typeof parsed}`;
+  return { bodyLength: raw.length, bodyKind };
+}
+
+/** Pick safe fields explicitly. Neither the body nor a parser error can be logged. */
+function logParseError(
+  provider: string,
+  context: ProviderRequestContext,
+  failure:
+    | { elapsedMs: number; field: TranscriptField; value: unknown }
+    | { elapsedMs: number; response: Response; raw: string; parsed?: unknown }
+    | { polls: number; response: Response; raw: string | undefined; error: unknown },
+) {
+  let details: Record<string, unknown>;
+  if ('field' in failure) {
+    details = { elapsedMs: failure.elapsedMs, field: failure.field, fieldType: typeof failure.value };
+  } else if ('polls' in failure) {
+    details = {
+      phase: 'poll',
+      failure: failure.raw === undefined ? 'read' : 'parse',
+      polls: failure.polls,
+      ...responseHeadersForLog(failure.response),
+      ...(failure.raw === undefined ? readErrorShape(failure.error) : malformedBodyShape(failure.raw)),
+    };
+  } else {
+    details = {
+      elapsedMs: failure.elapsedMs,
+      ...responseHeadersForLog(failure.response),
+      ...malformedBodyShape(failure.raw, failure.parsed),
+    };
+  }
+  logProviderEvent(provider, 'parse_error', details, context);
+}
+
+/** Missing text means silence. For a malformed field, log only its name and type. */
+export function readTranscriptText(
+  provider: string,
+  label: string,
+  field: TranscriptField,
+  value: unknown,
+  status: number,
+  startTime: number,
+  context: ProviderRequestContext,
+): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value;
+
+  logParseError(provider, context, { elapsedMs: Math.round(performance.now() - startTime), field, value });
+  throw new ProviderUnavailableError(label, 'malformed 200 response body', {
+    kind: 'bad_response',
+    status,
+    elapsedMs: Math.round(performance.now() - startTime),
+  });
+}
+
 /**
  * Read and parse one 200 poll body. On failure, log `parse_error` and return
  * undefined so the caller can retry. It never logs body content (#1069): a
@@ -385,16 +457,7 @@ export async function readPollJson<T>(
     raw = await readBodyText(resp);
     return JSON.parse(raw) as T;
   } catch (err) {
-    logProviderEvent(provider, 'parse_error', {
-      phase: 'poll',
-      failure: raw === undefined ? 'read' : 'parse',
-      polls,
-      contentType: resp.headers.get('content-type') ?? 'unknown',
-      contentEncoding: resp.headers.get('content-encoding') ?? 'none',
-      ...(raw === undefined
-        ? { errorName: err instanceof Error ? err.name : typeof err }
-        : { bodyLength: raw.length, bodyKind: unparsedBodyKind(raw) }),
-    }, context);
+    logParseError(provider, context, { polls, response: resp, raw, error: err });
     return undefined;
   }
 }
@@ -419,22 +482,12 @@ export async function readJson200<T extends object>(
   context: ProviderRequestContext = {},
 ): Promise<Partial<T>> {
   const elapsedMs = () => Math.round(performance.now() - startTime);
-  const shape = {
-    contentType: response.headers.get('content-type') ?? 'unknown',
-    contentEncoding: response.headers.get('content-encoding') ?? 'none',
-  };
-  const badResponse = (
-    event: string,
-    details: Record<string, unknown>,
-    kind: ProviderUnavailableKind = 'bad_response',
-  ) => {
-    logProviderEvent(provider, event, { elapsedMs: elapsedMs(), ...shape, ...details }, context);
-    return new ProviderUnavailableError(label, kind === 'timeout' ? 'response body timeout' : 'malformed 200 response body', {
+  const badResponse = (kind: ProviderUnavailableKind = 'bad_response') =>
+    new ProviderUnavailableError(label, kind === 'timeout' ? 'response body timeout' : 'malformed 200 response body', {
       kind,
       status: response.status,
       elapsedMs: elapsedMs(),
     });
-  };
 
   let raw: string;
   try {
@@ -442,24 +495,25 @@ export async function readJson200<T extends object>(
   } catch (readError) {
     // A reset connection, a cut chunked transfer, or a body that went
     // silent. Only the name: the message can quote what was read so far.
-    throw badResponse('body_read_error', {
-      errorName: readError instanceof Error ? readError.name : typeof readError,
-    }, isBodyTimeout(readError) ? 'timeout' : 'bad_response');
+    logProviderEvent(provider, 'body_read_error', {
+      elapsedMs: elapsedMs(), ...responseHeadersForLog(response), ...readErrorShape(readError),
+    }, context);
+    throw badResponse(isBodyTimeout(readError) ? 'timeout' : 'bad_response');
   }
   if (!raw) {
-    throw badResponse('empty_body', {});
+    logProviderEvent(provider, 'empty_body', { elapsedMs: elapsedMs(), ...responseHeadersForLog(response) }, context);
+    throw badResponse();
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw badResponse('parse_error', { bodyLength: raw.length, bodyKind: unparsedBodyKind(raw) });
+    logParseError(provider, context, { elapsedMs: elapsedMs(), response, raw });
+    throw badResponse();
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw badResponse('parse_error', {
-      bodyLength: raw.length,
-      bodyKind: Array.isArray(parsed) ? 'json_array' : parsed === null ? 'json_null' : `json_${typeof parsed}`,
-    });
+    logParseError(provider, context, { elapsedMs: elapsedMs(), response, raw, parsed });
+    throw badResponse();
   }
   return parsed as Partial<T>;
 }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithElevenLabs } from './elevenlabs';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent } from './test-support';
@@ -8,15 +9,18 @@ import { getProviderDef } from '../lib/stt-models';
 import { pcm16Wav, wav as buildWav, type WavOptions } from '../test-support/wav';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
+let restoreRetention: () => void;
 
 beforeEach(() => {
-  process.env.ELEVENLABS_API_KEY = 'test-key';
+  restoreKey = stubEnv('ELEVENLABS_API_KEY', 'test-key');
+  restoreRetention = stubEnv('ELEVENLABS_ZERO_RETENTION', undefined);
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.ELEVENLABS_API_KEY;
-  delete process.env.ELEVENLABS_ZERO_RETENTION;
+  restoreKey();
+  restoreRetention();
 });
 
 const AUDIO = new ArrayBuffer(1_000);

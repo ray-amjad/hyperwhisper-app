@@ -5,7 +5,6 @@ import { computeElevenLabsTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
 import { AudioForm } from './audio-form';
-import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
   audioExtensionFromContentType,
@@ -15,6 +14,7 @@ import {
   providerHttpError,
   estimateAudioSeconds,
   readJson200,
+  readTranscriptText,
   splitVocabularyTerms,
 } from './utils';
 
@@ -203,20 +203,7 @@ export async function transcribeWithElevenLabs(
     words: unknown;
   }>(provider, 'ElevenLabs', response, startTime, context);
 
-  // A `text` that is present but not a string is a broken body too: `.trim()`
-  // below would throw a TypeError and answer a 500.
-  if (data.text !== undefined && data.text !== null && typeof data.text !== 'string') {
-    logProviderEvent(provider, 'parse_error', {
-      elapsedMs: Math.round(performance.now() - startTime),
-      field: 'text',
-      fieldType: typeof data.text,
-    }, context);
-    throw new ProviderUnavailableError('ElevenLabs', 'malformed 200 response body', {
-      kind: 'bad_response',
-      status: response.status,
-      elapsedMs: Math.round(performance.now() - startTime),
-    });
-  }
+  const transcript = readTranscriptText(provider, 'ElevenLabs', 'text', data.text, response.status, startTime, context);
 
   // Calculate duration from word timings. Only a finite number counts: a
   // missing or odd `words` field leaves it 0, never a TypeError.
@@ -228,8 +215,6 @@ export async function transcribeWithElevenLabs(
       duration = end;
     }
   }
-
-  const transcript = typeof data.text === 'string' ? data.text : '';
 
   if (!transcript || transcript.trim().length === 0) {
     // A parsed JSON 200 with no text: ElevenLabs processed the audio and found
