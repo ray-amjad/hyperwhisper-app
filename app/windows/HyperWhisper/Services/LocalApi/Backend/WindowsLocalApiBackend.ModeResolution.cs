@@ -212,10 +212,20 @@ internal sealed partial class WindowsLocalApiBackend
             // assigned nothing except for Meta, so `CloudTranscriptionModel`
             // stayed null and `/transcribe` answered `model: ""`.
             //
-            // Keep any inherited model. The tier resolver still chooses what runs.
+            // Keep existing Cloud ids and any pin that belongs to the target tier.
             if (cloudProvider == CloudTranscriptionProvider.HyperWhisperCloud)
             {
-                mode.CloudTranscriptionModel ??= CloudTranscriptionModels.GetDefault(cloudProvider)?.Id;
+                if (priorModel != null)
+                {
+                    if (CloudTranscriptionProviderExtensions.FromModeCloudProvider(priorProvider) == cloudProvider)
+                        return;
+                    var tier = CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue();
+                    // Keep the send path's explicit refusal of unsupported Medical Mode.
+                    if ((tier == "assemblyAI" && priorModel == "dictation-medical")
+                        || Services.AppClassification.CloudSttCatalog.Shared.GetModel(tier, priorModel) != null)
+                        return;
+                }
+                mode.CloudTranscriptionModel = CloudTranscriptionModels.GetDefault(cloudProvider)?.Id;
                 return;
             }
 

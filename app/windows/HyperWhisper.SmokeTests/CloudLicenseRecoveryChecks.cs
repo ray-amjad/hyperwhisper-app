@@ -144,6 +144,24 @@ internal static class CloudLicenseRecoveryChecks
             Throws<OperationCanceledException>(cancelled.RefreshServerLicenseCacheAsync(FreshKey, cts.Token));
         });
 
+        run("successful Cloud uploads keep integer-only credit logging", () => WithAudio(audio =>
+        {
+            var used = "2.5";
+            var handler = new Handler(_ =>
+            {
+                var response = Reply(HttpStatusCode.OK, "{\"text\":\"hello\"}");
+                response.Headers.Add("X-Credits-Used", used);
+                return response;
+            });
+            using var service = new HyperWhisperCloudService(
+                () => new HttpClient(handler), () => DateTime.UnixEpoch, licenseRecovery: new Rig().Recovery);
+            Await(service.TranscribeAsync(audio));
+            Assert(service.LastCreditsUsed == null, "a fractional success header populated the credits log");
+            used = "2";
+            Await(service.TranscribeAsync(audio));
+            Assert(service.LastCreditsUsed == 2, "an integer success header was ignored");
+        }));
+
         foreach (var refusal in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden })
         {
             run($"cloud licence recovery: the HyperWhisper Cloud upload survives one stale {(int)refusal}", () => WithAudio(audio =>

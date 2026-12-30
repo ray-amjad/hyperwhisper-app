@@ -14637,6 +14637,16 @@ internal static class Program
                 };
                 Assert(WindowsLocalApiBackend.ModelLabel(staleInTier) == tierDefault,
                     "an out-of-tier model was reported instead of the model that runs");
+                var same = WindowsLocalApiBackend.BuildTransientMode(staleInTier, "hyperwhisper", null, null);
+                Assert(same.CloudTranscriptionModel == "nova-3-general", "reasserting Cloud rewrote its stored id");
+                staleInTier.CloudProvider = "deepgram";
+                var switched = WindowsLocalApiBackend.BuildTransientMode(staleInTier, "hyperwhisper", null, null);
+                Assert(switched.CloudTranscriptionModel == "" && WindowsLocalApiBackend.ModelLabel(switched) == tierDefault,
+                    "switching from Deepgram kept a foreign model or changed the tier's wire model");
+                staleInTier.CloudAccuracyTier = "deepgramNova3";
+                staleInTier.CloudTranscriptionModel = "nova-3-medical";
+                Assert(LabelFor("hyperwhisper", null, staleInTier) == "nova-3-medical",
+                    "switching to Cloud dropped a model served by the tier");
                 Assert(WindowsLocalApiBackend.ModelLabel(new Mode
                 {
                     ProviderType = "cloud",
@@ -15337,8 +15347,25 @@ internal static class Program
                     new HwTranscriptionException.ChargedNoSpeech(9.1), "HyperWhisper Cloud", 200);
                 Assert(error.Code == TranscriptionErrorCode.NoSpeechDetected && error.CreditsCharged == 9.1,
                     "the charged response lost its no-speech classification or fractional cost");
-                Assert(MainViewModel.TranscriptionFailureToast(error).Message.Contains(9.1.ToString()),
-                    "the no-speech toast lost the charge");
+                var message = MainViewModel.TranscriptionFailureToast(error).Message;
+                Assert(message.Contains(9.1.ToString()), "the no-speech toast lost the charge");
+
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                var history = HistoryService.Instance;
+                var row = history.CreateProcessingTranscript(1, "Cloud", audioFilePath: null);
+                try
+                {
+                    MainViewModel.MarkTranscriptAsNoSpeechFailure(row, error);
+                    using var db = new HyperWhisperDbContext();
+                    var saved = db.Transcripts.AsNoTracking().Single(t => t.Id == row.Id);
+                    Assert(saved.Status == TranscriptStatus.Failed && saved.FailedReason == message,
+                        "the saved no-speech failure lost the charge");
+                }
+                finally
+                {
+                    history.DeleteTranscript(row.Id);
+                }
+
                 var free = RustCoreMapping.MapTranscriptionError(
                     new HwTranscriptionException.NoSpeech(), "HyperWhisper Cloud", 200);
                 Assert(free.GetUserMessage() == HyperWhisper.Localization.Loc.S("errors.noSpeechDetected"), "free silence changed");

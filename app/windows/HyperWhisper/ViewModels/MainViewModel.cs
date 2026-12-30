@@ -3153,7 +3153,7 @@ public partial class MainViewModel : ViewModelBase
     /// and saves it. Returns whether a failure was actually persisted so callers can
     /// decide whether a "transcription failed" toast/status is still warranted.
     /// </summary>
-    private bool TryPersistTerminalFailure(Transcript transcript, Action<Transcript> applyFailureState, [CallerMemberName] string caller = "")
+    private static bool TryPersistTerminalFailure(Transcript transcript, Action<Transcript> applyFailureState, [CallerMemberName] string caller = "")
     {
         try
         {
@@ -3178,7 +3178,7 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private bool MarkTranscriptAsNoSpeechFailure(Transcript transcript, TranscriptionException error)
+    internal static bool MarkTranscriptAsNoSpeechFailure(Transcript transcript, TranscriptionException error)
     {
         return TryPersistTerminalFailure(transcript, t =>
         {

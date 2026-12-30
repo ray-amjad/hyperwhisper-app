@@ -431,10 +431,7 @@ public sealed partial class ApplicationLocalApiBackend
                 // against the NEW tier on the send path and in `ModelLabel`, and
                 // falls back to the tier default when it does not belong.
                 //
-                // The foreign-model guard is deliberately NOT reached here.
-                // Provider is now HyperWhisper Cloud, which #566 exempts for the
-                // same reason: the tier resolution already heals the column, and
-                // a second opinion written here could disagree with the run.
+                // The foreign-model guard applies only to engines without an inferred tier.
                 return;
             }
             if (normalizedModel is not null)
@@ -525,8 +522,8 @@ public sealed partial class ApplicationLocalApiBackend
     /// which applies the shared <c>hw-catalog</c> alias table first.
     /// </para>
     /// <para>
-    /// HyperWhisper Cloud fills only an unset column. The tier resolver
-    /// validates any inherited id on the send path and in <see cref="ModelLabel"/>.
+    /// HyperWhisper Cloud keeps existing Cloud ids and any pin that belongs to
+    /// the target tier. A different provider's out-of-tier id gets the empty default.
     /// </para>
     /// <para>
     /// Meta is the mirror image and keeps its own arm, ABOVE the two-part test.
@@ -547,7 +544,16 @@ public sealed partial class ApplicationLocalApiBackend
         if (!ModeAwareTranscriptionRouter.TryMapProvider(cloud, out var provider)) return;
         if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
         {
-            mode.CloudTranscriptionModel ??= ModeAwareTranscriptionRouter.DefaultCloudModelId(provider);
+            if (priorModel is not null)
+            {
+                if (string.Equals(SharedCoreBridge.EffectiveModeCloudProvider(priorProvider).Trim(), cloud,
+                        StringComparison.OrdinalIgnoreCase)) return;
+                var tier = SharedCoreBridge.CanonicalCloudSttTier(mode.CloudAccuracyTier);
+                // Keep the send path's explicit refusal of unsupported Medical Mode.
+                if ((tier == "assemblyAI" && priorModel == "dictation-medical")
+                    || SharedCoreBridge.CloudSttContainsModel(tier, priorModel)) return;
+            }
+            mode.CloudTranscriptionModel = ModeAwareTranscriptionRouter.DefaultCloudModelId(provider);
             return;
         }
         if (provider == CloudTranscriptionProvider.Meta)
