@@ -30,6 +30,33 @@ internal static class RecordingModelLoadChecks
 
     public static void RunAll(Action<string, Action> run)
     {
+        run("dictation: a late capture failure leaves the next push-to-talk start in control", () =>
+            WithRig(async rig =>
+            {
+                var oldCapture = new TaskCompletionSource();
+                var newCapture = new TaskCompletionSource();
+                rig.Vm.CaptureRecordingContextOverride = _ => oldCapture.Task;
+                var first = rig.Vm.StartRecordingAsync(fromPushToTalk: true);
+                rig.ReleasePushToTalk();
+                rig.Vm.CaptureRecordingContextOverride = _ => newCapture.Task;
+                var second = rig.Vm.StartRecordingAsync(fromPushToTalk: true);
+
+                var failure = new InvalidOperationException("first capture failed");
+                oldCapture.SetException(failure);
+                try { await first.WaitAsync(TimeSpan.FromSeconds(20)); }
+                catch (InvalidOperationException ex) when (ReferenceEquals(ex, failure)) { }
+                Assert(first.IsFaulted && !second.IsCompleted && rig.Vm.HasDictationInFlight,
+                    "the first failure cleared the newer start");
+                Assert(ParakeetGuiLoadReloadChecks.PendingRequests(rig.Service) == 1,
+                    "only the newer start should still hold the model");
+
+                rig.ReleasePushToTalk();
+                newCapture.SetResult();
+                await second.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert(!rig.Vm.HasDictationInFlight && !rig.Service.IsInUse && rig.Recorder.Starts == 0,
+                    "the second release did not end its own start");
+            }));
+
         run("dictation: letting go of push-to-talk while the model loads leaves the microphone closed (#3018)", () =>
             WithRig(async rig =>
             {

@@ -282,9 +282,9 @@ internal static class TranscriptionRetryHandlerChecks
             WithAudio(audio =>
             {
                 var answer = new TaskCompletionSource<TranscriptionResult>();
-                var rig = new Rig((_, _, _, _, _, _) => answer.Task);
+                var rig = new Rig((_, _, _, _, _, _, _) => answer.Task);
                 // Leaving History and coming back builds a new view model and a new handler.
-                var reopened = new Rig((_, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "second", "Provider 3019")));
+                var reopened = new Rig((_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "second", "Provider 3019")));
                 var vm = FailedTranscript(audio);
                 var sameRow = new TranscriptViewModel(new Transcript
                 {
@@ -311,6 +311,12 @@ internal static class TranscriptionRetryHandlerChecks
                 Catch(() => first);
                 Assert(rig.Saved.Count == 1 && reopened.Saved.Count == 0, "the row was not saved exactly once");
                 Assert(rig.Handler.CanRetry(vm) && reopened.Handler.CanRetry(sameRow), "a failed retry cannot be tried again");
+
+                Await(reopened.Handler.RetryTranscriptionAsync(sameRow, CloudMode()));
+                Assert(reopened.Calls.Count == 1 && sameRow.IsCompleted && !sameRow.IsRetrying,
+                    "the reopened page could not complete a new retry");
+                Assert(!TranscriptionRetryHandler.SnapshotActiveRetries().ContainsKey(vm.Id),
+                    "the completed retry stayed active");
             }));
     }
 

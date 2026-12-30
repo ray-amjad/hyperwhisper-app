@@ -768,11 +768,18 @@ internal static class ScriptGuardPorts
             using var pushToTalk = new PushToTalkMonitor();
             var vm = NewDictationViewModel(shortcuts, pushToTalk, new FakeDictationRecorder(),
                 new Mode { ProviderType = "cloud" });
+            var trayEnabled = vm.CanOfferTrayFileTranscription;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is { } changed && MainViewModel.TrayFileTranscriptionInputs.Contains(changed))
+                    trayEnabled = vm.CanOfferTrayFileTranscription;
+            };
             var failure = new InvalidOperationException("context capture failed");
             vm.CaptureRecordingContextOverride = _ =>
             {
                 Assert(!vm.CanOfferTrayFileTranscription && !vm.CanStartOpenedFile,
                     "file transcription was allowed during capture");
+                Assert(!trayEnabled, "the tray was not notified when capture started");
                 return Task.FromException(failure);
             };
 
@@ -785,6 +792,7 @@ internal static class ScriptGuardPorts
             {
                 Assert(!vm.HasDictationInFlight && vm.CanOfferTrayFileTranscription && vm.CanStartOpenedFile,
                     "a failed start left file transcription blocked");
+                Assert(trayEnabled, "the tray was not notified when capture failed");
             }
         });
 

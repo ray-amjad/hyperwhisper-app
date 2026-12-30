@@ -68,14 +68,11 @@ public partial class MainViewModel : ViewModelBase
     // Set before the first await of a start, including context capture and model
     // loading. Notify the tray even when a failed start never sets IsRecording.
     private Mode? _activeRecordingMode;
-<<<<<<< HEAD
     private Mode? ActiveRecordingMode
     {
         get => _activeRecordingMode;
         set => SetProperty(ref _activeRecordingMode, value);
     }
-
-=======
 
     /// <summary>
     /// A recording start that has not opened the microphone yet: it is still capturing
@@ -104,7 +101,7 @@ public partial class MainViewModel : ViewModelBase
         /// <summary>The user stopped or cancelled before the microphone opened; it must stay closed.</summary>
         public bool Abandoned { get; set; }
     }
->>>>>>> origin/percy/fix-3018-windows-recording-group
+
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
 
     // DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
@@ -2224,53 +2221,6 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-<<<<<<< HEAD
-        var recordingMode = SelectedMode;
-        DismissCancelConfirmation();
-        try
-        {
-            ActiveRecordingMode = recordingMode;
-
-            LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
-
-            // Capture the foreground window before any UI is shown.
-            // The clipboard session starts later, after model readiness checks, so failed starts
-            // do not cancel pending clipboard restoration from the previous recording.
-            _pasteService?.CaptureForegroundWindow();
-
-            // Capture application context BEFORE showing overlay (overlay steals focus).
-            // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
-            await (CaptureRecordingContextOverride?.Invoke(recordingMode)
-                ?? TryCaptureApplicationContextAsync(recordingMode));
-
-            // CLOUD VS LOCAL MODEL LOADING
-            // Cloud modes don't need a local model loaded - they use the API
-            // Local modes need the Whisper model loaded into GPU memory
-            if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
-            {
-                var readyMode = await LoadModelForRecordingAsync(recordingMode);
-                if (readyMode == null)
-                {
-                    CleanupFailedRecordingStart();
-                    return;
-                }
-
-                if (!ReferenceEquals(readyMode, recordingMode))
-                {
-                    DropScreenOcrTheModeDoesNotWant(readyMode);
-                }
-
-                recordingMode = readyMode;
-                ActiveRecordingMode = readyMode;
-            }
-        }
-        catch
-        {
-            // No recorder or clipboard session has started. Release the file gate
-            // and let the caller handle the original startup exception.
-            ActiveRecordingMode = null;
-            throw;
-=======
         // One start at a time (#3018): a second one would open the microphone twice.
         // An abandoned start does not count: a quick tap and then a real press must
         // record, so the new start replaces it and the old one only unwinds.
@@ -2283,69 +2233,71 @@ public partial class MainViewModel : ViewModelBase
         var start = new PendingRecordingStart(fromPushToTalk);
         _pendingRecordingStart = start;
 
-        // No local trial gate — local transcription is unlimited (open source).
-
         var recordingMode = SelectedMode;
-        _activeRecordingMode = recordingMode;
-
-        LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
-
-        // Capture the foreground window before any UI is shown.
-        // The clipboard session starts later, after model readiness checks, so failed starts
-        // do not cancel pending clipboard restoration from the previous recording.
-        _pasteService?.CaptureForegroundWindow();
-
-        // Taken before the readiness check, so a reload cannot replace the model between
-        // that check and the recording (#2839). Any local mode takes it, because the user
-        // can switch to a Parakeet one while the model loads.
-        IDisposable? parakeetLease = recordingMode.ProviderType != "cloud"
-            ? _parakeetTranscriptionService.ReserveForJob()
-            : null;
-        Mode? readyMode = recordingMode;
-        var prepared = false;
-        bool superseded;
+        IDisposable? parakeetLease = null;
         try
         {
+            DismissCancelConfirmation();
+            ActiveRecordingMode = recordingMode;
+
+            LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
+
+            // Capture the foreground window before any UI is shown.
+            // The clipboard session starts later, after model readiness checks, so failed starts
+            // do not cancel pending clipboard restoration from the previous recording.
+            _pasteService?.CaptureForegroundWindow();
+
+            // A local mode can switch to Parakeet during the load. Hold the model
+            // from before the readiness check until the recording ends (#2839).
+            if (recordingMode.ProviderType != "cloud")
+                parakeetLease = _parakeetTranscriptionService.ReserveForJob();
+
             // Capture application context BEFORE showing overlay (overlay steals focus).
             // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
-            await TryCaptureApplicationContextAsync(recordingMode);
+            await (CaptureRecordingContextOverride?.Invoke(recordingMode)
+                ?? TryCaptureApplicationContextAsync(recordingMode));
 
-            // CLOUD VS LOCAL MODEL LOADING
-            // Cloud modes don't need a local model loaded - they use the API
-            // Local modes need the Whisper model loaded into GPU memory
+            Mode? readyMode = recordingMode;
             if (!start.Abandoned && recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
             {
                 readyMode = await LoadModelForRecordingAsync(recordingMode, start);
             }
 
-            prepared = readyMode != null && !start.Abandoned;
+            if (start.Abandoned || readyMode == null)
+            {
+                if (ReferenceEquals(_pendingRecordingStart, start)) CleanupFailedRecordingStart();
+                return;
+            }
+
+            if (!ReferenceEquals(readyMode, recordingMode))
+            {
+                DropScreenOcrTheModeDoesNotWant(readyMode);
+                recordingMode = readyMode;
+                ActiveRecordingMode = readyMode;
+            }
+
+            if (UsesLocalParakeet(recordingMode))
+            {
+                _parakeetRecordingLease = parakeetLease;
+                parakeetLease = null;
+            }
+        }
+        catch
+        {
+            // No recorder or clipboard session has started. A newer press may
+            // already own the shared state by the time capture fails.
+            if (ReferenceEquals(_pendingRecordingStart, start))
+            {
+                _capturedApplicationContext = null;
+                ActiveRecordingMode = null;
+            }
+            throw;
         }
         finally
         {
-            // Nothing below awaits, so from here a release finds either no start or a
-            // running recording.
-            superseded = !ReferenceEquals(_pendingRecordingStart, start);
-            if (!superseded) _pendingRecordingStart = null;
-            if (!prepared) parakeetLease?.Dispose();
+            if (ReferenceEquals(_pendingRecordingStart, start)) _pendingRecordingStart = null;
+            parakeetLease?.Dispose();
         }
-
-        if (!prepared)
-        {
-            // A newer start owns the shared recording state by now.
-            if (!superseded) CleanupFailedRecordingStart();
-            return;
-        }
-
-        if (!ReferenceEquals(readyMode, recordingMode))
-        {
-            DropScreenOcrTheModeDoesNotWant(readyMode!);
-            recordingMode = readyMode!;
-            _activeRecordingMode = readyMode;
->>>>>>> origin/percy/fix-3018-windows-recording-group
-        }
-
-        if (UsesLocalParakeet(recordingMode)) _parakeetRecordingLease = parakeetLease;
-        else parakeetLease?.Dispose();
 
         AudioEnvironmentService.AudioEnvironmentRestoreClaim? audioRestoreClaim = null;
 
@@ -2640,12 +2592,8 @@ public partial class MainViewModel : ViewModelBase
         ResumeMicrophoneKeepWarm();
         _pasteService?.EndRecordingSession();
         _capturedApplicationContext = null;
-<<<<<<< HEAD
         ActiveRecordingMode = null;
-=======
-        _activeRecordingMode = null;
         ReleaseParakeetRecordingLease();
->>>>>>> origin/percy/fix-3018-windows-recording-group
     }
 
 
@@ -3612,13 +3560,9 @@ public partial class MainViewModel : ViewModelBase
             _recorderService.RestoreMicVolume();
             await RestoreAudioEnvironmentImmediatelyAsync();
             ResumeMicrophoneKeepWarm();
-<<<<<<< HEAD
             ActiveRecordingMode = null;
-=======
-            _activeRecordingMode = null;
             // The daemon outlives this window, so the hold on it must not.
             ReleaseParakeetRecordingLease();
->>>>>>> origin/percy/fix-3018-windows-recording-group
             var shouldFlushPendingClipboardRestore = _pasteService?.HasPendingClipboardRestore == true;
             _pasteService?.EndRecordingSession();
             if (shouldFlushPendingClipboardRestore)
