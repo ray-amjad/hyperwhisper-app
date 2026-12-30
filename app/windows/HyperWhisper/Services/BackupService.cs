@@ -703,6 +703,7 @@ public class BackupService
                     match.Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                         ? null
                         : incoming.Replacement.Trim();
+                    match.SortOrder = nextOrder++;
                     match.Source = incoming.Source;
                     // Keep existing Id and CreatedDate.
                 }

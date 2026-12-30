@@ -27,6 +27,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Converters;
@@ -100,6 +101,7 @@ internal static class Program
             static SyntheticKeyboard.INPUT Mouse4(uint flags) => new()
             {
                 type = 0, // INPUT_MOUSE
+                // SendInput takes XBUTTON1 in the low word. Only the hook receives it in the high word.
                 u = new() { mi = new() { mouseData = 1, dwFlags = flags } }
             };
             var sent = SendInput(2, [Mouse4(0x0080), Mouse4(0x0100)], // XDOWN, XUP
@@ -401,6 +403,8 @@ internal static class Program
                 // SwitchToSoftwareRendering, on a real window handle. Sentry is not
                 // initialized here, so the one report is a no-op.
                 var app = (App)EnsureSmokeApplication();
+                Assert(app.TryFindResource("CardStyle") is Style && app.TryFindResource("PagePadding") is Thickness,
+                    "the smoke harness did not load App.xaml resources");
                 var window = new Window();
                 var shutdownMode = app.ShutdownMode;
                 app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -4429,6 +4433,7 @@ internal static class Program
                 serviceType.GetField("_settingsFileExists", Private)!.SetValue(service, false);
                 serviceType.GetField("_ioLock", Private)!.SetValue(service, new object());
                 serviceType.GetMethod("ApplyDefaults", Private)!.Invoke(service, null);
+                Assert(!service.UnloadIdleModels, "idle unloading defaulted on");
 
                 // SettingsData properties the contract leaves out, and why.
                 var outsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -4444,6 +4449,7 @@ internal static class Program
                     ["GettingStartedCompletedSteps"] = "legacy, unused",
                     ["OnboardingPending"] = "onboarding bookkeeping",
                     ["ParakeetEnabled"] = "Windows-only engine flag",
+                    ["UnloadIdleModels"] = "Windows-only speech model idle timeout",
                     ["BackupUnknownSettings"] = "backup bookkeeping",
                     ["BackupForeignPlatformExtensions"] = "backup bookkeeping",
                     ["BackupUnknownRootKeys"] = "backup bookkeeping",
@@ -5975,10 +5981,9 @@ internal static class Program
                     $"platformExtensions.windows.settings still writes streaming keys: {windowsSlice.ToJsonString()}");
             });
 
-            Run("backup: idle unloading is opt-in and an older Windows slice leaves it alone (#3234)", () =>
+            Run("backup: idle unloading round-trips and an older Windows slice leaves it alone (#3234)", () =>
             {
                 var settings = SettingsService.Instance;
-                Assert(!settings.UnloadIdleModels, "idle unloading defaulted on");
                 try
                 {
                     settings.UnloadIdleModels = true;
@@ -14516,12 +14521,18 @@ internal static class Program
                         $"the import saved [{string.Join(" | ", rows.Select(v => v.Word))}], not one word per line");
                     Assert(rows.Select(v => v.SortOrder).SequenceEqual([next, next + 1]),
                         "the selective import did not number split words in backup order");
+                    // Re-import x as a new word before the existing y. Replace must move y after x.
+                    Assert(vocabulary.Delete(rows.Single(v => v.Word == $"x{token}").Id), "could not reset x");
+                    var existingY = rows.Single(v => v.Word == $"y{token}");
                     var replaced = BackupService.Instance.ImportSelective(backupPath, new ImportSelection
                     {
                         IncludeVocabulary = true, VocabularyConflict = VocabConflict.Replace
                     });
-                    Assert(replaced.IsSuccess && vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal))
-                        .Select(v => v.SortOrder).SequenceEqual([next, next + 1]), "replacing split words lost their order");
+                    var merged = vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal))
+                        .OrderBy(v => v.SortOrder).ToList();
+                    Assert(replaced.IsSuccess && merged.Select(v => (v.Word, v.SortOrder)).SequenceEqual(
+                        [($"x{token}", next + 2), ($"y{token}", next + 3)]) && merged[1].Id == existingY.Id,
+                        "Replace must keep the matched row and append both words in backup order");
                     Assert(rows.All(v => v.Replacement == "Best,\nRay"),
                         "a split word lost the snippet replacement and its line break");
                 }
@@ -29687,6 +29698,7 @@ internal static class Program
                 case "AutoDeleteEnabled": settings.AutoDeleteEnabled = value.GetValue<bool>(); break;
                 case "AutoDeleteDaysOld": settings.AutoDeleteDaysOld = value.GetValue<int>(); break;
                 case "ParakeetEnabled": settings.ParakeetEnabled = value.GetValue<bool>(); break;
+                case "UnloadIdleModels": settings.UnloadIdleModels = value.GetValue<bool>(); break;
                 case "KeepMicrophoneWarm": settings.KeepMicrophoneWarm = value.GetValue<bool>(); break;
                 case "MediaControlMode": settings.MediaControlMode = value.GetValue<string>(); break;
                 case "ToggleShortcut": settings.ToggleShortcut = KeyboardShortcut.FromPersistedString(value.GetValue<string>()); break;
@@ -29841,6 +29853,7 @@ internal static class Program
         ["AutoDeleteEnabled"] = settings.AutoDeleteEnabled,
         ["AutoDeleteDaysOld"] = settings.AutoDeleteDaysOld,
         ["ParakeetEnabled"] = settings.ParakeetEnabled,
+        ["UnloadIdleModels"] = settings.UnloadIdleModels,
         ["KeepMicrophoneWarm"] = settings.KeepMicrophoneWarm,
         ["MediaControlMode"] = settings.MediaControlMode,
         ["ToggleShortcut"] = settings.ToggleShortcut.ToPersistedString(),
@@ -31471,14 +31484,23 @@ internal static class Program
         if (System.Windows.Application.Current is { } existing)
             return existing;
 
-        var application = new SmokeApplication();
+        // WPF posts startup at Send priority in the Application constructor.
+        // Cancel that operation before pumping, leaving DoStartup for the abort test.
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var startup = new List<DispatcherOperation>();
+        void CaptureStartup(object? sender, DispatcherHookEventArgs args)
+        {
+            if (dispatcher.CheckAccess() && args.Operation.Priority == DispatcherPriority.Send)
+                startup.Add(args.Operation);
+        }
+
+        App application;
+        dispatcher.Hooks.OperationPosted += CaptureStartup;
+        try { application = new App(); }
+        finally { dispatcher.Hooks.OperationPosted -= CaptureStartup; }
+        Assert(startup.Count == 1 && startup[0].Abort(), "could not isolate WPF startup");
         application.InitializeComponent();
         return application;
-    }
-
-    private sealed class SmokeApplication : App
-    {
-        protected override void OnStartup(StartupEventArgs e) => CancelStartupUriNavigation();
     }
 
     /// <summary>

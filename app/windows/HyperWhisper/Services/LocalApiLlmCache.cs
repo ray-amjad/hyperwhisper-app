@@ -26,6 +26,7 @@ internal sealed class LocalApiLlmCache(TimeSpan idleTimeout) : IDisposable
         lock (_sync)
         {
             if (--_requests != 0 || _disposed) return;
+            // Timer(TimerCallback) passes the timer itself as the callback state.
             _timer = new System.Threading.Timer(Expire);
             _timer.Change(idleTimeout, Timeout.InfiniteTimeSpan);
         }
