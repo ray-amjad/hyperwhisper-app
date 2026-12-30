@@ -531,6 +531,7 @@ export interface CreditGrantHistoryRow {
   expiresAt: Date | null;
   originalAmount: number;
   remainingAmount: number;
+  refundedAmount: number;
   status: string;
 }
 
@@ -555,6 +556,7 @@ export async function getPaidCreditGrantsForUsers(
       expiresAt: creditGrants.expiresAt,
       originalAmount: creditGrants.originalAmount,
       remainingAmount: creditGrants.remainingAmount,
+      refundedAmount: creditGrants.refundedAmount,
       status: creditGrants.status,
     })
     .from(creditGrants)
@@ -573,6 +575,7 @@ export async function getPaidCreditGrantsForUsers(
     expiresAt: row.expiresAt,
     originalAmount: Number(row.originalAmount),
     remainingAmount: Number(row.remainingAmount),
+    refundedAmount: Number(row.refundedAmount),
     status: row.status,
   }));
 }

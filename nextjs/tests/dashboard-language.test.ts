@@ -17,6 +17,7 @@ import { createTranslator } from "use-intl";
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ApiError } from "../src/lib/api/errors";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 const MESSAGES = new URL("../messages/", import.meta.url);
@@ -57,6 +58,8 @@ const grant = (id: number, expired: boolean) => ({
   expiresAt: "2027-10-05T12:00:00Z",
   originalAmount: 5000,
   remainingAmount: 1234,
+  refundedAmount: 0,
+  status: "active",
   expired,
 });
 const LICENSES = [
@@ -69,6 +72,8 @@ let licenses = LICENSES;
 
 /** Flipped per test: how many purchases there are. The first has expired. */
 let purchases = 6;
+let loadError: Error | null = null;
+let portalError: Error | null = null;
 
 const customer = {
   licensesWithCredits: () => ({ queryKey: ["customer", "licensesWithCredits"] }),
@@ -96,9 +101,14 @@ moduleMock.module(
             ? { grants: Array.from({ length: purchases }, (_, i) => grant(i, i === 0)) }
             : { hasStripe: true, hasPolar: true };
 
-      return { data, isLoading: false, isFetching: false, error: null };
+      return {
+        data,
+        isLoading: false,
+        isFetching: false,
+        error: name === "licensesWithCredits" ? loadError : null,
+      };
     },
-    useMutation: () => ({ mutate: () => undefined, isPending: false, error: null }),
+    useMutation: () => ({ mutate: () => undefined, isPending: false, error: portalError }),
     useQueryClient: () => ({
       invalidateQueries: () => undefined,
       setQueryData: () => undefined,
@@ -195,7 +205,11 @@ const SAME_WORD = new Set(["credits", "fr.active", "fr.inactive"]);
 
 for (const locale of LOCALES.filter((code) => code !== "en")) {
   test(`${locale}: the dashboard's labels are in the page's language`, async () => {
-    const own: Record<string, string> = messagesOf(locale).accountDashboard;
+    const messages = messagesOf(locale);
+    const own: Record<string, string> = messages.accountDashboard;
+
+    assert.match(messages.licenseKeysCard.linkLimited, /15/);
+    assert.notEqual(messages.licenseKeysCard.linkLimited, LICENSE_EN.linkLimited);
 
     assert.deepEqual(Object.keys(own), Object.keys(EN));
     for (const [key, english] of Object.entries(EN)) {
@@ -229,3 +243,21 @@ for (const locale of LOCALES.filter((code) => code !== "en")) {
     assert.deepEqual(left, []);
   });
 }
+
+test("account load and billing errors are translated and keep the email requirement", async (t) => {
+  t.after(() => {
+    loadError = portalError = null;
+  });
+  const de = messagesOf("de");
+  loadError = new Error("Could not load account");
+  portalError = new Error("Could not open portal");
+  const page = await pageText("de");
+  assert.ok(page.includes(de.accountDashboard.loadFailed));
+  assert.ok(page.includes(de.accountDashboard.portalFailed));
+  assert.ok(!page.includes(loadError.message) && !page.includes(portalError.message));
+
+  portalError = new ApiError({ code: "NOT_FOUND", message: "No Stripe billing history found" });
+  assert.ok((await pageText("de")).includes(de.accountDashboard.noStripeHistory));
+  portalError = new ApiError({ code: "FORBIDDEN", message: "Sign in by email" });
+  assert.ok((await pageText("de")).includes(de.licenseKeysCard.billingNeedsEmail));
+});

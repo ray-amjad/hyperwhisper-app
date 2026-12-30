@@ -491,6 +491,7 @@ export default function CustomersClient() {
         <div
           aria-label="Customers table"
           className="overflow-x-auto rounded-[20px] focus-visible:outline-2 focus-visible:outline-[var(--dusk-lav)] focus-visible:-outline-offset-2"
+          data-admin-table=""
           role="region"
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region needs a tab stop (WCAG 2.1.1, axe scrollable-region-focusable)
           tabIndex={0}

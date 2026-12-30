@@ -40,8 +40,9 @@ function signedIn(role: string, signInMethod = "email") {
 async function run(
   path: string,
   loader: (args: LoaderFunctionArgs) => Promise<unknown>,
+  locale = "en",
 ) {
-  const url = new URL("/en/" + path, "https://example.test");
+  const url = new URL(`/${locale}/${path}`, "https://example.test");
   const raw = new URL(url);
   raw.pathname += ".data";
   raw.searchParams.set("_routes", "only-this-route");
@@ -50,7 +51,7 @@ async function run(
   try {
     return await loader({
       request,
-      params: { locale: "en" },
+      params: { locale },
       url,
       pattern: "/:locale/" + path.split("?")[0],
       context: new RouterContextProvider(),
@@ -138,4 +139,14 @@ test("sign-in and legacy loaders consult the session even on independent data re
   ]) {
     await assert.rejects(run(path, legacy.loader), redirects("/en/" + target));
   }
+});
+
+test("the dashboard tab uses the account language", async () => {
+  const { loader } = await import("../app/routes/portal/authenticated/dashboard/page");
+  session = signedIn("user");
+  assert.deepEqual(await run("user/dashboard", loader, "de"), {
+    metadata: { title: "Mein Konto" },
+    email,
+    canRotateKeys: true,
+  });
 });

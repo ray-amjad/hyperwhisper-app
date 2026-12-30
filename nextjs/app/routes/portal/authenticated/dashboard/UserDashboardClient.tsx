@@ -110,7 +110,7 @@ export default function UserDashboardClient({
             className={`${ALERT_ERROR} p-5`}
             role="alert"
           >
-            <p className="text-rose-300 text-sm">{error.message}</p>
+            <p className="text-rose-300 text-sm">{tDashboard("loadFailed")}</p>
           </div>
         ) : null}
       </ErrorReveal>

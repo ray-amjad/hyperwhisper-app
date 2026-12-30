@@ -30,11 +30,12 @@ export interface KeyActionDeps {
   setPhase: (phase: RotatePhase) => void;
   setError: (error: string | null) => void;
   translate: KeyActionTranslate;
+  tooManyAttempts: string;
   /** Refetches the dashboard's `licensesWithCredits` list. */
   refetchKeys: () => void;
   /** Sends the magic link to `email`, back to this page. */
   sendMagicLink: (email: string) => Promise<{
-    error: { status?: number; message?: string } | null;
+    error: { status?: number; code?: string } | null;
   }>;
 }
 
@@ -81,10 +82,13 @@ export function keyActionHandlers(deps: KeyActionDeps) {
 
     if (linkError) {
       setPhase("verify");
-      // A 429 says what to do next, which is not "please try again".
+      // The address limit has a longer wait than the request limit.
       setError(
-        (linkError.status === 429 && linkError.message) ||
-          translate("linkFailed"),
+        linkError.code === "SIGN_IN_EMAIL_LIMIT"
+          ? translate("linkLimited")
+          : linkError.status === 429
+            ? deps.tooManyAttempts
+            : translate("linkFailed"),
       );
 
       return;
@@ -146,6 +150,7 @@ export function useKeyAction({
   linkSentKey,
 }: UseKeyActionOptions) {
   const t = useTranslations("licenseKeysCard");
+  const signIn = useTranslations("signIn");
   const utils = useQueryClient();
   const [phase, setPhase] = useState<RotatePhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +163,7 @@ export function useKeyAction({
     setPhase,
     setError,
     translate: (key, values) => t(key, values),
+    tooManyAttempts: signIn("tooManyAttemptsLater"),
     refetchKeys: () => {
       void utils.invalidateQueries(customer.licensesWithCredits());
     },

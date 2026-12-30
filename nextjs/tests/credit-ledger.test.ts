@@ -563,13 +563,19 @@ describe("balance reads", () => {
     await seedGrant({ userId: "u1", sourceType: "license_bundle", sourceId: "bundle", amount: 5000 });
     await seedGrant({ userId: "u2", sourceType: "stripe_credit_pack", sourceId: "u2pack", amount: 50 });
 
+    await L.refundCreditGrant({
+      sourceType: "stripe_credit_pack",
+      sourceId: "new",
+      refundedCreditsTotal: 25,
+    });
+
     const rows = await L.getPaidCreditGrantsForUsers(["u1"]);
 
     assert.deepEqual(
-      rows.map((r) => [r.originalAmount, r.remainingAmount, r.status]),
+      rows.map((r) => [r.originalAmount, r.remainingAmount, r.refundedAmount, r.status]),
       [
-        [200, 150, "active"],
-        [100, 100, "active"],
+        [200, 125, 25, "active"],
+        [100, 100, 0, "active"],
       ],
     );
     assert.ok(rows.every((r) => r.userId === "u1"));

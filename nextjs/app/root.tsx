@@ -9,7 +9,7 @@ import {
   useRouteError,
   isRouteErrorResponse,
 } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { fontSans } from "@/config/fonts";
 import HtmlDocument from "@/components/layout/HtmlDocument";
 import { LocaleLayout, Missing, type LocaleData } from "./lib/layout";
@@ -48,6 +48,24 @@ export const links = () => [
 ];
 
 function Document({ failure }: { failure?: unknown }) {
+  const { pathname, search } = useLocation();
+
+  // On a page change, cleanup runs before ScrollRestoration's layout effect
+  // and this parent effect runs after it. Hash-only clicks keep smooth scrolling
+  // enabled, even when the router scrolls before the browser sets :target.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+
+    root.setAttribute("data-smooth-scroll", "");
+
+    return () => {
+      root.removeAttribute("data-smooth-scroll");
+      // Chromium can reuse the old style for scrollTo(0, 0) unless it
+      // resolves the new scroll behavior before the router calls it.
+      void getComputedStyle(root).scrollBehavior;
+    };
+  }, [pathname, search]);
+
   const matches = useMatches();
   const values = matches.map(
     (m) =>

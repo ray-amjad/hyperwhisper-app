@@ -16,6 +16,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 
 
@@ -93,3 +94,12 @@ for (const { name, path, label } of PAGES) {
     assert.match(attrs, /\bfocus-visible:-outline-offset-2\b/);
   });
 }
+
+test("on both admin tables the closed chat button is hidden at every width", async () => {
+  for (const { path } of PAGES) {
+    const [attrs] = await scrollBoxes(path);
+    assert.match(attrs, /data-admin-table/);
+  }
+  const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
+  assert.match(css, /^body:has\(\[data-admin-table\]\) \.ai-support-bubble:not\(\.is-open\) \{\s*display: none;/m);
+});

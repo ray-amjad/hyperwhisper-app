@@ -4,6 +4,7 @@ export type PaidCreditGrant = {
   expiresAt: Date | null;
   originalAmount: number;
   remainingAmount: number;
+  refundedAmount: number;
   status: string;
 };
 
@@ -25,6 +26,7 @@ export function createCreditHistoryPresenter(
         expiresAt: grant.expiresAt ? grant.expiresAt.toISOString() : null,
         originalAmount: grant.originalAmount,
         remainingAmount: grant.remainingAmount,
+        refundedAmount: grant.refundedAmount,
         // A grant expires at the boundary, not only after it.
         expired: grant.expiresAt ? grant.expiresAt.getTime() <= now : false,
         status: grant.status,
