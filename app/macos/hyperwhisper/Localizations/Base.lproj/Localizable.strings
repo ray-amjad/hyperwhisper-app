@@ -390,7 +390,7 @@
 "onboarding.try.transcript.heading" = "What came back";
 "onboarding.tryIt.listening" = "Listening";
 "onboarding.tryIt.empty" = "Nothing yet. Start a recording to see the text land here.";
-"onboarding.tryIt.transcriptMeta" = "%1$d words · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Words: %1$d · %2$@";
 "onboarding.try.transcript.noPaste" = "Shown here only, not pasted into other apps";
 "onboarding.tryIt.note" = "Turn on Accessibility later and the text lands at your cursor instead.";
 

@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Slår du Tilgængelighed til senere, lander teksten i stedet ved din markør.";
 "onboarding.tryIt.listening" = "Lytter";
 "onboarding.tryIt.empty" = "Intet endnu. Start en optagelse for at se teksten dukke op her.";
-"onboarding.tryIt.transcriptMeta" = "%1$d ord · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Ord: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prøv at sige";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper omdanner det, jeg siger, til tekst, lige der hvor jeg skriver.”";
 "onboarding.tryIt.detail" = "Tryk på genvejen, sig sætningen, tryk igen.";

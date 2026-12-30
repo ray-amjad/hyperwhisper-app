@@ -1352,7 +1352,7 @@ class PersistenceController: ObservableObject {
     }
 
     /// Inserts a new processing row, for when `reuseProcessingTranscript`
-    /// found none to reuse. Stores `audioFilePath` as given (untrimmed).
+    /// found none to reuse. Store the same path the reuse predicate matches.
     /// Both create paths call this, so the new row's fields live here once
     /// (#2292). Call on `context`'s queue.
     static func makeProcessingTranscript(
@@ -1368,7 +1368,7 @@ class PersistenceController: ObservableObject {
         created.date = Date()
         created.duration = duration
         created.mode = mode
-        created.audioFilePath = audioFilePath
+        created.audioFilePath = audioFilePath?.trimmingCharacters(in: .whitespacesAndNewlines)
         created.recordingID = recordingID ?? RecordingID.make()
         created.setValue("processing", forKey: "status")
         return created

@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Pozneje vklopi Dostopnost in besedilo se namesto tega pojavi pri kazalcu.";
 "onboarding.tryIt.listening" = "Poslušam";
 "onboarding.tryIt.empty" = "Še nič. Začni snemanje, da vidiš besedilo tukaj.";
-"onboarding.tryIt.transcriptMeta" = "%1$d besed · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Besede: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Poskusi reči";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper spremeni to, kar rečem, v besedilo natanko tam, kjer trenutno tipkam.”";
 "onboarding.tryIt.detail" = "Pritisni bližnjico, izgovori stavek, pritisni jo znova.";

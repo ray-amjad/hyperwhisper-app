@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Kapcsold be később a Kisegítő lehetőségeket, és a szöveg helyette a kurzorodnál jelenik meg.";
 "onboarding.tryIt.listening" = "Figyel";
 "onboarding.tryIt.empty" = "Még semmi. Indíts egy felvételt, hogy lásd, amint a szöveg megjelenik itt.";
-"onboarding.tryIt.transcriptMeta" = "%1$d szó · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Szavak: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Próbáld meg kimondani";
 "onboarding.tryIt.sampleLine" = "„A HyperWhisper azzá a szöveggé alakítja, amit mondok, pontosan oda, ahol gépelek.”";
 "onboarding.tryIt.detail" = "Nyomd meg a gyorsbillentyűt, mondd ki a mondatot, nyomd meg újra.";

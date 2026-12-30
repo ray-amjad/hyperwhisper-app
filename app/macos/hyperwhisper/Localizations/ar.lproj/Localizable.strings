@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "فعّل إمكانية الوصول لاحقًا وسيظهر النص عند مؤشرك بدلاً من ذلك.";
 "onboarding.tryIt.listening" = "يستمع";
 "onboarding.tryIt.empty" = "لا شيء بعد. ابدأ تسجيلاً لترى النص يظهر هنا.";
-"onboarding.tryIt.transcriptMeta" = "%1$d كلمة · %2$@";
+"onboarding.tryIt.transcriptMeta" = "الكلمات: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "جرّب أن تقول";
 "onboarding.tryIt.sampleLine" = "“يحوّل HyperWhisper ما أقوله إلى نص، تمامًا في المكان الذي أكتب فيه.”";
 "onboarding.tryIt.detail" = "اضغط الاختصار، قل الجملة، ثم اضغطه مرة أخرى.";

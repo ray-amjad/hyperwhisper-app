@@ -192,10 +192,11 @@ struct ModelSizeLabelTests {
     ]
 
     private static func isKeptByCohere(_ path: String, subdirectory: String) -> Bool {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         var prefix = ""
         for component in path.split(separator: "/") {
             prefix = prefix.isEmpty ? String(component) : prefix + "/" + component
-            if CohereTranscribeModels.shouldSkipRemotePath(prefix, subdirectory: subdirectory) { return false }
+            if CohereTranscribeModels.shouldSkipRemotePath(prefix, subdirectory: subdirectory, repoDirectory: root) { return false }
         }
         return true
     }

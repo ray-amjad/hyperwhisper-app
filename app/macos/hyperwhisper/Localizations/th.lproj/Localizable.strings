@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "เปิดการช่วยการเข้าถึงภายหลัง แล้วข้อความจะไปปรากฏที่เคอร์เซอร์ของคุณแทน";
 "onboarding.tryIt.listening" = "กำลังฟัง";
 "onboarding.tryIt.empty" = "ยังไม่มีอะไร เริ่มการบันทึกเพื่อดูข้อความปรากฏที่นี่";
-"onboarding.tryIt.transcriptMeta" = "%1$d คำ · %2$@";
+"onboarding.tryIt.transcriptMeta" = "จำนวนคำ: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "ลองพูดว่า";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper แปลงสิ่งที่ฉันพูดให้เป็นข้อความ ตรงตำแหน่งที่ฉันกำลังพิมพ์อยู่”";
 "onboarding.tryIt.detail" = "กดปุ่มลัด พูดประโยค แล้วกดอีกครั้ง";

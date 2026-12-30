@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Zapni později Zpřístupnění a text přistane rovnou u kurzoru.";
 "onboarding.tryIt.listening" = "Poslouchám";
 "onboarding.tryIt.empty" = "Zatím nic. Spusť nahrávání a uvidíš, jak sem přistává text.";
-"onboarding.tryIt.transcriptMeta" = "%1$d slov · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Slova: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Zkus říct";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper mění to, co říkám, na text přesně tam, kam právě píšu.“";
 "onboarding.tryIt.detail" = "Stiskni zkratku, řekni větu, stiskni ji znovu.";

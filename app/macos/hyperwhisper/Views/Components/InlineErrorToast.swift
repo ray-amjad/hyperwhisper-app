@@ -8,13 +8,13 @@
 //
 //  DESIGN SPECIFICATIONS:
 //  - Shape: Rounded pill (same as RecordingDialog - cornerRadius: height/2)
-//  - Size: 360x40px (wider than recording dialog's 200x40)
+//  - Size: 420x64pt (wider than recording dialog's 200x40)
 //  - Background: Same as recording dialog (Color.black.opacity(0.85))
 //  - Border: Same subtle white border (Color.white.opacity(0.1))
 //
 //  LAYOUT: [⚠️ Error icon] [Error message...] [8] [Open Settings]
 //  - Warning icon (yellow/orange)
-//  - Error message, up to two lines (issue #1563), truncated past that
+//  - Error message, up to three lines (issue #1563), truncated past that
 //  - Countdown number (8→7→6→5→4→3→2→1)
 //  - "Open Settings" button (optional, only for actionable errors)
 //
@@ -43,7 +43,7 @@ import SwiftUI
 struct InlineErrorToast: View {
     // MARK: - Properties
 
-    /// The error message to display (wraps to two lines, truncated past that)
+    /// The error message to display (wraps to three lines, truncated past that)
     let message: String
 
     /// Whether to show the "Open Settings" button
@@ -71,23 +71,18 @@ struct InlineErrorToast: View {
 
     // MARK: - Size Configuration
 
-    /// Toast dimensions - wider than recording dialog for better readability.
-    /// `InlineErrorToastManager` sizes its panel to the same 360x40.
-    static let toastWidth: CGFloat = 360
-    static let toastHeight: CGFloat = 40
+    /// Shared with the panel. Leave room for three lines beside a translated
+    /// Open Settings button, including scripts with taller line metrics.
+    static let toastWidth: CGFloat = 420
+    static let toastHeight: CGFloat = 64
 
-    /// Insets and gaps of the row. The vertical inset is small so two message
-    /// lines fit inside the 40 pt height.
     static let horizontalPadding: CGFloat = 12
     static let verticalPadding: CGFloat = 4
     static let itemSpacing: CGFloat = 8
     static let countdownWidth: CGFloat = 14
 
-    /// Issue #1563: the message gets two lines. Every "your raw transcript was
-    /// kept" toast is longer than one line, and a single line cut off the half
-    /// that tells the user their transcript is safe.
-    /// `InlineErrorToastLayoutTests` checks the English copy fits.
-    static let messageLineLimit = 2
+    /// Keep the end of the raw-transcript message visible in every locale.
+    static let messageLineLimit = 3
     static let messageFont: Font = .system(size: 11, weight: .medium)
 
     // MARK: - Body
@@ -97,7 +92,7 @@ struct InlineErrorToast: View {
             // Warning icon (yellow/orange)
             Self.warningIcon
 
-            // Error message (centered, up to two lines)
+            // Error message (centered, up to three lines)
             Text(message)
                 .font(Self.messageFont)
                 .foregroundColor(.white.opacity(0.9))
@@ -163,7 +158,7 @@ struct InlineErrorToast: View {
             .foregroundColor(.orange)
     }
 
-    /// `title` is a parameter only so the layout test can measure the English
+    /// `title` is a parameter only so the layout test can measure each translated
     /// label whatever language the test machine runs in.
     static func settingsButtonLabel(_ title: String = "common.open.settings".localized) -> some View {
         Text(title)
@@ -239,9 +234,9 @@ struct InlineErrorToast: View {
             onOpenSettings: {}
         )
 
-        // Preview: Longer than two lines (should truncate)
+        // Preview: Long message
         InlineErrorToast(
-            message: "This is a very long error message that should be truncated because it won't fit even on two lines of the toast",
+            message: "This is a very long error message that should be truncated if it needs more than three lines",
             showSettingsButton: true,
             onDismiss: {},
             onOpenSettings: {}

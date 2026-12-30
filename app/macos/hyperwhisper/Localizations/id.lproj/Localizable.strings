@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Aktifkan Aksesibilitas nanti dan teks akan muncul di kursor Anda sebagai gantinya.";
 "onboarding.tryIt.listening" = "Mendengarkan";
 "onboarding.tryIt.empty" = "Belum ada apa-apa. Mulai rekaman untuk melihat teks muncul di sini.";
-"onboarding.tryIt.transcriptMeta" = "%1$d kata · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Kata: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Coba ucapkan";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper mengubah apa yang saya ucapkan menjadi teks, tepat di tempat saya sedang mengetik.”";
 "onboarding.tryIt.detail" = "Tekan pintasan, ucapkan kalimatnya, tekan lagi.";

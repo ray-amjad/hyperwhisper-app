@@ -99,7 +99,7 @@ extension TranscriptionPipeline {
             return TranscriptionErrorClassification(category: "audio", kind: "invalid_audio_format", retryable: retryable, httpStatus: nil)
         case .audioConversionFailed:
             return TranscriptionErrorClassification(category: "audio", kind: "audio_conversion_failed", retryable: retryable, httpStatus: nil)
-        case .audioFileTooLarge:
+        case .audioFileTooLarge, .audioTooLong:
             return TranscriptionErrorClassification(category: "audio", kind: "audio_file_too_large", retryable: retryable, httpStatus: nil)
         case .serverError(let statusCode, _):
             return TranscriptionErrorClassification(category: "server", kind: "server_error", retryable: retryable, httpStatus: statusCode)
@@ -239,7 +239,7 @@ extension TranscriptionPipeline {
         case .invalidResponse, .modelProtected, .audioFileNotFound,
              .apiKeyMissing, .maxRetriesExceeded, .unauthorized, .invalidRequest,
              .streamingInterrupted, .busy, .invalidAudioFormat, .audioConversionFailed,
-             .audioFileTooLarge,
+             .audioFileTooLarge, .audioTooLong,
              // CAPTURED on purpose. This is the failure the whole
              // memory-residency fix exists to make visible: the local speech
              // model was evicted mid-pass and a reload could not get it back.

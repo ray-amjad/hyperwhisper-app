@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Zapnite Prístupnosť neskôr a text sa namiesto toho objaví pri kurzore.";
 "onboarding.tryIt.listening" = "Počúvam";
 "onboarding.tryIt.empty" = "Zatiaľ nič. Spustite nahrávanie a text sa objaví tu.";
-"onboarding.tryIt.transcriptMeta" = "%1$d slov · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Slová: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Skúste povedať";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper mení to, čo poviem, na text presne tam, kde práve píšem.”";
 "onboarding.tryIt.detail" = "Stlačte skratku, povedzte vetu, stlačte ju znova.";

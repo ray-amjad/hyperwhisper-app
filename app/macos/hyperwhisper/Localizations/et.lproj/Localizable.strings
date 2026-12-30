@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Lülita hiljem sisse Ligipääsetavus ja tekst ilmub hoopis kursori juurde.";
 "onboarding.tryIt.listening" = "Kuulan";
 "onboarding.tryIt.empty" = "Veel pole midagi. Alusta salvestust, et näha, kuidas tekst siia ilmub.";
-"onboarding.tryIt.transcriptMeta" = "%1$d sõna · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Sõnu: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Proovi öelda";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper muudab kõik, mida ma ütlen, tekstiks täpselt seal, kus ma parajasti kirjutan.”";
 "onboarding.tryIt.detail" = "Vajuta otseteed, ütle lause, vajuta uuesti.";

@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Activează Accesibilitatea mai târziu și textul apare la cursor în schimb.";
 "onboarding.tryIt.listening" = "Ascultă";
 "onboarding.tryIt.empty" = "Nimic încă. Pornește o înregistrare ca să vezi textul apărând aici.";
-"onboarding.tryIt.transcriptMeta" = "%1$d cuvinte · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Cuvinte: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Încearcă să spui";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper transformă ce spun eu în text, exact acolo unde scriu.”";
 "onboarding.tryIt.detail" = "Apasă scurtătura, spune propoziția, apasă-o din nou.";

@@ -507,6 +507,7 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
         // File-existence/size preflight stays native (the core never touches
         // disk). resolveUploadFileSize also guards against a 0-byte race.
         let fileSizeBytes = try await resolveUploadFileSize(for: audioURL)
+        try CloudAudioFormatRecovery.validateUploadSize(fileSizeBytes)
         let contentType = AudioMimeTypeResolver.infer(for: audioURL)
 
         AppLogger.transcription.debug(

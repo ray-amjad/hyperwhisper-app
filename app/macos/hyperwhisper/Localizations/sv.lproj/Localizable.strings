@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Slå på Tillgänglighet senare så hamnar texten vid markören istället.";
 "onboarding.tryIt.listening" = "Lyssnar";
 "onboarding.tryIt.empty" = "Inget än. Starta en inspelning för att se texten hamna här.";
-"onboarding.tryIt.transcriptMeta" = "%1$d ord · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Ord: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prova att säga";
 "onboarding.tryIt.sampleLine" = "”HyperWhisper omvandlar det jag säger till text, precis där jag skriver.”";
 "onboarding.tryIt.detail" = "Tryck på genvägen, säg raden, tryck igen.";

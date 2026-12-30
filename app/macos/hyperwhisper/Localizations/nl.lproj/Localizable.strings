@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Schakel Toegankelijkheid later in en de tekst verschijnt in plaats daarvan bij je cursor.";
 "onboarding.tryIt.listening" = "Luisteren";
 "onboarding.tryIt.empty" = "Nog niets. Start een opname om de tekst hier te zien verschijnen.";
-"onboarding.tryIt.transcriptMeta" = "%1$d woorden · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Woorden: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Probeer te zeggen";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper zet om wat ik zeg in tekst, precies waar ik aan het typen ben.”";
 "onboarding.tryIt.detail" = "Druk op de sneltoets, zeg de zin, druk er nogmaals op.";

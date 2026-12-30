@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Kveiktu á Aðgengi síðar og textinn birtist þá við bendilinn þinn í staðinn.";
 "onboarding.tryIt.listening" = "Hlusta";
 "onboarding.tryIt.empty" = "Ekkert ennþá. Byrjaðu upptöku til að sjá textann birtast hér.";
-"onboarding.tryIt.transcriptMeta" = "%1$d orð · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Orð: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prófaðu að segja";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper breytir því sem ég segi í texta, beint þar sem ég er að skrifa.“";
 "onboarding.tryIt.detail" = "Ýttu á flýtileiðina, segðu setninguna, ýttu aftur.";

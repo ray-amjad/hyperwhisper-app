@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Bật Trợ năng sau này và văn bản sẽ xuất hiện ngay tại con trỏ của bạn.";
 "onboarding.tryIt.listening" = "Đang lắng nghe";
 "onboarding.tryIt.empty" = "Chưa có gì cả. Bắt đầu ghi âm để xem văn bản xuất hiện ở đây.";
-"onboarding.tryIt.transcriptMeta" = "%1$d từ · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Số từ: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Hãy thử nói";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper chuyển những gì tôi nói thành văn bản, ngay tại nơi tôi đang gõ.”";
 "onboarding.tryIt.detail" = "Nhấn phím tắt, nói câu đó, nhấn lại lần nữa.";

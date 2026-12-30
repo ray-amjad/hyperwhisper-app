@@ -58,7 +58,11 @@ enum Qwen3AsrRepoDownloader {
 
         for file in files {
             try Task.checkCancellation()
-            let destination = repoDirectory.appendingPathComponent(file.path)
+            guard let destination = ModelDownloadPath.destination(
+                for: file.path, under: repoDirectory, subdirectory: subdirectory
+            ), file.path != subdirectory else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
             if fileSize(at: destination) != file.size {
                 try await fetch(file, remoteRepo: remoteRepo, to: destination)
             }

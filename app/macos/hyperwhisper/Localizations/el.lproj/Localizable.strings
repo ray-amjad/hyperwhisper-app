@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Ενεργοποίησε αργότερα την Προσβασιμότητα και το κείμενο θα καταλήγει στον δρομέα σου.";
 "onboarding.tryIt.listening" = "Ακούει";
 "onboarding.tryIt.empty" = "Τίποτα ακόμα. Ξεκίνα μια εγγραφή για να δεις το κείμενο να εμφανίζεται εδώ.";
-"onboarding.tryIt.transcriptMeta" = "%1$d λέξεις · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Λέξεις: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Δοκίμασε να πεις";
 "onboarding.tryIt.sampleLine" = "“Το HyperWhisper μετατρέπει ό,τι λέω σε κείμενο, ακριβώς εκεί όπου πληκτρολογώ.”";
 "onboarding.tryIt.detail" = "Πάτησε τη συντόμευση, πες τη φράση, πάτησέ την ξανά.";

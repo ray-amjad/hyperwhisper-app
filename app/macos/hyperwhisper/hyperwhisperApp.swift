@@ -1172,20 +1172,8 @@ struct MenuBarIconView: View {
             // `initializeSelectedModeLightweight()`, a good deal of main-actor
             // work later.
             //
-            // Nothing orders the two. `preparationGeneration` gates only the
-            // Parakeet readiness-recovery path; every terminal
-            // `modelReadyState = .ready(name:)` write in
-            // `TranscriptionModelManager` is unguarded, so the later-FINISHING
-            // pass wins rather than the later-STARTING one. A slow Parakeet
-            // default landing after a fast `.ready(name: "Cloud")` leaves the
-            // status bar advertising Parakeet for a cloud Mode — #318's own
-            // symptom, reached by a different route.
-            //
-            // So this duplicate is a hazard, not merely wasted work. It predates
-            // the #318 change and is deliberately NOT fixed here: the repair is a
-            // generation check on those terminal writes, which belongs to the
-            // manager that owns them. Read this as a description of a known
-            // hazard, not as a blessing of it.
+            // TranscriptionModelManager checks the preparation generation after
+            // each load so a late default cannot overwrite the saved mode's status.
             Task { @MainActor in
                 await transcriptionPipeline.prepareModel(for: mode)
                 await transcriptionPipeline.prepareLocalRuntime(for: mode)

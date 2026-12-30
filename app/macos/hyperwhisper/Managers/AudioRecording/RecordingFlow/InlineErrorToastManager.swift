@@ -65,10 +65,10 @@ final class InlineErrorToastManager {
     // MARK: - Size Configuration
 
     /// Toast panel width (matches InlineErrorToast)
-    private let panelWidth: CGFloat = 360
+    private let panelWidth = InlineErrorToast.toastWidth
 
     /// Toast panel height (matches InlineErrorToast)
-    private let panelHeight: CGFloat = 40
+    private let panelHeight = InlineErrorToast.toastHeight
 
     /// Vertical gap between recording dialog and this toast
     private let gapAboveRecordingDialog: CGFloat = 12

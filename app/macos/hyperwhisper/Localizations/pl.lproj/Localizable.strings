@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Włącz Dostępność później, a tekst zamiast tego pojawi się przy kursorze.";
 "onboarding.tryIt.listening" = "Nasłuchiwanie";
 "onboarding.tryIt.empty" = "Jeszcze nic. Rozpocznij nagrywanie, aby zobaczyć tu tekst.";
-"onboarding.tryIt.transcriptMeta" = "%1$d słów · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Słowa: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Spróbuj powiedzieć";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper zamienia to, co mówię, w tekst dokładnie tam, gdzie właśnie piszę.”";
 "onboarding.tryIt.detail" = "Naciśnij skrót, powiedz zdanie, naciśnij ponownie.";

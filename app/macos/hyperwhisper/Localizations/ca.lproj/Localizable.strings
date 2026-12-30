@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Activa Accessibilitat més tard i el text apareixerà al teu cursor.";
 "onboarding.tryIt.listening" = "Escoltant";
 "onboarding.tryIt.empty" = "Encara res. Comença una gravació per veure el text aparèixer aquí.";
-"onboarding.tryIt.transcriptMeta" = "%1$d paraules · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Paraules: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prova de dir";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper converteix el que dic en text, just on estic escrivint.”";
 "onboarding.tryIt.detail" = "Prem la drecera, digues la frase, torna a prémer-la.";

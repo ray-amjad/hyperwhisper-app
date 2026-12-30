@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Включи Достъпност по-късно и текстът ще се появява направо при курсора ти.";
 "onboarding.tryIt.listening" = "Слуша";
 "onboarding.tryIt.empty" = "Все още нищо. Започни запис, за да видиш текста тук.";
-"onboarding.tryIt.transcriptMeta" = "%1$d думи · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Думи: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Опитай да кажеш";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper превръща казаното от мен в текст, точно там, където пиша.“";
 "onboarding.tryIt.detail" = "Натисни клавишната комбинация, кажи реда, натисни отново.";

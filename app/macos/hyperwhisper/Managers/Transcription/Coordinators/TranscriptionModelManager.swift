@@ -271,6 +271,8 @@ class TranscriptionModelManager: ObservableObject {
 
         preparationGeneration &+= 1
         pendingParakeetPreparation = nil
+        // A mode change can start another preparation during any provider await.
+        // Check before publishing either the result or a failure callback.
         let generation = preparationGeneration
 
         // GUARD: Don't interrupt a transcription
@@ -296,8 +298,10 @@ class TranscriptionModelManager: ObservableObject {
                 modelReadyState = .loading(name: "Apple Speech")
                 do {
                     try await provider.prepareIfNeeded(language: extractLanguage(from: mode))
+                    guard generation == preparationGeneration else { return }
                     modelReadyState = .ready(name: "Apple Speech")
                 } catch {
+                    guard generation == preparationGeneration else { return }
                     AppLogger.models.error("Failed to prepare Speech Analyzer: \(error.localizedDescription, privacy: .public)")
                     modelReadyState = .none
                     onStateChange?(.error(message: "Failed to prepare Speech Analyzer."))
@@ -351,10 +355,12 @@ class TranscriptionModelManager: ObservableObject {
             do {
                 // Pass specific modelId to prepare the correct version (V2 or V3)
                 try await parakeetProvider.prepareIfNeeded(language: language, modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: parakeetDisplayName)
             } catch is CancellationError {
                 AppLogger.models.info("Parakeet preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are expected for a restored mode or an
                 // externally-evicted cache. Keep the local-only contract:
                 // preparation must neither upload audio nor start a large
@@ -371,6 +377,7 @@ class TranscriptionModelManager: ObservableObject {
                 )
                 modelReadyState = .unavailable(name: parakeetDisplayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Parakeet provider; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
                 if !showSpeechCapabilityErrorIfNeeded(error) {
@@ -396,15 +403,18 @@ class TranscriptionModelManager: ObservableObject {
             do {
                 let lang = extractLanguage(from: mode)
                 try await provider.prepareIfNeeded(language: lang, modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Qwen3 ASR preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are an expected state, not a load fault: show
                 // the Download prompt and send no Sentry event (#1988).
                 AppLogger.models.warning("Qwen3 ASR \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 AppLogger.models.error("Failed to prepare Qwen3 ASR provider: \(error.localizedDescription, privacy: .public)")
                 modelReadyState = .none
                 // Both compute units failed: show the error that says what to
@@ -440,13 +450,16 @@ class TranscriptionModelManager: ObservableObject {
             modelReadyState = .loading(name: displayName)
             do {
                 try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Cohere Transcribe preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
                 modelReadyState = .none
@@ -474,15 +487,18 @@ class TranscriptionModelManager: ObservableObject {
             nemotronModelManager.refreshState()
             do {
                 try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Nemotron preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are an expected state, not a load fault: show
                 // the Download prompt (#1988).
                 AppLogger.models.warning("Nemotron \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 AppLogger.models.error("Failed to prepare Nemotron: \(error.localizedDescription, privacy: .public)")
                 // A failed load (a broken variant, #1632) must not leave the status
                 // bar on Loading; the Library row offers Re-download.
@@ -499,7 +515,7 @@ class TranscriptionModelManager: ObservableObject {
             return
         }
 
-        await loadWhisperModel(target, mode: mode)
+        await loadWhisperModel(target, mode: mode, generation: generation)
     }
 
     /// Prepare the local LLM runtime for the active mode
@@ -719,7 +735,7 @@ class TranscriptionModelManager: ObservableObject {
     }
 
     /// Load a specific Whisper model with language preferences
-    private func loadWhisperModel(_ target: WhisperModel, mode: Mode?) async {
+    private func loadWhisperModel(_ target: WhisperModel, mode: Mode?, generation: UInt) async {
         do {
             AppLogger.models.info("Switching to offline model: \(target.rawValue, privacy: .public) (modeId=\(mode?.id?.uuidString ?? "nil", privacy: .public) · preset=\(PresetType.reportingValue(for: mode), privacy: .public))")
             modelReadyState = .loading(name: target.name)
@@ -730,19 +746,23 @@ class TranscriptionModelManager: ObservableObject {
             let preferEnglish = lang != nil && LanguageData.isEnglish(lang!)
 
             try await localProvider?.preloadExclusively(target, language: lang, preferEnglishOptimized: preferEnglish)
+            guard generation == preparationGeneration else { return }
             modelReadyState = .ready(name: target.name)
             onStateChange?(.idle)
             AppLogger.models.info("Model \(target.rawValue, privacy: .public) ready for transcription")
         } catch is CancellationError {
+            guard generation == preparationGeneration else { return }
             AppLogger.models.info("Model switch cancelled")
             onStateChange?(.idle)
         } catch TranscriptionError.modelNotDownloaded {
+            guard generation == preparationGeneration else { return }
             // A missing model file is an expected state (a restored mode, a
             // deleted cache), not a load fault: show the Download prompt the
             // Parakeet path shows, and send no Sentry event (#1985).
             AppLogger.models.warning("Whisper \(target.rawValue, privacy: .public) is not downloaded")
             modelReadyState = .unavailable(name: target.name)
         } catch {
+            guard generation == preparationGeneration else { return }
             AppLogger.models.error("Failed to load model \(target.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
             modelReadyState = .none
             onStateChange?(.error(message: "Failed to load \(target.rawValue)."))

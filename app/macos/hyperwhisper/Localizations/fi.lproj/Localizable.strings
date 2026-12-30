@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Ota Esteettömyys käyttöön myöhemmin, niin teksti ilmestyy sen sijaan kohdistimeesi.";
 "onboarding.tryIt.listening" = "Kuuntelee";
 "onboarding.tryIt.empty" = "Ei vielä mitään. Aloita tallennus nähdäksesi tekstin ilmestyvän tähän.";
-"onboarding.tryIt.transcriptMeta" = "%1$d sanaa · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Sanoja: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Kokeile sanoa";
 "onboarding.tryIt.sampleLine" = "”HyperWhisper muuttaa sen, mitä sanon, tekstiksi juuri sinne, minne kirjoitan.”";
 "onboarding.tryIt.detail" = "Paina pikanäppäintä, sano lause, paina uudelleen.";

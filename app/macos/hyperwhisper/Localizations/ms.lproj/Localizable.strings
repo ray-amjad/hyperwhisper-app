@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Hidupkan Kebolehcapaian kemudian dan teks akan muncul pada kursor anda sebaliknya.";
 "onboarding.tryIt.listening" = "Mendengar";
 "onboarding.tryIt.empty" = "Belum ada apa-apa. Mulakan rakaman untuk melihat teks muncul di sini.";
-"onboarding.tryIt.transcriptMeta" = "%1$d perkataan · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Perkataan: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Cuba sebut";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper menukar apa yang saya cakap kepada teks, tepat di tempat saya sedang menaip.”";
 "onboarding.tryIt.detail" = "Tekan pintasan, sebut ayat, tekan sekali lagi.";

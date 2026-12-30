@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Ative a Acessibilidade mais tarde e o texto aparece antes junto ao cursor.";
 "onboarding.tryIt.listening" = "A ouvir";
 "onboarding.tryIt.empty" = "Ainda nada. Inicie uma gravação para ver o texto aparecer aqui.";
-"onboarding.tryIt.transcriptMeta" = "%1$d palavras · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Palavras: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Experimente dizer";
 "onboarding.tryIt.sampleLine" = "“O HyperWhisper transforma o que digo em texto, exatamente onde estou a escrever.”";
 "onboarding.tryIt.detail" = "Prima o atalho, diga a frase, prima novamente.";

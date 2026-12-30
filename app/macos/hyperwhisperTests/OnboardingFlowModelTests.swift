@@ -1553,6 +1553,26 @@ struct OnboardingBounceNoteDuringRepairTests {
     }
 }
 
+struct OnboardingTranscriptMetaTests {
+    @Test func everyLocaleUsesAWordCountLabel() throws {
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
+        for locale in locales {
+            let url = locale.appendingPathComponent("Localizable.strings")
+            let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+            let format = try #require(table["onboarding.tryIt.transcriptMeta"])
+            for count in [1, 4, 21] {
+                let text = String(format: format, count, "Mic")
+                let suffix = "\(count) · Mic"
+                #expect(text.hasSuffix(": " + suffix) || text.hasSuffix("：" + suffix), "\(locale.lastPathComponent) \(text)")
+                if locale.lastPathComponent == "Base.lproj" {
+                    #expect(text == "Words: " + suffix)
+                }
+            }
+        }
+    }
+}
+
 /// The bounce copy is authored in `Base.lproj` and synced into all 39 sibling
 /// locales (review round 2, finding 2). These pin the Base entries, which are
 /// what `String.localized` falls back to for any locale that ever drifts (see

@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Activez Accessibilité plus tard et le texte atterrira plutôt à votre curseur.";
 "onboarding.tryIt.listening" = "Écoute en cours";
 "onboarding.tryIt.empty" = "Rien pour l'instant. Lancez un enregistrement pour voir le texte apparaître ici.";
-"onboarding.tryIt.transcriptMeta" = "%1$d mots · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Mots : %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Essayez de dire";
 "onboarding.tryIt.sampleLine" = "« HyperWhisper transforme ce que je dis en texte, exactement là où j'écris. »";
 "onboarding.tryIt.detail" = "Appuyez sur le raccourci, dites la phrase, appuyez à nouveau.";

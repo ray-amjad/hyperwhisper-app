@@ -158,6 +158,31 @@ struct TranscriptionErrorClassificationTests {
         #expect(!message.contains("0 bytes"), "\(message)")
     }
 
+    @Test func aDuration413TakesPrecedenceOverCompatibilitySizes() {
+        let body = Data(#"{"actual_seconds":63,"max_seconds":55,"actual_size_mb":1.91,"max_size_mb":9}"#.utf8)
+        let mapped = HyperWhisperRoutedTranscription.mapBackendError(
+            .FileTooLarge, resp: HttpResponse(status: 413, headers: [], body: body), providerName: "Google Chirp"
+        )
+        let (code, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(code == .invalidRequest)
+        #expect(!mapped.isRetryable)
+        for text in [mapped.localizedDescription, message] {
+            #expect(text.contains("63 s"))
+            #expect(text.contains("55 s"))
+            #expect(text.contains("Google Chirp"))
+            #expect(!text.contains("MB"))
+        }
+    }
+
+    @Test func aSize413WithoutBothDurationsKeepsItsSizes() {
+        let body = Data(#"{"max_seconds":55,"actual_size_mb":30,"max_size_mb":25}"#.utf8)
+        let mapped = HyperWhisperRoutedTranscription.mapBackendError(
+            .FileTooLarge, resp: HttpResponse(status: 413, headers: [], body: body), providerName: "HyperWhisper Cloud"
+        )
+        #expect(mapped.localizedDescription.contains("30 MB"))
+        #expect(mapped.localizedDescription.contains("25 MB"))
+    }
+
     @Test func aFileTooLargeWithSizesStillShowsThem() {
         let mb: Int64 = 1024 * 1024
         let mapped = RustCoreMapping.mapTranscriptionError(
@@ -336,7 +361,8 @@ struct TranscriptionErrorClassificationTests {
         (.localSpeechModelEvicted(model: "base.en"), true),
         (.localSpeechModelEvicted(model: nil), true),
         // A too-short file is the user's input, not a defect (#1427).
-        (.audioTooShort(fileSize: 3278), false)
+        (.audioTooShort(fileSize: 3278), false),
+        (.audioTooLong(actualSeconds: 63, maxSeconds: 55, providerName: "P"), true)
     ]
 
     private static let cloudErrorCases: [(HyperWhisperCloudError, Bool)] = [
@@ -374,7 +400,7 @@ struct TranscriptionErrorClassificationTests {
         case .invalidResponse, .modelNotDownloaded, .modelProtected, .audioFileNotFound,
              .apiKeyMissing, .maxRetriesExceeded, .unauthorized, .invalidRequest,
              .streamingInterrupted, .busy, .invalidAudioFormat, .audioConversionFailed,
-             .audioFileTooLarge, .localSpeechModelEvicted:
+             .audioFileTooLarge, .audioTooLong, .localSpeechModelEvicted:
             return true
         }
     }

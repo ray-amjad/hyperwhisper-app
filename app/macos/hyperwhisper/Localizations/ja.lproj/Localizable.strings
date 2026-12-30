@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "後でアクセシビリティを有効にすると、テキストはカーソル位置に直接入力されるようになります。";
 "onboarding.tryIt.listening" = "聞き取り中";
 "onboarding.tryIt.empty" = "まだ何もありません。録音を開始すると、ここにテキストが表示されます。";
-"onboarding.tryIt.transcriptMeta" = "%1$d語 · %2$@";
+"onboarding.tryIt.transcriptMeta" = "単語数：%1$d · %2$@";
 "onboarding.tryIt.trySaying" = "こう言ってみましょう";
 "onboarding.tryIt.sampleLine" = "「HyperWhisperは、私が話した内容を、今まさに入力している場所にそのままテキストとして変えてくれます。」";
 "onboarding.tryIt.detail" = "ショートカットを押し、一言話し、もう一度押します。";

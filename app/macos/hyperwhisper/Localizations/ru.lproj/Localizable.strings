@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Включите Универсальный доступ позже, и текст вместо этого будет появляться у курсора.";
 "onboarding.tryIt.listening" = "Слушаю";
 "onboarding.tryIt.empty" = "Пока пусто. Начните запись, чтобы увидеть текст здесь.";
-"onboarding.tryIt.transcriptMeta" = "%1$d слов · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Слова: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Попробуйте сказать";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper превращает то, что я говорю, в текст прямо там, где я печатаю.”";
 "onboarding.tryIt.detail" = "Нажмите сочетание клавиш, скажите фразу, нажмите ещё раз.";

@@ -80,6 +80,8 @@ enum HyperWhisperRoutedTranscription {
             throw TranscriptionError.audioFileNotFound
         }
 
+        try CloudAudioFormatRecovery.validateUploadSize(fileSize)
+
         let (identifier, isLicensed) = await licenseManager.getTranscriptionIdentifier()
 
         // Fail fast: the guest/device-credit path is dead server-side
@@ -266,6 +268,14 @@ enum HyperWhisperRoutedTranscription {
         if resp.status == 402, let invalidMessage = creditDenial.invalidExhaustedBalanceMessage {
             return TranscriptionError.invalidResponse(details: invalidMessage)
         }
+        // A length refusal also carries compatibility size fields. Prefer the
+        // actual reason, even when the file is well below the byte limit.
+        if resp.status == 413,
+           let duration = try? JSONDecoder().decode(DurationLimit.self, from: resp.body),
+           duration.max_seconds > 0, duration.actual_seconds > duration.max_seconds {
+            return .audioTooLong(actualSeconds: duration.actual_seconds, maxSeconds: duration.max_seconds,
+                                 providerName: providerName)
+        }
         let (tooBigBytes, tooBigLimit) = RustCoreMapping.fileTooLargeContext(from: resp)
         return RustCoreMapping.mapTranscriptionError(
             err,
@@ -277,6 +287,11 @@ enum HyperWhisperRoutedTranscription {
             fileTooLargeLimit: tooBigLimit,
             httpStatus: Int(resp.status)
         )
+    }
+
+    private struct DurationLimit: Decodable {
+        let actual_seconds: Int
+        let max_seconds: Int
     }
 
     /// Read the HW-Cloud 402 credit context from an error response body.

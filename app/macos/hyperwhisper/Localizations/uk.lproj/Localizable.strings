@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Увімкніть Доступність пізніше, і текст з'являтиметься біля курсора.";
 "onboarding.tryIt.listening" = "Слухає";
 "onboarding.tryIt.empty" = "Поки що нічого немає. Почніть запис, щоб побачити текст тут.";
-"onboarding.tryIt.transcriptMeta" = "%1$d слів · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Слова: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Спробуйте сказати";
 "onboarding.tryIt.sampleLine" = "«HyperWhisper перетворює те, що я кажу, на текст прямо там, де я друкую».";
 "onboarding.tryIt.detail" = "Натисніть комбінацію клавіш, скажіть фразу, натисніть ще раз.";

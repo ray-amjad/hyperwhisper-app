@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "הפעילו נגישות בהמשך והטקסט ינחת אצל הסמן שלכם במקום.";
 "onboarding.tryIt.listening" = "מאזין";
 "onboarding.tryIt.empty" = "עדיין אין כלום. התחילו הקלטה כדי לראות את הטקסט מופיע כאן.";
-"onboarding.tryIt.transcriptMeta" = "%1$d מילים · %2$@";
+"onboarding.tryIt.transcriptMeta" = "מילים: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "נסו לומר";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper הופך את מה שאני אומר לטקסט, בדיוק במקום שבו אני מקליד.”";
 "onboarding.tryIt.detail" = "לחצו על הקיצור, אמרו את המשפט, לחצו שוב.";

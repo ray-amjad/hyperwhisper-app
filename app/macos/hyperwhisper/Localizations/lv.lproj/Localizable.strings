@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Vēlāk ieslēdziet Pieejamību, un teksts nonāks pie kursora.";
 "onboarding.tryIt.listening" = "Klausās";
 "onboarding.tryIt.empty" = "Pagaidām nekā nav. Sāciet ierakstu, lai teksts parādītos šeit.";
-"onboarding.tryIt.transcriptMeta" = "%1$d vārdi · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Vārdi: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Mēģiniet pateikt";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper pārvērš to, ko es saku, tekstā tieši tur, kur es rakstu.“";
 "onboarding.tryIt.detail" = "Nospiediet saīsni, pasakiet teikumu, nospiediet vēlreiz.";

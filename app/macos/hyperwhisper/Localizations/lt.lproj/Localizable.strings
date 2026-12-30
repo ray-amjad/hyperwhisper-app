@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "Vėliau įjunkite Pritaikymą neįgaliesiems ir tekstas atsiras prie žymeklio vietoje.";
 "onboarding.tryIt.listening" = "Klausoma";
 "onboarding.tryIt.empty" = "Kol kas nieko nėra. Pradėkite įrašymą, kad tekstas atsirastų čia.";
-"onboarding.tryIt.transcriptMeta" = "%1$d žodžiai · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Žodžiai: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Pabandykite pasakyti";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper paverčia tai, ką sakau, tekstu tiesiai ten, kur rašau.“";
 "onboarding.tryIt.detail" = "Paspauskite spartųjį klavišą, pasakykite sakinį, paspauskite dar kartą.";

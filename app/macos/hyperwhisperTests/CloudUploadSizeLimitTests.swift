@@ -86,6 +86,7 @@ struct CloudUploadSizeLimitTests {
         defer { remove(file) }
 
         try flow.validateUploadSize(file, for: mode)
+        try CloudAudioFormatRecovery.validateUploadSize(Self.serverCap)
     }
 
     @Test func uploadOverTheCapIsTooLargeBeforeTheUpload() throws {

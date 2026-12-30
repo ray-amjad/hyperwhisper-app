@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "之后开启辅助功能，文字会直接出现在光标处。";
 "onboarding.tryIt.listening" = "正在聆听";
 "onboarding.tryIt.empty" = "暂无内容。开始录音即可在此看到文字出现。";
-"onboarding.tryIt.transcriptMeta" = "%1$d 个字 · %2$@";
+"onboarding.tryIt.transcriptMeta" = "词数：%1$d · %2$@";
 "onboarding.tryIt.trySaying" = "试着说";
 "onboarding.tryIt.sampleLine" = "「HyperWhisper 会把我说的话变成文字，就在我正在输入的地方。」";
 "onboarding.tryIt.detail" = "按下快捷键，说出这句话，再按一次。";

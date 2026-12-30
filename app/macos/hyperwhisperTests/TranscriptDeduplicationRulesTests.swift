@@ -147,15 +147,16 @@ struct TranscriptDeduplicationRulesTests {
     }
 
     /// Both writers build the new row through `makeProcessingTranscript`
-    /// (#2292), so its fields match, and the path is stored as given.
+    /// (#2292), so its fields match, including the normalized path.
     @MainActor
     @Test(arguments: Writer.allCases)
     func aNewProcessingRowHasTheSameFieldsFromEitherWriter(_ writer: Writer) async throws {
         let persistence = PersistenceController(inMemory: true)
-        let path = "  /tmp/hw-2292-new-\(writer).wav\n"
+        let path = "/tmp/hw-2292-new-\(writer).wav"
+        let padded = "  \(path)\n"
         let before = Date()
 
-        let createdID = try #require(try await createProcessing(writer, path: path, duration: 4, in: persistence))
+        let createdID = try #require(try await createProcessing(writer, path: padded, duration: 4, in: persistence))
         let after = Date()
 
         let context = persistence.container.newBackgroundContext()
@@ -173,6 +174,8 @@ struct TranscriptDeduplicationRulesTests {
             ]
         }
         #expect(fields == ["Processing transcription...", "Dedup", path, "processing", "4.0", "now"])
+        let reusedID = try await createProcessing(writer, path: padded, duration: 5, in: persistence)
+        #expect(reusedID == createdID)
         let left = await rows(for: path, in: persistence)
         #expect(left.map(\.id) == [createdID], "exactly one row is inserted")
     }

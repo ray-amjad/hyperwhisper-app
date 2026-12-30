@@ -320,6 +320,70 @@ struct RecordingIDTests {
         #expect(Self.storedID(row, persistence.container) == nil)
     }
 
+    /// Reuse the in-process Cloud transport to check that no request starts.
+    /// Keep a valid short WAV header, then extend the file sparsely past the cap.
+    private static func oversizedAudio() throws -> URL {
+        let url = try tone()
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.truncate(atOffset: 129 * 1024 * 1024)
+        return url
+    }
+
+    @Test func historyRetryRefusesAnOversizedUploadBeforeSending() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        Self.mode(persistence)
+        let audio = try Self.oversizedAudio()
+        defer { Self.removeFolder(of: audio) }
+        let row = Self.failedRow(persistence, audio: audio, recordingID: nil)
+        let pipeline = Self.pipeline(Self.cloudProvider())
+        let retry = TranscriptionRetryController(transcriptionPipeline: pipeline, persistence: persistence)
+        backend.reset()
+        await #expect(throws: TranscriptionError.self) { _ = try await retry.retryTranscription(for: row) }
+        #expect(row.text?.contains("129 MB") == true)
+        #expect(row.text?.contains("128 MB") == true)
+        #expect(backend.requests.isEmpty)
+    }
+
+    /// The Local API caps inputs separately. A converted upload can be larger.
+    @Test func localAPIProviderCallRefusesAnOversizedUploadBeforeSending() async throws {
+        let audio = try Self.oversizedAudio()
+        defer { Self.removeFolder(of: audio) }
+        backend.reset()
+        do {
+            _ = try await Self.cloudProvider().transcribeDetailed(
+                audioURL: audio, language: "en", mode: nil, vocabulary: [], recordingID: RecordingID.make()
+            )
+            Issue.record("Expected an oversized upload refusal")
+        } catch let error as TranscriptionError {
+            let (code, message, _) = LocalAPIResponder.mapTranscriptionError(error)
+            #expect(code == .invalidRequest)
+            #expect(message.contains("128 MB"))
+            #expect(message.contains(CloudProvider.hyperwhisper.displayName))
+        }
+        #expect(backend.requests.isEmpty)
+    }
+
+    @Test(arguments: ["azure-mai", "google-chirp"])
+    func routedProvidersRefuseAnOversizedUploadBeforeSending(providerHeader: String) async throws {
+        let audio = try Self.oversizedAudio()
+        defer { Self.removeFolder(of: audio) }
+        let licenseManager = Self.licenseManager()
+        backend.reset()
+        do {
+            _ = try await HyperWhisperRoutedTranscription.run(
+                session: RecordingIDBackend.makeSession(), providerHeader: providerHeader,
+                providerDisplayName: providerHeader, audioURL: audio, language: "en", mode: nil,
+                vocabulary: [], licenseManager: licenseManager, creditManager: Self.creditManager(licenseManager)
+            )
+            Issue.record("Expected an oversized upload refusal")
+        } catch let error as TranscriptionError {
+            #expect(error.localizedDescription.contains("129 MB"))
+            #expect(error.localizedDescription.contains("128 MB"))
+        }
+        #expect(backend.requests.isEmpty)
+    }
+
     @Test(arguments: ["azure-mai", "google-chirp"])
     func routedProvidersSendTheID(providerHeader: String) async throws {
         let audio = try Self.tone()

@@ -509,7 +509,7 @@
 "onboarding.tryIt.note" = "나중에 손쉬운 사용을 켜면 텍스트가 커서 위치에 바로 입력됩니다.";
 "onboarding.tryIt.listening" = "듣는 중";
 "onboarding.tryIt.empty" = "아직 아무것도 없어요. 녹음을 시작하면 여기에 텍스트가 표시됩니다.";
-"onboarding.tryIt.transcriptMeta" = "%1$d단어 · %2$@";
+"onboarding.tryIt.transcriptMeta" = "단어 수: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "이렇게 말해보세요";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper는 제가 말하는 내용을, 제가 지금 입력하고 있는 바로 그 자리에 텍스트로 바꿔줘요.”";
 "onboarding.tryIt.detail" = "단축키를 누르고, 문장을 말하고, 다시 누르세요.";
