@@ -425,7 +425,7 @@
     <value>Minimera till systemfältet</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>När du stänger fönstret minimeras det till systemfältet i stället för att avsluta appen</value>
+    <value>När du stänger fönstret minimeras det till systemfältet i stället för att appen avslutas</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Visa inspelningsfönster</value>
@@ -512,7 +512,7 @@
     <value>Uppdatera</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minuter kvar</value>
+    <value>min kvar</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Läser in kreditsaldo...</value>
@@ -927,7 +927,7 @@ Denna åtgärd kan inte ångras.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Avbryta inspelningen?</value>
+    <value>Släng ljudet?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Inget ljud från {0}</value>
@@ -1001,7 +1001,7 @@ Denna åtgärd kan inte ångras.</value>
     <value>Parakeet-modeller stöder inte eget ordförråd.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Eget ordförråd är inaktiverat när automatisk språkidentifiering används med Nova-modeller. Välj ett språk för att aktivera stöd för eget ordförråd.</value>
+    <value>Eget ordförråd är inaktiverat när automatisk språkidentifiering används med Nova-modeller. Välj ett specifikt språk för att ge orden i ditt ordförråd högre prioritet.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
     <value>Aktivera AI-efterbearbetning</value>
@@ -1064,7 +1064,7 @@ Denna åtgärd kan inte ångras.</value>
     <value>Mycket snabb transkription med Whisper-modeller</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Transkription i realtid med stöd för eget ordförråd</value>
+    <value>Transkription i realtid med högre prioritet för ord i ditt eget ordförråd</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
     <value>Noggrann transkription med talarseparering</value>
@@ -1794,13 +1794,13 @@ Du kan ladda ner modellen igen senare.</value>
     <value>SpaceXAI:s Grok-modeller för textförbättring</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Anpassa första bokstaven</value>
+    <value>Automatisk användning av stor begynnelsebokstav</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Anpassa första bokstaven efter texten vid markören</value>
+    <value>Välj stor eller liten begynnelsebokstav utifrån texten vid markören</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Vissa appar, till exempel webbläsare och Electron-appar, kanske inte ger åtkomst till det aktiva textfältet. Då infogas texten utan ändring. Funktionen fungerar i de flesta vanliga textredigerare och Office-appar.</value>
+    <value>Vissa appar, till exempel webbläsare och Electron-appar, kanske inte ger åtkomst till det aktiva textfältet. Då infogas texten utan ändring. Funktionen fungerar i de flesta Office-appar och textredigerare utvecklade för Windows.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Dölj från urklippshistorik</value>
@@ -2004,7 +2004,7 @@ Du kan ladda ner modellen igen senare.</value>
     <value>Sparat den här veckan</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minuter</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Justera din antagna skrivhastighet</value>
