@@ -49,7 +49,12 @@ internal sealed record CloudLicenseRecovery(
         catch (TranscriptionException refusal) when (refusal.Code == TranscriptionErrorCode.Unauthorized)
         {
             LoggingService.Warn($"Cloud licence recovery: upload refused (status={refusal.HttpStatusCode}), checking the licence");
-            var repairedKey = await RepairAsync(licenseKey, cancellationToken).ConfigureAwait(false);
+            string? repairedKey = null;
+            try { repairedKey = await RepairAsync(licenseKey, cancellationToken).ConfigureAwait(false); }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                LoggingService.Warn($"Cloud licence recovery: a step failed ({ex.GetType().Name}), keeping the refusal");
+            }
             if (repairedKey == null)
                 throw;
 

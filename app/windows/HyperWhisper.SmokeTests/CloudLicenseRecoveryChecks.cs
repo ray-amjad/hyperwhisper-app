@@ -59,6 +59,17 @@ internal static class CloudLicenseRecoveryChecks
             Expect(rig, sent: [StaleKey], probed: [StaleKey], refreshed: [FreshKey]);
         });
 
+        run("cloud licence recovery: a step that throws keeps the first refusal", () =>
+        {
+            var rig = new Rig { OnProbe = () => throw new InvalidOperationException("probe") };
+            ExpectFirstRefusal(rig);
+            Expect(rig, sent: [StaleKey], probed: [StaleKey], refreshed: []);
+
+            rig = new Rig { OnRefresh = () => throw new HttpRequestException("refresh") };
+            ExpectFirstRefusal(rig);
+            Expect(rig, sent: [StaleKey], probed: [StaleKey], refreshed: [FreshKey]);
+        });
+
         run("cloud licence recovery: a second refusal stops there", () =>
         {
             var rig = new Rig();
