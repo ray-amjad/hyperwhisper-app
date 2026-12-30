@@ -71,8 +71,12 @@ function post(path: string, body: unknown) {
 }
 
 type Reply = Record<string, unknown>;
-const check = async (key: string) =>
-  (await validate(post("/api/license/validate", { license_key: key, include_credits: true }))).json() as Reply;
+async function check(key: string) {
+  const response = await validate(
+    post("/api/license/validate", { license_key: key, include_credits: true }),
+  );
+  return (await response.json()) as Reply;
+}
 
 /** Time goes by: every stored moment moves back. (Postgres has its own clock.) */
 async function pass(ms: number) {
