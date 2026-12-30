@@ -1,6 +1,6 @@
 /**
  * public/_headers carries the security headers to static files on Cloudflare
- * Workers, where next.config.mjs headers() never runs for them. It must stay
+ * Workers, where the Worker never runs for them. It must stay
  * in step with config/security-headers.mjs.
  */
 import assert from "node:assert/strict";
@@ -41,9 +41,9 @@ test("the update feeds stay readable cross-origin", () => {
   }
 });
 
-test("hashed build output is cached for a year, as on Vercel", () => {
-  assert.equal(
-    headersFor("/_next/static/*").get("cache-control"),
+test("hashed build output is cached for a year, on both asset prefixes", () => {
+  for (const prefix of ["/assets/*", "/_next/static/*"]) assert.equal(
+    headersFor(prefix).get("cache-control"),
     "public, max-age=31536000, immutable",
   );
 });

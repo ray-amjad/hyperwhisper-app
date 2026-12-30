@@ -18,7 +18,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -40,7 +40,7 @@ test("the rendered home demo serves one Bunny embed with preload=false and autop
     readFileSync(join(ROOT, "messages/en.json"), "utf8"),
   );
   const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale: "en",
       messages,
       timeZone: "UTC",

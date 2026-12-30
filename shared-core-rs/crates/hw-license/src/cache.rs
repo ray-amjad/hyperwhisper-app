@@ -131,8 +131,8 @@ pub fn update_validation_cache(
 ///
 /// Call this only for an outcome whose
 /// [`ValidationOutcome::is_verdict`](crate::validate::ValidationOutcome::is_verdict)
-/// is `true`. A non-verdict (a 200 that is not the validate JSON, #2916) must
-/// not reach here: its `Invalid` status would be cached with a fresh timestamp
+/// is `true`. A non-verdict (a 200 that is not the validate JSON, #2916, or a
+/// non-200 without `reason: "not_entitled"`, #2060) must not reach here: its `Invalid` status would be cached with a fresh timestamp
 /// and trusted for 24h. Heads route a non-verdict to their network-failure
 /// path ([`offline_fallback_outcome`]) instead, which leaves the cache alone.
 pub fn persist_validation_verdict(

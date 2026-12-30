@@ -1,7 +1,7 @@
 // POST /internal/license-cache/invalidate — the site's "this key is dead" call.
 //
-// The cloud caches each key's licence verdict for an hour (`license:<key>`,
-// `lib/redis-core.ts`) in its OWN Upstash database, which the site cannot
+// The cloud caches each key's licence verdict for an hour (under the key's
+// SHA-256, `lib/redis-core.ts`) in its OWN Upstash database, which the site cannot
 // reach. When the owner rotates an Account Key on the dashboard, the site
 // already refuses the old string, but a cached "valid" here would keep it
 // transcribing for up to an hour. The site calls this right after the rotation
@@ -57,10 +57,10 @@ export function createLicenseCacheInvalidateRoute(deps: LicenseCacheInvalidateDe
     const expected = deps.secret();
     if (!expected) {
       console.error(JSON.stringify({ event: 'license_cache.invalidate_unconfigured' }));
-      return c.json({ error: 'Not configured' }, 503);
+      return c.json({ error: 'Not configured', code: 'not_configured' }, 503);
     }
     if (!secretMatches(c.req.header(INTERNAL_SECRET_HEADER), expected)) {
-      return c.json({ error: 'Unauthorized' }, 401);
+      return c.json({ error: 'Unauthorized', code: 'unauthorized' }, 401);
     }
 
     const size = validateContentLength(c.req.header('content-length'), MAX_INVALIDATE_BODY_BYTES);
@@ -70,7 +70,7 @@ export function createLicenseCacheInvalidateRoute(deps: LicenseCacheInvalidateDe
     try {
       body = await c.req.json();
     } catch {
-      return c.json({ error: 'Invalid request body' }, 400);
+      return c.json({ error: 'Invalid request body', code: 'invalid_json' }, 400);
     }
 
     // `account_key` only: the site is the one caller and sends no legacy alias.
@@ -79,12 +79,12 @@ export function createLicenseCacheInvalidateRoute(deps: LicenseCacheInvalidateDe
     // (`canonicalAccountKey` in lib/account-key.ts).
     const licenseKey = readAccountKey((field) => fields[field], ['account_key']);
     if (!licenseKey || licenseKey.length > MAX_KEY_LENGTH) {
-      return c.json({ error: 'account_key is required' }, 400);
+      return c.json({ error: 'account_key is required', code: 'account_key_required' }, 400);
     }
 
     const ok = await deps.invalidate(licenseKey);
     console.log(JSON.stringify({ event: 'license_cache.invalidated', ok }));
-    if (!ok) return c.json({ error: 'Cache unavailable' }, 503);
+    if (!ok) return c.json({ error: 'Cache unavailable', code: 'cache_unavailable' }, 503);
 
     return c.json({ invalidated: true });
   };

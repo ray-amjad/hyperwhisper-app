@@ -2175,6 +2175,12 @@
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>バックアップにAPIキーは含まれていません。</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>アドレスが変わったカスタムエンドポイントの保存済みAPIキーを削除しました。もう一度入力してください。</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>保存済みのAPIキーを削除できなかったため、一部のカスタムエンドポイントはインポートされませんでした。</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>設定を復元できませんでした。</value>
   </data>

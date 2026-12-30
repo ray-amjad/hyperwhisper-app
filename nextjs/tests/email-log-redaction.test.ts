@@ -1,18 +1,18 @@
 /**
  * #717: no customer email address reaches a server log line from the REAL
- * `lib/services/email.ts` or the REAL `server/api/routers/download.ts` — on the
+ * `lib/services/email.ts` or the REAL `src/server/http/app/download.ts` — on the
  * success path, and on the provider-error path, where a rejection can echo
  * the recipient ("alice@corp.com is not a valid recipient") and the
  * caller logs the text it gets back in `EmailResult.error`.
  *
  * Only the collaborators are replaced (`mock.module`): the email client, the
- * database layer, the rate limiter and Better Auth (which `server/api/trpc.ts`
+ * database layer, the rate limiter and Better Auth (which `src/server/http/app/shared.ts`
  * imports). Every `console.*` line is captured while a case runs.
  */
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
 
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callDownload } from "./download-screen";
 
 import { emailTag } from "../lib/shared/redact";
 import { leakyDbError, leakyLines } from "./db-error-fixture";
@@ -70,7 +70,6 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
 
 // Variable specifiers, loaded after the mocks above so they bind to them.
 const EMAIL_PATH = "../lib/services/email.ts";
-const DOWNLOAD_PATH = "../server/api/routers/download.ts";
 
 let lines: string[] = [];
 let consoleCapture: ConsoleCapture | null = null;
@@ -151,16 +150,7 @@ test("email service: a provider error echoing the recipient is redacted in the l
 });
 
 async function recordDownload(email: string = RAW_FORM): Promise<unknown> {
-  const { downloadRouter } = await import(DOWNLOAD_PATH);
-  return callTRPCProcedure({
-    router: downloadRouter as unknown as AnyRouter,
-    path: "recordDownload",
-    getRawInput: async () => ({ email }),
-    ctx: { headers: new Headers({ "x-real-ip": "203.0.113.7" }), user: null, isAdmin: false },
-    type: "mutation",
-    signal: undefined,
-    batchIndex: 0,
-  });
+  return callDownload("recordDownload","mutation",{email});
 }
 
 test("download: a recorded download logs the tag, never the address", async () => {

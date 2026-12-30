@@ -3,11 +3,14 @@
 // (skipped without one) and pins the round trips as well as the rules; the
 // second half fakes the client, for the failures a healthy Redis never gives.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { errors, type Redis } from '@upstash/redis';
 import * as realRedis from '../lib/redis';
 import * as core from '../lib/redis-core';
+import { SMALL_UPLOAD_MAX_BYTES, audioMemoryGate, type AudioMemoryLease } from '../lib/audio-memory';
 import { createUpstashCreditHoldStore } from '../lib/credit-hold-store';
+import { holdKeys } from '../lib/credit-hold-store';
+import { licenseCacheKey } from '../lib/license-cache-key';
 import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
 import { pcm16Wav } from '../test-support/wav';
 import { stubEnv } from '../test-support/env';
@@ -139,6 +142,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     // Load every script once, as any earlier request on this database did.
     await cache(entryOf(), 'HW-WARM-UP-FIXTURE');
     await transcribe('HW-WARM-UP-FIXTURE', '203.0.113.99');
+    await createUpstashRateLimitStore(() => client).limit('license_lookup', '203.0.113.99');
     await settle();
     redis.commands.length = 0;
     commandsBeforeUpstream = undefined;
@@ -146,7 +150,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
   });
 
   async function cache(entry: unknown, key = KEY): Promise<void> {
-    await redis.send('SET', `license:${key}`, JSON.stringify(entry));
+    await redis.send('SET', licenseCacheKey(key), JSON.stringify(entry));
   }
   const holdFields = async (): Promise<string[]> => {
     const fields: string[] = [];
@@ -179,6 +183,40 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(duringCall).toHaveLength(1);
     expect(duringCall[0]!.startsWith('p:')).toBe(false);
     expect(await keyCount()).toBe(1);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+    expect(siteCalls).toEqual(['credits']);
+  });
+
+  // The gate reads whether there is room before it sends the admission script,
+  // and the room can go to another request while that script runs.
+  test.each([
+    ['no room before the key check: its script takes no hold', false],
+    ['the room is gone after the key check: the hold it took is given back', true],
+  ])('/transcribe waiting for upload memory holds no credits: %s', async (_, roomBefore) => {
+    await cache(entryOf());
+    await Bun.sleep(20); // the warm-up's own room comes back a moment after its answer
+    const others: AudioMemoryLease[] = [];
+    for (let lease; (lease = audioMemoryGate.tryAcquire('deepgram', SMALL_UPLOAD_MAX_BYTES));) others.push(lease);
+    const hasRoom = spyOn(audioMemoryGate, 'hasRoom').mockReturnValueOnce(roomBefore);
+    try {
+      let answered = false;
+      const pending = transcribe().then((response) => { answered = true; return response; });
+      const releases = () => redis.commands.filter((command) => command === 'EVAL').length;
+      for (let i = 0; i < 100 && (await keyCount() === 0 || (roomBefore && releases() === 0)); i += 1) await Bun.sleep(5);
+      await Bun.sleep(30);
+      expect(await keyCount()).toBe(1);
+      expect(await holdFields()).toEqual([]);
+      expect(releases()).toBe(roomBefore ? 1 : 0);
+      expect(answered).toBe(false);
+      expect(commandsBeforeUpstream).toBeUndefined();
+
+      others.pop()!.release();
+      expect((await pending).status).toBe(200);
+    } finally {
+      hasRoom.mockRestore();
+      for (const lease of others) lease.release();
+    }
     await settle();
     expect(await holdFields()).toEqual([]);
     expect(siteCalls).toEqual(['credits']);
@@ -219,11 +257,59 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     siteLicense.body = { valid: true, credits: 100, credit_pool_id: POOL };
     expect((await transcribe()).status).toBe(200);
     expect(siteCalls[0]).toBe('validate');
-    // IP, admission (miss), the two cache writes together, count + hold, exact hold.
-    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
+    // IP, admission (miss), the lookup limit, the two cache writes together, count + hold, exact hold.
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
     expect(await keyCount()).toBe(1);
     await settle();
     expect(await holdFields()).toEqual([]);
+  });
+
+  test('a key typed in lower case counts, holds and is cached as the stored key (#2938)', async () => {
+    const typed = KEY.toLowerCase();
+    siteLicense.body = { valid: true, credits: 100, matched_upper_case: true };
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [typed, typed, KEY]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(KEY).holds]);
+      await settle();
+    }
+    // A site lookup for each typed one, none for the stored; one bucket, one licence entry.
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(2);
+    expect(await keyCount()).toBe(3);
+    expect(await redis.send('EXISTS', licenseCacheKey(KEY))).toBe(1);
+    expect(await redis.send('EXISTS', licenseCacheKey(typed))).toBe(0);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('two accounts whose keys differ only in case are charged and held apart, whichever is cached', async () => {
+    const mixedCase = 'Hw-Key-Admission-Fixture';
+    await cache(entryOf());
+    const charged: string[] = [];
+    const siteFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/api/license/credits')) {
+        charged.push((JSON.parse(String(init?.body)) as { license_key: string }).license_key);
+      }
+      return siteFetch(input, init);
+    }) as typeof fetch;
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [mixedCase, KEY, mixedCase]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(key).holds]);
+      await settle();
+    }
+    expect(charged).toEqual([mixedCase, KEY, mixedCase]);
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(1);
   });
 
   test('a blocked IP is refused after the IP trip alone', async () => {
@@ -272,8 +358,8 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
 
   test('credits other requests hold are refused with what is left', async () => {
     await cache(entryOf({ credits: 5 }));
-    await redis.send('HSET', `credit_holds:${KEY}`, 'other', '4500');
-    await redis.send('ZADD', `credit_holds_expiry:${KEY}`, String(Date.now() + 60_000), 'other');
+    await redis.send('HSET', holdKeys(KEY).holds, 'other', '4500');
+    await redis.send('ZADD', holdKeys(KEY).expiry, String(Date.now() + 60_000), 'other');
     redis.commands.length = 0;
     const response = await postProcess();
     expect(response.status).toBe(402);
@@ -308,7 +394,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
 
   test('an entry the script skips but auth accepts is still counted and held', async () => {
     // A JSON string holding the JSON: `getCachedLicense` parses it twice.
-    await redis.send('SET', `license:${KEY}`, JSON.stringify(JSON.stringify(entryOf())));
+    await redis.send('SET', licenseCacheKey(KEY), JSON.stringify(JSON.stringify(entryOf())));
     expect((await postProcess()).status).toBe(200);
     expect(await keyCount()).toBe(1);
     expect(siteCalls).toEqual(['credits']);
@@ -358,13 +444,13 @@ describe('when Redis misbehaves', () => {
         const call = { command: 'evalsha', keys, args };
         calls.push(call);
         if (keys.some((key) => key.startsWith('ip_blocked:'))) return onIp();
-        if (keys.some((key) => key.startsWith('license:'))) return onAdmission(call);
+        if (keys.some((key) => key.startsWith('license_sha256:'))) return onAdmission(call);
         // The library's own script.
         return keys[0]?.startsWith('ratelimit:ip:') ? libraryIp : [50, 60];
       },
       eval: async (script: string, keys: string[], args: string[]) => {
         calls.push({ command: 'eval', script, keys, args });
-        // A reservation has four keys; every other script here answers 1.
+        // A reservation has five keys; every other script here answers 1.
         return keys.length === 4 ? [1, Number(args[2]), 100_000] : 1;
       },
     } as unknown as Redis;
@@ -410,7 +496,7 @@ describe('when Redis misbehaves', () => {
 
   test('a script the database refuses: the separate commands decide, and the licence cache still works', async () => {
     onAdmission = async () => { throw new errors.UpstashError('ERR script not allowed'); };
-    onGet = async (key) => (key.startsWith('license:') ? entryOf() : null);
+    onGet = async (key) => (key.startsWith('license_sha256:') ? entryOf() : null);
     expect((await postProcess()).status).toBe(200);
     expect(siteCalls).toEqual(['credits']);
     expect(calls.some((call) => call.command === 'evalsha' && call.keys[0]?.startsWith('ratelimit:key:'))).toBe(true);
@@ -419,11 +505,11 @@ describe('when Redis misbehaves', () => {
 
   test('a hold answer of the wrong shape: the licence cache still decides, and the possible hold is released', async () => {
     onAdmission = async () => [entryOf(), 59, 'x', 'y', 'z'];
-    onGet = async (key) => (key.startsWith('license:') ? entryOf() : null);
+    onGet = async (key) => (key.startsWith('license_sha256:') ? entryOf() : null);
     expect((await postProcess()).status).toBe(200);
     await settle();
     expect(siteCalls).toEqual(['credits']);
-    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license:')) && call.command === 'evalsha')!.args[5]!;
+    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license_sha256:')) && call.command === 'evalsha')!.args[5]!;
     expect(releases().some((call) => call.args[0] === holdId)).toBe(true);
   });
 
@@ -434,7 +520,7 @@ describe('when Redis misbehaves', () => {
     await settle();
     expect(admissions).toBe(1);
     expect(siteCalls[0]).toBe('validate');
-    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license:')) && call.command === 'evalsha')!.args[5]!;
+    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license_sha256:')) && call.command === 'evalsha')!.args[5]!;
     expect(releases().some((call) => call.args[0] === holdId)).toBe(true);
     expect(logs.join('\n')).not.toContain(KEY);
   });
@@ -442,7 +528,7 @@ describe('when Redis misbehaves', () => {
   test('a dead connection and a dead licence API fail closed', async () => {
     onAdmission = async () => { throw new TypeError('fetch failed'); };
     siteLicense = { status: 503, body: {} };
-    expect((await postProcess()).status).toBe(401);
+    expect((await postProcess()).status).toBe(503);
   });
 
   test('a hold granted for a key auth then refuses is released', async () => {

@@ -1,5 +1,5 @@
 /**
- * Test harness for `app/api/webhooks/stripe/route.ts` — the HTTP door Stripe
+ * Test harness for `src/server/http/api/webhooks/stripe/route.ts` — the HTTP door Stripe
  * knocks on when money moves.
  *
  * This is the ROUTE, not the service behind it. The service
@@ -26,7 +26,6 @@
  * the only way the tests reach the route. A test file that imports the route
  * path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
@@ -219,8 +218,8 @@ moduleMock.module(moduleUrl("../lib/services/stripe-webhook.ts"), {
 export function webhookRequest(
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest("https://hyperwhisper.test/api/webhooks/stripe", {
+): Request {
+  return new Request("https://hyperwhisper.test/api/webhooks/stripe", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -232,4 +231,4 @@ export function webhookRequest(
  * Tests call this, never `import` the route path directly.
  */
 export const loadStripeWebhookRoute = () =>
-  import("@/app/api/webhooks/stripe/route");
+  import("@/src/server/http/api/webhooks/stripe/route");

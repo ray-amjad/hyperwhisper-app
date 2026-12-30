@@ -305,9 +305,18 @@ public sealed class BackupViewModel : ViewModelBase
                 + $"replaced {summary.ModesReplaced}, removed {summary.ModesRemoved}; vocabulary +{summary.VocabularyAdded}, "
                 + $"replaced {summary.VocabularyReplaced}, skipped {summary.VocabularySkipped}; API keys {summary.CredentialsImported}. "
                 + "Account, license, and entitlement keys were ignored.";
+            if (summary.CustomEndpointKeysRemoved > 0)
+                OperationSummary += " API keys were removed for custom endpoints whose address changed. Enter them again.";
             InvalidatePreview();
-            Status.Success("Universal backup imported");
-            SuccessMessage = Text("settings.backup.import.success", "Backup imported successfully. {0}", ImportedText(summary));
+            if (summary.CustomEndpointsNotApplied > 0)
+                Status.Failure("backup.custom_endpoints_not_applied",
+                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated."
+                    + (summary.CustomEndpointKeysRemoved > 0 ? " Some saved API keys were removed. Enter them again." : ""));
+            else
+            {
+                Status.Success("Universal backup imported");
+                SuccessMessage = Text("settings.backup.import.success", "Backup imported successfully. {0}", ImportedText(summary));
+            }
             Imported?.Invoke(this, EventArgs.Empty);
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup import was cancelled."); }

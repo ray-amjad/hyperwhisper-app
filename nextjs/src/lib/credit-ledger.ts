@@ -3,10 +3,16 @@
  *
  * Split out of db-layer.ts (#1595), which re-exports every public name here,
  * so importers keep importing `@/src/lib/db-layer`.
+ *
+ * D1 has no interactive transactions and no row locks, so on D1 each function
+ * that needs them hands over to its twin in `./d1/ledger.ts`.
  */
 
-import { eq, and, desc, inArray, sql, type SQL } from "drizzle-orm";
+import { eq, and, desc, sql, type SQL } from "drizzle-orm";
+import * as d1 from "./d1/ledger";
 import { db } from "@/src/db";
+import { READ_ONLY, USE_D1 } from "@/src/db/backend";
+import { inList } from "@/src/db/dialect";
 import { creditBalances, creditGrants, stripeProcessedEvents } from "@/src/db/schema";
 
 // ---------------------------------------------------------------------------
@@ -20,6 +26,7 @@ export type CreditGrantSourceType =
   | "admin_license_bundle"
   | "stripe_credit_pack"
   | "admin_manual"
+  | "temporary_key"
   | "legacy_unknown";
 
 export interface StripeCreditGrantInsert {
@@ -37,6 +44,8 @@ export interface CreditGrantInsert {
   amount: number;
   sourceType: CreditGrantSourceType;
   sourceId: string;
+  /** Left out: one year from now. */
+  expiresAt?: Date;
 }
 
 export interface CreditGrantRefund {
@@ -157,7 +166,7 @@ export async function grantCreditLotInTransaction(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   data: CreditGrantInsert
 ): Promise<{ status: "processed" | "duplicate"; balance: number }> {
-  const expiresAt = new Date(Date.now() + CREDIT_GRANT_TTL_MS);
+  const expiresAt = data.expiresAt ?? new Date(Date.now() + CREDIT_GRANT_TTL_MS);
   const [grantRow] = await tx
     .insert(creditGrants)
     .values({
@@ -189,12 +198,16 @@ export async function grantCreditLotInTransaction(
 export async function grantCreditLot(
   data: CreditGrantInsert
 ): Promise<{ status: "processed" | "duplicate"; balance: number }> {
+  if (USE_D1) return d1.grantCreditLot(data);
+
   return db.transaction((tx) => grantCreditLotInTransaction(tx, data));
 }
 
 export async function grantCreditsForStripeEvent(
   data: StripeCreditGrantInsert
 ): Promise<"processed" | "duplicate"> {
+  if (USE_D1) return d1.grantCreditsForStripeEvent(data);
+
   const insertedEvent = await db.transaction(async (tx) => {
     const [eventRow] = await tx
       .insert(stripeProcessedEvents)
@@ -261,6 +274,8 @@ export async function hasProcessedStripeObject(stripeObjectId: string): Promise<
 export async function refundCreditGrant(
   data: CreditGrantRefund
 ): Promise<CreditGrantRefundResult> {
+  if (USE_D1) return d1.refundCreditGrant(data);
+
   return db.transaction(async (tx) => {
     // Resolve the refunded purchase by provenance. No remaining_amount filter:
     // a fully-spent grant still records its refund (and is a duplicate on the
@@ -344,6 +359,8 @@ export async function spendCreditGrantsByProvenance(
   userId: string,
   amount: number
 ): Promise<{ balance: number; deductedAmount: number }> {
+  if (USE_D1) return d1.spendCreditGrantsByProvenance(userId, amount);
+
   return db.transaction(async (tx) => {
     const result = await tx.execute<{ id: string; remaining_amount: string }>(sql`
       SELECT id, remaining_amount
@@ -445,6 +462,8 @@ export async function deductCreditBalance(userId: string, amount: number): Promi
  * drifted. The cheap read path (cache hit that already matches) does no write.
  */
 export async function getCreditBalance(userId: string): Promise<number> {
+  if (USE_D1) return d1.getCreditBalance(userId);
+
   const [cachedRow, grantsTotal] = await Promise.all([
     db.query.creditBalances.findFirst({
       where: eq(creditBalances.userId, userId),
@@ -453,7 +472,8 @@ export async function getCreditBalance(userId: string): Promise<number> {
   ]);
 
   const cached = cachedRow ? Number(cachedRow.balance) : null;
-  if (cached !== grantsTotal) {
+  // Not while writes are paused: a balance read must keep answering then.
+  if (cached !== grantsTotal && !READ_ONLY) {
     // Drift detected (e.g. a legacy balance row with no matching grants, or a
     // partially-applied write): heal the cache to the authoritative total.
     await db.transaction((tx) => reconcileCreditBalance(tx, userId));
@@ -474,6 +494,8 @@ export async function getCreditBalance(userId: string): Promise<number> {
  * operation; this read path simply never relies on it.)
  */
 export async function getCreditBalancesForUsers(userIds: string[]): Promise<Map<string, number>> {
+  if (USE_D1) return d1.getCreditBalancesForUsers(userIds);
+
   const map = new Map<string, number>();
   if (userIds.length === 0) return map;
   // Default every requested id to 0 so accounts with no active grants are
@@ -489,7 +511,7 @@ export async function getCreditBalancesForUsers(userIds: string[]): Promise<Map<
     .from(creditGrants)
     .where(
       and(
-        inArray(creditGrants.userId, userIds),
+        inList(creditGrants.userId, userIds),
         eq(creditGrants.status, "active"),
         sql`${creditGrants.remainingAmount} > 0`,
         sql`(${creditGrants.expiresAt} IS NULL OR ${creditGrants.expiresAt} > now())`
@@ -538,7 +560,7 @@ export async function getPaidCreditGrantsForUsers(
     .from(creditGrants)
     .where(
       and(
-        inArray(creditGrants.userId, userIds),
+        inList(creditGrants.userId, userIds),
         eq(creditGrants.sourceType, "stripe_credit_pack")
       )
     )
@@ -626,7 +648,7 @@ export async function getCreditGrantsForUsers(
         ),
       })
       .from(creditGrants)
-      .where(inArray(creditGrants.userId, userIds))
+      .where(inList(creditGrants.userId, userIds))
   );
   const rows = await db
     .with(ranked)

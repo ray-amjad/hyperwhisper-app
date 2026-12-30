@@ -184,6 +184,7 @@ public partial class TranscriptViewModel : ObservableObject
         // values, never this view model's stale ones.
         if (!ReferenceEquals(_source, updated))
         {
+            _source.RecordingId = updated.RecordingId;
             _source.Text = updated.Text;
             _source.TranscribedText = updated.TranscribedText;
             _source.PostProcessedText = updated.PostProcessedText;

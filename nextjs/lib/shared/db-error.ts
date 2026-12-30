@@ -19,8 +19,42 @@ function fields(value: unknown): Fields {
   return typeof value === "object" && value !== null ? (value as Fields) : {};
 }
 
-/** The pg SQLSTATE: the error's own `.code`, else drizzle's `.cause.code`. */
+/**
+ * D1 reports a constraint only in its message: `UNIQUE constraint failed:
+ * user.email: SQLITE_CONSTRAINT`. Column names, never a value.
+ */
+const D1_UNIQUE = /UNIQUE constraint failed: ([\w., ]+?)(?::|$)/;
+
+/** The unique indexes a caller asks for by their Postgres name. */
+const D1_CONSTRAINTS: Record<string, string> = {
+  "account_keys.stripe_session_id": "idx_account_keys_stripe_session",
+  "account_keys.polar_license_key_id": "idx_account_keys_polar_license_key_id",
+  "account_keys.key": "idx_account_keys_key",
+  "account_keys.key_hash": "idx_account_keys_key_hash",
+  "user.email": "user_email_unique",
+};
+
+/** The columns of a D1 unique violation, from the error or anything it wraps. */
+function d1UniqueColumns(err: unknown): string | undefined {
+  let current: unknown = err;
+
+  for (let depth = 0; depth < 5 && current; depth += 1) {
+    const { message, cause } = fields(current);
+    const match = typeof message === "string" && D1_UNIQUE.exec(message);
+
+    if (match) return match[1];
+    current = cause;
+  }
+
+  return undefined;
+}
+
+/**
+ * The pg SQLSTATE: the error's own `.code`, else drizzle's `.cause.code`. A D1
+ * unique violation answers with its Postgres twin, 23505.
+ */
 export function dbErrorCode(err: unknown): string | undefined {
+  if (d1UniqueColumns(err)) return "23505";
   const code = fields(err).code ?? fields(fields(err).cause).code;
 
   return typeof code === "string" ? code : undefined;
@@ -31,6 +65,9 @@ export function dbErrorCode(err: unknown): string | undefined {
  * `.constraint`, else drizzle's `.cause.constraint`. An identifier, never a value.
  */
 export function dbErrorConstraint(err: unknown): string | undefined {
+  const columns = d1UniqueColumns(err);
+
+  if (columns) return D1_CONSTRAINTS[columns] ?? columns;
   const constraint =
     fields(err).constraint ?? fields(fields(err).cause).constraint;
 
@@ -103,7 +140,7 @@ export function describeDbError(err: unknown): unknown {
   };
 }
 
-/** What a tRPC client and the tRPC error log see in place of a DB error's text (#1049). */
+/** What a screen API client and the screen API error log see in place of a DB error's text (#1049). */
 export const DB_ERROR_MESSAGE = "Database error";
 
 /**

@@ -45,6 +45,11 @@ public interface IAudioRecorder : IDisposable
     TimeSpan Duration { get; }
     PlatformResult Start(AudioRecordingOptions options);
     PlatformResult<string> Stop();
+    /// <summary>
+    /// The file of the current or latest recording, also after a capture that failed and whose
+    /// <see cref="Stop"/> therefore returns no path. Null when the recorder cannot tell.
+    /// </summary>
+    string? RecordingPath => null;
 }
 
 public interface IStreamingAudioCapture : IDisposable

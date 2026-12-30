@@ -82,4 +82,6 @@ public sealed record BackupImportSummary(
     int VocabularyAdded,
     int VocabularyReplaced,
     int VocabularySkipped,
-    int CredentialsImported);
+    int CredentialsImported,
+    int CustomEndpointKeysRemoved = 0,
+    int CustomEndpointsNotApplied = 0);

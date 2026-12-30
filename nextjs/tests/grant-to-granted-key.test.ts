@@ -49,14 +49,14 @@ const grant = {
 test("a granted key gets the lot, and the same source id is a duplicate", async () => {
   await seedKey("granted");
 
-  const first = await L.grantCreditLotToGrantedKey(KEY, grant);
+  const first = await L.grantCreditLotToGrantedKey({ key: KEY }, grant);
   assert.equal(first.status, "processed");
   assert.ok("balance" in first);
   assert.equal(first.balance, 2500);
   assert.ok("license" in first);
   assert.equal(first.license.userId, "u1");
 
-  const second = await L.grantCreditLotToGrantedKey(KEY, grant);
+  const second = await L.grantCreditLotToGrantedKey({ key: KEY }, grant);
   assert.equal(second.status, "duplicate");
 
   const grants = await grantsBySource("u1");
@@ -68,7 +68,7 @@ for (const status of ["revoked", "refunded"]) {
   test(`a ${status} key is refused and nothing is written`, async () => {
     await seedKey(status);
 
-    const result = await L.grantCreditLotToGrantedKey(KEY, grant);
+    const result = await L.grantCreditLotToGrantedKey({ key: KEY }, grant);
     assert.equal(result.status, "license_not_granted");
     assert.ok("license" in result);
     assert.equal(result.license.status, status);
@@ -77,7 +77,24 @@ for (const status of ["revoked", "refunded"]) {
 }
 
 test("an unknown key is not found and nothing is written", async () => {
-  const result = await L.grantCreditLotToGrantedKey("HW-TEST-0000-9999", grant);
+  const result = await L.grantCreditLotToGrantedKey({ key: "HW-TEST-0000-9999" }, grant);
   assert.equal(result.status, "license_not_found");
   assert.equal((await grantsBySource("u1")).size, 0);
+});
+
+test("a key named by its row id follows the same rules (#2012)", async () => {
+  await seedKey("granted");
+  const [{ id }] = await db.select().from(schema.accountKeys);
+
+  assert.equal((await L.grantCreditLotToGrantedKey({ id }, grant)).status, "processed");
+  assert.equal(
+    (await L.grantCreditLotToGrantedKey({ id: crypto.randomUUID() }, grant)).status,
+    "license_not_found",
+  );
+  await db.update(schema.accountKeys).set({ status: "revoked" });
+  assert.equal(
+    (await L.grantCreditLotToGrantedKey({ id }, { ...grant, sourceId: "mcp:2" })).status,
+    "license_not_granted",
+  );
+  assert.equal((await grantsBySource("u1")).size, 1);
 });

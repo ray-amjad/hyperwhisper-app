@@ -43,7 +43,7 @@ import { countFailOpen, type RequestLimiter } from "@/lib/rate-limit-gate";
  * - 10 s / 100: the default for every other auth path.
  * - 10 s / 3: `/sign-in*`, `/sign-up*`, `/change-password*`, `/change-email*`.
  * - 60 s / 3: password reset and verification emails.
- * - 60 s / 5: the magic-link plugin and `/sign-in/license-key`.
+ * - 60 s / 5: the magic-link plugin.
  */
 export const AUTH_RATE_LIMIT_BINDINGS: Readonly<Record<string, string>> = {
   "10s:100": "RATE_LIMIT_AUTH_10S_100",

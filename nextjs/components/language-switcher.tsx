@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Dropdown,
   DropdownTrigger,
@@ -8,7 +6,7 @@ import {
 } from "@heroui/dropdown";
 import { Button } from "@heroui/button";
 import { Globe } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { usePathname, useRouter } from "@/src/i18n/navigation";
@@ -25,11 +23,11 @@ const POPOVER_CHROME = 32;
 const LIST_CLASS = "language-switcher-list";
 
 /**
- * What a pick of `newLocale` does. `pathname` is next-intl's usePathname()
+ * What a pick of `newLocale` does. `pathname` is the locale router's usePathname()
  * (locale stripped), `hash` is window.location.hash.
  *
- * - "client": next-intl's `router.replace(href, { locale: newLocale })`, a
- *   soft navigation. next-intl's client writes NEXT_LOCALE itself, but only
+ * - "client": the locale router's `router.replace(href, { locale: newLocale })`, a
+ *   soft navigation. The client writes NEXT_LOCALE itself, but only
  *   when the locale changes.
  * - "document": a full page load of `href`, already locale-prefixed.
  * - null: no navigation.
@@ -51,11 +49,8 @@ export function languageSwitch(
     // #2939: useLocale() is always "en" on these pages, but the visitor's
     // saved NEXT_LOCALE may be "de" (the proxy never writes it here, #1135),
     // and it still drives the navbar links and the bare "/" redirect. Picking
-    // English must save it, and an en -> en soft navigation writes no cookie:
-    // next-intl's client skips an unchanged locale, and its middleware only
-    // syncs the cookie on a document request. So load /en as a document, and
-    // the proxy's next-intl middleware writes NEXT_LOCALE=en with its own
-    // attributes. The href is `/${locale}` because localePrefix is "always".
+    // A same-locale pick skips the client cookie write. A full visit to /en
+    // lets the Worker persist English with the usual site-wide attributes.
     if (newLocale === currentLocale) {
       return { navigation: "document", href: `/${newLocale}` };
     }

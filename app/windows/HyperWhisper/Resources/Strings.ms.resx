@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Sandaran tidak mengandungi kunci API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Kunci API yang disimpan telah dibuang bagi setiap titik akhir tersuai yang alamatnya berubah. Masukkannya semula.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Sesetengah titik akhir tersuai tidak diimport kerana kunci API yang disimpan tidak dapat dibuang.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Tetapan tidak dapat dipulihkan.</value>
   </data>

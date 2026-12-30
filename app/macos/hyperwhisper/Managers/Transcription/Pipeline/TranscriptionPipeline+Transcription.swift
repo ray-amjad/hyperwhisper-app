@@ -30,6 +30,8 @@ extension TranscriptionPipeline {
     ///   - mode: Transcription mode with settings
     ///   - recordingSession: Optional recording session for tracking
     ///   - applicationContext: Optional app context captured at recording start
+    ///   - recordingID: The recording's saved id (`RecordingID`). nil makes one
+    ///     for this call alone.
     /// - Returns: Full transcription result with both raw and processed text
     func transcribeWithDetails(
         audioURL: URL,
@@ -38,8 +40,10 @@ extension TranscriptionPipeline {
         applicationContext: ApplicationContext? = nil,
         audioDurationSeconds: TimeInterval? = nil,
         refuseDeletedMode: Bool = false,
-        jobKind: TranscriptionJobKind = .dictation
+        jobKind: TranscriptionJobKind = .dictation,
+        recordingID: String? = nil
     ) async throws -> TranscriptionResult {
+        let recordingID = recordingID ?? RecordingID.make()
         lastFailedAttemptDiagnostics = nil
 
         // The session this request belongs to, read before the first
@@ -316,7 +320,8 @@ extension TranscriptionPipeline {
                         audioURL: audioURL,
                         language: languageArg,
                         mode: mode,
-                        vocabulary: vocabulary
+                        vocabulary: vocabulary,
+                        recordingID: recordingID
                     )
                 } catch let failure as TranscriptionAttemptFailure {
                     failedAttemptProviderDiagnostics = failure.diagnostics
@@ -540,11 +545,13 @@ extension TranscriptionPipeline {
                 if let processor = self.aiPostProcessor {
                     let providerName = resolvedPostProcessingProvider?.displayName ?? resolvedPostProcessingProviderId
                     AppLogger.transcription.info("✅ Starting AI post-processing with provider: \(providerName, privacy: .public)")
-                    aiProcessedText = try await processor.performAIPostProcessingPreservingBreaks(
-                        text: correctedText,
-                        mode: mode,
-                        applicationContext: applicationContext
-                    )
+                    aiProcessedText = try await RecordingID.$current.withValue(recordingID) {
+                        try await processor.performAIPostProcessingPreservingBreaks(
+                            text: correctedText,
+                            mode: mode,
+                            applicationContext: applicationContext
+                        )
+                    }
                 } else {
                     AppLogger.transcription.warning("⚠️ Post-processing needed but aiPostProcessor is nil! Check initialization.")
                     aiProcessedText = correctedText

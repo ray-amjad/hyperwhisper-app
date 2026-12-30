@@ -2631,7 +2631,8 @@ public partial class MainViewModel : ViewModelBase
                     // is the PRIMARY target of the sub-120s sync fast path (the
                     // most latency-sensitive flow), so it must forward the known
                     // duration the same way the file-import call site does.
-                    knownDurationSeconds: RecordingDuration.TotalSeconds);
+                    knownDurationSeconds: RecordingDuration.TotalSeconds,
+                    recordingId: transcript.RecordingId);
             transcriptionCts.Token.ThrowIfCancellationRequested();
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {

@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Oppsett, snarveier og modeller.",
     "chooseModelHint": "Ranger modellene etter hvordan du jobber.",
-    "accountHint": "Logg inn med kontonøkkelen din.",
+    "accountHint": "Logg inn med e-posten din.",
     "chooseModelTitle": "Velg en modell"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Bytter…",
     "rotated": "Nøkkelen er byttet. Skriv inn den nye nøkkelen i HyperWhisper på hver av enhetene dine.",
     "errorRateLimited": "For mange nøkkelbytter. Prøv igjen senere.",
-    "errorStale": "Denne nøkkelen er allerede byttet. Den gjeldende nøkkelen vises ovenfor.",
+    "errorStale": "Denne nøkkelen er allerede byttet. Hvis du ikke har den nye nøkkelen, kan du legge til en annen.",
+    "errorNoReply": "Denne nøkkelen er kanskje allerede byttet. Hvis du ikke har den nye nøkkelen, kan du legge til en annen.",
     "errorGeneric": "Kunne ikke bytte nøkkelen. Prøv igjen.",
     "verifyTitle": "Bekreft at det er deg, via e-post",
     "verifyBody": "For å bytte nøkkelen må du først bekrefte via e-post at det er deg. Vi sender en innloggingslenke til e-postadressen til kontoen din. Åpne den, og bytt deretter nøkkelen fra denne siden.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Du får én nøkkel til for denne kontoen. Den bruker de samme kredittene som de andre nøklene dine, som fortsetter å virke.",
     "issueConfirm": "Legg til nøkkel",
     "issuing": "Legger til…",
-    "issued": "Ny nøkkel lagt til. Bruk 'Vis' for å se og kopiere den.",
+    "issued": "Ny nøkkel lagt til.",
     "issueCap": "Du har {max} aktive nøkler, som er maksimum for en konto. Slett én for å legge til en ny.",
     "issueVerifyBody": "For å legge til en nøkkel må du først bekrefte via e-post at det er deg. Vi sender en innloggingslenke til e-postadressen til kontoen din. Åpne den, og legg deretter til nøkkelen fra denne siden.",
     "issueLinkSent": "Innloggingslenken er sendt. Åpne den fra innboksen din, og legg deretter til nøkkelen.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "Kunne ikke legge til nøkkelen. Prøv igjen.",
     "manageErrorRateLimited": "For mange nøkkelendringer. Prøv igjen om et minutt.",
     "cloudPurgePending": "Den gamle nøkkelen kan fortsette å virke i HyperWhisper Cloud i opptil en time.",
-    "deleteCloudPurgePending": "Denne nøkkelen kan fortsette å virke i HyperWhisper Cloud i opptil en time."
+    "deleteCloudPurgePending": "Denne nøkkelen kan fortsette å virke i HyperWhisper Cloud i opptil en time.",
+    "hiddenNote": "Bare starten av hver nøkkel vises. Hvis du trenger en hel nøkkel, legger du til en ny: de andre nøklene dine virker fortsatt.",
+    "newKeyTitle": "Kopier den nye nøkkelen din nå",
+    "newKeyBody": "Dette er den eneste gangen den vises i sin helhet. Lagre den på et trygt sted, og skriv den deretter inn i HyperWhisper.",
+    "newKeyCopy": "Kopier nøkkel",
+    "newKeyCopied": "Kopiert",
+    "newKeyCopyFailed": "Kunne ikke kopiere. Merk nøkkelen ovenfor og kopier den manuelt.",
+    "newKeyDone": "Jeg har lagret den",
+    "topUpNeedsEmail": "For å kjøpe kreditter her må du logge ut og deretter logge inn med en lenke sendt til e-posten din.",
+    "billingNeedsEmail": "For å åpne faktureringsportalen til Stripe må du logge ut og deretter logge inn med en lenke sendt til e-posten din."
   },
   "openSource": {
     "heading": "Åpen kildekode. Ingenting å skjule.",
@@ -533,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "På denne siden"
+  },
+  "switchAccount": {
+    "title": "Hvilken konto vil du fylle på?",
+    "otherAccount": "Denne lenken gjelder en annen konto enn den du er logget inn på.",
+    "unconfirmed": "Vi kunne ikke bekrefte at denne lenken gjelder kontoen du er logget inn på.",
+    "linkAccount": "Kontoen i lenken",
+    "currentAccount": "Du er logget inn som",
+    "switch": "Bytt konto",
+    "switching": "Logger ut…",
+    "stay": "Bli på denne kontoen",
+    "switchHelp": "Når du bytter, blir du logget ut her. Deretter logger du inn via e-post.",
+    "switchFailed": "Utloggingen mislyktes. Prøv igjen."
   }
 }

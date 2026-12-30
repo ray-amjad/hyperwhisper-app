@@ -106,8 +106,7 @@ moduleMock.module(resolvedUrl("@heroui/button"), {
     },
   },
 });
-moduleMock.module(resolvedUrl("next/image"), { defaultExport: () => null });
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>
@@ -127,23 +126,20 @@ moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
     }),
   },
 });
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
+moduleMock.module(moduleUrl("../src/lib/api/download.ts"), {
+  namedExports: { recordDownload: () => {} },
+});
+moduleMock.module(resolvedUrl("@tanstack/react-query"), {
   namedExports: {
-    api: {
-      download: {
-        recordDownload: {
-          useMutation: (options: MutationOptions) => {
-            lastOptions = options;
+    useMutation: (options: MutationOptions) => {
+      lastOptions = options;
 
-            return {
-              mutate: () => {
-                mutateCalls += 1;
-              },
-              isPending: pending,
-            };
-          },
+      return {
+        mutate: () => {
+          mutateCalls += 1;
         },
-      },
+        isPending: pending,
+      };
     },
   },
 });
@@ -170,7 +166,7 @@ async function render(): Promise<{
   const download = buttons[0];
 
   assert.ok(download, "the Button mock never bound");
-  assert.ok(lastOptions, "the tRPC mock never bound");
+  assert.ok(lastOptions, "the React Query mock never bound");
 
   return {
     enter: () => input.onKeyDown?.({ key: "Enter" }),

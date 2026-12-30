@@ -1,12 +1,23 @@
-"use client";
-
-import { api } from "@/lib/trpc/client";
+import { ApiError } from "@/src/lib/api/errors";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { Spinner } from "@/components/ui/Spinner";
 import { BTN_SECONDARY, CARD, LABEL } from "@/components/user/panel-styles";
 
-export default function BillingCard() {
-  const { data: billing } = api.customer.billingProviders.useQuery();
-  const stripePortalMutation = api.customer.stripePortalUrl.useMutation({
+interface BillingCardProps {
+  /** This session was proven by email, so the server opens the portal for it. */
+  emailProven: boolean;
+  /** Shown instead of the Stripe button, or when the server refuses it. */
+  needsEmailNote: string;
+}
+
+export default function BillingCard({
+  emailProven,
+  needsEmailNote,
+}: BillingCardProps) {
+  const { data: billing } = useQuery(customer.billingProviders());
+  const stripePortalMutation = useMutation({
+    mutationFn: customer.stripePortalUrl,
     onSuccess: (data) => window.open(data.url, "_blank"),
   });
 
@@ -14,7 +25,10 @@ export default function BillingCard() {
     <div className={`${CARD} p-5 sm:p-6`}>
       <p className={`${LABEL} mb-3.5`}>Billing & Invoices</p>
       <div className="flex flex-wrap gap-3">
-        {billing?.hasStripe && (
+        {billing?.hasStripe && !emailProven && (
+          <p className="text-sm text-[var(--dusk-mute)]">{needsEmailNote}</p>
+        )}
+        {billing?.hasStripe && emailProven && (
           <button
             onClick={() => stripePortalMutation.mutate()}
             disabled={stripePortalMutation.isPending}
@@ -39,7 +53,9 @@ export default function BillingCard() {
       </div>
       {stripePortalMutation.error && (
         <p className="text-sm text-rose-300 mt-2.5" role="alert">
-          {stripePortalMutation.error.message}
+          {stripePortalMutation.error instanceof ApiError && stripePortalMutation.error.code === "FORBIDDEN"
+            ? needsEmailNote
+            : stripePortalMutation.error.message}
         </p>
       )}
     </div>

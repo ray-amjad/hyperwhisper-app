@@ -15,6 +15,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("status reads secure storage and returns account details", StatusReturnsDetails),
     ("status reports an expired account without transport failure", ExpiredStatus),
     ("credit refresh uses the production usage contract", CreditRefresh),
+    ("a stored text that cannot be a key is rejected without a credit request", ImplausibleStoredKeyIsRejected),
     ("invalid credit values fail closed", InvalidCredits),
     ("deactivation removes the key without a network call", Deactivation),
     ("deactivation works offline", OfflineDeactivationRemovesKey),
@@ -34,6 +35,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a 200 that is not the validate JSON falls back to the cached verdict (#2916)", NonVerdict200UsesTheCache),
     ("a 200 that is not the validate JSON with no cache is a failure, not a verdict (#2916)", NonVerdict200WithoutACacheIsAFailure),
     ("a real 200 valid:false for the stored key is still cached (#2916)", RealInvalid200IsStillCached),
+    ("a non-200 without the not_entitled reason falls back to the cached verdict (#2060)", NonVerdict4xxUsesTheCache),
+    ("a non-200 without the not_entitled reason and no cache is a failure, not a rejection (#2060)", NonVerdict4xxWithoutACacheIsAFailure),
+    ("a 400 not_entitled for the stored key is still cached (#2060)", NotEntitled400IsStillCached),
     ("an offline status with no cached verdict reports the failure", OfflineWithoutACacheReportsTheFailure),
     ("the offline grace expires after seven days", OfflineGraceExpires),
     ("a cached verdict is not honoured for a different key", CachedVerdictIsKeyBound),
@@ -152,7 +156,7 @@ static async Task RejectedActivationIsRedacted()
 {
     const string secret = "account-key-never-leak";
     var handler = new StubHandler((_, _) => Task.FromResult(Json(
-        HttpStatusCode.BadRequest, $"{{\"error\":\"bad {secret}\"}}")));
+        HttpStatusCode.BadRequest, $"{{\"valid\":false,\"error\":\"bad {secret}\",\"reason\":\"not_entitled\"}}")));
     var store = new MemoryCredentialStore();
     using var service = Service(store, handler);
     var result = await service.ActivateAsync(new(secret, "device", "host"));
@@ -200,11 +204,25 @@ static async Task CreditRefresh()
         return Json(HttpStatusCode.OK,
             "{\"credits_remaining\":42.5,\"minutes_remaining\":7,\"credits_per_minute\":5.5,\"is_licensed\":true,\"is_anonymous\":false}");
     });
-    using var service = Service(new MemoryCredentialStore("key with space"), handler);
+    using var service = Service(new MemoryCredentialStore(" stored-key\n"), handler);
     var result = await service.RefreshCreditsAsync();
     Assert(result.IsSuccess && result.Value?.CreditsRemaining == 42.5, "credits mismatch");
-    Assert(seen?.Uri == "https://transcribe-prod-v2.hyperwhisper.com/usage?identifier=key%20with%20space&force_refresh=true", "usage URL mismatch");
+    Assert(seen?.Uri == "https://transcribe-prod-v2.hyperwhisper.com/usage?force_refresh=true", "usage URL mismatch");
+    Assert(seen?.Authorization == "Bearer stored-key", "usage key header mismatch");
     Assert(seen?.Method == "GET", "usage method mismatch");
+}
+
+static async Task ImplausibleStoredKeyIsRejected()
+{
+    var handler = new StubHandler((_, _) => throw new InvalidOperationException("HTTP should not run"));
+    foreach (var stored in new[] { "key with space", "key\r\nX-Evil: 1", "clé-de-compte" })
+    {
+        using var service = Service(new MemoryCredentialStore(stored), handler);
+        var result = await service.RefreshCreditsAsync();
+        Assert(result.Failure?.Code == CloudAccountFailureCode.Rejected, "a text that cannot be a key was not rejected");
+        Assert(!result.Failure!.Message.Contains(stored, StringComparison.Ordinal), "the stored text leaked in the failure");
+    }
+    Assert(handler.CallCount == 0, "a text that cannot be a key reached HTTP");
 }
 
 static async Task InvalidCredits()
@@ -495,6 +513,98 @@ static async Task RealInvalid200IsStillCached()
     Assert(cached.Value?.Status == CloudAccountStatus.Invalid && handler.CallCount == callsBefore,
         "a real valid:false was not cached for the validation window");
 }
+
+static async Task NonVerdict4xxUsesTheCache()
+{
+    // Only the site's own `reason: "not_entitled"` is a decision about the account. A
+    // malformed-request 400, a proxy's 403 page, or any other 4xx is not: the cached
+    // verdict stands in, and nothing is cached, so the next status asks the server again.
+    foreach (var (code, body) in NonVerdictErrors())
+    {
+        var store = new MemoryCredentialStore("stored-key");
+        var state = LicenseState(store);
+        var clock = new TestClock();
+        var blocked = false;
+        var handler = new StubHandler((_, _) => Task.FromResult(blocked
+            ? Json(code, body)
+            : Json(HttpStatusCode.OK, "{\"status\":\"active\"}")));
+        using var service = ServiceWith(store, handler, state, clock);
+
+        await service.GetStatusAsync("device", "host");
+        blocked = true;
+        clock.Advance(TimeSpan.FromDays(2));
+
+        var status = await service.GetStatusAsync("device", "host");
+        Assert(status.IsSuccess && status.Value?.Status == CloudAccountStatus.Active,
+            $"HTTP {(int)code} '{body}' downgraded the account ({status.Value?.Status}, {status.Failure?.Code})");
+        Assert(store.StoredText == "stored-key", $"HTTP {(int)code} '{body}': the stored key changed");
+
+        var callsBefore = handler.CallCount;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await service.GetStatusAsync("device", "host");
+        Assert(handler.CallCount == callsBefore + 1,
+            $"HTTP {(int)code} '{body}': the non-verdict was cached, so the next status did not re-check");
+    }
+}
+
+static async Task NonVerdict4xxWithoutACacheIsAFailure()
+{
+    // A first activation has no cached verdict. The user must hear that the reply was
+    // unusable, not that the key was rejected, and nothing is stored.
+    foreach (var (code, body) in NonVerdictErrors())
+    {
+        var store = new MemoryCredentialStore();
+        var handler = new StubHandler((_, _) => Task.FromResult(Json(code, body)));
+        using var service = Service(store, handler);
+
+        var result = await service.ActivateAsync(new("fresh-key", "device", "host"));
+        Assert(result.Failure?.Code == CloudAccountFailureCode.InvalidResponse,
+            $"HTTP {(int)code} '{body}' was reported as {result.Failure?.Code}");
+        Assert(result.Failure!.Message.Contains($"HTTP {(int)code}", StringComparison.Ordinal),
+            $"HTTP {(int)code} '{body}': the message does not name the status: '{result.Failure.Message}'");
+        Assert(store.StoredText is null, $"HTTP {(int)code} '{body}' stored the key");
+    }
+}
+
+static async Task NotEntitled400IsStillCached()
+{
+    // Guard against over-fixing: the site's own refusal is a verdict.
+    var store = new MemoryCredentialStore("stored-key");
+    var state = LicenseState(store);
+    var clock = new TestClock();
+    var revoked = false;
+    var handler = new StubHandler((_, _) => Task.FromResult(revoked
+        ? Json(HttpStatusCode.BadRequest,
+            "{\"valid\":false,\"error\":\"License is revoked\",\"reason\":\"not_entitled\"}")
+        : Json(HttpStatusCode.OK, "{\"status\":\"active\"}")));
+    using var service = ServiceWith(store, handler, state, clock);
+
+    await service.GetStatusAsync("device", "host");
+    revoked = true;
+    clock.Advance(TimeSpan.FromDays(2));
+
+    var verdict = await service.GetStatusAsync("device", "host");
+    Assert(verdict.IsSuccess && verdict.Value?.Status == CloudAccountStatus.Invalid,
+        "a not_entitled 400 was not an Invalid verdict");
+
+    var callsBefore = handler.CallCount;
+    clock.Advance(TimeSpan.FromMinutes(1));
+    var cached = await service.GetStatusAsync("device", "host");
+    Assert(cached.Value?.Status == CloudAccountStatus.Invalid && handler.CallCount == callsBefore,
+        "a not_entitled 400 was not cached for the validation window");
+
+    var activation = await service.ActivateAsync(new("stored-key", "device", "host"));
+    Assert(activation.Failure is { Code: CloudAccountFailureCode.Rejected, Message: "License is revoked" },
+        $"a not_entitled 400 did not surface as a rejection ({activation.Failure?.Code}, '{activation.Failure?.Message}')");
+}
+
+static (HttpStatusCode Code, string Body)[] NonVerdictErrors() =>
+[
+    (HttpStatusCode.BadRequest, "{\"valid\":false,\"error\":\"Invalid request body\",\"reason\":\"bad_request\"}"),
+    (HttpStatusCode.Forbidden, "<html><body>Access denied by proxy</body></html>"),
+    (HttpStatusCode.Unauthorized, "{\"error\":\"Unauthorized\"}"),
+    (HttpStatusCode.NotFound, "<html>Not Found</html>"),
+];
 
 static async Task OfflineWithoutACacheReportsTheFailure()
 {
@@ -814,10 +924,11 @@ sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpRe
     }
 }
 
-sealed record RequestSnapshot(string Method, string Uri, string Body)
+sealed record RequestSnapshot(string Method, string Uri, string? Authorization, string Body)
 {
     public static async Task<RequestSnapshot> FromAsync(HttpRequestMessage request) => new(
         request.Method.Method,
         request.RequestUri?.AbsoluteUri ?? "",
+        request.Headers.Authorization?.ToString(),
         request.Content is null ? "" : await request.Content.ReadAsStringAsync());
 }

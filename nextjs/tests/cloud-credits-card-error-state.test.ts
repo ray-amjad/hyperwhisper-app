@@ -92,7 +92,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
 });
 
 /** `t` echoes `namespace.key`, so no asserted string can come from a label. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>
@@ -106,7 +106,7 @@ moduleMock.module(moduleUrl("../src/lib/posthog-client.ts"), {
 });
 
 // DELIBERATELY NOT MOCKED: the View. It is the whole point of this file, and it
-// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `next-intl`,
+// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `use-intl`,
 // the PostHog loader, the credits validation helpers and the seam, so there is
 // no HeroUI and no locale-aware `Link` needing a stub of its own.
 
@@ -119,14 +119,14 @@ type CloudCreditsCard = (props: {
   totalCredits: number;
   totalMinutesRemaining: number;
   creditsPerMinute: number;
-  activeLicenseKey: string | null;
+  topUpKeyId: string | null;
 }) => ReactElement;
 
 /**
  * Renders the real card, with the real View inside it, as the dashboard does.
  *
- * `activeLicenseKey` is mandatory and never null here: the buy block, and with
- * it the error region, lives inside `activeLicenseKey && (…)`.
+ * `topUpKeyId` is mandatory and never null here: the buy block, and with
+ * it the error region, lives inside `canTopUp && (…)`.
  */
 async function renderCard(): Promise<string> {
   const { default: CloudCreditsCard } = (await import(CARD_PATH)) as {
@@ -138,7 +138,7 @@ async function renderCard(): Promise<string> {
       totalCredits: 12345,
       totalMinutesRemaining: 42,
       creditsPerMinute: 100,
-      activeLicenseKey: "HW-TEST-0000-1111-2222",
+      topUpKeyId: "11111111-1111-4111-8111-111111111111",
     }),
   );
 }

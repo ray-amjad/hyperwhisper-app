@@ -55,6 +55,7 @@ const { INTERACTIONS_TIMEOUT_MS } = await import('./providers/gemini-transcribe'
 const { LLM_REQUEST_TIMEOUT_MS } = await import('./providers/llm-fetch');
 const { deductCredits, drainPendingDeductions } = await import('./middleware/credits');
 const { reportLatencySamples } = await import('./lib/latency-report');
+const { MAX_AUDIO_MESSAGE_BYTES, MAX_WS_FRAME_BYTES } = await import('./routes/ws-streaming-shared');
 const { createStreamingEvents } = await import('./routes/ws-streaming-deepgram');
 const { endLiveSessions, resetLiveSessionsForTests } = await import('./lib/background-work');
 const { resetInFlightRequestsForTests } = await import('./lib/in-flight-requests');
@@ -165,6 +166,7 @@ function jsonOk(body: unknown): Response {
 describe('CORS preflight', () => {
   const REQUIRED_ALLOW_HEADERS = [
     'content-type',
+    'authorization',
     'x-stt-provider',
     'x-stt-model',
     'x-stt-domain',
@@ -282,13 +284,11 @@ describe('GET /warmup', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The fallback. It is 405 and plain text on purpose: it matches what the
-// Cloudflare Worker this service replaced returned, and the installed clients
-// branch on that status.
+// The fallback. The wrong method on a real address is the plain-text 405 the
+// installed clients have always had; an address nothing serves is a JSON 404.
 // ---------------------------------------------------------------------------
 describe('unmatched requests', () => {
   test.each([
-    ['GET', '/nope'],
     ['POST', '/health'],
     ['GET', '/transcribe'],
     ['DELETE', '/transcribe'],
@@ -299,6 +299,18 @@ describe('unmatched requests', () => {
     expect(response.status).toBe(405);
     expect(await response.text()).toBe('Method not allowed');
     expect(response.headers.get('content-type')).toContain('text/plain');
+  });
+
+  test('answers an address nothing serves with a JSON 404', async () => {
+    const response = await send('/nope');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: 'Not found',
+      message: 'No endpoint has this address',
+      code: 'not_found',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#not_found',
+    });
   });
 
   test('never reaches Redis or the licence API on an unmatched path', async () => {
@@ -380,8 +392,36 @@ describe('the exported Bun server', () => {
   });
 
   test('exports hono/bun\'s websocket handler so the live routes can upgrade', () => {
-    expect(server.websocket).toBe(honoBunWebsocket);
+    expect(server.websocket).toMatchObject(honoBunWebsocket);
     expect(typeof server.fetch).toBe('function');
+  });
+
+  // #3195: on a real socket, a frame over the limit ends the connection before
+  // any handler sees it; one just over the audio cap still reaches the handler.
+  test('Bun refuses a WebSocket frame over maxPayloadLength', async () => {
+    expect(server.websocket.maxPayloadLength).toBe(MAX_WS_FRAME_BYTES);
+    expect(MAX_WS_FRAME_BYTES).toBeGreaterThan(MAX_AUDIO_MESSAGE_BYTES);
+
+    const received: number[] = [];
+    const live = Bun.serve({
+      port: 0,
+      fetch: (request, self) => (self.upgrade(request) ? undefined : new Response(null, { status: 400 })),
+      websocket: {
+        maxPayloadLength: server.websocket.maxPayloadLength,
+        message(_ws, message) { received.push(message.length); },
+      },
+    });
+    try {
+      const client = new WebSocket(`ws://127.0.0.1:${live.port}`);
+      await new Promise((resolve) => client.addEventListener('open', resolve));
+      const closed = new Promise((resolve) => client.addEventListener('close', resolve));
+      client.send(new Uint8Array(MAX_AUDIO_MESSAGE_BYTES + 1));
+      client.send(new Uint8Array(MAX_WS_FRAME_BYTES + 1));
+      await closed;
+      expect(received).toEqual([MAX_AUDIO_MESSAGE_BYTES + 1]);
+    } finally {
+      await live.stop(true);
+    }
   });
 
   // #1252: Bun's 10 s default cut every silent request before a vendor bound

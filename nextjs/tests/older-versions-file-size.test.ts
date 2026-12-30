@@ -131,7 +131,7 @@ const messages = (
   }
 ).olderVersions;
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useLocale: () => "en",
     useTranslations:
@@ -143,7 +143,7 @@ moduleMock.module("next-intl", {
 
 // A variable specifier, and deferred: a static import would bind before the
 // mocks above, and a literal `.tsx` specifier is a TS5097 error here.
-const PAGE_PATH = "../app/[locale]/older-versions/page.tsx";
+const PAGE_PATH = "../app/routes/marketing/older-versions.tsx";
 
 async function render(platform: Platform, versions: Version[]): Promise<string> {
   const { createElement } = await import("react");

@@ -4,7 +4,8 @@
   "src": ["."],
   "extension": [".ts"],
   "include": [
-    "app/api/**/*.ts",
+    "src/server/http/**/*.ts",
+    "workers/**/*.ts",
     "lib/**/*.ts",
     "server/**/*.ts",
     "src/lib/**/*.ts"

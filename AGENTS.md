@@ -5,7 +5,7 @@
 > - Internal-only material stays **out**: `.claude/`, `.codex/`, `app/ios/`, `tasks/`, `notes/`, `plans/` are gitignored — keep them that way. **Exception:** `.claude/skills/` **is** tracked (repo-shareable skills ship with the project). Since it's public, treat everything under `.claude/skills/` like any other committed file: **no secrets, API keys, tokens, or personal paths** in a skill's `SKILL.md` or scripts. `.env` files inside skills stay gitignored — put secrets there (or in Infisical), never inline.
 > - HyperWhisper Cloud is the paid moat: entitlement is **enforced server-side**. Never add a client-side bypass, fake/test license key, or debug backdoor.
 
-HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, Next.js marketing site, which also serves the docs at /docs.
+HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, React Router and Hono marketing site, which also serves the docs at /docs.
 
 ## Project map
 
@@ -13,7 +13,7 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 - `app/windows` — Windows app (C# / WPF / .NET 10)
 - `app/ios` — iOS app
 - `hyperwhisper-cloud` — Fly.io edge transcription service
-- `nextjs` — Next.js marketing & license website
+- `nextjs` — React Router pages and Hono APIs on one Worker. Run npm ci in this directory. See the [switch and rollback procedure](nextjs/DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).
 - `nextjs/src/content/docs` — documentation pages (MDX), served by `nextjs` at /docs
 - `shared-types` — TypeScript types shared across projects (Drizzle types)
 - `shared-backup` — Cross-platform backup schema (JSON Schema + CLAUDE.md)
@@ -26,6 +26,13 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 - `commands` — Platform-specific CLI utilities
 - `routines` — Scheduled automation routines
 - `.claude/merge-gate.md` — what may squash-merge without Ray, and what stays held for his go-ahead
+
+<important if="you changed anything and are about to push, open a pull request or merge">
+
+**Run `bash tools/check.sh` on the exact commit and paste its last lines in the pull request.** GitHub runs no checks on a pull request or on `main`: only deploys, releases, a weekly dependency audit and a daily check of the download links. The script runs what the files you touched need.
+
+The macOS and Windows apps and the Linux package cannot be built in a sandbox. When you touched one, the last lines name the workflow to start by hand on your branch (`gh workflow run macos-ci.yml --ref <branch>`); it must be green on that commit before the merge.
+</important>
 
 <important if="you are adding, rotating, or referencing any secret, API key, or credential">
 
@@ -49,7 +56,7 @@ Update the shared backup schema and field mappings in `shared-backup/` in the sa
 
 ```bash
 tools/check-binding-drift.sh --fix   # refresh the Swift copies, then commit them with the source
-tools/check-binding-drift.sh         # what CI runs (.github/workflows/binding-drift.yml)
+tools/check-binding-drift.sh         # tools/check.sh runs this
 ```
 
 `shared-core-rs/build-bindings.sh` runs the `--fix` step for you.
@@ -60,11 +67,11 @@ tools/check-binding-drift.sh         # what CI runs (.github/workflows/binding-d
 **Migrations are append-only once they are merged.** The migrator keeps one watermark and runs a migration only when its journal `when` is greater than the last applied one. So editing an already-merged migration's SQL never runs in production, and a new entry stamped with a `when` that is not past every entry above it is skipped for good. Both failures are silent.
 
 - To undo a migration, add a **new** one (next number, fresh `when` from `date +%s000`) that reverses it. Never edit, rename, delete, or re-stamp an existing entry.
-- CI enforces this on every pull request (`.github/workflows/drizzle-journal.yml`).
-- Run the same check locally before you push:
+- `tools/check.sh` checks this, and the website deploy checks it again before it migrates.
+- To run only this check:
 
 ```bash
-BASE_REF=origin/main python3 .github/scripts/validate_drizzle_journal.py
+tools/check.sh --only "migration order"
 ```
 </important>
 
@@ -79,5 +86,5 @@ The website (`nextjs/`) runs on **Cloudflare Workers** (Worker `hyperwhisper-web
 
 <important if="you changed nextjs/drizzle or nextjs/src/db, or are wondering when website migrations run">
 
-`.github/workflows/nextjs-deploy.yml` runs `db:migrate` on every deploy to `main` (environment `Production`), after the build and just before the new Worker goes live. Keep migrations expand-first (additive and backward compatible), because the old Worker is still serving while the migration lands.
+`.github/workflows/nextjs-deploy.yml` applies the D1 migrations in `nextjs/drizzle-d1` on every deploy to `main` (environment `Production`), after the build and just before the new Worker goes live. Keep migrations expand-first (additive and backward compatible), because the old Worker is still serving while the migration lands.
 </important>

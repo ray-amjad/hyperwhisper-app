@@ -26,7 +26,7 @@ internal static class TranscriptionRetryHandlerChecks
             WithAudio(audio =>
             {
                 var result = new TranscriptionResult("raw 1037", "final 1037", "Provider 1037", "Post 1037", "post-processed 1037");
-                var rig = new Rig((_, _, _, _, _, _) => Task.FromResult(result));
+                var rig = new Rig((_, _, _, _, _, _, _) => Task.FromResult(result));
                 var vm = FailedTranscript(audio);
                 var mode = CloudMode();
                 using var cts = new CancellationTokenSource();
@@ -61,7 +61,7 @@ internal static class TranscriptionRetryHandlerChecks
             WithAudio(audio =>
             {
                 var mode = CloudMode();
-                var rig = new Rig((_, _, _, _, _, _) =>
+                var rig = new Rig((_, _, _, _, _, _, _) =>
                 {
                     // The editor edits the live Mode in place while the retry runs.
                     mode.ProviderType = "local";
@@ -84,7 +84,7 @@ internal static class TranscriptionRetryHandlerChecks
             WithAudio(audio =>
             {
                 var failure = new TranscriptionException(TranscriptionErrorCode.Unauthorized, "test1037 raw provider body", "Provider 1037");
-                var rig = new Rig((_, _, _, _, _, _) => Task.FromException<TranscriptionResult>(failure));
+                var rig = new Rig((_, _, _, _, _, _, _) => Task.FromException<TranscriptionResult>(failure));
                 var vm = FailedTranscript(audio);
 
                 var thrown = Catch(() => rig.Handler.RetryTranscriptionAsync(vm, CloudMode()));
@@ -102,7 +102,7 @@ internal static class TranscriptionRetryHandlerChecks
 
                 // Any other exception stores its own message.
                 var plain = new InvalidOperationException("test1037 plain failure");
-                var plainRig = new Rig((_, _, _, _, _, _) => Task.FromException<TranscriptionResult>(plain));
+                var plainRig = new Rig((_, _, _, _, _, _, _) => Task.FromException<TranscriptionResult>(plain));
                 var plainVm = FailedTranscript(audio);
                 Assert(ReferenceEquals(Catch(() => plainRig.Handler.RetryTranscriptionAsync(plainVm, CloudMode())), plain),
                     "a plain failure did not reach the caller");
@@ -116,8 +116,8 @@ internal static class TranscriptionRetryHandlerChecks
             {
                 var arms = new (string Arm, TranscriptionRetryHandler.TranscribeAudio Transcribe)[]
                 {
-                    ("success", (_, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider 1037"))),
-                    ("failure", (_, _, _, _, _, _) => Task.FromException<TranscriptionResult>(
+                    ("success", (_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider 1037"))),
+                    ("failure", (_, _, _, _, _, _, _) => Task.FromException<TranscriptionResult>(
                         new TranscriptionException(TranscriptionErrorCode.NetworkError, "test1037 offline"))),
                 };
                 foreach (var (arm, transcribe) in arms)
@@ -146,7 +146,7 @@ internal static class TranscriptionRetryHandlerChecks
                     var arm = fail ? "failure" : "success";
                     TranscriptViewModel? vm = null;
                     bool? duringCall = null;
-                    var rig = new Rig((_, _, _, _, _, _) =>
+                    var rig = new Rig((_, _, _, _, _, _, _) =>
                     {
                         duringCall = vm!.IsRetrying;
                         return fail
@@ -174,7 +174,7 @@ internal static class TranscriptionRetryHandlerChecks
                     ("empty path", FailedTranscript("")),
                     ("missing file", FailedTranscript(missing)),
                 };
-                var rig = new Rig((_, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider 1037")));
+                var rig = new Rig((_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider 1037")));
                 Assert(!rig.Handler.CanRetry(null), "CanRetry(null) was true");
                 foreach (var (label, vm) in cases)
                 {
@@ -202,10 +202,10 @@ internal static class TranscriptionRetryHandlerChecks
         public Rig(TranscriptionRetryHandler.TranscribeAudio transcribe)
         {
             Handler = new TranscriptionRetryHandler(
-                (audioPath, mode, vocabulary, localProvider, applicationContext, token) =>
+                (audioPath, mode, vocabulary, localProvider, applicationContext, token, recordingId) =>
                 {
                     Calls.Add(new Call(audioPath, mode, vocabulary, localProvider, applicationContext != null, token));
-                    return transcribe(audioPath, mode, vocabulary, localProvider, applicationContext, token);
+                    return transcribe(audioPath, mode, vocabulary, localProvider, applicationContext, token, recordingId);
                 },
                 transcript => Saved.Add(Row.Of(transcript)));
         }

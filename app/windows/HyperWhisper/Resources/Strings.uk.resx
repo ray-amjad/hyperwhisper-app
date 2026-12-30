@@ -2170,6 +2170,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Резервна копія не містить API-ключів.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Збережений API-ключ видалено для кожної користувацької кінцевої точки, адреса якої змінилася. Введіть його знову.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Деякі користувацькі кінцеві точки не імпортовано, оскільки не вдалося видалити їхній збережений API-ключ.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Не вдалося відновити налаштування.</value>
   </data>

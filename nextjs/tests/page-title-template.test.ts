@@ -4,8 +4,8 @@
  * "Privacy Policy | HyperWhisper - HyperWhisper", and /credits set no title at
  * all, so it showed the home page's title and description.
  *
- * Calls the REAL `generateMetadata` of the five pages with every locale's real
- * catalogue, then applies the layout's template the way Next does (a string
+ * Calls the REAL loaders of the five pages with every locale's real
+ * catalogue, then applies the layout's template the way the metadata builder does (a string
  * title gets it, an `{ absolute }` title skips it).
  */
 import assert from "node:assert/strict";
@@ -15,6 +15,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { moduleMock, moduleUrl } from "./module-mock";
+
+// /credits reaches the server env through its session check; no metadata does.
+process.env.SKIP_ENV_VALIDATION = "1";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -33,28 +36,7 @@ const catalogues = new Map<string, Catalogue>(
   ]),
 );
 
-moduleMock.module("next-intl/server", {
-  namedExports: {
-    setRequestLocale: () => {},
-    getTranslations: async ({
-      locale,
-      namespace,
-    }: {
-      locale: string;
-      namespace: string;
-    }) => {
-      const ns = catalogues.get(locale)?.[namespace] ?? {};
-
-      return (key: string) => {
-        const value = ns[key];
-
-        assert.equal(typeof value, "string", `${locale} ${namespace}.${key}`);
-
-        return value as string;
-      };
-    },
-  },
-});
+import { loaderArgs } from "./loader-args";
 
 // The purchase form is a client component with its own imports; the metadata
 // never renders it.
@@ -62,7 +44,7 @@ moduleMock.module(moduleUrl("../components/credits/CreditsPurchase.tsx"), {
   defaultExport: () => null,
 });
 
-// The layout's template, as `app/[locale]/layout.tsx` sets it.
+// The layout's template, as `app/lib/meta.ts` sets it.
 const TEMPLATE = "%s - HyperWhisper";
 
 type Title = string | { absolute: string } | undefined;
@@ -75,9 +57,9 @@ function resolveTitle(title: Title): string | undefined {
 }
 
 type PageModule = {
-  generateMetadata: (props: {
-    params: Promise<{ locale: string }>;
-  }) => Promise<{ title?: Title; description?: string }>;
+  loader: (
+    props: ReturnType<typeof loaderArgs>,
+  ) => Promise<{ metadata: { title?: Title; description?: string } }>;
 };
 
 const PAGES = [
@@ -95,14 +77,12 @@ const HOME_TITLE = (catalogues.get("en")!.metadata as Record<string, string>)
 for (const { route, en } of PAGES) {
   test(`/${route}: its own title, with the brand once, in all ${LOCALES.length} locales`, async () => {
     // A VARIABLE specifier: a literal `.tsx` specifier is a TS5097 error here.
-    const pagePath = `../app/[locale]/${route}/page.tsx`;
+    const pagePath = `../app/routes/marketing/${route}.tsx`;
     const page = (await import(pagePath)) as PageModule;
 
     assert.equal(LOCALES.length, 40);
     for (const locale of LOCALES) {
-      const metadata = await page.generateMetadata({
-        params: Promise.resolve({ locale }),
-      });
+      const { metadata } = await page.loader(loaderArgs({ locale }));
       const title = resolveTitle(metadata.title);
 
       assert.ok(title, `${locale} /${route} has no title`);

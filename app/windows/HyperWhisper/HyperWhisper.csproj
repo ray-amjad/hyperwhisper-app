@@ -108,7 +108,7 @@
     <Compile Remove="Migrations\**\*.cs" />
     <!-- Belt-and-braces against the vendored binding returning: if a copy is
          ever restored under Generated\RustCore\, the SDK glob must not compile
-         it back into this assembly. tools/check-binding-drift.sh fails CI for
+         it back into this assembly. tools/check-binding-drift.sh fails for
          the same case. -->
     <Compile Remove="Generated\RustCore\**\*.cs" />
   </ItemGroup>

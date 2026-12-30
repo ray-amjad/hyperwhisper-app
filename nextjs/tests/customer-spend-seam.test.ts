@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const MODULE_PATH = "../server/api/routers/admin/customer-spend.ts";
+const MODULE_PATH = "../src/lib/portal/admin/customer-spend.ts";
 const load = () => import(MODULE_PATH);
 
 test("an injected source controls charge and dispute spend rules", async () => {

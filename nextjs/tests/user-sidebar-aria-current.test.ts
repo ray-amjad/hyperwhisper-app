@@ -14,19 +14,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock } from "./module-mock";
+import { MemoryRouter } from "react-router";
 
-let currentPath = "/en/user/dashboard";
-
-moduleMock.module("next/navigation", {
-  namedExports: {
-    usePathname: () => currentPath,
-    useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
-  },
-});
-
-// Variable specifiers, and deferred: a static import would bind before the
-// mock above, and a literal `.tsx` specifier is a TS5097 error here.
 const SIDEBAR_PATH = "../components/user/UserSidebar.tsx";
 const CONTEXT_PATH = "../components/user/UserContext.tsx";
 
@@ -44,13 +33,12 @@ async function render(path: string, isAdmin: boolean): Promise<string> {
     }) => null;
   };
 
-  currentPath = path;
   return renderToStaticMarkup(
-    createElement(UserProvider, {
+    createElement(MemoryRouter, {initialEntries:[path]}, createElement(UserProvider, {
       email: "someone@example.com",
       isAdmin,
       children: createElement(UserSidebar, { locale: "en" }),
-    }),
+    })),
   );
 }
 

@@ -1,4 +1,4 @@
-// #1377: the codes live in locale-codes.mjs so next.config.mjs can read them.
+// #1377: the codes live in locale-codes.mjs to share them with the redirect rules.
 import { localeCodes } from "./locale-codes.mjs";
 
 export const locales = localeCodes;
