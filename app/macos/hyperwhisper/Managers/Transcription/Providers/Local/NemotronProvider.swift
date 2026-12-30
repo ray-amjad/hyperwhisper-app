@@ -166,6 +166,10 @@ final class NemotronProvider: TranscriptionProvider {
 
     private let capability: SystemCapability
 
+<<<<<<< HEAD
+=======
+    /// - Parameter capability: this Mac's, except in a test.
+>>>>>>> origin/percy/fix-3118-macos-small-group
     init(capability: SystemCapability = .current) {
         self.capability = capability
     }
@@ -187,6 +191,7 @@ final class NemotronProvider: TranscriptionProvider {
             logger.error("prepareIfNeeded called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Missing Nemotron model id")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
         guard isAvailable(for: modelId) else {
             logger.error("Nemotron \(variant.rawValue, privacy: .public) not downloaded")
             throw TranscriptionError.modelNotDownloaded(model: Self.modelDisplayName(for: variant))
@@ -299,6 +304,7 @@ final class NemotronProvider: TranscriptionProvider {
             logger.error("transcribe called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Mode is missing a Nemotron model")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
 
         // PRE-FLIGHT FILE VALIDATION (matches Parakeet path):
         let fm = FileManager.default

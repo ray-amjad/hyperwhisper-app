@@ -46,10 +46,12 @@ struct OnboardingModelSelection: Identifiable, Equatable {
 
     /// The curated onboarding shortlist: Parakeet V2 (recommended) + V3 plus two
     /// Whisper sizes. Sizes/availability are resolved from the live managers so
-    /// they stay correct if the catalog changes.
+    /// they stay correct if the catalog changes. An Intel Mac gets the Whisper
+    /// models only, because Parakeet cannot load there (#3140).
     static func curated(
         whisper: WhisperModelManager,
-        parakeet: ParakeetModelManager
+        parakeet: ParakeetModelManager,
+        capability: SystemCapability = .current
     ) -> [OnboardingModelSelection] {
         func whisperSize(_ name: String) -> String {
             whisper.availableModels.first { $0.name == name }?.size ?? ""
@@ -87,7 +89,7 @@ struct OnboardingModelSelection: Identifiable, Equatable {
                 size: whisperSize("large-v3_turbo"),
                 speed: 2, accuracy: 3, isRecommended: false
             )
-        ]
+        ].filter { $0.kind == .whisper || capability.isAppleSiliconHardware }
     }
 }
 
