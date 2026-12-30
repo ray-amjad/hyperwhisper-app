@@ -85,6 +85,7 @@ after(async () => {
 
 test("with no SENTRY_DSN, register starts nothing and onRequestError sends nothing", async () => {
   config.initServerErrorTracking();
+  await config.reportServerProblem("Payment needs review");
   assert.equal(config.isErrorTrackingEnabled(), false);
   assert.equal(Sentry.isInitialized(), false);
   await onRequestError(

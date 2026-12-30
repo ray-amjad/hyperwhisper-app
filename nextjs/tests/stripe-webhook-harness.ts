@@ -54,6 +54,8 @@ export const calls = {
   getCreditBalance: [] as string[],
   generateLicenseKey: 0,
   emails: [] as SentEmail[],
+  /** Payments handed to a person instead of credited (#3020). */
+  heldForReview: [] as Array<Record<string, unknown>>,
   stripeSessionQueries: [] as Array<{ payment_intent?: string; limit?: number }>,
   stripeChargeRetrievals: [] as string[],
   stripeDisputeQueries: [] as Array<{ charge?: string; limit?: number }>,
@@ -105,6 +107,7 @@ export function resetHarness(): void {
   calls.hasProcessedStripeObject.length = 0;
   calls.getCreditBalance.length = 0;
   calls.emails.length = 0;
+  calls.heldForReview.length = 0;
   calls.stripeSessionQueries.length = 0;
   calls.stripeChargeRetrievals.length = 0;
   calls.stripeDisputeQueries.length = 0;
@@ -247,6 +250,21 @@ moduleMock.module(moduleUrl("../lib/services/license-key.ts"), {
       const next = behaviour.generatedKeys[calls.generateLicenseKey];
       calls.generateLicenseKey += 1;
       return next ?? `HW-GEN-${calls.generateLicenseKey}`;
+    },
+  },
+});
+
+// `stripe-payment-review.test.ts` runs both of these for real.
+moduleMock.module(moduleUrl("../src/lib/payment-reviews.ts"), {
+  namedExports: {
+    ACCOUNT_NOT_FOUND: "account_not_found",
+    findPaymentReview: async () => null,
+  },
+});
+moduleMock.module(moduleUrl("../lib/services/payment-review-alert.ts"), {
+  namedExports: {
+    holdPaymentForReview: async (review: Record<string, unknown>) => {
+      calls.heldForReview.push(review);
     },
   },
 });

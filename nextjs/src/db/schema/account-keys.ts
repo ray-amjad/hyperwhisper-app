@@ -34,6 +34,9 @@ const pgAccountKeys = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Set only on a temporary test key (src/lib/temporary-keys.ts): from then on
+    // the key is refused. Null on every customer key, which never expires.
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("idx_account_keys_stripe_session").on(table.stripeSessionId),

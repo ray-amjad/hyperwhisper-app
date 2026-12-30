@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Na ovoj stranici"
+  },
+  "switchAccount": {
+    "title": "Koji račun želite nadopuniti?",
+    "otherAccount": "Ova poveznica pripada drugom računu, a ne onom na koji ste prijavljeni.",
+    "unconfirmed": "Nismo mogli potvrditi da ova poveznica pripada računu na koji ste prijavljeni.",
+    "linkAccount": "Račun iz poveznice",
+    "currentAccount": "Prijavljeni ste kao",
+    "switch": "Promijeni račun",
+    "switching": "Odjava…",
+    "stay": "Ostani na ovom računu",
+    "switchHelp": "Promjenom se ovdje odjavljujete. Zatim se prijavljujete e-poštom.",
+    "switchFailed": "Odjava nije uspjela. Pokušajte ponovno."
   }
 }

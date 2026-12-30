@@ -134,6 +134,20 @@
       "when": 1798510011945,
       "tag": "0018_sign_in_email_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798548417068,
+      "tag": "0019_temporary_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798556508933,
+      "tag": "0020_stripe_payment_reviews",
+      "breakpoints": true
     }
   ]
 }

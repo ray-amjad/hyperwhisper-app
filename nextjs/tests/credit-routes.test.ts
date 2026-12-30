@@ -395,6 +395,21 @@ describe("POST /api/checkout/credits — the top-up path", () => {
     assert.deepEqual(calls.customerCreate, []);
   });
 
+  test("refuses a temporary test key, whose bought credits would end with it", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY, expiresAt: new Date(Date.now() + 60_000) }));
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    const response = await POST(
+      postRequest(CHECKOUT_PATH, { amount: 5, licenseKey: GRANTED_KEY }),
+    );
+    const body = await readJson(response);
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "This is a temporary test key; it cannot be topped up.");
+    assert.deepEqual(calls.sessionCreate, []);
+    assert.deepEqual(calls.customerCreate, []);
+  });
+
   test("refuses a key with no email, which has nowhere to send the receipt", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY, email: "" }));
     const { POST } = await loadCheckoutCreditsRoute();
@@ -580,6 +595,15 @@ describe("POST /api/checkout/credits — a key named by its row id (#2012)", () 
       assert.equal(response.status, 400, String(accountKeyId));
     }
     assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("tops up a key stored under the owner's address with capitals (#2917)", async () => {
+    storeRow({ ...row(), email: OWNER.email.toUpperCase() });
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+
+    assert.equal((await buy()).status, 200);
+    const metadata = onlySessionCreate().metadata as { account_key_id: string };
+    assert.equal(metadata.account_key_id, ID);
   });
 
   test("a revoked key is refused by id too", async () => {

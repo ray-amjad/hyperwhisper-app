@@ -12,19 +12,29 @@
 export const REDACTED = "[redacted]";
 
 // A key parameter (`licenseKey` or `license_key`, any case, in the query or
-// the fragment) whose raw value starts with `hw-`, in any case, so a truncated
-// or odd-shaped key there is still caught. Any other parameter is redacted
+// the fragment) whose raw value starts with `hw-`, in any case and after any
+// spaces (raw, `+` or percent-encoded), so a truncated or odd-shaped key
+// there is still caught. Any other parameter is redacted
 // only when its value is the full `HW-XXXX-XXXX-XXXX-XXXX` shape, by
 // ACCOUNT_KEY_PATTERN below, so `utm_campaign=hw-launch` is kept (#1910). The
 // value runs to the next `&` or `#`. `encodeURIComponent` leaves `HW-` and the
 // key's letters, digits and dashes as they are, so the raw form is the key.
-const KEY_PARAM_PATTERN = /([?&#]license_?key=)HW-[^&#]*/gi;
+const KEY_PARAM_PATTERN =
+  /([?&#]license_?key=)(?:[\s+]|%[0-9A-F]{2})*HW-[^&#]*/gi;
 
 // A key anywhere else: a path segment, free text, or a parameter nested and
 // encoded inside another one (`returnTo=%2F…%3FlicenseKey%3DHW-…`). Keys are
 // `HW-` and four groups of four (lib/services/license-key.ts). No `\b` in
 // front: in `%3DHW-` the `D` before the key is a word character.
 const ACCOUNT_KEY_PATTERN = /HW-[A-Z0-9]{4}(?:-[A-Z0-9]{4}){3}(?![A-Z0-9])/gi;
+
+/**
+ * Whether a decoded parameter value is an Account Key by its prefix: in any
+ * case, spaces around it allowed, as `findAccountByKey` reads it.
+ */
+export function startsLikeAccountKey(value: string): boolean {
+  return /^\s*HW-/i.test(value);
+}
 
 /**
  * Returns `url` with every Account Key in it replaced by `[redacted]`: a

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Di halaman ini"
+  },
+  "switchAccount": {
+    "title": "Akun mana yang ingin Anda isi ulang?",
+    "otherAccount": "Tautan ini untuk akun lain, bukan akun yang sedang Anda gunakan.",
+    "unconfirmed": "Kami tidak dapat memastikan bahwa tautan ini untuk akun yang sedang Anda gunakan.",
+    "linkAccount": "Akun di tautan",
+    "currentAccount": "Anda masuk sebagai",
+    "switch": "Ganti akun",
+    "switching": "Sedang keluar…",
+    "stay": "Tetap di akun ini",
+    "switchHelp": "Saat mengganti akun, Anda akan keluar di sini. Setelah itu Anda masuk melalui email.",
+    "switchFailed": "Gagal keluar. Silakan coba lagi."
   }
 }

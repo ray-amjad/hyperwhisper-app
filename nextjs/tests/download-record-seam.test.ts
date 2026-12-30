@@ -81,7 +81,6 @@ function recorder(
     }),
     origin: ORIGIN,
     supportEmail: "support@example.test",
-    welcomeVideoUrl: "https://video.example.test/welcome",
     ...source,
   });
   return { calls, record: (email: string) => record({ email, headers: new Headers({ "x-real-ip": "203.0.113.9" }) }) };
@@ -232,11 +231,9 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
         customerEmail: string;
         supportEmail: string;
         downloadUrl: string;
-        loomVideoUrl: string;
       }) => {
-        const video = new URL(data.loomVideoUrl);
         routerCalls.welcomeEmails.push(
-          `${data.customerEmail} ${data.supportEmail} ${data.downloadUrl} ${video.origin}${video.pathname.split("/").slice(0, 2).join("/")}`,
+          `${data.customerEmail} ${data.supportEmail} ${data.downloadUrl}`,
         );
         return { success: true };
       },
@@ -301,7 +298,7 @@ describe("download router wiring (#774)", () => {
     });
     assert.equal(routerCalls.upserts, 1);
     assert.deepEqual(routerCalls.welcomeEmails, [
-      `visitor@example.org help@example.test ${ORIGIN}/download https://www.loom.com/share`,
+      `visitor@example.org help@example.test ${ORIGIN}/download`,
     ]);
 
     assert.deepEqual(await callRouter("getLatestUrl", "query"), { downloadUrl: FIRST_DMG });

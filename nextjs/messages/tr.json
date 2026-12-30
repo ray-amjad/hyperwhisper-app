@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Bu sayfada"
+  },
+  "switchAccount": {
+    "title": "Hangi hesaba kredi yüklemek istiyorsunuz?",
+    "otherAccount": "Bu bağlantı, giriş yaptığınız hesaptan farklı bir hesaba ait.",
+    "unconfirmed": "Bu bağlantının giriş yaptığınız hesaba ait olduğunu doğrulayamadık.",
+    "linkAccount": "Bağlantıdaki hesap",
+    "currentAccount": "Giriş yaptığınız hesap",
+    "switch": "Hesap değiştir",
+    "switching": "Çıkış yapılıyor…",
+    "stay": "Bu hesapta kal",
+    "switchHelp": "Hesap değiştirdiğinizde buradaki oturumunuz kapatılır. Ardından e-posta ile giriş yaparsınız.",
+    "switchFailed": "Çıkış yapılamadı. Lütfen tekrar deneyin."
   }
 }

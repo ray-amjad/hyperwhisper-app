@@ -119,20 +119,18 @@ test("every way a key is made fills its fingerprint and hint", async () => {
   assert.ok(rotated.status === "rotated");
   assert.notEqual(rotated.license.key, first.key);
   await assertFilled(first.id, rotated.license.key);
-
-  const provisioned = await L.provisionAccountKeyForEmail("new@example.test");
-
-  await assertFilled(provisioned.id, provisioned.key);
 });
 
-test("a key is found by its fingerprint, trimmed, case kept", async () => {
+test("a key is found by its fingerprint, trimmed, in either case", async () => {
   const row = await insert(newKey());
 
   await insert(newKey());
 
   assert.equal((await L.findAccountByKey(row.key))?.id, row.id);
   assert.equal((await L.findAccountByKey(`  ${row.key}\n`))?.id, row.id);
-  for (const other of [row.key.toLowerCase(), mask(row.key), digest(row.key), "", newKey()]) {
+  // #2938; `account-key-typed-case.test.ts` has the rest.
+  assert.equal((await L.findAccountByKey(row.key.toLowerCase()))?.id, row.id);
+  for (const other of [mask(row.key), digest(row.key), "", newKey()]) {
     assert.equal(await L.findAccountByKey(other), null);
   }
   assert.deepEqual(missingLines(), []);

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Na této stránce"
+  },
+  "switchAccount": {
+    "title": "Který účet chcete dobít?",
+    "otherAccount": "Tento odkaz patří k jinému účtu, než ke kterému jste přihlášeni.",
+    "unconfirmed": "Nepodařilo se potvrdit, že tento odkaz patří k účtu, ke kterému jste přihlášeni.",
+    "linkAccount": "Účet v odkazu",
+    "currentAccount": "Jste přihlášeni jako",
+    "switch": "Přepnout účet",
+    "switching": "Odhlašování…",
+    "stay": "Zůstat u tohoto účtu",
+    "switchHelp": "Přepnutím se zde odhlásíte. Poté se přihlásíte e-mailem.",
+    "switchFailed": "Odhlášení se nezdařilo. Zkuste to znovu."
   }
 }

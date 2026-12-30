@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "이 페이지에서"
+  },
+  "switchAccount": {
+    "title": "어느 계정에 크레딧을 충전할까요?",
+    "otherAccount": "이 링크는 현재 로그인한 계정이 아닌 다른 계정용입니다.",
+    "unconfirmed": "이 링크가 현재 로그인한 계정용인지 확인할 수 없었습니다.",
+    "linkAccount": "링크의 계정",
+    "currentAccount": "현재 로그인한 계정",
+    "switch": "계정 전환",
+    "switching": "로그아웃 중…",
+    "stay": "이 계정 계속 사용",
+    "switchHelp": "전환하면 여기에서 로그아웃됩니다. 그런 다음 이메일로 로그인하세요.",
+    "switchFailed": "로그아웃하지 못했습니다. 다시 시도해 주세요."
   }
 }

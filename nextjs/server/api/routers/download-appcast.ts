@@ -90,8 +90,6 @@ export interface DownloadRecordSource {
   /** The site origin, read once at the router edge. */
   origin: string;
   supportEmail: string;
-  /** The Loom walkthrough linked from the welcome email. */
-  welcomeVideoUrl: string;
 }
 
 export interface DownloadRecordResult {
@@ -158,9 +156,6 @@ export function createDownloadRecorder(
         customerEmail: input.email,
         productName: "HyperWhisper",
         downloadUrl: `${origin}/download`,
-        loomVideoUrl: source.welcomeVideoUrl,
-        loomThumbnailUrl:
-          "https://www.hyperwhisper.com/email-assets/welcome-email-thumbnail.png",
         supportEmail: source.supportEmail,
       };
 

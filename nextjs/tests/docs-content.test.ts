@@ -267,3 +267,23 @@ test("the Cloud error codes page has every code the license routes link to", () 
     [],
   );
 });
+
+test("no page embeds one of the removed Loom videos (#3298)", () => {
+  for (const [slug, source] of Array.from(sources)) {
+    assert.doesNotMatch(source, /loom\.com/i, slug);
+  }
+});
+
+test("each provider that lost its video says where to get a key (#3298)", () => {
+  const sections = (sources.get("api-keys") ?? "").split(/^### /m);
+
+  for (const provider of ["OpenAI", "Groq", "Deepgram", "Assembly AI", "Anthropic", "Google Gemini"]) {
+    const section = sections.find((s) => s.startsWith(`${provider}\n`));
+
+    assert.match(
+      section ?? "",
+      /\n\nGet your API key at \[[^\]]+\]\(https:\/\/[^)]+\)\.\n/,
+      provider,
+    );
+  }
+});

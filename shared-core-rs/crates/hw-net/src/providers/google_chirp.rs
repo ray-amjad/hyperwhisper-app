@@ -2,7 +2,7 @@
 //!
 //! Same routing strategy as [`crate::providers::azure_mai`] — pins
 //! `X-STT-Provider: google-chirp` so the Fly backend dispatches to Google Speech
-//! V2. **No BYOK** — auth is `license_key` / `device_id` like HyperWhisper Cloud.
+//! V2. **No BYOK** — auth is the account key / `device_id` like HyperWhisper Cloud.
 //!
 //! Parity references:
 //! - macOS `GoogleChirpProvider.swift` + `HyperWhisperRoutedTranscription.swift`
@@ -71,8 +71,11 @@ mod tests {
             .contains(&Header::new("X-STT-Provider", "google-chirp")));
         assert_eq!(
             req.url,
-            "https://transcribe-prod-v2.hyperwhisper.com/transcribe?license_key=LIC-9"
+            "https://transcribe-prod-v2.hyperwhisper.com/transcribe"
         );
+        assert!(req
+            .headers
+            .contains(&Header::new("Authorization", "Bearer LIC-9")));
         // flac → audio/flac
         assert!(req.headers.contains(&Header::new("Content-Type", "audio/flac")));
     }

@@ -81,6 +81,12 @@ function deviceFields(payload: Record<string, unknown>): {
  *   every key that user holds, so the cloud counts their credit holds against
  *   one balance. Absent when CREDIT_POOL_ID_SECRET is unset; the raw user id
  *   never leaves the site.
+ * - `matched_upper_case`: only when the key was typed in lower case (#2938) and
+ *   the stored key is its upper-case form. The cloud caches, holds credits and
+ *   charges under the stored one, so two spellings are never two accounts.
+ * - `expires_at`: only on a temporary test key, so the cloud caches it no longer
+ *   than it lives. The credits replies carry it too; the cloud rewrites its
+ *   cache from those.
  *
  * CHECKS:
  * 1. License key exists in database
@@ -233,6 +239,9 @@ export async function POST(req: Request) {
         credits,
         stripe_customer_id: license.stripeCustomerId || null,
         ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+        // Found only in upper case (#2938): the cloud goes on with that spelling.
+        ...(license.key !== license_key ? { matched_upper_case: true } : {}),
+        ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
       });
     }
 

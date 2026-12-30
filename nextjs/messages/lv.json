@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Šajā lapā"
+  },
+  "switchAccount": {
+    "title": "Kuru kontu vēlaties papildināt?",
+    "otherAccount": "Šī saite attiecas uz citu kontu, nevis to, kurā esat pierakstījies.",
+    "unconfirmed": "Mēs nevarējām apstiprināt, ka šī saite attiecas uz kontu, kurā esat pierakstījies.",
+    "linkAccount": "Konts saitē",
+    "currentAccount": "Jūs esat pierakstījies kā",
+    "switch": "Mainīt kontu",
+    "switching": "Notiek izrakstīšanās…",
+    "stay": "Palikt šajā kontā",
+    "switchHelp": "Mainot kontu, jūs šeit tiksiet izrakstīts. Pēc tam pierakstīsieties ar e-pastu.",
+    "switchFailed": "Izrakstīšanās neizdevās. Mēģiniet vēlreiz."
   }
 }

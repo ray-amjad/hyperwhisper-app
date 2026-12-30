@@ -9,34 +9,23 @@ import { escapeHtml } from "./escape-html";
 
 /**
  * Data contract for welcome emails that are sent after a prospective user
- * submits their address on the download form. The Loom fields are kept
- * generic so we can reuse the template with different onboarding videos
- * without touching the markup.
+ * submits their address on the download form.
  */
 export interface WelcomeEmailData {
   customerName: string;
   customerEmail: string;
   productName: string;
   downloadUrl: string;
-  loomVideoUrl: string;
-  loomThumbnailUrl: string;
   supportEmail?: string;
 }
 
 /**
  * Render the rich HTML version of the welcome email. The layout comes from the
  * shared email building blocks, so it stays consistent with the license and
- * credit emails, while the Loom thumbnail functions as a large play button that
- * deep links to the walkthrough recording.
+ * credit emails.
  */
 export const welcomeEmailHtml = (data: WelcomeEmailData) => {
-  const {
-    productName,
-    downloadUrl,
-    loomVideoUrl,
-    loomThumbnailUrl,
-    supportEmail,
-  } = data;
+  const { productName, downloadUrl, supportEmail } = data;
   // Escape user-derived values before embedding them in the email HTML to
   // prevent markup injection from an attacker-controllable customer name.
   const customerName = escapeHtml(data.customerName);
@@ -49,15 +38,10 @@ export const welcomeEmailHtml = (data: WelcomeEmailData) => {
 ${infoPanel(`            <p style="margin: 0 0 4px 0; color: #1e40af; font-weight: 600;">Get set up in minutes</p>
             <ul style="margin: 12px 0 0 0; padding-left: 20px; color: #1e40af;">
                 <li style="margin: 8px 0;">Download the application using the button below.</li>
-                <li style="margin: 8px 0;">Watch a short walkthrough that shows how to set it up and use it.</li>
                 <li style="margin: 8px 0;">Reply to this email if you have any questions. Real humans read every message.</li>
             </ul>`)}
 
         ${downloadButton(downloadUrl, productName)}`)}
-
-    <a href="${loomVideoUrl}" style="display: block; margin-bottom: 24px; border-radius: 8px; overflow: hidden;" target="_blank" rel="noopener noreferrer">
-        <img src="${loomThumbnailUrl}" alt="Watch the HyperWhisper quickstart video" style="display: block; width: 100%; height: auto; border-radius: 8px;" />
-    </a>
 
     <p style="color: #6b7280; font-size: 14px; margin-bottom: 24px;">Need a hand? ${supportEmail ? `Email us at <a href="mailto:${supportEmail}" style="color: #2563eb;">${supportEmail}</a>` : "Just hit reply"} and we will reply as soon as possible.</p>`,
     footerNote: `This email was sent to ${data.customerEmail} because you requested a ${productName} download link. There is no need to unsubscribe. If you didn't request this, simply ignore it.`,
@@ -69,8 +53,7 @@ ${infoPanel(`            <p style="margin: 0 0 4px 0; color: #1e40af; font-weigh
  * format for clients that ignore or strip HTML content.
  */
 export const welcomeEmailText = (data: WelcomeEmailData) => {
-  const { customerName, productName, downloadUrl, loomVideoUrl, supportEmail } =
-    data;
+  const { customerName, productName, downloadUrl, supportEmail } = data;
 
   return `
 Welcome aboard, ${customerName}!
@@ -79,12 +62,9 @@ We just saved your email, so here is everything you need to get started with ${p
 
 Get set up in minutes:
 - Download the application using the bottom below.
-- Watch our quick Loom walkthrough of the transcription workflow.
 - Reply if you have questions and we will help you out.
 
 Download ${productName}: ${downloadUrl}
-
-Watch the quickstart video: ${loomVideoUrl}
 
 Need a hand?
 ${supportEmail ? `Email us at ${supportEmail}` : "Reply to this message"}

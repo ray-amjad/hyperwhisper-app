@@ -18,6 +18,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { moduleMock, moduleUrl } from "./module-mock";
 
+// The credits loader imports the session helper, but metadata needs no bindings.
+process.env.SKIP_ENV_VALIDATION = "1";
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 type Catalogue = Record<string, Record<string, unknown>>;

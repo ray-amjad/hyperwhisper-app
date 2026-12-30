@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "On this page"
+  },
+  "switchAccount": {
+    "title": "Which account do you want to top up?",
+    "otherAccount": "This link is for a different account from the one you are signed in to.",
+    "unconfirmed": "We could not confirm that this link is for the account you are signed in to.",
+    "linkAccount": "Account in the link",
+    "currentAccount": "You are signed in as",
+    "switch": "Switch account",
+    "switching": "Signing out…",
+    "stay": "Stay on this account",
+    "switchHelp": "Switching signs you out here. You then sign in by email.",
+    "switchFailed": "Sign out failed. Please try again."
   }
 }

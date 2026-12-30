@@ -61,7 +61,11 @@ class HyperWhisperCloudManager: ObservableObject {
     init(licenseManager: LicenseManager, transport: CreditTransport? = nil) {
         self.licenseManager = licenseManager
 
-        let session = URLSession(configuration: Self.makeSessionConfiguration())
+        let session = URLSession(
+            configuration: Self.makeSessionConfiguration(),
+            delegate: AccountKeyRedirectGuard(),
+            delegateQueue: nil
+        )
         self.transport = transport ?? { try await session.data(for: $0) }
 
         // OBSERVER SETUP: Listen for license status changes
@@ -79,7 +83,7 @@ class HyperWhisperCloudManager: ObservableObject {
     }
 
     /// Short timeouts for credit checks, and no URL cache (#1491): the credits
-    /// GET carries the account key as its `?identifier=` query, and a GET is
+    /// GET carries the account key in its `Authorization` header, and a GET is
     /// exactly what a `.default` session's on-disk cache keeps.
     nonisolated static func makeSessionConfiguration() -> URLSessionConfiguration {
         let config = URLSessionConfiguration.credentialBearing
@@ -170,18 +174,34 @@ class HyperWhisperCloudManager: ObservableObject {
 
         do {
             // Get identifier from license manager
+            // (an override is always an account key)
             let identifier: String
+            let isLicensed: Bool
             if let identifierOverride {
                 identifier = identifierOverride
+                isLicensed = true
             } else {
-                identifier = licenseManager.getTranscriptionIdentifier().identifier
+                let current = licenseManager.getTranscriptionIdentifier()
+                identifier = current.identifier
+                isLicensed = current.isLicensed
+            }
+
+            // Text that cannot be a key is not a legal header value either: it gets
+            // the server's answer to an unknown key, without a request.
+            if isLicensed, !LicenseKeyFormat.isPlausible(identifier) {
+                throw HyperWhisperCloudError.serverError("The provided license key is invalid or expired")
             }
 
             // Build request URL with optional force_refresh parameter
             // When forceRefresh is true, the backend will bypass its cache and fetch fresh data
-            var urlString = "\(NetworkConfig.hyperwhisperCloudURL)\(NetworkConfig.hyperwhisperCloudCreditsEndpoint)?identifier=\(identifier)"
+            // The account key goes in the Authorization header below, never in the
+            // URL, which ends up in logs (#2012). Only a device id is a query param.
+            var urlString = "\(NetworkConfig.hyperwhisperCloudURL)\(NetworkConfig.hyperwhisperCloudCreditsEndpoint)"
+            if !isLicensed {
+                urlString += "?identifier=\(identifier)"
+            }
             if forceRefresh {
-                urlString += "&force_refresh=true"
+                urlString += isLicensed ? "?force_refresh=true" : "&force_refresh=true"
             }
             guard let url = URL(string: urlString) else {
                 throw HyperWhisperCloudError.invalidResponse("Invalid URL")
@@ -193,9 +213,12 @@ class HyperWhisperCloudManager: ObservableObject {
             request.setValue("HyperWhisper/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")",
                            forHTTPHeaderField: "User-Agent")
             HyperWhisperClientInfo.apply(to: &request)
+            if isLicensed {
+                request.setValue("Bearer \(LicenseKeyFormat.normalized(identifier))", forHTTPHeaderField: "Authorization")
+            }
 
-            // Do NOT log the full URL: for licensed users the `identifier` query param is the
-            // raw license key (a paid-service bearer credential), and `.public` os_log entries
+            // Do NOT log the request headers or the full URL: they carry the account key (a
+            // paid-service bearer credential) or the device id, and `.public` os_log entries
             // persist to disk / sysdiagnose. Log host + forceRefresh only.
             let logHost = url.host() ?? "?"
             AppLogger.network.info("Fetching HyperWhisper Cloud credits · host=\(logHost, privacy: .public) · forceRefresh=\(forceRefresh, privacy: .public)")

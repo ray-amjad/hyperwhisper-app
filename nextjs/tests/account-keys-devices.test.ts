@@ -261,7 +261,8 @@ describe("Account Key lookups", () => {
     assert.equal(found?.id, id);
     assert.equal(found?.userId, "u1");
     assert.equal(await L.findAccountByKey("HW-NOPE"), null);
-    assert.equal(await L.findAccountByKey("hw-look"), null);
+    // Typed in lower case it is the same key (#2938).
+    assert.equal((await L.findAccountByKey("hw-look"))?.id, id);
   });
 
   test("findAccountById returns the row, or null", async () => {
@@ -296,23 +297,6 @@ describe("Account Key lookups", () => {
       ["HW-NEW", "HW-MID", "HW-OLD"],
     );
     assert.deepEqual(await L.getAccountKeysByEmail("nobody@example.test"), []);
-  });
-});
-
-describe("getGrantedEmails", () => {
-  test("lists each email with a granted key once, normalised, and drops blanks", async () => {
-    await seedUser("u1");
-    await seedUser("u2");
-    await seedUser("u3");
-    await seedKey("HW-G1", "u1", { email: "a@example.test" });
-    await seedKey("HW-G2", "u1", { email: "a@example.test" });
-    await seedKey("HW-G3", "u2", { email: " B@Example.test " });
-    await seedKey("HW-R1", "u3", { email: "revoked@example.test", status: "revoked" });
-    await seedKey("HW-BLANK", "u3", { email: "  " });
-
-    const emails = await L.getGrantedEmails();
-
-    assert.deepEqual([...emails].sort(), ["a@example.test", "b@example.test"]);
   });
 });
 
