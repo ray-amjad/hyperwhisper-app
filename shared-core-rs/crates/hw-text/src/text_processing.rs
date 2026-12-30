@@ -101,8 +101,6 @@ pub fn strip_wrapper_markers(text: &str) -> String {
 /// application or screen context instead of producing a cleaned transcript — the
 /// lenient path must reject such output rather than leak it to the user.
 const PROMPT_MARKERS: &[&str] = &[
-    "--TRANSCRIPT--",
-    "--ENDTRANSCRIPT--",
     "<USER_SYSTEM_PROMPT>",
     "</USER_SYSTEM_PROMPT>",
     "<SYSTEM_INFO>",
@@ -122,8 +120,7 @@ const PROMPT_MARKERS: &[&str] = &[
 /// Whether `s` contains any known prompt section tag — the signal that an
 /// unwrapped response leaked the prompt rather than a cleaned transcript.
 pub(crate) fn contains_prompt_markers(s: &str) -> bool {
-    let upper = s.to_ascii_uppercase();
-    PROMPT_MARKERS.iter().any(|m| upper.contains(m))
+    PROMPT_MARKERS.iter().any(|m| s.contains(m))
 }
 
 /// Streaming-display sanitizer (macOS only path): show content after the first

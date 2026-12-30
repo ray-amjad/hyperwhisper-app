@@ -136,7 +136,13 @@ pub fn evaluate_completion(
                     strip_all(result, END_VARIANTS).trim().to_string()
                 }
             };
-            if contains_prompt_markers(&cleaned) {
+            // Only AI responses get the broader echo check. Raw transcription
+            // can legitimately include literal transcript delimiters.
+            let upper = cleaned.to_ascii_uppercase();
+            if contains_prompt_markers(&upper)
+                || upper.contains("--TRANSCRIPT--")
+                || upper.contains("--ENDTRANSCRIPT--")
+            {
                 reject(CompletionFailure::PromptLeakage)
             } else if cleaned.is_empty() {
                 reject(CompletionFailure::EmptyCleanedText)
@@ -234,8 +240,14 @@ pub fn cleanup_dropped_content(
     let boundaries = ['.', '?', '؟', '!', '。', '？', '！', '\n'];
     let mut source = Vec::new();
     let mut sentences = Vec::new();
+    let mut repairs = Vec::new();
     for sentence in original.split(boundaries) {
         let start = source.len();
+        // Keep the position of an explicit restart before words() removes it.
+        let mut cue = sentence.unicode_words().skip_while(|w| *w == "sorry");
+        if cue.next() == Some("i") && matches!(cue.next(), Some("mean" | "meant")) {
+            repairs.push(start);
+        }
         source.extend(words(sentence));
         if source.len() > start {
             sentences.push(start..source.len());
@@ -286,6 +298,26 @@ pub fn cleanup_dropped_content(
     let source_end = source.len() - suffix;
     let output = &output[..output.len() - suffix];
 
+    // Only reconsider an isolated sentence between two unchanged passages.
+    // A general rewrite can legitimately replace every word of a sentence.
+    if let Some(range) = sentences
+        .iter()
+        .find(|r| r.start >= 3 && r.end == source_end && suffix >= 3)
+    {
+        if let Some(added) = output.strip_prefix(&source[..range.start]) {
+            // An explicit correction survived intact, joined to the preceding
+            // sentence. The speaker withdrew the intervening instruction.
+            if added == ["and"] && repairs.contains(&source_end) {
+                return false;
+            }
+            if added.len() >= range.len()
+                && replaced_prohibition(&source[range.clone()], added, &original)
+            {
+                return true;
+            }
+        }
+    }
+
     // Match in order, resuming after each edit. Treat the end as a match
     // to catch a dropped ending.
     let mut pending = sentences.iter().peekable();
@@ -334,6 +366,33 @@ pub fn cleanup_dropped_content(
     // there too, leaving short standalone commands and number formatting alone.
     sentences.into_iter().any(missing)
         || (source.len() >= 12 && (0..=source.len() - 10).any(|start| missing(start..start + 10)))
+}
+
+// A new instruction to inspect something cannot stand in for a ban on
+// taking action. Abstain on other verb changes, which may be paraphrases.
+fn replaced_prohibition(sentence: &[&str], added: &[&str], original: &str) -> bool {
+    const ACTIONS: &[&str] = &["book", "buy", "cancel", "send", "publish", "delete"];
+    const CHECKS: &[&str] = &["check", "review", "verify", "inspect"];
+    let action = match sentence {
+        ["do", "not", rest @ ..] | ["don't", rest @ ..] => rest,
+        _ => return false,
+    };
+    if action.len() < 3
+        || !ACTIONS.contains(&action[0])
+        || !matches!(added, ["and", verb, ..] if CHECKS.contains(verb))
+    {
+        return false;
+    }
+    let added: HashSet<_> = added.iter().copied().collect();
+    !action
+        .iter()
+        .any(|w| !matches!(*w, "a" | "an" | "the") && added.contains(w))
+        && !added.iter().any(|w| {
+            w.ends_with("n't") || matches!(*w, "no" | "not" | "never" | "without" | "avoid")
+        })
+        && !original
+            .unicode_words()
+            .any(|w| matches!(w, "sorry" | "mean" | "meant" | "actually" | "instead"))
 }
 
 #[cfg(test)]
@@ -394,6 +453,69 @@ mod tests {
             for cleaned in [edited.clone(), format!("{edited}{end}")] {
                 assert!(cleanup_dropped_content(preset, "  ", &original, &cleaned));
             }
+        }
+    }
+
+    #[test]
+    fn catches_a_lost_prohibition_when_the_previous_sentence_grows() {
+        for (original, cleaned) in [
+            (
+                "Open the calendar. Do not book the tickets. Send the itinerary.",
+                "Open the calendar and check all the details before lunch. Send the itinerary.",
+            ),
+            (
+                "Find the draft. Don’t publish the article. Call me tomorrow.",
+                "Find the draft and review the new figures. Call me tomorrow.",
+            ),
+        ] {
+            for preset in [Preset::Hyper, Preset::Message] {
+                assert!(cleanup_dropped_content(preset, "", original, cleaned));
+            }
+        }
+    }
+
+    #[test]
+    fn allows_rewording_and_corrections_between_unchanged_sentences() {
+        for (original, cleaned) in [
+            (
+                "Review every item before noon.",
+                "check all the details by lunchtime.",
+            ),
+            (
+                "Do not book the tickets.",
+                "avoid making any reservations for now.",
+            ),
+            (
+                "Do not book the tickets.",
+                "check the dates without buying any passes.",
+            ),
+            (
+                "Do not share the password.",
+                "keep your login credentials private.",
+            ),
+            (
+                "Do not overlook a thing.",
+                "check every single detail carefully.",
+            ),
+            (
+                "Check the colour and centre alignment.",
+                "check the color and center alignment.",
+            ),
+            (
+                "Do not book the tickets. Sorry, I mean check the dates.",
+                "check the dates.",
+            ),
+            (
+                "Do not book the tickets, sorry, I mean look it over.",
+                "review all the details carefully before we leave.",
+            ),
+        ] {
+            let original = format!("Open the calendar. {original} Send the itinerary.");
+            let cleaned = format!("Open the calendar and {cleaned} Send the itinerary.");
+            assert!(
+                !cleanup_dropped_content(Preset::Hyper, "", &original, &cleaned),
+                "{original}"
+            );
         }
     }
 
