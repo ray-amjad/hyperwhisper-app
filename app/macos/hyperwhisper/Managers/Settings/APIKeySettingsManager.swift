@@ -14,7 +14,7 @@
 //  SECURITY:
 //  - All keys stored in Keychain (never in UserDefaults or logs)
 //  - Automatic migration from old UserDefaults-based storage
-//  - Published properties for UI binding (actual keys not logged)
+//  - Observable key edits for UI binding (actual keys not logged)
 //
 //  SUPPORTED PROVIDERS:
 //  - Transcription: HyperWhisper Cloud, OpenAI, Groq, Deepgram, AssemblyAI, ElevenLabs
@@ -26,6 +26,15 @@ import SwiftUI
 import Combine
 import os
 
+protocol APIKeyStoring {
+    func migrateFromUserDefaults() -> Bool
+    func getAPIKey(for type: KeychainManager.APIKeyType) -> String
+    func saveAPIKey(_ key: String, for type: KeychainManager.APIKeyType) throws
+    func deleteAPIKey(for type: KeychainManager.APIKeyType) throws
+}
+
+extension KeychainManager: APIKeyStoring {}
+
 /// Manages API keys for all cloud providers with secure Keychain storage
 @MainActor
 class APIKeySettingsManager: ObservableObject {
@@ -35,121 +44,117 @@ class APIKeySettingsManager: ObservableObject {
     /// Logger for API key settings operations
     private let logger = Logger(subsystem: "com.hyperwhisper.app", category: "APIKeySettings")
 
-    // MARK: - API Keys (Published Properties)
+    // MARK: - API Keys
 
-    /// Flag to prevent saving back to keychain during initial load
-    /// Prevents infinite loop: load from keychain → didSet → save to keychain
-    private var isLoadingFromKeychain = false
+    private let keychain: APIKeyStoring
+    private var cachedKeys: [KeychainManager.APIKeyType: String] = [:]
+
+    // A view can read a key while rendering. Cache even missing keys silently,
+    // and publish only edits so reads never trigger a save or a view update.
+    private subscript(type: KeychainManager.APIKeyType) -> String {
+        get {
+            if let cached = cachedKeys[type] { return cached }
+            let key = keychain.getAPIKey(for: type)
+            cachedKeys[type] = key
+            return key
+        }
+        set {
+            publishKey(newValue, for: type)
+            saveAPIKeyToKeychain(newValue, for: type)
+        }
+    }
+
+    private func publishKey(_ key: String, for type: KeychainManager.APIKeyType) {
+        objectWillChange.send()
+        cachedKeys[type] = key
+    }
 
     /// OpenAI API key for cloud transcription and post-processing
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: CloudWhisperProvider, AIPostProcessor
-    @Published var openAIAPIKey: String = "" {
-        didSet {
-            // Only save to keychain when not loading from keychain
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(openAIAPIKey, for: .openAI)
-        }
+    var openAIAPIKey: String {
+        get { self[.openAI] }
+        set { self[.openAI] = newValue }
     }
 
     /// Groq API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: CloudWhisperProvider
-    @Published var groqAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(groqAPIKey, for: .groq)
-        }
+    var groqAPIKey: String {
+        get { self[.groq] }
+        set { self[.groq] = newValue }
     }
 
     /// Anthropic API key for post-processing
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: AIPostProcessor
-    @Published var anthropicAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(anthropicAPIKey, for: .anthropic)
-        }
+    var anthropicAPIKey: String {
+        get { self[.anthropic] }
+        set { self[.anthropic] = newValue }
     }
 
     /// Google Gemini API key for post-processing
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: AIPostProcessor
-    @Published var geminiAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(geminiAPIKey, for: .gemini)
-        }
+    var geminiAPIKey: String {
+        get { self[.gemini] }
+        set { self[.gemini] = newValue }
     }
 
     /// Deepgram API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: DeepgramProvider
-    @Published var deepgramAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(deepgramAPIKey, for: .deepgram)
-        }
+    var deepgramAPIKey: String {
+        get { self[.deepgram] }
+        set { self[.deepgram] = newValue }
     }
 
     /// AssemblyAI API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: AssemblyAIProvider
-    @Published var assemblyAIAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(assemblyAIAPIKey, for: .assemblyAI)
-        }
+    var assemblyAIAPIKey: String {
+        get { self[.assemblyAI] }
+        set { self[.assemblyAI] = newValue }
     }
 
     /// ElevenLabs API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: ElevenLabsProvider
-    @Published var elevenLabsAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(elevenLabsAPIKey, for: .elevenLabs)
-        }
+    var elevenLabsAPIKey: String {
+        get { self[.elevenLabs] }
+        set { self[.elevenLabs] = newValue }
     }
 
     /// Mistral API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: MistralProvider
-    @Published var mistralAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(mistralAPIKey, for: .mistral)
-        }
+    var mistralAPIKey: String {
+        get { self[.mistral] }
+        set { self[.mistral] = newValue }
     }
 
     /// Soniox API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: SonioxProvider
-    @Published var sonioxAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(sonioxAPIKey, for: .soniox)
-        }
+    var sonioxAPIKey: String {
+        get { self[.soniox] }
+        set { self[.soniox] = newValue }
     }
 
     /// Cerebras API key for post-processing
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: AIPostProcessor for Cerebras post-processing
-    @Published var cerebrasAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(cerebrasAPIKey, for: .cerebras)
-        }
+    var cerebrasAPIKey: String {
+        get { self[.cerebras] }
+        set { self[.cerebras] = newValue }
     }
 
     /// Grok (xAI) API key for cloud transcription
     /// Stored securely in macOS Keychain, never in UserDefaults
     /// Used by: GrokSTTProvider
-    @Published var grokAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(grokAPIKey, for: .grok)
-        }
+    var grokAPIKey: String {
+        get { self[.grok] }
+        set { self[.grok] = newValue }
     }
 
     /// Gemini 3.5 Transcribe API key for cloud transcription
@@ -159,19 +164,15 @@ class APIKeySettingsManager: ObservableObject {
     /// Deliberately NOT `geminiAPIKey`: same vendor, but a different API
     /// (`/v1beta/interactions`) and a different BYOK slot, so a key pasted for
     /// one must not silently become the other.
-    @Published var geminiTranscribeAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(geminiTranscribeAPIKey, for: .geminiTranscribe)
-        }
+    var geminiTranscribeAPIKey: String {
+        get { self[.geminiTranscribe] }
+        set { self[.geminiTranscribe] = newValue }
     }
 
     /// Meta Model API key. Keychain is the only persistent store.
-    @Published var metaAPIKey: String = "" {
-        didSet {
-            guard !isLoadingFromKeychain else { return }
-            saveAPIKeyToKeychain(metaAPIKey, for: .meta)
-        }
+    var metaAPIKey: String {
+        get { self[.meta] }
+        set { self[.meta] = newValue }
     }
 
     /// Whether to use OpenAI for transcription
@@ -186,14 +187,12 @@ class APIKeySettingsManager: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {
-        // CRITICAL: Migrate API keys from UserDefaults to Keychain
-        // This happens on first launch after the security update
-        // Must happen before loading keys from keychain
-        migrateAPIKeysToKeychain()
-
-        // Load API keys from secure keychain storage
-        loadAPIKeysFromKeychain()
+    init(keychain: APIKeyStoring = KeychainManager.shared) {
+        self.keychain = keychain
+        // Legacy keys must be migrated before the first lookup.
+        if keychain.migrateFromUserDefaults() {
+            logger.info("✅ API keys successfully migrated to secure keychain storage")
+        }
     }
 
     // MARK: - Public Methods - Transcription Providers
@@ -202,34 +201,8 @@ class APIKeySettingsManager: ObservableObject {
     /// - Parameter provider: The cloud provider
     /// - Returns: The API key if set, empty string otherwise
     func apiKey(for provider: CloudProvider) -> String {
-        switch provider {
-        case .hyperwhisper:
-            return ""  // HyperWhisper Cloud doesn't require an API key
-        case .openai:
-            return openAIAPIKey
-        case .groq:
-            return groqAPIKey
-        case .deepgram:
-            return deepgramAPIKey
-        case .assemblyAI:
-            return assemblyAIAPIKey
-        case .elevenLabs:
-            return elevenLabsAPIKey
-        case .mistral:
-            return mistralAPIKey
-        case .soniox:
-            return sonioxAPIKey
-        case .gemini:
-            return geminiAPIKey
-        case .grok:
-            return grokAPIKey
-        case .microsoftAzureSpeech, .googleSpeech:
-            return ""  // HyperWhisper Cloud only — no BYOK in v1
-        case .geminiTranscribe:
-            return geminiTranscribeAPIKey
-        case .meta:
-            return metaAPIKey
-        }
+        guard let type = keychainType(for: provider) else { return "" }
+        return self[type]
     }
 
     /// Persist and then set an API key for a specific cloud transcription provider.
@@ -250,37 +223,7 @@ class APIKeySettingsManager: ObservableObject {
             return false
         }
 
-        isLoadingFromKeychain = true
-        defer { isLoadingFromKeychain = false }
-
-        switch provider {
-        case .hyperwhisper:
-            break
-        case .openai:
-            openAIAPIKey = key
-        case .groq:
-            groqAPIKey = key
-        case .deepgram:
-            deepgramAPIKey = key
-        case .assemblyAI:
-            assemblyAIAPIKey = key
-        case .elevenLabs:
-            elevenLabsAPIKey = key
-        case .mistral:
-            mistralAPIKey = key
-        case .soniox:
-            sonioxAPIKey = key
-        case .gemini:
-            geminiAPIKey = key
-        case .grok:
-            grokAPIKey = key
-        case .microsoftAzureSpeech, .googleSpeech:
-            break
-        case .geminiTranscribe:
-            geminiTranscribeAPIKey = key
-        case .meta:
-            metaAPIKey = key
-        }
+        publishKey(key, for: keychainType)
         return true
     }
 
@@ -455,46 +398,6 @@ class APIKeySettingsManager: ObservableObject {
 
     // MARK: - Private Methods - Keychain Management
 
-    /// Migrate API keys from UserDefaults to Keychain
-    /// This runs once on first launch after the security update
-    /// IDEMPOTENT: Safe to call multiple times
-    private func migrateAPIKeysToKeychain() {
-        // Attempt migration - this is idempotent and safe to call multiple times
-        if KeychainManager.shared.migrateFromUserDefaults() {
-            logger.info("✅ API keys successfully migrated to secure keychain storage")
-        }
-    }
-
-    /// Load all API keys from keychain
-    /// CRITICAL: Sets isLoadingFromKeychain flag to prevent save loop
-    private func loadAPIKeysFromKeychain() {
-        // Set flag to prevent didSet from saving back to keychain during load
-        isLoadingFromKeychain = true
-        defer { isLoadingFromKeychain = false }  // Always reset flag when done
-
-        // Load each API key from secure storage
-        openAIAPIKey = KeychainManager.shared.getAPIKey(for: .openAI)
-        groqAPIKey = KeychainManager.shared.getAPIKey(for: .groq)
-        anthropicAPIKey = KeychainManager.shared.getAPIKey(for: .anthropic)
-        geminiAPIKey = KeychainManager.shared.getAPIKey(for: .gemini)
-        deepgramAPIKey = KeychainManager.shared.getAPIKey(for: .deepgram)
-        assemblyAIAPIKey = KeychainManager.shared.getAPIKey(for: .assemblyAI)
-        elevenLabsAPIKey = KeychainManager.shared.getAPIKey(for: .elevenLabs)
-        mistralAPIKey = KeychainManager.shared.getAPIKey(for: .mistral)
-        sonioxAPIKey = KeychainManager.shared.getAPIKey(for: .soniox)
-        cerebrasAPIKey = KeychainManager.shared.getAPIKey(for: .cerebras)
-        grokAPIKey = KeychainManager.shared.getAPIKey(for: .grok)
-        geminiTranscribeAPIKey = KeychainManager.shared.getAPIKey(for: .geminiTranscribe)
-        metaAPIKey = KeychainManager.shared.getAPIKey(for: .meta)
-
-        // Log configuration status (without exposing actual keys)
-        let summary = KeychainManager.shared.getConfigurationSummary()
-        logger.info("📋 API Key Configuration Status:")
-        for (provider, isConfigured) in summary {
-            logger.info("  • \(provider, privacy: .public): \(isConfigured ? "✅ Configured" : "❌ Not configured", privacy: .public)")
-        }
-    }
-
     /// Save an API key to keychain
     /// - Parameters:
     ///   - key: The API key to save (empty string deletes the key)
@@ -504,10 +407,10 @@ class APIKeySettingsManager: ObservableObject {
         do {
             if key.isEmpty {
                 // Delete the key if empty string is provided
-                try KeychainManager.shared.deleteAPIKey(for: type)
+                try keychain.deleteAPIKey(for: type)
             } else {
                 // Save the new key
-                try KeychainManager.shared.saveAPIKey(key, for: type)
+                try keychain.saveAPIKey(key, for: type)
             }
             validationError = nil
             return true

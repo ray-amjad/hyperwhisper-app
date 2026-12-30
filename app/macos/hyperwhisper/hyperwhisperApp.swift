@@ -331,7 +331,9 @@ struct MenuBarIconView: View {
                 // Extend content under the hidden title bar and make the window itself translucent
                 // so our VisualEffectBackground can blur behind the traffic-light controls as well.
                 .background(
-                    WindowConfigurator { window in
+                    WindowConfigurator(onFirstDraw: {
+                        startDeferredServices(on: .firstDraw)
+                    }) { window in
                         // Tag the main window so we can reliably re-use it instead of spawning duplicates
                         window.identifier = .hyperwhisperMainWindow
                         // Store reference for reliable window reuse (avoids timing issues with identifier lookup)
@@ -434,7 +436,11 @@ struct MenuBarIconView: View {
                     }
                 }
                 .modifier(LocalModelChanges(manager: localModelManager) { previous, _ in
-                    cloudProviderHealthManager.refreshAllPostProcessing(force: true)
+                    // The initial value arrives before the first draw. The launch
+                    // refresh covers it and any changes before services start.
+                    if Self.deferredServices.hasStarted {
+                        cloudProviderHealthManager.refreshAllPostProcessing(force: true)
+                    }
                     // A background checksum check changes future choices. Re-preparing
                     // here would stop a server still loading or using the old weights.
                     guard !previous.contains(where: {
@@ -728,19 +734,6 @@ struct MenuBarIconView: View {
         transcriptionPipeline.setLocalModelManager(localModelManager)
         localModelManager.llamaServerController = transcriptionPipeline.modelCoordinator.llamaServerController
         transcriptionPipeline.setSpeechAnalyzerProvider()
-        localModelManager.refreshCatalog()
-
-        // Wire the Library aggregator to the live data sources.
-        modelLibraryManager.configure(
-            cloudHealth: cloudProviderHealthManager,
-            apiKeys: settingsManager.apiKeys,
-            whisperManager: whisperModelManager,
-            parakeetManager: parakeetModelManager,
-            qwen3AsrManager: qwen3AsrModelManager,
-            nemotronManager: nemotronModelManager,
-            localLLMManager: localModelManager,
-            cohereManager: cohereModelManager
-        )
 
         // Configure AudioRecordingManager with dependencies
         audioManager.configure(
@@ -772,8 +765,6 @@ struct MenuBarIconView: View {
         transcriptionPipeline.appState = appState
 
         cloudProviderHealthManager.configure(apiKeyProvider: settingsManager)
-        cloudProviderHealthManager.refreshAll()
-        cloudProviderHealthManager.refreshAllPostProcessing()
 
         // LOCAL API STAGING SWEEP (issue #1484): delete the per-request audio
         // folders a killed or crashed process left in $TMPDIR. Runs whether
@@ -788,9 +779,7 @@ struct MenuBarIconView: View {
             CloudTempAudioSweep.sweep()
         }
 
-        // LOCAL API SERVER: wire dependencies, then start the server if the
-        // user toggle is on. The server stays off by default — Settings →
-        // API Server flips `localAPIServerEnabled` and calls start()/stop().
+        // Wire the Local API now. Automatic startup waits for the model library.
         LocalAPIServer.shared.configure(
             transcriptionPipeline: transcriptionPipeline,
             cloudHealth: cloudProviderHealthManager,
@@ -802,23 +791,12 @@ struct MenuBarIconView: View {
             nemotronModelManager: nemotronModelManager,
             localModelManager: localModelManager
         )
-        if UserDefaults.standard.bool(forKey: LocalAPIServerEnabledKey) {
-            LocalAPIServer.shared.start()
-        }
 
         // Set up global hotkeys. These work even when the app isn't focused, and
         // they do not need the app to be active: KeyboardShortcuts registers
         // Carbon hotkeys, and the bare-modifier path uses a CGEvent tap. Both
         // depend on Accessibility permission, not on activation.
         setupGlobalHotkeys()
-
-        // Note: Microphone permission is now requested only when user tries to record
-        // This prevents the permission dialog from appearing on every app launch
-
-        // Initialize Sparkle updater based on user's auto-update setting
-        // This syncs Sparkle's state with the UserDefaults setting and performs
-        // an immediate background check if auto-update is enabled
-        appDelegate.initializeUpdater()
 
         // GEMMA MIGRATION: Show one-time alert if user had Gemma selected or has leftover files
         if !didShowGemmaMigrationAlert {
@@ -920,21 +898,6 @@ struct MenuBarIconView: View {
             }
         }
 
-        // AUTO-DELETE CLEANUP SERVICE:
-        // Initialize and start the service that automatically deletes old recordings
-        // based on user settings. Runs immediately on launch and at intervals based on time unit.
-        if autoDeleteCleanupService == nil {
-            autoDeleteCleanupService = AutoDeleteCleanupService(
-                settingsManager: settingsManager.autoDelete,
-                persistenceController: persistenceController,
-                appState: appState
-            )
-            // Set reference so settings UI can access next cleanup date
-            settingsManager.autoDelete.cleanupService = autoDeleteCleanupService
-            autoDeleteCleanupService?.startPeriodicCleanup()
-            AppLogger.ui.debug("🗑️ Auto-delete cleanup service started")
-        }
-
         // Restore the selected mode. Deferred one turn so this appear pass isn't
         // mutating AppState from inside it — that hop is all the removed
         // `bootstrapModelsOnce()` await was buying, since its body was empty and
@@ -959,6 +922,76 @@ struct MenuBarIconView: View {
                     licenseManager: licenseManager
                 )
             )
+        }
+
+        startDeferredServices(on: .bootstrap)
+        // Login items can launch without ever creating a main window.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            startDeferredServices(on: .windowlessFallback)
+        }
+    }
+
+    // The first draw can precede the launch notification or its backstop.
+    // Wait for both dependency wiring and a draw, in either order, once.
+    struct DeferredServices {
+        enum Event { case bootstrap, firstDraw, windowlessFallback }
+        private var bootstrapped = false
+        private var ready = false
+        private(set) var hasStarted = false
+
+        mutating func shouldStart(on event: Event) -> Bool {
+            switch event {
+            case .bootstrap: bootstrapped = true
+            case .firstDraw, .windowlessFallback: ready = true
+            }
+            guard bootstrapped, ready, !hasStarted else { return false }
+            hasStarted = true
+            return true
+        }
+    }
+
+    private static var deferredServices = DeferredServices()
+
+    private func startDeferredServices(on event: DeferredServices.Event) {
+        guard Self.deferredServices.shouldStart(on: event) else { return }
+
+        // Configuring the library builds its first rows and reads key presence
+        // for every provider. Populate it before the Local API serves /models.
+        localModelManager.refreshCatalog()
+
+        modelLibraryManager.configure(
+            cloudHealth: cloudProviderHealthManager,
+            apiKeys: settingsManager.apiKeys,
+            whisperManager: whisperModelManager,
+            parakeetManager: parakeetModelManager,
+            qwen3AsrManager: qwen3AsrModelManager,
+            nemotronManager: nemotronModelManager,
+            localLLMManager: localModelManager,
+            cohereManager: cohereModelManager
+        )
+
+        cloudProviderHealthManager.refreshAll()
+        cloudProviderHealthManager.refreshAllPostProcessing()
+
+        if UserDefaults.standard.bool(forKey: LocalAPIServerEnabledKey) {
+            LocalAPIServer.shared.start()
+        }
+
+        appDelegate.initializeUpdater()
+
+        // AUTO-DELETE CLEANUP SERVICE:
+        // Initialize and start the service that automatically deletes old recordings
+        // based on user settings. Runs immediately on launch and at intervals based on time unit.
+        if autoDeleteCleanupService == nil {
+            autoDeleteCleanupService = AutoDeleteCleanupService(
+                settingsManager: settingsManager.autoDelete,
+                persistenceController: persistenceController,
+                appState: appState
+            )
+            // Set reference so settings UI can access next cleanup date
+            settingsManager.autoDelete.cleanupService = autoDeleteCleanupService
+            autoDeleteCleanupService?.startPeriodicCleanup()
+            AppLogger.ui.debug("🗑️ Auto-delete cleanup service started")
         }
     }
 
