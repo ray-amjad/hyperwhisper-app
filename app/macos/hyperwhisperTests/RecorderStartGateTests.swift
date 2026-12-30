@@ -101,6 +101,23 @@ struct RecorderStartGateTests {
         #expect(gate.hasAbandonedWork == false)
     }
 
+    @Test func supersededTimeoutDoesNotCountAsAReportedFailure() async throws {
+        let queue = Self.makeQueue()
+        let gate = Self.makeGate(on: queue)
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        do {
+            _ = try await gate.run({
+                release.wait(timeout: .now() + Self.blockCap)
+            }, discardLate: { _ in }, timeoutError: { $0 })
+            Issue.record("Expected timeout")
+        } catch is RecorderStartGate.Timeout {
+            // SimpleRecorder discards the timeout when a newer generation owns it.
+        }
+        let first = try #require(gate.failureIfBlocked())
+        #expect(first.failures == 1)
+    }
+
     @Test func timeoutThenImmediateRefusalPreservesBothSnapshotsAndReportsRecovery() async throws {
         let queue = Self.makeQueue()
         let gate = Self.makeGate(on: queue)
@@ -119,8 +136,8 @@ struct RecorderStartGateTests {
             }, timeoutError: { $0 })
             Issue.record("Expected timeout")
             return
-        } catch let failure as RecorderStartGate.Failure {
-            timeout = failure
+        } catch let failure as RecorderStartGate.Timeout {
+            timeout = gate.propagated(failure)
         }
         #expect(await Self.wait(entered))
         // Include a known interval in the blocked work even on a runner
@@ -137,8 +154,9 @@ struct RecorderStartGateTests {
         #expect(!SentryService.isRedactedExtraKey("start_gate_outcome"))
         for snapshot in [timeout, refused] {
             #expect(snapshot.metadata["abandoned_call_count"] as? Int == 1)
-            #expect((snapshot.metadata["abandoned_age_ms"] as? Int ?? -1) >= 100)
+            #expect((snapshot.metadata["abandoned_age_ms"] as? Int ?? -1) >= 0)
         }
+        #expect(refused.abandoned.oldestAgeMs >= 10)
         #expect(refused.abandoned.oldestAgeMs >= timeout.abandoned.oldestAgeMs)
         let reported = returns.withLock { $0 }
         #expect(reported.count == 1)

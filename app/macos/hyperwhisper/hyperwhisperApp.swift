@@ -801,7 +801,11 @@ struct MenuBarIconView: View {
         // A login-item shortcut can need the saved mode before the windowless fallback.
         appState.pendingLaunchModeRestoration = migrateAndRestoreLaunchMode
         startDeferredServices(on: .bootstrap)
-        // Login items can launch without ever creating a main window.
+        // A minimized login item may have only the menu bar, with no first draw.
+        if launchMinimized && hasCompletedOnboarding && MainWindowStore.window == nil {
+            startDeferredServices(on: .windowlessLaunch)
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             startDeferredServices(on: .windowlessFallback)
         }
@@ -924,7 +928,7 @@ struct MenuBarIconView: View {
     // The first draw can precede the launch notification or its backstop.
     // Wait for both dependency wiring and a draw, in either order, once.
     struct DeferredServices {
-        enum Event { case bootstrap, firstDraw, windowlessFallback }
+        enum Event { case bootstrap, firstDraw, windowlessLaunch, windowlessFallback }
         private var bootstrapped = false
         private var ready = false
         private(set) var hasStarted = false
@@ -932,7 +936,7 @@ struct MenuBarIconView: View {
         mutating func shouldStart(on event: Event) -> Bool {
             switch event {
             case .bootstrap: bootstrapped = true
-            case .firstDraw, .windowlessFallback: ready = true
+            case .firstDraw, .windowlessLaunch, .windowlessFallback: ready = true
             }
             guard bootstrapped, ready, !hasStarted else { return false }
             hasStarted = true
@@ -969,6 +973,7 @@ struct MenuBarIconView: View {
             LocalAPIServer.shared.start()
         }
 
+        settingsManager.apiKeys.logConfigurationSummary()
         appDelegate.initializeUpdater()
 
         // AUTO-DELETE CLEANUP SERVICE:

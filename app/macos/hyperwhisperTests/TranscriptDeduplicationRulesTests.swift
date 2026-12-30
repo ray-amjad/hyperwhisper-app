@@ -123,13 +123,31 @@ struct TranscriptDeduplicationRulesTests {
             Seed(status: "completed", date: now.addingTimeInterval(-30), duration: 2, path: path),
         ], in: persistence)
 
-        // A padded path is the same file.
-        let reusedID = try await createProcessing(writer, path: "  \(path)\n", duration: 5, in: persistence)
+        // Rows saved by older builds may have lost trailing whitespace.
+        let reusedID = try await createProcessing(writer, path: path + " ", duration: 5, in: persistence)
 
         #expect(reusedID == ids[1], "the newest processing row is the one reused")
-        let left = await rows(for: path, in: persistence)
+        let original = await rows(for: path, in: persistence)
+        let reused = await rows(for: path + " ", in: persistence)
+        let left = original + reused
+        #expect(reused.map(\.id) == [ids[1]])
         #expect(Set(left.map(\.id)) == [ids[1], ids[2]], "the older processing duplicate goes; the completed row stays")
         #expect(left.first { $0.id == ids[1] }?.status == "processing")
+    }
+
+    @MainActor
+    @Test(arguments: Writer.allCases)
+    func exactAudioPathWinsOverANewerTrimmedRow(_ writer: Writer) async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let path = "/tmp/hw-exact-\(writer).wav"
+        let ids = try seed([
+            Seed(status: "processing", date: Date().addingTimeInterval(-60), path: path + " "),
+            Seed(status: "processing", date: Date(), path: path),
+        ], in: persistence)
+        let reused = try await createProcessing(writer, path: path + " ", duration: 5, in: persistence)
+        let other = await rows(for: path, in: persistence)
+        #expect(reused == ids[0])
+        #expect(other.map(\.id) == [ids[1]])
     }
 
     @MainActor
@@ -147,13 +165,13 @@ struct TranscriptDeduplicationRulesTests {
     }
 
     /// Both writers build the new row through `makeProcessingTranscript`
-    /// (#2292), so its fields match, including the normalized path.
+    /// (#2292), so its fields match, including the exact path.
     @MainActor
     @Test(arguments: Writer.allCases)
     func aNewProcessingRowHasTheSameFieldsFromEitherWriter(_ writer: Writer) async throws {
         let persistence = PersistenceController(inMemory: true)
         let path = "/tmp/hw-2292-new-\(writer).wav"
-        let padded = "  \(path)\n"
+        let padded = path + " "
         let before = Date()
 
         let createdID = try #require(try await createProcessing(writer, path: padded, duration: 4, in: persistence))
@@ -173,10 +191,10 @@ struct TranscriptDeduplicationRulesTests {
                 row.date.map { $0 >= before && $0 <= after ? "now" : "not now" },
             ]
         }
-        #expect(fields == ["Processing transcription...", "Dedup", path, "processing", "4.0", "now"])
+        #expect(fields == ["Processing transcription...", "Dedup", padded, "processing", "4.0", "now"])
         let reusedID = try await createProcessing(writer, path: padded, duration: 5, in: persistence)
         #expect(reusedID == createdID)
-        let left = await rows(for: path, in: persistence)
+        let left = await rows(for: padded, in: persistence)
         #expect(left.map(\.id) == [createdID], "exactly one row is inserted")
     }
 

@@ -217,14 +217,25 @@ struct MissingModelNamedTests {
         }
     }
 
-    /// Every throw site in the five local engines names its model: no bare
-    /// `.modelNotDownloaded` is left, and each file still has its throws.
+    @Test func systemSpeechAssetErrorsHaveNoLibraryActionOrNewReport() {
+        let pipeline = TranscriptionPipeline()
+        for failure in TranscriptionError.SpeechAssetFailure.allCases {
+            let error = failure.error
+            #expect(error.missingModelName == nil)
+            #expect(InlineErrorToast.Action.forError(error, modelID: "apple-speech-analyzer") == nil)
+            #expect(!error.isRetryable)
+            #expect(!pipeline.shouldCaptureTranscriptionErrorInSentry(error))
+            #expect(error.localizedDescription.contains(failure.rawValue))
+        }
+    }
+
+    /// Only downloadable engines can direct the user to Model Library.
     @Test(arguments: [
         ("LibWhisperProvider.swift", 1),
         ("NemotronProvider.swift", 2),
         ("ParakeetProvider.swift", 2),
         ("Qwen3AsrProvider.swift", 1),
-        ("AppleSpeechAnalyzerProvider.swift", 3),
+        ("AppleSpeechAnalyzerProvider.swift", 0),
     ])
     func everyThrowSiteNamesItsModel(file: String, throwCount: Int) throws {
         let code = try Self.providerCode(file)

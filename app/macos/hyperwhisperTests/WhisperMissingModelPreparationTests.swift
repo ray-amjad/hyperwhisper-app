@@ -58,6 +58,35 @@ struct WhisperMissingModelPreparationTests {
         }
     }
 
+    @MainActor
+    @Test func refusedPreparationLeavesTheCurrentLoadInCharge() async {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Mode(context: persistence.container.viewContext)
+        mode.model = "base"
+        let manager = TranscriptionModelManager()
+        let provider = SwitchingProvider(modelManager: WhisperModelManager())
+        manager.setDependencies(
+            localProvider: provider, parakeetModelManager: nil, parakeetProvider: nil,
+            qwen3AsrModelManager: nil, qwen3AsrProvider: nil,
+            nemotronModelManager: nil, nemotronProvider: nil,
+            speechAnalyzerProvider: nil, appState: nil
+        )
+        var attempted = false
+        provider.switchMode = {
+            attempted = true
+            await manager.prepareModel(for: nil, currentState: .transcribing(provider: "local", progress: 0)) {
+                Issue.record("Refused preparation cancelled transcription")
+            }
+        }
+        await manager.prepareModel(for: mode, currentState: .idle, cancelTranscription: {})
+        withExtendedLifetime(provider) {}
+        #expect(attempted)
+        guard case .ready = manager.modelReadyState else {
+            Issue.record("The original load could not publish readiness")
+            return
+        }
+    }
+
     private static let file =
         "app/macos/hyperwhisper/Managers/Transcription/Coordinators/TranscriptionModelManager.swift"
 

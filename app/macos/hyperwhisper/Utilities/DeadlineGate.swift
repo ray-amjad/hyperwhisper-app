@@ -37,9 +37,9 @@ final class DeadlineGate: @unchecked Sendable {
         let count: Int
         let oldestAgeMs: Int
 
-        fileprivate init(starts: [UInt64]) {
+        fileprivate init(starts: [UInt64?]) {
             count = starts.count
-            oldestAgeMs = starts.min().map { Int((DispatchTime.now().uptimeNanoseconds - $0) / 1_000_000) } ?? 0
+            oldestAgeMs = starts.compactMap { $0 }.min().map { Int((DispatchTime.now().uptimeNanoseconds - $0) / 1_000_000) } ?? 0
         }
     }
 
@@ -76,7 +76,7 @@ final class DeadlineGate: @unchecked Sendable {
     private let queuedPastDeadline: QueuedPastDeadline
 
     /// Timed-out calls whose block has not left `queue` yet.
-    private let abandonedStarts = OSAllocatedUnfairLock(initialState: [UInt64]())
+    private let abandonedStarts = OSAllocatedUnfairLock(initialState: [UUID: UInt64?]())
 
     convenience init(queue: DispatchQueue, timeout: DispatchTimeInterval, queuedPastDeadline: QueuedPastDeadline) {
         self.init(queue: queue, deadline: DeadlineGate.after(timeout), queuedPastDeadline: queuedPastDeadline)
@@ -95,13 +95,7 @@ final class DeadlineGate: @unchecked Sendable {
     }
 
     var abandonedWork: AbandonedWork {
-        abandonedStarts.withLock { AbandonedWork(starts: $0) }
-    }
-
-    private func removeAbandoned(start: UInt64) {
-        abandonedStarts.withLock { starts in
-            if let index = starts.firstIndex(of: start) { starts.remove(at: index) }
-        }
+        abandonedStarts.withLock { AbandonedWork(starts: Array($0.values)) }
     }
 
     /// Run `work` on the queue and return `.finished` with its value, or
@@ -115,24 +109,30 @@ final class DeadlineGate: @unchecked Sendable {
         discardLate: @escaping (T) -> Void
     ) async -> Outcome<T> {
         await withCheckedContinuation { (continuation: CheckedContinuation<Outcome<T>, Never>) in
-            let start = DispatchTime.now().uptimeNanoseconds
+            let id = UUID()
             // The attempt state and abandoned starts change in one critical section,
             // so the queue can never see `.timedOut` before the count went up. That
             // is why this is a lock and not the usual `ManagedAtomic<Bool>` guard.
-            let state = OSAllocatedUnfairLock(initialState: AttemptState.pending)
+            let state = OSAllocatedUnfairLock(initialState: (phase: AttemptState.pending, started: Optional<UInt64>.none))
 
             queue.async {
-                // `.timedOut` is terminal, so a check here cannot race the timer
-                // into a double resume: the timer already resumed the caller.
-                if self.queuedPastDeadline == .skip, state.withLock({ $0 == .timedOut }) {
-                    self.removeAbandoned(start: start)
-                    return
+                let shouldRun = state.withLock { current in
+                    if current.phase == .timedOut, self.queuedPastDeadline == .skip {
+                        self.abandonedStarts.withLock { $0[id] = nil }
+                        return false
+                    }
+                    let now = DispatchTime.now().uptimeNanoseconds
+                    current.started = now
+                    if current.phase == .timedOut {
+                        self.abandonedStarts.withLock { $0[id] = now }
+                    }
+                    return true
                 }
-
+                guard shouldRun else { return }
                 let value = work()
                 let arrivedLate = state.withLock { current -> Bool in
-                    if current == .timedOut { return true }
-                    current = .finished
+                    if current.phase == .timedOut { return true }
+                    current.phase = .finished
                     return false
                 }
 
@@ -142,16 +142,17 @@ final class DeadlineGate: @unchecked Sendable {
                 }
 
                 discardLate(value)
-                self.removeAbandoned(start: start)
+                self.abandonedStarts.withLock { $0[id] = nil }
             }
 
             deadline {
                 let snapshot = state.withLock { current -> AbandonedWork? in
-                    guard current == .pending else { return nil }
-                    current = .timedOut
+                    guard current.phase == .pending else { return nil }
+                    current.phase = .timedOut
                     return self.abandonedStarts.withLock { starts in
-                        starts.append(start)
-                        return AbandonedWork(starts: starts)
+                        // Count queued work, but its blocked age starts only on entry.
+                        starts.updateValue(current.started, forKey: id)
+                        return AbandonedWork(starts: Array(starts.values))
                     }
                 }
                 if let snapshot {

@@ -495,10 +495,14 @@ class AudioRecordingManager: NSObject, ObservableObject {
     /// Whether another shortcut uses the saved push-to-talk combo, which
     /// Settings allows while the combo is not in use. The library registers a
     /// combo once for all its names, so disabling it would disable that one too.
-    private static var pushToTalkComboIsShared: Bool {
+    private var pushToTalkComboIsShared: Bool {
         guard let combo = KeyboardShortcuts.getShortcut(for: .pushToTalk) else { return false }
         return KeyboardShortcuts.Name.allCases.contains {
-            $0 != .pushToTalk && KeyboardShortcuts.getShortcut(for: $0) == combo
+            // The library can report a shared combo as registered through PTT
+            // itself. Cancel has no active handler while idle.
+            if $0 == .cancelRecording, (appState?.recordingState ?? .idle) == .idle { return false }
+            return $0 != .pushToTalk && KeyboardShortcuts.isEnabled(for: $0)
+                && KeyboardShortcuts.getShortcut(for: $0) == combo
         }
     }
 
@@ -558,7 +562,7 @@ class AudioRecordingManager: NSObject, ObservableObject {
         // The custom combo is a system-wide hotkey: hold it only in custom mode (#3235).
         if pushToTalkMode == .custom {
             KeyboardShortcuts.enable(.pushToTalk)
-        } else if !Self.pushToTalkComboIsShared {
+        } else if !pushToTalkComboIsShared {
             KeyboardShortcuts.disable(.pushToTalk)
         }
 

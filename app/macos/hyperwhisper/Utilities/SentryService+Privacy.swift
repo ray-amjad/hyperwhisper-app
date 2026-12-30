@@ -13,6 +13,14 @@ import Foundation
 
 extension SentryService {
 
+    private static let lateStop = "recorder_stop.late_return"
+    private static let stopCategory = "audio.recording"
+
+    static func recordLateStop(milliseconds: Int) {
+        addBreadcrumb(message: lateStop, category: stopCategory, level: .warning,
+                      data: ["stop_returned_after_ms": milliseconds])
+    }
+
     private static let meterStall = "meter_read.stalled"
     private static let meterCategory = "audio.meter"
 
@@ -68,7 +76,7 @@ extension SentryService {
         "architecture", "build_number", "cpu_cores", "environment", "macos_version",
 
         // Shared tag / extra vocabulary used across many call sites.
-        "category", "component", "operation", "phase", "severity", "provider",
+        "category", "component", "operation", "phase", "severity", "provider", "input_transport",
         "error_domain", "error_code", "error_kind", "error_type",
         "errorDomain", "errorCode", "errorType",
 
@@ -266,9 +274,16 @@ extension SentryService {
         // drop it. Issue #551.
         guard AppLogger.isErrorLoggingEnabled else { return nil }
 
-        // Never forward an SDK breadcrumb or its data. Rebuild only this
-        // fixed marker, preserving when the read crossed two seconds.
+        // Rebuild only fixed audio markers and the numeric stop duration.
         let markers = event.breadcrumbs?.compactMap { crumb -> Breadcrumb? in
+            if crumb.category == stopCategory, crumb.message == lateStop,
+               let elapsed = crumb.data?["stop_returned_after_ms"] as? Int, elapsed >= 0 {
+                let clean = Breadcrumb(level: .warning, category: stopCategory)
+                clean.message = lateStop
+                clean.timestamp = crumb.timestamp
+                clean.data = ["stop_returned_after_ms": elapsed]
+                return clean
+            }
             guard isMeterStall(category: crumb.category, message: crumb.message) else { return nil }
             let clean = Breadcrumb(level: .warning, category: meterCategory)
             clean.message = meterStall

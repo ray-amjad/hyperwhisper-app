@@ -99,13 +99,39 @@ struct PendingRetryHandledInHistoryTests {
         expectPillKept(appState, audio)
     }
 
-    /// A pill Retry that is running owns the pending file until it ends.
-    @Test func aRunningPillRetryKeepsItsFile() throws {
+    @Test func anUnrelatedTranscriptionKeepsItsDialog() throws {
         let (row, audio) = try makeFailedRow()
         let appState = makeAppState(pending: audio)
         appState.recordingState = .transcribing
         persistence.deleteTranscript(row)
         expectPillKept(appState, audio)
+    }
+
+    @Test func deletingAfterModeLookupSuppressesTheRunningRetrySave() async throws {
+        let (row, audio) = try makeFailedRow(mode: "W1923")
+        let mode = try #require(row.modeRelationship)
+        let state = makeAppState(pending: audio)
+        let id = row.objectID
+        state.pendingRetryFailedRowWrite = Task { id }
+        let flow = RecordingFlowRig.flow(appState: state)
+        let pipeline = TranscriptionPipeline()
+        defer { withExtendedLifetime(pipeline) {} }
+        flow.configure(transcriptionPipeline: pipeline, settingsManager: nil, appState: state,
+                       licenseManager: nil, providerHealthManager: nil)
+        pipeline.providerCoordinator.selectionOverrideForTesting = { _ in
+            #expect(state.recordingState == .transcribing)
+            self.persistence.deleteTranscript(row)
+            throw TranscriptionError.noSpeechDetected
+        }
+        let identity = PendingRetryIdentity(sessionGeneration: state.beginTranscriptionSession())
+        flow.activePendingRetry = identity
+        state.pendingRetriesRunning = 1
+        await flow.retryAfterModeLookup(mode, audioURL: audio, identity: identity, persistence: persistence)
+        state.pendingRetriesRunning = 0
+        #expect(state.recordingState == .idle)
+        expectPillGone(state)
+        #expect(persistence.fetchAllTranscripts().isEmpty)
+        #expect(state.lastTranscription.isEmpty)
     }
 
     /// The click starts the pill's Retry; its mode lookup is still to come.

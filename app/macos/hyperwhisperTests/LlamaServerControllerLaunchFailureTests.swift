@@ -230,7 +230,7 @@ struct LlamaServerControllerLaunchFailureTests {
     )
     func missingLibraryStaysTheReasonAfterTheExit() async throws {
         let script = try Self.makeFakeRuntime(body: """
-        echo 'dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib' >&2
+        printf '%s' 'dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib' >&2
         exit 134
         """)
         defer { try? FileManager.default.removeItem(at: script.deletingLastPathComponent()) }
@@ -240,7 +240,7 @@ struct LlamaServerControllerLaunchFailureTests {
             try await controller.ensureRunning(
                 modelId: "fake", modelURL: script, configuration: Self.configuration(executable: script))
         }
-        try await Task.sleep(nanoseconds: 1_000_000_000)
+        #expect(controller.state == .failed("Missing runtime dependency"))
         await Self.mainQueueDrains()
         #expect(controller.state == .failed("Missing runtime dependency"))
         controller.stop()
@@ -249,6 +249,15 @@ struct LlamaServerControllerLaunchFailureTests {
     // MARK: - Wiring that cannot be called from a test
 
     fileprivate static let controllerPath = "app/macos/hyperwhisper/Managers/LlamaServerController.swift"
+
+    @Test func exitDrainsQueuedStderrBeforeClearingTheProcess() throws {
+        let exit = try ProductionSource.slice(
+            of: Self.controllerPath,
+            from: "while readers.contains(where: { !$0.isFinished })",
+            to: "self.stderrReader = nil"
+        )
+        #expect(exit.contains("self.stderrReader?.deliverPendingLines()"))
+    }
 
     /// Nothing may close a pipe read handle that a reader task can still open
     /// (#1536), and nothing may ask the concurrency runtime for the main

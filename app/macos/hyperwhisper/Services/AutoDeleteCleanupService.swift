@@ -408,12 +408,19 @@ class AutoDeleteCleanupService: ObservableObject {
             // The path list is deliberately not de-duplicated. Duplicate entries
             // preserve the existing sequential deletion and stats behavior.
             let paths = transaction.audioPaths
-            // The batch has committed. Clear only the retry for its audio, even
-            // if the file was already missing when cleanup reached it.
-            if let appState, let pending = appState.pendingRetryAudioPath, paths.contains(pending) {
-                appState.pendingRetryAudioPath = nil
-                if appState.recordingState == .idle {
-                    appState.showRecordingDialog = false
+            // A newer row can still own the audio. Prefer the failed row's
+            // identity, falling back to unowned files if its write failed.
+            if let appState, let pending = appState.pendingRetryAudioPath {
+                let write = appState.pendingRetryFailedRowWrite
+                let id = await write?.value
+                if appState.pendingRetryAudioPath == pending, appState.pendingRetryFailedRowWrite == write,
+                   id.map({ transaction.deletedObjectIDs.contains($0) }) ?? paths.contains(pending) {
+                    if appState.pendingRetriesRunning > 0 {
+                        appState.clearPendingRetry(handledInHistory: [pending], deleted: true)
+                    } else {
+                        appState.pendingRetryAudioPath = nil
+                        if appState.recordingState == .idle { appState.showRecordingDialog = false }
+                    }
                 }
             }
             pathsAttempted += paths.count

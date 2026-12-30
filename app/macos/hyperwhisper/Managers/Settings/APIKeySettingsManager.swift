@@ -195,6 +195,16 @@ class APIKeySettingsManager: ObservableObject {
         }
     }
 
+    /// Called once after first draw (or windowless startup). Reuse the
+    /// presence checks already made by the model library.
+    func logConfigurationSummary() {
+        logger.info("📋 API Key Configuration Status:")
+        for type in KeychainManager.APIKeyType.allCases {
+            let status = self[type].isEmpty ? "❌ Not configured" : "✅ Configured"
+            logger.info("  • \(type.displayName, privacy: .public): \(status, privacy: .public)")
+        }
+    }
+
     // MARK: - Public Methods - Transcription Providers
 
     /// Get API key for a specific cloud transcription provider

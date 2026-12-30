@@ -626,6 +626,7 @@ class AppState: ObservableObject {
             // row of the file before it (#1636).
             if pendingRetryAudioPath != oldValue {
                 deferredHistoryPath = nil
+                pendingRetryDeleted = false
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
                 pendingRetryRecordingID = nil
@@ -666,20 +667,23 @@ class AppState: ObservableObject {
     }
 
     private var deferredHistoryPath: String?
+    private(set) var pendingRetryDeleted = false
 
     /// History retried or deleted the rows of these audio files (#1923). When
     /// one is the pending file, the "Ready to retry" pill has nothing left to
     /// offer: clear it and close the dialog.
     ///
-    /// A pill Retry owns the file from its click. Remember a matching History
-    /// action during lookup in case the retry ends at the mode picker.
-    func clearPendingRetry(handledInHistory audioPaths: [String]) {
-        guard recordingState == .idle,
-              let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
-        guard pendingRetriesRunning == 0 else {
+    /// A pill Retry owns the file from its click. Remember a History action
+    /// during lookup, and suppress delivery and saving if the row is deleted
+    /// while the provider is still working.
+    func clearPendingRetry(handledInHistory audioPaths: [String], deleted: Bool = false) {
+        guard let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+        if pendingRetriesRunning > 0, deleted || recordingState == .idle {
             deferredHistoryPath = path
+            if deleted { pendingRetryDeleted = true }
             return
         }
+        guard recordingState == .idle else { return }
         pendingRetryAudioPath = nil
         showRecordingDialog = false
     }
@@ -1520,7 +1524,10 @@ class AppState: ObservableObject {
         NotificationCenter.default
             .publisher(for: .transcriptAudioHandledInHistory)
             .sink { [weak self] note in
-                self?.clearPendingRetry(handledInHistory: note.object as? [String] ?? [])
+                self?.clearPendingRetry(
+                    handledInHistory: note.object as? [String] ?? [],
+                    deleted: note.userInfo?["deleted"] as? Bool == true
+                )
             }
             .store(in: &cancellables)
 

@@ -56,6 +56,15 @@ final class RecorderStartGate: @unchecked Sendable {
         }
     }
 
+    /// The caller decides whether this attempt still owns the recorder.
+    struct Timeout: Error {
+        let snapshot: DeadlineGate.AbandonedWork
+    }
+
+    func propagated(_ timeout: Timeout) -> Failure {
+        failure(.timedOut, timeout.snapshot)
+    }
+
     private let gate: DeadlineGate
     private let failureCount = OSAllocatedUnfairLock(initialState: 0)
 
@@ -94,7 +103,7 @@ final class RecorderStartGate: @unchecked Sendable {
         _ work: @escaping () throws -> T,
         discardLate: @escaping (T) -> Void,
         lateReturn: @escaping (Int) -> Void = { _ in },
-        timeoutError: (Failure) -> Error = { _ in AudioError.audioSystemNotResponding }
+        timeoutError: (Timeout) -> Error = { _ in AudioError.audioSystemNotResponding }
     ) async throws -> T {
         // Both closures run on the same serial queue. Exclude queueing and cleanup.
         var started: UInt64 = 0
@@ -111,7 +120,7 @@ final class RecorderStartGate: @unchecked Sendable {
         case .finished(let result):
             return try result.get()
         case .timedOut(let snapshot):
-            throw timeoutError(failure(.timedOut, snapshot))
+            throw timeoutError(Timeout(snapshot: snapshot))
         }
     }
 }

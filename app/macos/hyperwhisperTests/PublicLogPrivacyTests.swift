@@ -37,6 +37,25 @@ struct PublicLogPrivacyTests {
         #expect(code.range(of: publicMessage, options: .regularExpression) == nil)
     }
 
+    @Test func customEndpointLogsOmitNamesURLsAndResponseText() throws {
+        for file in ["CustomPostProcessingManager", "Transcription/PostProcessing/AIPostProcessor"] {
+            let code = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/\(file).swift")
+            for line in code.components(separatedBy: "\n") where line.contains("privacy: .public") {
+                #expect(!line.contains("endpoint.displayURL") && !line.contains("endpoint.name"))
+                if file == "CustomPostProcessingManager" {
+                    #expect(!line.contains("errorBody") && !line.contains("preview"))
+                    #expect(!line.contains(".name,") && !line.contains(#"\(name,"#))
+                }
+            }
+        }
+    }
+
+    @Test func runtimeHealthLogsOnlyStatus() throws {
+        let code = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/LlamaServerController.swift")
+        #expect(!code.contains("lastHealthResponseSnippet"))
+        #expect(!code.contains("snippet, privacy: .public"))
+    }
+
     @Test func noPublicFilePaths() throws {
         let offenders = try publicInterpolations(
             matching: #"\b(?:path(?:\(\))?|absoluteString|\w+Path|filePathToRemove|recordingsFolder)"#

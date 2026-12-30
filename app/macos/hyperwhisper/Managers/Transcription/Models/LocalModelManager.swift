@@ -360,6 +360,21 @@ class LocalModelManager: NSObject, ObservableObject {
     }
     #endif
 
+    /// A first launch can still be hashing an existing installation. Wait for
+    /// the selected model first, then for a fallback only if one is needed.
+    func verifiedModels(preferred id: String) async -> [LocalModel] {
+        while let check = installedChecks[id] { await check.value }
+        while downloadedModels.isEmpty, let check = installedChecks.values.first {
+            await check.value
+        }
+        return downloadedModels
+    }
+
+    func canSkipDownload(_ model: LocalModel) -> Bool {
+        guard checksumStates[model.id] == .valid, let checked = checkedFiles[model.filename] else { return false }
+        return ModelFileStamp(directory.appendingPathComponent(model.filename)) == checked.stamp
+    }
+
     /// Kick off a download for the given model.
     func downloadModel(_ modelId: String, forceRedownload: Bool = false) {
         guard let model = availableModels.first(where: { $0.id == modelId }) else {
@@ -372,9 +387,7 @@ class LocalModelManager: NSObject, ObservableObject {
             return
         }
 
-        let destinationURL = directory.appendingPathComponent(model.filename)
-        if !forceRedownload, checksumStates[modelId]?.isInvalid != true,
-           FileManager.default.fileExists(atPath: destinationURL.path) {
+        if !forceRedownload, canSkipDownload(model) {
             logger.info("Model already exists on disk: \(model.filename, privacy: .public)")
             return
         }

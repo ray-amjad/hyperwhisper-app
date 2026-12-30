@@ -368,7 +368,8 @@ class TranscriptionProviderRouter {
         guard let manager = localModelManager else {
             throw TranscriptionError.localRuntimeUnavailable(reason: "manager unavailable")
         }
-        let installed = manager.downloadedModels
+        let installed = await manager.verifiedModels(preferred: mode?.languageModel ?? "")
+        try Task.checkCancellation()
         guard !installed.isEmpty else {
             throw TranscriptionError.localRuntimeUnavailable(reason: "no local model downloaded")
         }

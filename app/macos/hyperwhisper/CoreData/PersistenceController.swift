@@ -1083,7 +1083,8 @@ class PersistenceController: ObservableObject {
                 audioPaths: paths,
                 transcriptsDeleted: batch.count,
                 hasMore: transcripts.count > batch.count,
-                transcriptIDs: batch.compactMap(\.id)
+                transcriptIDs: batch.compactMap(\.id),
+                deletedObjectIDs: batch.map(\.objectID)
             )
         }
         // Only once the delete committed: stop the retries of the expired rows.
@@ -1318,18 +1319,24 @@ class PersistenceController: ObservableObject {
         duration: TimeInterval,
         mode: String?
     ) -> Transcript? {
-        let normalizedPath = audioFilePath?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let audioFilePath else { return nil }
+        let normalizedPath = audioFilePath.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedPath.isEmpty else { return nil }
 
         let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "status == %@ AND audioFilePath == %@",
-            reusableTranscriptStatus,
-            normalizedPath
-        )
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transcript.date, ascending: false)]
-
-        guard let existing = try? context.fetch(request), let primary = existing.first else { return nil }
+        func matches(_ path: String) throws -> [Transcript] {
+            request.predicate = NSPredicate(
+                format: "status == %@ AND audioFilePath == %@", reusableTranscriptStatus, path
+            )
+            return try context.fetch(request)
+        }
+        guard var existing = try? matches(audioFilePath) else { return nil }
+        if existing.isEmpty, normalizedPath != audioFilePath {
+            // Previous releases trimmed paths before saving them.
+            existing = (try? matches(normalizedPath)) ?? []
+        }
+        guard let primary = existing.first else { return nil }
 
         if existing.count > 1 {
             for duplicate in existing.dropFirst() {
@@ -1345,7 +1352,7 @@ class PersistenceController: ObservableObject {
         primary.date = Date()
         primary.duration = max(primary.duration, duration)
         primary.mode = mode
-        primary.audioFilePath = normalizedPath
+        primary.audioFilePath = audioFilePath
         primary.setValue("processing", forKey: "status")
         primary.claimRecordingID()
         return primary
@@ -1368,7 +1375,7 @@ class PersistenceController: ObservableObject {
         created.date = Date()
         created.duration = duration
         created.mode = mode
-        created.audioFilePath = audioFilePath?.trimmingCharacters(in: .whitespacesAndNewlines)
+        created.audioFilePath = audioFilePath
         created.recordingID = recordingID ?? RecordingID.make()
         created.setValue("processing", forKey: "status")
         return created
@@ -1389,7 +1396,7 @@ class PersistenceController: ObservableObject {
         guard !audioPath.isEmpty else { return }
 
         let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
-        request.predicate = NSPredicate(format: "SELF != %@ AND audioFilePath == %@", transcript.objectID, audioPath)
+        request.predicate = NSPredicate(format: "SELF != %@ AND audioFilePath == %@", transcript.objectID, rawPath)
 
         guard let candidates = try? context.fetch(request) else { return }
         let anchorDate = transcript.date ?? Date()
@@ -1718,7 +1725,7 @@ class PersistenceController: ObservableObject {
             removeTranscriptAudioFile(atPath: path)
         }
 
-        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 })
+        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 }, deleted: true)
         Self.stopRetries(ofDeleted: [transcript.id].compactMap { $0 })
         context.delete(transcript)
         save()
@@ -1748,7 +1755,7 @@ class PersistenceController: ObservableObject {
         for path in Self.audioFilePathsToDelete(for: transcriptsToDelete, in: context) {
             removeTranscriptAudioFile(atPath: path)
         }
-        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath))
+        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath), deleted: true)
         Self.stopRetries(ofDeleted: transcriptsToDelete.compactMap(\.id))
         transcriptsToDelete.forEach { context.delete($0) }
         save()

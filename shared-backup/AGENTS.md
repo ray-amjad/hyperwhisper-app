@@ -171,6 +171,7 @@ category-keyed extension above) and round-trip losslessly through the universal 
 | Extension Key (`platformExtensions.macos.settings.shortcuts.*`) | macOS Source | Windows Source |
 |---|---|---|
 | `pushToTalkMode` | `SettingsManager.pushToTalkMode` (raw value) | — |
+| `pushToTalkLastMode` | `SettingsManager.pushToTalkLastMode` (optional last enabled key, raw value) | — |
 | `pushToTalkDoublePressEnabled` | `SettingsManager.pushToTalkDoublePressEnabled` | — |
 | `quickCaptureEnabled` | DEPRECATED: Quick Capture was removed. Not written by new exports; read from an older backup and ignored | — |
 | `quickCaptureModeId` | DEPRECATED, as `quickCaptureEnabled` | — |

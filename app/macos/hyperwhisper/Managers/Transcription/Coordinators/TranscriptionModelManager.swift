@@ -269,17 +269,17 @@ class TranscriptionModelManager: ObservableObject {
             return
         }
 
-        preparationGeneration &+= 1
-        pendingParakeetPreparation = nil
-        // A mode change can start another preparation during any provider await.
-        // Check before publishing either the result or a failure callback.
-        let generation = preparationGeneration
-
         // GUARD: Don't interrupt a transcription
         if case .transcribing = currentState {
             AppLogger.models.warning("Model preparation cancelled, transcription in progress.")
             return
         }
+
+        preparationGeneration &+= 1
+        pendingParakeetPreparation = nil
+        // A mode change can start another preparation during any provider await.
+        // Check before publishing either the result or a failure callback.
+        let generation = preparationGeneration
 
         // Cancel any other ongoing task like warming
         cancelTranscription()

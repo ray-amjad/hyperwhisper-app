@@ -163,9 +163,8 @@ class SettingsManager: ObservableObject {
     @AppStorage("pushToTalkMode") var pushToTalkMode: PushToTalkMode = .disabled
 
     /// The key Push to Talk used when it was last turned off, so turning it on
-    /// again brings that choice back (#3307). Not a setting of its own, so it is
-    /// not in the backup schema.
-    @AppStorage("pushToTalkLastMode") private var pushToTalkLastMode: PushToTalkMode = .fn
+    /// again brings that choice back (#3307), including after backup restore.
+    @AppStorage("pushToTalkLastMode") var pushToTalkLastMode: PushToTalkMode = .fn
 
     /// The Push to Talk switch in Settings.
     func setPushToTalkEnabled(_ isEnabled: Bool) {

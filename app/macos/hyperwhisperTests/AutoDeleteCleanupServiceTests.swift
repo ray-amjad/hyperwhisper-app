@@ -337,6 +337,33 @@ struct AutoDeleteCleanupServiceTests {
         #expect(state.showRecordingDialog == !matches)
     }
 
+    @Test(arguments: [true, false])
+    func cleanupMatchesTheFailedRowWhenAudioIsShared(expiredIsPending: Bool) async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = try makeFile(in: directory, byteCount: 128)
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.container.viewContext
+        let expired = insertTranscript(into: context, date: Date().addingTimeInterval(-120), audioFilePath: path)
+        let recent = insertTranscript(into: context, date: Date(), audioFilePath: path)
+        expired.status = "failed"
+        recent.status = "failed"
+        try context.save()
+        let id = (expiredIsPending ? expired : recent).objectID
+        let state = AppState()
+        state.pendingRetryAudioPath = path
+        state.pendingRetryFailedRowWrite = Task { id }
+        state.showRecordingDialog = true
+        let service = AutoDeleteCleanupService(
+            settingsManager: FixedAutoDeleteSettings(enabled: true), persistenceController: persistence, appState: state
+        )
+        let stats = await service.performCleanup()
+        #expect(stats?.transcriptsDeleted == 1)
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(state.pendingRetryAudioPath == (expiredIsPending ? nil : path))
+        #expect(state.showRecordingDialog == !expiredIsPending)
+    }
+
     /// The production persistence operation must return only the ordered value
     /// snapshot and delete only rows strictly older than the cutoff.
     @Test func productionTransactionReturnsPathsAndDeletesOnlyExpiredRows() async throws {

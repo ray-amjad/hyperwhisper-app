@@ -62,7 +62,9 @@ struct ModelLibrarySearchTests {
     @Test func missingModelFocusSelectsOnlyTheExactLocalVariant() {
         let english = Self.row(id: "whisper-tiny.en", displayName: "Tiny (English-only)", providerKey: .localWhisper)
         let tiny = Self.row(id: "whisper-tiny", displayName: "Tiny (Multilingual)", providerKey: .localWhisper)
-        let rows = Self.all + [english, tiny]
+        let v3 = Self.row(id: "parakeet-parakeet-tdt-0.6b-v3", displayName: "Parakeet V3", providerKey: .parakeet)
+        let rows = Self.all + [english, tiny, v3]
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "parakeet-tdt-v3-multilingual", in: rows)?.id == v3.id)
         #expect(ModelLibrarySearch.localVoiceModel(matching: "tiny", in: rows)?.id == tiny.id)
         #expect(ModelLibrarySearch.localVoiceModel(matching: "tiny.en", in: rows)?.id == english.id)
         #expect(ModelLibrarySearch.localVoiceModel(matching: "GGML-Tiny.en", in: rows)?.id == english.id)

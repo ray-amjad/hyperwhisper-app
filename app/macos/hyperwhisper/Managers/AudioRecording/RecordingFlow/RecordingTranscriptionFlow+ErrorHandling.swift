@@ -158,7 +158,7 @@ extension RecordingTranscriptionFlow {
             of: await appState.pendingRetryFailedRowWrite?.value,
             fallback: appState.pendingRetryRecordingID
         )
-        guard !isPendingRetrySuperseded(identity) else { return }
+        guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
         // #1636: the clipboard snapshot the paste's restore writes back, taken
         // now, as a recording start takes it. The failed recording's snapshot
@@ -169,11 +169,14 @@ extension RecordingTranscriptionFlow {
 
         // The clipboard read suspends (up to 1 s); a newer flow may own the
         // dialog now, and took its own snapshot.
-        guard !isPendingRetrySuperseded(identity) else { return }
+        guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
-        await MainActor.run {
-            appState.recordingState = .transcribing
-            appState.showRecordingDialog = true
+        appState.recordingState = .transcribing
+        appState.showRecordingDialog = true
+        defer {
+            if appState.pendingRetryDeleted, !isPendingRetrySuperseded(identity) {
+                appState.recordingState = .idle
+            }
         }
 
         do {
@@ -191,6 +194,7 @@ extension RecordingTranscriptionFlow {
 
             // A newer flow owns the dialog, the state and the session mode now.
             guard !isPendingRetrySuperseded(identity) else { return }
+            guard !appState.pendingRetryDeleted else { return }
             try Task.checkCancellation()
 
             // #1636: the write of the History row saved for THIS file when it
@@ -209,21 +213,19 @@ extension RecordingTranscriptionFlow {
             // "Pasted!" only after a real paste), then save. Before #1636 the
             // retry only set the text: nothing was pasted, copied or saved.
             let pasteStart = Date()
-            await MainActor.run {
-                appState.lastTranscription = transcriptionResult.text
-                appState.recordingState = .idle
-                appState.pendingRetryAudioPath = nil
-                // The recording's session ended at its stop: no onboarding
-                // gate of its own is left, and a newer session would have
-                // superseded this retry.
-                deliverBatchTranscript(
-                    transcriptionResult,
-                    transcriptionMode: transcriptionMode,
-                    sessionStartedSuppressed: false,
-                    trigger: .unknown,
-                    pasteStart: pasteStart
-                )
-            }
+            appState.lastTranscription = transcriptionResult.text
+            appState.recordingState = .idle
+            appState.pendingRetryAudioPath = nil
+            // The recording's session ended at its stop: no onboarding
+            // gate of its own is left, and a newer session would have
+            // superseded this retry.
+            deliverBatchTranscript(
+                transcriptionResult,
+                transcriptionMode: transcriptionMode,
+                sessionStartedSuppressed: false,
+                trigger: .unknown,
+                pasteStart: pasteStart
+            )
             clearActiveSessionMode()
 
             let savedTranscriptID = await Self.savePendingRetryTranscript(
@@ -250,7 +252,7 @@ extension RecordingTranscriptionFlow {
         } catch {
             // Superseded: the newer flow's own request cancelled this one (or it
             // failed while the newer flow ran). Its error is not the user's.
-            guard !isPendingRetrySuperseded(identity) else { return }
+            guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
             // A missing model names the mode that uses it, in the row's
             // reason and the dialog (#1518).
@@ -277,7 +279,7 @@ extension RecordingTranscriptionFlow {
                 )
 
                 // The save suspends; a newer flow may own the dialog now.
-                guard !isPendingRetrySuperseded(identity) else { return }
+                guard !isPendingRetrySuperseded(identity), !appState.pendingRetryDeleted else { return }
 
                 // The next Retry of this file updates the row just saved, not
                 // a new one per attempt.
@@ -286,16 +288,14 @@ extension RecordingTranscriptionFlow {
                 }
             }
 
-            await MainActor.run {
-                appState.recordingState = .idle
-                appState.lastTranscription = "Error: \(failure.localizedDescription)"
-                appState.lastTranscriptionIsError = true
-                if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
-                    appState.showInlineError(typed, modelID: transcriptionMode.model)
-                    appState.lastTranscriptionHasModelToast = true
-                }
-                appState.showRecordingDialog = true
+            appState.recordingState = .idle
+            appState.lastTranscription = "Error: \(failure.localizedDescription)"
+            appState.lastTranscriptionIsError = true
+            if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
+                appState.showInlineError(typed, modelID: transcriptionMode.model)
+                appState.lastTranscriptionHasModelToast = true
             }
+            appState.showRecordingDialog = true
         }
     }
 

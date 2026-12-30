@@ -910,7 +910,8 @@ struct ModelLibraryView: View {
 /// (Latin)" and `base.en` finds "Base (English-only)".
 enum ModelLibrarySearch {
     static func localVoiceModel(matching target: String, in models: [LibraryModel]) -> LibraryModel? {
-        let id = target.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let rawID = target.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let id = ParakeetModelManager.Constants.canonicalModelId(for: rawID) ?? rawID
         if let row = models.first(where: { model in
             guard model.kind == .voice, case .offline = model.location else { return false }
             return modelId(of: model) == id || model.displayName == target

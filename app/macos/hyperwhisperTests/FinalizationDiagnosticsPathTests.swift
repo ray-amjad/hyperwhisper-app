@@ -27,11 +27,27 @@ struct FinalizationDiagnosticsPathTests {
     private static let dstURL = defaultFolder
         .appendingPathComponent("recording_1791139574.wav")
 
+    @Test func wavCollisionPreservesBothRecordingsAndPublishesTheNewURL() async throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let raw = folder.appendingPathComponent(".incomplete_test.wav")
+        let final = folder.appendingPathComponent("recording.wav")
+        try Data([1]).write(to: final)
+        try Data([2]).write(to: raw)
+        let saved = try await RecordingLifecycle.moveWAV(from: raw, to: final)
+        #expect(saved != final && saved != raw)
+        #expect(saved.pathExtension == "wav")
+        #expect(try Data(contentsOf: saved) == Data([2]))
+        #expect(try Data(contentsOf: final) == Data([1]))
+    }
+
     @MainActor
     @Test func wavMoveRunsOffMainAndPropagatesFailureBeforePublishing() async throws {
         struct MoveFailed: Error {}
         do {
-            try await RecordingLifecycle.moveWAV(from: Self.rawURL, to: Self.dstURL) { _, _ in
+            _ = try await RecordingLifecycle.moveWAV(from: Self.rawURL, to: Self.dstURL) { _, _ in
                 #expect(!Thread.isMainThread)
                 throw MoveFailed()
             }
@@ -44,7 +60,7 @@ struct FinalizationDiagnosticsPathTests {
             to: "nonisolated static func moveWAV("
         )
         #expect(!stop.contains(".moveItem("))
-        #expect(stop.components(separatedBy: "try await Self.moveWAV(").count == 4)
+        #expect(stop.components(separatedBy: "stoppedFileURL = try await Self.moveWAV(").count == 4)
     }
 
     @Test func noValueContainsTheHomePathOrAccountName() {

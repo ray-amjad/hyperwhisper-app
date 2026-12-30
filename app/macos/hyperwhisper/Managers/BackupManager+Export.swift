@@ -111,6 +111,7 @@ extension BackupManager {
             shortcuts: BackupShortcutSettings(
                 pushToTalkMode: settingsManager.pushToTalkMode.rawValue,
                 pushToTalkDoublePressEnabled: settingsManager.pushToTalkDoublePressEnabled,
+                pushToTalkLastMode: settingsManager.pushToTalkLastMode.rawValue,
                 // The key combos themselves (#1481) — without them a restore
                 // silently lost every custom shortcut.
                 keyboardShortcuts: BackupKeyboardShortcuts.liveSnapshot()

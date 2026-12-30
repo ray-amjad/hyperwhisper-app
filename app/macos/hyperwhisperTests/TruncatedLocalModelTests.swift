@@ -33,6 +33,35 @@ struct TruncatedLocalModelTests {
         #expect(LocalModelManager(directory: directory).downloadedModels.isEmpty)
     }
 
+    @Test func preflightWaitsForAnUncachedInstalledModel() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let catalog = LocalModelManager(directory: directory)
+        let model = try #require(catalog.availableModels.first)
+        try Data([1]).write(to: directory.appendingPathComponent(model.filename))
+        let digest = model.sha256
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = LocalModelManager(directory: directory, defaults: defaults) { _ in digest }
+        let router = TranscriptionProviderRouter()
+        router.localModelManager = manager
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Mode(context: persistence.container.viewContext)
+        mode.postProcessingMode = PostProcessingMode.local.rawValue
+        mode.languageModel = model.id
+        #expect(manager.checksumStates[model.id] == .verifying)
+        do {
+            try await router.checkPostProcessingProviderHealth(for: mode)
+            Issue.record("No runtime controller is installed")
+        } catch TranscriptionError.localRuntimeUnavailable(let reason) {
+            #expect(reason == "controller unavailable")
+        }
+        #expect(manager.canSkipDownload(model))
+        try Data([1, 2]).write(to: directory.appendingPathComponent(model.filename))
+        #expect(!manager.canSkipDownload(model))
+    }
+
     @Test func installedGGUFIsCheckedOffMainOncePerFileVersion() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -57,6 +86,7 @@ struct TruncatedLocalModelTests {
         }
         let check = try #require(manager.installedChecks[model.id])
         #expect(manager.checksumStates[model.id] == .verifying)
+        #expect(!manager.canSkipDownload(model))
         #expect(manager.availableModels.first?.localURL == nil)
         #expect(manager.downloadedModels.isEmpty)
         if SystemCapability.current.isAppleSiliconHardware {

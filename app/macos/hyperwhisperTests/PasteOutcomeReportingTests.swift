@@ -315,7 +315,7 @@ struct PasteOutcomeReportingTests {
     // MARK: - #2716: a target that did not come forward
 
     /// A different instance of the same app must also block the paste.
-    @Test func onlyADifferentFrontmostAppBlocksThePaste() {
+    @Test func onlyAVerifiedFrontmostPIDAllowsPaste() {
         func blocks(_ target: (pid_t, String?), front: (pid_t?, String?)) -> Bool {
             AccessibilityHelper.isAnotherApp(targetPID: target.0, targetBundleID: target.1,
                                              frontmostPID: front.0, frontmostBundleID: front.1)
@@ -329,8 +329,8 @@ struct PasteOutcomeReportingTests {
 
         #expect(!blocks((10, "com.example.notes"), front: (10, "com.example.notes")))
         #expect(!blocks((10, nil), front: (10, nil)))
-        #expect(!blocks((10, "com.example.notes"), front: (nil, "com.example.notes")))
-        #expect(!blocks((10, "com.example.notes"), front: (nil, nil)))
+        #expect(blocks((10, "com.example.notes"), front: (nil, "com.example.notes")))
+        #expect(blocks((10, "com.example.notes"), front: (nil, nil)))
     }
 
     #if DEBUG

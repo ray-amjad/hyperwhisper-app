@@ -27,7 +27,8 @@ struct CloudUploadSizeLimitTests {
         )
         #expect(error.localizedDescription.contains("25.3 MB"))
         #expect(error.localizedDescription.contains("25 MB"))
-        for cap in [limit, 2 * 1024 * 1024 * 1024] {
+        let caps: [Int64] = [limit, 2 * 1024 * 1024 * 1024]
+        for cap in caps {
             let (sizeLabel, limitLabel) = formatFileSizeComparison(cap + 1, limit: cap)
             #expect(sizeLabel == "\(cap + 1) B")
             #expect(limitLabel == "\(cap) B")

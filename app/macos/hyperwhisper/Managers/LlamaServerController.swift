@@ -166,7 +166,6 @@ final class LlamaServerController: ObservableObject {
     private var launchGeneration: UInt64 = 0
     private var missingDependencyHinted = false
     private var lastHealthStatusCode: Int?
-    private var lastHealthResponseSnippet: String?
 
     private var currentConfiguration: Configuration = .default
     private var currentModelId: String?
@@ -386,6 +385,9 @@ final class LlamaServerController: ObservableObject {
                 try? await Task.sleep(nanoseconds: 10_000_000)
             }
         }
+        if !ready, process === launched, !launched.isRunning {
+            stderrReader?.deliverPendingLines()
+        }
         // Both branches: a stop() or a newer start that ran during the wait owns
         // the process and the state now. Stopping here would kill the newer
         // launch, and `.ready`/`.failed` would overwrite its state.
@@ -498,7 +500,6 @@ final class LlamaServerController: ObservableObject {
         currentModelURL = nil
         missingDependencyHinted = false
         lastHealthStatusCode = nil
-        lastHealthResponseSnippet = nil
         state = .stopped
     }
 
@@ -669,7 +670,6 @@ final class LlamaServerController: ObservableObject {
         process.arguments = arguments
         process.currentDirectoryURL = executableURL.deletingLastPathComponent()
         lastHealthStatusCode = nil
-        lastHealthResponseSnippet = nil
 
         // Runtime artifact validation is handled by runtimeManager.prepareExecutable()
         // which already ran before this point. No duplicate check needed here.
@@ -721,11 +721,11 @@ final class LlamaServerController: ObservableObject {
                 while readers.contains(where: { !$0.isFinished }), Date() < deadline {
                     try? await Task.sleep(nanoseconds: 50_000_000)
                 }
-                // Let the line deliveries the readers queued run first.
-                await Task.yield()
                 // The awaits are suspension points: stop() or a new launch may
                 // have run meanwhile, and then this exit is no longer current.
                 guard self.process === proc else { return }
+                // Consume queued output even if the main-actor delivery task has not run.
+                self.stderrReader?.deliverPendingLines()
                 readers.forEach { $0.cancel() }
                 self.stdoutReader = nil
                 self.stderrReader = nil
@@ -784,14 +784,10 @@ final class LlamaServerController: ObservableObject {
         savePIDFile()
 
         stdoutReader = RuntimeOutputReader(pipe: stdoutPipe, label: "stdout") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
         }
         stderrReader = RuntimeOutputReader(pipe: stderrPipe, label: "stderr") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
         }
         return process
     }
@@ -882,23 +878,13 @@ final class LlamaServerController: ObservableObject {
                     if let url {
                         var request = URLRequest(url: url)
                         request.httpMethod = "GET"
-                        let (data, response) = try await URLSession.shared.data(for: request)
+                        let (_, response) = try await URLSession.shared.data(for: request)
                         if let http = response as? HTTPURLResponse {
                             if http.statusCode != self.lastHealthStatusCode {
                                 self.lastHealthStatusCode = http.statusCode
-                                let snippet = String(data: data, encoding: .utf8)?
-                                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                                if let snippet, !snippet.isEmpty {
-                                    self.lastHealthResponseSnippet = String(snippet.prefix(240))
-                                } else {
-                                    self.lastHealthResponseSnippet = nil
-                                }
                                 self.logger.debug(
-                                    "Runtime health status changed to \(http.statusCode, privacy: .public) for model \(self.currentModelId ?? "<unknown>", privacy: .public)"
+                                    "Runtime health status changed to \(http.statusCode, privacy: .public)"
                                 )
-                                if let snippet = self.lastHealthResponseSnippet {
-                                    self.logger.debug("Runtime health response: \(snippet, privacy: .public)")
-                                }
                             }
                             if http.statusCode == 200 {
                                 return true
@@ -913,7 +899,6 @@ final class LlamaServerController: ObservableObject {
                     }
                     if self.lastHealthStatusCode != nil {
                         self.lastHealthStatusCode = nil
-                        self.lastHealthResponseSnippet = nil
                         self.logger.debug("Runtime health probe fell back to connection errors while waiting for readiness")
                     }
                 }
@@ -974,9 +959,6 @@ final class LlamaServerController: ObservableObject {
 
         if let status = lastHealthStatusCode {
             logger.error("Last health status: \(status, privacy: .public)")
-        }
-        if let snippet = lastHealthResponseSnippet {
-            logger.error("Last health response snippet: \(snippet, privacy: .public)")
         }
     }
 
@@ -1198,9 +1180,28 @@ private final class RuntimeOutputReader: @unchecked Sendable {
     private var finished = false
     /// Bytes after the last newline. Touched only on the source's queue.
     private var partialLine: [UInt8] = []
-    private let onLines: @Sendable ([String]) -> Void
+    private let onLines: @MainActor @Sendable ([String]) -> Void
+    private var pendingLines: [String] = []
 
-    init(pipe: Pipe, label: String, onLines: @escaping @Sendable ([String]) -> Void) {
+    private func enqueue(_ lines: [String]) {
+        lock.lock()
+        let needsDelivery = pendingLines.isEmpty
+        pendingLines.append(contentsOf: lines)
+        lock.unlock()
+        if needsDelivery {
+            Task { @MainActor [weak self] in self?.deliverPendingLines() }
+        }
+    }
+
+    @MainActor func deliverPendingLines() {
+        lock.lock()
+        let lines = pendingLines
+        pendingLines.removeAll()
+        lock.unlock()
+        if !lines.isEmpty { onLines(lines) }
+    }
+
+    init(pipe: Pipe, label: String, onLines: @escaping @MainActor @Sendable ([String]) -> Void) {
         self.onLines = onLines
         let queue = DispatchQueue(label: "com.hyperwhisper.llama-server.\(label)")
         let descriptor = pipe.fileHandleForReading.fileDescriptor
@@ -1266,7 +1267,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
         }
         lines.removeAll { $0.isEmpty }
         if !lines.isEmpty {
-            onLines(lines)
+            enqueue(lines)
         }
     }
 
@@ -1275,7 +1276,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
             let tail = Self.decode(partialLine)
             partialLine.removeAll()
             if !tail.isEmpty {
-                onLines([tail])
+                enqueue([tail])
             }
         }
         cancel()

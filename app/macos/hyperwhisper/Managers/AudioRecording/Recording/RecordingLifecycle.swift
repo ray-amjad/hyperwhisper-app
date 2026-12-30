@@ -96,6 +96,7 @@ class RecordingLifecycle {
 
     /// Recording start timestamp
     private var recordingStartTime: Date?
+    private var defaultInputAtStart: UInt = 0
 
     /// Timer for updating duration display
     private var recordingTimer: Timer?
@@ -528,6 +529,7 @@ class RecordingLifecycle {
         // property rather than a comment. Every reader downstream —
         // `persistSessionForActiveRecording()`, `cleanupFailedStartArtifacts()`,
         // `stopRecording()`, STEP 2 above — keys off that pairing.
+        defaultInputAtStart = deviceManager.defaultInputGeneration
         self.rawURL = wavURL
         self.finalURL = finalURL
         isRecording = true
@@ -867,6 +869,7 @@ class RecordingLifecycle {
         // STEP 1: Stop SimpleRecorder. Since #1359 its `stop()` runs on the meter
         // queue behind any meter read in flight, and this waits for it off the main
         // thread, for at most 5 s.
+        let defaultInputChanged = deviceManager.defaultInputGeneration != defaultInputAtStart
         let recorderStopOutcome = await simpleRecorder.stopRecording()
 
         AppLogger.audio.info("Stopped recording - Duration: \(duration, privacy: .public)s")
@@ -880,6 +883,10 @@ class RecordingLifecycle {
         // a cancelled stop that times out also keeps its WAV and shows the error,
         // because the recorder may still be writing a file that branch would delete.
         if recorderStopOutcome == .timedOut {
+            var metadata = simpleRecorder.stopTimeoutMetadata
+            metadata["phase"] = "recorder_stop_timed_out"
+            metadata["recordingDurationMs"] = Int(duration * 1000)
+            metadata["default_input_changed"] = defaultInputChanged
             if let session = await ownedSession.resolve() {
                 AppLogger.audio.notice("Recording stop timed out - left session \(session.id?.uuidString ?? "nil", privacy: .public) open for crash recovery")
             }
@@ -887,10 +894,7 @@ class RecordingLifecycle {
             AppLogger.logAudioError(
                 "Recording stop timed out",
                 error: AudioError.recorderStopTimedOut,
-                metadata: [
-                    "phase": "recorder_stop_timed_out",
-                    "recordingDurationMs": Int(duration * 1000)
-                ]
+                metadata: metadata
             )
 
             lastStopTimedOut = true
@@ -985,8 +989,7 @@ class RecordingLifecycle {
                     // WAV is small enough for direct upload - rename from .incomplete to final name
                     // Background M4A conversion will happen after transcription if storeAsM4A is enabled
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                    try await Self.moveWAV(from: rawURL, to: finalWavURL)
-                    stoppedFileURL = finalWavURL
+                    stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
                     AppLogger.audio.info("WAV file size (\(wavSize / 1024)KB) is under 25MB - using WAV: \(finalWavURL.lastPathComponent, privacy: .public)")
 
                     if AppLogger.isErrorLoggingEnabled {
@@ -1065,8 +1068,7 @@ class RecordingLifecycle {
 
                             // Rename the temp WAV to final name
                             let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                            try await Self.moveWAV(from: rawURL, to: finalWavURL)
-                            stoppedFileURL = finalWavURL
+                            stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
 
                             // Set warning to surface to user - the file is oversized and may cause issues
                             let sizeMB = wavSize / (1024 * 1024)
@@ -1153,9 +1155,8 @@ class RecordingLifecycle {
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
                     do {
                         if finalWavURL != rawURL {
-                            try await Self.moveWAV(from: rawURL, to: finalWavURL)
+                            stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
                             AppLogger.audio.warning("Using raw WAV as last resort: \(finalWavURL.lastPathComponent, privacy: .public)")
-                            stoppedFileURL = finalWavURL
                         } else {
                             stoppedFileURL = rawURL
                         }
@@ -1235,9 +1236,21 @@ class RecordingLifecycle {
     nonisolated static func moveWAV(
         from source: URL, to destination: URL,
         move: @escaping @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
-    ) async throws {
-        let result = await offMainActor { Result { try move(source, destination) } }
-        try result.get()
+    ) async throws -> URL {
+        let result = await offMainActor {
+            Result { () throws -> URL in
+                do {
+                    try move(source, destination)
+                    return destination
+                } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                    let unique = destination.deletingPathExtension()
+                        .appendingPathExtension(UUID().uuidString).appendingPathExtension("wav")
+                    try move(source, unique)
+                    return unique
+                }
+            }
+        }
+        return try result.get()
     }
 
     // MARK: - Conversion Helpers

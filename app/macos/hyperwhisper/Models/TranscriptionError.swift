@@ -205,8 +205,25 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         }
     }
 
+    // macOS manages Speech assets. These remain user-recoverable failures,
+    // with no Model Library download or automatic retry.
+    enum SpeechAssetFailure: String, CaseIterable {
+        case unsupported = "This language is unsupported. Choose another language."
+        case installation = "Speech assets could not be installed. Try again."
+
+        var error: TranscriptionError {
+            .providerNotAvailable(provider: "Apple Speech", reason: rawValue)
+        }
+    }
+
+    var isSpeechAssetFailure: Bool {
+        guard case .providerNotAvailable(let provider, let reason?) = self, provider == "Apple Speech" else { return false }
+        return SpeechAssetFailure(rawValue: reason) != nil
+    }
+
     /// Whether this error is retryable
     var isRetryable: Bool {
+        if isSpeechAssetFailure { return false }
         if case .unauthorized(let provider, let statusCode) = self,
            provider == "HyperWhisper Cloud",
            statusCode == 403 {

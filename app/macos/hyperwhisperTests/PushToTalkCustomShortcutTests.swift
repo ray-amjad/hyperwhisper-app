@@ -150,6 +150,24 @@ struct PushToTalkCustomShortcutTests {
         }
     }
 
+    @Test func restoringDisabledPushToTalkKeepsTheLastKey() throws {
+        let settings = SettingsManager.shared
+        let mode = settings.pushToTalkMode
+        let last = UserDefaults.standard.object(forKey: "pushToTalkLastMode")
+        defer {
+            settings.pushToTalkMode = mode
+            UserDefaults.standard.set(last, forKey: "pushToTalkLastMode")
+        }
+        settings.pushToTalkMode = .rightCommand
+        settings.setPushToTalkEnabled(false)
+        let data = try JSONEncoder().encode(BackupManager.liveBackupSettings().shortcuts)
+        settings.pushToTalkLastMode = .fn
+        BackupManager.applyPushToTalkModes(try JSONDecoder().decode(BackupShortcutSettings.self, from: data))
+        #expect(settings.pushToTalkMode == .disabled)
+        settings.setPushToTalkEnabled(true)
+        #expect(settings.pushToTalkMode == .rightCommand)
+    }
+
     /// The switch brings back the key it turned off (#3307).
     @Test func turningPushToTalkOffAndOnKeepsTheChosenKey() {
         let settings = SettingsManager.shared
@@ -176,6 +194,26 @@ struct PushToTalkCustomShortcutTests {
             settings.setPushToTalkEnabled(false)
             settings.setPushToTalkEnabled(true)
             #expect(settings.pushToTalkMode == chosen)
+        }
+    }
+
+    @Test func disabledCancelDoesNotReserveThePushToTalkCombo() {
+        let saved = KeyboardShortcuts.getShortcut(for: .cancelRecording)
+        let enabled = KeyboardShortcuts.isEnabled(for: .cancelRecording)
+        defer {
+            KeyboardShortcuts.setShortcut(saved, for: .cancelRecording)
+            if enabled { KeyboardShortcuts.enable(.cancelRecording) }
+            else { KeyboardShortcuts.disable(.cancelRecording) }
+        }
+        KeyboardShortcuts.setShortcut(Self.comboB, for: .cancelRecording)
+        KeyboardShortcuts.disable(.cancelRecording)
+        withShortcuts(toggle: Self.comboA, pushToTalk: Self.comboB) { manager, settings in
+            settings.pushToTalkMode = .custom
+            manager.setupPushToTalk()
+            #expect(KeyboardShortcuts.isEnabled(for: .pushToTalk))
+            settings.pushToTalkMode = .disabled
+            manager.setupPushToTalk()
+            #expect(!KeyboardShortcuts.isEnabled(for: .pushToTalk))
         }
     }
 

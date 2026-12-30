@@ -11,6 +11,7 @@ struct LaunchServicesTests {
             [.bootstrap, .firstDraw, .windowlessFallback],
             [.firstDraw, .bootstrap, .firstDraw],
             [.bootstrap, .windowlessFallback, .firstDraw],
+            [.bootstrap, .windowlessLaunch, .firstDraw],
         ]
         for sequence in sequences {
             var launch = HyperWhisperApp.DeferredServices()
@@ -35,12 +36,17 @@ struct LaunchServicesTests {
         #expect(bootstrap.contains("setupGlobalHotkeys()"))
         #expect(bootstrap.contains("cloudProviderHealthManager.configure("))
         #expect(bootstrap.contains("startDeferredServices(on: .bootstrap)"))
+        #expect(bootstrap.contains("if launchMinimized && hasCompletedOnboarding && MainWindowStore.window == nil"))
+        let windowless = try #require(bootstrap.range(of: "startDeferredServices(on: .windowlessLaunch)"))
+        let fallback = try #require(bootstrap.range(of: "DispatchQueue.main.asyncAfter(deadline: .now() + 2)"))
+        #expect(windowless.lowerBound < fallback.lowerBound)
         #expect(bootstrap.contains("startDeferredServices(on: .windowlessFallback)"))
         let deferred = try ProductionSource.slice(
             of: app, from: "guard Self.deferredServices.shouldStart(on: event) else { return }",
             to: "private func handleMainWindowAppear()"
         )
-        for call in ["appState.restoreLaunchModeIfNeeded()", "modelLibraryManager.configure(",
+        for call in ["settingsManager.apiKeys.logConfigurationSummary()", "appState.restoreLaunchModeIfNeeded()",
+                     "modelLibraryManager.configure(", "LocalAPIServer.shared.start()",
                      "cloudProviderHealthManager.refreshAll()", "cloudProviderHealthManager.refreshAllPostProcessing()"] {
             #expect(!bootstrap.contains(call))
             #expect(deferred.contains(call))
@@ -102,6 +108,17 @@ struct LaunchServicesTests {
         }
 
         func deleteAPIKey(for type: Slot) throws { writes.append(type) }
+    }
+
+    @Test func deferredSummaryChecksEachSlotOnceAndNeverWrites() {
+        let store = Store()
+        let keys = APIKeySettingsManager(keychain: store)
+        #expect(store.reads.isEmpty)
+        _ = keys.geminiAPIKey
+        keys.logConfigurationSummary()
+        #expect(Set(store.reads) == Set(Store.Slot.allCases))
+        #expect(store.reads.count == Store.Slot.allCases.count)
+        #expect(store.writes.isEmpty)
     }
 
     @Test func keyLookupsAreLazySilentAndSharedBySlot() {

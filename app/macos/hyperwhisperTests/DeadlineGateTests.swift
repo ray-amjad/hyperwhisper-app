@@ -26,6 +26,30 @@ struct DeadlineGateTests {
         return await waitOffThePool(for: drained, seconds: 120)
     }
 
+    @Test func aQueuedTimeoutHasNoBlockedAgeUntilWorkEnters() async throws {
+        let queue = DispatchQueue(label: "DeadlineGateTests.queued")
+        let gate = DeadlineGate(queue: queue, timeout: .milliseconds(100), queuedPastDeadline: .runAnyway)
+        let release = DispatchSemaphore(value: 0)
+        let entered = DispatchSemaphore(value: 0)
+        let finish = DispatchSemaphore(value: 0)
+        defer { release.signal(); finish.signal() }
+        queue.async { _ = release.wait(timeout: .now() + Self.blockCap) }
+        let outcome = await gate.run({
+            entered.signal()
+            _ = finish.wait(timeout: .now() + Self.blockCap)
+        }, discardLate: { _ in })
+        guard case .timedOut(let queued) = outcome else {
+            Issue.record("Expected timeout while queued")
+            return
+        }
+        #expect(queued.count == 1)
+        #expect(queued.oldestAgeMs == 0)
+        release.signal()
+        #expect(await waitOffThePool(for: entered, seconds: 120))
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(gate.abandonedWork.oldestAgeMs >= 10)
+    }
+
     /// Blocks the queue past the deadline with a first call, then queues a second
     /// call that also times out before it reaches the front. Returns whether the
     /// second call's work ran and whether its value reached `discardLate`.

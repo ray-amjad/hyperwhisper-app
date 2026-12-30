@@ -570,6 +570,7 @@ class AIPostProcessor: ObservableObject {
             var resolvedModel: String?
             var modelsDisagreed = false
             for segment in segments {
+                try Task.checkCancellation()
                 let completed = processed.joined(separator: "\n\n")
                 let segmentSignal = MutationSignal()
                 let output = try await performAIPostProcessingStreaming(
@@ -627,6 +628,7 @@ class AIPostProcessor: ObservableObject {
             let originalUpdate = onStreamingTextUpdate
             defer { onStreamingTextUpdate = originalUpdate }
             for segment in segments {
+                try Task.checkCancellation()
                 let completed = processed.joined(separator: "\n\n")
                 onStreamingTextUpdate = { chunk in
                     let prefix = completed.isEmpty ? "" : completed + "\n\n"
@@ -1367,7 +1369,7 @@ class AIPostProcessor: ObservableObject {
 
         // STEP 7: Log request details
         AppLogger.transcription.info("Starting custom endpoint post-processing")
-        AppLogger.network.info("POST \(endpoint.displayURL, privacy: .public)")
+        AppLogger.network.info("POST custom endpoint")
         AppLogger.network.debug("Model: \(endpoint.modelName, privacy: .public)")
 
         // STEP 8: Perform request with retry logic
@@ -1407,7 +1409,7 @@ class AIPostProcessor: ObservableObject {
                     }
 
                     AppLogger.transcription.info("Custom endpoint post-processing completed successfully")
-                    AppLogger.network.info("Response from \(endpoint.name, privacy: .public): \(evaluation.text.count, privacy: .public) characters")
+                    AppLogger.network.info("Custom endpoint response: \(evaluation.text.count, privacy: .public) characters")
                     self.didMutateLastRun = true; signal.didMutate = true
                     // Record what RAN (#314). The provider stays the caller's own
                     // `custom:<uuid>` string — that IS the resolved provider, and
@@ -1468,7 +1470,8 @@ class AIPostProcessor: ObservableObject {
             AppLogger.transcription.info("AIPostProcessor [\(passLabel, privacy: .public)]: localModelManager is nil — skipping local LLM post-processing")
             return nil
         }
-        let installedModels = localManager.downloadedModels
+        let installedModels = await localManager.verifiedModels(preferred: languageModel)
+        guard !Task.isCancelled else { return nil }
         guard !installedModels.isEmpty else {
             AppLogger.transcription.warning("Local LLM selected but no downloaded weights available; returning original text.")
             return nil
