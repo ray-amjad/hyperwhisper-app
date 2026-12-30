@@ -610,12 +610,8 @@ internal sealed class EngineSession : IDisposable
             stream.SetOption("language", _options.Language);
         }
 
-        const int chunkSize = Program.TargetSampleRate / 10;
-        for (var offset = 0; offset < audio.Samples.Length; offset += chunkSize)
+        foreach (var chunk in NemotronChunks(audio))
         {
-            var count = Math.Min(chunkSize, audio.Samples.Length - offset);
-            var chunk = new float[count];
-            Array.Copy(audio.Samples, offset, chunk, 0, count);
             stream.AcceptWaveform(audio.SampleRate, chunk);
             while (_onlineRecognizer.IsReady(stream))
             {
@@ -631,6 +627,25 @@ internal sealed class EngineSession : IDisposable
         }
 
         return _onlineRecognizer.GetResult(stream).Text ?? "";
+    }
+
+    internal static IEnumerable<float[]> NemotronChunks(AudioData audio)
+    {
+        if (audio.Samples.Length == 0) yield break;
+
+        // Match the C++ daemon. Warm the fresh stream with one second of
+        // silence so the encoder has context when speech starts at sample zero.
+        const int chunksPerSecond = 5;
+        const int chunkSize = Program.TargetSampleRate / chunksPerSecond;
+        var silence = new float[chunkSize];
+        for (var i = 0; i < chunksPerSecond; i++) yield return silence;
+
+        for (var offset = 0; offset < audio.Samples.Length;)
+        {
+            var count = Math.Min(chunkSize, audio.Samples.Length - offset);
+            yield return audio.Samples[offset..(offset + count)];
+            offset += count;
+        }
     }
 
     private static OfflineRecognizer? TryCreateParakeet(string modelDir, string provider, out string activeProvider)

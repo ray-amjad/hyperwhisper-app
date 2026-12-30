@@ -49,6 +49,7 @@
 #endif
 
 #include "sherpa-onnx/c-api/c-api.h"
+#include "nemotron_audio.h"
 
 // =========================================================================
 // LOGGING (stderr)
@@ -666,16 +667,12 @@ static std::string decode_online_segment(
         SherpaOnnxOnlineStreamSetOption(stream, "language", language.c_str());
     }
 
-    // Feed in fixed 200ms chunks; sherpa buffers internally and emits on its
-    // own chunk_shift schedule, so the feed size is independent of the model.
-    const int32_t kChunk = 3200; // 200ms @ 16kHz
-    for (int32_t off = 0; off < n; off += kChunk) {
-        int32_t len = (off + kChunk <= n) ? kChunk : (n - off);
-        SherpaOnnxOnlineStreamAcceptWaveform(stream, sample_rate, samples + off, len);
+    feed_nemotron_audio(samples, n, [&](const float* chunk, int32_t len) {
+        SherpaOnnxOnlineStreamAcceptWaveform(stream, sample_rate, chunk, len);
         while (SherpaOnnxIsOnlineStreamReady(rec, stream)) {
             SherpaOnnxDecodeOnlineStream(rec, stream);
         }
-    }
+    });
 
     // A cache-aware model needs trailing lookahead to flush the final sub-chunk;
     // without it the last word of a short (< chunk) segment is dropped. Feed

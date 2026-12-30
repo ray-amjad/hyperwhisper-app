@@ -18,6 +18,7 @@ internal static class DaemonTests
             ("an auto-language join does not depend on where the VAD split", AutoLanguageJoinIsBoundaryIndependent),
             ("--segment-join parses to the host's separator", SegmentJoinArgument),
             ("a host-decided separator wins over the language", SegmentJoinOverridesLanguage),
+            ("Nemotron warms up before feeding 200 ms chunks and the remainder", NemotronChunks),
             ("a 48 kHz 6-channel Extensible PCM WAV decodes and folds to 16 kHz mono", ExtensibleSixChannelWav),
             ("an Extensible float WAV decodes like a plain one", ExtensibleFloatWav),
             ("plain mono and stereo WAVs decode as before", PlainMonoAndStereoWav),
@@ -34,6 +35,20 @@ internal static class DaemonTests
         }
         Console.WriteLine($"{tests.Length - failures}/{tests.Length} tests passed");
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void NemotronChunks()
+    {
+        True(!EngineSession.NemotronChunks(new AudioData([], 16000)).Any(), "empty input needs no warm-up");
+        foreach (var length in new[] { 1, 3200, 6401 })
+        {
+            var samples = Enumerable.Range(1, length).Select(i => i / 8192f).ToArray();
+            var chunks = EngineSession.NemotronChunks(new AudioData(samples, 16000)).ToArray();
+            Equal(5 + (length + 3199) / 3200, chunks.Length);
+            True(chunks.SkipLast(1).All(c => c.Length == 3200), "expected 200 ms chunks");
+            True(chunks.Take(5).SelectMany(c => c).All(s => s == 0), "warm-up must be silent");
+            True(chunks.Skip(5).SelectMany(c => c).SequenceEqual(samples), "speech must be fed exactly once");
+        }
     }
 
     // Program.IsNoSpaceLanguage now delegates to hw-text through the UniFFI core
