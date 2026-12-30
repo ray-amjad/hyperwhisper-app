@@ -231,7 +231,7 @@ pub fn cleanup_dropped_content(
     let normalize = |text: &str| text.to_lowercase().replace('’', "'");
     let original = normalize(original);
     let cleaned = normalize(cleaned);
-    let boundaries = ['.', '?', '!', '。', '？', '！', '\n'];
+    let boundaries = ['.', '?', '؟', '!', '。', '？', '！', '\n'];
     let mut source = Vec::new();
     let mut sentences = Vec::new();
     for sentence in original.split(boundaries) {
@@ -264,34 +264,16 @@ pub fn cleanup_dropped_content(
             *count += 1;
         }
     }
-    let missing = |span: &[&str]| {
-        let mut absent = HashSet::new();
-        span.windows(3).all(|phrase| !phrases.contains(phrase))
-            && span.iter().any(|&word| {
-                !retained.contains_key(word) && absent.insert(word) && absent.len() >= 3
-            })
-    };
 
-    // Recognizers can omit punctuation entirely. Look for a sustained gap
-    // there too, leaving short standalone commands and number formatting alone.
-    if source.len() >= 12 && source.windows(10).any(missing) {
-        return true;
-    }
+    // A standalone command is eligible only for the long-window check.
     if sentences.len() < 2 {
-        return false;
+        sentences.clear();
     }
-
     // A false start or repeated sentence can straddle a punctuation break.
     sentences.retain(|range| {
         let span = &source[range.clone()];
         !source[..range.start].ends_with(span) && !source[range.end..].starts_with(span)
     });
-    if sentences
-        .iter()
-        .any(|range| missing(&source[range.clone()]))
-    {
-        return true;
-    }
 
     // Reserve the matching ending first: "Do not send it. Send it tomorrow."
     // must not match the first "send it" against the surviving sentence.
@@ -301,16 +283,16 @@ pub fn cleanup_dropped_content(
         .zip(output.iter().rev())
         .take_while(|(a, b)| a == b)
         .count();
-    let source = &source[..source.len() - suffix];
+    let source_end = source.len() - suffix;
     let output = &output[..output.len() - suffix];
 
-    // Match in order, resuming after each edit. A gap must have lost at
-    // least a whole sentence's worth of words, allowing substitutions on
-    // either side. Treat the end as a match to catch a dropped ending.
-    let mut sentences = sentences.into_iter().peekable();
+    // Match in order, resuming after each edit. Treat the end as a match
+    // to catch a dropped ending.
+    let mut pending = sentences.iter().peekable();
+    let mut shortened = vec![false; source.len()];
     let (mut left, mut right) = (0, 0);
-    for i in 0..=source.len() {
-        let j = if i == source.len() {
+    for i in 0..=source_end {
+        let j = if i == source_end {
             output.len()
         } else if output.get(right) == Some(&source[i]) {
             right
@@ -322,15 +304,36 @@ pub fn cleanup_dropped_content(
         } else {
             continue;
         };
-        while let Some(range) = sentences.next_if(|range| range.end <= i) {
-            if range.start >= left && i - left >= j - right + range.len() {
+        // Only count absent words in gaps that actually shrank. Spelling
+        // substitutions can break every three-word phrase in a window.
+        let lost = (i - left).saturating_sub(j - right);
+        if lost >= 3 {
+            shortened[left..i].fill(true);
+        }
+        while let Some(range) = pending.next_if(|range| range.end <= i) {
+            if range.start >= left && lost >= range.len() {
                 return true;
             }
         }
         left = i + 1;
         right = j + 1;
     }
-    false
+
+    let missing = |range: std::ops::Range<usize>| {
+        let mut absent = HashSet::new();
+        source[range.clone()]
+            .windows(3)
+            .all(|phrase| !phrases.contains(phrase))
+            && range.filter(|&i| shortened[i]).any(|i| {
+                let word = source[i];
+                !retained.contains_key(word) && absent.insert(word) && absent.len() >= 3
+            })
+    };
+
+    // Recognizers can omit punctuation entirely. Look for a sustained gap
+    // there too, leaving short standalone commands and number formatting alone.
+    sentences.into_iter().any(missing)
+        || (source.len() >= 12 && (0..=source.len() - 10).any(|start| missing(start..start + 10)))
 }
 
 #[cfg(test)]
@@ -408,7 +411,9 @@ mod tests {
             ("Wait for approval. Wait. Then send it.", "Wait for approval. Then send it."),
             ("Finish the review. Do not send it. Send it tomorrow.", "Finish the review. Send it tomorrow."),
             ("check the calendar do not book anything until the passengers confirm their dates call me", "Check the calendar. Call me."),
+            ("check the calendar do not book anything until the passengers confirm their dates call me", "Check the calendar and call me when you get to the office later this afternoon."),
             ("明天我们一起去公园。请带上雨伞。下午五点见。", "明天我们一起去公园。下午五点见。"),
+            ("هل راجعت موعد الرحلة؟ هل اتصلت بمكتب الحجز؟ أخبرني بالنتيجة غدا", "هل راجعت موعد الرحلة؟ أخبرني بالنتيجة غدا"),
         ] {
             assert!(cleanup_dropped_content(Preset::Message, "", original, cleaned), "{original}");
         }
@@ -418,6 +423,8 @@ mod tests {
     fn allows_reformatting_and_ordinary_corrections() {
         for (original, cleaned) in [
             ("um uh okay", "Okay."),
+            ("Please check the colour in the centre of the catalogue before printing.", "Please check the color in the center of the catalog before printing."),
+            ("Check the colour in the centre of the catalogue. Print it.", "Check the color in the center of the catalog. Print it."),
             (
                 "So like I was like thinking like we could like meet like tomorrow like at noon",
                 "So I was thinking we could meet tomorrow at noon",
