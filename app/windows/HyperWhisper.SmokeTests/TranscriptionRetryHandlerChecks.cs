@@ -24,7 +24,7 @@ internal static class TranscriptionRetryHandlerChecks
 
     public static void RunAll(Action<string, Action> run)
     {
-        run("history retry: a header-only WAV stops before transcription, one frame passes (#1356)", () =>
+        run("history retry: a WAV with no frames stops before transcription, one frame passes (#1356)", () =>
             WithAudio(audio =>
             {
                 var rig = new Rig((_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider")));
@@ -37,6 +37,23 @@ internal static class TranscriptionRetryHandlerChecks
                 Assert(thrown?.Message == MainViewModel.EmptyCaptureMessage && vm.FailedReason == MainViewModel.EmptyCaptureMessage,
                     "the retry did not report an empty microphone capture");
 
+                // A trailing INFO list counts toward the RIFF size, but the data chunk is still empty.
+                using (var writer = new BinaryWriter(File.OpenWrite(audio)))
+                {
+                    writer.Seek(0, SeekOrigin.End);
+                    writer.Write("LIST"u8);
+                    writer.Write(16);
+                    writer.Write("INFOINAM"u8);
+                    writer.Write(4);
+                    writer.Write("Mic\0"u8);
+                    writer.Seek(4, SeekOrigin.Begin);
+                    writer.Write((int)writer.BaseStream.Length - 8);
+                }
+                thrown = Catch(() => rig.Handler.RetryTranscriptionAsync(FailedTranscript(audio), CloudMode()));
+                Assert(rig.Calls.Count == 0 && thrown?.Message == MainViewModel.EmptyCaptureMessage,
+                    "a WAV with only trailing metadata must report an empty capture before transcription");
+
+                using (new NAudio.Wave.WaveFileWriter(audio, format)) { }
                 using (var stream = new FileStream(audio, FileMode.Append))
                     stream.Write(new byte[format.BlockAlign]);
                 Await(rig.Handler.RetryTranscriptionAsync(FailedTranscript(audio), CloudMode()));

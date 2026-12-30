@@ -233,11 +233,14 @@ public class TranscriptionRetryHandler : IDisposable
             var frameSize = wave.WaveFormat.BlockAlign;
             if (frameSize <= 0) return false;
 
-            // Seek past the actual header. An interrupted recording can still
-            // have samples after a data chunk whose length was never patched.
             wave.Position = 0;
-            var available = stream.Length - stream.Position;
-            var bytes = wave.Length == 0 ? available : Math.Min(wave.Length, available);
+            var dataStart = stream.Position;
+            var available = stream.Length - dataStart;
+            var bytes = Math.Min(wave.Length, available);
+            // Recover unpatched samples only when no RIFF chunk follows the empty data chunk.
+            if (wave.Length == 0 && !wave.ExtraChunks.Any(chunk => chunk.StreamPosition > dataStart))
+                bytes = available;
+
             return frameSize == AudioRecorderService.RecordingBlockAlign
                 ? AudioRecorderService.IsEmptyCapture(bytes)
                 : bytes < frameSize;
