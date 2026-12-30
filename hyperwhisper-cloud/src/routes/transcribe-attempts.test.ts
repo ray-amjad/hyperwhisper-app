@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Hono } from 'hono';
-import { ProviderInputError } from '../providers/types';
-import { providerChainFailureResponse } from './transcribe-attempts';
+import { AudioTooLargeError, AudioTooLongError, ProviderInputError } from '../providers/types';
+import { AttemptLedger, classifyAttemptError, providerChainFailureResponse } from './transcribe-attempts';
 import { stubEnv } from '../test-support/env';
 
 // A valid, well-funded licensed user so the route reaches the provider chain.
@@ -155,6 +155,54 @@ describe('providerChainFailureResponse', () => {
 
 // #2131: drive the real /transcribe route so the provider's own failure text
 // comes from a real adapter, and check it reaches the log but not the reply.
+describe('a clip the provider refuses for its size or its length', () => {
+  // Through the ledger, not the route: the pre-buffer gate and the
+  // Content-Length check refuse an oversized body before the adapter sees it.
+  const refuse = async (error: Error) => {
+    const ledger = new AttemptLedger('request-123', performance.now(), ['google-chirp'], {} as never);
+    const response = ledger.recordFailure(classifyAttemptError(error, {
+      provider: 'google-chirp', model: 'chirp_3', index: 0,
+      attemptStart: performance.now(), reachedWire: false, hasNext: false,
+    }));
+    return { status: response?.status, body: await body(response!) };
+  };
+
+  test('over the size cap: names it in the same unit as the file (#2607)', async () => {
+    const { status, body } = await refuse(new AudioTooLargeError('Google Chirp', 9_600_000, 9_500_000));
+
+    expect(status).toBe(413);
+    expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
+      error: 'Audio too large for provider',
+      message: 'google-chirp accepts at most 9.5 MB inline. Your audio is 9.60 MB.',
+      requestId: 'request-123',
+      provider: 'google-chirp',
+      // Rounded down so the client never reads back more than the cap (#2704).
+      max_size_mb: 9,
+      actual_size_mb: 9.16,
+    });
+  });
+
+  test('over the duration cap: names seconds, rounded up past the cap (#3084)', async () => {
+    const { status, body } = await refuse(new AudioTooLongError('Google Chirp', 1_760_100, 9_500_000, 55.003, 55));
+
+    expect(status).toBe(413);
+    expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
+      error: 'Audio too large for provider',
+      message: 'google-chirp accepts at most 55 seconds inline. Your audio is about 56 seconds.',
+      requestId: 'request-123',
+      provider: 'google-chirp',
+      max_seconds: 55,
+      actual_seconds: 56,
+      max_size_mb: 9,
+      actual_size_mb: 1.68,
+    });
+  });
+});
+
 describe('transcribeRoute chain failure keeps provider text out of the reply (#2131)', () => {
   const MARKER = 'MARKER-2131-provider-text';
   const originalFetch = globalThis.fetch;
