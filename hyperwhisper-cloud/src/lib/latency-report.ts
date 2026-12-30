@@ -67,8 +67,8 @@ export interface LatencySample {
   audioSeconds: number;
 }
 
-// Clip length comes from estimateAudioSeconds() in providers/utils.ts, for
-// EVERY attempt — successes included, and never from the adapter's
+// Every attempt uses the WAV payload duration when available, falling back
+// to estimateAudioSeconds() in providers/utils.ts, never the adapter's
 // `durationSeconds`. That estimator is content-type aware: the desktop apps
 // upload 16 kHz/16-bit mono WAV (32,000 B/s), so the flat 64 kbps heuristic
 // used for billing would report a 3-second dictation as ~12 seconds and file it

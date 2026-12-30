@@ -5,7 +5,7 @@
 // echoed), so cost comes from the `usage` token counts. For those models we
 // report the WAV duration when available, otherwise a byte estimate.
 
-import { readAudioContainerDuration } from '../lib/audio-container-duration';
+import { reportedWavSeconds } from '../lib/audio-container-duration';
 import { computeOpenAITranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { findModelRow, getProviderDef } from '../lib/stt-models';
@@ -190,10 +190,8 @@ export async function transcribeWithOpenAI(
   const billingSeconds = durationBilled
     ? billableSeconds(rawWhisperDuration, audio.byteLength)
     : estimateSecondsFromBytes(audio.byteLength);
-  const parsed = !durationBilled && ext === 'wav' ? readAudioContainerDuration(audio) : undefined;
-  const durationSeconds = parsed?.container === 'wav' && parsed.durationSeconds
-    ? parsed.durationSeconds
-    : billingSeconds;
+  const wavSeconds = !durationBilled && ext === 'wav' ? reportedWavSeconds(audio) : undefined;
+  const durationSeconds = wavSeconds || billingSeconds;
 
   if (!transcript || transcript.trim().length === 0) {
     // A per-minute model (whisper-1, gpt-transcribe) keeps the goodwill $0 its
