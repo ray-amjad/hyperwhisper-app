@@ -28050,7 +28050,7 @@ internal static class Program
                     "a queued log line or exception leaked an identifier");
 
                 var backup = BackupService.Instance.Export(Path.Combine(tempRoot, $"{marker}-private.hwbackup.json"),
-                    new BackupExportSelection { IncludeModes = false, IncludeVocabulary = false });
+                    new HyperWhisper.Services.BackupExportSelection { IncludeModes = false, IncludeVocabulary = false });
                 var backupLog = ReadLogSince(offsets);
                 Assert(backup.IsSuccess && backupLog.Contains("Exported backup to *.json")
                     && !backupLog.Contains($"{marker}-private"), "the backup log exposed the target name");
