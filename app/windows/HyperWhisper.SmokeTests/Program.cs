@@ -26227,6 +26227,13 @@ internal static class Program
                         foreground = other;
                         AssertRefused(paste, "closed window, another app in front");
 
+                        // A dictation of only "um" delivers no text, and still schedules.
+                        paste.CaptureForegroundWindow();
+                        paste.StartRecordingSession();
+                        Deliver(paste, "");
+                        Assert(!paste.HasPendingClipboardRestore, "an empty dictation must not restore over the kept transcript");
+                        Assert(Clip() == "Meant for a closed window. ", $"after an empty dictation the clipboard holds '{Clip()}'");
+
                         // The next dictation still brings the user's own text back.
                         windows[target] = (11, 1);
                         foreground = target;

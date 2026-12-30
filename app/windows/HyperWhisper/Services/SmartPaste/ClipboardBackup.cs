@@ -84,8 +84,9 @@ internal sealed class ClipboardBackup : IDisposable
     private uint _restoreExpectedClipboardSequence;
 
     // Set when the last transcript written must stay on the clipboard because its
-    // paste was refused: ScheduleClipboardRestore then does nothing. Cleared by
-    // the next transcript write and the next session.
+    // paste was refused: ScheduleClipboardRestore then does nothing. Cleared
+    // only by the next transcript write: a session that writes nothing (its text
+    // was all filler words) still schedules a restore.
     private bool _restoreWithheld;
     private readonly object _clipboardLock = new();
     private bool _disposed;
@@ -145,7 +146,6 @@ internal sealed class ClipboardBackup : IDisposable
         {
             _unscheduledTranscriptClipboardSequence = 0;
             _emptyClipboardRestoreEndsAt = 0;
-            _restoreWithheld = false;
 
             if (ClipboardHoldsOwnTranscript())
             {
