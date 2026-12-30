@@ -218,7 +218,8 @@ class AIPostProcessor: ObservableObject {
                 providerString: providerString,
                 mode: mode,
                 applicationContext: applicationContext,
-                mutationSignal: signal
+                mutationSignal: signal,
+                byokSession: byokSession
             )
         }
 
@@ -1266,7 +1267,8 @@ class AIPostProcessor: ObservableObject {
         providerString: String,
         mode: Mode?,
         applicationContext: ApplicationContext?,
-        mutationSignal: MutationSignal? = nil
+        mutationSignal: MutationSignal? = nil,
+        byokSession: URLSession? = nil
     ) async throws -> String {
         let signal = mutationSignal ?? MutationSignal()
         // STEP 1: Parse endpoint ID from provider string
@@ -1322,7 +1324,7 @@ class AIPostProcessor: ObservableObject {
         // the `--TRANSCRIPT--` wrapper and the Groq host sniff (a custom endpoint
         // pointed at Groq's own API hits the same undocumented completion-token
         // default) all live there.
-        let apiKey = KeychainManager.shared.getCustomEndpointAPIKey(for: endpointId)
+        let apiKey = manager.getAPIKey(for: endpointId)
         var request: URLRequest
         do {
             let built = try llmBuildRequest(params: HwLlmParams(
@@ -1352,7 +1354,7 @@ class AIPostProcessor: ObservableObject {
             return try await performWithRetry(config: config) { attempt in
                 AppLogger.network.debug("Custom endpoint post-processing attempt \(attempt, privacy: .public) of \(config.maxAttempts, privacy: .public)")
 
-                let (data, response) = try await CredentialNetworkCache.session.data(for: request)
+                let (data, response) = try await (byokSession ?? CredentialNetworkCache.session).data(for: request)
 
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw TranscriptionError.invalidResponse(details: "Invalid server response")

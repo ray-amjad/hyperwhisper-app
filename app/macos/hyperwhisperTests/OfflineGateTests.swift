@@ -35,6 +35,19 @@ private final class LocalLookup: LocalModelManager {
     }
 }
 
+@MainActor
+private final class OfflineEndpointManager: CustomPostProcessingManager {
+    let endpoint = CustomPostProcessingEndpoint(
+        name: "Test", endpointURL: "https://example.invalid/v1/chat/completions", modelName: "llama3"
+    )
+
+    override func getEndpoint(id: UUID) -> CustomPostProcessingEndpoint? {
+        id == endpoint.id ? endpoint : nil
+    }
+
+    override func getAPIKey(for id: UUID) -> String { "" }
+}
+
 /// Both response formats yield the same correction. Only sessions in this suite use the stub.
 private final class CorrectionProtocol: URLProtocol {
     static let requests = OSAllocatedUnfairLock(initialState: 0)
@@ -132,17 +145,26 @@ struct OfflineGateTests {
         }
     }
 
-    @Test(arguments: [false, true])
-    func cloudProcessingKeepsTheRawTranscriptOffline(online: Bool) async throws {
+    @Test(arguments: [false, true], [false, true])
+    func cloudProcessingKeepsTheRawTranscriptOffline(online: Bool, customEndpoint: Bool) async throws {
         let processor = AIPostProcessor(settingsManager: configuredSettings(), isOnline: { online })
+        let cloud = mode(processing: .cloud)
+        let manager = customEndpoint ? OfflineEndpointManager() : nil
+        defer { withExtendedLifetime(manager) {} } // The processor holds the manager weakly.
+        if let manager {
+            processor.customPostProcessingManager = manager
+            cloud.postProcessingProvider = manager.endpoint.providerString
+        }
+        let signal = MutationSignal()
         let before = CorrectionProtocol.requests.withLock { $0 }
         let result = try await processor.performAIPostProcessing(
-            text: "hello world", mode: mode(processing: .cloud),
-            applicationContext: ApplicationContext.none, byokSession: CorrectionProtocol.makeSession()
+            text: "hello world", mode: cloud, applicationContext: ApplicationContext.none,
+            mutationSignal: signal, byokSession: CorrectionProtocol.makeSession()
         )
         #expect(CorrectionProtocol.requests.withLock { $0 } - before == (online ? 1 : 0))
         #expect(result == (online ? "Hello world." : "hello world"))
         #expect(processor.didMutateLastRun == online)
+        #expect(signal.resolvedProvider == (online ? cloud.postProcessingProvider : nil))
     }
 
     @Test(arguments: [false, true])
@@ -162,8 +184,11 @@ struct OfflineGateTests {
         let localAI = ModeSnapshot(mode(processing: .local))
         let cloudAI = ModeSnapshot(mode(processing: .cloud))
         let all = [local, cloud, localAI, cloudAI]
-        #expect(AppState.availableModes(all, isOnline: false).map(\.id) == [local.id, localAI.id])
-        #expect(AppState.availableModes(all, isOnline: true).map(\.id) == all.map(\.id))
+        var online = false
+        let state = AppState(initialModes: all, isOnline: { online })
+        #expect(state.getAvailableModes().map(\.id) == [local.id, localAI.id])
+        online = true
+        #expect(state.getAvailableModes().map(\.id) == all.map(\.id))
     }
 
     @Test(arguments: [false, true])

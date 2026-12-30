@@ -540,6 +540,8 @@ class AppState: ObservableObject {
             .removeDuplicates()
             .eraseToAnyPublisher()
 
+    private let isOnline: () -> Bool
+
     /// Cached list of all modes sorted by sortOrder as value snapshots. Seeded
     /// synchronously once at launch, then refreshed off-main on Mode saves.
     /// Recording UI reads this instead of Mode managed objects so SwiftUI
@@ -756,9 +758,20 @@ class AppState: ObservableObject {
     
     // MARK: - Initialization
     
-    init() {
+    init(
+        initialModes: [ModeSnapshot]? = nil,
+        isOnline: @escaping () -> Bool = { NetworkStatus.shared.isOnline }
+    ) {
+        self.isOnline = isOnline
+
         // Set up any initial subscriptions or observers
         setupSubscriptions()
+
+        // Warm the sorted-mode snapshot cache synchronously, once, at launch.
+        // This runs on the uncontended main thread during init — never inside
+        // the "Recording Start" transaction. Subsequent mode edits refresh the
+        // cache off-main via the save subscription above.
+        cachedSortedModeSnapshots = initialModes ?? PersistenceController.shared.fetchAllModes().map(ModeSnapshot.init)
         
         // Load saved state from UserDefaults if needed
         loadSavedState()
@@ -1242,7 +1255,7 @@ class AppState: ObservableObject {
         if cachedSortedModeSnapshots.isEmpty {
             refreshCachedSortedModes()
         }
-        return Self.availableModes(cachedSortedModeSnapshots, isOnline: NetworkStatus.shared.isOnline)
+        return Self.availableModes(cachedSortedModeSnapshots, isOnline: isOnline())
     }
 
     static func availableModes(_ allModes: [ModeSnapshot], isOnline: Bool) -> [ModeSnapshot] {
@@ -1532,12 +1545,6 @@ class AppState: ObservableObject {
                 )
             }
             .store(in: &cancellables)
-
-        // Warm the sorted-mode snapshot cache synchronously, once, at launch.
-        // This runs on the uncontended main thread during init — never inside
-        // the "Recording Start" transaction. Subsequent mode edits refresh the
-        // cache off-main via the save subscription above.
-        cachedSortedModeSnapshots = PersistenceController.shared.fetchAllModes().map(ModeSnapshot.init)
     }
 
     // MARK: - Mode Preparation (#318)
