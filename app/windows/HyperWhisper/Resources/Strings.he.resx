@@ -165,7 +165,7 @@
     <value>הצג מקורי</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>מחק את הנבחרים</value>
+    <value>מחק את ההקלטות שנבחרו</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>{0} הקלטות נבחרו</value>
@@ -265,7 +265,7 @@
     <value>מודל תמלול</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>עיבוד לאחר</value>
+    <value>עיבוד לאחר התמלול</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>סימני פיסוק</value>
@@ -789,10 +789,10 @@
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>עיבוד לאחר הושבת — לא הוגדר מפתח API</value>
+    <value>העיבוד לאחר התמלול הושבת — לא הוגדר מפתח API</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>עיבוד לאחר נכשל; נעשה שימוש בטקסט המקורי</value>
+    <value>העיבוד לאחר התמלול נכשל. נעשה שימוש בטקסט המקורי</value>
   </data>
 
   <!-- Status Messages -->
@@ -1004,7 +1004,7 @@
     <value>אוצר מילים מותאם אישית מושבת כשמשתמשים בזיהוי שפה אוטומטי עם מודלי Nova. בחר שפה מסוימת כדי להפעיל חיזוק אוצר מילים.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>הפעל עיבוד לאחר באמצעות בינה מלאכותית</value>
+    <value>הפעל עיבוד לאחר התמלול באמצעות בינה מלאכותית</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
     <value>ספק</value>
@@ -1165,7 +1165,7 @@
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>לא ניתן להפעיל את היישום בעת ההתחברות. בדוק אם יש לך הרשאה לשנות את הגדרות ההפעלה.</value>
+    <value>לא ניתן להגדיר את היישום להפעלה אוטומטית בעת ההתחברות. בדוק אם יש לך הרשאה לשנות את הגדרות ההפעלה.</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
     <value>לא ניתן לבטל את ההפעלה בעת ההתחברות. בדוק אם יש לך הרשאה לשנות את הגדרות ההפעלה.</value>
@@ -1318,7 +1318,7 @@
     <value>מושבת</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>מקש החלפה</value>
+    <value>מקש צירוף</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
     <value>מותאם אישית</value>
@@ -1332,7 +1332,7 @@
     <value>מפתח הרישיון שלך אינו תקף עוד. הזן מפתח חדש למטה, או קבל קרדיטים כדי ליצור אחד.</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>יש להזין מפתח חשבון.</value>
+    <value>יש להזין מפתח רישיון.</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>זה לא נראה כמו מפתח חשבון.</value>
@@ -1698,7 +1698,7 @@
     <value>פתח את ספריית המודלים</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} מוכן לעיבוד לאחר במצב לא מקוון.</value>
+    <value>{0} מוכן לעיבוד לאחר התמלול במצב לא מקוון.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
     <value>{0} תחילה יש להוריד אותו מספריית המודלים.</value>
@@ -1890,7 +1890,7 @@
     <value>אוצר מילים מותאם אישית</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>עיבוד לאחר: </value>
+    <value>עיבוד: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
     <value>הצג את כל המודלים</value>
@@ -1902,7 +1902,7 @@
     <value>Microsoft MAI-Transcribe — עד 60 שפות עם העדפה לביטויים מוגדרים</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe — מודל דיבור ייעודי, יותר מ-85 שפות ואוצר מילים מותאם אישית</value>
+    <value>Google Gemini 3.5 Transcribe — מודל דיבור ייעודי, 85 שפות ומעלה ואוצר מילים מותאם אישית</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
     <value>כ-{0} נקודות זכות לדקה</value>
@@ -1938,7 +1938,7 @@
     <value>אוצר מילים רפואי (תוסף מצב רפואי)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>עיבוד לאחר באמצעות בינה מלאכותית יכול להתאים את העיצוב לאפליקציה הפעילה, למשל לדוא״ל, לצ׳אט, למסמכים, לקוד או לחלון מסוף. משתמשי API מקומי יכולים להעביר applicationContext במפורש; בבקשות API ההקשר אינו נאסף אוטומטית.</value>
+    <value>עיבוד לאחר התמלול באמצעות בינה מלאכותית יכול להתאים את העיצוב לאפליקציה הפעילה, למשל לדוא״ל, לצ׳אט, למסמכים, לקוד או לחלון מסוף. משתמשי API מקומי יכולים להעביר applicationContext במפורש; בבקשות API ההקשר אינו נאסף אוטומטית.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>ללא</value>
@@ -2037,7 +2037,7 @@
     <value>ממשק API מקומי</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>ממשק HTTP מקומי ללקוחות MCP, לסקריפטים לבדיקת ביצועים ולאוטומציה במעטפת. כבוי כברירת מחדל. כשהוא פעיל, HyperWhisper מאזין ב-127.0.0.1 וכותב את היציאה ואסימון הגישה לקובץ %LOCALAPPDATA%\HyperWhisper\local-api.json עם הרשאות קובץ מוגבלות.</value>
+    <value>ממשק HTTP API הזמין במחשב המקומי בלבד ללקוחות MCP, לסקריפטים לבדיקת ביצועים ולאוטומציה במעטפת. כבוי כברירת מחדל. כשהוא פעיל, HyperWhisper מאזין ב-127.0.0.1 וכותב את היציאה ואסימון ה-Bearer לקובץ %LOCALAPPDATA%\HyperWhisper\local-api.json עם הרשאות קובץ מוגבלות.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>השרת פעיל</value>
@@ -2061,7 +2061,7 @@
     <value>יציאה</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>אסימון גישה</value>
+    <value>אסימון Bearer</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
     <value>קובץ יציאה</value>
@@ -2214,10 +2214,10 @@
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 — תמלול קבוצתי עם מפתח Meta Model API משלך</value>
+    <value>Meta Muse Voice Transcribe 1.0 — תמלול באצווה עם מפתח Meta Model API משלך</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>השתמש במפתח Meta Model API שלך לתמלול קבוצתי באמצעות Muse</value>
+    <value>השתמש במפתח Meta Model API שלך לתמלול באצווה באמצעות Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>הגדרת HyperWhisper</value>

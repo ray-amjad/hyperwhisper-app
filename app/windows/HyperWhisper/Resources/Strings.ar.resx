@@ -186,7 +186,7 @@
     <value>لا توجد تسجيلات بعد</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>جارٍ إعادة المحاولة...</value>
+    <value>تجري إعادة المحاولة...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>برنامج آخر يقفل قاعدة بيانات السجل. تم الاحتفاظ بالتسجيل وسيُحفظ في السجل عندما تصبح قاعدة البيانات متاحة.</value>
@@ -628,7 +628,7 @@
     <value>نماذج GPT من OpenAI لتحسين النص</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>نماذج Claude من Anthropic لمعالجة النصوص المتقدمة</value>
+    <value>نماذج Claude من Anthropic للمعالجة المتقدمة للنصوص</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>نماذج Gemini من Google للنسخ وتحسين النص</value>
@@ -1352,7 +1352,7 @@
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>اختر ملفًا صوتيًا لنسخه</value>
+    <value>اختر ملفًا صوتيًا لتفريغه</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
     <value>الملف غير موجود</value>
@@ -1755,7 +1755,7 @@
     <value>المزيد...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>نسخ ملف</value>
+    <value>تفريغ ملف صوتي</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>الإصدار {0}</value>
@@ -1902,7 +1902,7 @@
     <value>Microsoft MAI-Transcribe — يدعم ما يصل إلى 60 لغة مع ترجيح العبارات</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe — نموذج كلام مخصص، يدعم أكثر من 85 لغة ومفردات مخصصة</value>
+    <value>Google Gemini 3.5 Transcribe — نموذج كلام مخصص، يدعم 85 لغة أو أكثر ومفردات مخصصة</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
     <value>نحو {0} أرصدة/دقيقة</value>
@@ -2037,7 +2037,7 @@
     <value>واجهة API المحلية</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>واجهة HTTP API متاحة على الجهاز المحلي فقط لعملاء MCP ونصوص قياس الأداء وأتمتة سطر الأوامر. معطّلة افتراضيًا. عند تفعيلها، يستمع HyperWhisper على 127.0.0.1 ويكتب المنفذ ورمز المصادقة في %LOCALAPPDATA%\HyperWhisper\local-api.json مع تقييد أذونات الملف.</value>
+    <value>واجهة HTTP API متاحة على الجهاز المحلي فقط لعملاء MCP ونصوص قياس الأداء وأتمتة سطر الأوامر. معطّلة افتراضيًا. عند تفعيلها، يستمع HyperWhisper على 127.0.0.1 ويكتب المنفذ ورمز المصادقة من نوع Bearer في %LOCALAPPDATA%\HyperWhisper\local-api.json مع تقييد أذونات الملف.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
     <value>الخادم مفعّل</value>
@@ -2061,7 +2061,7 @@
     <value>المنفذ</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>رمز المصادقة</value>
+    <value>رمز المصادقة من نوع Bearer</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
     <value>ملف المنفذ</value>
@@ -2082,7 +2082,7 @@
     <value>إظهار</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>يُرسَل بصيغة Authorization: Bearer &lt;token&gt;. مطلوب لكل نقطة وصول باستثناء /health.</value>
+    <value>يُرسَل بصيغة Authorization: Bearer &lt;token&gt;. مطلوب لكل نقطة نهاية باستثناء /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
     <value>ضعه في كتلة mcpServers لدى Cursor أو Claude Code أو Claude Desktop. تقرأ الأداة الوسيطة المنفذ والرمز تلقائيًا من ملف الاكتشاف عند البدء، فلا تُحفظ بيانات سرية في إعدادات العميل.</value>
@@ -2217,7 +2217,7 @@
     <value>Meta Muse Voice Transcribe 1.0 — نسخ على دفعات باستخدام مفتاح Meta Model API الخاص بك</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>استخدم مفتاح Meta Model API الخاص بك لنسخ Muse على دفعات</value>
+    <value>استخدم مفتاح Meta Model API الخاص بك للنسخ على دفعات باستخدام Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>إعداد HyperWhisper</value>
