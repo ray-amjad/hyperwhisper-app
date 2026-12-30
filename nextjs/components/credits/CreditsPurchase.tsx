@@ -370,7 +370,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
                     <span>{t("summaryCredits")}</span>
                     <span className="font-medium text-white">
-                      <PopValue text={credits.toLocaleString("en-US")} />
+                      <PopValue text={credits.toLocaleString(locale)} />
                     </span>
                   </div>
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">

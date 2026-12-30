@@ -8,6 +8,8 @@ export interface UserHeaderViewProps {
   signingOut: boolean;
   /** The message from a refused sign-out, or `null` when there is none. */
   signOutError: string | null;
+  /** The button's words, translated by the wrapper (`accountDashboard`). */
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -36,6 +38,7 @@ export default function UserHeaderView({
   isAdmin,
   signingOut,
   signOutError,
+  labels,
   onSignOut,
 }: UserHeaderViewProps) {
   return (
@@ -101,7 +104,7 @@ export default function UserHeaderView({
             disabled={signingOut}
             onClick={onSignOut}
           >
-            {signingOut ? "Signing Out..." : "Sign Out"}
+            {signingOut ? labels.signingOut : labels.signOut}
           </button>
         </div>
       </div>

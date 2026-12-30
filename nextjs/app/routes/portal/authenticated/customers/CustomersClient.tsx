@@ -84,6 +84,11 @@ function formatCredits(credits: number) {
   });
 }
 
+/** The whole minutes these credits buy, grouped like the credits beside them. */
+function formatMinutes(credits: number) {
+  return formatCredits(Math.floor(credits / CREDITS_PER_MINUTE));
+}
+
 /**
  * #966: a customer's pooled balance pops in, one character at a time, when it
  * changes (Add credits, or any refetch that changes it), the way the
@@ -726,7 +731,7 @@ export default function CustomersClient() {
                               text={formatCredits(customer.totalCredits)}
                             />
                             <span className="text-[var(--dusk-dim)] text-xs">
-                              ({Math.floor(customer.totalCredits / CREDITS_PER_MINUTE)} min)
+                              ({formatMinutes(customer.totalCredits)} min)
                             </span>
                           </span>
                           {customer.licenses[0] && (
@@ -982,7 +987,7 @@ export default function CustomersClient() {
               <p className="text-white font-medium [overflow-wrap:anywhere]">{creditTarget.email}</p>
               <p className="text-[var(--dusk-mute)] text-sm tabular-nums">
                 Current balance: {formatCredits(creditTarget.credits)} credits
-                ({Math.floor(creditTarget.credits / CREDITS_PER_MINUTE)} minutes)
+                ({formatMinutes(creditTarget.credits)} minutes)
               </p>
             </div>
 
@@ -1006,7 +1011,7 @@ export default function CustomersClient() {
                 />
                 {creditAmount && parseFloat(creditAmount) > 0 && (
                   <p className="text-[var(--dusk-mute)] text-xs mt-1.5">
-                    = {Math.floor(parseFloat(creditAmount) / CREDITS_PER_MINUTE)} minutes of transcription
+                    = {formatMinutes(parseFloat(creditAmount))} minutes of transcription
                   </p>
                 )}
               </div>
