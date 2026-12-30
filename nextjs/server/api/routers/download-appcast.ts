@@ -133,11 +133,11 @@ export function createDownloadRecorder(
         });
       }
 
-      // Only the request that inserted the address sends the welcome.
-      let inserted = false;
+      // Another spelling of the same domain can insert a row without a welcome.
+      let shouldWelcome = false;
 
       try {
-        inserted = await source.upsertEmail({
+        shouldWelcome = await source.upsertEmail({
           email: input.email,
           source: "hyperwhisper-download",
         });
@@ -153,7 +153,7 @@ export function createDownloadRecorder(
       const origin = source.origin;
       const emailDownloadUrl = `${origin}/api/download`;
 
-      if (inserted) {
+      if (shouldWelcome) {
         try {
           const welcomeResult = await source.sendWelcomeEmail({
             customerName: input.email.split("@")[0] || "HyperWhisper user",
