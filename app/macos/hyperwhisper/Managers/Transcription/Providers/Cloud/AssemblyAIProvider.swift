@@ -322,7 +322,7 @@ class AssemblyAIProvider: TranscriptionProvider {
                 throw CancellationError()
             } catch {
                 // Network errors during polling are non-fatal; log and continue.
-                logger.warning("AssemblyAI poll network error (non-fatal) · attempt=\(attempts, privacy: .public) · error=\(error.localizedDescription, privacy: .public)")
+                logger.warning("AssemblyAI poll network error (non-fatal) · attempt=\(attempts, privacy: .public) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             }
 
             try await Task.sleep(nanoseconds: 1_000_000_000)
@@ -382,7 +382,7 @@ class AssemblyAIProvider: TranscriptionProvider {
         do {
             request = try assemblyaiBuildSyncRequest(params: params)
         } catch {
-            logger.warning("AssemblyAI sync request build failed (non-fatal): \(error.localizedDescription, privacy: .public) — falling back to async")
+            logger.warning("AssemblyAI sync request build failed (non-fatal): \(AppLogger.errorSummary(error), privacy: .public) — falling back to async")
             return nil
         }
 
@@ -399,7 +399,7 @@ class AssemblyAIProvider: TranscriptionProvider {
             // Covers the sync-specific timeout (NSURLErrorTimedOut from
             // `syncSession`'s shorter budget) along with any other transport
             // failure — all non-fatal here, the async pipeline is the recovery.
-            logger.warning("AssemblyAI sync transport error (non-fatal, \(durationSeconds, privacy: .public)s clip): \(error.localizedDescription, privacy: .public) — falling back to async")
+            logger.warning("AssemblyAI sync transport error (non-fatal, \(durationSeconds, privacy: .public)s clip): \(AppLogger.errorSummary(error), privacy: .public) — falling back to async")
             return nil
         }
 

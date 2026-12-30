@@ -619,7 +619,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                     data: [
                         "errorDomain": nsError.domain,
                         "errorCode": nsError.code,
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "language": languageLabel,
                         "modelId": modelId
                     ]

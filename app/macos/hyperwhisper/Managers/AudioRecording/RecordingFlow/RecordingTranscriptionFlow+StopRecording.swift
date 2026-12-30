@@ -272,7 +272,7 @@ extension RecordingTranscriptionFlow {
                         "modeId": reportedModeId,
                         "audioFileExists": FileManager.default.fileExists(atPath: audioURL.path),
                         "audioFileSizeBytes": unreadableFileSize,
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "recordingsFolderIsDefault": !recordingsFolder.isEmpty && recordingsFolder == defaultRecordingsFolder,
                         "recordingsFolderIsInHome": recordingsFolder.hasPrefix(NSHomeDirectory() + "/"),
                         "recordingsFolderWritable": !recordingsFolder.isEmpty && FileManager.default.isWritableFile(atPath: recordingsFolder)

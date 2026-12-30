@@ -37,7 +37,7 @@ enum LocalAPIResponder {
                 body: data
             )
         } catch {
-            AppLogger.network.error("LocalAPI encoding failure · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI encoding failure · \(AppLogger.errorSummary(error), privacy: .public)")
             // Fallback: minimal failure envelope so the client still gets JSON.
             return failure(code: .transcriptionFailed, message: "Failed to encode response", hint: nil)
         }

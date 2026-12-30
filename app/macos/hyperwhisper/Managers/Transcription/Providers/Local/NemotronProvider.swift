@@ -431,7 +431,7 @@ final class NemotronProvider: TranscriptionProvider {
                     "errorCode": nsError.code,
                     "variant": variant.rawValue,
                     "modelId": modelId,
-                    "audioFileExtension": audioURL.pathExtension,
+                    "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                 ]
                 if let attrs = try? fm.attributesOfItem(atPath: audioURL.path),
                    let size = attrs[.size] as? Int64 {

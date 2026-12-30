@@ -172,7 +172,7 @@ final class RustLicenseStore: KeyValueStore {
             // Keep legacy data so a later launch can retry, but get() never
             // falls back to it. Do not include any credential value in the log.
             AppLogger.network.error(
-                "License Keychain migration failed: \(error.localizedDescription, privacy: .public)"
+                "License Keychain migration failed: \(AppLogger.errorSummary(error), privacy: .public)"
             )
         }
     }
@@ -295,7 +295,7 @@ final class RustLicenseStore: KeyValueStore {
                 return true
             } catch {
                 AppLogger.network.error(
-                    "License Keychain transaction commit failed: \(error.localizedDescription, privacy: .public)"
+                    "License Keychain transaction commit failed: \(AppLogger.errorSummary(error), privacy: .public)"
                 )
                 return false
             }
@@ -317,7 +317,7 @@ final class RustLicenseStore: KeyValueStore {
                 return true
             } catch {
                 AppLogger.network.error(
-                    "Imported license Keychain write failed: \(error.localizedDescription, privacy: .public)"
+                    "Imported license Keychain write failed: \(AppLogger.errorSummary(error), privacy: .public)"
                 )
                 return false
             }
@@ -336,7 +336,7 @@ final class RustLicenseStore: KeyValueStore {
                 return true
             } catch {
                 AppLogger.network.error(
-                    "License Keychain delete failed: \(error.localizedDescription, privacy: .public)"
+                    "License Keychain delete failed: \(AppLogger.errorSummary(error), privacy: .public)"
                 )
                 return false
             }
@@ -361,7 +361,7 @@ final class RustLicenseStore: KeyValueStore {
                 commitLicenseRecordSnapshot(replacement)
             } catch {
                 AppLogger.network.error(
-                    "License Keychain update failed: \(error.localizedDescription, privacy: .public)"
+                    "License Keychain update failed: \(AppLogger.errorSummary(error), privacy: .public)"
                 )
             }
         }
@@ -401,7 +401,7 @@ final class RustLicenseStore: KeyValueStore {
                 return Self.storedKeyRead(from: record)
             } catch {
                 AppLogger.network.error(
-                    "License Keychain fresh read failed: \(error.localizedDescription, privacy: .public)"
+                    "License Keychain fresh read failed: \(AppLogger.errorSummary(error), privacy: .public)"
                 )
                 return .unavailable
             }
@@ -441,7 +441,7 @@ final class RustLicenseStore: KeyValueStore {
         } catch {
             loaded = .none
             AppLogger.network.error(
-                "License Keychain read failed: \(error.localizedDescription, privacy: .public)"
+                "License Keychain read failed: \(AppLogger.errorSummary(error), privacy: .public)"
             )
         }
 

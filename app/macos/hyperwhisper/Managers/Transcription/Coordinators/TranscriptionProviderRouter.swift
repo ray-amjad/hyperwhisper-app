@@ -385,7 +385,7 @@ class TranscriptionProviderRouter {
         do {
             _ = try await server.ensureRunning(modelId: resolved.id, modelURL: modelURL)
         } catch {
-            AppLogger.network.error("Local LLM pre-flight failed · model=\(resolved.id, privacy: .public) · error=\(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("Local LLM pre-flight failed · model=\(resolved.id, privacy: .public) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             throw TranscriptionError.localRuntimeUnavailable(reason: error.localizedDescription)
         }
     }

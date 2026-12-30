@@ -283,12 +283,12 @@ enum CloudAudioFormatRecovery {
 
     // MARK: - Diagnostics
 
-    /// Lowercased file extension, or `"none"`. EXTENSION ONLY — never a path or
+    /// Known audio format, "other" or "none". EXTENSION ONLY — never a path or
     /// a file name: this code path has already leaked a real user home directory
     /// into an error report once.
     private static func displayExtension(of url: URL) -> String {
-        let ext = url.pathExtension.lowercased()
-        return ext.isEmpty ? "none" : ext
+        let ext = url.pathExtension
+        return ext.isEmpty ? "none" : AudioConstants.diagnosticAudioFormat(ext)
     }
 
     /// One breadcrumb per recovery attempt, so a retry that still fails is

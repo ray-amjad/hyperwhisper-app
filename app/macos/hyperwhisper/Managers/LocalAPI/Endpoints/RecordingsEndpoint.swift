@@ -90,7 +90,7 @@ enum RecordingsEndpoint {
             do {
                 results = try context.fetch(fetch) as? [NSManagedObject] ?? []
             } catch {
-                AppLogger.coreData.error("LocalAPI /recordings/search fetch failed · \(error.localizedDescription, privacy: .public)")
+                AppLogger.coreData.error("LocalAPI /recordings/search fetch failed · \(AppLogger.errorSummary(error), privacy: .public)")
                 throw error
             }
 
@@ -107,7 +107,7 @@ enum RecordingsEndpoint {
                 do {
                     total = try context.count(for: countFetch)
                 } catch {
-                    AppLogger.coreData.error("LocalAPI /recordings/search count failed · \(error.localizedDescription, privacy: .public)")
+                    AppLogger.coreData.error("LocalAPI /recordings/search count failed · \(AppLogger.errorSummary(error), privacy: .public)")
                     throw error
                 }
             }
@@ -137,7 +137,7 @@ enum RecordingsEndpoint {
             }
             return LocalAPIResponder.ok(RecordingResponse(ok: true, recording: Self.toDTO(row)))
         } catch {
-            AppLogger.coreData.error("LocalAPI /recordings/{id} fetch failed · \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("LocalAPI /recordings/{id} fetch failed · \(AppLogger.errorSummary(error), privacy: .public)")
             return LocalAPIResponder.failure(code: .transcriptionFailed, message: "Fetch failed: \(error.localizedDescription)")
         }
     }

@@ -284,7 +284,7 @@ class GeminiTranscriptionProvider: TranscriptionProvider {
                     AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · status=\(status, privacy: .public)")
                 }
             } catch {
-                AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · error=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             }
         }.value
     }

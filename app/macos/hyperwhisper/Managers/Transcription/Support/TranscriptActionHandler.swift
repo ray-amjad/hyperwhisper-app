@@ -214,7 +214,7 @@ class TranscriptActionHandler: ObservableObject {
             await showRetryErrorAlert(errorMessage)
             
             // The engine's own error: a mode name is user-typed text.
-            AppLogger.ui.error("Retry failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.ui.error("Retry failed: \(AppLogger.errorSummary(error), privacy: .public)")
             
             return .failed
         }

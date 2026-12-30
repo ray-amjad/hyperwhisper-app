@@ -165,7 +165,6 @@ final class LlamaServerController: ObservableObject {
     /// termination handler and the residency eviction compare against it too.
     private var launchGeneration: UInt64 = 0
     private var missingDependencyHinted = false
-    private var recentRuntimeLines: [String] = []
     private var lastHealthStatusCode: Int?
     private var lastHealthResponseSnippet: String?
 
@@ -318,7 +317,6 @@ final class LlamaServerController: ObservableObject {
 
         state = .starting(modelId: modelId)
         logger.info("🚀 Launching runtime for model \(modelId, privacy: .public)")
-        logger.debug("Resolved runtime model path: \(modelURL.path, privacy: .public)")
 
         let executableURL: URL
         do {
@@ -337,7 +335,7 @@ final class LlamaServerController: ObservableObject {
                 failure = "Runtime missing dependencies: \(missingFiles)"
                 error = .launchFailed(failure)
             case .copyFailed(let reason):
-                logger.error("❌ Runtime copy failed: \(reason, privacy: .public)")
+                logger.error("❌ Runtime copy failed")
                 failure = reason
                 error = .launchFailed(reason)
             }
@@ -499,7 +497,6 @@ final class LlamaServerController: ObservableObject {
         currentModelId = nil
         currentModelURL = nil
         missingDependencyHinted = false
-        recentRuntimeLines.removeAll()
         lastHealthStatusCode = nil
         lastHealthResponseSnippet = nil
         state = .stopped
@@ -671,7 +668,6 @@ final class LlamaServerController: ObservableObject {
         process.executableURL = executableURL
         process.arguments = arguments
         process.currentDirectoryURL = executableURL.deletingLastPathComponent()
-        recentRuntimeLines.removeAll()
         lastHealthStatusCode = nil
         lastHealthResponseSnippet = nil
 
@@ -692,10 +688,6 @@ final class LlamaServerController: ObservableObject {
         environment["DYLD_LIBRARY_PATH"] = searchPaths.joined(separator: ":")
         #endif
         process.environment = environment
-
-        logger.debug("Runtime executable: \(executableURL.path, privacy: .public)")
-        logger.debug("Runtime working directory: \(process.currentDirectoryURL?.path ?? "<nil>", privacy: .public)")
-        logger.debug("Runtime launch arguments: \(arguments.joined(separator: " "), privacy: .public)")
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
@@ -766,7 +758,7 @@ final class LlamaServerController: ObservableObject {
         do {
             try process.run()
         } catch {
-            logger.error("❌ Failed to launch llama-server: \(error.localizedDescription, privacy: .public)")
+            logger.error("❌ Failed to launch llama-server: \(AppLogger.errorSummary(error), privacy: .public)")
             throw Error.launchFailed(error.localizedDescription)
         }
 
@@ -915,7 +907,7 @@ final class LlamaServerController: ObservableObject {
                     }
                 } catch {
                     if self.process == nil || self.process?.isRunning == false {
-                        self.logger.error("Local runtime became unavailable during readiness polling: \(error.localizedDescription, privacy: .public)")
+                        self.logger.error("Local runtime became unavailable during readiness polling: \(AppLogger.errorSummary(error), privacy: .public)")
                         self.logCapturedRuntimeDiagnostics(reason: "runtime unavailable during readiness polling")
                         return false
                     }
@@ -943,17 +935,10 @@ final class LlamaServerController: ObservableObject {
         line.contains("Library not loaded") || line.contains("libmtmd.dylib") || line.contains("image not found")
     }
 
-    /// Handles lines a `RuntimeOutputReader` read from the launch that owned
-    /// `generation`. A launch that `stop()` has since replaced still has its
-    /// lines logged, but they no longer feed the diagnostics buffer or the
-    /// runtime state.
+    /// The runtime can echo the full model path. Log only recognized failures.
     private func handleRuntimeOutput(_ lines: [String], isStderr: Bool, generation: UInt64) {
-        let level: OSLogType = isStderr ? .error : .debug
-        let source = isStderr ? "stderr" : "stdout"
+        guard generation == launchGeneration else { return }
         for message in lines {
-            logger.log(level: level, "[llama] \(message, privacy: .public)")
-            guard generation == launchGeneration else { continue }
-            captureRuntimeLine("[\(source)] \(message)")
             if isStderr, Self.isMissingLibraryLine(message) {
                 if !missingDependencyHinted {
                     missingDependencyHinted = true
@@ -975,15 +960,8 @@ final class LlamaServerController: ObservableObject {
             if message.localizedCaseInsensitiveContains("error loading model") ||
                 message.localizedCaseInsensitiveContains("failed to load model") ||
                 message.localizedCaseInsensitiveContains("unknown model architecture") {
-                logger.error("Runtime model load diagnostic: \(message, privacy: .public)")
+                logger.error("Runtime reported a model load failure")
             }
-        }
-    }
-
-    private func captureRuntimeLine(_ line: String) {
-        recentRuntimeLines.append(line)
-        if recentRuntimeLines.count > 40 {
-            recentRuntimeLines.removeFirst(recentRuntimeLines.count - 40)
         }
     }
 
@@ -999,9 +977,6 @@ final class LlamaServerController: ObservableObject {
         }
         if let snippet = lastHealthResponseSnippet {
             logger.error("Last health response snippet: \(snippet, privacy: .public)")
-        }
-        if !recentRuntimeLines.isEmpty {
-            logger.error("Recent runtime output:\n\(self.recentRuntimeLines.joined(separator: "\n"), privacy: .public)")
         }
     }
 
@@ -1171,7 +1146,7 @@ final class LlamaServerController: ObservableObject {
             try data.write(to: pidFileURL, options: .atomic)
             logger.debug("📝 Saved PID \(pid) to tracking file")
         } catch {
-            logger.warning("Failed to save PID file: \(error.localizedDescription, privacy: .public)")
+            logger.warning("Failed to save PID file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
         #endif
     }
@@ -1186,7 +1161,7 @@ final class LlamaServerController: ObservableObject {
                 logger.debug("🗑️ Removed PID tracking file")
             }
         } catch {
-            logger.warning("Failed to remove PID file: \(error.localizedDescription, privacy: .public)")
+            logger.warning("Failed to remove PID file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
         #endif
     }

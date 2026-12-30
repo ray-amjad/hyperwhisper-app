@@ -216,7 +216,7 @@ private actor HistoryDataLoader {
                 }
                 snapshots = built
             } catch {
-                historyViewLogger.error("Failed fetching history snapshots: \(error.localizedDescription, privacy: .public)")
+                historyViewLogger.error("Failed fetching history snapshots: \(AppLogger.errorSummary(error), privacy: .public)")
                 return HistoryQueryResult(sections: [], objectIDs: [], hasMoreResults: false)
             }
 
@@ -1665,7 +1665,7 @@ private struct TranscriptDetailView<RetryMenu: View>: View {
                     isPlaying = true
                     scheduleCompletion(for: player)
                 } catch {
-                    historyViewLogger.error("Error playing audio: \(error, privacy: .public)")
+                    historyViewLogger.error("Error playing audio: \(AppLogger.errorSummary(error), privacy: .public)")
                     // The file can vanish between the check and the open. Re-check
                     // so a gone file drops the pane to the missing-audio banner.
                     Task { await refreshAudioMetadata() }

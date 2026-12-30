@@ -132,7 +132,7 @@ class AudioFileConverter {
         do {
             assetReader = try AVAssetReader(asset: asset)
         } catch {
-            AppLogger.audio.error("convertAudioToAAC: AVAssetReader init failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("convertAudioToAAC: AVAssetReader init failed: \(AppLogger.errorSummary(error), privacy: .public)")
             throw AudioError.exportFailed
         }
 
@@ -147,7 +147,7 @@ class AudioFileConverter {
         )
 
         guard assetReader.canAdd(readerOutput) else {
-            AppLogger.audio.error("convertAudioToAAC: reader.canAdd(output) returned false; readerError=\(assetReader.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("convertAudioToAAC: reader.canAdd(output) returned false; readerError=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
             throw AudioError.exportFailed
         }
         assetReader.add(readerOutput)
@@ -157,7 +157,7 @@ class AudioFileConverter {
         do {
             assetWriter = try AVAssetWriter(outputURL: destinationURL, fileType: .m4a)
         } catch {
-            AppLogger.audio.error("convertAudioToAAC: AVAssetWriter init failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("convertAudioToAAC: AVAssetWriter init failed: \(AppLogger.errorSummary(error), privacy: .public)")
             throw AudioError.exportFailed
         }
         // Optimize file for streaming (moves moov atom to start)
@@ -191,7 +191,7 @@ class AudioFileConverter {
         writerInput.expectsMediaDataInRealTime = false  // We're converting a file, not streaming
 
         guard assetWriter.canAdd(writerInput) else {
-            AppLogger.audio.error("convertAudioToAAC: writer.canAdd(input) returned false for AAC \(Int(sampleRate))Hz \(channels)ch @ \(bitrate)bps; writerError=\(assetWriter.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("convertAudioToAAC: writer.canAdd(input) returned false for AAC \(Int(sampleRate))Hz \(channels)ch @ \(bitrate)bps; writerError=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
             throw AudioError.exportFailed
         }
         assetWriter.add(writerInput)
@@ -278,7 +278,7 @@ class AudioFileConverter {
         do {
             try await exportSession.export()
         } catch {
-            AppLogger.audio.error("AVAssetExportSession: export() threw error - \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("AVAssetExportSession: export() threw error - \(AppLogger.errorSummary(error), privacy: .public)")
             throw error
         }
 
@@ -294,8 +294,7 @@ class AudioFileConverter {
             return (sampleRate: sampleRate, channels: channels)
 
         case .failed:
-            let errorDesc = exportSession.error?.localizedDescription ?? "unknown error"
-            AppLogger.audio.error("AVAssetExportSession: Export failed - \(errorDesc, privacy: .public)")
+            AppLogger.audio.error("AVAssetExportSession: Export failed - \(AppLogger.errorSummary(exportSession.error), privacy: .public)")
             throw exportSession.error ?? AudioError.exportFailed
 
         case .cancelled:
@@ -310,7 +309,7 @@ class AudioFileConverter {
 
     // MARK: - WAV Fallback Conversion
 
-    /// Lowercased file extension of `url`, or `"none"` when it has none.
+    /// Known audio format or "other" for `url`, or `"none"` when it has none.
     ///
     /// EXTENSION ONLY — never a path and never a file name. A source file name is
     /// user data (it can carry a document title, a person's name, a case number),
@@ -322,8 +321,8 @@ class AudioFileConverter {
     /// `CloudAudioFormatRecovery.displayExtension` — the audio layer must not
     /// depend on the cloud-transcription layer just to sanitize a log line.
     private static func loggableExtension(of url: URL) -> String {
-        let ext = url.pathExtension.lowercased()
-        return ext.isEmpty ? "none" : ext
+        let ext = url.pathExtension
+        return ext.isEmpty ? "none" : AudioConstants.diagnosticAudioFormat(ext)
     }
 
     /// Decode any supported audio container to a 16 kHz / mono / 16-bit LPCM WAV file
@@ -406,7 +405,7 @@ class AudioFileConverter {
         do {
             assetReader = try AVAssetReader(asset: asset)
         } catch {
-            AppLogger.audio.error("convertAudioToWAV: AVAssetReader init failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("convertAudioToWAV: AVAssetReader init failed: \(AppLogger.errorSummary(error), privacy: .public)")
             throw AudioError.exportFailed
         }
 
@@ -425,7 +424,7 @@ class AudioFileConverter {
         )
 
         guard assetReader.canAdd(readerOutput) else {
-            AppLogger.audio.error("convertAudioToWAV: reader.canAdd(output) returned false; readerError=\(assetReader.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("convertAudioToWAV: reader.canAdd(output) returned false; readerError=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
             throw AudioError.exportFailed
         }
         assetReader.add(readerOutput)
@@ -437,7 +436,7 @@ class AudioFileConverter {
         do {
             assetWriter = try AVAssetWriter(outputURL: destinationURL, fileType: .wav)
         } catch {
-            AppLogger.audio.error("convertAudioToWAV: AVAssetWriter init failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("convertAudioToWAV: AVAssetWriter init failed: \(AppLogger.errorSummary(error), privacy: .public)")
             throw AudioError.exportFailed
         }
 
@@ -457,7 +456,7 @@ class AudioFileConverter {
         writerInput.expectsMediaDataInRealTime = false  // We're converting a file, not streaming
 
         guard assetWriter.canAdd(writerInput) else {
-            AppLogger.audio.error("convertAudioToWAV: writer.canAdd(input) returned false for LPCM \(Int(targetSampleRate))Hz \(targetChannels)ch; writerError=\(assetWriter.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("convertAudioToWAV: writer.canAdd(input) returned false for LPCM \(Int(targetSampleRate))Hz \(targetChannels)ch; writerError=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
             throw AudioError.exportFailed
         }
         assetWriter.add(writerInput)
@@ -514,12 +513,12 @@ class AudioFileConverter {
     ) async throws {
         // Start reading and writing
         guard assetReader.startReading() else {
-            AppLogger.audio.error("\(logPrefix, privacy: .public): reader.startReading() failed; status=\(assetReader.status.rawValue) error=\(assetReader.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("\(logPrefix, privacy: .public): reader.startReading() failed; status=\(assetReader.status.rawValue) error=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
             throw AudioError.exportFailed
         }
 
         guard assetWriter.startWriting() else {
-            AppLogger.audio.error("\(logPrefix, privacy: .public): writer.startWriting() failed; status=\(assetWriter.status.rawValue) error=\(assetWriter.error?.localizedDescription ?? "nil", privacy: .public)")
+            AppLogger.audio.error("\(logPrefix, privacy: .public): writer.startWriting() failed; status=\(assetWriter.status.rawValue) error=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
             throw AudioError.exportFailed
         }
 
@@ -551,7 +550,7 @@ class AudioFileConverter {
                         if !writerInput.append(sampleBuffer) {
                             // Append failed - atomically mark as finished and cancel
                             if isFinished.exchange(true, ordering: .acquiring) == false {
-                                AppLogger.audio.error("\(logPrefix, privacy: .public): writerInput.append() returned false; writerStatus=\(assetWriter.status.rawValue) writerError=\(assetWriter.error?.localizedDescription ?? "nil", privacy: .public)")
+                                AppLogger.audio.error("\(logPrefix, privacy: .public): writerInput.append() returned false; writerStatus=\(assetWriter.status.rawValue) writerError=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
                                 assetReader.cancelReading()
                                 assetWriter.cancelWriting()
                                 continuation.resume(returning: false)
@@ -566,7 +565,7 @@ class AudioFileConverter {
 
                             // Check reader status to distinguish success from failure
                             if assetReader.status == .failed || assetReader.status == .cancelled {
-                                AppLogger.audio.error("\(logPrefix, privacy: .public): reader ended in status=\(assetReader.status.rawValue) error=\(assetReader.error?.localizedDescription ?? "nil", privacy: .public)")
+                                AppLogger.audio.error("\(logPrefix, privacy: .public): reader ended in status=\(assetReader.status.rawValue) error=\(AppLogger.errorSummary(assetReader.error), privacy: .public)")
                                 assetWriter.cancelWriting()
                                 continuation.resume(returning: false)
                             } else {
@@ -574,7 +573,7 @@ class AudioFileConverter {
                                 assetWriter.finishWriting {
                                     let completed = assetWriter.status == .completed
                                     if !completed {
-                                        AppLogger.audio.error("\(logPrefix, privacy: .public): writer.finishWriting completed with status=\(assetWriter.status.rawValue) error=\(assetWriter.error?.localizedDescription ?? "nil", privacy: .public)")
+                                        AppLogger.audio.error("\(logPrefix, privacy: .public): writer.finishWriting completed with status=\(assetWriter.status.rawValue) error=\(AppLogger.errorSummary(assetWriter.error), privacy: .public)")
                                     }
                                     continuation.resume(returning: completed)
                                 }
@@ -735,7 +734,7 @@ class AudioFileConverter {
             do {
                 tracks = try await asset.loadTracks(withMediaType: .audio)
             } catch {
-                AppLogger.audio.warning("Failed to load audio tracks: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.warning("Failed to load audio tracks: \(AppLogger.errorSummary(error), privacy: .public)")
                 return false
             }
         } else {

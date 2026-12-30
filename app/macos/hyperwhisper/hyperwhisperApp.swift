@@ -831,7 +831,7 @@ struct MenuBarIconView: View {
                 // Silently clean up leftover Gemma model files
                 if hasGemmaFiles {
                     try? FileManager.default.removeItem(at: gemmaDir)
-                    AppLogger.ui.info("🗑️ Cleaned up Gemma model files at \(gemmaDir.path, privacy: .public)")
+                    AppLogger.ui.info("🗑️ Cleaned up Gemma model files")
                 }
 
                 // A failed save leaves the flag unset, so the next launch
@@ -876,7 +876,7 @@ struct MenuBarIconView: View {
                 .appendingPathComponent("hyperwhisper/qwen")
             if FileManager.default.fileExists(atPath: oldQwenDir.path) {
                 try? FileManager.default.removeItem(at: oldQwenDir)
-                AppLogger.ui.info("Cleaned up old Qwen model directory at \(oldQwenDir.path, privacy: .public)")
+                AppLogger.ui.info("Cleaned up old Qwen model directory")
             }
 
             // Only after the save: a re-run is safe, it matches only `local_qwen` rows.

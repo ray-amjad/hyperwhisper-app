@@ -83,7 +83,6 @@ extension AccessibilityHelper {
 
             if opened {
                 logger.info("   ℹ️ IMPORTANT: Look for 'hyperwhisper' or 'HyperWhisper' in the list")
-                logger.info("   ℹ️ Enable the entry that matches: \(Bundle.main.bundlePath, privacy: .public)")
             }
         }
     }

@@ -729,7 +729,7 @@ final class ParakeetProvider: TranscriptionProvider {
                     "errorCode": nsError.code,
                     "modelVersion": String(describing: targetVersion),
                     "modelId": modelId,
-                    "audioFileExtension": audioURL.pathExtension,
+                    "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                 ]
                 if let attrs = try? fm.attributesOfItem(atPath: audioURL.path) {
                     if let size = attrs[.size] as? Int64 {

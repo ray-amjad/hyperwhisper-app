@@ -273,7 +273,7 @@ class LocalModelManager: NSObject, ObservableObject {
 
     /// Refresh available and downloaded model lists by checking the models directory.
     func refreshCatalog() {
-        logger.info("Refreshing local model catalog at: \(self.directory.path, privacy: .public)")
+        logger.info("Refreshing local model catalog")
 
         var updated: [LocalModel] = []
         for item in Self.catalog {
@@ -382,7 +382,7 @@ class LocalModelManager: NSObject, ObservableObject {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
-            logger.error("Failed to create models directory before download: \(error, privacy: .public)")
+            logger.error("Failed to create models directory before download: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Could not create models directory"
             return
         }
@@ -484,7 +484,7 @@ class LocalModelManager: NSObject, ObservableObject {
             checksumStates.removeValue(forKey: modelId)
             refreshCatalog()
         } catch {
-            logger.error("Failed to delete local model: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to delete local model: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Failed to delete model \(model.displayName)."
         }
     }
@@ -498,10 +498,10 @@ class LocalModelManager: NSObject, ObservableObject {
                     withIntermediateDirectories: true,
                     attributes: nil
                 )
-                logger.info("Created local models directory: \(self.directory.path, privacy: .public)")
+                logger.info("Created local models directory")
             }
         } catch {
-            logger.error("Failed to create local models directory: \(error, privacy: .public)")
+            logger.error("Failed to create local models directory: \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
@@ -530,7 +530,7 @@ class LocalModelManager: NSObject, ObservableObject {
         case .success(let digest):
             updateChecksumState(for: modelId, expected: model.sha256, actual: digest)
         case .failure(let error):
-            logger.error("Checksum computation failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Checksum computation failed: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Checksum failed for \(model.displayName)."
             checksumStates[modelId] = .invalid(expected: model.sha256, actual: "error")
         }
@@ -551,9 +551,9 @@ class LocalModelManager: NSObject, ObservableObject {
             if case .success(let digest) = result, let stamp = ModelFileStamp(destinationURL) {
                 remember(digest, for: destinationURL, stamp: stamp)
             }
-            logger.info("Successfully saved local model: \(destinationURL.path, privacy: .public)")
+            logger.info("Successfully saved local model")
         } catch {
-            logger.error("Failed to move model file: \(error, privacy: .public)")
+            logger.error("Failed to move model file: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Could not save model \(model.displayName): \(error.localizedDescription)"
             try? FileManager.default.removeItem(at: tempURL)
         }
@@ -672,7 +672,7 @@ extension LocalModelManager: URLSessionDataDelegate {
                 return
             }
             if !(error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled) {
-                self.logger.error("Download failed: \(modelId, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                self.logger.error("Download failed: \(modelId, privacy: .public) - \(AppLogger.errorSummary(error), privacy: .public)")
 
                 if error.domain == NSURLErrorDomain {
                     switch error.code {

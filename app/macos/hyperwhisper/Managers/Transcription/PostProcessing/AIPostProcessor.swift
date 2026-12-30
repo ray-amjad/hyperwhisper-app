@@ -370,7 +370,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.warning("Could not build the post-processing request for \(provider.displayName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.warning("Could not build the post-processing request for \(provider.displayName, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.timeoutInterval = 30
@@ -458,7 +458,7 @@ class AIPostProcessor: ObservableObject {
             try Self.rethrowIfCancelled(error)
             // FALLBACK:
             // If all retries fail, return the original text
-            AppLogger.transcription.error("AI post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("AI post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
 
             // NOTIFY USER of actionable credential errors (can be fixed in Settings)
             if let transcriptionError = error as? TranscriptionError,
@@ -821,7 +821,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.warning("Could not build the streaming post-processing request: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.warning("Could not build the streaming post-processing request: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
@@ -847,7 +847,7 @@ class AIPostProcessor: ObservableObject {
         var sawTerminator = false
         do {
             AppLogger.network.debug("Starting streaming post-processing via SSE")
-            AppLogger.network.info("POST (streaming) \(request.url?.absoluteString ?? "", privacy: .public)")
+            AppLogger.network.info("POST (streaming) \(provider.displayName, privacy: .public)")
             AppLogger.network.debug("Request model: \(languageModel, privacy: .public)")
             AppLogger.network.debug("Request provider: \(provider.displayName, privacy: .public)")
             let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -978,19 +978,19 @@ class AIPostProcessor: ObservableObject {
                 // partial text only lived in the preview surface — nothing was typed — so
                 // deliver the RAW transcript instead of throwing .streamingInterrupted
                 // (which the error handler treats as a total failure and pastes nothing).
-                AppLogger.transcription.warning("Streaming interrupted after partial output — delivering raw transcript: \(error.localizedDescription, privacy: .public)")
+                AppLogger.transcription.warning("Streaming interrupted after partial output — delivering raw transcript: \(AppLogger.errorSummary(error), privacy: .public)")
                 emitStreamingUpdate("")
                 onPostProcessingError?(.localRuntimeUnavailable(reason: error.localizedDescription))
                 return trimmed
             } else {
                 // No chunks arrived — check if this is an actionable credential error
-                AppLogger.transcription.debug("Streaming failed early: \(error.localizedDescription, privacy: .public)")
+                AppLogger.transcription.debug("Streaming failed early: \(AppLogger.errorSummary(error), privacy: .public)")
 
                 // NOTIFY USER of actionable credential errors (can be fixed in Settings)
                 // Return original text as fallback instead of retrying (avoids duplicate request)
                 if let transcriptionError = error as? TranscriptionError,
                    transcriptionError.shouldSurfaceInline {
-                    AppLogger.transcription.warning("Streaming post-processing failed with actionable error: \(transcriptionError.localizedDescription, privacy: .public)")
+                    AppLogger.transcription.warning("Streaming post-processing failed with actionable error: \(AppLogger.errorSummary(transcriptionError), privacy: .public)")
                     onPostProcessingError?(transcriptionError)
                     return trimmed
                 }
@@ -1109,7 +1109,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.error("Failed to build the HyperWhisper Cloud post-processing request: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Failed to build the HyperWhisper Cloud post-processing request: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
 
@@ -1360,7 +1360,7 @@ class AIPostProcessor: ObservableObject {
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {
-            AppLogger.transcription.error("Custom endpoint post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Custom endpoint post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return text
         }
         request.timeoutInterval = 60
@@ -1442,7 +1442,7 @@ class AIPostProcessor: ObservableObject {
         } catch {
             try Self.rethrowIfCancelled(error)
             // FALLBACK: Return original text on failure
-            AppLogger.transcription.error("Custom endpoint post-processing failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Custom endpoint post-processing failed: \(AppLogger.errorSummary(error), privacy: .public)")
 
             // NOTIFY USER of actionable credential errors (can be fixed in Settings)
             if let transcriptionError = error as? TranscriptionError,
@@ -1501,7 +1501,7 @@ class AIPostProcessor: ObservableObject {
             }
             return resolvedId
         } catch {
-            AppLogger.transcription.error("Local LLM runtime not ready: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Local LLM runtime not ready: \(AppLogger.errorSummary(error), privacy: .public)")
             onPostProcessingError?(TranscriptionError.localRuntimeUnavailable(reason: error.localizedDescription))
             return nil
         }
@@ -1518,7 +1518,7 @@ class AIPostProcessor: ObservableObject {
         } catch let error as LlamaServerController.Error {
             switch error {
             case .launchFailed, .healthCheckFailed:
-                AppLogger.transcription.warning("Local runtime launch failed (\(error.localizedDescription, privacy: .public)) — retrying once")
+                AppLogger.transcription.warning("Local runtime launch failed (\(AppLogger.errorSummary(error), privacy: .public)) — retrying once")
                 return try await server.ensureRunning(modelId: resolved.id, modelURL: modelURL)
             case .executableNotFound, .modelNotFound, .unsupportedArchitecture, .needsNativeRelaunch:
                 throw error

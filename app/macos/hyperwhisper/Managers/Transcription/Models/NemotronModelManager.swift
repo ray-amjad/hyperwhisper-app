@@ -738,7 +738,7 @@ final class NemotronModelManager: ObservableObject {
                 PartialDownloadCleanup.removeResumeTempFile(for: error)
                 if cancelled() { break }
                 lastError = error
-                logger.warning("Nemotron \(variant.rawValue, privacy: .public) attempt \(attempt + 1)/\(Constants.maxDownloadAttempts) failed: \(error.localizedDescription, privacy: .public)")
+                logger.warning("Nemotron \(variant.rawValue, privacy: .public) attempt \(attempt + 1)/\(Constants.maxDownloadAttempts) failed: \(AppLogger.errorSummary(error), privacy: .public)")
                 // Retire this attempt's callbacks so a straggler can't reinsert stale progress.
                 invalidateProgressCallbacks(modelId)
                 if attempt < Constants.maxDownloadAttempts - 1 {
@@ -821,10 +821,10 @@ final class NemotronModelManager: ObservableObject {
         do {
             if FileManager.default.fileExists(atPath: directory.path) {
                 try FileManager.default.removeItem(at: directory)
-                logger.info("Removed Nemotron \(variant.rawValue, privacy: .public) at \(directory.path, privacy: .public)")
+                logger.info("Removed Nemotron \(variant.rawValue, privacy: .public)")
             }
         } catch {
-            logger.error("Failed to delete Nemotron \(variant.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to delete Nemotron \(variant.rawValue, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = error.localizedDescription
         }
         refreshState()

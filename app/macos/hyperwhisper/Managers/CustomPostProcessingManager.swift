@@ -293,7 +293,7 @@ class CustomPostProcessingManager: ObservableObject {
             } catch {
                 // NON-CRITICAL ERROR: API key copy failed
                 // Continue with duplication - user can add key manually via Edit
-                logger.warning("Failed to copy API key for duplicated endpoint: \(error.localizedDescription, privacy: .public)")
+                logger.warning("Failed to copy API key for duplicated endpoint: \(AppLogger.errorSummary(error), privacy: .public)")
                 // Clear test status since endpoint may not work without API key
                 newEndpoint.clearTestStatus()
             }
@@ -417,10 +417,10 @@ class CustomPostProcessingManager: ObservableObject {
             return .success(responsePreview: content)
 
         } catch let error as URLError {
-            logger.error("Endpoint test network error: \(error.localizedDescription, privacy: .public)")
+            logger.error("Endpoint test network error: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(error: "Network error: \(error.localizedDescription)")
         } catch {
-            logger.error("Endpoint test error: \(error.localizedDescription, privacy: .public)")
+            logger.error("Endpoint test error: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(error: error.localizedDescription)
         }
     }
@@ -442,7 +442,7 @@ class CustomPostProcessingManager: ObservableObject {
             endpoints = try decoder.decode([CustomPostProcessingEndpoint].self, from: data)
             logger.info("Loaded \(self.endpoints.count, privacy: .public) custom endpoints")
         } catch {
-            logger.error("Failed to decode custom endpoints: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to decode custom endpoints: \(AppLogger.errorSummary(error), privacy: .public)")
             endpoints = []
         }
     }
@@ -459,7 +459,7 @@ class CustomPostProcessingManager: ObservableObject {
 
             logger.debug("Saved \(self.endpoints.count, privacy: .public) custom endpoints")
         } catch {
-            logger.error("Failed to encode custom endpoints: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to encode custom endpoints: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Failed to save endpoints: \(error.localizedDescription)"
         }
     }

@@ -450,7 +450,7 @@ extension TranscriptionPipeline {
             }
             if let postProcessingPreflightFailure {
                 AppLogger.transcription.warning(
-                    "Post-processing pre-flight failed with a non-fatal error; keeping the raw transcript and skipping AI post-processing · error=\(postProcessingPreflightFailure.localizedDescription, privacy: .public)"
+                    "Post-processing pre-flight failed with a non-fatal error; keeping the raw transcript and skipping AI post-processing · error=\(AppLogger.errorSummary(postProcessingPreflightFailure), privacy: .public)"
                 )
                 // Only report the skip when the raw transcript is what the user
                 // gets. Server-side AI text, when present, is used below and
@@ -1082,7 +1082,7 @@ extension TranscriptionPipeline {
             "fileExists": fileExists,
             "fileReadable": fileReadable,
             "fileSizeBytes": fileSizeBytes,
-            "fileExtension": audioURL.pathExtension,
+            "fileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
             "usedCAFFallback": audioURL.pathExtension.lowercased() == "caf",
             "errorType": String(describing: type(of: error)),
             "errorDomain": (error as NSError).domain,

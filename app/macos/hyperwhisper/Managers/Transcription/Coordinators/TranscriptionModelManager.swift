@@ -302,7 +302,7 @@ class TranscriptionModelManager: ObservableObject {
                     modelReadyState = .ready(name: "Apple Speech")
                 } catch {
                     guard generation == preparationGeneration else { return }
-                    AppLogger.models.error("Failed to prepare Speech Analyzer: \(error.localizedDescription, privacy: .public)")
+                    AppLogger.models.error("Failed to prepare Speech Analyzer: \(AppLogger.errorSummary(error), privacy: .public)")
                     modelReadyState = .none
                     onStateChange?(.error(message: "Failed to prepare Speech Analyzer."))
                 }
@@ -415,7 +415,7 @@ class TranscriptionModelManager: ObservableObject {
                 modelReadyState = .unavailable(name: displayName)
             } catch {
                 guard generation == preparationGeneration else { return }
-                AppLogger.models.error("Failed to prepare Qwen3 ASR provider: \(error.localizedDescription, privacy: .public)")
+                AppLogger.models.error("Failed to prepare Qwen3 ASR provider: \(AppLogger.errorSummary(error), privacy: .public)")
                 modelReadyState = .none
                 // Both compute units failed: show the error that says what to
                 // do next, not only "Failed to prepare".
@@ -499,7 +499,7 @@ class TranscriptionModelManager: ObservableObject {
                 modelReadyState = .unavailable(name: displayName)
             } catch {
                 guard generation == preparationGeneration else { return }
-                AppLogger.models.error("Failed to prepare Nemotron: \(error.localizedDescription, privacy: .public)")
+                AppLogger.models.error("Failed to prepare Nemotron: \(AppLogger.errorSummary(error), privacy: .public)")
                 // A failed load (a broken variant, #1632) must not leave the status
                 // bar on Loading; the Library row offers Re-download.
                 if !showSpeechCapabilityErrorIfNeeded(error) {
@@ -575,7 +575,7 @@ class TranscriptionModelManager: ObservableObject {
         } catch let serverError as LlamaServerController.Error {
             handleLocalRuntimeError(serverError)
         } catch {
-            AppLogger.transcription.error("Unexpected local runtime error: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Unexpected local runtime error: \(AppLogger.errorSummary(error), privacy: .public)")
             appState?.showError("llama.runtime.genericError".localized(arguments: error.localizedDescription))
         }
     }
@@ -672,7 +672,7 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.models.info("Model \(model.rawValue) is preloaded and warmed")
         } catch {
             // Non-fatal: we'll still be able to load on first use
-            AppLogger.models.debug("Failed to preload model \(model.rawValue): \(error.localizedDescription, privacy: .public)")
+            AppLogger.models.debug("Failed to preload model \(model.rawValue): \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
@@ -763,7 +763,7 @@ class TranscriptionModelManager: ObservableObject {
             modelReadyState = .unavailable(name: target.name)
         } catch {
             guard generation == preparationGeneration else { return }
-            AppLogger.models.error("Failed to load model \(target.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            AppLogger.models.error("Failed to load model \(target.rawValue, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             modelReadyState = .none
             onStateChange?(.error(message: "Failed to load \(target.rawValue)."))
             if AppLogger.isErrorLoggingEnabled {

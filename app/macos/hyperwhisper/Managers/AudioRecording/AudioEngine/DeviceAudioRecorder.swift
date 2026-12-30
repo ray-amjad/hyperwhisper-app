@@ -266,7 +266,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
                 }
                 return format
             } catch {
-                AppLogger.audio.error("installTap refused the tap format (\(format.sampleRate, privacy: .public) Hz, \(format.channelCount, privacy: .public) ch): \((error as NSError).localizedFailureReason ?? "no reason", privacy: .public)")
+                AppLogger.audio.error("installTap refused the tap format (\(format.sampleRate, privacy: .public) Hz, \(format.channelCount, privacy: .public) ch): \(AppLogger.errorSummary(error), privacy: .public)")
                 lastRefused = format
                 // Clear anything the refused call left on the bus before the next try.
                 inputNode.removeTap(onBus: 0)
@@ -498,7 +498,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
                 writeFailed = false
                 tapLock.unlock()
             } catch {
-                AppLogger.audio.error("Could not create the WAV for the chosen microphone: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.error("Could not create the WAV for the chosen microphone: \(AppLogger.errorSummary(error), privacy: .public)")
                 return false
             }
         }
@@ -507,7 +507,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
         do {
             try startEngine(newEngine, deviceID: deviceID)
         } catch {
-            AppLogger.audio.error("Could not start capture on the chosen microphone (device \(self.deviceID, privacy: .public)): \(String(describing: error), privacy: .public)")
+            AppLogger.audio.error("Could not start capture on the chosen microphone (device \(self.deviceID, privacy: .public)): \(AppLogger.errorSummary(error), privacy: .public)")
             tapLock.lock()
             pipeline = nil
             file = nil
@@ -745,7 +745,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
             try FileManager.default.removeItem(at: url)
             return true
         } catch {
-            AppLogger.audio.warning("Could not delete the chosen microphone's WAV: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.warning("Could not delete the chosen microphone's WAV: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -777,7 +777,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
             // back a truncated file as a success. Later buffers are dropped, so this
             // logs once rather than at buffer rate.
             writeFailed = true
-            AppLogger.audio.error("Writing the chosen microphone's audio failed - stopping capture: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("Writing the chosen microphone's audio failed - stopping capture: \(AppLogger.errorSummary(error), privacy: .public)")
             // The tap thread holds `tapLock` here (and `flushPipelineLocked` may also
             // hold `controlLock`), so the stop runs on the restart queue, which takes
             // `controlLock` before `tapLock` like every other path.
@@ -988,7 +988,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
             do {
                 try startEngine(newEngine, deviceID: candidate)
             } catch {
-                AppLogger.audio.notice("Could not reopen capture on device \(candidate, privacy: .public): \(String(describing: error), privacy: .public)")
+                AppLogger.audio.notice("Could not reopen capture on device \(candidate, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
                 continue
             }
             engine = newEngine
@@ -1161,7 +1161,7 @@ final class DeviceCapturePipeline {
                 return source
             }
             if status == .error {
-                AppLogger.audio.warning("Chosen microphone conversion error: \(error?.localizedDescription ?? "unknown", privacy: .public)")
+                AppLogger.audio.warning("Chosen microphone conversion error: \(AppLogger.errorSummary(error), privacy: .public)")
                 return
             }
             if outputBuffer.frameLength == 0 { return }

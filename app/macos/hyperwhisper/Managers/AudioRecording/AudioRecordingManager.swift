@@ -1230,7 +1230,7 @@ class AudioRecordingManager: NSObject, ObservableObject {
             AppLogger.audio.info("Input-level preview started")
             return true
         } catch {
-            AppLogger.audio.error("Failed to start input-level preview: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.error("Failed to start input-level preview: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }

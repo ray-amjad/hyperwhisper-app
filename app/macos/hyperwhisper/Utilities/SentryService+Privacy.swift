@@ -94,8 +94,9 @@ extension SentryService {
         "failedDeletions", "pathsAttempted",
 
         // Transcription failure (TranscriptionPipeline.transcriptionFailureExtras)
-        // and its tags. `transcriptionState` is the case name only;
-        // `fileExtension` is `pathExtension` alone.
+        // and its tags. `transcriptionState` is the case name only.
+        // Audio extensions use the fixed labels in AudioConstants.
+        "audioFileExtension", "sourceExtension",
         "actualProvider", "modelString", "useCloud", "modePreset", "modeIsSystemProvided",
         "language", "postProcessingMode", "postProcessingProvider", "shouldRunPostProcessing",
         "isHyperwhisperTranscription", "fileExists", "fileReadable", "fileSizeBytes",
@@ -345,8 +346,7 @@ extension SentryService {
 
     /// `options.beforeSendSpan`. The SDK's `http.client` span keeps the
     /// request URL in its data (`url`, `http.query`, `http.fragment`) and the
-    /// method and URL in its description, and tracing samples every
-    /// transaction, so every request the app makes passes through here.
+    /// method and URL in its description for sampled transactions.
     static func sanitize(_ span: Span) -> Span? {
         let data = span.data
         let scrubbed = SentryRedaction.scrubData(data)

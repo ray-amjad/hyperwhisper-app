@@ -63,11 +63,11 @@ extension BackupManager {
         // Write to file
         do {
             try jsonData.write(to: url, options: .atomic)
-            AppLogger.settings.info("Settings exported successfully to: \(url.path, privacy: .public)")
+            AppLogger.settings.info("Settings exported successfully")
             return true
         } catch {
             lastError = NSLocalizedString("settings.backup.export.error.write", value: "Failed to write backup file", comment: "")
-            AppLogger.settings.error("Failed to export settings: \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("Failed to export settings: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -420,7 +420,7 @@ extension BackupManager {
             recordJson = try macosSettingsToUniversalSettingsJson(macosJson: macosJson, existingMacosExtJson: nil)
         } catch {
             lastError = NSLocalizedString("settings.backup.export.error.encode", value: "Failed to encode backup data", comment: "")
-            AppLogger.settings.error("v2 export: macos->universal settings mapping failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("v2 export: macos->universal settings mapping failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return nil
         }
 

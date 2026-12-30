@@ -231,7 +231,7 @@ final class AppleSpeechAnalyzerProvider: TranscriptionProvider {
                         "locale": locale.identifier,
                         // Not the file NAME: the import flow makes it the user's
                         // own document name. The extension is the diagnostic part.
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "vocabularyCount": vocabulary.count,
                         "analyzerSelfCancelled": analyzerSelfCancelled
                     ]

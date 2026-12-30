@@ -416,7 +416,7 @@ class APIKeySettingsManager: ObservableObject {
             return true
         } catch {
             // Log error but don't crash - API key functionality should degrade gracefully
-            logger.error("❌ Failed to update \(type.displayName, privacy: .public) API key: \(error.localizedDescription, privacy: .public)")
+            logger.error("❌ Failed to update \(type.displayName, privacy: .public) API key: \(AppLogger.errorSummary(error), privacy: .public)")
             validationError = "Failed to save API key: \(error.localizedDescription)"
             return false
         }

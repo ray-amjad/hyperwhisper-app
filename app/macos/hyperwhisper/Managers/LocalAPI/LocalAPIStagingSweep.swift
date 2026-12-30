@@ -269,7 +269,7 @@ enum LocalAPIStagingSweep {
                 try fileManager.removeItem(at: entry)
                 removed.append(entry)
             } catch {
-                AppLogger.settings.error("\(label, privacy: .public): could not remove a stale entry · \(error.localizedDescription, privacy: .public)")
+                AppLogger.settings.error("\(label, privacy: .public): could not remove a stale entry · \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
 

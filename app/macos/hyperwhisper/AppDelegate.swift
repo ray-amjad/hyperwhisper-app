@@ -438,9 +438,7 @@ extension AppDelegate: SPUUpdaterDelegate {
         case 1002: // SUAppcastError
             logger.error("Appcast error - check feed URL and server", error: nsError)
         case 1003: // SURunningFromDiskImageError
-            logger.warning("App running from disk image - cannot update", context: [
-                "appPath": Bundle.main.bundlePath
-            ])
+            logger.warning("App running from disk image - cannot update")
         case 2000: // SURelaunchError
             logger.critical("Failed to relaunch after update", error: nsError)
         case 2001: // SUInstallationError

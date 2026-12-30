@@ -93,7 +93,7 @@ extension PersistenceController {
         if let filePathToRemove {
             do {
                 try FileManager.default.removeItem(atPath: filePathToRemove)
-                AppLogger.audio.debug("Deleted incomplete audio file: \(filePathToRemove, privacy: .public)")
+                AppLogger.audio.debug("Deleted incomplete audio file")
             } catch {
                 AppLogger.audio.debug("Could not delete incomplete audio file (may not exist): \(error.localizedDescription)")
             }
@@ -212,7 +212,7 @@ extension PersistenceController {
             let survivors = try context.fetch(request)
             return TranscriptAudioFiles.protectedPaths(for: survivors.map(Self.recordedAudioPaths(of:)))
         } catch {
-            AppLogger.coreData.error("Could not check owners of derived audio files; keeping them: \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("Could not check owners of derived audio files; keeping them: \(AppLogger.errorSummary(error), privacy: .public)")
             return Set(lookupPaths)
         }
     }

@@ -346,7 +346,7 @@ struct HomeView: View {
                 }
             } catch {
                 // Keep what is showing; the next appear or save reads again.
-                homeViewLogger.error("Get started read failed: \(error.localizedDescription, privacy: .public)")
+                homeViewLogger.error("Get started read failed: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
     }

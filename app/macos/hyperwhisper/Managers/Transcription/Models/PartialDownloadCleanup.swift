@@ -92,7 +92,7 @@ enum PartialDownloadCleanup {
             logger.info("Removed the abandoned download tmp file \(url.lastPathComponent, privacy: .public)")
             return true
         } catch {
-            logger.error("Could not remove the abandoned download tmp file \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Could not remove the abandoned download tmp file \(url.lastPathComponent, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -298,10 +298,10 @@ enum PartialDownloadCleanup {
         guard FileManager.default.fileExists(atPath: directory.path) else { return false }
         do {
             try FileManager.default.removeItem(at: directory)
-            logger.info("Removed partial download \(directory.path, privacy: .public) (\(reason, privacy: .public))")
+            logger.info("Removed partial download (\(reason, privacy: .public))")
             return true
         } catch {
-            logger.error("Could not remove partial download \(directory.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Could not remove partial download: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -322,7 +322,7 @@ enum PartialDownloadCleanup {
                 removed.append(file)
                 logger.info("Removed leftover partial download \(file.lastPathComponent, privacy: .public)")
             } catch {
-                logger.error("Could not remove leftover partial download \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not remove leftover partial download \(file.lastPathComponent, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
         return removed

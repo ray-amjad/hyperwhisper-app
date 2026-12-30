@@ -75,7 +75,7 @@ class PersistenceController: ObservableObject {
             try viewContext.save()
         } catch {
             // Handle error in production app
-            AppLogger.coreData.error("Failed to save preview data: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to save preview data: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to save preview data", tags: ["component": "PersistenceController", "operation": "previewSave"])
         }
         
@@ -384,7 +384,7 @@ class PersistenceController: ObservableObject {
         // Mark complete so we never try again.
         guard FileManager.default.fileExists(atPath: legacyURL.path) else {
             defaults.set(true, forKey: vocabularyMigrationDefaultsKey)
-            AppLogger.coreData.info("Vocabulary migration skipped — fresh install, no legacy store at \(legacyURL.path, privacy: .public)")
+            AppLogger.coreData.info("Vocabulary migration skipped — fresh install, no legacy store")
             return
         }
 
@@ -395,7 +395,7 @@ class PersistenceController: ObservableObject {
         do {
             snapshots = try readLegacyVocabularySnapshots(at: legacyURL)
         } catch {
-            AppLogger.coreData.error("Vocabulary migration failed to read legacy store: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary migration failed to read legacy store: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(
                 error: error,
                 message: "Vocabulary migration: failed to read legacy store",
@@ -414,7 +414,7 @@ class PersistenceController: ObservableObject {
         do {
             try writeVocabularySnapshots(snapshots, to: cloudURL)
         } catch {
-            AppLogger.coreData.error("Vocabulary migration failed to write cloud store: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary migration failed to write cloud store: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(
                 error: error,
                 message: "Vocabulary migration: failed to write cloud store",
@@ -1060,7 +1060,7 @@ class PersistenceController: ObservableObject {
             do {
                 transcripts = try context.fetch(request)
             } catch {
-                AppLogger.coreData.error("Failed to fetch transcripts for auto-delete: \(error, privacy: .public)")
+                AppLogger.coreData.error("Failed to fetch transcripts for auto-delete: \(AppLogger.errorSummary(error), privacy: .public)")
                 SentryService.capture(
                     error: error,
                     message: "Failed to fetch transcripts for auto-delete",
@@ -1337,7 +1337,7 @@ class PersistenceController: ObservableObject {
             }
             stopRetries(ofDeleted: existing.dropFirst().compactMap(\.id))
             AppLogger.coreData.warning(
-                "Collapsed duplicate processing transcripts for audio path: \(normalizedPath, privacy: .public) (\(existing.count, privacy: .public) -> 1)"
+                "Collapsed duplicate processing transcripts (\(existing.count, privacy: .public) -> 1)"
             )
         }
 
@@ -1409,7 +1409,7 @@ class PersistenceController: ObservableObject {
             if isNearInTime && (isNearInDuration || sameText) {
                 context.delete(candidate)
                 stopRetries(ofDeleted: [candidate.id].compactMap { $0 })
-                AppLogger.coreData.warning("Removed transient duplicate transcript for path: \(audioPath, privacy: .public)")
+                AppLogger.coreData.warning("Removed transient duplicate transcript")
             }
         }
     }
@@ -1759,9 +1759,9 @@ class PersistenceController: ObservableObject {
         guard FileManager.default.fileExists(atPath: path) else { return }
         do {
             try FileManager.default.removeItem(atPath: path)
-            AppLogger.coreData.info("Deleted audio file: \(path, privacy: .public)")
+            AppLogger.coreData.info("Deleted audio file")
         } catch {
-            AppLogger.coreData.error("Failed to delete audio file: \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("Failed to delete audio file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
     
@@ -1801,7 +1801,7 @@ class PersistenceController: ObservableObject {
                 return
             }
         } catch {
-            AppLogger.coreData.error("Failed to check for existing modes: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to check for existing modes: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to check for existing modes", tags: ["component": "PersistenceController", "operation": "checkModes"])
             return
         }

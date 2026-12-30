@@ -460,10 +460,7 @@ class CrashRecoveryManager {
                     message: "Deleted orphaned session with deprecated CAF format",
                     category: "audio.recovery",
                     level: .info,
-                    data: [
-                        "sessionId": sessionId,
-                        "path": path
-                    ]
+                    data: ["sessionId": sessionId]
                 )
             }
             return nil
@@ -501,10 +498,7 @@ class CrashRecoveryManager {
                     message: "Deleted orphaned session with unrecoverable audio",
                     category: "audio.recovery",
                     level: .warning,
-                    data: [
-                        "sessionId": sessionId,
-                        "path": path
-                    ]
+                    data: ["sessionId": sessionId]
                 )
             }
             return nil
@@ -527,7 +521,6 @@ class CrashRecoveryManager {
                     level: .error,
                     data: [
                         "sessionId": sessionId,
-                        "rawPath": path,
                         "attemptNumber": newCount,
                         "willQuarantineNext": newCount >= Self.maxRecoveryAttempts
                     ]
@@ -923,8 +916,6 @@ class CrashRecoveryManager {
                     category: "audio.recovery",
                     data: [
                         "sessionId": sessionID,
-                        "rawPath": rawURL.path,
-                        "finalPath": finalURL.path,
                         "format": finalFormat,
                         "durationSec": duration
                     ]
@@ -934,7 +925,7 @@ class CrashRecoveryManager {
             return finalURL
 
         } catch {
-            AppLogger.audio.error("Failed to recover WAV: \(error.localizedDescription)")
+            AppLogger.audio.error("Failed to recover WAV: \(AppLogger.errorSummary(error), privacy: .public)")
             if AppLogger.isErrorLoggingEnabled {
                 let nsError = error as NSError
                 SentryService.addBreadcrumb(
@@ -943,7 +934,6 @@ class CrashRecoveryManager {
                     level: .error,
                     data: [
                         "sessionId": sessionID,
-                        "rawPath": rawURL.path,
                         "errorDomain": nsError.domain,
                         "errorCode": nsError.code
                     ]
