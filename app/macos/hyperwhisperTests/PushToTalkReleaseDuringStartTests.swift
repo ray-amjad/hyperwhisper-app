@@ -166,6 +166,31 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 4)
     }
 
+    /// "Automatically increase microphone volume" never lowers it (#3306).
+    @Test func aMicrophoneBoostOnlyRaisesTheVolume() {
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0) == 0.9)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.5) == 0.9)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.9) == nil)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.95) == nil)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 1) == nil)
+    }
+
+    @Test(arguments: [0.9, 0.95, 1] as [Float])
+    func aHighInputNeedsNeitherABoostNorARestore(_ level: Float) async {
+        let lifecycle = RecordingFlowRig.flow(appState: AppState()).recordingLifecycle
+        let boost = lifecycle.startMicBoost(
+            boostDeviceID: 7,
+            copyDeviceName: { _ in nil },
+            readVolume: { _ in level },
+            setVolume: { _, _ in
+                Issue.record("Auto-increase wrote to an input already at or above 90%")
+                return false
+            }
+        )
+        await boost.value
+        lifecycle.restoreMicVolume()
+    }
+
     /// A stops inside its device write. B starts on the same mic while it is
     /// still at 90%. B must wait for A's rollback before sampling its volume.
     @Test func aNewBoostWaitsForTheStoppedRecordingsWriteAndRollback() async {

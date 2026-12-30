@@ -233,7 +233,7 @@ enum LocalAPIResponder {
         case .invalidAudioFormat, .audioConversionFailed:
             return (.audioDecodeFailed, slots())
         case .audioFileTooLarge(_, let limit, let providerName):
-            return (.audioFileTooLarge, slots(provider: providerName, limitBytes: UInt64(exactly: limit)))
+            return (.audioFileTooLarge, slots(provider: providerName, limitBytes: limit > 0 ? UInt64(limit) : nil))
         case .rateLimited(let retryAfter):
             // This head threw the `retryAfter` away and always said "Try again
             // in a moment."; the shared row renders "Retry after N seconds."

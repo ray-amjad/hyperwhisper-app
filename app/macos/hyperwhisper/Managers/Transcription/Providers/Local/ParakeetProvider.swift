@@ -504,6 +504,9 @@ final class ParakeetProvider: TranscriptionProvider {
             throw TranscriptionError.providerNotAvailable(provider: "Parakeet", reason: "Audio file is not readable")
         }
 
+        // A header-only WAV has no frames, even when it also fails the size check.
+        try LocalAudioSampleLoader.refuseIfNoFrames(at: audioURL, providerName: "Parakeet", logger: logger)
+
         // Check minimum file size (at least 5KB for meaningful audio)
         // A 16kHz mono 16-bit WAV needs ~32KB per second, so 5KB is ~0.15 seconds
         if let attrs = try? fm.attributesOfItem(atPath: audioURL.path),

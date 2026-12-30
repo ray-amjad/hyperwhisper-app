@@ -107,6 +107,35 @@ struct TranscriptionErrorClassificationTests {
         #expect(!sanitized.localizedDescription.contains("secret-value"))
     }
 
+    // MARK: - #2764: a provider's 413 names no sizes
+
+    @Test(arguments: ["Gemini", "OpenAI"])
+    func aFileTooLargeWithoutSizesNamesTheProviderAndNoSizes(providerName: String) {
+        let mapped = RustCoreMapping.mapTranscriptionError(.FileTooLarge, providerName: providerName)
+
+        #expect(!mapped.localizedDescription.contains("0 MB"), "\(mapped.localizedDescription)")
+        #expect(mapped.localizedDescription.contains(providerName))
+        #expect(mapped.localizedDescription.contains("transcribe.file.error.size.title".localized))
+
+        let (_, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(!message.contains("0 bytes"), "\(message)")
+    }
+
+    @Test func aFileTooLargeWithSizesStillShowsThem() {
+        let mb: Int64 = 1024 * 1024
+        let mapped = RustCoreMapping.mapTranscriptionError(
+            .FileTooLarge,
+            providerName: "HyperWhisper Cloud",
+            fileTooLargeBytes: 30 * mb,
+            fileTooLargeLimit: 25 * mb
+        )
+        #expect(mapped.localizedDescription.contains("30 MB"))
+        #expect(mapped.localizedDescription.contains("25 MB"))
+
+        let (_, message, _) = LocalAPIResponder.mapTranscriptionError(mapped)
+        #expect(message.contains("\(25 * mb) bytes"))
+    }
+
     // MARK: - HYPERWHISPER-T2: the refusal status has to survive the boundary
 
     /// The core classifies a 401 and a 403 into the same `.Unauthorized` and

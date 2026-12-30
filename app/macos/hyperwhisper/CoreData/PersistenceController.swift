@@ -1718,6 +1718,7 @@ class PersistenceController: ObservableObject {
             removeTranscriptAudioFile(atPath: path)
         }
 
+        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 })
         Self.stopRetries(ofDeleted: [transcript.id].compactMap { $0 })
         context.delete(transcript)
         save()
@@ -1747,6 +1748,7 @@ class PersistenceController: ObservableObject {
         for path in Self.audioFilePathsToDelete(for: transcriptsToDelete, in: context) {
             removeTranscriptAudioFile(atPath: path)
         }
+        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath))
         Self.stopRetries(ofDeleted: transcriptsToDelete.compactMap(\.id))
         transcriptsToDelete.forEach { context.delete($0) }
         save()

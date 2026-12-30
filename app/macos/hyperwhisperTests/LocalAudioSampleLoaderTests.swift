@@ -24,6 +24,7 @@
 //
 
 import AVFoundation
+import FluidAudio
 import Foundation
 import Testing
 import os
@@ -177,5 +178,84 @@ struct LocalAudioSampleLoaderTests {
         let samples = try LocalAudioSampleLoader.loadMono16kSamples(from: url, providerName: "Nemotron", logger: logger)
 
         #expect(samples.count == 4096, "got \(samples.count) samples")
+    }
+
+    // MARK: - Engines that read the file themselves (#1855)
+
+    private static func writeEmptyWAV(formatOnly: Bool) throws -> URL {
+        formatOnly
+            ? try EmptyWAVFixture.writeFormatOnly(prefix: "LocalAudioSampleLoaderTests")
+            : try EmptyWAVFixture.writeHeaderOnly(prefix: "LocalAudioSampleLoaderTests")
+    }
+
+    private func isInvalidAudioFormat(_ error: Error?) -> Bool {
+        guard let error = error as? TranscriptionError, case .invalidAudioFormat = error else { return false }
+        return LocalAPIResponder.mapTranscriptionError(error).0 == .audioDecodeFailed
+    }
+
+    @MainActor
+    @Test(arguments: [true, false])
+    func whisperRefusesAFileWithNoAudioFrames(formatOnly: Bool) async throws {
+        let url = try Self.writeEmptyWAV(formatOnly: formatOnly)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let whisper = LibWhisperProvider(modelManager: WhisperModelManager())
+
+        let error = await #expect(throws: TranscriptionError.self) {
+            _ = try await whisper.loadAndConvertAudio(from: url)
+        }
+        #expect(isInvalidAudioFormat(error), "got \(String(describing: error))")
+    }
+
+    @Test(arguments: [true, false])
+    func parakeetsCheckRefusesAFileWithNoAudioFrames(formatOnly: Bool) throws {
+        let url = try Self.writeEmptyWAV(formatOnly: formatOnly)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let error = #expect(throws: TranscriptionError.self) {
+            try LocalAudioSampleLoader.refuseIfNoFrames(at: url, providerName: "Parakeet", logger: logger)
+        }
+        #expect(isInvalidAudioFormat(error), "got \(String(describing: error))")
+    }
+
+    @Test func parakeetsCheckLetsAudioAndUnopenableFilesThrough() throws {
+        let tone = try makeWAV(sampleRate: 16000, frames: 4096)
+        let garbage = FileManager.default.temporaryDirectory.appendingPathComponent("1855-\(UUID().uuidString).wav")
+        try Data(repeating: 7, count: 6000).write(to: garbage)
+        defer {
+            try? FileManager.default.removeItem(at: tone)
+            try? FileManager.default.removeItem(at: garbage)
+        }
+        for url in [tone, garbage] {
+            try LocalAudioSampleLoader.refuseIfNoFrames(at: url, providerName: "Parakeet", logger: logger)
+        }
+    }
+
+    /// Parakeet's pass needs its model on disk, which CI does not have, so the
+    /// order is read from source: refuse before the runtime loads.
+    @Test func parakeetChecksForFramesBeforeItLoadsItsRuntime() throws {
+        let body = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Providers/Local/ParakeetProvider.swift",
+            from: "func transcribe(audioURL: URL, language: String?",
+            to: "ModelResidencyRegistry.shared.markBusy("
+        )
+        let check = try #require(body.range(of: "LocalAudioSampleLoader.refuseIfNoFrames(at: audioURL"))
+        let size = try #require(body.range(of: "throw TranscriptionError.audioTooShort("))
+        let load = try #require(body.range(of: "runtime.currentManager(for:"))
+        #expect(check.lowerBound < size.lowerBound)
+        #expect(check.lowerBound < load.lowerBound)
+    }
+
+    /// The real engine, where a Parakeet model is installed.
+    @MainActor
+    @Test(.enabled(if: AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: .v3))), arguments: [true, false])
+    func parakeetWithItsModelRefusesAFileWithNoAudioFrames(formatOnly: Bool) async throws {
+        let parakeet = ParakeetProvider()
+        let url = try Self.writeEmptyWAV(formatOnly: formatOnly)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let error = await #expect(throws: TranscriptionError.self) {
+            _ = try await parakeet.transcribe(audioURL: url, language: "en", mode: nil, vocabulary: [])
+        }
+        #expect(isInvalidAudioFormat(error), "got \(String(describing: error))")
     }
 }

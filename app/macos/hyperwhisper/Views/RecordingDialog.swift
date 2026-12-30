@@ -170,22 +170,8 @@ struct RecordingDialog: View {
             // When cancel confirmation is shown, we need to capture Enter/Escape
             // without activating the app (which would show main window)
             if isShowing {
-                RecordingWindowManager.shared.beginOverlayKeyInterception(
-                    onReturn: {
-                        // Enter pressed - confirm cancellation
-                        // Already on MainActor from the handler
-                        DispatchQueue.main.async {
-                            cancelRecording()
-                        }
-                    },
-                    onEscape: {
-                        // Escape pressed - dismiss confirmation
-                        // Already on MainActor from the handler
-                        DispatchQueue.main.async {
-                            appState.showCancelConfirmation = false
-                        }
-                    }
-                )
+                let keys = Self.cancelConfirmationKeys(appState: appState, cancelRecording: cancelRecording)
+                RecordingWindowManager.shared.beginOverlayKeyInterception(keys)
             } else {
                 RecordingWindowManager.shared.endOverlayKeyInterception()
             }
@@ -754,6 +740,22 @@ struct RecordingDialog: View {
         // Show the inline error toast ABOVE the recording dialog
         // This does NOT close the recording dialog
         appState.showInlineError(message: cleanError, showSettingsButton: showSettings)
+    }
+
+    /// Both the local monitor and the tap already deliver in order on main.
+    static func cancelConfirmationKeys(
+        appState: AppState,
+        cancelRecording: @escaping () -> Void
+    ) -> CancelOverlayTapHandlers {
+        CancelOverlayTapHandlers(
+            onReturn: {
+                guard appState.showCancelConfirmation else { return }
+                cancelRecording()
+            },
+            onEscape: {
+                appState.showCancelConfirmation = false
+            }
+        )
     }
 
     private func cancelRecording() {

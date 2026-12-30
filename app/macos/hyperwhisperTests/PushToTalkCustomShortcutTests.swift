@@ -61,6 +61,35 @@ struct PushToTalkCustomShortcutTests {
         }
     }
 
+    /// The switch brings back the key it turned off (#3307).
+    @Test func turningPushToTalkOffAndOnKeepsTheChosenKey() {
+        let settings = SettingsManager.shared
+        let defaults = UserDefaults.standard
+        let mode = settings.pushToTalkMode
+        let lastModeKey = "pushToTalkLastMode"
+        let lastMode = defaults.object(forKey: lastModeKey)
+        defer {
+            settings.pushToTalkMode = mode
+            defaults.set(lastMode, forKey: lastModeKey)
+        }
+
+        // Never chosen: FN, as before.
+        defaults.removeObject(forKey: lastModeKey)
+        settings.pushToTalkMode = .disabled
+        settings.setPushToTalkEnabled(true)
+        #expect(settings.pushToTalkMode == .fn)
+
+        for chosen in PushToTalkMode.allCases where chosen != .disabled {
+            settings.pushToTalkMode = chosen
+            settings.setPushToTalkEnabled(false)
+            #expect(settings.pushToTalkMode == .disabled)
+            // A second "off" must not forget it.
+            settings.setPushToTalkEnabled(false)
+            settings.setPushToTalkEnabled(true)
+            #expect(settings.pushToTalkMode == chosen)
+        }
+    }
+
     /// Settings lets the record shortcut reuse the combo while push-to-talk is off.
     @Test func turningPushToTalkOffKeepsAComboTheRecordShortcutUses() {
         withShortcuts(toggle: Self.comboA, pushToTalk: Self.comboA) { manager, settings in

@@ -666,9 +666,9 @@ class RecordingLifecycle {
 
             guard !Task.isCancelled else { return }
 
-            // Set to 90% (0.9) to avoid potential clipping at max volume
+            guard let boostedVolume = Self.boostedMicVolume(from: originalVolume) else { return }
             AppLogger.audio.info("🎚️ [ASYNC] Attempting to set volume to 90%...")
-            let success = await setVolume(deviceID, 0.9)
+            let success = await setVolume(deviceID, boostedVolume)
 
             if success {
                 // Verify the change actually took effect
@@ -710,6 +710,13 @@ class RecordingLifecycle {
 
     /// Makes a start that is opening the recorder discard it (`.superseded`).
     func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
+
+    /// The volume to raise a microphone at `current` to, or nil when it is
+    /// already there or higher: the setting only ever raises (#3306). 90%, not
+    /// 100%, to avoid clipping at maximum volume.
+    nonisolated static func boostedMicVolume(from current: Float) -> Float? {
+        current < 0.9 ? 0.9 : nil
+    }
 
     /// Undoes the microphone boost. Every stop does it.
     func restoreMicVolume() {

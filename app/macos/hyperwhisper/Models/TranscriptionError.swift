@@ -151,6 +151,10 @@ enum TranscriptionError: LocalizedError, CustomNSError {
             return "transcription.error.invalidAudioFormat".localized
         case .audioConversionFailed:
             return "transcription.error.audioConversionFailed".localized
+        case .audioFileTooLarge(_, let limit, let providerName) where limit <= 0:
+            // A provider's own 413 names no sizes (#2764): say which provider
+            // refused the file, without "0 MB exceeds 0 MB".
+            return "\(providerName): \("transcribe.file.error.size.title".localized)"
         case .audioFileTooLarge(let fileSize, let limit, let providerName):
             let (fileSizeStr, limitStr) = formatFileSizeComparison(fileSize, limit: limit)
             return "transcription.error.audioFileTooLarge".localized(arguments: fileSizeStr, limitStr, providerName)
