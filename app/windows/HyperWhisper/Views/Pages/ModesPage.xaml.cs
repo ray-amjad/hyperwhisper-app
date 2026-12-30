@@ -142,6 +142,9 @@ public partial class ModesPage : Page
         var localLabel = FindChildByName<TranscriptionLabelView>(border, "LocalModelLabel");
         var localIcon = FindChildByName<TextBlock>(border, "LocalModelIcon");
         var localText = FindChildByName<TextBlock>(border, "LocalModelText");
+        var missingBadge = FindChildByName<Border>(border, "ModelMissingBadge");
+        if (missingBadge != null)
+            missingBadge.Visibility = Visibility.Collapsed;
 
         if (mode.ProviderType == "cloud")
         {
@@ -191,6 +194,13 @@ public partial class ModesPage : Page
                 isDownloaded = whisperModel != null && whisperService.IsModelDownloaded(whisperModel);
             }
 
+            var missingText = isDownloaded ? null : Loc.S("mode.editor.model.notDownloaded").Trim(' ', '-');
+            if (missingText != null && missingBadge?.Child is TextBlock label)
+            {
+                label.Text = missingText;
+                missingBadge.Visibility = Visibility.Visible;
+            }
+
             // Logo (NVIDIA for Parakeet, OpenAI for Whisper) + chip badge + model name, in the
             // on-device green. A model that is not downloaded keeps today's orange marker
             // after the label.
@@ -204,7 +214,7 @@ public partial class ModesPage : Page
                 localIcon.Text = "\uE896"; // Download
                 localIcon.Margin = new Thickness(4, 0, 0, 0);
                 localIcon.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
-                localIcon.ToolTip = isDownloaded ? null : Loc.S("mode.editor.model.notDownloaded").Trim(' ', '-');
+                localIcon.ToolTip = missingText;
             }
         }
     }

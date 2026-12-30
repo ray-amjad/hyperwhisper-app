@@ -291,7 +291,9 @@ public class BackupService
                 // Mapping is inside the guarded step too: a row that cannot be
                 // mapped fails the import exactly like a row the database refuses.
                 var modes = backup.Modes?.Select(UniversalBackupMapper.MapToMode).ToList();
-                var vocabulary = backup.Vocabulary?.Select(UniversalBackupMapper.MapToVocabularyItem).ToList();
+                var vocabulary = backup.Vocabulary == null ? null : VocabularyWords.PrepareBackupImport(
+                    backup.Vocabulary.Where(item => !string.IsNullOrWhiteSpace(item.Word))
+                        .Select(UniversalBackupMapper.MapToVocabularyItem).ToList());
 
                 if (replaceExisting)
                 {
@@ -652,7 +654,7 @@ public class BackupService
     /// One entry per word line of the incoming items, trimmed, blank lines dropped (issue
     /// #1777). A backup made before #1475 can carry a word with line breaks inside it; it
     /// imports as one word per line, the way the add field saves a paste, and each line
-    /// carries the item's replacement, sort order and source.
+    /// carries the item's replacement and source.
     /// </summary>
     private static IEnumerable<(string Word, UniversalVocabularyItem Item)> VocabularyWordLines(
         IEnumerable<UniversalVocabularyItem> items) =>
@@ -685,9 +687,8 @@ public class BackupService
             existingByWord[key] = existing;
         }
 
-        var nextSortOrder = context.VocabularyItems.Any()
-            ? context.VocabularyItems.Max(v => v.SortOrder) + 1
-            : 0;
+        // Number each imported word once, even if a later line replaces it.
+        var importedWords = new HashSet<string>();
 
         foreach (var (trimmedWord, incoming) in VocabularyWordLines(items))
         {
@@ -703,7 +704,8 @@ public class BackupService
                     match.Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                         ? null
                         : incoming.Replacement.Trim();
-                    match.SortOrder = incoming.SortOrder;
+                    if (importedWords.Add(key))
+                        match.SortOrder = importedWords.Count - 1;
                     match.Source = incoming.Source;
                     // Keep existing Id and CreatedDate.
                 }
@@ -719,12 +721,13 @@ public class BackupService
                 Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                     ? null
                     : incoming.Replacement.Trim(),
-                SortOrder = nextSortOrder++,
+                SortOrder = importedWords.Count,
                 Source = incoming.Source,
                 CreatedDate = DateTime.UtcNow
             };
             context.VocabularyItems.Add(item);
             existingByWord[key] = item;
+            importedWords.Add(key);
             added++;
         }
 

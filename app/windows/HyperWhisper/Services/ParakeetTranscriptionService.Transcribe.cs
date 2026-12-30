@@ -14,7 +14,7 @@ namespace HyperWhisper.Services;
 
 public partial class ParakeetTranscriptionService
 {
-    private async Task<string> TranscribeEnteredAsync(
+    private async Task<LocalEngineResult> TranscribeEnteredAsync(
         string audioPath,
         IReadOnlyList<string>? vocabulary,
         long teardownGeneration,
@@ -126,11 +126,8 @@ public partial class ParakeetTranscriptionService
     /// core call per transcription; the core owns its own process-wide code
     /// cache, so a fresh read of the vocabulary each time can never be stale.
     /// </summary>
-    public string ApplyLocalVocabularyCorrection(string rawText)
-        // Read _isQwen3 once: a model switch between the transcription and this
-        // call is the only way it could disagree with the engine that produced
-        // rawText.
-        => ApplyLocalVocabularyCorrection(rawText, VocabularyService.Instance.GetAll, _isQwen3);
+    private static string ApplyLocalVocabularyCorrection(string rawText)
+        => ApplyLocalVocabularyCorrection(rawText, VocabularyService.Instance.GetAll, isQwen3: false);
 
     /// <summary>
     /// Describes one daemon response line for the log without the transcript
@@ -232,7 +229,7 @@ public partial class ParakeetTranscriptionService
     /// Internal transcription implementation that handles the stdio protocol.
     /// Separated from TranscribeAsync to allow retry logic in the caller.
     /// </summary>
-    private async Task<string> TranscribeInternalAsync(string audioPath, long teardownGeneration, CancellationToken cancellationToken)
+    private async Task<LocalEngineResult> TranscribeInternalAsync(string audioPath, long teardownGeneration, CancellationToken cancellationToken)
     {
         // Acquire the transcription lock — stdio is serial.
         //
@@ -255,6 +252,7 @@ public partial class ParakeetTranscriptionService
             // instance, never whatever _daemonProcess holds by then: if a teardown gave up
             // on the lock and a new model loaded, this request must not kill the new daemon.
             var daemonProcess = _daemonProcess;
+            var isQwen3 = _isQwen3;
 
             var stopwatch = Stopwatch.StartNew();
             LogTranscriptionStart(audioPath);
@@ -269,7 +267,9 @@ public partial class ParakeetTranscriptionService
 
             // STEP 3: Parse the JSON response
             var (transcribedText, durationMs) = ParseTranscriptionResponse(responseLine, daemonProcess);
-            return FinishTranscription(transcribedText, durationMs, stopwatch);
+            var rawText = FinishTranscription(transcribedText, durationMs, stopwatch, isQwen3);
+            // The shared daemon may switch models before the orchestrator runs step 2b.
+            return new LocalEngineResult(rawText, isQwen3 ? null : ApplyLocalVocabularyCorrection);
         }
         catch (Exception ex) when (IsEndedByTeardown(
             ex,
@@ -599,11 +599,11 @@ public partial class ParakeetTranscriptionService
     }
 
     /// <summary>The Qwen3 cleanup and the completion log; returns the final text.</summary>
-    private string FinishTranscription(string transcribedText, long durationMs, Stopwatch stopwatch)
+    private string FinishTranscription(string transcribedText, long durationMs, Stopwatch stopwatch, bool isQwen3)
     {
         // Qwen3-only cleanup: repair truncated UTF-8 (U+FFFD) and collapse
         // decoder repetition loops. Also warn on wrong-script hallucinations.
-        if (_isQwen3)
+        if (isQwen3)
         {
             if (Qwen3TextPostProcessor.LooksLikeWrongScript(transcribedText, _lastLanguage))
             {

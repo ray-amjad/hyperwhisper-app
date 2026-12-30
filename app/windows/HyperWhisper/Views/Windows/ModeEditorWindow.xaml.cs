@@ -851,12 +851,9 @@ public partial class ModeEditorWindow : Window
     /// DataContext carries the owning tier id, which is the X-STT-Provider source.
     ///
     /// <paramref name="persistedTierId"/> is the tier the mode was SAVED with. It
-    /// is authoritative when the saved model is missing or no longer in the
-    /// catalog: without it a merged company row would seed the vendor group's
-    /// first tier instead (Google → Chirp 3), silently re-tiering a stored
-    /// <c>gemini</c> mode on the next save — different X-STT-Provider, different
-    /// billing, custom vocabulary off. Pass null when the user is actively
-    /// switching company, where landing on the group default IS the intent.
+    /// is authoritative even when a sibling tier offers the saved model.
+    /// Selecting a different tier changes the route on save. Pass null when
+    /// the user switches company and should land on the group default.
     /// </summary>
     private void LoadCloudTierModels(string? vendorKey, string? preferredModelId, string? persistedTierId)
     {
@@ -896,32 +893,24 @@ public partial class ModeEditorWindow : Window
 
             // The tier to fall back on when there's no usable saved model: the
             // PERSISTED tier if it's still one of this company's tiers, else the
-            // company's first tier. Resolving the persisted tier first is what
-            // keeps a stored `gemini` mode on Gemini instead of re-tiering it to
-            // the group default (Google Chirp 3).
+            // company's first tier.
             var group = catalog.VendorGroupForVendorKey(vendorKey);
             var fallbackTierId = group?.Entries
                 .FirstOrDefault(e => string.Equals(e.Id, persistedTierId, StringComparison.OrdinalIgnoreCase))?.Id
                 ?? group?.DefaultEntry.Id;
 
-            // Select preferred (saved) model, else the fallback tier's default model.
-            var targetId = !string.IsNullOrEmpty(preferredModelId)
-                ? preferredModelId
-                : catalog.DefaultModelIdForId(fallbackTierId);
-
-            var match = FindCloudTierModelItem(targetId);
-            if (match == null && !string.IsNullOrEmpty(preferredModelId))
-            {
-                // The saved model isn't offered by this company any more (retired
-                // id, or a BYOK leftover). Land on the fallback tier's default
-                // rather than the first item in the list, which for a merged row
-                // would belong to a different tier than the one that was saved.
-                match = FindCloudTierModelItem(catalog.DefaultModelIdForId(fallbackTierId));
-            }
-
-            CloudTierModelCombo.SelectedItem = match ?? (CloudTierModelCombo.Items.Count > 0
-                ? (ComboBoxItem)CloudTierModelCombo.Items[0]
-                : null);
+            // Keep sibling tiers available for an explicit choice, but never
+            // switch tiers just because a saved model belongs to the same vendor.
+            var tierItems = CloudTierModelCombo.Items.OfType<ComboBoxItem>()
+                .Where(item => string.Equals(item.DataContext as string, fallbackTierId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var defaultId = catalog.DefaultModelIdForId(fallbackTierId);
+            CloudTierModelCombo.SelectedItem = tierItems.FirstOrDefault(item =>
+                    string.Equals(item.Tag as string, preferredModelId, StringComparison.OrdinalIgnoreCase))
+                ?? tierItems.FirstOrDefault(item =>
+                    string.Equals(item.Tag as string, defaultId, StringComparison.OrdinalIgnoreCase))
+                ?? tierItems.FirstOrDefault()
+                ?? CloudTierModelCombo.Items[0];
         }
         finally
         {
@@ -929,21 +918,6 @@ public partial class ModeEditorWindow : Window
         }
 
         UpdateCloudTierModelDescription();
-    }
-
-    /// <summary>
-    /// The model combo item whose Tag is <paramref name="modelId"/>, or null.
-    /// Tag and id are compared as "" when null, so a mode that recorded no model
-    /// still matches an item rather than throwing on the null.
-    /// </summary>
-    private ComboBoxItem? FindCloudTierModelItem(string? modelId)
-    {
-        foreach (ComboBoxItem item in CloudTierModelCombo.Items)
-        {
-            if (string.Equals(item.Tag?.ToString() ?? "", modelId ?? "", StringComparison.OrdinalIgnoreCase))
-                return item;
-        }
-        return null;
     }
 
     private void CloudTierModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

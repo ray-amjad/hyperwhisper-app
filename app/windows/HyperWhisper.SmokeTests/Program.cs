@@ -5486,8 +5486,11 @@ internal static class Program
 
                         var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!.AsObject();
                         var extensionSettings = windowsSlice["settings"];
-                        AssertVectorJson(label, "platformExtensions.windows.settings",
-                            WithoutRetiredStreaming(row["expectedPlatformExtensions"]), extensionSettings);
+                        // These vectors predate the Windows push-to-talk extension.
+                        var expected = WithoutRetiredStreaming(row["expectedPlatformExtensions"])!.AsObject();
+                        expected["pushToTalk"] = JsonNode.Parse(
+                            """{"mode":"Disabled","modifier":"LeftAlt","doublePressLock":false}""");
+                        AssertVectorJson(label, "platformExtensions.windows.settings", expected, extensionSettings);
 
                         foreach (var forbidden in row["forbiddenPlatformExtensionKeys"]!.AsArray())
                             Assert(extensionSettings![forbidden!.GetValue<string>()] is null,
@@ -5741,6 +5744,52 @@ internal static class Program
                 var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!["settings"]!.AsObject();
                 Assert(!windowsSlice.Any(entry => entry.Key.StartsWith("streaming", StringComparison.Ordinal)),
                     $"platformExtensions.windows.settings still writes streaming keys: {windowsSlice.ToJsonString()}");
+            });
+
+            Run("backup: Windows push-to-talk round-trips and validates the custom key (#2935)", () =>
+            {
+                var settings = SettingsService.Instance;
+                var original = settings.PushToTalk;
+                try
+                {
+                    settings.PushToTalk = new PushToTalkSettings
+                    {
+                        Mode = PushToTalkMode.Custom, Modifier = "RightAlt", DoublePressLock = true,
+                        CustomShortcut = KeyboardShortcut.FromPersistedString("F8")
+                    };
+                    var slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    var ptt = slices["windows"].GetProperty("settings").GetProperty("pushToTalk");
+                    Assert(ptt.GetProperty("customShortcut").GetString() == "F8", "custom key missing from backup");
+                    settings.PushToTalk = new();
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk is { Mode: PushToTalkMode.Custom, Modifier: "RightAlt",
+                        DoublePressLock: true, CustomShortcut.Key: Key.F8 }, "push-to-talk did not round-trip");
+
+                    settings.PushToTalk = new PushToTalkSettings
+                    {
+                        Mode = PushToTalkMode.Custom, CustomShortcut = new KeyboardShortcut { Control = true, Key = Key.D1 }
+                    };
+                    slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    settings.PushToTalk = new();
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.CustomShortcut is { Control: true, Key: Key.D1 },
+                        "the persisted digit was read as an enum number");
+
+                    slices["windows"] = JsonSerializer.SerializeToElement(new { settings = new { } });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.Mode == PushToTalkMode.Custom, "an older backup reset push-to-talk");
+
+                    slices["windows"] = JsonSerializer.SerializeToElement(new
+                    {
+                        settings = new { pushToTalk = new { mode = "Custom", modifier = "LeftAlt", customShortcut = "Tab", doublePressLock = false } }
+                    });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.Mode == PushToTalkMode.Disabled, "an unsafe key reached the hook");
+                }
+                finally
+                {
+                    settings.PushToTalk = original;
+                }
             });
 
             // PHASE 2b — the deep-merge on the Windows import half.
@@ -13046,6 +13095,30 @@ internal static class Program
                 Assert(!CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation-medical"), "Dictation gained Medical Mode");
             });
 
+            Run("mode editor: a sibling model cannot change the saved Cloud tier (#3218)", () =>
+            {
+                EnsureSmokeApplication();
+                var editor = new ModeEditorWindow(new Mode
+                {
+                    Name = "Google", ProviderType = "cloud", CloudProvider = "hyperwhisper",
+                    CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-3.8-flash"
+                });
+                try
+                {
+                    typeof(ModeEditorWindow).GetMethod("OnLoaded",
+                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!
+                        .Invoke(editor, [editor, new RoutedEventArgs()]);
+                    var selected = (System.Windows.Controls.ComboBoxItem)editor.CloudTierModelCombo.SelectedItem;
+                    Assert(selected.DataContext as string == "geminiTranscribe"
+                        && selected.Tag as string == CloudSttCatalog.Shared.DefaultModelIdForId("geminiTranscribe"),
+                        "the editor switched tiers instead of selecting the saved tier's default");
+                }
+                finally
+                {
+                    editor.Close();
+                }
+            });
+
             Run("the HyperWhisper Cloud dictation model picker never offers a streaming-only model", () =>
             {
                 // gemini-3.5-transcribe-live is WebSocket-only - it has no
@@ -14026,6 +14099,44 @@ internal static class Program
                 }
             });
 
+            Run("backup: full import splits words and assigns consecutive positions in file order (#1784)", () =>
+            {
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                var token = Guid.NewGuid().ToString("N");
+                var path = Path.Combine(tempRoot, $"{token}.hwbackup.json");
+                var first = Guid.NewGuid();
+                File.WriteAllText(path, JsonSerializer.Serialize(new UniversalBackup
+                {
+                    SchemaVersion = 2, ExportDate = DateTime.UtcNow, AppVersion = "1.0", Platform = "windows",
+                    Vocabulary =
+                    [
+                        new UniversalVocabularyItem
+                        {
+                            Id = first, Word = $" z{token} \r\n\nx{token}\ny{token}", Replacement = "a\nb",
+                            Source = "manual", SortOrder = 8
+                        },
+                        new UniversalVocabularyItem { Id = Guid.NewGuid(), Word = $"y{token}", SortOrder = 2 }
+                    ]
+                }, UniversalCaptureOptions));
+                var vocabulary = VocabularyService.Instance;
+                try
+                {
+                    var result = BackupService.Instance.Import(path, replaceExisting: false);
+                    Assert(result.IsSuccess, $"import failed: {result.Error}");
+                    var rows = vocabulary.GetAll().Where(v => v.Word.Contains(token)).OrderBy(v => v.SortOrder).ToList();
+                    Assert(rows.Select(v => (v.Word, v.SortOrder)).SequenceEqual(
+                        [($"z{token}", 0), ($"x{token}", 1), ($"y{token}", 2)]), "wrong split or backup order");
+                    Assert(rows[0].Id == first && rows[1].Id != first && rows[1].Source == "manual"
+                        && rows[1].Replacement == "a\nb" && rows[2].Replacement == null, "split lost row metadata");
+                }
+                finally
+                {
+                    foreach (var row in vocabulary.GetAll().Where(v => v.Word.Contains(token)))
+                        vocabulary.Delete(row.Id);
+                    File.Delete(path);
+                }
+            });
+
             Run("backup: a vocabulary word with line breaks imports one word per line — issue #1777", () =>
             {
                 // A backup made before #1475 can carry "x\ny" as ONE word. The import
@@ -14067,6 +14178,14 @@ internal static class Program
                     var rows = vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal)).ToList();
                     Assert(rows.Select(v => v.Word).OrderBy(w => w, StringComparer.Ordinal).SequenceEqual([$"x{token}", $"y{token}"]),
                         $"the import saved [{string.Join(" | ", rows.Select(v => v.Word))}], not one word per line");
+                    Assert(rows.Select(v => v.SortOrder).SequenceEqual([0, 1]),
+                        "the selective import did not number split words in backup order");
+                    var replaced = BackupService.Instance.ImportSelective(backupPath, new ImportSelection
+                    {
+                        IncludeVocabulary = true, VocabularyConflict = VocabConflict.Replace
+                    });
+                    Assert(replaced.IsSuccess && vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal))
+                        .Select(v => v.SortOrder).SequenceEqual([0, 1]), "replacing split words lost their order");
                     Assert(rows.All(v => v.Replacement == "Best,\nRay"),
                         "a split word lost the snippet replacement and its line break");
                 }
@@ -14285,6 +14404,29 @@ internal static class Program
                     // A spelling-hint row (no replacement), so the phonetic pass
                     // really runs and really rewrites a token in the case below.
                     Seed("Whisper", null);
+
+                    // #1634: switch the shared service between decode and step 2b, in both directions.
+                    var audio = WriteSilentParakeetWav(Path.Combine(tempRoot, "parakeet-1634"), seconds: 1);
+                    using var service = new ParakeetTranscriptionService();
+                    using var daemon = AttachFakeParakeetDaemon(service, "fake-parakeet", out var stdout);
+                    try
+                    {
+                        foreach (var qwen in new[] { false, true })
+                        {
+                            ScriptGuardPorts.SetField(service, "_isQwen3", qwen);
+                            stdout.WriteLine("""{"text":"hyper wisper","duration_ms":1}""");
+                            var decoded = Task.Run(() => service.TranscribeWithCorrectionAsync(audio, null, null, CancellationToken.None))
+                                .WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+                            ScriptGuardPorts.SetField(service, "_isQwen3", !qwen);
+                            var corrected = decoded.CorrectVocabulary?.Invoke(decoded.RawText) ?? decoded.RawText;
+                            Assert(corrected == (qwen ? "hyper wisper" : "hyper Whisper"),
+                                "the correction followed the current engine instead of the producing engine");
+                        }
+                    }
+                    finally
+                    {
+                        StopFakeParakeetDaemon(service, daemon);
+                    }
 
                     // The Done-when, verbatim: the replacement lands once.
                     const string foxRaw = "the quick brown fox jumps";
@@ -21608,6 +21750,19 @@ internal static class Program
                     $"at {gearX:F1} - the badge is rendering underneath the gear button");
                 Assert(gearX + offlineGear.ActualWidth <= offlineContainer.ActualWidth + 0.5,
                     "the now-visible offline badge has pushed the gear button off the card");
+
+                // A detached card never receives Loaded automatically. Exercise the
+                // disk check with a catalog model absent from this scratch profile.
+                var models = new WhisperModelService();
+                rows[0].Mode.ModelType = WhisperModelInfo.AllModels.First(m => !models.IsModelDownloaded(m)).Type;
+                var card = DescendantsOf<System.Windows.Controls.Border>(offlineContainer)
+                    .Single(b => b.Name == "ModeCard");
+                card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                page.UpdateLayout();
+                var missing = DescendantsOf<System.Windows.Controls.Border>(card).Single(b => b.Name == "ModelMissingBadge");
+                Assert(offlineBadge.Visibility == Visibility.Collapsed && missing.Visibility == Visibility.Visible
+                    && missing.Child is System.Windows.Controls.TextBlock { Text.Length: > 0 },
+                    "a missing transcription model must replace the Offline badge with a warning (#2303)");
             });
 
             Run("modes: 10,000 modes build only the cards on screen, in two columns — issue #1593", () =>
@@ -29836,7 +29991,11 @@ internal static class Program
             IReadOnlyList<string>? vocabulary = null,
             CancellationToken cancellationToken = default) => Task.FromResult(text);
 
-        public string ApplyLocalVocabularyCorrection(string rawText)
+        public Task<LocalEngineResult> TranscribeWithCorrectionAsync(
+            string audioPath, string? language, IReadOnlyList<string>? vocabulary, CancellationToken cancellationToken)
+            => Task.FromResult(new LocalEngineResult(text, ApplyLocalVocabularyCorrection));
+
+        private string ApplyLocalVocabularyCorrection(string rawText)
         {
             CorrectionCalls++;
             return ParakeetTranscriptionService.ApplyLocalVocabularyCorrection(

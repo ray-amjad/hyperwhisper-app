@@ -504,7 +504,7 @@ public sealed partial class ApplicationBackupService
                 var tooLong = parsedVocabulary.FindIndex(item => VocabularyWords.SplitLines(item.Word).Any(line => line.Length > VocabularyWords.MaxWordChars));
                 if (tooLong >= 0)
                     return PlatformResult<ParsedBackup>.Failure("backup.invalid", $"The universal backup failed validation at vocabulary[{tooLong}].word.");
-                vocabulary = SplitMultiLineWords(parsedVocabulary);
+                vocabulary = VocabularyWords.PrepareBackupImport(parsedVocabulary);
                 ValidateVocabulary(vocabulary);
             }
             var platform = root["platform"]!.GetValue<string>();

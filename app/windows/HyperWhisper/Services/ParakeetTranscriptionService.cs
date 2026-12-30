@@ -312,6 +312,11 @@ public partial class ParakeetTranscriptionService : ITranscriptionProvider, ILoc
         string? language = null,
         IReadOnlyList<string>? vocabulary = null,
         CancellationToken cancellationToken = default)
+        => (await TranscribeWithCorrectionAsync(audioPath, language, vocabulary, cancellationToken)
+            .ConfigureAwait(false)).RawText;
+
+    public async Task<LocalEngineResult> TranscribeWithCorrectionAsync(
+        string audioPath, string? language, IReadOnlyList<string>? vocabulary, CancellationToken cancellationToken)
     {
         // Captured before any lock wait: a teardown after this point makes the request stale.
         // Counted until it returns, so ReloadWhenIdleAsync never tears it down (#1608).

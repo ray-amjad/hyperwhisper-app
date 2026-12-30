@@ -1121,6 +1121,8 @@ try
     Assert(splitImport.IsSuccess && splitImport.Value is { VocabularyAdded: 3, VocabularySkipped: 0 },
         $"a multi-line backup word did not import as one word per line (#1777): {splitImport.Error?.Message}");
     var splitWords = await new VocabularyRepository(splitDatabase).ListAsync();
+    Assert(splitWords.OrderBy(item => item.SortOrder).Select(item => (item.Word, item.SortOrder))
+        .SequenceEqual([("x", 0), ("y", 1), ("z", 2)]), "split words lost backup order (#1784)");
     Assert(splitWords.Select(item => item.Word).Order(StringComparer.Ordinal).SequenceEqual(["x", "y", "z"])
         && splitWords.All(item => !VocabularyWords.HasLineBreak(item.Word)),
         $"a backup import saved a word with a line break inside it (#1777): {string.Join(" | ", splitWords.Select(item => item.Word))}");

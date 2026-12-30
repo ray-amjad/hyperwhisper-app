@@ -97,23 +97,14 @@ public class KeyboardShortcut
             if (raw == ".") return System.Windows.Input.Key.OemPeriod;
             if (raw == ",") return System.Windows.Input.Key.OemComma;
 
+            // Enum.TryParse reads "1" as the numeric value for Cancel. The
+            // persisted shortcut uses it for the top-row D1 key.
+            if (raw.Length == 1 && char.IsAsciiDigit(raw[0]))
+                raw = $"D{raw}";
+
             if (Enum.TryParse<Key>(raw, true, out var key))
             {
                 return key;
-            }
-
-            // Single character keys (e.g., "S")
-            if (raw.Length == 1)
-            {
-                char c = raw.ToUpper(CultureInfo.InvariantCulture)[0];
-                if (c >= 'A' && c <= 'Z')
-                {
-                    return (Key)Enum.Parse(typeof(Key), c.ToString(), true);
-                }
-                if (char.IsDigit(c))
-                {
-                    return (Key)Enum.Parse(typeof(Key), $"D{c}", true);
-                }
             }
         }
         catch

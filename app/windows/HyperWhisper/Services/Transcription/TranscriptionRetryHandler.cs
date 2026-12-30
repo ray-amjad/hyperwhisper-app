@@ -15,6 +15,8 @@
 //   tests pass the transcription and History save as delegates (#1037)
 
 using System.Collections.Concurrent;
+using System.IO;
+using NAudio.Wave;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.ViewModels;
@@ -158,6 +160,9 @@ public class TranscriptionRetryHandler : IDisposable
         try
         {
             transcript.IsRetrying = true;
+            if (IsEmptyWaveRecording(transcript.AudioFilePath!))
+                throw new InvalidOperationException(MainViewModel.EmptyCaptureMessage);
+
             // Ensure local model is loaded for local modes. A Parakeet lease keeps the
             // model loaded until this retry's transcription has ended (#1608).
             using var parakeetModelLease = mode.ProviderType != "cloud"
@@ -215,6 +220,34 @@ public class TranscriptionRetryHandler : IDisposable
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    private static bool IsEmptyWaveRecording(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".wav", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var wave = new WaveFileReader(stream);
+            var frameSize = wave.WaveFormat.BlockAlign;
+            if (frameSize <= 0) return false;
+
+            // Seek past the actual header. An interrupted recording can still
+            // have samples after a data chunk whose length was never patched.
+            wave.Position = 0;
+            var available = stream.Length - stream.Position;
+            var bytes = wave.Length == 0 ? available : Math.Min(wave.Length, available);
+            return frameSize == AudioRecorderService.RecordingBlockAlign
+                ? AudioRecorderService.IsEmptyCapture(bytes)
+                : bytes < frameSize;
+        }
+        catch (Exception ex) when (ex is IOException or FormatException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // Leave unreadable or non-WAV audio to the usual decoder.
+            return false;
+        }
+    }
 
     /// <summary>
     /// The row's recording ID. A row from before the column gets one, saved before the

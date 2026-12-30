@@ -1,3 +1,5 @@
+using HyperWhisper.Data.Entities;
+
 namespace HyperWhisper.PortableApplication.Persistence;
 
 /// <summary>
@@ -25,6 +27,42 @@ public static class VocabularyWords
         string.IsNullOrEmpty(text)
             ? []
             : text.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>
+    /// Split old backup words in file order. A standalone entry takes priority over
+    /// a duplicate split line. The first retained line keeps the original id.
+    /// </summary>
+    public static List<VocabularyItem> PrepareBackupImport(List<VocabularyItem> vocabulary)
+    {
+        ArgumentNullException.ThrowIfNull(vocabulary);
+        var seen = vocabulary.Where(item => !HasLineBreak(item.Word))
+            .Select(item => item.Word.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new List<VocabularyItem>(vocabulary.Count);
+        foreach (var item in vocabulary)
+        {
+            // Keep blank rows for the importer's existing validation.
+            if (!HasLineBreak(item.Word) || string.IsNullOrWhiteSpace(item.Word))
+            {
+                item.Word = item.Word.Trim();
+                item.SortOrder = result.Count;
+                result.Add(item);
+                continue;
+            }
+
+            var first = true;
+            foreach (var line in SplitLines(item.Word))
+            {
+                if (!seen.Add(line)) continue;
+                result.Add(new VocabularyItem
+                {
+                    Id = first ? item.Id : Guid.NewGuid(), Word = line, Replacement = item.Replacement,
+                    Source = item.Source, CreatedDate = item.CreatedDate, SortOrder = result.Count
+                });
+                first = false;
+            }
+        }
+        return result;
+    }
 
     /// <summary>True when <paramref name="word"/> holds a line break anywhere.</summary>
     public static bool HasLineBreak(string? word) => word is not null && word.IndexOfAny(LineBreaks) >= 0;

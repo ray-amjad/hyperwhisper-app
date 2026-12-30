@@ -24,6 +24,30 @@ internal static class TranscriptionRetryHandlerChecks
 
     public static void RunAll(Action<string, Action> run)
     {
+        run("history retry: a header-only WAV stops before transcription, one frame passes (#1356)", () =>
+            WithAudio(audio =>
+            {
+                var rig = new Rig((_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider")));
+                var vm = FailedTranscript(audio);
+                var format = new NAudio.Wave.WaveFormat(16000, 16, 1);
+                using (new NAudio.Wave.WaveFileWriter(audio, format)) { }
+
+                var thrown = Catch(() => rig.Handler.RetryTranscriptionAsync(vm, CloudMode()));
+                Assert(rig.Calls.Count == 0, "a header-only WAV reached transcription");
+                Assert(thrown?.Message == MainViewModel.EmptyCaptureMessage && vm.FailedReason == MainViewModel.EmptyCaptureMessage,
+                    "the retry did not report an empty microphone capture");
+
+                using (var stream = new FileStream(audio, FileMode.Append))
+                    stream.Write(new byte[format.BlockAlign]);
+                Await(rig.Handler.RetryTranscriptionAsync(FailedTranscript(audio), CloudMode()));
+                Assert(rig.Calls.Count == 1, "an unpatched WAV with audio must be retriable");
+
+                using (var writer = new NAudio.Wave.WaveFileWriter(audio, format))
+                    writer.Write(new byte[format.BlockAlign], 0, format.BlockAlign);
+                Await(rig.Handler.RetryTranscriptionAsync(vm, CloudMode()));
+                Assert(rig.Calls.Count == 2, "a complete silent frame must be retriable");
+            }));
+
         run("history retry: a success writes Completed, the texts, both providers and the mode to the row and the view model (#1037)", () =>
             WithAudio(audio =>
             {

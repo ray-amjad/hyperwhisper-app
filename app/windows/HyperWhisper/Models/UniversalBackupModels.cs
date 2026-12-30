@@ -466,6 +466,12 @@ public class WindowsModeExtensions
     public DateTime? ModifiedDate { get; set; }
 }
 
+public sealed record WindowsPushToTalkSettings(
+    string Mode,
+    string? Modifier,
+    string? CustomShortcut,
+    bool DoublePressLock);
+
 /// <summary>
 /// Windows-only settings stored in platformExtensions.windows.settings.
 /// </summary>
@@ -505,6 +511,9 @@ public class WindowsSettingsExtensions
 
     [JsonPropertyName("changeModeShortcut")]
     public string? ChangeModeShortcut { get; set; }
+
+    [JsonPropertyName("pushToTalk")]
+    public WindowsPushToTalkSettings? PushToTalk { get; set; }
 
     // DEPRECATED: the six streaming keys below are read from backups written
     // before streaming mode was removed, and ignored. Export never sets them, so
