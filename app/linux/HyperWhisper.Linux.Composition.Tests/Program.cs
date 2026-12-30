@@ -97,6 +97,10 @@ if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
 }
+if (args is [FileFailureTextTests.ProbeArgument])
+{
+    Environment.Exit(FileFailureTextTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -186,6 +190,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
+    ("a file that cannot be imported names its cause, and a failure that is not the file's keeps its own message", FileFailureTextTests.EachCauseHasItsOwnText),
+    ("file failures keep size, limit and provider in the right place in other languages", FileFailureTextTests.OtherLanguagesKeepTheFactsInPlace),
+    ("a file refused for a missing local model offers Open Model Library", FileFailureTextTests.MissingModelOpensTheLibrary),
+    ("the real error toast shows a file failure's title and whole message in every language, and drops the title after", FileFailureTextTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 

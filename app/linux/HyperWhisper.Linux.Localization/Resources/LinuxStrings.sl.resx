@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Shranjeno</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Napaka pri kopiranju datoteke v mapo posnetkov.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Datoteka »{0}« je prazna. V njej ni zvoka za prepis.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ne more odpreti mape, ki vsebuje datoteko »{0}«. Preverite dovoljenja te mape.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Datoteke .{0} niso podprte s strani {1}. Podprte oblike: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nepodporan oblika</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Datoteka »{0}« ni veljaven zvok. Morda je poškodovana ali v obliki, ki je HyperWhisper ne zna dekodirati.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ne more prebrati datoteke »{0}«. Preverite dovoljenja datoteke.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Izbrane datoteke ni mogoče prebrati.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Izbrana datoteka ({0}) presega {1} omejitev za {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Datoteka je prevelika</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Napaka prepisa</value>
+  </data>
 </root>

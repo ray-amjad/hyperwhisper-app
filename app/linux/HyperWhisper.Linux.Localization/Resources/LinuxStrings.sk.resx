@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Uložené</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nepodarilo sa skopírovať súbor do zložky nahrávok.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Súbor „{0}“ je prázdny. Neobsahuje žiadny zvuk na prepis.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper nemôže otvoriť priečinok, ktorý obsahuje súbor „{0}“. Skontrolujte povolenia tohto priečinka.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Súbory .{0} nie sú podporované {1}. Podporované formáty: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nepodporovaný formát</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Súbor „{0}“ nie je platný zvuk. Môže byť poškodený alebo vo formáte, ktorý HyperWhisper nevie dekódovať.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper nemôže prečítať súbor „{0}“. Skontrolujte povolenia súboru.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Vybraný súbor sa nedá prečítať.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Vybraný súbor ({0}) prekračuje {1} limit pre {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Súbor je príliš veľký</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Chyba prepisu</value>
+  </data>
 </root>

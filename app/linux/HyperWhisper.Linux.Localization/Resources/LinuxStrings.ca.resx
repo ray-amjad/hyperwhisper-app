@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Desat</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>No s'ha pogut copiar el fitxer a la carpeta de gravacions.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>El fitxer «{0}» és buit. No conté àudio per transcriure.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper no pot obrir una carpeta que conté el fitxer «{0}». Comprova els permisos d'aquesta carpeta.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Els fitxers .{0} no són compatibles amb {1}. Formats admesos: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format no compatible</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>El fitxer «{0}» no és un àudio vàlid. Pot estar malmès o en un format que HyperWhisper no pot descodificar.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper no pot llegir el fitxer «{0}». Comprova els permisos del fitxer.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>No es pot llegir el fitxer seleccionat.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>El fitxer seleccionat ({0}) supera el límit de {1} per a {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fitxer massa gran</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Error de transcripció</value>
+  </data>
 </root>

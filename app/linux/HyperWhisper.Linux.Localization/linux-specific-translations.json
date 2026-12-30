@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. File failure texts (linux.file.error.*) added 2026-12-28 from the macOS translations of transcribe.file.error.*, with the placeholder order corrected in hi, ja, ko and tr, and the cs and sr titles repaired.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -11,7 +11,18 @@
       "linux.settings.sound.microphone.stop": "إيقاف",
       "linux.settings.sound.microphone.testFailed": "تعذّر فتح الميكروفون.",
       "linux.credentials.stored": "محفوظ",
-      "linux.credentials.not_stored": "غير مُعيَّن"
+      "linux.credentials.not_stored": "غير مُعيَّن",
+      "linux.file.error.title": "خطأ في النسخ",
+      "linux.file.error.size.title": "الملف كبير جداً",
+      "linux.file.error.size.message": "يتجاوز الملف المحدد ({0}) حد {1} لـ {2}.",
+      "linux.file.error.format.title": "تنسيق غير مدعوم",
+      "linux.file.error.format.message": "لا يتم دعم ملفات .{0} بواسطة {1}. التنسيقات المدعومة: {2}",
+      "linux.file.error.read": "لا يمكن قراءة الملف المحدد.",
+      "linux.file.error.notAudio": "الملف «{0}» ليس ملفًا صوتيًا صالحًا. قد يكون تالفًا، أو بتنسيق لا يستطيع HyperWhisper فك ترميزه.",
+      "linux.file.error.empty": "الملف «{0}» فارغ. لا يحتوي على صوت لتحويله إلى نص.",
+      "linux.file.error.permission": "لا يستطيع HyperWhisper قراءة الملف «{0}». تحقّق من أذونات الملف.",
+      "linux.file.error.folderPermission": "لا يستطيع HyperWhisper فتح مجلد يحتوي على الملف «{0}». تحقّق من أذونات ذلك المجلد.",
+      "linux.file.error.copy": "فشل في نسخ الملف إلى مجلد التسجيلات."
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -23,7 +34,18 @@
       "linux.settings.sound.microphone.stop": "Стоп",
       "linux.settings.sound.microphone.testFailed": "Микрофонът не можа да бъде отворен.",
       "linux.credentials.stored": "Запазено",
-      "linux.credentials.not_stored": "Не е зададено"
+      "linux.credentials.not_stored": "Не е зададено",
+      "linux.file.error.title": "Грешка при транскрипция",
+      "linux.file.error.size.title": "Файлът е твърде голям",
+      "linux.file.error.size.message": "Избраният файл ({0}) надвишава лимита от {1} за {2}.",
+      "linux.file.error.format.title": "Неподдържан формат",
+      "linux.file.error.format.message": ".{0} файлове не се поддържат от {1}. Поддържани формати: {2}",
+      "linux.file.error.read": "Избраният файл не може да бъде прочетен.",
+      "linux.file.error.notAudio": "Файлът „{0}“ не е валидно аудио. Възможно е да е повреден или във формат, който HyperWhisper не може да декодира.",
+      "linux.file.error.empty": "Файлът „{0}“ е празен. В него няма аудио за транскрибиране.",
+      "linux.file.error.permission": "HyperWhisper не може да прочете файла „{0}“. Проверете правата за достъп до файла.",
+      "linux.file.error.folderPermission": "HyperWhisper не може да отвори папка, която съдържа файла „{0}“. Проверете правата за достъп до тази папка.",
+      "linux.file.error.copy": "Неуспешно копиране на файла в папката за записи."
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -35,7 +57,18 @@
       "linux.settings.sound.microphone.stop": "Atura",
       "linux.settings.sound.microphone.testFailed": "No s'ha pogut obrir el micròfon.",
       "linux.credentials.stored": "Desat",
-      "linux.credentials.not_stored": "No definit"
+      "linux.credentials.not_stored": "No definit",
+      "linux.file.error.title": "Error de transcripció",
+      "linux.file.error.size.title": "Fitxer massa gran",
+      "linux.file.error.size.message": "El fitxer seleccionat ({0}) supera el límit de {1} per a {2}.",
+      "linux.file.error.format.title": "Format no compatible",
+      "linux.file.error.format.message": "Els fitxers .{0} no són compatibles amb {1}. Formats admesos: {2}",
+      "linux.file.error.read": "No es pot llegir el fitxer seleccionat.",
+      "linux.file.error.notAudio": "El fitxer «{0}» no és un àudio vàlid. Pot estar malmès o en un format que HyperWhisper no pot descodificar.",
+      "linux.file.error.empty": "El fitxer «{0}» és buit. No conté àudio per transcriure.",
+      "linux.file.error.permission": "HyperWhisper no pot llegir el fitxer «{0}». Comprova els permisos del fitxer.",
+      "linux.file.error.folderPermission": "HyperWhisper no pot obrir una carpeta que conté el fitxer «{0}». Comprova els permisos d'aquesta carpeta.",
+      "linux.file.error.copy": "No s'ha pogut copiar el fitxer a la carpeta de gravacions."
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -47,7 +80,18 @@
       "linux.settings.sound.microphone.stop": "Zastavit",
       "linux.settings.sound.microphone.testFailed": "Mikrofon se nepodařilo otevřít.",
       "linux.credentials.stored": "Uloženo",
-      "linux.credentials.not_stored": "Nenastaveno"
+      "linux.credentials.not_stored": "Nenastaveno",
+      "linux.file.error.title": "Chyba prepisu",
+      "linux.file.error.size.title": "Soubor je příliš velký",
+      "linux.file.error.size.message": "Vybraný soubor ({0}) překračuje limit {1} pro {2}.",
+      "linux.file.error.format.title": "Nepodporovaný formát",
+      "linux.file.error.format.message": "Soubory .{0} nejsou podporovány {1}. Podporované formáty: {2}",
+      "linux.file.error.read": "Nelze precist vybrany soubor.",
+      "linux.file.error.notAudio": "Soubor „{0}“ není platný zvuk. Může být poškozený nebo ve formátu, který HyperWhisper neumí dekódovat.",
+      "linux.file.error.empty": "Soubor „{0}“ je prázdný. Neobsahuje žádný zvuk k přepisu.",
+      "linux.file.error.permission": "HyperWhisper nemůže přečíst soubor „{0}“. Zkontrolujte oprávnění souboru.",
+      "linux.file.error.folderPermission": "HyperWhisper nemůže otevřít složku, která obsahuje soubor „{0}“. Zkontrolujte oprávnění této složky.",
+      "linux.file.error.copy": "Nepodarilo se zkopirovat soubor do slozky nahravek."
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -59,7 +103,18 @@
       "linux.settings.sound.microphone.stop": "Stop",
       "linux.settings.sound.microphone.testFailed": "Mikrofonen kunne ikke åbnes.",
       "linux.credentials.stored": "Gemt",
-      "linux.credentials.not_stored": "Ikke angivet"
+      "linux.credentials.not_stored": "Ikke angivet",
+      "linux.file.error.title": "Transskriptionsfejl",
+      "linux.file.error.size.title": "Fil for stor",
+      "linux.file.error.size.message": "Den valgte fil ({0}) overskrider {1} grænsen for {2}.",
+      "linux.file.error.format.title": "Ikke-understøttet format",
+      "linux.file.error.format.message": ".{0} filer understøttes ikke af {1}. Understøttede formater: {2}",
+      "linux.file.error.read": "Kan ikke læse den valgte fil.",
+      "linux.file.error.notAudio": "Filen “{0}” er ikke gyldig lyd. Den kan være beskadiget eller i et format, som HyperWhisper ikke kan afkode.",
+      "linux.file.error.empty": "Filen “{0}” er tom. Den indeholder ingen lyd at transskribere.",
+      "linux.file.error.permission": "HyperWhisper kan ikke læse filen “{0}”. Kontrollér filens tilladelser.",
+      "linux.file.error.folderPermission": "HyperWhisper kan ikke åbne en mappe, der indeholder filen “{0}”. Kontrollér mappens tilladelser.",
+      "linux.file.error.copy": "Kunne ikke kopiere fil til optagelsesmappe."
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -71,7 +126,18 @@
       "linux.settings.sound.microphone.stop": "Stopp",
       "linux.settings.sound.microphone.testFailed": "Das Mikrofon konnte nicht geöffnet werden.",
       "linux.credentials.stored": "Gespeichert",
-      "linux.credentials.not_stored": "Nicht festgelegt"
+      "linux.credentials.not_stored": "Nicht festgelegt",
+      "linux.file.error.title": "Transkriptionsfehler",
+      "linux.file.error.size.title": "Datei zu groß",
+      "linux.file.error.size.message": "Die ausgewählte Datei ({0}) überschreitet den Grenzwert von {1} für {2}.",
+      "linux.file.error.format.title": "Nicht unterstütztes Format",
+      "linux.file.error.format.message": ".{0}-Dateien werden von {1} nicht unterstützt. Unterstützte Formate: {2}",
+      "linux.file.error.read": "Die ausgewählte Datei kann nicht gelesen werden.",
+      "linux.file.error.notAudio": "Die Datei „{0}“ ist kein gültiges Audio. Sie ist möglicherweise beschädigt oder in einem Format, das HyperWhisper nicht dekodieren kann.",
+      "linux.file.error.empty": "Die Datei „{0}“ ist leer. Sie enthält kein Audio zum Transkribieren.",
+      "linux.file.error.permission": "HyperWhisper kann die Datei „{0}“ nicht lesen. Prüfe die Zugriffsrechte der Datei.",
+      "linux.file.error.folderPermission": "HyperWhisper kann einen Ordner, der die Datei „{0}“ enthält, nicht öffnen. Prüfe die Zugriffsrechte dieses Ordners.",
+      "linux.file.error.copy": "Die Datei konnte nicht in den Aufnahmeordner kopiert werden."
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -83,7 +149,18 @@
       "linux.settings.sound.microphone.stop": "Διακοπή",
       "linux.settings.sound.microphone.testFailed": "Δεν ήταν δυνατό το άνοιγμα του μικροφώνου.",
       "linux.credentials.stored": "Αποθηκεύτηκε",
-      "linux.credentials.not_stored": "Δεν έχει οριστεί"
+      "linux.credentials.not_stored": "Δεν έχει οριστεί",
+      "linux.file.error.title": "Σφάλμα Μεταγραφής",
+      "linux.file.error.size.title": "Αρχείο Πολύ Μεγάλο",
+      "linux.file.error.size.message": "Το επιλεγμένο αρχείο ({0}) υπερβαίνει το όριο {1} για {2}.",
+      "linux.file.error.format.title": "Μη Υποστηριζόμενη Μορφή",
+      "linux.file.error.format.message": "Τα αρχεία .{0} δεν υποστηρίζονται από {1}. Υποστηριζόμενες μορφές: {2}",
+      "linux.file.error.read": "Δεν είναι δυνατή η ανάγνωση του επιλεγμένου αρχείου.",
+      "linux.file.error.notAudio": "Το αρχείο «{0}» δεν είναι έγκυρος ήχος. Μπορεί να είναι κατεστραμμένο ή σε μορφή που το HyperWhisper δεν μπορεί να αποκωδικοποιήσει.",
+      "linux.file.error.empty": "Το αρχείο «{0}» είναι κενό. Δεν περιέχει ήχο για μεταγραφή.",
+      "linux.file.error.permission": "Το HyperWhisper δεν μπορεί να διαβάσει το αρχείο «{0}». Ελέγξτε τα δικαιώματα του αρχείου.",
+      "linux.file.error.folderPermission": "Το HyperWhisper δεν μπορεί να ανοίξει έναν φάκελο που περιέχει το αρχείο «{0}». Ελέγξτε τα δικαιώματα αυτού του φακέλου.",
+      "linux.file.error.copy": "Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών."
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -95,7 +172,18 @@
       "linux.settings.sound.microphone.stop": "Detener",
       "linux.settings.sound.microphone.testFailed": "No se pudo abrir el micrófono.",
       "linux.credentials.stored": "Guardada",
-      "linux.credentials.not_stored": "Sin configurar"
+      "linux.credentials.not_stored": "Sin configurar",
+      "linux.file.error.title": "Error de transcripción",
+      "linux.file.error.size.title": "Archivo demasiado grande",
+      "linux.file.error.size.message": "El archivo seleccionado ({0}) supera el límite de {1} para {2}.",
+      "linux.file.error.format.title": "Formato no compatible",
+      "linux.file.error.format.message": "Los archivos .{0} no son compatibles con {1}. Formatos compatibles: {2}",
+      "linux.file.error.read": "No se puede leer el archivo seleccionado.",
+      "linux.file.error.notAudio": "El archivo «{0}» no es un audio válido. Puede estar dañado o en un formato que HyperWhisper no puede descodificar.",
+      "linux.file.error.empty": "El archivo «{0}» está vacío. No contiene audio que transcribir.",
+      "linux.file.error.permission": "HyperWhisper no puede leer el archivo «{0}». Revisa los permisos del archivo.",
+      "linux.file.error.folderPermission": "HyperWhisper no puede abrir una carpeta que contiene el archivo «{0}». Revisa los permisos de esa carpeta.",
+      "linux.file.error.copy": "No se pudo copiar el archivo a la carpeta de grabaciones."
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -107,7 +195,18 @@
       "linux.settings.sound.microphone.stop": "Peata",
       "linux.settings.sound.microphone.testFailed": "Mikrofoni ei õnnestunud avada.",
       "linux.credentials.stored": "Salvestatud",
-      "linux.credentials.not_stored": "Määramata"
+      "linux.credentials.not_stored": "Määramata",
+      "linux.file.error.title": "Transkriptsiooni viga",
+      "linux.file.error.size.title": "Fail liiga suur",
+      "linux.file.error.size.message": "Valitud fail ({0}) ületab {1} limiiti {2} jaoks.",
+      "linux.file.error.format.title": "Toetamata vorming",
+      "linux.file.error.format.message": ".{0} failid ei ole {1} poolt toetatud. Toetatud vormingud: {2}",
+      "linux.file.error.read": "Valitud faili ei saa lugeda.",
+      "linux.file.error.notAudio": "Fail „{0}“ ei ole korrektne heli. See võib olla kahjustatud või vormingus, mida HyperWhisper ei suuda dekodeerida.",
+      "linux.file.error.empty": "Fail „{0}“ on tühi. Selles pole heli, mida transkribeerida.",
+      "linux.file.error.permission": "HyperWhisper ei saa faili „{0}“ lugeda. Kontrolli faili õigusi.",
+      "linux.file.error.folderPermission": "HyperWhisper ei saa avada kausta, mis sisaldab faili „{0}“. Kontrolli selle kausta õigusi.",
+      "linux.file.error.copy": "Faili kopeerimine salvestuste kausta ebaõnnestus."
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -119,7 +218,18 @@
       "linux.settings.sound.microphone.stop": "Pysäytä",
       "linux.settings.sound.microphone.testFailed": "Mikrofonia ei voitu avata.",
       "linux.credentials.stored": "Tallennettu",
-      "linux.credentials.not_stored": "Ei asetettu"
+      "linux.credentials.not_stored": "Ei asetettu",
+      "linux.file.error.title": "Transkriptiovirhe",
+      "linux.file.error.size.title": "Tiedosto liian suuri",
+      "linux.file.error.size.message": "Valittu tiedosto ({0}) ylittää {1} rajan palvelulle {2}.",
+      "linux.file.error.format.title": "Ei-tuettu muoto",
+      "linux.file.error.format.message": ".{0} tiedostoja ei tueta palvelussa {1}. Tuetut muodot: {2}",
+      "linux.file.error.read": "Valittua tiedostoa ei voi lukea.",
+      "linux.file.error.notAudio": "Tiedosto ”{0}” ei ole kelvollista ääntä. Se voi olla vioittunut tai muodossa, jota HyperWhisper ei osaa purkaa.",
+      "linux.file.error.empty": "Tiedosto ”{0}” on tyhjä. Siinä ei ole ääntä litteroitavaksi.",
+      "linux.file.error.permission": "HyperWhisper ei voi lukea tiedostoa ”{0}”. Tarkista tiedoston käyttöoikeudet.",
+      "linux.file.error.folderPermission": "HyperWhisper ei voi avata kansiota, joka sisältää tiedoston ”{0}”. Tarkista kyseisen kansion käyttöoikeudet.",
+      "linux.file.error.copy": "Tiedoston kopiointi nauhoituskansioon epäonnistui."
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -131,7 +241,18 @@
       "linux.settings.sound.microphone.stop": "Arrêter",
       "linux.settings.sound.microphone.testFailed": "Impossible d'ouvrir le microphone.",
       "linux.credentials.stored": "Enregistrée",
-      "linux.credentials.not_stored": "Non définie"
+      "linux.credentials.not_stored": "Non définie",
+      "linux.file.error.title": "Erreur de transcription",
+      "linux.file.error.size.title": "Fichier trop volumineux",
+      "linux.file.error.size.message": "Le fichier sélectionné ({0}) dépasse la limite de {1} pour {2}.",
+      "linux.file.error.format.title": "Format non pris en charge",
+      "linux.file.error.format.message": "Les fichiers .{0} ne sont pas pris en charge par {1}. Formats pris en charge : {2}",
+      "linux.file.error.read": "Impossible de lire le fichier sélectionné.",
+      "linux.file.error.notAudio": "Le fichier « {0} » n'est pas un audio valide. Il est peut-être endommagé ou dans un format que HyperWhisper ne sait pas décoder.",
+      "linux.file.error.empty": "Le fichier « {0} » est vide. Il ne contient aucun audio à transcrire.",
+      "linux.file.error.permission": "HyperWhisper ne peut pas lire le fichier « {0} ». Vérifiez les autorisations du fichier.",
+      "linux.file.error.folderPermission": "HyperWhisper ne peut pas ouvrir un dossier qui contient le fichier « {0} ». Vérifiez les autorisations de ce dossier.",
+      "linux.file.error.copy": "Échec de la copie du fichier dans le dossier des enregistrements."
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -143,7 +264,18 @@
       "linux.settings.sound.microphone.stop": "עצירה",
       "linux.settings.sound.microphone.testFailed": "לא ניתן לפתוח את המיקרופון.",
       "linux.credentials.stored": "נשמר",
-      "linux.credentials.not_stored": "לא הוגדר"
+      "linux.credentials.not_stored": "לא הוגדר",
+      "linux.file.error.title": "שגיאת תמלול",
+      "linux.file.error.size.title": "קובץ גדול מדי",
+      "linux.file.error.size.message": "הקובץ שנבחר ({0}) חורג ממגבלת {1} עבור {2}.",
+      "linux.file.error.format.title": "פורמט לא נתמך",
+      "linux.file.error.format.message": "קבצי .{0} אינם נתמכים על ידי {1}. פורמטים נתמכים: {2}",
+      "linux.file.error.read": "לא ניתן לקרוא את הקובץ שנבחר.",
+      "linux.file.error.notAudio": "הקובץ „{0}” אינו שמע תקין. ייתכן שהוא פגום, או בפורמט ש-HyperWhisper לא יכול לפענח.",
+      "linux.file.error.empty": "הקובץ „{0}” ריק. אין בו שמע לתמלול.",
+      "linux.file.error.permission": "‏HyperWhisper לא יכול לקרוא את הקובץ „{0}”. בדקו את ההרשאות של הקובץ.",
+      "linux.file.error.folderPermission": "‏HyperWhisper לא יכול לפתוח תיקייה שמכילה את הקובץ „{0}”. בדקו את ההרשאות של התיקייה הזו.",
+      "linux.file.error.copy": "כשל בהעתקת קובץ לתיקיית הקלטות."
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -155,7 +287,18 @@
       "linux.settings.sound.microphone.stop": "रोकें",
       "linux.settings.sound.microphone.testFailed": "माइक्रोफ़ोन नहीं खोला जा सका।",
       "linux.credentials.stored": "सहेजा गया",
-      "linux.credentials.not_stored": "सेट नहीं है"
+      "linux.credentials.not_stored": "सेट नहीं है",
+      "linux.file.error.title": "ट्रांसक्रिप्शन त्रुटि",
+      "linux.file.error.size.title": "फ़ाइल बहुत बड़ी है",
+      "linux.file.error.size.message": "चयनित फ़ाइल ({0}) {2} के लिए {1} सीमा से अधिक है।",
+      "linux.file.error.format.title": "असमर्थित प्रारूप",
+      "linux.file.error.format.message": ".{0} फ़ाइलें {1} द्वारा समर्थित नहीं हैं। समर्थित प्रारूप: {2}",
+      "linux.file.error.read": "चयनित फ़ाइल को पढ़ा नहीं जा सकता।",
+      "linux.file.error.notAudio": "फ़ाइल “{0}” मान्य ऑडियो नहीं है। फ़ाइल ख़राब हो सकती है, या ऐसे फ़ॉर्मेट में हो सकती है जिसे HyperWhisper डिकोड नहीं कर सकता।",
+      "linux.file.error.empty": "फ़ाइल “{0}” ख़ाली है। इसमें ट्रांसक्राइब करने के लिए कोई ऑडियो नहीं है।",
+      "linux.file.error.permission": "HyperWhisper फ़ाइल “{0}” को नहीं पढ़ सकता। फ़ाइल की अनुमतियाँ जाँचें।",
+      "linux.file.error.folderPermission": "HyperWhisper उस फ़ोल्डर को नहीं खोल सकता जिसमें फ़ाइल “{0}” है। उस फ़ोल्डर की अनुमतियाँ जाँचें।",
+      "linux.file.error.copy": "फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -167,7 +310,18 @@
       "linux.settings.sound.microphone.stop": "Zaustavi",
       "linux.settings.sound.microphone.testFailed": "Mikrofon nije moguće otvoriti.",
       "linux.credentials.stored": "Spremljeno",
-      "linux.credentials.not_stored": "Nije postavljeno"
+      "linux.credentials.not_stored": "Nije postavljeno",
+      "linux.file.error.title": "Greška transkripcije",
+      "linux.file.error.size.title": "Datoteka prevelika",
+      "linux.file.error.size.message": "Odabrana datoteka ({0}) premašuje ograničenje od {1} za {2}.",
+      "linux.file.error.format.title": "Nepodržani format",
+      "linux.file.error.format.message": ".{0} datoteke nisu podržane od strane {1}. Podržani formati: {2}",
+      "linux.file.error.read": "Nije moguće pročitati odabranu datoteku.",
+      "linux.file.error.notAudio": "Datoteka „{0}” nije valjan zvuk. Možda je oštećena ili u formatu koji HyperWhisper ne može dekodirati.",
+      "linux.file.error.empty": "Datoteka „{0}” je prazna. Ne sadrži zvuk za transkripciju.",
+      "linux.file.error.permission": "HyperWhisper ne može pročitati datoteku „{0}”. Provjerite dopuštenja datoteke.",
+      "linux.file.error.folderPermission": "HyperWhisper ne može otvoriti mapu koja sadrži datoteku „{0}”. Provjerite dopuštenja te mape.",
+      "linux.file.error.copy": "Nije uspjelo kopiranje datoteke u mapu snimki."
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -179,7 +333,18 @@
       "linux.settings.sound.microphone.stop": "Leállítás",
       "linux.settings.sound.microphone.testFailed": "A mikrofont nem sikerült megnyitni.",
       "linux.credentials.stored": "Mentve",
-      "linux.credentials.not_stored": "Nincs megadva"
+      "linux.credentials.not_stored": "Nincs megadva",
+      "linux.file.error.title": "Átírási hiba",
+      "linux.file.error.size.title": "Túl nagy fájl",
+      "linux.file.error.size.message": "A kiválasztott fájl ({0}) meghaladja a(z) {1} limitet {2} esetén.",
+      "linux.file.error.format.title": "Nem támogatott formátum",
+      "linux.file.error.format.message": ".{0} fájlok nem támogatottak {1} által. Támogatott formátumok: {2}",
+      "linux.file.error.read": "Nem lehet olvasni a kiválasztott fájlt.",
+      "linux.file.error.notAudio": "A(z) „{0}” fájl nem érvényes hangfájl. Lehet, hogy sérült, vagy olyan formátumú, amelyet a HyperWhisper nem tud dekódolni.",
+      "linux.file.error.empty": "A(z) „{0}” fájl üres. Nincs benne átírható hang.",
+      "linux.file.error.permission": "A HyperWhisper nem tudja olvasni a(z) „{0}” fájlt. Ellenőrizze a fájl jogosultságait.",
+      "linux.file.error.folderPermission": "A HyperWhisper nem tud megnyitni egy mappát, amely a(z) „{0}” fájlt tartalmazza. Ellenőrizze a mappa jogosultságait.",
+      "linux.file.error.copy": "Nem sikerült a fájl másolása a felvételek mappába."
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -191,7 +356,18 @@
       "linux.settings.sound.microphone.stop": "Berhenti",
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Tersimpan",
-      "linux.credentials.not_stored": "Belum diatur"
+      "linux.credentials.not_stored": "Belum diatur",
+      "linux.file.error.title": "Kesalahan Transkripsi",
+      "linux.file.error.size.title": "File Terlalu Besar",
+      "linux.file.error.size.message": "File yang dipilih ({0}) melebihi batas {1} untuk {2}.",
+      "linux.file.error.format.title": "Format Tidak Didukung",
+      "linux.file.error.format.message": "File .{0} tidak didukung oleh {1}. Format yang didukung: {2}",
+      "linux.file.error.read": "Tidak dapat membaca file yang dipilih.",
+      "linux.file.error.notAudio": "File “{0}” bukan audio yang valid. File mungkin rusak, atau dalam format yang tidak dapat didekode HyperWhisper.",
+      "linux.file.error.empty": "File “{0}” kosong. Tidak ada audio untuk ditranskripsi.",
+      "linux.file.error.permission": "HyperWhisper tidak dapat membaca file “{0}”. Periksa izin file tersebut.",
+      "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang berisi file “{0}”. Periksa izin folder tersebut.",
+      "linux.file.error.copy": "Gagal menyalin file ke folder rekaman."
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -203,7 +379,18 @@
       "linux.settings.sound.microphone.stop": "Stöðva",
       "linux.settings.sound.microphone.testFailed": "Ekki tókst að opna hljóðnemann.",
       "linux.credentials.stored": "Vistað",
-      "linux.credentials.not_stored": "Ekki stillt"
+      "linux.credentials.not_stored": "Ekki stillt",
+      "linux.file.error.title": "Afritunar villa",
+      "linux.file.error.size.title": "Skrá of stór",
+      "linux.file.error.size.message": "Valin skrá ({0}) fer yfir {1} mörk fyrir {2}.",
+      "linux.file.error.format.title": "Óstutt form",
+      "linux.file.error.format.message": ".{0} skrár eru ekki studdar af {1}. Studd form: {2}",
+      "linux.file.error.read": "Get ekki lesið valda skrá.",
+      "linux.file.error.notAudio": "Skráin „{0}“ er ekki gilt hljóð. Hún gæti verið skemmd eða á sniði sem HyperWhisper getur ekki afkóðað.",
+      "linux.file.error.empty": "Skráin „{0}“ er tóm. Hún inniheldur ekkert hljóð til að umrita.",
+      "linux.file.error.permission": "HyperWhisper getur ekki lesið skrána „{0}“. Athugaðu heimildir skrárinnar.",
+      "linux.file.error.folderPermission": "HyperWhisper getur ekki opnað möppu sem inniheldur skrána „{0}“. Athugaðu heimildir þeirrar möppu.",
+      "linux.file.error.copy": "Mistókst að afrita skrá í upptökumöppu."
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -215,7 +402,18 @@
       "linux.settings.sound.microphone.stop": "Interrompi",
       "linux.settings.sound.microphone.testFailed": "Impossibile aprire il microfono.",
       "linux.credentials.stored": "Salvata",
-      "linux.credentials.not_stored": "Non impostata"
+      "linux.credentials.not_stored": "Non impostata",
+      "linux.file.error.title": "Errore di Trascrizione",
+      "linux.file.error.size.title": "File Troppo Grande",
+      "linux.file.error.size.message": "Il file selezionato ({0}) supera il limite di {1} per {2}.",
+      "linux.file.error.format.title": "Formato Non Supportato",
+      "linux.file.error.format.message": "I file .{0} non sono supportati da {1}. Formati supportati: {2}",
+      "linux.file.error.read": "Impossibile leggere il file selezionato.",
+      "linux.file.error.notAudio": "Il file “{0}” non è un audio valido. Potrebbe essere danneggiato o in un formato che HyperWhisper non sa decodificare.",
+      "linux.file.error.empty": "Il file “{0}” è vuoto. Non contiene audio da trascrivere.",
+      "linux.file.error.permission": "HyperWhisper non può leggere il file “{0}”. Controlla i permessi del file.",
+      "linux.file.error.folderPermission": "HyperWhisper non può aprire una cartella che contiene il file “{0}”. Controlla i permessi di quella cartella.",
+      "linux.file.error.copy": "Impossibile copiare il file nella cartella delle registrazioni."
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -227,7 +425,18 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "マイクを開けませんでした。",
       "linux.credentials.stored": "保存済み",
-      "linux.credentials.not_stored": "未設定"
+      "linux.credentials.not_stored": "未設定",
+      "linux.file.error.title": "文字起こしエラー",
+      "linux.file.error.size.title": "ファイルサイズが大きすぎます",
+      "linux.file.error.size.message": "選択したファイル（{0}）は{2}の{1}制限を超えています。",
+      "linux.file.error.format.title": "サポートされていない形式",
+      "linux.file.error.format.message": ".{0}ファイルは{1}でサポートされていません。対応形式: {2}",
+      "linux.file.error.read": "選択したファイルを読み込めません。",
+      "linux.file.error.notAudio": "「{0}」は有効な音声ファイルではありません。ファイルが破損しているか、HyperWhisper がデコードできない形式の可能性があります。",
+      "linux.file.error.empty": "「{0}」は空のファイルです。文字起こしする音声が含まれていません。",
+      "linux.file.error.permission": "HyperWhisper はファイル「{0}」を読み込めません。ファイルのアクセス権を確認してください。",
+      "linux.file.error.folderPermission": "HyperWhisper はファイル「{0}」を含むフォルダを開けません。そのフォルダのアクセス権を確認してください。",
+      "linux.file.error.copy": "録音フォルダへのファイルコピーに失敗しました。"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -239,7 +448,18 @@
       "linux.settings.sound.microphone.stop": "중지",
       "linux.settings.sound.microphone.testFailed": "마이크를 열 수 없습니다.",
       "linux.credentials.stored": "저장됨",
-      "linux.credentials.not_stored": "설정 안 됨"
+      "linux.credentials.not_stored": "설정 안 됨",
+      "linux.file.error.title": "음성 인식 오류",
+      "linux.file.error.size.title": "파일이 너무 큼",
+      "linux.file.error.size.message": "선택한 파일 ({0})이(가) {2}의 {1} 한도를 초과합니다.",
+      "linux.file.error.format.title": "지원되지 않는 형식",
+      "linux.file.error.format.message": ".{0} 파일은 {1}에서 지원되지 않습니다. 지원되는 형식: {2}",
+      "linux.file.error.read": "선택한 파일을 읽을 수 없습니다.",
+      "linux.file.error.notAudio": "“{0}” 파일은 올바른 오디오가 아닙니다. 파일이 손상되었거나 HyperWhisper가 디코딩할 수 없는 형식일 수 있습니다.",
+      "linux.file.error.empty": "“{0}” 파일이 비어 있습니다. 받아쓸 오디오가 없습니다.",
+      "linux.file.error.permission": "HyperWhisper가 파일 “{0}”을(를) 읽을 수 없습니다. 파일 권한을 확인하세요.",
+      "linux.file.error.folderPermission": "HyperWhisper가 파일 “{0}”이(가) 들어 있는 폴더를 열 수 없습니다. 해당 폴더의 권한을 확인하세요.",
+      "linux.file.error.copy": "파일을 녹음 폴더로 복사하지 못했습니다."
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -251,7 +471,18 @@
       "linux.settings.sound.microphone.stop": "Stabdyti",
       "linux.settings.sound.microphone.testFailed": "Nepavyko atidaryti mikrofono.",
       "linux.credentials.stored": "Išsaugota",
-      "linux.credentials.not_stored": "Nenustatyta"
+      "linux.credentials.not_stored": "Nenustatyta",
+      "linux.file.error.title": "Transkriptsiniu klaida",
+      "linux.file.error.size.title": "Failas per didelis",
+      "linux.file.error.size.message": "Pasirinktas failas ({0}) viršija {1} limitą {2}.",
+      "linux.file.error.format.title": "Nepalaikomas formatas",
+      "linux.file.error.format.message": ".{0} failai nepalaikomi {1}. Palaikomi formatai: {2}",
+      "linux.file.error.read": "Negalima skaityti pasirinktą failą.",
+      "linux.file.error.notAudio": "Failas „{0}“ nėra tinkamas garso failas. Jis gali būti sugadintas arba tokio formato, kurio HyperWhisper negali iškoduoti.",
+      "linux.file.error.empty": "Failas „{0}“ tuščias. Jame nėra garso, kurį būtų galima transkribuoti.",
+      "linux.file.error.permission": "HyperWhisper negali perskaityti failo „{0}“. Patikrinkite failo teises.",
+      "linux.file.error.folderPermission": "HyperWhisper negali atidaryti aplanko, kuriame yra failas „{0}“. Patikrinkite to aplanko teises.",
+      "linux.file.error.copy": "Nepavyko kopijuoti failo į įrašų aplanką."
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -263,7 +494,18 @@
       "linux.settings.sound.microphone.stop": "Apturēt",
       "linux.settings.sound.microphone.testFailed": "Mikrofonu neizdevās atvērt.",
       "linux.credentials.stored": "Saglabāts",
-      "linux.credentials.not_stored": "Nav iestatīts"
+      "linux.credentials.not_stored": "Nav iestatīts",
+      "linux.file.error.title": "Transkripciijas kļūda",
+      "linux.file.error.size.title": "Fails pārāk liels",
+      "linux.file.error.size.message": "Atlasītais fails ({0}) pārsniedz {1} limitu {2}.",
+      "linux.file.error.format.title": "Neatbalstīts formāts",
+      "linux.file.error.format.message": ".{0} faili netiek atbalstīti {1}. Atbalstītie formāti: {2}",
+      "linux.file.error.read": "Nevar nolasīt atlasīto failu.",
+      "linux.file.error.notAudio": "Fails “{0}” nav derīgs audio. Tas var būt bojāts vai formātā, ko HyperWhisper nevar dekodēt.",
+      "linux.file.error.empty": "Fails “{0}” ir tukšs. Tajā nav audio, ko transkribēt.",
+      "linux.file.error.permission": "HyperWhisper nevar nolasīt failu “{0}”. Pārbaudiet faila atļaujas.",
+      "linux.file.error.folderPermission": "HyperWhisper nevar atvērt mapi, kurā ir fails “{0}”. Pārbaudiet šīs mapes atļaujas.",
+      "linux.file.error.copy": "Neizdevās kopēt failu ierakstu mapē."
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -275,7 +517,18 @@
       "linux.settings.sound.microphone.stop": "Henti",
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Disimpan",
-      "linux.credentials.not_stored": "Belum ditetapkan"
+      "linux.credentials.not_stored": "Belum ditetapkan",
+      "linux.file.error.title": "Ralat Transkripsi",
+      "linux.file.error.size.title": "Fail Terlalu Besar",
+      "linux.file.error.size.message": "Fail yang dipilih ({0}) melebihi had {1} untuk {2}.",
+      "linux.file.error.format.title": "Format Tidak Disokong",
+      "linux.file.error.format.message": "Fail .{0} tidak disokong oleh {1}. Format yang disokong: {2}",
+      "linux.file.error.read": "Tidak dapat membaca fail yang dipilih.",
+      "linux.file.error.notAudio": "Fail “{0}” bukan audio yang sah. Fail mungkin rosak, atau dalam format yang tidak dapat dinyahkod oleh HyperWhisper.",
+      "linux.file.error.empty": "Fail “{0}” kosong. Tiada audio untuk ditranskripsikan.",
+      "linux.file.error.permission": "HyperWhisper tidak dapat membaca fail “{0}”. Semak kebenaran fail itu.",
+      "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang mengandungi fail “{0}”. Semak kebenaran folder itu.",
+      "linux.file.error.copy": "Gagal menyalin fail ke folder rakaman."
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -287,7 +540,18 @@
       "linux.settings.sound.microphone.stop": "Stopp",
       "linux.settings.sound.microphone.testFailed": "Kunne ikke åpne mikrofonen.",
       "linux.credentials.stored": "Lagret",
-      "linux.credentials.not_stored": "Ikke angitt"
+      "linux.credentials.not_stored": "Ikke angitt",
+      "linux.file.error.title": "Transkirpsjonsfeil",
+      "linux.file.error.size.title": "Fil for stor",
+      "linux.file.error.size.message": "Den valgte filen ({0}) overskrider {1} grensen for {2}.",
+      "linux.file.error.format.title": "Ustøttet format",
+      "linux.file.error.format.message": ".{0} filer støttes ikke av {1}. Støttede formater: {2}",
+      "linux.file.error.read": "Kan ikke lese den valgte filen.",
+      "linux.file.error.notAudio": "Filen «{0}» er ikke gyldig lyd. Den kan være skadet eller i et format HyperWhisper ikke kan dekode.",
+      "linux.file.error.empty": "Filen «{0}» er tom. Den inneholder ingen lyd å transkribere.",
+      "linux.file.error.permission": "HyperWhisper kan ikke lese filen «{0}». Sjekk filens tillatelser.",
+      "linux.file.error.folderPermission": "HyperWhisper kan ikke åpne en mappe som inneholder filen «{0}». Sjekk tillatelsene for den mappen.",
+      "linux.file.error.copy": "Kunne ikke kopiere fil til opptaksmappe."
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -299,7 +563,18 @@
       "linux.settings.sound.microphone.stop": "Stoppen",
       "linux.settings.sound.microphone.testFailed": "De microfoon kon niet worden geopend.",
       "linux.credentials.stored": "Opgeslagen",
-      "linux.credentials.not_stored": "Niet ingesteld"
+      "linux.credentials.not_stored": "Niet ingesteld",
+      "linux.file.error.title": "Transcriptiefout",
+      "linux.file.error.size.title": "Bestand te groot",
+      "linux.file.error.size.message": "Het geselecteerde bestand ({0}) overschrijdt de limiet van {1} voor {2}.",
+      "linux.file.error.format.title": "Niet-ondersteund formaat",
+      "linux.file.error.format.message": ".{0} bestanden worden niet ondersteund door {1}. Ondersteunde formaten: {2}",
+      "linux.file.error.read": "Kan het geselecteerde bestand niet lezen.",
+      "linux.file.error.notAudio": "Het bestand ‘{0}’ is geen geldige audio. Het is mogelijk beschadigd of heeft een indeling die HyperWhisper niet kan decoderen.",
+      "linux.file.error.empty": "Het bestand ‘{0}’ is leeg. Er staat geen audio in om te transcriberen.",
+      "linux.file.error.permission": "HyperWhisper kan het bestand ‘{0}’ niet lezen. Controleer de rechten van het bestand.",
+      "linux.file.error.folderPermission": "HyperWhisper kan een map met het bestand ‘{0}’ niet openen. Controleer de rechten van die map.",
+      "linux.file.error.copy": "Kan bestand niet naar opnamemap kopiëren."
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -311,7 +586,18 @@
       "linux.settings.sound.microphone.stop": "Zatrzymaj",
       "linux.settings.sound.microphone.testFailed": "Nie udało się otworzyć mikrofonu.",
       "linux.credentials.stored": "Zapisano",
-      "linux.credentials.not_stored": "Nie ustawiono"
+      "linux.credentials.not_stored": "Nie ustawiono",
+      "linux.file.error.title": "Błąd transkrypcji",
+      "linux.file.error.size.title": "Plik zbyt duży",
+      "linux.file.error.size.message": "Wybrany plik ({0}) przekracza limit {1} dla {2}.",
+      "linux.file.error.format.title": "Nieobsługiwany format",
+      "linux.file.error.format.message": "Pliki .{0} nie są obsługiwane przez {1}. Obsługiwane formaty: {2}",
+      "linux.file.error.read": "Nie można przeczytać wybranego pliku.",
+      "linux.file.error.notAudio": "Plik „{0}” nie jest prawidłowym dźwiękiem. Może być uszkodzony lub w formacie, którego HyperWhisper nie potrafi zdekodować.",
+      "linux.file.error.empty": "Plik „{0}” jest pusty. Nie zawiera dźwięku do transkrypcji.",
+      "linux.file.error.permission": "HyperWhisper nie może odczytać pliku „{0}”. Sprawdź uprawnienia pliku.",
+      "linux.file.error.folderPermission": "HyperWhisper nie może otworzyć folderu, który zawiera plik „{0}”. Sprawdź uprawnienia tego folderu.",
+      "linux.file.error.copy": "Nie udało się skopiować pliku do folderu nagrań."
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -323,7 +609,18 @@
       "linux.settings.sound.microphone.stop": "Parar",
       "linux.settings.sound.microphone.testFailed": "Não foi possível abrir o microfone.",
       "linux.credentials.stored": "Guardada",
-      "linux.credentials.not_stored": "Não definida"
+      "linux.credentials.not_stored": "Não definida",
+      "linux.file.error.title": "Erro de Transcrição",
+      "linux.file.error.size.title": "Arquivo Muito Grande",
+      "linux.file.error.size.message": "O arquivo selecionado ({0}) excede o limite de {1} para {2}.",
+      "linux.file.error.format.title": "Formato Não Suportado",
+      "linux.file.error.format.message": "Arquivos .{0} não são suportados por {1}. Formatos suportados: {2}",
+      "linux.file.error.read": "Não é possível ler o arquivo selecionado.",
+      "linux.file.error.notAudio": "O arquivo “{0}” não é um áudio válido. Ele pode estar danificado ou em um formato que o HyperWhisper não consegue decodificar.",
+      "linux.file.error.empty": "O arquivo “{0}” está vazio. Não há áudio para transcrever.",
+      "linux.file.error.permission": "O HyperWhisper não consegue ler o arquivo “{0}”. Verifique as permissões do arquivo.",
+      "linux.file.error.folderPermission": "O HyperWhisper não consegue abrir uma pasta que contém o arquivo “{0}”. Verifique as permissões dessa pasta.",
+      "linux.file.error.copy": "Falha ao copiar arquivo para pasta de gravações."
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -335,7 +632,18 @@
       "linux.settings.sound.microphone.stop": "Oprește",
       "linux.settings.sound.microphone.testFailed": "Microfonul nu a putut fi deschis.",
       "linux.credentials.stored": "Salvată",
-      "linux.credentials.not_stored": "Nesetată"
+      "linux.credentials.not_stored": "Nesetată",
+      "linux.file.error.title": "Eroare de transcriere",
+      "linux.file.error.size.title": "Fișier prea mare",
+      "linux.file.error.size.message": "Fișierul selectat ({0}) depășește limita {1} pentru {2}.",
+      "linux.file.error.format.title": "Format nesuportat",
+      "linux.file.error.format.message": "Fișierele .{0} nu sunt acceptate de {1}. Formate acceptate: {2}",
+      "linux.file.error.read": "Nu se poate citi fișierul selectat.",
+      "linux.file.error.notAudio": "Fișierul „{0}” nu este audio valid. Poate fi deteriorat sau într-un format pe care HyperWhisper nu îl poate decoda.",
+      "linux.file.error.empty": "Fișierul „{0}” este gol. Nu conține audio de transcris.",
+      "linux.file.error.permission": "HyperWhisper nu poate citi fișierul „{0}”. Verificați permisiunile fișierului.",
+      "linux.file.error.folderPermission": "HyperWhisper nu poate deschide un dosar care conține fișierul „{0}”. Verificați permisiunile acelui dosar.",
+      "linux.file.error.copy": "Nu s-a putut copia fișier în folderul înregistrări."
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -347,7 +655,18 @@
       "linux.settings.sound.microphone.stop": "Стоп",
       "linux.settings.sound.microphone.testFailed": "Не удалось открыть микрофон.",
       "linux.credentials.stored": "Сохранён",
-      "linux.credentials.not_stored": "Не задан"
+      "linux.credentials.not_stored": "Не задан",
+      "linux.file.error.title": "Ошибка транскрипции",
+      "linux.file.error.size.title": "Файл слишком большой",
+      "linux.file.error.size.message": "Выбранный файл ({0}) превышает лимит {1} для {2}.",
+      "linux.file.error.format.title": "Неподдерживаемый формат",
+      "linux.file.error.format.message": "Файлы .{0} не поддерживаются {1}. Поддерживаемые форматы: {2}",
+      "linux.file.error.read": "Невозможно прочитать выбранный файл.",
+      "linux.file.error.notAudio": "Файл «{0}» не является корректным аудио. Возможно, он повреждён или имеет формат, который HyperWhisper не умеет декодировать.",
+      "linux.file.error.empty": "Файл «{0}» пуст. В нём нет аудио для расшифровки.",
+      "linux.file.error.permission": "HyperWhisper не может прочитать файл «{0}». Проверьте права доступа к файлу.",
+      "linux.file.error.folderPermission": "HyperWhisper не может открыть папку, в которой находится файл «{0}». Проверьте права доступа к этой папке.",
+      "linux.file.error.copy": "Ошибка копирования файла в папку записей."
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -359,7 +678,18 @@
       "linux.settings.sound.microphone.stop": "Zastaviť",
       "linux.settings.sound.microphone.testFailed": "Mikrofón sa nepodarilo otvoriť.",
       "linux.credentials.stored": "Uložené",
-      "linux.credentials.not_stored": "Nenastavené"
+      "linux.credentials.not_stored": "Nenastavené",
+      "linux.file.error.title": "Chyba prepisu",
+      "linux.file.error.size.title": "Súbor je príliš veľký",
+      "linux.file.error.size.message": "Vybraný súbor ({0}) prekračuje {1} limit pre {2}.",
+      "linux.file.error.format.title": "Nepodporovaný formát",
+      "linux.file.error.format.message": "Súbory .{0} nie sú podporované {1}. Podporované formáty: {2}",
+      "linux.file.error.read": "Vybraný súbor sa nedá prečítať.",
+      "linux.file.error.notAudio": "Súbor „{0}“ nie je platný zvuk. Môže byť poškodený alebo vo formáte, ktorý HyperWhisper nevie dekódovať.",
+      "linux.file.error.empty": "Súbor „{0}“ je prázdny. Neobsahuje žiadny zvuk na prepis.",
+      "linux.file.error.permission": "HyperWhisper nemôže prečítať súbor „{0}“. Skontrolujte povolenia súboru.",
+      "linux.file.error.folderPermission": "HyperWhisper nemôže otvoriť priečinok, ktorý obsahuje súbor „{0}“. Skontrolujte povolenia tohto priečinka.",
+      "linux.file.error.copy": "Nepodarilo sa skopírovať súbor do zložky nahrávok."
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -371,7 +701,18 @@
       "linux.settings.sound.microphone.stop": "Ustavi",
       "linux.settings.sound.microphone.testFailed": "Mikrofona ni bilo mogoče odpreti.",
       "linux.credentials.stored": "Shranjeno",
-      "linux.credentials.not_stored": "Ni nastavljeno"
+      "linux.credentials.not_stored": "Ni nastavljeno",
+      "linux.file.error.title": "Napaka prepisa",
+      "linux.file.error.size.title": "Datoteka je prevelika",
+      "linux.file.error.size.message": "Izbrana datoteka ({0}) presega {1} omejitev za {2}.",
+      "linux.file.error.format.title": "Nepodporan oblika",
+      "linux.file.error.format.message": "Datoteke .{0} niso podprte s strani {1}. Podprte oblike: {2}",
+      "linux.file.error.read": "Izbrane datoteke ni mogoče prebrati.",
+      "linux.file.error.notAudio": "Datoteka »{0}« ni veljaven zvok. Morda je poškodovana ali v obliki, ki je HyperWhisper ne zna dekodirati.",
+      "linux.file.error.empty": "Datoteka »{0}« je prazna. V njej ni zvoka za prepis.",
+      "linux.file.error.permission": "HyperWhisper ne more prebrati datoteke »{0}«. Preverite dovoljenja datoteke.",
+      "linux.file.error.folderPermission": "HyperWhisper ne more odpreti mape, ki vsebuje datoteko »{0}«. Preverite dovoljenja te mape.",
+      "linux.file.error.copy": "Napaka pri kopiranju datoteke v mapo posnetkov."
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -383,7 +724,18 @@
       "linux.settings.sound.microphone.stop": "Заустави",
       "linux.settings.sound.microphone.testFailed": "Микрофон није могуће отворити.",
       "linux.credentials.stored": "Сачувано",
-      "linux.credentials.not_stored": "Није подешено"
+      "linux.credentials.not_stored": "Није подешено",
+      "linux.file.error.title": "Грешка Транскрипције",
+      "linux.file.error.size.title": "Датотека је превелика",
+      "linux.file.error.size.message": "Изабрана датотека ({0}) прелази {1} границу за {2}.",
+      "linux.file.error.format.title": "Неподржан Формат",
+      "linux.file.error.format.message": ".{0} датотеке нису подржане од {1}. Подржани формати: {2}",
+      "linux.file.error.read": "Не могу прочитати изабрану датотеку.",
+      "linux.file.error.notAudio": "Датотека „{0}“ није исправан звук. Можда је оштећена или у формату који HyperWhisper не може да декодира.",
+      "linux.file.error.empty": "Датотека „{0}“ је празна. Не садржи звук за транскрипцију.",
+      "linux.file.error.permission": "HyperWhisper не може да прочита датотеку „{0}“. Проверите дозволе датотеке.",
+      "linux.file.error.folderPermission": "HyperWhisper не може да отвори фасциклу која садржи датотеку „{0}“. Проверите дозволе те фасцикле.",
+      "linux.file.error.copy": "Неуспешно копирање датотеке у фолдер снимања."
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -395,7 +747,18 @@
       "linux.settings.sound.microphone.stop": "Stoppa",
       "linux.settings.sound.microphone.testFailed": "Det gick inte att öppna mikrofonen.",
       "linux.credentials.stored": "Sparad",
-      "linux.credentials.not_stored": "Inte angiven"
+      "linux.credentials.not_stored": "Inte angiven",
+      "linux.file.error.title": "Transkriptionsfel",
+      "linux.file.error.size.title": "Fil för stor",
+      "linux.file.error.size.message": "Den valda filen ({0}) överskrider gränsen för {1} för {2}.",
+      "linux.file.error.format.title": "Format som inte stöds",
+      "linux.file.error.format.message": ".{0} filer stöds inte av {1}. Stödda format: {2}",
+      "linux.file.error.read": "Kan inte läsa den valda filen.",
+      "linux.file.error.notAudio": "Filen ”{0}” är inte giltigt ljud. Den kan vara skadad eller i ett format som HyperWhisper inte kan avkoda.",
+      "linux.file.error.empty": "Filen ”{0}” är tom. Den innehåller inget ljud att transkribera.",
+      "linux.file.error.permission": "HyperWhisper kan inte läsa filen ”{0}”. Kontrollera filens behörigheter.",
+      "linux.file.error.folderPermission": "HyperWhisper kan inte öppna en mapp som innehåller filen ”{0}”. Kontrollera behörigheterna för den mappen.",
+      "linux.file.error.copy": "Det gick inte att kopiera filen till inspelningsmappen."
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -407,7 +770,18 @@
       "linux.settings.sound.microphone.stop": "หยุด",
       "linux.settings.sound.microphone.testFailed": "ไม่สามารถเปิดไมโครโฟนได้",
       "linux.credentials.stored": "บันทึกแล้ว",
-      "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า"
+      "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า",
+      "linux.file.error.title": "ข้อผิดพลาดการสัญลักษณ์",
+      "linux.file.error.size.title": "ไฟล์ใหญ่เกินไป",
+      "linux.file.error.size.message": "ไฟล์ที่เลือก ({0}) เกินขีดจำกัด {1} สำหรับ {2}",
+      "linux.file.error.format.title": "รูปแบบไม่รองรับ",
+      "linux.file.error.format.message": "ไฟล์ .{0} ไม่ได้รับการสนับสนุนโดย {1} รูปแบบที่รองรับ: {2}",
+      "linux.file.error.read": "ไม่สามารถอ่านไฟล์ที่เลือก",
+      "linux.file.error.notAudio": "ไฟล์ “{0}” ไม่ใช่เสียงที่ถูกต้อง ไฟล์อาจเสียหาย หรืออยู่ในรูปแบบที่ HyperWhisper ถอดรหัสไม่ได้",
+      "linux.file.error.empty": "ไฟล์ “{0}” ว่างเปล่า ไม่มีเสียงให้ถอดความ",
+      "linux.file.error.permission": "HyperWhisper อ่านไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของไฟล์",
+      "linux.file.error.folderPermission": "HyperWhisper เปิดโฟลเดอร์ที่มีไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของโฟลเดอร์นั้น",
+      "linux.file.error.copy": "ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -419,7 +793,18 @@
       "linux.settings.sound.microphone.stop": "Durdur",
       "linux.settings.sound.microphone.testFailed": "Mikrofon açılamadı.",
       "linux.credentials.stored": "Kaydedildi",
-      "linux.credentials.not_stored": "Ayarlanmadı"
+      "linux.credentials.not_stored": "Ayarlanmadı",
+      "linux.file.error.title": "Transkripsiyon Hatası",
+      "linux.file.error.size.title": "Dosya Çok Büyük",
+      "linux.file.error.size.message": "Seçilen dosya ({0}), {2} için {1} sınırını aşıyor.",
+      "linux.file.error.format.title": "Desteklenmeyen Biçim",
+      "linux.file.error.format.message": ".{0} dosyaları {1} tarafından desteklenmez. Desteklenen biçimler: {2}",
+      "linux.file.error.read": "Seçilen dosya okunamaz.",
+      "linux.file.error.notAudio": "“{0}” dosyası geçerli bir ses değil. Dosya bozuk olabilir veya HyperWhisper'un çözemediği bir biçimde olabilir.",
+      "linux.file.error.empty": "“{0}” dosyası boş. Yazıya dökülecek ses içermiyor.",
+      "linux.file.error.permission": "HyperWhisper “{0}” dosyasını okuyamıyor. Dosyanın izinlerini kontrol edin.",
+      "linux.file.error.folderPermission": "HyperWhisper, “{0}” dosyasını içeren bir klasörü açamıyor. O klasörün izinlerini kontrol edin.",
+      "linux.file.error.copy": "Dosya kayıtlar klasörüne kopyalanamadı."
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -431,7 +816,18 @@
       "linux.settings.sound.microphone.stop": "Зупинити",
       "linux.settings.sound.microphone.testFailed": "Не вдалося відкрити мікрофон.",
       "linux.credentials.stored": "Збережено",
-      "linux.credentials.not_stored": "Не задано"
+      "linux.credentials.not_stored": "Не задано",
+      "linux.file.error.title": "Помилка транскрипції",
+      "linux.file.error.size.title": "Файл занадто великий",
+      "linux.file.error.size.message": "Вибраний файл ({0}) перевищує ліміт {1} для {2}.",
+      "linux.file.error.format.title": "Непідтримуваний формат",
+      "linux.file.error.format.message": "Файли .{0} не підтримуються {1}. Підтримувані формати: {2}",
+      "linux.file.error.read": "Не вдалось прочитати вибраний файл.",
+      "linux.file.error.notAudio": "Файл «{0}» не є коректним аудіо. Можливо, його пошкоджено або він має формат, який HyperWhisper не вміє декодувати.",
+      "linux.file.error.empty": "Файл «{0}» порожній. У ньому немає аудіо для транскрибування.",
+      "linux.file.error.permission": "HyperWhisper не може прочитати файл «{0}». Перевірте права доступу до файлу.",
+      "linux.file.error.folderPermission": "HyperWhisper не може відкрити папку, у якій міститься файл «{0}». Перевірте права доступу до цієї папки.",
+      "linux.file.error.copy": "Не вдалось скопіювати файл у папку записів."
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -443,7 +839,18 @@
       "linux.settings.sound.microphone.stop": "Dừng",
       "linux.settings.sound.microphone.testFailed": "Không thể mở micrô.",
       "linux.credentials.stored": "Đã lưu",
-      "linux.credentials.not_stored": "Chưa đặt"
+      "linux.credentials.not_stored": "Chưa đặt",
+      "linux.file.error.title": "Lỗi Chuyển đổi",
+      "linux.file.error.size.title": "Tệp Quá Lớn",
+      "linux.file.error.size.message": "Tệp được chọn ({0}) vượt quá giới hạn {1} cho {2}.",
+      "linux.file.error.format.title": "Định dạng Không được hỗ trợ",
+      "linux.file.error.format.message": "Tệp .{0} không được {1} hỗ trợ. Định dạng được hỗ trợ: {2}",
+      "linux.file.error.read": "Không thể đọc tệp được chọn.",
+      "linux.file.error.notAudio": "Tệp “{0}” không phải là âm thanh hợp lệ. Tệp có thể bị hỏng hoặc ở định dạng mà HyperWhisper không giải mã được.",
+      "linux.file.error.empty": "Tệp “{0}” trống. Không có âm thanh để chép lời.",
+      "linux.file.error.permission": "HyperWhisper không thể đọc tệp “{0}”. Hãy kiểm tra quyền của tệp.",
+      "linux.file.error.folderPermission": "HyperWhisper không thể mở một thư mục chứa tệp “{0}”. Hãy kiểm tra quyền của thư mục đó.",
+      "linux.file.error.copy": "Không thể sao chép tệp vào thư mục bản ghi âm."
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -455,7 +862,18 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "无法打开麦克风。",
       "linux.credentials.stored": "已保存",
-      "linux.credentials.not_stored": "未设置"
+      "linux.credentials.not_stored": "未设置",
+      "linux.file.error.title": "转写错误",
+      "linux.file.error.size.title": "文件过大",
+      "linux.file.error.size.message": "所选文件（{0}）超过 {1} 对 {2} 的限制。",
+      "linux.file.error.format.title": "不支持的格式",
+      "linux.file.error.format.message": ".{0} 文件不受 {1} 支持。支持的格式：{2}",
+      "linux.file.error.read": "无法读取所选文件。",
+      "linux.file.error.notAudio": "文件“{0}”不是有效的音频。文件可能已损坏，或者是 HyperWhisper 无法解码的格式。",
+      "linux.file.error.empty": "文件“{0}”是空的，没有可转写的音频。",
+      "linux.file.error.permission": "HyperWhisper 无法读取文件“{0}”。请检查该文件的权限。",
+      "linux.file.error.folderPermission": "HyperWhisper 无法打开包含文件“{0}”的文件夹。请检查该文件夹的权限。",
+      "linux.file.error.copy": "无法将文件复制到录音文件夹。"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -467,7 +885,18 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "無法開啟麥克風。",
       "linux.credentials.stored": "已儲存",
-      "linux.credentials.not_stored": "未設定"
+      "linux.credentials.not_stored": "未設定",
+      "linux.file.error.title": "轉錄錯誤",
+      "linux.file.error.size.title": "檔案過大",
+      "linux.file.error.size.message": "選定的檔案 ({0}) 超過 {1} 對 {2} 的限制。",
+      "linux.file.error.format.title": "不支援的格式",
+      "linux.file.error.format.message": ".{0} 檔案不被 {1} 支援。支援的格式：{2}",
+      "linux.file.error.read": "無法讀取選定的檔案。",
+      "linux.file.error.notAudio": "檔案「{0}」不是有效的音訊。檔案可能已損毀，或是 HyperWhisper 無法解碼的格式。",
+      "linux.file.error.empty": "檔案「{0}」是空的，沒有可轉錄的音訊。",
+      "linux.file.error.permission": "HyperWhisper 無法讀取檔案「{0}」。請檢查該檔案的權限。",
+      "linux.file.error.folderPermission": "HyperWhisper 無法打開包含檔案「{0}」的檔案夾。請檢查該檔案夾的權限。",
+      "linux.file.error.copy": "無法將檔案複製到錄音資料夾。"
     }
   }
 }
