@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const backend = name => readFileSync(
-  new URL(`../Services/LocalApi/Backend/WindowsLocalApiBackend.${name}.cs`, import.meta.url), "utf8");
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const backend = name => read(`../Services/LocalApi/Backend/WindowsLocalApiBackend.${name}.cs`);
 
 test("transcription and post-processing share one saved mode lookup", () => {
   const sources = [backend("ModeResolution"), backend("PostProcess")];
@@ -20,16 +20,41 @@ test("post-processing loads the saved mode once before branching on overrides", 
   assert.match(source, /LoadSavedMode\(modeId\);\s*if \(!hasOverride\)/);
 });
 
-function verify(t, script, expectedExit, ...args) {
+function verify(t, script, expectedExit, fallback, ...args) {
   const result = spawnSync("pwsh", ["-NoProfile", "-File", script, ...args],
     { cwd: new URL(".", import.meta.url), encoding: "utf8" });
-  if (result.error?.code === "ENOENT") return t.skip("PowerShell is unavailable");
+  if (result.error?.code === "ENOENT") {
+    t.diagnostic("PowerShell unavailable. Checking the affected patterns in Node.");
+    return fallback(read(script));
+  }
   if (result.error) throw result.error;
   assert.equal(result.status, expectedExit, result.stdout + result.stderr);
 }
 
 // -StaticOnly exits 2 when all static checks passed and the build was skipped.
 test("onboarding static checks match the current sources", t =>
-  verify(t, "verify_onboarding.ps1", 2, "-StaticOnly"));
+  verify(t, "verify_onboarding.ps1", 2, script => {
+    assert.ok(script.includes(String.raw`Where-Object { $_.Line -notmatch '^\s*//' }`));
+    assert.ok(script.includes("[regex]::Matches((Read-Text $BaseResx),"));
+
+    const server = read("../Services/LocalApi/LocalApiServer.cs");
+    const gates = [...script.matchAll(/Assert-Wired \$serverSource "([^"]+)"/g)];
+    assert.equal(gates.length, 2);
+    for (const [, gate] of gates) assert.ok(server.includes(gate), gate);
+
+    const dpi = script.match(/Assert-Wired \$windowCode "(DpiChanged [^"]+)"/);
+    assert.ok(dpi && read("../Views/Windows/OnboardingWindow.xaml.cs").includes(dpi[1]), "DpiChanged");
+
+    const viewModel = read("../ViewModels/MainViewModel.cs");
+    const delivery = [...script.matchAll(/\$viewModelSource -match '([^']+)'/g)];
+    assert.equal(delivery.length, 2);
+    for (const [, pattern] of delivery) assert.ok(new RegExp(pattern).test(viewModel), pattern);
+  }, "-StaticOnly"));
+
 test("recording duration checks match the current sources", t =>
-  verify(t, "verify_recording_runaway_guard.ps1", 0));
+  verify(t, "verify_recording_runaway_guard.ps1", 0, script => {
+    const viewModel = read("../ViewModels/MainViewModel.cs");
+    const checks = [...script.matchAll(/-Content \$WindowsViewModel `\s+-Pattern (['"])(.+?)\1 `/g)];
+    assert.equal(checks.length, 4);
+    for (const [, , pattern] of checks) assert.ok(new RegExp(pattern, "s").test(viewModel), pattern);
+  }));
