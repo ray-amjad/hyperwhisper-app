@@ -50,11 +50,11 @@ import {
   classifyProviderHttpError,
   estimateAudioSeconds,
   fetchWithTimeout,
-  isExplicitLanguage,
   logProviderEvent,
   readJson200,
   splitVocabularyTerms,
 } from './utils';
+import { resolveProviderLanguage } from './language-codes';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
 
 // The inline base64 cap, from the one per-provider table (audio-limits.ts).
@@ -99,14 +99,22 @@ export const INTERACTIONS_TIMEOUT_MS = 45_000;
 export function buildTranscriptionConfig(
   language: string | undefined,
   terms: readonly string[],
+  context: ProviderRequestContext = {},
 ): Record<string, unknown> {
   const config: Record<string, unknown> = {};
 
-  // An explicit language is passed through as-is. Verified live: this endpoint
-  // accepts both the bare subtag ('en') and the region-qualified tag ('en-US'),
-  // unlike Google Chirp, which 400s on a bare subtag.
-  if (isExplicitLanguage(language)) {
-    config.language_codes = [language];
+  // Verified live: this endpoint accepts both the bare subtag ('en') and the
+  // region-qualified tag ('en-US'), unlike Google Chirp, which 400s on a bare
+  // subtag. A value that is not a language tag at all resolves to null, which
+  // leaves `language_codes` out and lets Google detect the language (#3107).
+  const languageCode = resolveProviderLanguage({
+    provider: 'gemini-transcribe',
+    model: context.model || getProviderDef('gemini-transcribe').defaultModel,
+    language,
+    context,
+  });
+  if (languageCode) {
+    config.language_codes = [languageCode];
   }
 
   if (terms.length > 0) {
@@ -227,7 +235,7 @@ export async function transcribeWithGeminiTranscribe(
   }
 
   const terms = initialPrompt ? toVocabularyTerms(initialPrompt) : [];
-  const transcriptionConfig = buildTranscriptionConfig(language, terms);
+  const transcriptionConfig = buildTranscriptionConfig(language, terms, context);
   const body: Record<string, unknown> = {
     model,
     input: [{
