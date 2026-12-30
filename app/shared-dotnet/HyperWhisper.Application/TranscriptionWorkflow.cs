@@ -149,7 +149,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         RaiseChanged();
     }
 
-    public Task<PortableTranscriptionResult> StartRecordingAsync(CancellationToken cancellationToken = default)
+    // Keep an API start's request with the capture, even if a different caller ends it.
+    private TranscriptionWorkflowRequest? _recordingRequest;
+    public TranscriptionWorkflowRequest? RecordingRequest
+    {
+        get { lock (_sync) return _recordingRequest; }
+    }
+
+    public Task<PortableTranscriptionResult> StartRecordingAsync(CancellationToken cancellationToken = default,
+        TranscriptionWorkflowRequest? recordingRequest = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (cancellationToken.IsCancellationRequested)
@@ -178,6 +186,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 else
                 {
                     _cancelRequested = false;
+                    _recordingRequest = recordingRequest;
                     SetStateLocked(TranscriptionWorkflowState.Recording, "Recording…", null);
                     result = PortableTranscriptionResult.Success("Recording started", capability.DisplayName);
                 }
@@ -1390,6 +1399,7 @@ public sealed class TranscriptionWorkflow : IDisposable
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
+        if (state != TranscriptionWorkflowState.Recording) _recordingRequest = null;
         _state = state;
         _message = message;
         _errorCode = errorCode;

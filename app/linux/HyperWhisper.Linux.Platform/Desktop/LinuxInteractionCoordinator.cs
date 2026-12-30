@@ -540,6 +540,25 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task StopRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StopCoreAsync(token), cancellationToken);
 
+    // A script can stop a desktop dictation from a worker thread. Keep its stop under the
+    // same gate as the shortcut, and never stop a new recording that won the race.
+    public async Task StopFromApiAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop,
+        CancellationToken cancellationToken)
+    {
+        var session = _session;
+        if (session is null) return;
+        await _dispatcher.InvokeAsync(async () =>
+        {
+            await _operation.WaitAsync(cancellationToken);
+            try
+            {
+                if (!_disposed && session == _session)
+                    await StopCoreAsync(cancellationToken, stop);
+            }
+            finally { _operation.Release(); }
+        }, cancellationToken);
+    }
+
     public Task CancelRecordingAsync(CancellationToken cancellationToken = default)
     {
         var session = _session;
@@ -609,7 +628,11 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private async ValueTask StopCoreAsync(CancellationToken cancellationToken)
+    private ValueTask StopCoreAsync(CancellationToken cancellationToken) =>
+        StopCoreAsync(cancellationToken, _recording.StopAsync);
+
+    private async ValueTask StopCoreAsync(CancellationToken cancellationToken,
+        Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop)
     {
         DisarmSessionCancel();
         DisarmDurationLimit();
@@ -619,7 +642,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         InteractionStopOutcome outcome;
         try
         {
-            outcome = await _recording.StopAsync(cancellationToken);
+            outcome = await stop(cancellationToken);
         }
         catch
         {

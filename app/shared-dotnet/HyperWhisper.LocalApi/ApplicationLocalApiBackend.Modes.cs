@@ -544,7 +544,10 @@ public sealed partial class ApplicationLocalApiBackend
 
     private static JsonElement ToModeJson(Mode mode) => JsonSerializer.SerializeToElement(new
     {
-        id = mode.Id.ToString("D"), mode.Name, mode.Preset, mode.Language, model = mode.ProviderType == "cloud" ? "cloud" : mode.ModelType ?? mode.Model ?? "base",
+        id = mode.Id.ToString("D"), mode.Name, mode.Preset, mode.Language,
+        model = mode.ProviderType == "cloud" ? "cloud"
+            : IsLocalParakeet(mode) ? mode.LocalParakeetModel ?? mode.Model ?? "parakeet-v3"
+            : mode.ModelType ?? mode.Model ?? "base",
         mode.Punctuation, mode.Capitalization, mode.ProfanityFilter, mode.CustomInstructions,
         mode.UserSystemPrompt, mode.IsDefault, mode.IsSystemProvided, mode.SortOrder,
         mode.CreatedDate, mode.ModifiedDate, mode.LanguageModel, mode.CloudTranscriptionModel,

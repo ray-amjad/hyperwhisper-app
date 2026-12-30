@@ -3047,6 +3047,8 @@ static async Task ApplicationBackendModelRoutesByEngine()
     Assert(row.ModelType == "small", $"PATCH model on a Parakeet mode overwrote the Whisper model with '{row.ModelType}'");
     Assert(patched.GetProperty("localParakeetModel").GetString() == "parakeet-v2",
         "the PATCH answer does not report the Parakeet model the mode now uses");
+    Assert(patched.GetProperty("model").GetString() == "parakeet-v2",
+        "PATCH reported the inactive Whisper model for a Parakeet mode");
 
     // 2. Engine and model in one PATCH on a Whisper Small mode: the model goes
     //    to the engine the same PATCH asks for, and the Whisper model stays.
@@ -3057,6 +3059,9 @@ static async Task ApplicationBackendModelRoutesByEngine()
     Assert(row.LocalEngine == "parakeet" && row.LocalParakeetModel == "parakeet-v2",
         $"PATCH localEngine+model stored '{row.LocalEngine}'/'{row.LocalParakeetModel}' (issue #1687)");
     Assert(row.ModelType == "small", $"PATCH localEngine+model overwrote the Whisper model with '{row.ModelType}'");
+    var fetched = (await backend.GetModeAsync(whisper.Id.ToString(), CancellationToken.None))!.Value;
+    Assert(fetched.GetProperty("model").GetString() == "parakeet-v2",
+        "GET reported the old Whisper model after switching to Parakeet");
 
     // 3. An explicit localParakeetModel wins over model, whatever the key order.
     _ = await backend.PatchModeAsync(parakeet.Id.ToString(), Json(""" {"localParakeetModel":"parakeet-v3","model":"qwen3-asr-0.6b"} """), CancellationToken.None);

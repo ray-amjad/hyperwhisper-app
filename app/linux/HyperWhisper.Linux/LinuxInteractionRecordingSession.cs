@@ -34,7 +34,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
-    private const string RecordingStatus = "Recording…";
+    internal const string RecordingStatus = "Recording…";
     internal const string BatchInjectionFailedStatus = "Transcription saved, but text injection failed";
 
     public LinuxInteractionRecordingSession(
@@ -52,6 +52,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _contextCapture = contextCapture ?? throw new ArgumentNullException(nameof(contextCapture));
         _overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
         _diagnostics = diagnostics;
+        _workflow.Changed += OnWorkflowChanged;
         _services.AudioRecorder.AudioLevelChanged += OnAudioLevelChanged;
         _micSilence = micSilence ?? new MicSilenceWatcher();
         _micSilence.WarningChanged += OnMicSilenceChanged;
@@ -63,6 +64,24 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// warning; read with the device id before the start's awaits, so a picker change mid-start or
     /// mid-recording cannot rename it.</summary>
     public string? ActiveMicrophoneName { get; private set; }
+
+    public bool IsApiRecording => _workflow.RecordingRequest is not null;
+    private readonly object _apiOverlayGate = new();
+    private bool _showingApiRecording;
+
+    private void OnWorkflowChanged(object? sender, EventArgs e)
+    {
+        // API starts have no desktop sound or paste session. Show only the live capture.
+        lock (_apiOverlayGate)
+        {
+            var request = _workflow.RecordingRequest;
+            if (_showingApiRecording == (request is not null)) return;
+            _showingApiRecording = request is not null;
+            if (request is not null) _overlay.RecordingStarted(LinuxOverlayModeLabel.Create(request.ModeName));
+            else _overlay.Hide();
+        }
+        RaiseActivityChanged();
+    }
 
     public bool IsActive => _workflow.Snapshot.State is TranscriptionWorkflowState.Recording
         or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing
@@ -78,8 +97,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     public bool IsRecordingOrFinishing => IsActive || Volatile.Read(ref _finishing);
     private bool _finishing;
 
-    /// <summary>Something <see cref="IsRecordingOrFinishing"/> reads changed: a stop finished. Raised on
-    /// any thread; a UI subscriber marshals (#2599).</summary>
+    /// <summary>A stop finished or the API recording indicator changed. Raised on any thread.</summary>
     public event EventHandler? ActivityChanged;
 
     private void RaiseActivityChanged()
@@ -187,8 +205,24 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         return PlatformResult.Success();
     }
 
-    public async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
+    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
+        StopCoreAsync(cancellationToken, null);
+
+    public async Task<PortableTranscriptionResult> StopFromApiAsync(
+        LinuxInteractionCoordinator interaction, CancellationToken cancellationToken)
     {
+        // Return the workflow's exact failure to the API even if a waiting job has since started.
+        PortableTranscriptionResult? result = null;
+        await interaction.StopFromApiAsync(token => StopCoreAsync(token, value => result = value), cancellationToken);
+        return result ?? PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.InvalidRequest,
+            "No recording is active.");
+    }
+
+    private async ValueTask<InteractionStopOutcome> StopCoreAsync(CancellationToken cancellationToken,
+        Action<PortableTranscriptionResult>? reportResult)
+    {
+        // A script stop keeps its existing silent behaviour and emits no desktop diagnostics.
+        var desktopStop = reportResult is null;
         // The "No sound from {mic}" clock stops with the capture, open session or not (#2411).
         _micSilence.Stop();
         if (!IsActive) return new(PlatformResult.Failure("interaction.not_recording", "No transcription is active."), false);
@@ -197,10 +231,11 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         Thread.MemoryBarrier();
         try
         {
-            await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
+            if (desktopStop) await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
             _overlay.Transcribing();
-            if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-            var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+            if (desktopStop && _viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
+            var result = await _workflow.StopAndTranscribeAsync(_workflow.RecordingRequest ?? BuildRequest(), cancellationToken);
+            reportResult?.Invoke(result);
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
@@ -211,16 +246,16 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 // #1402: a failed paste is named in the status bar.
                 if (injectionOutcome == TextInjectionOutcome.Failed)
                     _viewModel.Status.Success(BatchInjectionFailedStatus);
-                await ReportInjectionAsync(injectionOutcome);
+                if (desktopStop) await ReportInjectionAsync(injectionOutcome);
             }
             if (outcome.Result.IsSuccess)
             {
-                await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
+                if (desktopStop) await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
                 _overlay.Completed(MapCompletion(_lastInjectionOutcome));
             }
             else
             {
-                await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
+                if (desktopStop) await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
                 _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
                     outcome.Result.Error?.Code, transcription: true));
             }
@@ -228,13 +263,13 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         }
         catch (OperationCanceledException)
         {
-            await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
+            if (desktopStop) await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
             _overlay.Cancelled();
             throw;
         }
         catch
         {
-            await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
+            if (desktopStop) await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
             _overlay.Failed(LinuxRecordingOverlayError.TranscriptionFailed);
             throw;
         }

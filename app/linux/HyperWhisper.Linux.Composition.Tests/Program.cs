@@ -193,6 +193,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
+    ("a script stopping a desktop recording uses its original mode and paste session", RecordingStatusAfterStopTests.ApiStopsDesktopRecording),
+    ("a script recording shows the live microphone until stop or cancel", RecordingStatusAfterStopTests.ApiRecordingIsVisible),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),

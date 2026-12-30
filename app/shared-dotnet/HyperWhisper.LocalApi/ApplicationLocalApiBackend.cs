@@ -85,7 +85,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
     private readonly string _recordingsDirectory;
     private readonly string _appVersion;
     private readonly SemaphoreSlim _recordingToggle = new(1, 1);
-    private TranscriptionWorkflowRequest? _activeRecordingRequest;
+    private readonly Func<CancellationToken, Task<PortableTranscriptionResult>>? _stopAppRecording;
 
     public ApplicationLocalApiBackend(
         ModeRepository modes,
@@ -99,7 +99,8 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         VocabularyRepository? vocabulary = null,
         Func<Mode?, SpeechOutputProcessingOptions>? outputOptions = null,
         DurableAudioImportService? audioImport = null,
-        Func<Guid?>? selectedModeId = null)
+        Func<Guid?>? selectedModeId = null,
+        Func<CancellationToken, Task<PortableTranscriptionResult>>? stopAppRecording = null)
     {
         _modes = modes ?? throw new ArgumentNullException(nameof(modes));
         _history = history ?? throw new ArgumentNullException(nameof(history));
@@ -121,6 +122,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         // hotkey do, not with the DB `IsDefault` row (issue #2406). Null keeps
         // the IsDefault fallback.
         _selectedModeId = selectedModeId;
+        _stopAppRecording = stopAppRecording;
     }
 
     public ValueTask<HealthSnapshot> GetHealthAsync(CancellationToken cancellationToken)

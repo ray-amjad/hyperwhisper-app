@@ -1776,7 +1776,8 @@ public partial class MainWindow : Window
                 // read it and its reply wait scales with the length (#1572).
                 audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
                 // /recording/toggle records with the mode picked in the app (#2406).
-                selectedModeId: () => _viewModel.Modes.Selected?.Id);
+                selectedModeId: () => _viewModel.Modes.Selected?.Id,
+                stopAppRecording: token => _recordingSession.StopFromApiAsync(_interaction, token));
             _localApiHost = new PortableLocalApiHost(
                 _platformServices.PrivateFiles, _platformServices.Paths, backend, AppVersion,
                 _viewModel.Settings.LocalApiPort);
@@ -2942,6 +2943,7 @@ public partial class MainWindow : Window
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
     internal static string StatusBarLine(UiStatus status, string? shortcut, string hintFormat,
         LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
+        !status.HasError && session is { IsApiRecording: true } ? LinuxInteractionRecordingSession.RecordingStatus :
         ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
             withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
 

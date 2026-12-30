@@ -25,16 +25,19 @@ public sealed partial class ApplicationLocalApiBackend
                 throw new ArgumentException("A transcription is already in progress.");
             if (snapshot.State == TranscriptionWorkflowState.Recording)
             {
-                var request = _activeRecordingRequest ?? await BuildRequestAsync(null, null, cancellationToken, preferSelectedMode: true).ConfigureAwait(false);
-                _activeRecordingRequest = null;
-                stopOperation = _workflow.StopAndTranscribeAsync(request, cancellationToken);
+                var request = _workflow.RecordingRequest;
+                if (request is null && _stopAppRecording is not null)
+                    stopOperation = _stopAppRecording(cancellationToken);
+                else
+                {
+                    request ??= await BuildRequestAsync(null, null, cancellationToken, preferSelectedMode: true).ConfigureAwait(false);
+                    stopOperation = _workflow.StopAndTranscribeAsync(request, cancellationToken);
+                }
             }
             else
             {
-                _activeRecordingRequest = null;
                 var request = await BuildRequestAsync(null, null, cancellationToken, preferSelectedMode: true).ConfigureAwait(false);
-                result = await _workflow.StartRecordingAsync(cancellationToken).ConfigureAwait(false);
-                if (result.IsSuccess) _activeRecordingRequest = request;
+                result = await _workflow.StartRecordingAsync(cancellationToken, request).ConfigureAwait(false);
                 ThrowWorkflowFailure(result);
                 return ToRecordingState(_workflow.Snapshot);
             }
@@ -52,7 +55,6 @@ public sealed partial class ApplicationLocalApiBackend
         try
         {
             await _workflow.CancelAsync().ConfigureAwait(false);
-            _activeRecordingRequest = null;
             return ToRecordingState(_workflow.Snapshot);
         }
         finally { _recordingToggle.Release(); }

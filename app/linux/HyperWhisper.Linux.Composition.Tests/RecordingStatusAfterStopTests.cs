@@ -1,9 +1,11 @@
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using HyperWhisper.Diagnostics;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.LocalApi;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using HyperWhisper.PortableApplication.Persistence;
@@ -17,6 +19,42 @@ using HyperWhisper.PortableApplication.ViewModels;
 // reaches this StopAsync through LinuxInteractionCoordinator.StopCoreAsync.
 static class RecordingStatusAfterStopTests
 {
+    public static Task ApiStopsDesktopRecording() => WithApiAsync(async (shell, session, overlay, interaction, api, injection, history) =>
+    {
+        await api.CreateModeAsync(JsonSerializer.SerializeToElement(new
+        {
+            name = "First", preset = "hyper", language = "en", providerType = "local", model = "base",
+            punctuation = true, capitalization = true, profanityFilter = false,
+        }), CancellationToken.None);
+        await shell.Modes.RefreshAsync();
+        var first = shell.Modes.Items.Single(mode => mode.Name == "First");
+        shell.Modes.Selected = first;
+        await interaction.StartRecordingAsync();
+        Check(session.IsActive, "desktop recording did not start");
+        shell.Modes.Selected = shell.Modes.Items.Single(mode => mode.IsDefault);
+        var stopped = await api.ToggleRecordingAsync(CancellationToken.None);
+        Check(!stopped.IsRecording && (await history.ListAsync()).Single().ModeId == first.Id,
+            "the API stop transcribed with the later selection");
+        Check(overlay.Completed && injection.InjectedText is not null && injection.Events.Contains("session-end"),
+            "the API stop did not finish the desktop paste session");
+    });
+
+    public static Task ApiRecordingIsVisible() => WithApiAsync(async (shell, session, overlay, _, api, injection, _) =>
+    {
+        var line = "";
+        using var watch = WatchLine(shell, session, value => line = value);
+        shell.ShowReadyStatus();
+        foreach (var cancel in new[] { true, false })
+        {
+            await api.ToggleRecordingAsync(CancellationToken.None);
+            Check(line == "Recording…" && overlay.Recording, "the live API microphone was invisible");
+            Check(!injection.Events.Contains("session-start"), "the API started a desktop paste session");
+            if (cancel) await api.CancelRecordingAsync(CancellationToken.None);
+            else await api.ToggleRecordingAsync(CancellationToken.None);
+            Check(!overlay.Recording && line == "Ready - Press Ctrl+Alt to record", "the API recording indicator stayed on");
+        }
+    });
+
     public static Task BatchStopLeavesReady() => RunAsync(new FakeTextInjection(), async (shell, session, overlay) =>
     {
         var started = await session.StartAsync(InteractionRecordingKind.Batch);
@@ -133,8 +171,40 @@ static class RecordingStatusAfterStopTests
         return MainWindow.WatchStatusBarInputs(shell.Status, shell.Recording, session, Compose);
     }
 
-    internal static async Task RunAsync(ITextInjectionService textInjection,
+    internal static Task RunAsync(ITextInjectionService textInjection,
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay, Task> body,
+        HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
+        Action? onCaptureStarted = null) =>
+        RunWithWorkflowAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay),
+            micSilence, onCaptureStarted);
+
+    private static Task WithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession,
+        StatusTestOverlay, LinuxInteractionCoordinator, ApplicationLocalApiBackend, FakeTextInjection, HistoryRepository, Task> body)
+    {
+        var injection = new FakeTextInjection();
+        return RunWithWorkflowAsync(injection, async (shell, session, overlay, workflow, database, paths) =>
+        {
+            using var interaction = new LinuxInteractionCoordinator(new FakeShortcuts(), new FakePushToTalk(),
+                injection, session, new InlineDispatcher());
+            var history = new HistoryRepository(database, paths);
+            var api = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow,
+                new EmptyCatalog(), new MissingPrivateFiles(), paths, "1.0", selectedModeId: () => shell.Modes.Selected?.Id,
+                stopAppRecording: token => session.StopFromApiAsync(interaction, token));
+            await body(shell, session, overlay, interaction, api, injection, history);
+        });
+    }
+
+    private sealed class EmptyCatalog : ILocalApiCapabilityCatalog
+    {
+        public IReadOnlyList<ModelEntry> Models => [];
+        public IReadOnlyList<ProviderStatus> TranscriptionProviders => [];
+        public IReadOnlyList<ProviderStatus> PostProcessingProviders => [];
+        public object LocalModels { get; } = new { };
+    }
+
+    private static async Task RunWithWorkflowAsync(ITextInjectionService textInjection,
+        Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay,
+            TranscriptionWorkflow, ApplicationDb, IAppPaths, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
         Action? onCaptureStarted = null)
     {
@@ -167,7 +237,7 @@ static class RecordingStatusAfterStopTests
                 shell, workflow, services,
                 new LinuxContextCaptureCoordinator(new FakeContextProvider(), new FakeOcr()),
                 overlay, micSilence: micSilence);
-            await body(shell, session, overlay);
+            await body(shell, session, overlay, workflow, database, paths);
         }
         finally
         {
@@ -236,7 +306,9 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
 {
     public bool Completed => Completion is not null;
     public LinuxRecordingOverlayCompletion? Completion { get; private set; }
-    public void RecordingStarted(LinuxOverlayModeLabel mode) { }
+    public bool Recording { get; private set; }
+    public void RecordingStarted(LinuxOverlayModeLabel mode) => Recording = true;
+    public void Hide() => Recording = false;
     public void AudioLevelChanged(float level) { }
     public Action? TranscribingHook { get; set; }
     public void Transcribing() => TranscribingHook?.Invoke();
