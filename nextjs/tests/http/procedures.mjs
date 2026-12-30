@@ -18,7 +18,7 @@ const customerSignIn = error(
 
 export default async function procedures(ctx) {
   const { request, sql, user, admin, foreign, stripe } = ctx;
-  const call = adapter(request);
+  const call = adapter(request, ctx.legacy);
   const people = [user, admin, foreign];
   const expect = async (name, input, person, expected) => {
     assert.deepEqual(

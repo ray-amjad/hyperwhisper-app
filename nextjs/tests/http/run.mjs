@@ -6,6 +6,7 @@ import { fakeServices } from "./outbound.mjs";
 
 const { values } = parseArgs({
   options: {
+    legacy: { type: "boolean" },
     "app-dir": { type: "string", default: "." },
     port: { type: "string", default: "8787" },
   },
@@ -18,6 +19,7 @@ await withWorker(values["app-dir"], port, stripe.outbound, async (ctx) => {
   for (const name of [
     "checkout",
     "webhooks",
+    "account-links",
     "licenses",
     "internal",
     "signin",
@@ -27,7 +29,14 @@ await withWorker(values["app-dir"], port, stripe.outbound, async (ctx) => {
     stripe.calls.length = 0;
     const people = await seed(ctx);
     console.log("Running", name);
-    await test({ ...ctx, ...people, request, stripe, mail: mailbox() });
+    await test({
+      legacy: values.legacy,
+      ...ctx,
+      ...people,
+      request,
+      stripe,
+      mail: mailbox(),
+    });
     stripe.check();
     console.log("PASS", name);
   }

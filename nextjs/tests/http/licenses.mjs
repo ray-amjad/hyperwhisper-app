@@ -147,6 +147,19 @@ export default async function licenses({
         bearer(owner.key),
       )
     ).check(200, balance);
+    (await request(credits, undefined, bearer(owner.key))).check(200, balance);
+    (
+      await request(
+        credits + "?license_key=" + owner.key,
+        undefined,
+        bearer("unknown"),
+      )
+    ).check(400, error(...notFound));
+    (
+      await request(credits + "?license_key=" + owner.key, undefined, {
+        authorization: "Basic ignored",
+      })
+    ).check(200, balance);
     (await request(credits)).check(
       400,
       error("license_key is required", "license_key_required"),

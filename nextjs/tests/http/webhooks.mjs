@@ -6,6 +6,7 @@ export default async function webhooks({
   request,
   vars,
   user,
+  admin,
   sql,
   stripe,
   mail,
@@ -229,4 +230,64 @@ export default async function webhooks({
         "GET /v1/checkout/sessions?payment_intent=pi_" + name + "&limit=1",
     ),
   );
+
+  // The key stopped working after checkout. Even a late success after
+  // reinstatement must leave this payment in the hands of the reviewer.
+  const held = {
+    ...top,
+    id: "cs_held",
+    currency: "usd",
+    payment_intent: "pi_held",
+  };
+  await sql("update account_keys set status='revoked' where id=?", user.keyId);
+  const review = event("evt_held", held);
+  await Promise.all([accept(review), accept(review)]);
+  await sql("update account_keys set status='granted' where id=?", user.keyId);
+  await accept(
+    event("evt_late", held, "checkout.session.async_payment_succeeded"),
+  );
+  await accept(refund(held, 530));
+  assert.deepEqual(
+    await sql(`select stripe_session_id,reason,amount_total,currency,
+    credit_amount,account_key_id,key_hint,alerted_at is not null as alerted from stripe_payment_reviews`),
+    [
+      {
+        stripe_session_id: held.id,
+        reason: "revoked",
+        amount_total: 530,
+        currency: "usd",
+        credit_amount: 5000,
+        account_key_id: user.keyId,
+        key_hint: user.mask,
+        alerted: 1,
+      },
+    ],
+  );
+  assert.deepEqual(
+    await sql(
+      "select recipient,status from sent_emails where email_type='payment-review'",
+    ),
+    [{ recipient: admin.email, status: "sent" }],
+  );
+  const alert = await mail();
+  for (const body of [alert.text, alert.html]) {
+    for (const fact of [
+      held.id,
+      held.payment_intent,
+      user.email,
+      user.mask,
+      "$5.30",
+      "5,000",
+      "revoked",
+    ])
+      assert(body.includes(fact), fact);
+    assert(!body.includes(user.key));
+  }
+  assert.deepEqual(
+    await sql("select id from credit_grants where source_id=?", held.id),
+    [],
+  );
+  await balance(user.id, 10);
+  assert.deepEqual(await events(), rows);
+  assert.equal(stripe.calls.length, 6);
 }

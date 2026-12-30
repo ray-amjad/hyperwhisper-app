@@ -10,6 +10,8 @@ Use Node 22.23 or later. The target directory supplies Wrangler, its Worker conf
 
 Worker fetches go to an in-process fake for Stripe and the appcast. Unexpected destinations fail the run. The local EMAIL binding writes HTML and plain text under `.wrangler/tmp/email`. The tests read new messages before Wrangler removes its session directory. Run one suite per app directory at a time.
 
+Pass `--legacy` for the previous site or to exercise the old-tab adapter on the new Worker. The same procedure assertions run on both transports.
+
 The portal has 18 mounted procedures across customer (8), admin (8) and download (2). Only `adapter.mjs` handles their transport. The site parity recorder covers rendered HTML separately.
 
 ## Observed behavior

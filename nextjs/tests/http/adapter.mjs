@@ -15,9 +15,11 @@ const mutations = new Set([
   "admin.customers.refund",
 ]);
 
-export function adapter(request) {
+export function adapter(request, legacy) {
   return async function call(name, input, cookie) {
-    const path = "/api/app/" + name.replaceAll(".", "/");
+    const path = legacy
+      ? "/api/trpc/" + name
+      : "/api/app/" + name.replaceAll(".", "/");
     const portArg = process.argv.find((arg) => arg.startsWith("--port="));
     const portIndex = process.argv.indexOf("--port");
     const origin =
@@ -46,6 +48,13 @@ export function adapter(request) {
       name,
     );
     assert.deepEqual(response.cookies, [], name);
+    if (legacy) {
+      if (!data.error) return { ok: true, status, data: data.result.data.json };
+      const { message, data: details } = data.error.json;
+      assert.equal(details.httpStatus, status, name);
+      assert.equal(details.path, name);
+      return { ok: false, status, code: details.code, message };
+    }
     return data.error
       ? {
           ok: false,

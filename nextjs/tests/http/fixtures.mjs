@@ -33,6 +33,7 @@ export async function seed({ sql, vars }) {
     "credit_grants",
     "credit_balances",
     "stripe_processed_events",
+    "stripe_payment_reviews",
     "emails",
     "sent_emails",
     "stt_latency_samples",

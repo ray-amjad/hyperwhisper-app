@@ -27,6 +27,7 @@ export async function withWorker(appDir, port, outboundService, run) {
     STRIPE_WEBHOOK_SECRET: "whsec_" + secret(),
     HYPERWHISPER_INTERNAL_SECRET: secret(),
     CREDIT_POOL_ID_SECRET: secret(),
+    HYPERWHISPER_ADMIN_MCP_TOKEN: secret(),
     CRON_SECRET: secret(),
     OUTRANK_WEBHOOK_TOKEN: secret(),
     HYPERWHISPER_CLOUD_URLS: "",

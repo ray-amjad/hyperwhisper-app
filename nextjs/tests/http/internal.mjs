@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { bearer, hash, iso, keyPattern, created } from "./fixtures.mjs";
+import { bearer, hash, iso, privateCache } from "./fixtures.mjs";
 
 export default async function internal({
   vars,
@@ -45,25 +45,35 @@ export default async function internal({
     bearer("wrong"),
   ]) {
     for (const route of [
-      "grant-license",
-      "granted-emails",
-      "licenses-for-email",
-    ])
-      (await post(route, { email }, headers)).check(401, {
-        error: "Unauthorized",
-      });
-    for (const route of [
       "account-keys/fingerprints",
       "latency/prune",
       "sessions/prune",
     ])
       (await get(route, headers)).check(401, { error: "Unauthorized" });
   }
-  assert.deepEqual(await sql("select id from user where email=?", email), []);
-  for (const route of ["grant-license", "licenses-for-email"]) {
-    (await post(route, "{")).check(400, { error: "Invalid JSON body" });
-    (await post(route, {})).check(400, { error: "email is required" });
+  // These retired endpoints are ordinary missing pages, even with valid credentials.
+  for (const route of [
+    "grant-license",
+    "granted-emails",
+    "licenses-for-email",
+  ]) {
+    for (const headers of [{}, secret]) {
+      for (const res of [
+        await get(route, headers),
+        await post(route, { email }, headers),
+      ]) {
+        assert.equal(res.status, 404, route);
+        assert.equal(
+          res.headers.get("content-type"),
+          "text/html; charset=utf-8",
+        );
+        assert.equal(res.headers.get("cache-control"), privateCache);
+        assert.equal(res.headers.get("allow"), null);
+        assert.deepEqual(res.cookies, []);
+      }
+    }
   }
+  assert.deepEqual(await sql("select id from user where email=?", email), []);
   const fingerprints = "account-keys/fingerprints";
   (await get(fingerprints, cron)).check(200, {
     checked: 3,
@@ -110,71 +120,4 @@ export default async function internal({
     [{ live: 3 }],
   );
   assert.deepEqual(await sql("select id from session where expires_at=1"), []);
-  for (const address of [foreign.email, email])
-    (await post("licenses-for-email", { email: address })).check(200, {
-      licenses: [],
-    });
-  (await post("grant-license", { email: user.email })).check(200, {
-    licenseKey: user.key,
-  });
-  (await post("licenses-for-email", { email: user.email })).check(200, {
-    licenses: [
-      {
-        key: user.key,
-        credits: 10,
-        status: "granted",
-        createdAt: iso(created),
-      },
-    ],
-  });
-  const grant = () => post("grant-license", { email: " BUNDLE@Example.test " });
-  const results = await Promise.all([grant(), grant()]);
-  const licenseKey = results[0].data.licenseKey;
-  assert.match(licenseKey, keyPattern);
-  for (const r of [...results, await grant()]) r.check(200, { licenseKey });
-  const keys = await sql(
-    `select k.id,k.created_at,k.key,k.status,u.email_verified,k.key_hash from account_keys k
-    join user u on k.user_id=u.id where u.email=? and k.email=u.email`,
-    email,
-  );
-  const [{ id, created_at }] = keys;
-  assert.deepEqual(keys, [
-    {
-      id,
-      created_at,
-      key: licenseKey,
-      status: "granted",
-      email_verified: 0,
-      key_hash: hash(licenseKey),
-    },
-  ]);
-  assert.deepEqual(
-    await sql(
-      `select source_type,source_id,original_amount,remaining_amount,balance from credit_grants
-    join credit_balances using(user_id) join account_keys using(user_id) where account_keys.id=?`,
-      id,
-    ),
-    [
-      {
-        source_type: "internal_bundle",
-        source_id: id,
-        original_amount: 500000,
-        remaining_amount: 500000,
-        balance: 500000,
-      },
-    ],
-  );
-  (await post("licenses-for-email", { email })).check(200, {
-    licenses: [
-      {
-        key: licenseKey,
-        status: "granted",
-        credits: 5000,
-        createdAt: iso(created_at),
-      },
-    ],
-  });
-  const all = await post("granted-emails", {});
-  all.data.emails.sort();
-  all.check(200, { emails: [admin.email, email, user.email] });
 }
