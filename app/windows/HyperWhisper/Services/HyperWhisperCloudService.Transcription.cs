@@ -90,6 +90,7 @@ public partial class HyperWhisperCloudService
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
+        _lastCreditsUsed = null;
 
         // Parse accuracy tier (defaults to Deepgram Nova-3)
         // (model resolution lives in ResolveDictationModelId, below)

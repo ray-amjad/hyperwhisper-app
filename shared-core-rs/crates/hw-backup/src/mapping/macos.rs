@@ -194,7 +194,7 @@ pub fn universal_to_macos_settings(record: &SettingsRecord) -> MacosSettings {
     // Route each home by its owning category; nested entries already populated
     // above win (`entry().or_insert`), so we never clobber the preferred shape.
     for (k, v) in &blob {
-        if MACOS_SETTINGS_CATEGORIES.contains(&k.as_str()) {
+        if v.is_null() || MACOS_SETTINGS_CATEGORIES.contains(&k.as_str()) {
             continue;
         }
         let home = match k.as_str() {

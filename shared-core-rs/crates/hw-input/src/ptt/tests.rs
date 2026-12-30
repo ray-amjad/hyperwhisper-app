@@ -257,7 +257,73 @@ fn interference_during_the_second_release_debounce_still_allows_locking() {
         d.advance(80);
 
         assert_eq!(d.state.state, PttState::LatchActive);
+        assert_eq!(d.state.last_lock_ms, Some(second_up));
         assert_eq!((d.pressed, d.released, d.interfered), (1, 0, 0));
+    }
+}
+
+// Down 0, false up 200, down 230, activation 250, real up 300, stop 400.
+// If the probe still reports held at 400, the next real up must stop instead.
+#[test]
+fn unconfirmed_release_spanning_activation_is_a_hold() {
+    for held in [false, true] {
+        let mut d = Driver::linux(true);
+        d.press();
+        d.advance(200);
+        d.release();
+        d.advance(30);
+        d.press();
+        d.advance(20);
+        assert_eq!(d.pressed, 1);
+        assert!(d.state.entered_via_hold);
+        d.advance(50);
+        d.release();
+        d.physically_held = held;
+        d.advance(100);
+        if held {
+            assert_eq!(d.state.state, PttState::PttActive);
+            assert!(d.state.key_down && d.state.entered_via_hold);
+            d.physically_held = false;
+            d.release();
+            d.advance(100);
+        }
+        assert_eq!(d.state.state, PttState::Idle);
+        assert_eq!((d.pressed, d.released, d.interfered), (1, 1, 0));
+        assert!(d.deadlines.is_empty());
+    }
+}
+
+// Down 0, up 60, down 120, false up 180 or 300, another key 20 ms later.
+// A returning down or the hardware check proves the shortcut was still held.
+#[test]
+fn interference_during_a_spurious_second_release_cancels() {
+    for second_up in [180, 300] {
+        for probe in [false, true] {
+            let mut d = Driver::linux(true);
+            d.press();
+            d.advance(60);
+            d.release();
+            d.advance(60);
+            d.press();
+            d.advance(second_up - 120);
+            d.release();
+            d.advance(20);
+            d.send(PttEvent::Interference);
+            if probe {
+                d.physically_held = true;
+            } else {
+                d.advance(10);
+                d.press();
+            }
+            d.advance(2000);
+            assert_eq!(d.state, PttMachineState::idle());
+            assert_eq!(
+                (d.pressed, d.released, d.interfered),
+                (usize::from(second_up > 250), 0, 1)
+            );
+            assert!(!d.interference_armed);
+            assert!(d.deadlines.is_empty());
+        }
     }
 }
 

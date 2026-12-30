@@ -144,22 +144,39 @@ internal static class CloudLicenseRecoveryChecks
             Throws<OperationCanceledException>(cancelled.RefreshServerLicenseCacheAsync(FreshKey, cts.Token));
         });
 
-        run("successful Cloud uploads keep integer-only credit logging", () => WithAudio(audio =>
+        run("Cloud uploads report only the current request's credits after charged silence", () => WithAudio(audio =>
         {
-            var used = "2.5";
+            var body = """{"no_speech_detected":true,"cost":{"credits":9.1}}""";
+            string? used = null;
             var handler = new Handler(_ =>
             {
-                var response = Reply(HttpStatusCode.OK, "{\"text\":\"hello\"}");
-                response.Headers.Add("X-Credits-Used", used);
+                var response = Reply(HttpStatusCode.OK, body);
+                if (used != null) response.Headers.Add("X-Credits-Used", used);
                 return response;
             });
             using var service = new HyperWhisperCloudService(
                 () => new HttpClient(handler), () => DateTime.UnixEpoch, licenseRecovery: new Rig().Recovery);
+            var silence = Throws<TranscriptionException>(service.TranscribeAsync(audio));
+            Assert(silence.Code == TranscriptionErrorCode.NoSpeechDetected && service.LastCreditsUsed == 9.1,
+                "the silent request lost its charge");
+
+            body = """{"text":"hello"}""";
+            used = "2.0";
             Await(service.TranscribeAsync(audio));
-            Assert(service.LastCreditsUsed == null, "a fractional success header populated the credits log");
+            Assert(service.LastCreditsUsed == 2, "success kept the previous silent charge");
+            used = "2.5";
+            Await(service.TranscribeAsync(audio));
+            Assert(service.LastCreditsUsed == 2.5, "a fractional success header was ignored");
+            used = null;
+            Await(service.TranscribeAsync(audio));
+            Assert(service.LastCreditsUsed == null, "a missing header kept the previous charge");
             used = "2";
             Await(service.TranscribeAsync(audio));
             Assert(service.LastCreditsUsed == 2, "an integer success header was ignored");
+
+            var missing = Throws<TranscriptionException>(service.TranscribeAsync(audio + ".missing"));
+            Assert(missing.Code == TranscriptionErrorCode.AudioFileNotFound && service.LastCreditsUsed == null,
+                "a request that failed before upload kept the previous charge");
         }));
 
         foreach (var refusal in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden })
