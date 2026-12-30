@@ -355,8 +355,10 @@ public static class LoggingService
 
     // Remove web addresses first. Both "s:/" and "//" look like file
     // paths, but a URL can be followed by a useful exception code.
+    // An apostrophe is valid within a URL. Keep a closing quote before
+    // whitespace or end of line, including the "': " before an exception.
     private static readonly Regex WebUrl = new(
-        @"https?://[^\s'""<>]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        @"https?://(?:[^\s'""<>]|'(?!:?(?:\s|$)))+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     // A path may contain spaces and punctuation. Drop the remainder of that
     // physical line, including the leaf, even on a different drive or share.

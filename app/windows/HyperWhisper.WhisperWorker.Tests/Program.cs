@@ -273,12 +273,13 @@ await CheckAsync("client: immediate recording interrupts prefetch at selection a
         using var recording = client.HoldWarm();
         try
         {
-            // Keep the current cache batch blocked through warm-up and transcription.
-            await client.WarmUpAsync().WaitAsync(TimeSpan.FromSeconds(2));
-            Assert(!read.StillNeeded(), "another batch would compete with the recording");
+            // Check prefetch interruption here. RecordingModelLoadChecks times the app through paste.
+            var warming = client.WarmUpAsync();
             var result = await client.TranscribeAsync("/short.wav", null, options).WaitAsync(TimeSpan.FromSeconds(2));
+            await warming;
+            Assert(!read.StillNeeded(), "another batch would compete with the recording");
             Assert(result.StartAndLoad == TimeSpan.Zero && client.StartCount == take + 1,
-                "a short recording paid another load after stop");
+                "transcription did not reuse the worker while prefetch was blocked");
         }
         finally { read.Finish.TrySetResult(); }
     }

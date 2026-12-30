@@ -28032,6 +28032,8 @@ internal static class Program
                 var leaf = $"{marker}-private.wav";
                 LoggingService.Info($"{marker} account=[{Environment.UserName}]");
                 LoggingService.Warn($"Failed to open URL 'https://example.test/{leaf}?q=1': IOException 0x80070002");
+                LoggingService.Warn($"{marker} url=https://example.test/a'b?token={leaf} TimeoutException");
+                LoggingService.Warn($"{marker} quoted='https://example.test/a'b?token={leaf}': IOException");
                 LoggingService.Debug($"{marker} share2=//server/share/{leaf}");
                 LoggingService.Debug($@"{marker} drive=D:\other folder\{leaf}");
                 LoggingService.Warn($@"{marker} share=\\server\share\{leaf}", new IOException(leaf));
@@ -28039,6 +28041,9 @@ internal static class Program
                 var logged = ReadLogSince(offsets);
                 Assert(logged.Contains("Failed to open URL '[url]': IOException 0x80070002")
                     && logged.Contains($"{marker} share2=[path]"), "URL swallowed the failure or broke share redaction");
+                Assert(logged.Contains($"{marker} url=[url] TimeoutException")
+                    && logged.Contains($"{marker} quoted='[url]': IOException"),
+                    "an apostrophe exposed a URL suffix or hid the exception");
                 Assert(logged.Contains($"{marker} account=[%USER%]")
                     && logged.Contains($"{marker} drive=[path]") && logged.Contains($"{marker} share=[path]")
                     && logged.Contains($"{marker} failure") && !logged.Contains(leaf),

@@ -1,10 +1,9 @@
 // DICTATION AND ITS LOCAL MODEL (issues #3018, #3184, #2839)
 //
 // These checks drive the real push-to-talk handlers and the real start, stop and
-// cancel path of MainViewModel on a Parakeet-family mode. The microphone, the
-// transcriber and the paste target are fakes; the engine is ParakeetTranscriptionService
-// with a stand-in daemon (cmd.exe) that sends READY only when the check says so, which
-// is the slow model load.
+// cancel path of MainViewModel with a fake microphone and paste target. The
+// Parakeet stand-in daemon (cmd.exe) sends READY only when the check says so.
+// The Whisper check sends the recording through the client to a fake worker.
 
 using System.Diagnostics;
 using System.IO;
@@ -15,6 +14,8 @@ using HyperWhisper.Models;
 using HyperWhisper.Services;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.ViewModels;
+using HyperWhisper.WhisperWorker;
+using HyperWhisper.WhisperWorker.Tests;
 using Microsoft.EntityFrameworkCore;
 
 namespace HyperWhisper.SmokeTests;
@@ -225,6 +226,72 @@ internal static class RecordingModelLoadChecks
                     "the preload queued behind a load ended a Local API job's model");
             });
         });
+
+        run("dictation: a short Whisper recording overlaps loading on first use and after idle (#3127)", () =>
+            WithRig(async rig =>
+            {
+                var model = WhisperModelInfo.AllModels.Single(m => m.Type == "tiny");
+                var path = new WhisperModelService().GetModelPath(model);
+                Assert(!File.Exists(path), "precondition: the scratch profile already has the Whisper model");
+                try
+                {
+                    Program.WriteGgmlFile(path, model.SizeInBytes);
+                    var launcher = new FakeLauncher(_ => new FakeBehavior
+                    {
+                        Handle = async (process, command) =>
+                        {
+                            if (command is WhisperWorkerLoadCommand) await Task.Delay(750);
+                            await FakeBehavior.DefaultHandle(process, command);
+                        }
+                    });
+                    using var whisper = new TranscriptionService(isShared: false, launcher);
+                    await whisper.InitializeAsync(path);
+                    // Keep the first transcription's WMI hardware survey out of the comparison.
+                    ScriptGuardPorts.SetField(whisper, "_hasLoggedGpuDiagnostics", true);
+                    ScriptGuardPorts.SetField(rig.Vm, "_transcriptionService", whisper);
+                    rig.Local.LocalEngine = "whisper";
+                    rig.Local.ModelType = model.Type;
+                    rig.Vm.TranscribeRecordingOverride = null; // Route the WAV through the real worker client.
+
+                    async Task<TimeSpan> DictateAsync(int expectedStarts)
+                    {
+                        // Recording itself also requests warm-up. Check the earlier prewarm separately.
+                        rig.Vm.CaptureRecordingContextOverride = async _ =>
+                        {
+                            await Task.Delay(100); // Allow an idle shutdown to release the worker gate.
+                            Assert(launcher.Processes.Count == expectedStarts, "Whisper did not start during context capture");
+                        };
+                        await rig.Vm.StartRecordingAsync();
+                        Assert(rig.Vm.IsRecording, "the Whisper dictation did not start");
+                        await Task.Delay(1100); // Fixed speech duration, independent of load completion.
+
+                        var timer = new Stopwatch();
+                        rig.Vm.DeliverAutoPasteOverride = _ =>
+                        {
+                            timer.Stop();
+                            return Task.FromResult((SmartPasteResult.Pasted, false));
+                        };
+                        timer.Start();
+                        await rig.Vm.StopRecordingAndTranscribeAsync();
+                        Assert(!timer.IsRunning, "the Whisper dictation never reached paste");
+                        return timer.Elapsed;
+                    }
+
+                    var first = await DictateAsync(1);
+                    var warm = await DictateAsync(1);
+                    whisper.SetIdleTimeout(TimeSpan.FromMilliseconds(100));
+                    await Until(() => launcher[0].HasExited, "the Whisper worker did not idle out");
+                    whisper.SetIdleTimeout(null);
+                    var afterIdle = await DictateAsync(2);
+                    var limit = warm + TimeSpan.FromMilliseconds(300);
+                    Assert(first <= limit && afterIdle <= limit,
+                        $"stop to paste took {first} on first use and {afterIdle} after idle, versus {warm} warm");
+                }
+                finally
+                {
+                    File.Delete(path);
+                }
+            }));
 
         run("dictation: a pending Whisper start reserves the daemon only when it switches to Parakeet (#2839)", () =>
             WithRig(async rig =>
