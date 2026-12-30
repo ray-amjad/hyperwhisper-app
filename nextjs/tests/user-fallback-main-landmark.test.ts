@@ -14,15 +14,10 @@ import test from "node:test";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import * as realRouter from "react-router";
+import { MemoryRouter } from "react-router";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
-let pathname = "/en";
-
-moduleMock.module("react-router", {
-  namedExports: { ...realRouter, useLocation: () => ({ pathname }) },
-});
 moduleMock.module("use-intl", {
   namedExports: { useTranslations: () => (key: string) => key },
 });
@@ -41,7 +36,6 @@ async function render(
   file: string,
   props: Record<string, unknown> = {},
 ): Promise<string> {
-  pathname = path;
   const { default: LayoutWrapper } = (await import(
     `../components/layout/${"LayoutWrapper"}.tsx`
   )) as { default: ComponentType<{ children: ReactNode }> };
@@ -50,7 +44,11 @@ async function render(
   };
 
   return renderToStaticMarkup(
-    createElement(LayoutWrapper, null, createElement(Page, props)),
+    createElement(
+      MemoryRouter,
+      { initialEntries: [path] },
+      createElement(LayoutWrapper, null, createElement(Page, props)),
+    ),
   );
 }
 
