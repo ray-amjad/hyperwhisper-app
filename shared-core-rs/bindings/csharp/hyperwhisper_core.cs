@@ -5472,8 +5472,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_api_error_code_from_wire_value();
-            if (checksum != 15511) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_error_code_from_wire_value` checksum `15511`, library returned `{checksum}`");
+            if (checksum != 56560) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_error_code_from_wire_value` checksum `56560`, library returned `{checksum}`");
             }
         }
         {
@@ -5502,8 +5502,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_api_map_transcription_error();
-            if (checksum != 40386) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_map_transcription_error` checksum `40386`, library returned `{checksum}`");
+            if (checksum != 34671) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_map_transcription_error` checksum `34671`, library returned `{checksum}`");
             }
         }
         {
@@ -5550,8 +5550,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_api_request_too_large_failure();
-            if (checksum != 64254) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_request_too_large_failure` checksum `64254`, library returned `{checksum}`");
+            if (checksum != 35103) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_request_too_large_failure` checksum `35103`, library returned `{checksum}`");
             }
         }
         {
@@ -5586,8 +5586,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode();
-            if (checksum != 46155) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode` checksum `46155`, library returned `{checksum}`");
+            if (checksum != 54528) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode` checksum `54528`, library returned `{checksum}`");
             }
         }
         {
@@ -10021,7 +10021,7 @@ class FfiConverterTypeHwLlmParams: FfiConverterRustBuffer<HwLlmParams> {
 /// three protocol cases.
 /// </param>
 /// <param name="code">
-/// The wire code, always one of the 14.
+/// The wire code, always one of the documented codes.
 /// </param>
 /// <param name="message">
 /// Human-readable, shown to the agent by an MCP wrapper.
@@ -10040,7 +10040,7 @@ internal record HwLocalApiFailure (
     /// </summary>
     ushort @httpStatus, 
     /// <summary>
-    /// The wire code, always one of the 14.
+    /// The wire code, always one of the documented codes.
     /// </summary>
     HwLocalApiErrorCode @code, 
     /// <summary>
@@ -17050,8 +17050,8 @@ class FfiConverterTypeHwLocalApiEngineId: FfiConverterRustBuffer<HwLocalApiEngin
 /// `hw_localapi::LocalApiErrorCode`.
 ///
 /// Closed is the property that matters: the macOS decoder is a Swift `Codable`
-/// enum, so a client sharing it fails to decode the whole envelope on a
-/// fifteenth code rather than seeing an unknown one. There is no `Other`
+/// enum, so a client sharing it fails to decode the whole envelope on an
+/// unrecognized code. There is no `Other`
 /// variant here for the same reason.
 /// </summary>
 internal enum HwLocalApiErrorCode: int {
@@ -17069,7 +17069,8 @@ internal enum HwLocalApiErrorCode: int {
     ModeNameTaken,
     InvalidRequest,
     RateLimited,
-    Timeout
+    Timeout,
+    WriteFailed
 }
 
 class FfiConverterTypeHwLocalApiErrorCode: FfiConverterRustBuffer<HwLocalApiErrorCode> {
@@ -17353,7 +17354,7 @@ class FfiConverterTypeHwLocalApiTokenError : FfiConverterRustBuffer<HwLocalApiTo
 /// An **input** enum: the union of macOS's `TranscriptionError`, Windows's
 /// `TranscriptionErrorCode` and the portable head's
 /// `PortableTranscriptionErrorCode`. Every variant maps onto one of the closed
-/// fourteen [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
+/// [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
 /// `transcription.rs` says so and a unit test walks all 26 to prove it.
 ///
 /// Each head keeps its own error type and maps it onto this on the way to the
@@ -24903,7 +24904,7 @@ internal static class HyperwhisperCoreMethods {
 
     /// <summary>
     /// Parse a wire string back into the closed set, or `None` when it is not one
-    /// of the 14.
+    /// of the documented codes.
     ///
     /// This is the conformance check a head runs over the codes it emits: a `None`
     /// names a code that would break the macOS decoder.
@@ -24977,7 +24978,7 @@ internal static class HyperwhisperCoreMethods {
 
     /// <summary>
     /// The one `(code, message, hint)` table for a transcription failure — HTTP
-    /// 200, always, carrying one of the closed fourteen.
+    /// 200, always, carrying a code from the closed set.
     ///
     /// **Call sites: all three heads.** macOS's
     /// `LocalAPIResponder.mapTranscriptionError`
@@ -25135,7 +25136,7 @@ internal static class HyperwhisperCoreMethods {
     ///
     /// **HTTP 200 carrying `INVALID_REQUEST`, not 413.** #375 suggests a 413, but
     /// a 413 wants a `PAYLOAD_TOO_LARGE` code, and that is one of the four codes
-    /// outside the closed 14 — a client sharing the macOS `Codable` decoder cannot
+    /// outside the closed set — a client sharing the macOS `Codable` decoder cannot
     /// decode *any* envelope carrying it. See the `failure.rs` module docs.
     /// </summary>
     public static HwLocalApiFailure LocalApiRequestTooLargeFailure() {
@@ -25243,7 +25244,7 @@ internal static class HyperwhisperCoreMethods {
     /// rule reserves 4xx for protocol failures — a body that is not JSON, a bad
     /// token, a rejected origin — and a body that is well-formed JSON but omits
     /// `preset` is none of those. All three heads now answer it identically.
-    /// `INVALID_REQUEST` is in the closed 14; item 5 adds no code.
+    /// `INVALID_REQUEST` is in the closed set; item 5 adds no code.
     ///
     /// Lengths are counted in **Unicode scalar values**, which is a deliberate
     /// choice and is client-visible: `string.Length` on .NET is UTF-16 code units,

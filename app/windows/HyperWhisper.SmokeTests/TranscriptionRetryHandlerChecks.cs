@@ -222,6 +222,36 @@ internal static class TranscriptionRetryHandlerChecks
                 }
             }));
 
+        run("history retry: a retry between the initial read and row installation supersedes the failed row", () =>
+            WithAudio(audio =>
+            {
+                var history = new HistoryViewModel { IsLoading = true };
+                try
+                {
+                    var original = FailedTranscript(audio);
+                    var rows = HistoryViewModel.LoadHistoryRows(() => [new Transcript
+                    {
+                        Id = original.Id, AudioFilePath = audio, Status = TranscriptStatus.Failed,
+                        RetryCount = original.RetryCount
+                    }]);
+                    Assert(rows.Single().CanRetry && history.IsEmpty, "expected a failed row awaiting installation");
+
+                    using var handler = new TranscriptionRetryHandler(
+                        (_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "final", "Provider")),
+                        history.ApplyTranscriptUpdate);
+                    Await(handler.RetryTranscriptionAsync(original, CloudMode()));
+                    history.InstallHistoryRows(rows);
+
+                    var shown = history.Transcripts.Single();
+                    Assert(shown.IsCompleted && shown.Text == "final" && !shown.CanRetry,
+                        "the initial load replaced a successful retry with a retryable failure");
+                }
+                finally
+                {
+                    history.Cleanup();
+                }
+            }));
+
         run("history retry: a row that is not Failed, has no audio path or a missing file is refused before any call (#1037)", () =>
             WithAudio(audio =>
             {

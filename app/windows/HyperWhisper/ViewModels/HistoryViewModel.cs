@@ -53,6 +53,9 @@ public partial class HistoryViewModel : ViewModelBase
     /// <summary>All transcript view models (unfiltered, for lookup).</summary>
     private readonly Dictionary<Guid, TranscriptViewModel> _transcriptLookup = new();
 
+    // A retry can start after the snapshot and finish before the UI installs the rows.
+    private Dictionary<Guid, Transcript>? _retryUpdatesDuringLoad;
+
     /// <summary>
     /// Master collection of all transcripts. Populated once at load time and
     /// mutated only when transcripts are added/updated/deleted. Filtering and
@@ -338,6 +341,7 @@ public partial class HistoryViewModel : ViewModelBase
         }
         finally
         {
+            _retryUpdatesDuringLoad = null;
             IsLoading = false;
         }
     }
@@ -354,19 +358,27 @@ public partial class HistoryViewModel : ViewModelBase
     {
         var transcriptViewModels = LoadHistoryRows(_historyService.GetAllTranscripts);
 
-        WpfApplication.Current.Dispatcher.Invoke(() =>
-        {
-            _transcriptLookup.Clear();
-            foreach (var vm in transcriptViewModels)
-            {
-                _transcriptLookup[vm.Id] = vm;
-            }
-
-            Transcripts.ReplaceRange(transcriptViewModels);
-            NotifyEmptyStateChanged();
-        });
+        WpfApplication.Current.Dispatcher.Invoke(() => InstallHistoryRows(transcriptViewModels));
 
         LoggingService.Info($"HistoryViewModel: Loaded {transcriptViewModels.Count} transcripts");
+    }
+
+    internal void InstallHistoryRows(List<TranscriptViewModel> rows)
+    {
+        _transcriptLookup.Clear();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (_retryUpdatesDuringLoad?.TryGetValue(row.Id, out var updated) == true
+                && updated.RetryCount > row.RetryCount)
+            {
+                rows[i] = new TranscriptViewModel(updated);
+            }
+            _transcriptLookup[row.Id] = rows[i];
+        }
+
+        Transcripts.ReplaceRange(rows);
+        NotifyEmptyStateChanged();
     }
 
     // =========================================================================
@@ -922,25 +934,28 @@ public partial class HistoryViewModel : ViewModelBase
         });
     }
 
-    private void OnTranscriptUpdated(object? sender, Transcript transcript)
-    {
-        WpfApplication.Current.Dispatcher.BeginInvoke(() =>
-        {
-            if (_transcriptLookup.TryGetValue(transcript.Id, out var vm))
-            {
-                // Absorb the fresh entity, then refresh. Do NOT reach for
-                // vm.ToEntity() here: it writes the view model's stale snapshot
-                // back into the entity, and `transcript` is usually that very
-                // instance — so the write reverted the update we were handling.
-                vm.ApplyUpdate(transcript);
+    private void OnTranscriptUpdated(object? sender, Transcript transcript) =>
+        WpfApplication.Current.Dispatcher.BeginInvoke(() => ApplyTranscriptUpdate(transcript));
 
-                // If this is the selected transcript, update detail view
-                if (SelectedTranscript?.Id == transcript.Id)
-                {
-                    OnPropertyChanged(nameof(CurrentDisplayText));
-                }
+    internal void ApplyTranscriptUpdate(Transcript transcript)
+    {
+        if (IsLoading && transcript.RetryCount > 0)
+            (_retryUpdatesDuringLoad ??= new())[transcript.Id] = transcript;
+
+        if (_transcriptLookup.TryGetValue(transcript.Id, out var vm))
+        {
+            // Absorb the fresh entity, then refresh. Do NOT reach for
+            // vm.ToEntity() here: it writes the view model's stale snapshot
+            // back into the entity, and `transcript` is usually that very
+            // instance — so the write reverted the update we were handling.
+            vm.ApplyUpdate(transcript);
+
+            // If this is the selected transcript, update detail view
+            if (SelectedTranscript?.Id == transcript.Id)
+            {
+                OnPropertyChanged(nameof(CurrentDisplayText));
             }
-        });
+        }
     }
 
     private void OnTranscriptDeleted(object? sender, Guid id)

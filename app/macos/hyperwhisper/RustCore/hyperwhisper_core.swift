@@ -5363,7 +5363,7 @@ public struct HwLocalApiFailure {
      */
     public var httpStatus: UInt16
     /**
-     * The wire code, always one of the 14.
+     * The wire code, always one of the documented codes.
      */
     public var code: HwLocalApiErrorCode
     /**
@@ -5388,7 +5388,7 @@ public struct HwLocalApiFailure {
          * three protocol cases.
          */httpStatus: UInt16, 
         /**
-         * The wire code, always one of the 14.
+         * The wire code, always one of the documented codes.
          */code: HwLocalApiErrorCode, 
         /**
          * Human-readable, shown to the agent by an MCP wrapper.
@@ -17254,8 +17254,8 @@ extension HwLocalApiEngineId: Equatable, Hashable {}
  * `hw_localapi::LocalApiErrorCode`.
  *
  * Closed is the property that matters: the macOS decoder is a Swift `Codable`
- * enum, so a client sharing it fails to decode the whole envelope on a
- * fifteenth code rather than seeing an unknown one. There is no `Other`
+ * enum, so a client sharing it fails to decode the whole envelope on an
+ * unrecognized code. There is no `Other`
  * variant here for the same reason.
  */
 
@@ -17275,6 +17275,7 @@ public enum HwLocalApiErrorCode {
     case invalidRequest
     case rateLimited
     case timeout
+    case writeFailed
 }
 
 
@@ -17315,6 +17316,8 @@ public struct FfiConverterTypeHwLocalApiErrorCode: FfiConverterRustBuffer {
         case 13: return .rateLimited
         
         case 14: return .timeout
+
+        case 15: return .writeFailed
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -17378,6 +17381,9 @@ public struct FfiConverterTypeHwLocalApiErrorCode: FfiConverterRustBuffer {
         
         case .timeout:
             writeInt(&buf, Int32(14))
+
+        case .writeFailed:
+            writeInt(&buf, Int32(15))
         
         }
     }
@@ -17779,7 +17785,7 @@ extension HwLocalApiTokenError: Foundation.LocalizedError {
  * An **input** enum: the union of macOS's `TranscriptionError`, Windows's
  * `TranscriptionErrorCode` and the portable head's
  * `PortableTranscriptionErrorCode`. Every variant maps onto one of the closed
- * fourteen [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
+ * [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
  * `transcription.rs` says so and a unit test walks all 26 to prove it.
  *
  * Each head keeps its own error type and maps it onto this on the way to the
@@ -25124,7 +25130,7 @@ public func localApiEngineWireLabel(id: HwLocalApiEngineId) -> String {
 }
 /**
  * Parse a wire string back into the closed set, or `None` when it is not one
- * of the 14.
+ * of the documented codes.
  *
  * This is the conformance check a head runs over the codes it emits: a `None`
  * names a code that would break the macOS decoder.
@@ -25191,7 +25197,7 @@ public func localApiIsWellFormedToken(token: String) -> Bool {
 }
 /**
  * The one `(code, message, hint)` table for a transcription failure — HTTP
- * 200, always, carrying one of the closed fourteen.
+ * 200, always, carrying a code from the closed set.
  *
  * **Call sites: all three heads.** macOS's
  * `LocalAPIResponder.mapTranscriptionError`
@@ -25341,7 +25347,7 @@ public func localApiOriginDecisionIsAllowed(decision: HwLocalApiOriginDecision) 
  *
  * **HTTP 200 carrying `INVALID_REQUEST`, not 413.** #375 suggests a 413, but
  * a 413 wants a `PAYLOAD_TOO_LARGE` code, and that is one of the four codes
- * outside the closed 14 — a client sharing the macOS `Codable` decoder cannot
+ * outside the closed set — a client sharing the macOS `Codable` decoder cannot
  * decode *any* envelope carrying it. See the `failure.rs` module docs.
  */
 public func localApiRequestTooLargeFailure() -> HwLocalApiFailure {
@@ -25439,7 +25445,7 @@ public func localApiUploadTooLargeFailure() -> HwLocalApiFailure {
  * rule reserves 4xx for protocol failures — a body that is not JSON, a bad
  * token, a rejected origin — and a body that is well-formed JSON but omits
  * `preset` is none of those. All three heads now answer it identically.
- * `INVALID_REQUEST` is in the closed 14; item 5 adds no code.
+ * `INVALID_REQUEST` is in the closed set; item 5 adds no code.
  *
  * Lengths are counted in **Unicode scalar values**, which is a deliberate
  * choice and is client-visible: `string.Length` on .NET is UTF-16 code units,
@@ -27287,7 +27293,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_local_api_engine_wire_label() != 46336) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hyperwhisper_core_checksum_func_local_api_error_code_from_wire_value() != 15511) {
+    if (uniffi_hyperwhisper_core_checksum_func_local_api_error_code_from_wire_value() != 56560) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_local_api_error_code_wire_value() != 39716) {
@@ -27302,7 +27308,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_local_api_is_well_formed_token() != 22695) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hyperwhisper_core_checksum_func_local_api_map_transcription_error() != 40386) {
+    if (uniffi_hyperwhisper_core_checksum_func_local_api_map_transcription_error() != 34671) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_local_api_max_base64_length_for_upload() != 19309) {
@@ -27326,7 +27332,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_local_api_origin_decision_is_allowed() != 27804) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hyperwhisper_core_checksum_func_local_api_request_too_large_failure() != 64254) {
+    if (uniffi_hyperwhisper_core_checksum_func_local_api_request_too_large_failure() != 35103) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_local_api_required_mode_keys() != 3310) {
@@ -27344,7 +27350,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_local_api_upload_too_large_failure() != 37577) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode() != 46155) {
+    if (uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode() != 54528) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_local_model_download() != 65126) {

@@ -762,6 +762,32 @@ internal static class ScriptGuardPorts
             Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a recording started inside the dialog did not report the busy pick");
         });
 
+        run("dictation: a context capture exception releases the file transcription gate", () =>
+        {
+            using var shortcuts = new KeyboardShortcutService();
+            using var pushToTalk = new PushToTalkMonitor();
+            var vm = NewDictationViewModel(shortcuts, pushToTalk, new FakeDictationRecorder(),
+                new Mode { ProviderType = "cloud" });
+            var failure = new InvalidOperationException("context capture failed");
+            vm.CaptureRecordingContextOverride = _ =>
+            {
+                Assert(!vm.CanOfferTrayFileTranscription && !vm.CanStartOpenedFile,
+                    "file transcription was allowed during capture");
+                return Task.FromException(failure);
+            };
+
+            try
+            {
+                vm.StartRecordingAsync().GetAwaiter().GetResult();
+                throw new InvalidOperationException("recording startup swallowed the capture exception");
+            }
+            catch (InvalidOperationException ex) when (ReferenceEquals(ex, failure))
+            {
+                Assert(!vm.HasDictationInFlight && vm.CanOfferTrayFileTranscription && vm.CanStartOpenedFile,
+                    "a failed start left file transcription blocked");
+            }
+        });
+
         run("dictation: a Parakeet recording holds the Whisper preload through transcription or cancellation", () =>
         {
             using var shortcuts = new KeyboardShortcutService();

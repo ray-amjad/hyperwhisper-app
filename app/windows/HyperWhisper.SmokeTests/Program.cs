@@ -7894,13 +7894,13 @@ internal static class Program
             Run("Local API: a refused DELETE /modes returns a write failure (#1369)", () =>
                 WithRefusedModeWrite("DELETE", (backend, mode) =>
                     AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
-                        "TRANSCRIPTION_FAILED", "Could not delete the mode.")));
+                        "WRITE_FAILED", "Could not delete the mode.")));
 
             Run("modes: a refused replacement default rolls back the delete (#1369)", () =>
                 WithRefusedModeWrite("UPDATE", (backend, mode) =>
                 {
                     AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
-                        "TRANSCRIPTION_FAILED", "Could not delete the mode.");
+                        "WRITE_FAILED", "Could not delete the mode.");
                     Assert(ModeService.Instance.GetMode(mode.Id)?.IsDefault == true, "the default mode was lost");
                 }, makeDefault: true));
 
@@ -7913,7 +7913,7 @@ internal static class Program
                         punctuation = true, capitalization = true, profanityFilter = false,
                     });
                     AssertModeFailure(() => backend.CreateModeAsync(body, default).GetAwaiter().GetResult(),
-                        "TRANSCRIPTION_FAILED", "Could not save the mode.");
+                        "WRITE_FAILED", "Could not save the mode.");
                     Assert(!ModeService.Instance.GetAllModes().Any(m => m.Name == "Refused create"), "the insert persisted");
                 }));
 
@@ -7922,7 +7922,7 @@ internal static class Program
                 {
                     var body = JsonSerializer.SerializeToElement(new { language = "fr" });
                     AssertModeFailure(() => backend.PatchModeAsync(mode.Id.ToString(), body, default).GetAwaiter().GetResult(),
-                        "TRANSCRIPTION_FAILED", "Could not save the mode.");
+                        "WRITE_FAILED", "Could not save the mode.");
                 }));
 
             RunAsync("LiveOnboardingAudioGateway: a Try It recording with no frames never reaches transcription (#750)", async () =>
@@ -14799,15 +14799,14 @@ internal static class Program
                     "an empty stored credential must authorize nothing");
             });
 
-            Run("the error-code constants are the shared closed set of 14", () =>
+            Run("the error-code constants are the shared closed set of 15", () =>
             {
                 // A Swift `Codable` enum is closed, so a client sharing the
-                // macOS decoder fails to decode the ENTIRE envelope on a
-                // fifteenth code. These constants must not grow one.
+                // macOS decoder cannot decode an undocumented code.
                 var shared = HyperwhisperCoreMethods.LocalApiAllErrorCodes()
                     .Select(HyperwhisperCoreMethods.LocalApiErrorCodeWireValue)
                     .ToHashSet(StringComparer.Ordinal);
-                Assert(shared.Count == 14, $"expected 14 shared codes, got {shared.Count}");
+                Assert(shared.Count == 15, $"expected 15 shared codes, got {shared.Count}");
 
                 var windows = typeof(LocalApiErrorCode)
                     .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -14990,7 +14989,7 @@ internal static class Program
                 // body is invalid." (this head used to answer 200 with the
                 // request-limit envelope). /transcribe checks a declared
                 // Content-Length first and keeps that 200 envelope. Never 413:
-                // it wants a PAYLOAD_TOO_LARGE code outside the closed 14.
+                // it wants a PAYLOAD_TOO_LARGE code outside the closed set.
                 var tooLarge = HyperwhisperCoreMethods.LocalApiRequestTooLargeFailure();
                 var cap = LocalApiLimits.MaxRequestBytes;
                 var (app, port, token) = await StartRealLocalApiAsync();
@@ -15210,7 +15209,7 @@ internal static class Program
                 Assert(overflow != null
                         && overflow.httpStatus == 200
                         && HyperwhisperCoreMethods.LocalApiErrorCodeWireValue(overflow.code) == LocalApiErrorCode.InvalidRequest,
-                    "an out-of-Int16 sortOrder was accepted, or refused outside the closed fourteen");
+                    "an out-of-Int16 sortOrder was accepted, or refused outside the closed set");
                 Assert(HyperwhisperCoreMethods.LocalApiValidateMode(new HwLocalApiModeValidationInput(
                         HwLocalApiModeOperation.Patch, [], null, null, null, null, 32767L, null, null, null)) == null,
                     "sortOrder 32767 was refused; the bound is inclusive on every head");
@@ -20349,8 +20348,8 @@ internal static class Program
                         $"'{method}' is not a read and must be refused while onboarding is open");
                 }
 
-                // ENGINE_UNAVAILABLE, not a fifteenth code: hw-localapi's wire codes
-                // are a closed fourteen shared with macOS, and its conformance test
+                // ENGINE_UNAVAILABLE is already in the contract: hw-localapi's wire codes
+                // are a closed set shared with macOS, and its conformance test
                 // fails on anything else.
                 Assert(HyperwhisperCoreMethods.LocalApiErrorCodeFromWireValue(
                            LocalApiErrorCode.EngineUnavailable) is not null,

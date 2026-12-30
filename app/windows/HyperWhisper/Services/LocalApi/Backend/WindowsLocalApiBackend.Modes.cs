@@ -319,9 +319,8 @@ internal sealed partial class WindowsLocalApiBackend
         }
     }
 
-    // The shared contract uses TRANSCRIPTION_FAILED for unexpected server failures.
     private static HyperWhisper.LocalApi.LocalApiFailureException ModeWriteFailed(string action) =>
-        WindowsLocalApiFailure.Business(LocalApiErrorCode.TranscriptionFailed,
+        WindowsLocalApiFailure.Business(LocalApiErrorCode.WriteFailed,
             $"Could not {action} the mode.", "Try again.");
 
     private static Mode? FindMode(string? id) =>

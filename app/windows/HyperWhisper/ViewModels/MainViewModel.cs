@@ -339,8 +339,10 @@ public partial class MainViewModel : ViewModelBase
     // transcription and the paste target only through these, so the smoke suite
     // can drive that whole path with fakes. Its check pins the rule that a mode
     // switch mid-dictation (tray or hotkey) leaves the recording on the mode it
-    // started with. All three are null in the app.
+    // started with. All are null in the app.
     // =========================================================================
+
+    internal Func<Mode, Task>? CaptureRecordingContextOverride { get; set; }
 
     /// <summary>Test seam: null in the app, which records with <see cref="_recorderService"/>.</summary>
     internal IDictationRecorder? DictationRecorderOverride { get; set; }
@@ -2135,38 +2137,49 @@ public partial class MainViewModel : ViewModelBase
 
         var recordingMode = SelectedMode;
         DismissCancelConfirmation();
-        ActiveRecordingMode = recordingMode;
-
-        LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
-
-        // Capture the foreground window before any UI is shown.
-        // The clipboard session starts later, after model readiness checks, so failed starts
-        // do not cancel pending clipboard restoration from the previous recording.
-        _pasteService?.CaptureForegroundWindow();
-
-        // Capture application context BEFORE showing overlay (overlay steals focus).
-        // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
-        await TryCaptureApplicationContextAsync(recordingMode);
-
-        // CLOUD VS LOCAL MODEL LOADING
-        // Cloud modes don't need a local model loaded - they use the API
-        // Local modes need the Whisper model loaded into GPU memory
-        if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
+        try
         {
-            var readyMode = await LoadModelForRecordingAsync(recordingMode);
-            if (readyMode == null)
-            {
-                CleanupFailedRecordingStart();
-                return;
-            }
+            ActiveRecordingMode = recordingMode;
 
-            if (!ReferenceEquals(readyMode, recordingMode))
-            {
-                DropScreenOcrTheModeDoesNotWant(readyMode);
-            }
+            LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
 
-            recordingMode = readyMode;
-            ActiveRecordingMode = readyMode;
+            // Capture the foreground window before any UI is shown.
+            // The clipboard session starts later, after model readiness checks, so failed starts
+            // do not cancel pending clipboard restoration from the previous recording.
+            _pasteService?.CaptureForegroundWindow();
+
+            // Capture application context BEFORE showing overlay (overlay steals focus).
+            // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
+            await (CaptureRecordingContextOverride?.Invoke(recordingMode)
+                ?? TryCaptureApplicationContextAsync(recordingMode));
+
+            // CLOUD VS LOCAL MODEL LOADING
+            // Cloud modes don't need a local model loaded - they use the API
+            // Local modes need the Whisper model loaded into GPU memory
+            if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
+            {
+                var readyMode = await LoadModelForRecordingAsync(recordingMode);
+                if (readyMode == null)
+                {
+                    CleanupFailedRecordingStart();
+                    return;
+                }
+
+                if (!ReferenceEquals(readyMode, recordingMode))
+                {
+                    DropScreenOcrTheModeDoesNotWant(readyMode);
+                }
+
+                recordingMode = readyMode;
+                ActiveRecordingMode = readyMode;
+            }
+        }
+        catch
+        {
+            // No recorder or clipboard session has started. Release the file gate
+            // and let the caller handle the original startup exception.
+            ActiveRecordingMode = null;
+            throw;
         }
 
         AudioEnvironmentService.AudioEnvironmentRestoreClaim? audioRestoreClaim = null;

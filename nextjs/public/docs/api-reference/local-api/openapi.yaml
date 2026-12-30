@@ -353,6 +353,7 @@ components:
                 - INVALID_REQUEST
                 - RATE_LIMITED
                 - TIMEOUT
+                - WRITE_FAILED
             message: { type: string }
             hint: { type: string }
 
