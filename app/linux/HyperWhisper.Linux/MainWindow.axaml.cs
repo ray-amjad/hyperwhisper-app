@@ -232,6 +232,7 @@ public partial class MainWindow : Window
             HideFromTray,
             Quit,
             L);
+        Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter(_viewModel.CustomEndpoints, _localization);
         InitializeComponent();
         ComboWheelGuard.Attach(this);
         AttachVocabularyKeyHandlers();
@@ -1776,7 +1777,8 @@ public partial class MainWindow : Window
                 // read it and its reply wait scales with the length (#1572).
                 audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
                 // /recording/toggle records with the mode picked in the app (#2406).
-                selectedModeId: () => _viewModel.Modes.Selected?.Id);
+                selectedModeId: () => _viewModel.Modes.Selected?.Id,
+                modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
             _localApiHost = new PortableLocalApiHost(
                 _platformServices.PrivateFiles, _platformServices.Paths, backend, AppVersion,
                 _viewModel.Settings.LocalApiPort);
@@ -3319,28 +3321,19 @@ public partial class MainWindow : Window
     // Windows opens the mode editor as a modal dialog from the header's Create Mode and from the
     // gear on a card. The page itself is only the card grid.
 
-    private void OnCreateMode(object? sender, RoutedEventArgs e) => ShowModeEditor(isCreate: true);
+    private void OnCreateMode(object? sender, RoutedEventArgs e) => ShowModeEditor(null);
 
     private void OnEditMode(object? sender, RoutedEventArgs e)
     {
-        if (sender is Control { Tag: Mode mode }) _viewModel.Modes.Selected = mode;
-        ShowModeEditor(isCreate: false);
+        if (sender is Control { Tag: Mode mode }) ShowModeEditor(mode);
     }
 
-    /// <summary>
-    /// Windows opens a fresh window over a copy of the entity, so the active mode is untouched
-    /// while the dialog is open and Cancel changes nothing. The snapshot is taken BEFORE
-    /// NewCommand resets the fields, which is what lets Cancel put the previous mode's values —
-    /// and, on the create path, the previously selected mode — back.
-    /// </summary>
-    private async void ShowModeEditor(bool isCreate)
+    private async void ShowModeEditor(Mode? target)
     {
         if (Program.IsSmokeTest) return;
-        var modes = _viewModel.Modes;
-        var snapshot = modes.CaptureEditorState();
-        if (isCreate && modes.NewCommand.CanExecute(null)) modes.NewCommand.Execute(null);
-        var editor = new ModeEditorWindow(modes, isCreate, snapshot);
-        await editor.ShowDialog(this);
+        var modes = _viewModel.Modes.CreateEditor(target);
+        var editor = new ModeEditorWindow(modes, target is null, snapshot: null);
+        if (await editor.ShowDialog<bool>(this)) await _viewModel.ReloadModesAsync();
         if (editor.ManageKeysProvider is not { } provider) return;
         // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
         NavigateFromModel("models");

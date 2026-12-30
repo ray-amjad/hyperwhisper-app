@@ -7,6 +7,7 @@ using HyperWhisper.LocalApi;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.Transcription;
+using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 using HyperWhisper.TranscriptionRouting;
 using Microsoft.AspNetCore.Routing;
@@ -69,6 +70,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ,("a deleted mode_id is MODE_NOT_FOUND and an unknown Parakeet model is MODEL_NOT_FOUND, before any work", MissingModeAndModelAreNotFound)
     ,("a JSON route called with a non-JSON Content-Type is 400 INVALID_REQUEST", JsonContentTypeTests.JsonRoutesRefuseANonJsonContentType)
     ,("exactly one default mode, and its name is fixed", DefaultModeInvariant)
+    ,("mode writes refresh the app and survive a page save", ModeWritesReachTheApp)
     ,("SIGTERM and SIGINT end a process hosting the Local API", SignalsEndTheProcess)
     ,("/recordings filters, counts and pages in SQL with the old match rule", () => InTokyo(RecordingsQueryRunsInSql))
     ,("/recordings reads since and until as UTC in every time zone", () => InTokyo(RecordingsSinceUntilAreUtc))
@@ -1244,6 +1246,62 @@ static async Task DoubleDispose()
     await host.DisposeAsync();
     await host.DisposeAsync();
     Assert(!File.Exists(host.DiscoveryPath), "double dispose left discovery behind");
+}
+
+static async Task ModeWritesReachTheApp()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    var files = new DiskPrivateFiles();
+    var settings = new PortableSettingsService(files, paths);
+    using var shell = new ApplicationShellViewModel(database, settings);
+    await shell.InitializeAsync();
+    var hyper = shell.Modes.Items.Single();
+    var repository = new ModeRepository(database);
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    Task? reload = null;
+    var backend = new ApplicationLocalApiBackend(repository, history, workflow, new EmptyCatalog(), files, paths, "1.0",
+        modesChanged: () => reload = shell.ReloadModesAsync());
+
+    async Task AssertReloaded(string step)
+    {
+        await (reload ?? throw new InvalidOperationException($"{step} did not notify the app"));
+        reload = null;
+        var stored = await repository.ListAsync();
+        Assert(stored.Select(m => (m.Id, m.Name, m.Language, m.CustomInstructions, m.IsDefault))
+            .SequenceEqual(shell.Modes.Items.Select(m => (m.Id, m.Name, m.Language, m.CustomInstructions, m.IsDefault))),
+            $"{step} left the Modes page out of sync");
+        Assert(shell.History.AvailableRetryModes.Select(m => m.Id).Order().SequenceEqual(stored.Select(m => m.Id).Order()),
+            $"{step} left stale retry choices");
+    }
+
+    using var create = JsonDocument.Parse(ModeBody("ApiMode"));
+    await backend.CreateModeAsync(create.RootElement, default);
+    await AssertReloaded("POST");
+    var created = shell.Modes.Items.Single(mode => mode.Name == "ApiMode");
+
+    var id = hyper.Id.ToString("D");
+    await backend.PatchModeAsync(id, JsonSerializer.SerializeToElement(new { language = "ja", customInstructions = "Keep names" }), default);
+    await AssertReloaded("PATCH");
+    var editor = shell.Modes.CreateEditor(shell.Modes.Selected);
+    Assert(editor.Language == "ja", "the editor missed the API patch");
+    editor.CustomVocabulary = "Kubernetes";
+    await editor.SaveAsync();
+    var saved = (await repository.ListAsync()).Single(mode => mode.Id == hyper.Id);
+    Assert(saved.Language == "ja" && saved.CustomInstructions == "Keep names" && (saved.CustomVocabulary ?? []).SequenceEqual(["Kubernetes"]),
+        "the page save reverted the API patch");
+
+    Assert(await backend.DeleteModeAsync(id, default), "the API delete failed");
+    await AssertReloaded("DELETE");
+    Assert(shell.Modes.Selected?.Id == created.Id && settings.Get<string>("selectedModeId") == created.Id.ToString("D"),
+        "the remembered selection still names the deleted mode");
+    await shell.Modes.CreateEditor(shell.Modes.Selected).SaveAsync();
+    Assert((await repository.ListAsync()).Single() is { IsDefault: true } remaining && remaining.Id == created.Id,
+        "a page save brought the deleted mode back or moved the default");
+    await backend.PatchModeAsync(id, JsonSerializer.SerializeToElement(new { language = "en" }), default);
+    await backend.DeleteModeAsync(id, default);
+    Assert(reload is null, "a missing-mode write notified the app");
 }
 
 // Issue #536. `PATCH /modes/{id}` is the documented write path, and its rules

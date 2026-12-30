@@ -94,14 +94,25 @@ public sealed partial class ModesViewModel : ViewModelBase
         if (!Status.HasError && !Status.IsBusy && Status.Message.Length > 0) Status.Clear();
     }
 
-    /// <summary>
-    /// Called when the mode editor opens, on both the edit and the create path. A success line
-    /// belongs to an earlier dialog — a fresh Create New Mode form used to open on the last edit's
-    /// `Mode saved` (issue #632) — so it goes. An error stays: the footer is the only place this
-    /// status shows, and the gear click that opens the editor sets <see cref="Selected"/>, whose
-    /// failure to persist is reported here. An earlier dialog's own errors are cleared by
-    /// <see cref="EndEditorSession"/> when that dialog is discarded.
-    /// </summary>
+    // A dialog has its own fields and selection. A tray switch or a Local API refresh can
+    // then update the page without redirecting the dialog's Save or Delete to another mode.
+    private bool _isEditDialog;
+
+    public ModesViewModel CreateEditor(Mode? target)
+    {
+        var editor = new ModesViewModel(_repository, _settings, _credentials, _readiness)
+        {
+            _isEditDialog = target is not null,
+        };
+        var copy = target is null ? null : CopyModeValues(target, new Mode());
+        foreach (var item in Items)
+            editor.Items.Add(copy is not null && item.Id == copy.Id ? copy : item);
+        if (copy is null) editor.NewCommand.Execute(null);
+        else editor.Selected = copy;
+        return editor;
+    }
+
+    /// <summary>Clear a previous success line, keeping any error that still needs attention.</summary>
     public void BeginEditorSession()
     {
         if (!Status.HasError) Status.Clear();
@@ -148,8 +159,8 @@ public sealed partial class ModesViewModel : ViewModelBase
     public ICommand DeleteCommand { get; }
 
     /// <summary>
-    /// True while <see cref="RefreshAsync"/> runs. The list is cleared before the
-    /// repository is awaited, so an observer that mirrors <see cref="Items"/> elsewhere
+    /// True while <see cref="RefreshAsync"/> runs. The list is cleared and refilled once
+    /// the repository answers, so an observer that mirrors <see cref="Items"/> elsewhere
     /// (the Linux tray's Select Mode menu) waits for this to drop instead of
     /// publishing the transient empty list.
     /// </summary>
@@ -170,8 +181,11 @@ public sealed partial class ModesViewModel : ViewModelBase
         IsRefreshing = true;
         try
         {
+            // Read BEFORE clearing: a failed read (a busy database during a reload after a Local API
+            // write, #3000) keeps the list the page already shows instead of leaving it empty.
+            var loaded = await _repository.ListAsync(cancellationToken);
             Items.Clear();
-            foreach (var item in await _repository.ListAsync(cancellationToken)) Items.Add(item);
+            foreach (var item in loaded) Items.Add(item);
             var selectedId = _settings?.Get<string>("selectedModeId");
             Selected = Guid.TryParse(selectedId, out var id)
                 ? Items.FirstOrDefault(item => item.Id == id) ?? FallbackSelection()
@@ -185,7 +199,8 @@ public sealed partial class ModesViewModel : ViewModelBase
         ?? Items.OrderBy(item => item.SortOrder).FirstOrDefault();
     private void PersistSelectedMode(Guid id)
     {
-        if (_settings is null) return;
+        // Editing an existing card never activates it. Creating a mode still selects it on Save.
+        if (_isEditDialog || _settings is null) return;
         _settings.Set("selectedModeId", id.ToString("D"));
         var saved = _settings.Save();
         if (saved.IsFailure) Status.Failure(saved.Error!.Code, "The selected mode could not be remembered on this device.");
@@ -273,7 +288,8 @@ public sealed partial class ModesViewModel : ViewModelBase
             Status.Failure("modes.local_llm_model_required", "Enter a GGUF model filename from the local LLM models directory.");
             return false;
         }
-        if (UserSystemPrompt.Length > 8000)
+        // Only a ticked prompt is saved (#2932), so a hidden one cannot refuse the Save.
+        if (UserPromptEnabled && UserSystemPrompt.Length > 8000)
         {
             Status.Failure("modes.prompt_too_long", "The system prompt cannot exceed 8000 characters.");
             return false;
@@ -353,7 +369,9 @@ public sealed partial class ModesViewModel : ViewModelBase
         mode.LanguageModel = string.IsNullOrWhiteSpace(PostProcessingModel) ? null : PostProcessingModel.Trim();
         mode.CloudPostProcessingModel = string.IsNullOrWhiteSpace(HyperWhisperCloudModel)
             ? "anthropic:claude-haiku-5-5" : HyperWhisperCloudModel.Trim();
-        mode.UserSystemPrompt = string.IsNullOrWhiteSpace(UserSystemPrompt) ? null : UserSystemPrompt.Trim();
+        // Unticking Persistent Instructions clears the prompt sent to post-processing (#2932).
+        mode.UserSystemPrompt = !UserPromptEnabled || string.IsNullOrWhiteSpace(UserSystemPrompt)
+            ? null : UserSystemPrompt.Trim();
         mode.CustomInstructions = string.IsNullOrWhiteSpace(CustomInstructions) ? null : CustomInstructions.Trim();
         mode.Punctuation = Punctuation; mode.Capitalization = Capitalization;
         mode.ProfanityFilter = ProfanityFilter; mode.RemoveTrailingPeriod = RemoveTrailingPeriod;
@@ -384,6 +402,8 @@ public sealed partial class ModesViewModel : ViewModelBase
             _customEndpointId = savedId;
             CustomEndpointApiKey = string.Empty;
         }
+        // Saving the same instance skips a reload. Re-ticking must not restore the old prompt.
+        if (!UserPromptEnabled) UserSystemPrompt = string.Empty;
         Status.Success("Mode saved");
     }
 

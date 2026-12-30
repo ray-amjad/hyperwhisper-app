@@ -147,6 +147,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("context capture skips disabled OCR", ContextCaptureSkipsDisabledOcr),
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
+    ("a missing mode closes the editor after Save or Delete", MissingModeClosesEditor),
+    ("custom endpoint cards use the endpoint model", CustomEndpointCardModel),
     ("cloud provider storage values route deterministically", CloudProviderStorageRoutes),
     ("a cloud mode with a blank cloudProvider reads as HyperWhisper Cloud on its card", BlankCloudProviderReadsAsHyperWhisperCloud),
     ("audio restoration is never caller-cancelled", AudioRestorationIsNonCancelable),
@@ -1423,6 +1425,53 @@ static async Task ContextSurvivesOcrFailure()
     var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
     Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+}
+
+static async Task MissingModeClosesEditor()
+{
+    var root = Directory.CreateTempSubdirectory("mode-editor-").FullName;
+    try
+    {
+        var database = new ApplicationDb(new StaticPaths(root));
+        await database.InitializeAsync();
+        var repository = new ModeRepository(database);
+        var page = new ModesViewModel(repository);
+        foreach (var delete in new[] { false, true })
+        {
+            var other = new Mode { Name = "Email", SortOrder = 1 };
+            await repository.UpsertAsync(other);
+            await page.RefreshAsync();
+            var editor = page.CreateEditor(page.Items.Single(m => m.Id == other.Id));
+            editor.Name = "";
+            Assert(!await ModeEditorWindow.TryFinishAsync(editor, delete: false), "a validation error closed the editor");
+            editor.Name = "Edited";
+            await repository.DeleteSafelyAsync(other.Id);
+            await page.RefreshAsync();
+            Assert(editor.Name == "Edited" && editor.Selected?.Id == other.Id, "the page refresh redirected the open editor");
+            Assert(await ModeEditorWindow.TryFinishAsync(editor, delete) && editor.Status.ErrorCode == "modes.not_found",
+                $"a missing mode left the editor open (delete={delete})");
+            Assert((await repository.ListAsync()).Single().Name == page.Selected!.Name, "the editor changed the fallback");
+        }
+    }
+    finally { Directory.Delete(root, true); }
+}
+
+static Task CustomEndpointCardModel()
+{
+    var settings = new PortableSettingsService(new MissingPrivateFiles(), new StaticPaths(Path.GetTempPath()));
+    var id = Guid.NewGuid();
+    settings.Set("customEndpoints", new[] { new PortableCustomPostProcessingEndpoint(
+        id, "Example", "http://localhost:9998/v1/chat/completions", "tiny-9") });
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var converter = new ModePostProcessingConverter(new CustomEndpointStore(settings, new MemoryCredentialStore()), strings);
+    var mode = new Mode { PostProcessingMode = 1, PostProcessingProvider = $"custom:{id:D}", LanguageModel = "unused" };
+    string? Label() => converter.Convert(mode, typeof(string), null, CultureInfo.InvariantCulture) as string;
+    Assert(Label() == "tiny-9", "the mode card used the API key model for a custom endpoint");
+    mode.PostProcessingProvider = $"custom:{Guid.NewGuid():D}";
+    Assert(Label() == strings["provider.custom"], "a missing endpoint showed an unrelated model");
+    mode.PostProcessingProvider = "openai";
+    Assert(Label() == mode.LanguageModel, "an API key mode lost its own model");
+    return Task.CompletedTask;
 }
 
 static Task CloudProviderStorageRoutes()

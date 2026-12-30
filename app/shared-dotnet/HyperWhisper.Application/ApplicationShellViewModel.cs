@@ -384,6 +384,32 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         catch (Exception) { Status.Failure("backup.refresh_failed", "Backup imported, but the views could not be refreshed."); }
     }
 
+    private bool _modesReloadRunning;
+    private bool _modesReloadAgain;
+
+    /// <summary>
+    /// Refresh the page, active mode and retry choices after an editor or Local API write.
+    /// Call on the UI thread. If another write arrives during a read, read once more at the end.
+    /// </summary>
+    public async Task ReloadModesAsync()
+    {
+        if (_disposed) return;
+        if (_modesReloadRunning) { _modesReloadAgain = true; return; }
+        _modesReloadRunning = true;
+        try
+        {
+            do
+            {
+                _modesReloadAgain = false;
+                await Modes.RefreshAsync(_lifetime.Token);
+                if (_disposed) return;
+                History.SetRetryModes(Modes.Items);
+            }
+            while (_modesReloadAgain);
+        }
+        finally { _modesReloadRunning = false; }
+    }
+
     private async void OnTranscriptionSaved(object? sender, EventArgs e)
     {
         try
