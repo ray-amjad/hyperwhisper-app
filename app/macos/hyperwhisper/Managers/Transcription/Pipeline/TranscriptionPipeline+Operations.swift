@@ -35,7 +35,7 @@ extension TranscriptionPipeline {
     func cancelTranscription(_ kind: TranscriptionJobKind) {
         runningTasks[kind]?.cancel()
         runningTasks[kind] = nil
-        if case .transcribing = jobStates[kind] {
+        if jobStates[kind]?.isActiveRun == true {
             setJobState(.idle, for: kind)
         }
         if !hasRunningJob(otherThan: kind) {

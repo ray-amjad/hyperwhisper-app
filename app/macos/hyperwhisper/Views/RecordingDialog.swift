@@ -24,14 +24,14 @@ enum RecordingDialogIdleCompletionAction: Equatable {
     case showError(String)
     case showTranscription(String)
 
-    static func resolve(wasLoadingOrPostProcessing: Bool, lastTranscription: String) -> RecordingDialogIdleCompletionAction {
+    static func resolve(wasLoadingOrPostProcessing: Bool, lastTranscription: String, isError: Bool) -> RecordingDialogIdleCompletionAction {
         guard wasLoadingOrPostProcessing else { return .none }
 
         if lastTranscription.isEmpty {
             return .close
         }
 
-        if lastTranscription.hasPrefix("Error:") {
+        if isError {
             return .showError(lastTranscription)
         }
 
@@ -255,7 +255,8 @@ struct RecordingDialog: View {
                 // Only process if we were actually loading or post-processing (not during initial recording)
                 switch RecordingDialogIdleCompletionAction.resolve(
                     wasLoadingOrPostProcessing: isLoading || isPostProcessing,
-                    lastTranscription: appState.lastTranscription
+                    lastTranscription: appState.lastTranscription,
+                    isError: appState.lastTranscriptionIsError
                 ) {
                 case .none:
                     break
@@ -293,7 +294,7 @@ struct RecordingDialog: View {
             // Monitor for transcription updates
             if (isLoading || isPostProcessing) && !newText.isEmpty {
                 // Check if it's an error
-                if newText.hasPrefix("Error:") {
+                if appState.lastTranscriptionIsError {
                     // Show inline error toast and close the dialog
                     showTranscriptionErrorAlert(errorText: newText)
                     closeDialog()
@@ -777,9 +778,23 @@ struct RecordingDialog: View {
         appState.lastTranscription = ""
         appState.transcriptionPasteFailed = false
 
+<<<<<<< HEAD
         // The flow knows whether the recorder, finalization or transcription is active.
         audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
         closeDialog()
+=======
+        if isLoading || isPostProcessing {
+            // Cancel during transcription - same path as the cancel shortcut
+            audioManager.handleCancelShortcut()
+            closeDialog()
+        } else {
+            // Cancel during recording
+            audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+
+            // Use closeDialog() for consistent cleanup - ensures window properly closes
+            closeDialog()
+        }
+>>>>>>> origin/percy/fix-3115-macos-cancel-ptt
 
         recordingDialogLogger.info("❌ Recording/transcription cancelled from dialog")
     }

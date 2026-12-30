@@ -554,7 +554,14 @@ class AppState: ObservableObject {
     @Published var currentAudioLevel: Float = 0.0
     
     /// Last transcribed text
-    @Published var lastTranscription: String = ""
+    @Published var lastTranscription: String = "" {
+        didSet { lastTranscriptionIsError = false }
+    }
+
+    /// Whether `lastTranscription` is a failure message. The user's own words
+    /// can start with "Error:" too, so the text cannot tell (#3016). Every new
+    /// text resets it: a failure sets the text first, then this.
+    var lastTranscriptionIsError = false
 
     /// Whether auto-paste did not occur and the dialog should offer manual copy.
     @Published var transcriptionPasteFailed: Bool = false
