@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Előző méret</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>A biztonsági mentés fájlja nem olvasható.</value>
+  </data>
 </root>

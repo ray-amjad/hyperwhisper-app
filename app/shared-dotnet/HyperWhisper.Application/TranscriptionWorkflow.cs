@@ -28,6 +28,8 @@ public sealed class TranscriptionWorkflow : IDisposable
     private IReadOnlyList<AudioInputDevice> _audioDevices = [];
     private string? _selectedDeviceId;
     private CancellationTokenSource? _activeOperation;
+    private bool _transcribingFile;
+    public bool IsTranscribingFile { get { lock (_sync) return _transcribingFile; } }
     private bool _cancelRequested;
     private bool _disposed;
     private TranscriptionWorkflowState _state = TranscriptionWorkflowState.Idle;
@@ -323,6 +325,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 _activeOperation = operation;
                 _cancelRequested = false;
                 SetStateLocked(TranscriptionWorkflowState.Transcribing, "Transcribing file…", null);
+                _transcribingFile = true;
             }
         }
         RaiseChanged();
@@ -1390,6 +1393,7 @@ public sealed class TranscriptionWorkflow : IDisposable
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
+        if (state != TranscriptionWorkflowState.Transcribing) _transcribingFile = false;
         _state = state;
         _message = message;
         _errorCode = errorCode;

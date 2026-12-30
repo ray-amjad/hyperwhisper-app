@@ -309,6 +309,9 @@ static async Task CancelTransitionsToHidden()
     fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
     fixture.Controller.Cancel();
     Assert(fixture.ViewModel.State == LinuxRecordingOverlayState.Cancelled, "cancel feedback was not shown");
+    Assert(fixture.ViewModel.StatusText == "Recording cancelled", "recording cancellation text changed");
+    fixture.Controller.Cancel(fileTranscription: true);
+    Assert(fixture.ViewModel.StatusText == "File transcription cancelled", "file cancellation named a recording");
     fixture.Delay.CompleteLatest();
     await WaitUntil(() => fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden);
 }

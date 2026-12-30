@@ -51,6 +51,22 @@ static class RecordingStatusAfterStopTests
         Check(injection.Events.Count == 0, "an API start opened an in-app paste session");
     });
 
+    public static Task CancelFile() => RunCoreAsync(new FakeTextInjection(), async (shell, session, overlay, _, workflow, paths) =>
+    {
+        var path = Path.Combine(paths.TemporaryDirectory, "input.wav");
+        await File.WriteAllBytesAsync(path, [0]);
+        Task? cancellation = null;
+        workflow.Changed += (_, _) =>
+        {
+            if (workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing)
+                cancellation = session.CancelAsync().AsTask();
+        };
+        await workflow.TranscribeFileAsync(path, new TranscriptionWorkflowRequest());
+        await (cancellation ?? throw new InvalidOperationException("file transcription did not start"));
+        Check(overlay.FileCancelled && shell.Status.Message == "File transcription cancelled",
+            "file cancellation was reported as a recording");
+    });
+
     public static Task BatchStopLeavesReady() => RunAsync(new FakeTextInjection(), async (shell, session, overlay) =>
     {
         var started = await session.StartAsync(InteractionRecordingKind.Batch);
@@ -312,7 +328,8 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     void ILinuxRecordingOverlayFeedback.Completed(LinuxRecordingOverlayCompletion completion) => Completion = completion;
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }
-    public void Cancelled() { }
+    public bool FileCancelled { get; private set; }
+    public void Cancelled(bool fileTranscription = false) => FileCancelled = fileTranscription;
     public void Failed(LinuxRecordingOverlayError error) { }
     public void ModeChanged(LinuxOverlayModeLabel mode) { }
     /// <summary>Every "No sound from {mic}" change, in order: the device label, or null for hidden (#2411).</summary>

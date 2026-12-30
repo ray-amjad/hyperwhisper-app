@@ -1189,6 +1189,7 @@ try
     Assert(credentialViewModel.Items.Single(item => item.Account == "OpenAIApiKey").IsPresent
         && credentialViewModel.Secret.Length == 0, "credential UI did not save securely or clear its input");
     credentialViewModel.SelectAccount("GroqApiKey");
+    Assert(credentialViewModel.Status.Message.Length == 0, "the previous account's save message stayed visible");
     credentialViewModel.Secret = "groq-test-secret-never-export";
     await credentialViewModel.SaveAsync();
     Assert(credentialViewModel.Selected?.Account == "GroqApiKey"
@@ -1216,6 +1217,8 @@ try
     Assert(failingCredentialViewModel.Secret == "typed-key-must-survive-a-failed-write",
         "re-selecting the same credential emptied the typed secret");
     failingCredentialViewModel.SelectAccount("AnthropicApiKey");
+    Assert(!failingCredentialViewModel.Status.HasError && failingCredentialViewModel.Status.Message.Length == 0,
+        "the previous account's write failure stayed visible");
     Assert(failingCredentialViewModel.Secret.Length == 0,
         "a secret typed for one credential stayed in the field after selecting another");
     credentialViewModel.SelectAccount("OpenAIApiKey");
@@ -3712,6 +3715,17 @@ static async Task RunHistoryExperienceTestsAsync(string root)
     await repository.AddAsync(second);
 
     using var playback = new FakeHistoryPlayback();
+    using (var missing = new HistoryViewModel(repository, playback, retry: (_, _) => throw new FileNotFoundException()))
+    {
+        playback.RefuseLoad = true;
+        missing.UpdateSelection([new Transcript { Status = TranscriptStatus.Failed, AudioFilePath = Path.Combine(root, "gone.wav") }]);
+        await missing.RetryAsync();
+        Assert(missing.ShowAudioUnavailableMessage && !missing.PlaybackLoadFailed && missing.Status.Message == "Audio file not available",
+            "retry and playback disagreed about a missing file");
+        missing.UpdateSelection([first]);
+        Assert(missing.PlaybackLoadFailed, "an unreadable recording was reported missing");
+        playback.RefuseLoad = false;
+    }
     using var injection = new FakeTextInjection();
     Mode? retryMode = null;
     var modeA = new Mode { Name = "Ray mode", SortOrder = 1, IsDefault = true };
@@ -5958,8 +5972,10 @@ file sealed class FakeHistoryPlayback : IAudioPlaybackService
     public TimeSpan TotalDuration { get; private set; } = TimeSpan.FromSeconds(8);
     public string? LoadedFilePath { get; private set; }
     public TimeSpan LastSeek { get; private set; }
+    public bool RefuseLoad { get; set; }
     public PlatformResult Load(string audioPath)
     {
+        if (RefuseLoad) return PlatformResult.Failure("playback.failed", "Playback failed");
         LoadedFilePath = audioPath;
         DurationReady?.Invoke(this, TotalDuration);
         return PlatformResult.Success();

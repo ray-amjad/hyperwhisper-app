@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Endurheimta</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Ekki tókst að lesa öryggisafritið.</value>
+  </data>
 </root>

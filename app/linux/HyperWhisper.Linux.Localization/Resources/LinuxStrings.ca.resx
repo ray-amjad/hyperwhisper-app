@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Restaura</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>No s’ha pogut llegir el fitxer de còpia de seguretat.</value>
+  </data>
 </root>

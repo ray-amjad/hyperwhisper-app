@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Pulihkan</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Fail sandaran tidak dapat dibaca.</value>
+  </data>
 </root>

@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Obnoviť</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Súbor zálohy sa nepodarilo prečítať.</value>
+  </data>
 </root>

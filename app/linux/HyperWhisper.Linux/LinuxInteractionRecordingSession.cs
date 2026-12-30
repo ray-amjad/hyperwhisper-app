@@ -277,13 +277,14 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     public async ValueTask CancelAsync(CancellationToken cancellationToken = default)
     {
+        var fileTranscription = _workflow.IsTranscribingFile;
         _micSilence.Stop();
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Cancelled);
-        _overlay.Cancelled();
+        _overlay.Cancelled(fileTranscription);
         try
         {
             await _workflow.CancelAsync();
-            _viewModel.Status.Success("Recording cancelled");
+            _viewModel.ShowCancellationStatus(fileTranscription);
         }
         finally
         {

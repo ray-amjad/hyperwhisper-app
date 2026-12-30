@@ -66,4 +66,298 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Wiederherstellen</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Die Sicherungsdatei konnte nicht gelesen werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Erlaube HyperWhisper, die Sicherungsdatei zu lesen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Sicherungsvorgang abgebrochen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Die Sicherung konnte nicht geprüft werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Prüfe die Sicherung vor der Importvorschau.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Die Importvorschau konnte nicht angezeigt werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Bestätige vor dem Export die Warnung zu unverschlüsselten API-Schlüsseln.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Die Sicherung konnte nicht exportiert werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Wähle einen Ordner, in dem du die Sicherung speichern kannst.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Die exportierte Sicherung ist ungültig.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Öffne die Importvorschau, bevor du den Import bestätigst.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Die Sicherung wurde importiert. Einige eigene Endpunkte konnten nicht aktualisiert werden. Prüfe ihre Einstellungen und gib fehlende API-Schlüssel erneut ein.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Die Sicherung konnte nicht importiert werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Wähle eine Sicherungsdatei.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Die Sicherung enthält ungültige Linux-Einstellungen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper kann nicht in den Einstellungsordner schreiben. Prüfe die Berechtigungen und versuche es erneut.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Wähle die zusammenzuführenden Modi aus.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Wähle zum Ersetzen aller Modi eine Sicherung mit mindestens einem Modus.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Einige ausgewählte Modi fehlen in der Sicherung.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Ein ausgewählter Modus hat denselben Namen wie ein vorhandener Modus.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Die Sicherung ist keine gültige JSON-Datei.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Diese Sicherungsversion wird nicht unterstützt.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Die Sicherung ist ungültig.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Die Sicherung enthält ungültige oder doppelte Einträge.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Prüfe die API-Schlüssel und Anbieternamen in der Sicherung.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Der sichere Schlüsselspeicher ist nicht verfügbar.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Die API-Schlüssel konnten nicht sicher wiederhergestellt werden.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Sicherung wird geprüft…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Sicherung geprüft.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Importvorschau wird vorbereitet…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Importvorschau bereit.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Sicherung wird exportiert…</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Sicherung exportiert.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Sicherung wird importiert…</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Sicherung importiert.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Wähle einen Anbieter und gib seinen API-Schlüssel ein.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Wähle einen Anbieter.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Zugangsdaten sicher gespeichert</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Zugangsdaten gelöscht</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Der API-Schlüssel konnte nicht sicher gespeichert werden.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Der API-Schlüssel konnte nicht gelöscht werden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Die Modi konnten nicht geladen werden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Der Modus oder seine sicheren Endpunkteinstellungen konnten nicht gespeichert werden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Wähle eine unterstützte Diktiersprache und deaktiviere den Bereich Medizin.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Gib einen Namen für den Modus ein.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Gib einen GGUF-Dateinamen aus dem lokalen LLM-Modellordner ein.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Kürze den Systemprompt auf höchstens 8000 Zeichen.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Kürze die eigenen Anweisungen auf höchstens 4000 Zeichen.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Wähle einen unterstützten Anbieter für die Nachbearbeitung.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Kürze den Gemini-Prompt auf höchstens 2000 Zeichen.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Wähle einen unterstützten Cloud-Anbieter.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Wähle ein Modell aus dem lokalen Katalog.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Wähle einen Modus zum Löschen aus.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Der Modus konnte nicht gelöscht werden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Der Modus existiert nicht mehr.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Behalte mindestens einen Modus.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Ein Modus mit diesem Namen existiert bereits.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Der Standardmodus kann nicht umbenannt werden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Behalte mindestens einen Standardmodus.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Gib einen Namen, eine HTTP(S)-URL ohne Zugangsdaten und ein Modell ein.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Der sichere Endpunktspeicher ist nicht verfügbar.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Modus gespeichert</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Modus gelöscht</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Einstellungen geladen</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Einstellungen gespeichert</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Speichere die Einstellungen, um die Standardtastenkürzel anzuwenden.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Wähle einen absoluten Pfad für Aufnahmen.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Wähle einen Push-to-Talk-Modus.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Wähle eine Zusatztaste für Push-to-Talk.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Gib ein gültiges Tastenkürzel für Push-to-Talk ein.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Wähle für jede Aktion ein anderes Tastenkürzel.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Verwende nur Strg, Alt, Umschalt oder Meta als Zusatztasten.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Kombiniere mindestens zwei Zusatztasten, wenn du keine weitere Taste verwendest.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Verwende ohne Zusatztaste F1–F24 oder Esc.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Verwende zum Abbrechen mindestens eine Taste, die keine Zusatztaste ist.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Die Einstellungsdatei ist ungültig.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Die Datei konnte nicht gespeichert werden. Prüfe die Ordnerberechtigungen.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Die Datei konnte nicht gelesen werden.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Die Datei konnte nicht gelöscht werden.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Beschränke den Dateizugriff auf dein Konto und versuche es erneut.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Wähle einen gültigen Dateipfad.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Die Desktop-Einstellungen konnten nicht angewendet werden.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Die Einstellungen der lokalen API konnten nicht angewendet werden.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Die lokale API konnte nicht gestartet werden.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Vorgang der lokalen API abgebrochen.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Der sichere Zugriff auf den lokalen API-Schlüssel ist fehlgeschlagen.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Das Löschen der Erkennungsdatei der lokalen API konnte nicht bestätigt werden.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Die Erkennungsdatei der lokalen API konnte nicht sicher gespeichert werden.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Die lokale API konnte nicht beendet werden.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Die Ordnerauswahl konnte nicht geöffnet werden.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Wähle einen gültigen Aufnahmeordner.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Wähle statt des Stammverzeichnisses einen anderen Aufnahmeordner.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Wähle einen Aufnahmeordner, der kein symbolischer Link ist.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Wähle einen privaten Aufnahmeordner mit Schreibzugriff.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>HyperWhisper wurde für den automatischen Start bei der Anmeldung nicht gefunden.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Soundeffekte sind nicht verfügbar.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Wähle eine Effektlautstärke zwischen 0 % und 100 %.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Kopieren in die Zwischenablage fehlgeschlagen.</value>
+  </data>
 </root>

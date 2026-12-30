@@ -295,11 +295,33 @@ try
     longWord["vocabulary"]![0]!["word"] = new string('w', VocabularyWords.MaxWordChars);
     Assert(service.Inspect(longWord.ToJsonString()).IsSuccess, "a vocabulary word at the length cap was refused");
 
+    foreach (var role in new[] { "toggle", "cancel", "changeMode", "pushToTalk" })
+    {
+        var unsafeBackup = full.DeepClone().AsObject();
+        var linux = unsafeBackup["platformExtensions"]!["linux"]!["settings"]!;
+        linux[role + "ShortcutModifiers"] = "None";
+        linux[role + "ShortcutKey"] = "A";
+        if (role == "pushToTalk") linux["pushToTalkMode"] = "CustomShortcut";
+        var refused = await service.ImportAsync(unsafeBackup.ToJsonString(), BackupImportSelection.All);
+        Assert(refused.Error?.Code == "backup.invalid_settings" && settings.Get<string>(role + "ShortcutKey") != "A",
+            $"a backup installed a bare typing key for {role}");
+    }
+
+    var duplicateChord = full.DeepClone().AsObject();
+    var chordSettings = duplicateChord["platformExtensions"]!["linux"]!["settings"]!;
+    chordSettings["pushToTalkMode"] = "CustomShortcut";
+    chordSettings["pushToTalkShortcutModifiers"] = chordSettings["toggleShortcutModifiers"]!.DeepClone();
+    chordSettings["pushToTalkShortcutKey"] = chordSettings["toggleShortcutKey"]!.DeepClone();
+    Assert((await service.ImportAsync(duplicateChord.ToJsonString(), BackupImportSelection.All)).Error?.Code == "backup.invalid_settings",
+        "a backup assigned push-to-talk to the toggle chord");
+
     var rollback = full.DeepClone().AsObject();
     rollback["modes"]![0]!["name"] = "Must Roll Back";
     files.FailWrites = true;
     var failed = await service.ImportAsync(rollback.ToJsonString(), BackupImportSelection.All);
     files.FailWrites = false;
+    Assert(failed.Error?.Code == "backup.settings_write_failed" && failed.Error.Message.Contains("settings folder"),
+        "an unwritable settings folder exposed the private file error");
     Assert(failed.IsFailure && (await modes.ListAsync()).All(item => item.Name != "Must Roll Back")
         && settings.Get<string>("language") == "fr", "settings failure did not roll back DB and in-memory settings");
 
@@ -1225,7 +1247,7 @@ file sealed class MemoryPrivateFileService : IPrivateFileService
     public bool FailWrites { get; set; }
     public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents)
     {
-        if (FailWrites) return PlatformResult.Failure("test.write_failed", "Simulated write failure.");
+        if (FailWrites) return PlatformResult.Failure("private_file_write_failed", "Simulated write failure.");
         _files[path] = contents.ToArray();
         return PlatformResult.Success();
     }

@@ -59,8 +59,7 @@ public partial class CustomEndpointWindow : Window
         Title = L("linux.endpoint.edit.title");
         if (this.FindControl<TextBlock>("EndpointTitle") is { } title) title.Text = Title;
         if (this.FindControl<Button>("EndpointSaveButton") is { } button) button.Content = L("modes.button.save");
-        // The tab macOS and Windows open on. The URL itself is shown exactly as stored, because this
-        // window also saves it exactly as typed.
+        // Show the stored URL, including any existing completion route.
         var url = existing.EndpointUrl ?? string.Empty;
         var tab = url.Contains("localhost:1234", StringComparison.Ordinal) ? "EndpointTabLmStudio"
             : url.Contains("localhost:11434", StringComparison.Ordinal) ? "EndpointTabOllama"
@@ -122,6 +121,22 @@ public partial class CustomEndpointWindow : Window
         ResetTestResult();
     }
 
+    private (string Chat, string Models) Routes(string url) =>
+        EndpointRoutes(url, Checked("EndpointTabOllama"), Checked("EndpointTabCustom"));
+
+    internal static (string Chat, string Models) EndpointRoutes(string url, bool ollama, bool custom)
+    {
+        const string chat = "/chat/completions";
+        var end = url.IndexOfAny(['?', '#']);
+        var suffix = end < 0 ? "" : url[end..];
+        var root = (end < 0 ? url : url[..end]).TrimEnd('/');
+        if (root.EndsWith(chat, StringComparison.OrdinalIgnoreCase))
+            root = root[..^chat.Length];
+        else if (ollama && !root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+            root += "/v1";
+        return (custom ? url : root + chat + suffix, root + "/models" + suffix);
+    }
+
     private void ResetTestResult()
     {
         SetVisible("EndpointTestSuccess", false);
@@ -157,7 +172,7 @@ public partial class CustomEndpointWindow : Window
             var apiKey = (Field("EndpointApiKeyInput")?.Text ?? string.Empty).Trim();
             if (apiKey.Length > 0)
                 client.DefaultRequestHeaders.Authorization = new("Bearer", apiKey);
-            var probe = url.TrimEnd('/') + "/models";
+            var probe = Routes(url).Models;
             using var response = await client.GetAsync(probe);
             ShowTestResult(response.IsSuccessStatusCode, LF("linux.endpoint.test.status", (int)response.StatusCode, probe));
         }
@@ -194,6 +209,7 @@ public partial class CustomEndpointWindow : Window
         var model = (Field("EndpointModelInput")?.Text ?? string.Empty).Trim();
         var apiKey = (Field("EndpointApiKeyInput")?.Text ?? string.Empty).Trim();
 
+        if (url.Length > 0) url = Routes(url).Chat;
         string? failure = null;
         if (name.Length == 0) failure = L("linux.endpoint.validation.name");
         else if (url.Length == 0) failure = L("linux.endpoint.validation.url");

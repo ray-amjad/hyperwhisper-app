@@ -154,6 +154,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("stop exception unwinds injection session", StopExceptionUnwindsInjection),
     ("secure completion preserves clipboard", SecureCompletionPreservesClipboard),
     ("push to talk starts stops and cancels", PushToTalkStartsStopsAndCancels),
+    ("preset endpoints save and probe sibling routes", EndpointRoutes),
+    ("custom push-to-talk keeps the other shortcuts live", CustomPushToTalk),
     ("conflicting shortcuts are rejected", ConflictingShortcutsAreRejected),
     ("reconfiguration does not duplicate shortcut readers", ReconfigurationDoesNotDuplicateReaders),
     ("interaction actions are atomic and content-free", InteractionActionsAreAtomicAndContentFree),
@@ -210,6 +212,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
+    ("file cancellation names the file on the overlay and status bar", RecordingStatusAfterStopTests.CancelFile),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
     ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
@@ -1290,6 +1293,45 @@ static async Task PushToTalkStartsStopsAndCancels()
     await UntilAsync(() => fixture.Recording.CancelCount == 1);
     Assert(fixture.Injection.Events[^2..].SequenceEqual(["session-end", "restore-now"]),
         "PTT interference did not safely cancel");
+}
+
+static Task EndpointRoutes()
+{
+    foreach (var (url, ollama, root) in new[]
+    {
+        ("http://localhost:1234/v1", false, "http://localhost:1234/v1"),
+        ("http://localhost:11434/", true, "http://localhost:11434/v1"),
+        ("http://localhost:11434/v1", true, "http://localhost:11434/v1"),
+    })
+    {
+        var expected = (root + "/chat/completions", root + "/models");
+        Assert(CustomEndpointWindow.EndpointRoutes(url, ollama, false) == expected, "wrong routes for " + url);
+        Assert(CustomEndpointWindow.EndpointRoutes(expected.Item1 + "/", ollama, false) == expected, "editing doubled the path");
+    }
+    const string custom = "https://example.org/api/chat/completions?version=1";
+    Assert(CustomEndpointWindow.EndpointRoutes(custom, false, true) == (custom, "https://example.org/api/models?version=1"),
+        "custom endpoint or probe query changed");
+    return Task.CompletedTask;
+}
+
+static Task CustomPushToTalk()
+{
+    var chord = SettingsViewModel.ParseShortcut("Control, Shift", "").Value;
+    Assert(chord is { IsModifierOnly: true }, "custom push-to-talk lost its modifiers");
+    foreach (var custom in new[] { chord, null, LinuxInteractionConfiguration.Default.ToggleShortcut })
+    {
+        var fixture = new InteractionFixture();
+        using var coordinator = fixture.Create();
+        var result = coordinator.ConfigureAndStart(LinuxInteractionConfiguration.Default with
+        {
+            PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: custom),
+        });
+        Assert(result.IsSuccess == (custom == chord), "wrong push-to-talk verdict");
+        Assert(fixture.Shortcuts.Current.ContainsKey(LinuxInteractionCoordinator.ToggleActionName)
+            && fixture.Shortcuts.Current.ContainsKey(LinuxInteractionCoordinator.ChangeModeActionName)
+            && fixture.Shortcuts.StartCount == 1, "push-to-talk disarmed the other shortcuts");
+    }
+    return Task.CompletedTask;
 }
 
 static Task ConflictingShortcutsAreRejected()

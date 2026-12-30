@@ -193,6 +193,10 @@ public partial class MainWindow : Window
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
             () => new PulseStreamingAudioCapture());
+        _viewModel.Backup.Status.Localize = _localization.StatusMessage;
+        _viewModel.Settings.Status.Localize = _localization.StatusMessage;
+        _viewModel.Modes.Status.Localize = _localization.StatusMessage;
+        if (_viewModel.Credentials is { } credentials) credentials.Status.Localize = _localization.StatusMessage;
         var history = new HistoryRepository(_database, _platformServices.Paths);
         var contextCapture = new LinuxContextCaptureCoordinator(
             _platformServices.ApplicationContext, _platformServices.ScreenOcr);
@@ -1273,15 +1277,12 @@ public partial class MainWindow : Window
             ? parsedMode : PushToTalkMode.Disabled;
         var modifier = Enum.TryParse<ModifierSide>(settings.PushToTalkModifier, true, out var parsedModifier)
             ? parsedModifier : ModifierSide.LeftAlt;
-        var customModifiers = Enum.TryParse<ShortcutModifiers>(settings.PushToTalkShortcutModifiers, true, out var parsedCustomModifiers)
-            ? parsedCustomModifiers : ShortcutModifiers.None;
-        GlobalShortcut? custom = string.IsNullOrWhiteSpace(settings.PushToTalkShortcutKey) ? null
-            : new GlobalShortcut(customModifiers, new ShortcutKeyCode(settings.PushToTalkShortcutKey.Trim()));
+        var custom = SettingsViewModel.ParseShortcut(settings.PushToTalkShortcutModifiers, settings.PushToTalkShortcutKey);
         var result = shortcutFailure?.Error is { } shortcutError
             ? PlatformResult.Failure(shortcutError.Code, shortcutError.Message)
             : _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
                 toggle.Value,
-                new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
+                new PushToTalkConfiguration(pttMode, modifier, custom.Value, settings.PushToTalkDoublePressLock),
                 clipboardRestoreDelay,
                 ChangeModeShortcut: changeMode.Value)
             {
@@ -2014,6 +2015,7 @@ public partial class MainWindow : Window
     private void OnShortcutBoxLostFocus(object? sender, RoutedEventArgs e)
     {
         ForgetRecorderKeys();
+        if (sender is TextBox box) ClearShortcutError(box);
         Dispatcher.UIThread.Post(PauseShortcutsForRecorder);
     }
 

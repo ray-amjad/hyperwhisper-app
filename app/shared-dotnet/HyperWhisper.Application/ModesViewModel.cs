@@ -404,7 +404,7 @@ public sealed partial class ModesViewModel : ViewModelBase
         }
         // Saving the same instance skips a reload. Re-ticking must not restore the old prompt.
         if (!UserPromptEnabled) UserSystemPrompt = string.Empty;
-        Status.Success("Mode saved");
+        Status.Success("Mode saved", "modes.saved");
     }
 
     /// <summary>
@@ -446,7 +446,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             return;
         }
         catch (Exception) { Status.Failure("modes.delete_failed", "Could not delete the mode."); return; }
-        if (deleted) { Items.Remove(selected); Selected = FallbackSelection(); Status.Success("Mode deleted"); return; }
+        if (deleted) { Items.Remove(selected); Selected = FallbackSelection(); Status.Success("Mode deleted", "modes.deleted"); return; }
         await ReloadItemsAfterRefusalAsync(cancellationToken);
         Status.Failure("modes.not_found", "The mode no longer exists.");
     }

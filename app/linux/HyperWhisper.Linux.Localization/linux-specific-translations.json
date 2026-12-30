@@ -14,7 +14,8 @@
       "linux.credentials.not_stored": "غير مُعيَّن",
       "linux.modes.provider.needsKey": "يحتاج {0} إلى مفتاح صالح.",
       "linux.window.caption.maximize": "تكبير",
-      "linux.window.caption.restore": "استعادة"
+      "linux.window.caption.restore": "استعادة",
+      "linux.uiStatus.backup.read_failed": "تعذّرت قراءة ملف النسخة الاحتياطية."
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -29,7 +30,8 @@
       "linux.credentials.not_stored": "Не е зададено",
       "linux.modes.provider.needsKey": "{0} изисква работещ ключ.",
       "linux.window.caption.maximize": "Увеличи",
-      "linux.window.caption.restore": "Възстанови"
+      "linux.window.caption.restore": "Възстанови",
+      "linux.uiStatus.backup.read_failed": "Файлът с резервното копие не може да бъде прочетен."
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -44,7 +46,8 @@
       "linux.credentials.not_stored": "No definit",
       "linux.modes.provider.needsKey": "El {0} necessita una clau vàlida.",
       "linux.window.caption.maximize": "Maximitza",
-      "linux.window.caption.restore": "Restaura"
+      "linux.window.caption.restore": "Restaura",
+      "linux.uiStatus.backup.read_failed": "No s’ha pogut llegir el fitxer de còpia de seguretat."
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -59,7 +62,8 @@
       "linux.credentials.not_stored": "Nenastaveno",
       "linux.modes.provider.needsKey": "{0} vyžaduje funkční klíč.",
       "linux.window.caption.maximize": "Maximalizovat",
-      "linux.window.caption.restore": "Obnovit"
+      "linux.window.caption.restore": "Obnovit",
+      "linux.uiStatus.backup.read_failed": "Soubor zálohy se nepodařilo přečíst."
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -74,7 +78,8 @@
       "linux.credentials.not_stored": "Ikke angivet",
       "linux.modes.provider.needsKey": "{0} kræver en fungerende nøgle.",
       "linux.window.caption.maximize": "Maksimer",
-      "linux.window.caption.restore": "Gendan"
+      "linux.window.caption.restore": "Gendan",
+      "linux.uiStatus.backup.read_failed": "Sikkerhedskopien kunne ikke læses."
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -89,7 +94,105 @@
       "linux.credentials.not_stored": "Nicht festgelegt",
       "linux.modes.provider.needsKey": "{0} benötigt einen funktionierenden Schlüssel.",
       "linux.window.caption.maximize": "Maximieren",
-      "linux.window.caption.restore": "Wiederherstellen"
+      "linux.window.caption.restore": "Wiederherstellen",
+      "linux.uiStatus.backup.read_failed": "Die Sicherungsdatei konnte nicht gelesen werden.",
+      "linux.uiStatus.backup.read_denied": "Erlaube HyperWhisper, die Sicherungsdatei zu lesen.",
+      "linux.uiStatus.backup.cancelled": "Sicherungsvorgang abgebrochen.",
+      "linux.uiStatus.backup.inspect_failed": "Die Sicherung konnte nicht geprüft werden.",
+      "linux.uiStatus.backup.inspect_required": "Prüfe die Sicherung vor der Importvorschau.",
+      "linux.uiStatus.backup.preview_failed": "Die Importvorschau konnte nicht angezeigt werden.",
+      "linux.uiStatus.backup.plaintext_acknowledgement_required": "Bestätige vor dem Export die Warnung zu unverschlüsselten API-Schlüsseln.",
+      "linux.uiStatus.backup.export_failed": "Die Sicherung konnte nicht exportiert werden.",
+      "linux.uiStatus.backup.export_denied": "Wähle einen Ordner, in dem du die Sicherung speichern kannst.",
+      "linux.uiStatus.backup.export_invalid": "Die exportierte Sicherung ist ungültig.",
+      "linux.uiStatus.backup.confirmation_required": "Öffne die Importvorschau, bevor du den Import bestätigst.",
+      "linux.uiStatus.backup.custom_endpoints_not_applied": "Die Sicherung wurde importiert. Einige eigene Endpunkte konnten nicht aktualisiert werden. Prüfe ihre Einstellungen und gib fehlende API-Schlüssel erneut ein.",
+      "linux.uiStatus.backup.import_failed": "Die Sicherung konnte nicht importiert werden.",
+      "linux.uiStatus.backup.path_required": "Wähle eine Sicherungsdatei.",
+      "linux.uiStatus.backup.invalid_settings": "Die Sicherung enthält ungültige Linux-Einstellungen.",
+      "linux.uiStatus.backup.settings_write_failed": "HyperWhisper kann nicht in den Einstellungsordner schreiben. Prüfe die Berechtigungen und versuche es erneut.",
+      "linux.uiStatus.backup.invalid_selection": "Wähle die zusammenzuführenden Modi aus.",
+      "linux.uiStatus.backup.no_modes": "Wähle zum Ersetzen aller Modi eine Sicherung mit mindestens einem Modus.",
+      "linux.uiStatus.backup.selected_modes_missing": "Einige ausgewählte Modi fehlen in der Sicherung.",
+      "linux.uiStatus.backup.mode_name_conflict": "Ein ausgewählter Modus hat denselben Namen wie ein vorhandener Modus.",
+      "linux.uiStatus.backup.invalid_json": "Die Sicherung ist keine gültige JSON-Datei.",
+      "linux.uiStatus.backup.unsupported_version": "Diese Sicherungsversion wird nicht unterstützt.",
+      "linux.uiStatus.backup.invalid": "Die Sicherung ist ungültig.",
+      "linux.uiStatus.backup.invalid_records": "Die Sicherung enthält ungültige oder doppelte Einträge.",
+      "linux.uiStatus.backup.invalid_credentials": "Prüfe die API-Schlüssel und Anbieternamen in der Sicherung.",
+      "linux.uiStatus.backup.credential_store_unavailable": "Der sichere Schlüsselspeicher ist nicht verfügbar.",
+      "linux.uiStatus.backup.credential_store_failed": "Die API-Schlüssel konnten nicht sicher wiederhergestellt werden.",
+      "linux.uiStatus.backup.inspecting": "Sicherung wird geprüft…",
+      "linux.uiStatus.backup.inspected": "Sicherung geprüft.",
+      "linux.uiStatus.backup.previewing": "Importvorschau wird vorbereitet…",
+      "linux.uiStatus.backup.preview_ready": "Importvorschau bereit.",
+      "linux.uiStatus.backup.exporting": "Sicherung wird exportiert…",
+      "linux.uiStatus.backup.exported": "Sicherung exportiert.",
+      "linux.uiStatus.backup.importing": "Sicherung wird importiert…",
+      "linux.uiStatus.backup.imported": "Sicherung importiert.",
+      "linux.uiStatus.credentials.value_required": "Wähle einen Anbieter und gib seinen API-Schlüssel ein.",
+      "linux.uiStatus.credentials.selection_required": "Wähle einen Anbieter.",
+      "linux.uiStatus.credentials.saved": "Zugangsdaten sicher gespeichert",
+      "linux.uiStatus.credentials.deleted": "Zugangsdaten gelöscht",
+      "linux.uiStatus.credential.write_failed": "Der API-Schlüssel konnte nicht sicher gespeichert werden.",
+      "linux.uiStatus.credential.delete_failed": "Der API-Schlüssel konnte nicht gelöscht werden.",
+      "linux.uiStatus.modes.load_failed": "Die Modi konnten nicht geladen werden.",
+      "linux.uiStatus.modes.save_failed": "Der Modus oder seine sicheren Endpunkteinstellungen konnten nicht gespeichert werden.",
+      "linux.uiStatus.modes.dictation_selection": "Wähle eine unterstützte Diktiersprache und deaktiviere den Bereich Medizin.",
+      "linux.uiStatus.modes.name_required": "Gib einen Namen für den Modus ein.",
+      "linux.uiStatus.modes.local_llm_model_required": "Gib einen GGUF-Dateinamen aus dem lokalen LLM-Modellordner ein.",
+      "linux.uiStatus.modes.prompt_too_long": "Kürze den Systemprompt auf höchstens 8000 Zeichen.",
+      "linux.uiStatus.modes.instructions_too_long": "Kürze die eigenen Anweisungen auf höchstens 4000 Zeichen.",
+      "linux.uiStatus.modes.postprocessing_provider_invalid": "Wähle einen unterstützten Anbieter für die Nachbearbeitung.",
+      "linux.uiStatus.modes.gemini_prompt_too_long": "Kürze den Gemini-Prompt auf höchstens 2000 Zeichen.",
+      "linux.uiStatus.modes.cloud_provider_required": "Wähle einen unterstützten Cloud-Anbieter.",
+      "linux.uiStatus.modes.local_model_invalid": "Wähle ein Modell aus dem lokalen Katalog.",
+      "linux.uiStatus.modes.no_selection": "Wähle einen Modus zum Löschen aus.",
+      "linux.uiStatus.modes.delete_failed": "Der Modus konnte nicht gelöscht werden.",
+      "linux.uiStatus.modes.not_found": "Der Modus existiert nicht mehr.",
+      "linux.uiStatus.modes.last_mode": "Behalte mindestens einen Modus.",
+      "linux.uiStatus.modes.name_taken": "Ein Modus mit diesem Namen existiert bereits.",
+      "linux.uiStatus.modes.default_name_fixed": "Der Standardmodus kann nicht umbenannt werden.",
+      "linux.uiStatus.modes.last_default": "Behalte mindestens einen Standardmodus.",
+      "linux.uiStatus.modes.custom_endpoint_invalid": "Gib einen Namen, eine HTTP(S)-URL ohne Zugangsdaten und ein Modell ein.",
+      "linux.uiStatus.modes.custom_endpoint_unavailable": "Der sichere Endpunktspeicher ist nicht verfügbar.",
+      "linux.uiStatus.modes.saved": "Modus gespeichert",
+      "linux.uiStatus.modes.deleted": "Modus gelöscht",
+      "linux.uiStatus.settings.loaded": "Einstellungen geladen",
+      "linux.uiStatus.settings.saved": "Einstellungen gespeichert",
+      "linux.uiStatus.settings.shortcuts_reset": "Speichere die Einstellungen, um die Standardtastenkürzel anzuwenden.",
+      "linux.uiStatus.settings.recordings_directory_relative": "Wähle einen absoluten Pfad für Aufnahmen.",
+      "linux.uiStatus.settings.push_to_talk_mode_invalid": "Wähle einen Push-to-Talk-Modus.",
+      "linux.uiStatus.settings.push_to_talk_modifier_invalid": "Wähle eine Zusatztaste für Push-to-Talk.",
+      "linux.uiStatus.settings.shortcut_invalid": "Gib ein gültiges Tastenkürzel für Push-to-Talk ein.",
+      "linux.uiStatus.settings.shortcut_conflict": "Wähle für jede Aktion ein anderes Tastenkürzel.",
+      "linux.uiStatus.settings.shortcut_modifiers_invalid": "Verwende nur Strg, Alt, Umschalt oder Meta als Zusatztasten.",
+      "linux.uiStatus.settings.shortcut_bare_modifier": "Kombiniere mindestens zwei Zusatztasten, wenn du keine weitere Taste verwendest.",
+      "linux.uiStatus.settings.shortcut_typing_key": "Verwende ohne Zusatztaste F1–F24 oder Esc.",
+      "linux.uiStatus.settings.cancel_key_required": "Verwende zum Abbrechen mindestens eine Taste, die keine Zusatztaste ist.",
+      "linux.uiStatus.settings.invalid_json": "Die Einstellungsdatei ist ungültig.",
+      "linux.uiStatus.private_file_write_failed": "Die Datei konnte nicht gespeichert werden. Prüfe die Ordnerberechtigungen.",
+      "linux.uiStatus.private_file_read_failed": "Die Datei konnte nicht gelesen werden.",
+      "linux.uiStatus.private_file_delete_failed": "Die Datei konnte nicht gelöscht werden.",
+      "linux.uiStatus.private_file_permissions": "Beschränke den Dateizugriff auf dein Konto und versuche es erneut.",
+      "linux.uiStatus.invalid_path": "Wähle einen gültigen Dateipfad.",
+      "linux.uiStatus.desktop_settings.apply_failed": "Die Desktop-Einstellungen konnten nicht angewendet werden.",
+      "linux.uiStatus.local_api.apply_failed": "Die Einstellungen der lokalen API konnten nicht angewendet werden.",
+      "linux.uiStatus.local_api.start_failed": "Die lokale API konnte nicht gestartet werden.",
+      "linux.uiStatus.local_api.cancelled": "Vorgang der lokalen API abgebrochen.",
+      "linux.uiStatus.local_api.token": "Der sichere Zugriff auf den lokalen API-Schlüssel ist fehlgeschlagen.",
+      "linux.uiStatus.local_api.cleanup": "Das Löschen der Erkennungsdatei der lokalen API konnte nicht bestätigt werden.",
+      "linux.uiStatus.local_api.discovery": "Die Erkennungsdatei der lokalen API konnte nicht sicher gespeichert werden.",
+      "linux.uiStatus.local_api.shutdown": "Die lokale API konnte nicht beendet werden.",
+      "linux.uiStatus.storage.folder_picker_failed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
+      "linux.uiStatus.storage.path_invalid": "Wähle einen gültigen Aufnahmeordner.",
+      "linux.uiStatus.storage.path_root": "Wähle statt des Stammverzeichnisses einen anderen Aufnahmeordner.",
+      "linux.uiStatus.storage.path_symlink": "Wähle einen Aufnahmeordner, der kein symbolischer Link ist.",
+      "linux.uiStatus.storage.path_unwritable": "Wähle einen privaten Aufnahmeordner mit Schreibzugriff.",
+      "linux.uiStatus.autostart.executable_missing": "HyperWhisper wurde für den automatischen Start bei der Anmeldung nicht gefunden.",
+      "linux.uiStatus.sound_effects.disposed": "Soundeffekte sind nicht verfügbar.",
+      "linux.uiStatus.sound_effects.invalid_volume": "Wähle eine Effektlautstärke zwischen 0 % und 100 %.",
+      "linux.uiStatus.clipboard.copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen."
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -104,7 +207,8 @@
       "linux.credentials.not_stored": "Δεν έχει οριστεί",
       "linux.modes.provider.needsKey": "Το {0} χρειάζεται ένα λειτουργικό κλειδί.",
       "linux.window.caption.maximize": "Μεγιστοποίηση",
-      "linux.window.caption.restore": "Επαναφορά"
+      "linux.window.caption.restore": "Επαναφορά",
+      "linux.uiStatus.backup.read_failed": "Δεν ήταν δυνατή η ανάγνωση του αρχείου αντιγράφου ασφαλείας."
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -119,7 +223,8 @@
       "linux.credentials.not_stored": "Sin configurar",
       "linux.modes.provider.needsKey": "{0} necesita una clave válida.",
       "linux.window.caption.maximize": "Maximizar",
-      "linux.window.caption.restore": "Restaurar"
+      "linux.window.caption.restore": "Restaurar",
+      "linux.uiStatus.backup.read_failed": "No se pudo leer el archivo de copia de seguridad."
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -134,7 +239,8 @@
       "linux.credentials.not_stored": "Määramata",
       "linux.modes.provider.needsKey": "{0} vajab toimivat võtit.",
       "linux.window.caption.maximize": "Maksimeeri",
-      "linux.window.caption.restore": "Taasta"
+      "linux.window.caption.restore": "Taasta",
+      "linux.uiStatus.backup.read_failed": "Varukoopiafaili ei saanud lugeda."
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -149,7 +255,8 @@
       "linux.credentials.not_stored": "Ei asetettu",
       "linux.modes.provider.needsKey": "{0} tarvitsee toimivan avaimen.",
       "linux.window.caption.maximize": "Suurenna",
-      "linux.window.caption.restore": "Palauta"
+      "linux.window.caption.restore": "Palauta",
+      "linux.uiStatus.backup.read_failed": "Varmuuskopiotiedostoa ei voitu lukea."
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -164,7 +271,8 @@
       "linux.credentials.not_stored": "Non définie",
       "linux.modes.provider.needsKey": "{0} nécessite une clé valide.",
       "linux.window.caption.maximize": "Agrandir",
-      "linux.window.caption.restore": "Restaurer"
+      "linux.window.caption.restore": "Restaurer",
+      "linux.uiStatus.backup.read_failed": "Impossible de lire le fichier de sauvegarde."
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -179,7 +287,8 @@
       "linux.credentials.not_stored": "לא הוגדר",
       "linux.modes.provider.needsKey": "ל-{0} דרוש מפתח פעיל.",
       "linux.window.caption.maximize": "הגדל",
-      "linux.window.caption.restore": "שחזר"
+      "linux.window.caption.restore": "שחזר",
+      "linux.uiStatus.backup.read_failed": "לא ניתן לקרוא את קובץ הגיבוי."
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -194,7 +303,8 @@
       "linux.credentials.not_stored": "सेट नहीं है",
       "linux.modes.provider.needsKey": "{0} को एक कार्यशील कुंजी चाहिए।",
       "linux.window.caption.maximize": "अधिकतम करें",
-      "linux.window.caption.restore": "पुनर्स्थापित करें"
+      "linux.window.caption.restore": "पुनर्स्थापित करें",
+      "linux.uiStatus.backup.read_failed": "बैकअप फ़ाइल पढ़ी नहीं जा सकी।"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -209,7 +319,8 @@
       "linux.credentials.not_stored": "Nije postavljeno",
       "linux.modes.provider.needsKey": "{0} treba ispravan ključ.",
       "linux.window.caption.maximize": "Maksimiziraj",
-      "linux.window.caption.restore": "Vrati"
+      "linux.window.caption.restore": "Vrati",
+      "linux.uiStatus.backup.read_failed": "Nije moguće pročitati datoteku sigurnosne kopije."
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -224,7 +335,8 @@
       "linux.credentials.not_stored": "Nincs megadva",
       "linux.modes.provider.needsKey": "A {0} működő kulcsot igényel.",
       "linux.window.caption.maximize": "Teljes méret",
-      "linux.window.caption.restore": "Előző méret"
+      "linux.window.caption.restore": "Előző méret",
+      "linux.uiStatus.backup.read_failed": "A biztonsági mentés fájlja nem olvasható."
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -239,7 +351,8 @@
       "linux.credentials.not_stored": "Belum diatur",
       "linux.modes.provider.needsKey": "{0} memerlukan kunci yang berfungsi.",
       "linux.window.caption.maximize": "Maksimalkan",
-      "linux.window.caption.restore": "Pulihkan"
+      "linux.window.caption.restore": "Pulihkan",
+      "linux.uiStatus.backup.read_failed": "File cadangan tidak dapat dibaca."
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -254,7 +367,8 @@
       "linux.credentials.not_stored": "Ekki stillt",
       "linux.modes.provider.needsKey": "{0} þarf virkan lykil.",
       "linux.window.caption.maximize": "Hámarka",
-      "linux.window.caption.restore": "Endurheimta"
+      "linux.window.caption.restore": "Endurheimta",
+      "linux.uiStatus.backup.read_failed": "Ekki tókst að lesa öryggisafritið."
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -269,7 +383,8 @@
       "linux.credentials.not_stored": "Non impostata",
       "linux.modes.provider.needsKey": "{0} richiede una chiave valida.",
       "linux.window.caption.maximize": "Ingrandisci",
-      "linux.window.caption.restore": "Ripristina"
+      "linux.window.caption.restore": "Ripristina",
+      "linux.uiStatus.backup.read_failed": "Impossibile leggere il file di backup."
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -284,7 +399,105 @@
       "linux.credentials.not_stored": "未設定",
       "linux.modes.provider.needsKey": "{0}は有効なキーが必要です。",
       "linux.window.caption.maximize": "最大化",
-      "linux.window.caption.restore": "元に戻す"
+      "linux.window.caption.restore": "元に戻す",
+      "linux.uiStatus.backup.read_failed": "バックアップファイルを読み込めませんでした。",
+      "linux.uiStatus.backup.read_denied": "バックアップファイルの読み取りを HyperWhisper に許可してください。",
+      "linux.uiStatus.backup.cancelled": "バックアップ操作をキャンセルしました。",
+      "linux.uiStatus.backup.inspect_failed": "バックアップを確認できませんでした。",
+      "linux.uiStatus.backup.inspect_required": "インポートのプレビューを表示する前にバックアップを確認してください。",
+      "linux.uiStatus.backup.preview_failed": "インポートのプレビューを表示できませんでした。",
+      "linux.uiStatus.backup.plaintext_acknowledgement_required": "API キーをエクスポートする前に、暗号化されないことについての警告を確認してください。",
+      "linux.uiStatus.backup.export_failed": "バックアップをエクスポートできませんでした。",
+      "linux.uiStatus.backup.export_denied": "バックアップを保存できるフォルダを選択してください。",
+      "linux.uiStatus.backup.export_invalid": "エクスポートしたバックアップの検証に失敗しました。",
+      "linux.uiStatus.backup.confirmation_required": "確定する前にインポート内容をプレビューしてください。",
+      "linux.uiStatus.backup.custom_endpoints_not_applied": "バックアップをインポートしました。一部のカスタムエンドポイントを更新できませんでした。設定を確認し、不足している API キーを再入力してください。",
+      "linux.uiStatus.backup.import_failed": "バックアップをインポートできませんでした。",
+      "linux.uiStatus.backup.path_required": "バックアップファイルを選択してください。",
+      "linux.uiStatus.backup.invalid_settings": "バックアップの Linux 設定が無効です。",
+      "linux.uiStatus.backup.settings_write_failed": "設定フォルダに書き込めません。アクセス権を確認してからもう一度お試しください。",
+      "linux.uiStatus.backup.invalid_selection": "統合するモードを選択してください。",
+      "linux.uiStatus.backup.no_modes": "すべてのモードを置き換えるには、モードを少なくとも 1 つ含むバックアップを選択してください。",
+      "linux.uiStatus.backup.selected_modes_missing": "選択したモードの一部がバックアップにありません。",
+      "linux.uiStatus.backup.mode_name_conflict": "選択したモードと同じ名前のモードがすでにあります。",
+      "linux.uiStatus.backup.invalid_json": "バックアップが有効な JSON ファイルではありません。",
+      "linux.uiStatus.backup.unsupported_version": "このバックアップのバージョンには対応していません。",
+      "linux.uiStatus.backup.invalid": "バックアップが無効です。",
+      "linux.uiStatus.backup.invalid_records": "バックアップに無効な項目または重複した項目があります。",
+      "linux.uiStatus.backup.invalid_credentials": "バックアップの API キーとプロバイダー名を確認してください。",
+      "linux.uiStatus.backup.credential_store_unavailable": "安全な認証情報ストレージを利用できません。",
+      "linux.uiStatus.backup.credential_store_failed": "API キーを安全に復元できませんでした。",
+      "linux.uiStatus.backup.inspecting": "バックアップを確認中…",
+      "linux.uiStatus.backup.inspected": "バックアップを確認しました。",
+      "linux.uiStatus.backup.previewing": "インポートのプレビューを準備中…",
+      "linux.uiStatus.backup.preview_ready": "インポートのプレビューを準備しました。",
+      "linux.uiStatus.backup.exporting": "バックアップをエクスポート中…",
+      "linux.uiStatus.backup.exported": "バックアップをエクスポートしました。",
+      "linux.uiStatus.backup.importing": "バックアップをインポート中…",
+      "linux.uiStatus.backup.imported": "バックアップをインポートしました。",
+      "linux.uiStatus.credentials.value_required": "プロバイダーを選択し、API キーを入力してください。",
+      "linux.uiStatus.credentials.selection_required": "プロバイダーを選択してください。",
+      "linux.uiStatus.credentials.saved": "認証情報を安全に保存しました",
+      "linux.uiStatus.credentials.deleted": "認証情報を削除しました",
+      "linux.uiStatus.credential.write_failed": "API キーを安全に保存できませんでした。",
+      "linux.uiStatus.credential.delete_failed": "API キーを削除できませんでした。",
+      "linux.uiStatus.modes.load_failed": "モードを読み込めませんでした。",
+      "linux.uiStatus.modes.save_failed": "モードまたは安全なエンドポイント設定を保存できませんでした。",
+      "linux.uiStatus.modes.dictation_selection": "対応する言語を選択し、医療分野の設定をオフにしてください。",
+      "linux.uiStatus.modes.name_required": "モード名を入力してください。",
+      "linux.uiStatus.modes.local_llm_model_required": "ローカル LLM モデルフォルダ内の GGUF ファイル名を入力してください。",
+      "linux.uiStatus.modes.prompt_too_long": "システムプロンプトは 8000 文字以内にしてください。",
+      "linux.uiStatus.modes.instructions_too_long": "カスタム指示は 4000 文字以内にしてください。",
+      "linux.uiStatus.modes.postprocessing_provider_invalid": "対応する後処理プロバイダーを選択してください。",
+      "linux.uiStatus.modes.gemini_prompt_too_long": "Gemini のプロンプトは 2000 文字以内にしてください。",
+      "linux.uiStatus.modes.cloud_provider_required": "対応するクラウドプロバイダーを選択してください。",
+      "linux.uiStatus.modes.local_model_invalid": "ローカルカタログからモデルを選択してください。",
+      "linux.uiStatus.modes.no_selection": "削除するモードを選択してください。",
+      "linux.uiStatus.modes.delete_failed": "モードを削除できませんでした。",
+      "linux.uiStatus.modes.not_found": "このモードはすでにありません。",
+      "linux.uiStatus.modes.last_mode": "モードを少なくとも 1 つ残してください。",
+      "linux.uiStatus.modes.name_taken": "同じ名前のモードがすでにあります。",
+      "linux.uiStatus.modes.default_name_fixed": "デフォルトモードの名前は変更できません。",
+      "linux.uiStatus.modes.last_default": "デフォルトモードを少なくとも 1 つ残してください。",
+      "linux.uiStatus.modes.custom_endpoint_invalid": "名前、認証情報を含まない HTTP(S) URL、モデルを入力してください。",
+      "linux.uiStatus.modes.custom_endpoint_unavailable": "エンドポイントの安全な保存先を利用できません。",
+      "linux.uiStatus.modes.saved": "モードを保存しました",
+      "linux.uiStatus.modes.deleted": "モードを削除しました",
+      "linux.uiStatus.settings.loaded": "設定を読み込みました",
+      "linux.uiStatus.settings.saved": "設定を保存しました",
+      "linux.uiStatus.settings.shortcuts_reset": "設定を保存してデフォルトのショートカットを適用してください。",
+      "linux.uiStatus.settings.recordings_directory_relative": "録音の保存先を絶対パスで指定してください。",
+      "linux.uiStatus.settings.push_to_talk_mode_invalid": "プッシュトゥトークのモードを選択してください。",
+      "linux.uiStatus.settings.push_to_talk_modifier_invalid": "プッシュトゥトークの修飾キーを選択してください。",
+      "linux.uiStatus.settings.shortcut_invalid": "有効なプッシュトゥトークのショートカットを入力してください。",
+      "linux.uiStatus.settings.shortcut_conflict": "操作ごとに異なるショートカットを選択してください。",
+      "linux.uiStatus.settings.shortcut_modifiers_invalid": "修飾キーには Control、Alt、Shift、Meta のみを使用してください。",
+      "linux.uiStatus.settings.shortcut_bare_modifier": "修飾キーのみの場合は 2 つ以上を組み合わせてください。",
+      "linux.uiStatus.settings.shortcut_typing_key": "修飾キーなしの場合は F1～F24 または Esc を使用してください。",
+      "linux.uiStatus.settings.cancel_key_required": "キャンセルのショートカットに修飾キー以外のキーを含めてください。",
+      "linux.uiStatus.settings.invalid_json": "設定ファイルが無効です。",
+      "linux.uiStatus.private_file_write_failed": "ファイルを保存できませんでした。フォルダのアクセス権を確認してください。",
+      "linux.uiStatus.private_file_read_failed": "ファイルを読み込めませんでした。",
+      "linux.uiStatus.private_file_delete_failed": "ファイルを削除できませんでした。",
+      "linux.uiStatus.private_file_permissions": "自分のアカウントだけがファイルにアクセスできるようにして、もう一度お試しください。",
+      "linux.uiStatus.invalid_path": "有効なファイルパスを選択してください。",
+      "linux.uiStatus.desktop_settings.apply_failed": "デスクトップ設定を適用できませんでした。",
+      "linux.uiStatus.local_api.apply_failed": "ローカル API の設定を適用できませんでした。",
+      "linux.uiStatus.local_api.start_failed": "ローカル API を起動できませんでした。",
+      "linux.uiStatus.local_api.cancelled": "ローカル API の操作をキャンセルしました。",
+      "linux.uiStatus.local_api.token": "ローカル API キーに安全にアクセスできませんでした。",
+      "linux.uiStatus.local_api.cleanup": "ローカル API の検出ファイルを削除できたか確認できませんでした。",
+      "linux.uiStatus.local_api.discovery": "ローカル API の検出ファイルを安全に保存できませんでした。",
+      "linux.uiStatus.local_api.shutdown": "ローカル API を停止できませんでした。",
+      "linux.uiStatus.storage.folder_picker_failed": "フォルダの選択画面を開けませんでした。",
+      "linux.uiStatus.storage.path_invalid": "有効な録音フォルダを選択してください。",
+      "linux.uiStatus.storage.path_root": "ルートディレクトリ以外の録音フォルダを選択してください。",
+      "linux.uiStatus.storage.path_symlink": "シンボリックリンクではない録音フォルダを選択してください。",
+      "linux.uiStatus.storage.path_unwritable": "書き込み可能な非公開の録音フォルダを選択してください。",
+      "linux.uiStatus.autostart.executable_missing": "ログイン時に起動する HyperWhisper が見つかりませんでした。",
+      "linux.uiStatus.sound_effects.disposed": "効果音を利用できません。",
+      "linux.uiStatus.sound_effects.invalid_volume": "効果音の音量を 0%～100% に設定してください。",
+      "linux.uiStatus.clipboard.copy_failed": "クリップボードにコピーできませんでした。"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -299,7 +512,8 @@
       "linux.credentials.not_stored": "설정 안 됨",
       "linux.modes.provider.needsKey": "{0}에는 유효한 키가 필요합니다.",
       "linux.window.caption.maximize": "최대화",
-      "linux.window.caption.restore": "복원"
+      "linux.window.caption.restore": "복원",
+      "linux.uiStatus.backup.read_failed": "백업 파일을 읽을 수 없습니다."
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -314,7 +528,8 @@
       "linux.credentials.not_stored": "Nenustatyta",
       "linux.modes.provider.needsKey": "{0} reikalingas veikiantis raktas.",
       "linux.window.caption.maximize": "Išdidinti",
-      "linux.window.caption.restore": "Atkurti"
+      "linux.window.caption.restore": "Atkurti",
+      "linux.uiStatus.backup.read_failed": "Nepavyko perskaityti atsarginės kopijos failo."
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -329,7 +544,8 @@
       "linux.credentials.not_stored": "Nav iestatīts",
       "linux.modes.provider.needsKey": "{0} ir nepieciešama darbojošā atslēga.",
       "linux.window.caption.maximize": "Maksimizēt",
-      "linux.window.caption.restore": "Atjaunot"
+      "linux.window.caption.restore": "Atjaunot",
+      "linux.uiStatus.backup.read_failed": "Neizdevās nolasīt dublējuma failu."
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -344,7 +560,8 @@
       "linux.credentials.not_stored": "Belum ditetapkan",
       "linux.modes.provider.needsKey": "{0} memerlukan kunci yang berfungsi.",
       "linux.window.caption.maximize": "Maksimumkan",
-      "linux.window.caption.restore": "Pulihkan"
+      "linux.window.caption.restore": "Pulihkan",
+      "linux.uiStatus.backup.read_failed": "Fail sandaran tidak dapat dibaca."
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -359,7 +576,8 @@
       "linux.credentials.not_stored": "Ikke angitt",
       "linux.modes.provider.needsKey": "{0} trenger en fungerende nøkkel.",
       "linux.window.caption.maximize": "Maksimer",
-      "linux.window.caption.restore": "Gjenopprett"
+      "linux.window.caption.restore": "Gjenopprett",
+      "linux.uiStatus.backup.read_failed": "Kunne ikke lese sikkerhetskopien."
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -374,7 +592,8 @@
       "linux.credentials.not_stored": "Niet ingesteld",
       "linux.modes.provider.needsKey": "{0} heeft een werkende sleutel nodig.",
       "linux.window.caption.maximize": "Maximaliseren",
-      "linux.window.caption.restore": "Herstellen"
+      "linux.window.caption.restore": "Herstellen",
+      "linux.uiStatus.backup.read_failed": "Het back-upbestand kan niet worden gelezen."
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -389,7 +608,8 @@
       "linux.credentials.not_stored": "Nie ustawiono",
       "linux.modes.provider.needsKey": "{0} wymaga działającego klucza.",
       "linux.window.caption.maximize": "Maksymalizuj",
-      "linux.window.caption.restore": "Przywróć"
+      "linux.window.caption.restore": "Przywróć",
+      "linux.uiStatus.backup.read_failed": "Nie udało się odczytać pliku kopii zapasowej."
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -404,7 +624,8 @@
       "linux.credentials.not_stored": "Não definida",
       "linux.modes.provider.needsKey": "{0} precisa de uma chave válida.",
       "linux.window.caption.maximize": "Maximizar",
-      "linux.window.caption.restore": "Restaurar"
+      "linux.window.caption.restore": "Restaurar",
+      "linux.uiStatus.backup.read_failed": "Não foi possível ler o ficheiro de cópia de segurança."
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -419,7 +640,8 @@
       "linux.credentials.not_stored": "Nesetată",
       "linux.modes.provider.needsKey": "{0} necesită o cheie funcțională.",
       "linux.window.caption.maximize": "Maximizare",
-      "linux.window.caption.restore": "Restabilire"
+      "linux.window.caption.restore": "Restabilire",
+      "linux.uiStatus.backup.read_failed": "Fișierul de rezervă nu a putut fi citit."
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -434,7 +656,8 @@
       "linux.credentials.not_stored": "Не задан",
       "linux.modes.provider.needsKey": "Для {0} требуется рабочий ключ.",
       "linux.window.caption.maximize": "Развернуть",
-      "linux.window.caption.restore": "Восстановить"
+      "linux.window.caption.restore": "Восстановить",
+      "linux.uiStatus.backup.read_failed": "Не удалось прочитать файл резервной копии."
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -449,7 +672,8 @@
       "linux.credentials.not_stored": "Nenastavené",
       "linux.modes.provider.needsKey": "{0} vyžaduje funkčný kľúč.",
       "linux.window.caption.maximize": "Maximalizovať",
-      "linux.window.caption.restore": "Obnoviť"
+      "linux.window.caption.restore": "Obnoviť",
+      "linux.uiStatus.backup.read_failed": "Súbor zálohy sa nepodarilo prečítať."
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -464,7 +688,8 @@
       "linux.credentials.not_stored": "Ni nastavljeno",
       "linux.modes.provider.needsKey": "{0} potrebuje delujoč ključ.",
       "linux.window.caption.maximize": "Povečaj",
-      "linux.window.caption.restore": "Obnovi"
+      "linux.window.caption.restore": "Obnovi",
+      "linux.uiStatus.backup.read_failed": "Datoteke varnostne kopije ni bilo mogoče prebrati."
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -479,7 +704,8 @@
       "linux.credentials.not_stored": "Није подешено",
       "linux.modes.provider.needsKey": "{0} захтева функционалан кључ.",
       "linux.window.caption.maximize": "Увећај",
-      "linux.window.caption.restore": "Врати"
+      "linux.window.caption.restore": "Врати",
+      "linux.uiStatus.backup.read_failed": "Није могуће прочитати датотеку резервне копије."
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -494,7 +720,8 @@
       "linux.credentials.not_stored": "Inte angiven",
       "linux.modes.provider.needsKey": "{0} behöver en fungerande nyckel.",
       "linux.window.caption.maximize": "Maximera",
-      "linux.window.caption.restore": "Återställ"
+      "linux.window.caption.restore": "Återställ",
+      "linux.uiStatus.backup.read_failed": "Det gick inte att läsa säkerhetskopian."
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -509,7 +736,8 @@
       "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า",
       "linux.modes.provider.needsKey": "{0} ต้องการคีย์ที่ใช้งานได้",
       "linux.window.caption.maximize": "ขยายใหญ่สุด",
-      "linux.window.caption.restore": "คืนค่า"
+      "linux.window.caption.restore": "คืนค่า",
+      "linux.uiStatus.backup.read_failed": "ไม่สามารถอ่านไฟล์สำรองข้อมูลได้"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -524,7 +752,8 @@
       "linux.credentials.not_stored": "Ayarlanmadı",
       "linux.modes.provider.needsKey": "{0} çalışan bir anahtar gerektiriyor.",
       "linux.window.caption.maximize": "Ekranı Kapla",
-      "linux.window.caption.restore": "Önceki Boyut"
+      "linux.window.caption.restore": "Önceki Boyut",
+      "linux.uiStatus.backup.read_failed": "Yedekleme dosyası okunamadı."
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -539,7 +768,8 @@
       "linux.credentials.not_stored": "Не задано",
       "linux.modes.provider.needsKey": "Для {0} потрібен робочий ключ.",
       "linux.window.caption.maximize": "Розгорнути",
-      "linux.window.caption.restore": "Відновити"
+      "linux.window.caption.restore": "Відновити",
+      "linux.uiStatus.backup.read_failed": "Не вдалося прочитати файл резервної копії."
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -554,7 +784,8 @@
       "linux.credentials.not_stored": "Chưa đặt",
       "linux.modes.provider.needsKey": "{0} cần một khóa hoạt động.",
       "linux.window.caption.maximize": "Phóng to",
-      "linux.window.caption.restore": "Khôi phục"
+      "linux.window.caption.restore": "Khôi phục",
+      "linux.uiStatus.backup.read_failed": "Không thể đọc tệp sao lưu."
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -569,7 +800,8 @@
       "linux.credentials.not_stored": "未设置",
       "linux.modes.provider.needsKey": "{0} 需要一个有效的密钥。",
       "linux.window.caption.maximize": "最大化",
-      "linux.window.caption.restore": "还原"
+      "linux.window.caption.restore": "还原",
+      "linux.uiStatus.backup.read_failed": "无法读取备份文件。"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -584,7 +816,8 @@
       "linux.credentials.not_stored": "未設定",
       "linux.modes.provider.needsKey": "{0} 需要一個有效的金鑰。",
       "linux.window.caption.maximize": "最大化",
-      "linux.window.caption.restore": "還原"
+      "linux.window.caption.restore": "還原",
+      "linux.uiStatus.backup.read_failed": "無法讀取備份檔案。"
     }
   }
 }

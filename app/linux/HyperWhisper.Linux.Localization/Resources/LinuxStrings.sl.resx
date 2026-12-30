@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>Obnovi</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Datoteke varnostne kopije ni bilo mogoče prebrati.</value>
+  </data>
 </root>

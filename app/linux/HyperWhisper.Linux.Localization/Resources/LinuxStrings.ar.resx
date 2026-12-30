@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>استعادة</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>تعذّرت قراءة ملف النسخة الاحتياطية.</value>
+  </data>
 </root>

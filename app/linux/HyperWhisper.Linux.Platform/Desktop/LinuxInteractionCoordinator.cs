@@ -184,7 +184,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     /// <summary>
-    /// A failure keeps the previous shortcuts and push-to-talk. A valid restore delay is applied either way.
+    /// A failure keeps the previous shortcuts and push-to-talk. On first launch the other shortcuts
+    /// can start without push-to-talk. A valid restore delay is applied either way.
     /// </summary>
     public PlatformResult ConfigureAndStart(LinuxInteractionConfiguration configuration)
     {
@@ -194,6 +195,14 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             SetClipboardRestoreDelay(configuration.ClipboardRestoreDelay);
         var validated = Validate(configuration);
         if (validated.IsFailure) return validated;
+        // A bad stored push-to-talk chord must not disarm the other shortcuts on first launch.
+        // On reconfiguration, keep the previous working set intact.
+        var pushToTalkValidation = ValidatePushToTalk(configuration);
+        if (pushToTalkValidation.IsFailure)
+        {
+            if (_started) return pushToTalkValidation;
+            configuration = configuration with { PushToTalk = new(PushToTalkMode.Disabled) };
+        }
 
         var wasStarted = _started;
         var previousSessionCancelArmed = _sessionCancelArmed;
@@ -223,14 +232,19 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         var pushToTalkStart = _pushToTalk.Start();
         if (pushToTalkStart.IsFailure)
         {
-            RestoreConfiguration(previous, wasStarted, previousSessionCancelArmed);
-            return pushToTalkStart;
+            if (wasStarted)
+            {
+                RestoreConfiguration(previous, wasStarted, previousSessionCancelArmed);
+                return pushToTalkStart;
+            }
+            DisablePushToTalk();
+            configuration = configuration with { PushToTalk = new(PushToTalkMode.Disabled) };
         }
         _configuration = configuration;
         _sessionCancelArmed = armSessionCancel;
         _started = true;
         if (_paused) DisablePushToTalk();
-        return PlatformResult.Success();
+        return pushToTalkStart.IsFailure ? pushToTalkStart : pushToTalkValidation;
     }
 
     /// <summary>
@@ -312,12 +326,17 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         for (var right = left + 1; right < bindings.Count; right++)
             if (SameShortcut(bindings[left].Shortcut, bindings[right].Shortcut))
                 return PlatformResult.Failure("interaction.shortcut_conflict", "Interaction shortcuts must be different.");
+        return PlatformResult.Success();
+    }
+
+    private static PlatformResult ValidatePushToTalk(LinuxInteractionConfiguration configuration)
+    {
         if (configuration.PushToTalk.Mode == PushToTalkMode.CustomShortcut
-            && configuration.PushToTalk.CustomShortcut is { } customPushToTalk
-            && IsBareModifier(customPushToTalk))
-            return PlatformResult.Failure("interaction.push_to_talk_invalid", "A custom modifier-only push-to-talk shortcut needs at least two modifiers.");
+            && (configuration.PushToTalk.CustomShortcut is not { IsEmpty: false } customPushToTalk
+                || IsBareModifier(customPushToTalk)))
+            return PlatformResult.Failure("interaction.push_to_talk_invalid", "Choose a valid push-to-talk shortcut.");
         if (ConfiguredPushToTalkShortcut(configuration.PushToTalk) is { } pushToTalk
-            && bindings.Any(binding => SameShortcut(binding.Shortcut, pushToTalk)))
+            && Bindings(configuration, includeSessionCancel: true).Any(binding => SameShortcut(binding.Shortcut, pushToTalk)))
             return PlatformResult.Failure("interaction.shortcut_conflict", "Interaction and push-to-talk shortcuts must be different.");
         return PlatformResult.Success();
     }

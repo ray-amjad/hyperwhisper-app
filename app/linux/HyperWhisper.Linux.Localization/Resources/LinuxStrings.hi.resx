@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>पुनर्स्थापित करें</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>बैकअप फ़ाइल पढ़ी नहीं जा सकी।</value>
+  </data>
 </root>

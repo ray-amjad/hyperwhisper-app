@@ -17,6 +17,7 @@ var tests = new (string Name, Action Run)[]
     ("disposed resources detach and clear notifications", DisposedResourcesDetach),
     ("disposed bridge releases subscribers", DisposedBridgeReleasesSubscribers),
     ("compacting subscriptions raises one notification no binding reads", CompactSubscriptionsRaisesOneUnboundNotification),
+    ("UI status codes have translations and keep validation details", StatusTranslations),
     ("every Linux key falls back in every supported locale", LinuxCatalogFallbacks),
     ("every supported locale has exact reusable Linux translations", LinuxSatelliteCompleteness),
     ("Linux-specific copy remains an explicit invariant fallback", LinuxSpecificFallbackIsExplicit),
@@ -182,15 +183,45 @@ static void LinuxCatalogFallbacks()
     }
 }
 
+static void StatusTranslations()
+{
+    using var german = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("de"));
+    Equal("Die Sicherungsdatei konnte nicht gelesen werden.", german.StatusMessage("backup.read_failed", "fallback"),
+        "unreadable backup");
+    const string detail = "The universal backup failed validation at modes[0].id.";
+    Equal($"Die Sicherung ist ungültig. ({detail})", german.StatusMessage("backup.invalid", detail), "core detail");
+    Equal("fallback", german.StatusMessage("unknown.code", "fallback"), "unknown error");
+    foreach (var code in new[] { "credential.write_failed", "credential.delete_failed", "private_file_write_failed",
+        "private_file_delete_failed", "settings.invalid_json", "local_api.bind", "sound_effects.invalid_volume",
+        "autostart.executable_missing", "storage.path_unwritable", "clipboard_unavailable", "injection_disposed" })
+        NotEqual("fallback", german.StatusMessage(code, "fallback"), $"untranslated platform error {code}");
+
+    var sources = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "StatusSources"), "*.cs");
+    var codes = sources.SelectMany(file => Regex.Matches(File.ReadAllText(file),
+        """(?:Failure\(|ModeRuleViolationException\(|Status\.(?:Success|Busy)\("[^"]*",)\s*"([a-z_]+\.[a-z_]+)(?=")""")
+        .Select(match => match.Groups[1].Value)).ToHashSet();
+    foreach (var prefix in new[] { "backup", "credentials", "settings", "modes" })
+        True(codes.Any(code => code.StartsWith(prefix + ".")), $"missing status sources for {prefix}");
+    foreach (var code in codes)
+        True(AvaloniaLocalizationBridge.LinuxCatalogKeys.Contains("linux.uiStatus." + code), $"uncatalogued status {code}");
+}
+
 static void LinuxSatelliteCompleteness()
 {
+    var statuses = AvaloniaLocalizationBridge.LinuxCatalogKeys.Where(key => key.StartsWith("linux.uiStatus.", StringComparison.Ordinal)).ToHashSet();
     IReadOnlySet<string>? expected = null;
     foreach (var culture in PortableLocalizer.SupportedCultures)
     {
         var keys = AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture);
         True(keys.Count >= 7, $"{culture.Name} Linux satellite is incomplete");
-        expected ??= keys;
-        True(expected.SetEquals(keys), $"{culture.Name} reusable-key set differs");
+        // The new status messages have German and Japanese translations. The unreadable
+        // backup message ships in every language, alongside the shared set of reusable keys.
+        var reusable = keys.Except(statuses).ToHashSet();
+        expected ??= reusable;
+        True(expected.SetEquals(reusable), $"{culture.Name} reusable-key set differs");
+        True(keys.Contains("linux.uiStatus.backup.read_failed"), $"{culture.Name} has no unreadable backup message");
+        if (culture.Name is "de" or "ja")
+            True(statuses.IsSubsetOf(keys), $"{culture.Name} is missing status translations");
         // #3236: the window caption's Maximize/Restore pair is hand-translated in every locale.
         foreach (var key in new[] { "linux.window.caption.maximize", "linux.window.caption.restore" })
             True(keys.Contains(key), $"{culture.Name} has no translation for {key}");

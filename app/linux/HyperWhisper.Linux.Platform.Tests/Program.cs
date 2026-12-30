@@ -4888,14 +4888,19 @@ static async Task RestoreDelayWithoutPushToTalk()
     {
         StartResult = PlatformResult.Failure("push_to_talk.failed", "failed"),
     };
+    var shortcuts = new FakeInteractionShortcutService();
     var injection = new FakeInteractionTextInjection();
     using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), pushToTalk, injection,
+        shortcuts, pushToTalk, injection,
         new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
     Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
     {
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control | ShortcutModifiers.Alt)),
         ClipboardRestoreDelay = TimeSpan.FromSeconds(15),
     }).IsFailure);
+    Assert.Equal(PushToTalkMode.Disabled, pushToTalk.Configuration.Mode);
+    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.ToggleActionName));
+    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.ChangeModeActionName));
     Assert.Equal(TimeSpan.FromSeconds(15), await RestoreDelayOfNextStop(coordinator, injection));
 }
 

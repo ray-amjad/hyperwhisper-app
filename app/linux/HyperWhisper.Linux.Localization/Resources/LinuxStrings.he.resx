@@ -66,4 +66,7 @@
   <data name="linux.window.caption.restore" xml:space="preserve">
     <value>שחזר</value>
   </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>לא ניתן לקרוא את קובץ הגיבוי.</value>
+  </data>
 </root>

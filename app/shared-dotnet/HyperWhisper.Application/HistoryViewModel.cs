@@ -611,7 +611,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
         // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
-        if (loaded.IsFailure) PlaybackLoadFailed = true;
+        if (loaded.IsFailure) PlaybackLoadFailed = File.Exists(path);
         else
         {
             PlaybackDurationSeconds = _playback.TotalDuration.TotalSeconds;

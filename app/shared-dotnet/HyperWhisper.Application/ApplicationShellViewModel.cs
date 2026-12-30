@@ -353,6 +353,10 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         catch (FormatException) { return string.Format(System.Globalization.CultureInfo.InvariantCulture, fallback, argument); }
     }
 
+    public void ShowCancellationStatus(bool fileTranscription) => Status.Success(fileTranscription
+        ? Text("status.fileTranscriptionCancelled", "File transcription cancelled")
+        : Text("status.recordingCancelled", "Recording cancelled"));
+
     private string Text(string key, string fallback) => _localize?.Invoke(key) ?? fallback;
 
     public void Dispose()
