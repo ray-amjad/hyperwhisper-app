@@ -8,6 +8,8 @@
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Hono } from 'hono';
+import { creditsForCost } from '../lib/cost-calculator';
+import { computeLLMChatCost } from '../lib/llm-models';
 import { pcm16Wav } from '../test-support/wav';
 import { opusOgg } from '../test-support/ogg';
 import { createMemoryCreditHoldStore, type MemoryCreditHoldStore } from '../lib/credit-hold-store-memory';
@@ -334,6 +336,49 @@ describe('Redis unavailable fails open (#2008)', () => {
 });
 
 describe('concurrent /post-process shares the same hold rule (#2008)', () => {
+  test.each([
+    { credits: 1.5, prompt: 'Clean it up.', input: 24 },
+    { credits: 1000, prompt: 'Clean it up.', input: 24 },
+    { credits: 1000, prompt: '1 '.repeat(1000), input: 1024 },
+  ])('Gemini reserves the full output including thinking with $credits credits and $input inputs', async ({ credits, prompt, input }) => {
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    cachedCredits = credits;
+    const baseFetch = globalThis.fetch;
+    let held = 0;
+    let limit = 0;
+    const usage = { prompt_tokens: input, completion_tokens: 5, total_tokens: input + 5 + 3000 };
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes('generativelanguage')) return baseFetch(input, init);
+      upstreamCalls++;
+      held = store.outstandingMilli(ACCOUNT) / 1000;
+      limit = JSON.parse(String(init?.body)).max_tokens;
+      return Response.json({ choices: [{ message: { content: 'Cleaned.' }, finish_reason: 'stop' }], usage });
+    }) as unknown as typeof fetch;
+    try {
+      const body = JSON.stringify({ account_key: ACCOUNT, text: 'raw text', prompt });
+      const response = await buildApp().request('/post-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(body.length), 'X-LLM-Provider': 'gemini' },
+        body,
+      });
+      await settle();
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+      if (credits === 1.5) {
+        expect(response.status).toBe(402);
+        expect(upstreamCalls).toBe(0);
+        expect(charges).toHaveLength(0);
+      } else {
+        expect(response.status).toBe(200);
+        expect(limit).toBeGreaterThanOrEqual(3005);
+        const price = (total_tokens: number) => creditsForCost(computeLLMChatCost('gemini', 'gemini-3.8-flash', { ...usage, total_tokens }));
+        expect(held).toBeGreaterThanOrEqual(price(usage.prompt_tokens + limit));
+        expect(charges.map((charge) => charge.amount)).toEqual([price(usage.total_tokens)]);
+      }
+    } finally {
+      restore();
+    }
+  });
+
   test.each<[string, number, number, number, number]>([
     // A failed Groq call costs nothing. A leaked reply already cost 7.5 credits.
     ['fallback', 8, 402, 0, 0],

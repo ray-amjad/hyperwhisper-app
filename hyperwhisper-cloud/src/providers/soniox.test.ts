@@ -476,27 +476,28 @@ describe('transcribeWithSoniox — failed-job classification', () => {
 });
 
 describe('transcribeWithSoniox — transcript fetch and billing', () => {
-  // Pending the audio-only rate for silence (#2644).
-  test.todo('Soniox bills the audio of a silent completed job', async () => {
+  test('Soniox bills only the audio of a silent completed job', async () => {
     mockSonioxFlow({
       pollBodies: [completedPoll({ audio_duration_ms: 60_000 })],
       transcriptStatus: { status: 200, body: { text: '' } },
     });
     const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
     expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBeGreaterThan(0);
+    expect(result.durationSeconds).toBe(60);
+    expect(result.costUsd).toBe(0.00075);
   });
 
-  test('an empty transcript is a zero-cost, zero-duration no_speech result', async () => {
+  test('silent jobs without a duration bill the byte estimate and submitted context', async () => {
     mockSonioxFlow({
-      pollBodies: [completedPoll()],
+      pollBodies: [completedPoll({ audio_duration_ms: undefined })],
       transcriptStatus: { status: 200, body: { text: '   ', tokens: [{ language: 'en' }] } },
     });
 
-    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav', undefined, 'alpha, beta');
     expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBe(0);
-    expect(result.durationSeconds).toBe(0);
+    expect(result.durationSeconds).toBe(6);
+    // Six seconds at $0.045/hour plus three context tokens for 'alpha beta'.
+    expect(result.costUsd).toBe(0.000086);
     expect(result.language).toBe('en');
   }, 10_000);
 

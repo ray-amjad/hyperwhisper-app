@@ -197,6 +197,7 @@ describe('postProcessRoute validation', () => {
 
   test.each([
     [1.5, 1_900_000, 402],
+    [1000, 1_900_000, 400],
     [1.5, 100_000, 402],
     [1000, 100_001, 400],
     [1000, 100_000, 200],
@@ -678,6 +679,42 @@ describe('postProcessRoute completion evaluation', () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+  });
+
+  test.each([8_000, 30_000])('Groq handles a 100k correction with %i reasoning tokens', async (reasoning) => {
+    const text = 'a'.repeat(100_000);
+    const needed = 25_000 + reasoning;
+    const charges: number[] = [];
+    let limit = 0;
+    withProviders({
+      'api.groq.com': ({ body }) => {
+        limit = JSON.parse(String(body)).max_completion_tokens;
+        return Response.json({
+          ...chatCompletion('Corrected.', needed > limit ? 'length' : 'stop'),
+          usage: usage(25_000, Math.min(needed, limit)),
+        });
+      },
+      '/api/license/credits': ({ body }) => {
+        charges.push(JSON.parse(String(body)).amount);
+        return Response.json({ credits_remaining: 900 });
+      },
+    });
+    const logs = spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text, prompt: 'fix', account_key: 'lk' }, { 'X-LLM-Provider': 'groq' },
+      ));
+      await drainPendingDeductions(2000);
+      expect(response.status).toBe(200);
+      expect(limit).toBeGreaterThanOrEqual(33_000);
+      expect(limit).toBeLessThan(55_000);
+      const truncated = reasoning === 30_000;
+      expect(await response.json()).toMatchObject({ corrected: truncated ? text : 'Corrected.' });
+      expect(logs.mock.calls.some(([line]) => String(line).includes('"state":"output_limit"'))).toBe(truncated);
+      expect(charges).toEqual([creditsForCost(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(25_000, Math.min(needed, limit))))]);
+    } finally {
+      logs.mockRestore();
+    }
   });
 
   test('keeps the raw transcript (no alternate-provider retry) when the response is truncated', async () => {

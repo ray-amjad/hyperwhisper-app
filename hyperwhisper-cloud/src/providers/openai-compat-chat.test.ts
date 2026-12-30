@@ -268,12 +268,17 @@ describe('request body construction', () => {
     expect(lastBody()).not.toHaveProperty('max_completion_tokens');
   });
 
-  test('groq is the only provider that pins an output ceiling', async () => {
+  test('Groq and Gemini use their respective output limits', async () => {
     await requestGroqChat(PAYLOAD, 'req-1');
     expect(lastBody().max_completion_tokens).toBe(GROQ_MAX_COMPLETION_TOKENS);
 
-    // Everyone else uses their model default; adding a cap here would risk
-    // finish_reason=length on long dictations.
+    for (const model of ['gemini-3.8-flash', 'gemini-2.5-flash-lite']) {
+      await requestGeminiChat(PAYLOAD, 'req-1', model);
+      expect(lastBody().max_tokens).toBeGreaterThan(0);
+      expect(lastBody()).not.toHaveProperty('max_completion_tokens');
+    }
+
+    // Cerebras and xAI use their model defaults.
     await requestCerebrasChat(PAYLOAD, 'req-1');
     expect(lastBody()).not.toHaveProperty('max_completion_tokens');
 

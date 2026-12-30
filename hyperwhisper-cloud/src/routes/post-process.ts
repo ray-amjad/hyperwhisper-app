@@ -8,7 +8,7 @@ import { readClientInfo } from '../lib/client-info';
 import { generateRequestId } from '../lib/request-id';
 import { buildTranscriptUserContent, extractCorrectedText, stripCleanMarkers } from '../lib/text-processing';
 import { creditsForCost, formatUsd } from '../lib/cost-calculator';
-import { computeAnthropicCost, computeLLMChatCost, estimateCorrectionTokens } from '../lib/llm-models';
+import { computeAnthropicCost, computeLLMChatCost, correctionOutputLimit, estimateCorrectionTokens } from '../lib/llm-models';
 import { ANTHROPIC_WRAPPER_INSTRUCTION } from '../providers/anthropic';
 import { LLM_REQUEST_TIMEOUT_CEILING_MS } from '../providers/llm-fetch';
 import { MAX_POST_PROCESS_BODY_BYTES } from '../lib/constants';
@@ -164,7 +164,9 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   // Hold for the whole input and a correction about as long as the text.
   // An oversized prompt still gets the usual 402 on a short balance, but
   // never ties up a hold or reaches an upstream even on a funded account.
+  const oversizedPrompt = prompt.length > MAX_PROMPT_LENGTH;
   const userContent = buildTranscriptUserContent(text);
+  const payload = buildCorrectionRequest(prompt, userContent);
   const input = estimateCorrectionTokens(prompt) + estimateCorrectionTokens(userContent);
   const output = Math.ceil(estimateCorrectionTokens(text));
   function estimateCallUsd(provider: LLMProvider, model: string) {
@@ -173,13 +175,18 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
       const wrapped = input + estimateCorrectionTokens(`\n\n${ANTHROPIC_WRAPPER_INSTRUCTION}`);
       return computeAnthropicCost(model, Math.ceil(wrapped), output);
     }
-    const promptTokens = Math.ceil(input);
+    // Gemini's max_tokens covers visible output and thinking. Reserve the
+    // same limit sent upstream, and allow one input token per UTF-8 byte
+    // including message framing so dense prompts also fit the hold.
+    const reserveGemini = provider === 'gemini' && !oversizedPrompt;
+    const promptTokens = reserveGemini ? Buffer.byteLength(JSON.stringify(payload.messages)) : Math.ceil(input);
+    const completionTokens = reserveGemini ? correctionOutputLimit(provider, model, userContent) : output;
+    if (completionTokens === undefined) throw new Error(`llm-models: ${provider}/${model} has no maxOutputTokens`);
     return computeLLMChatCost(provider, model, {
-      prompt_tokens: promptTokens, completion_tokens: output, total_tokens: promptTokens + output,
+      prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens,
     });
   }
   const estimatedCredits = Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimateCallUsd(provider, model)));
-  const oversizedPrompt = prompt.length > MAX_PROMPT_LENGTH;
 
   // Auth, then the per-key rate limit before the credit hold (#2010).
   const admission = await gate.admitKey(
@@ -225,8 +232,6 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   // resolved request model; every fallback/leakage retry routes to the new
   // provider's default, so we update it in lockstep.
   let modelUsed: string = model;
-
-  const payload = buildCorrectionRequest(prompt, userContent);
 
   let llmResponse: Awaited<ReturnType<typeof callWithRetry>>;
 

@@ -31,20 +31,18 @@ export interface LLMModelRow {
   servedName: string;
   /** The provider's default: a missing or unknown X-LLM-Model resolves here. Exactly one per provider. */
   isDefault?: true;
-  /** USD per token. For Anthropic this is the base (<= longPrompt threshold) tier. */
+  /** Base USD per token, including prompts exactly at the longPrompt threshold. */
   rate: LLMChatRate;
   /**
-   * Anthropic only: above `thresholdTokens` TOTAL input tokens (uncached + cache
-   * write + cache read), EVERY token of the request bills at `rate`, output and
-   * both cache buckets included.
+   * Above this many total input tokens (including cached tokens), the
+   * whole request uses the higher rates, including output.
    */
   longPrompt?: { thresholdTokens: number; rate: LLMChatRate };
   /** Anthropic only: cache write / read multipliers on the tier's input rate. */
   cache?: { writeMultiplier: number; readMultiplier: number };
   /**
-   * Short-transcript output ceiling (`max_tokens` for Anthropic, which requires
-   * one; `max_completion_tokens` on the OpenAI-compatible wire). Omitted where
-   * the provider's own default fits a cleaned transcript.
+   * Minimum output budget for Groq and Anthropic. For Gemini, extra tokens
+   * added to the visible correction budget before applying the output ceiling.
    */
   maxOutputTokens?: number;
 }
@@ -98,7 +96,8 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // old client still sending either id resolves to luna and bills at its rate
   // (the open-mistral-nemo precedent).
   { provider: 'openai', model: 'gpt-5.6-luna', servedName: 'openai-gpt-5.6-luna', isDefault: true,
-    rate: { promptPerToken: 0.20 / M, completionPerToken: 1.20 / M } },
+    rate: { promptPerToken: 0.20 / M, completionPerToken: 1.20 / M },
+    longPrompt: { thresholdTokens: 272_000, rate: { promptPerToken: 0.40 / M, completionPerToken: 1.80 / M } } },
 
   // Google Gemini (OpenAI-compatible endpoint). https://ai.google.dev/gemini-api/docs/pricing
   // Google limits gemini-2.5-* to past users, so a request with no (or an
@@ -111,9 +110,9 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // changes with them). An unknown id bills at 3.8 Flash, the dearest row here,
   // so drift never under-bills.
   { provider: 'gemini', model: 'gemini-3.8-flash', servedName: 'gemini-3.8-flash', isDefault: true,
-    rate: geminiChatRate(GEMINI_3_8_FLASH_PRICE) },
+    rate: geminiChatRate(GEMINI_3_8_FLASH_PRICE), maxOutputTokens: 4096 },
   { provider: 'gemini', model: 'gemini-2.5-flash-lite', servedName: 'gemini-2.5-flash-lite',
-    rate: geminiChatRate(GEMINI_2_5_FLASH_LITE_PRICE) },
+    rate: geminiChatRate(GEMINI_2_5_FLASH_LITE_PRICE), maxOutputTokens: 256 },
 
   // Mistral (chat/completions). https://mistral.ai/pricing + docs.mistral.ai
   // `mistral-small-latest` resolves to Mistral Small 4: the model-specific docs
@@ -171,16 +170,31 @@ export function estimateCorrectionTokens(text: string): number {
   return cjk + (text.length - cjk) / CHARS_PER_TOKEN_ESTIMATE;
 }
 
-/** Leave 25% above the estimated correction for reasoning, markers and edits. */
+/** Leave 25% above the estimated correction for markers and edits. */
 export function correctionOutputLimit(provider: LLMProvider, model: string, transcript: string): number | undefined {
   const cap = llmModelRow(provider, model).maxOutputTokens;
   if (cap === undefined) return undefined;
-  return Math.max(cap, Math.ceil(1.25 * estimateCorrectionTokens(transcript)));
+  const correction = Math.ceil(1.25 * estimateCorrectionTokens(transcript));
+  if (provider === 'groq') {
+    // Reasoning spends the same completion budget. Scale it down on short
+    // dictations so they keep the 4,096-token floor for Groq's TPM limit.
+    return Math.max(cap, correction + Math.min(8192, correction));
+  }
+  if (provider === 'gemini') {
+    // Flash needs room for thinking even on short requests. Lite disables it.
+    return Math.min(65_536, cap + correction);
+  }
+  return Math.max(cap, correction);
+}
+
+function rateForPrompt(row: LLMModelRow, totalInputTokens: number): LLMChatRate {
+  return row.longPrompt && totalInputTokens > row.longPrompt.thresholdTokens ? row.longPrompt.rate : row.rate;
 }
 
 /** USD for one OpenAI-compatible chat call, at the (provider, model) row's rate. */
 export function computeLLMChatCost(provider: LLMProvider, model: string, usage: GroqUsage): number {
-  const { rate } = llmModelRow(provider, model);
+  // OpenAI's prompt_tokens already includes cached input.
+  const rate = rateForPrompt(llmModelRow(provider, model), usage.prompt_tokens);
   const promptCost = usage.prompt_tokens * rate.promptPerToken;
   // Gemini can include thinking in the total alone. Never add it again
   // when the completion count already covers the full output.
@@ -206,9 +220,7 @@ export function computeAnthropicCost(
 ): number {
   const row = llmModelRow('anthropic', model);
   const totalInputTokens = inputTokens + cacheCreationTokens + cacheReadTokens;
-  const rate = row.longPrompt && totalInputTokens > row.longPrompt.thresholdTokens
-    ? row.longPrompt.rate
-    : row.rate;
+  const rate = rateForPrompt(row, totalInputTokens);
   const cache = row.cache ?? { writeMultiplier: 1, readMultiplier: 1 };
   const promptCost = inputTokens * rate.promptPerToken;
   const completionCost = outputTokens * rate.completionPerToken;

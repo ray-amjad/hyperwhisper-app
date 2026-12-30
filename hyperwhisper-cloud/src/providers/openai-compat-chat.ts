@@ -134,7 +134,9 @@ export function buildOpenAICompatBody(
   const shared = omit ? withoutTemperature : payload;
   const transcript = payload.messages.filter((message) => message.role === 'user').map((message) => message.content).join('');
   const maxOutputTokens = correctionOutputLimit(provider, model, transcript);
-  const cap = maxOutputTokens === undefined ? {} : { max_completion_tokens: maxOutputTokens };
+  const cap = maxOutputTokens === undefined ? {}
+    : provider === 'gemini' ? { max_tokens: maxOutputTokens }
+    : { max_completion_tokens: maxOutputTokens };
   const extra = adapter.extraBody?.(model);
   return adapter.extraBodyFirst
     ? { model, ...extra, ...shared, ...cap, stream: false }
