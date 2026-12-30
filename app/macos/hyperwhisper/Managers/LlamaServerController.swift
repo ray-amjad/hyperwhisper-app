@@ -258,31 +258,19 @@ final class LlamaServerController: ObservableObject {
 
     /// Ensures the llama-server is running with the given model file.
     /// Use this overload when the caller has already resolved the model (e.g. Qwen models).
+    ///
+    /// OWNERSHIP. This start owns the runtime, its state and its residency
+    /// only while `generation` is current. Any stop() — a mode change, a
+    /// newer ensureRunning (which stops first), memory pressure — bumps
+    /// `launchGeneration`, and from then on that call owns them. The value
+    /// is read before the first suspension point and re-checked after every
+    /// await below, so a superseded start never launches, never writes
+    /// `.ready`/`.failed`, and never registers residency.
     func ensureRunning(modelId: String, modelURL: URL, configuration: Configuration = .default) async throws -> String {
         #if DEBUG
         let configuration = configurationOverrideForTesting ?? configuration
         #endif
-        // Runtime gate (not compile-time): on Intel the runtime can never run; under
-        // Rosetta on Apple Silicon the arm64 runtime can't load, so nudge a native
-        // relaunch rather than failing opaquely. `#if arch(arm64)` is kept as a final
-        // belt below — a non-arm64 build must never even attempt the launch.
-        switch SystemCapability.current {
-        case .supported:
-            break
-        case .needsNativeRelaunch:
-            logger.warning("Local runtime needs a native relaunch — running under Rosetta")
-            state = .failed("Relaunch natively")
-            throw Error.needsNativeRelaunch
-        case .unsupported:
-            logger.warning("Local runtime requires Apple Silicon — skipping on Intel")
-            state = .failed("Requires Apple Silicon")
-            throw Error.unsupportedArchitecture
-        }
-        #if !arch(arm64)
-        logger.warning("Local runtime build is not arm64 — skipping launch")
-        state = .failed("Requires Apple Silicon")
-        throw Error.unsupportedArchitecture
-        #endif
+        try checkRuntimeArchitecture()
 
         if currentModelURL == modelURL,
            currentConfiguration == configuration {
@@ -301,13 +289,6 @@ final class LlamaServerController: ObservableObject {
 
         stop(reason: .modeChanged)
 
-        // OWNERSHIP. This start owns the runtime, its state and its residency
-        // only while `generation` is current. Any stop() — a mode change, a
-        // newer ensureRunning (which stops first), memory pressure — bumps
-        // `launchGeneration`, and from then on that call owns them. The value
-        // is read before the first suspension point and re-checked after every
-        // await below, so a superseded start never launches, never writes
-        // `.ready`/`.failed`, and never registers residency.
         let generation = launchGeneration
 
         currentConfiguration = configuration
@@ -321,23 +302,7 @@ final class LlamaServerController: ObservableObject {
         do {
             executableURL = try await runtimeManager.prepareExecutable(override: configuration.executableOverride)
         } catch let runtimeError as LlamaRuntimeManager.Error {
-            let failure: String
-            let error: Error
-            switch runtimeError {
-            case .executableNotFound:
-                logger.error("❌ Unable to locate llama-server executable")
-                failure = runtimeError.localizedDescription
-                error = .executableNotFound
-            case .runtimeMissingDependencies(let missing):
-                let missingFiles = missing.joined(separator: ", ")
-                logger.error("❌ Runtime missing dependencies: \(missingFiles, privacy: .public)")
-                failure = "Runtime missing dependencies: \(missingFiles)"
-                error = .launchFailed(failure)
-            case .copyFailed(let reason):
-                logger.error("❌ Runtime copy failed")
-                failure = reason
-                error = .launchFailed(reason)
-            }
+            let (failure, error) = startFailure(for: runtimeError)
             if generation == launchGeneration {
                 failStart(failure)
             }
@@ -396,18 +361,7 @@ final class LlamaServerController: ObservableObject {
             throw Error.healthCheckFailed
         }
         guard ready else {
-            // Keep the real reason. The termination handler ("Exit code N") or
-            // the stderr reader ("Missing runtime dependency") may have set it
-            // already; if the process has exited but its handler has not run
-            // yet, read the status here. Only a live runtime timed out.
-            let failure: String
-            if case .failed(let reason) = state {
-                failure = reason
-            } else if !launched.isRunning {
-                failure = "Exit code \(launched.terminationStatus)"
-            } else {
-                failure = "Timed out waiting for runtime"
-            }
+            let failure = readinessFailureReason(launched: launched)
             failStart(failure)
             throw Error.healthCheckFailed
         }
@@ -431,6 +385,67 @@ final class LlamaServerController: ObservableObject {
         }
         AppLogger.memory.info("model.load.cold id=\(Self.residencyId, privacy: .public) footprintMB=\(MemoryFootprint.currentMB(), privacy: .public)")
         return modelId
+    }
+
+    private func checkRuntimeArchitecture() throws {
+        // Runtime gate (not compile-time): on Intel the runtime can never run; under
+        // Rosetta on Apple Silicon the arm64 runtime can't load, so nudge a native
+        // relaunch rather than failing opaquely. `#if arch(arm64)` is kept as a final
+        // belt below — a non-arm64 build must never even attempt the launch.
+        switch SystemCapability.current {
+        case .supported:
+            break
+        case .needsNativeRelaunch:
+            logger.warning("Local runtime needs a native relaunch — running under Rosetta")
+            state = .failed("Relaunch natively")
+            throw Error.needsNativeRelaunch
+        case .unsupported:
+            logger.warning("Local runtime requires Apple Silicon — skipping on Intel")
+            state = .failed("Requires Apple Silicon")
+            throw Error.unsupportedArchitecture
+        }
+        #if !arch(arm64)
+        logger.warning("Local runtime build is not arm64 — skipping launch")
+        state = .failed("Requires Apple Silicon")
+        throw Error.unsupportedArchitecture
+        #endif
+    }
+
+    private func startFailure(for runtimeError: LlamaRuntimeManager.Error) -> (reason: String, error: Error) {
+        let failure: String
+        let error: Error
+        switch runtimeError {
+        case .executableNotFound:
+            logger.error("❌ Unable to locate llama-server executable")
+            failure = runtimeError.localizedDescription
+            error = .executableNotFound
+        case .runtimeMissingDependencies(let missing):
+            let missingFiles = missing.joined(separator: ", ")
+            logger.error("❌ Runtime missing dependencies: \(missingFiles, privacy: .public)")
+            failure = "Runtime missing dependencies: \(missingFiles)"
+            error = .launchFailed(failure)
+        case .copyFailed(let reason):
+            logger.error("❌ Runtime copy failed")
+            failure = reason
+            error = .launchFailed(reason)
+        }
+        return (failure, error)
+    }
+
+    private func readinessFailureReason(launched: Process) -> String {
+        // Keep the real reason. The termination handler ("Exit code N") or
+        // the stderr reader ("Missing runtime dependency") may have set it
+        // already; if the process has exited but its handler has not run
+        // yet, read the status here. Only a live runtime timed out.
+        let failure: String
+        if case .failed(let reason) = state {
+            failure = reason
+        } else if !launched.isRunning {
+            failure = "Exit code \(launched.terminationStatus)"
+        } else {
+            failure = "Timed out waiting for runtime"
+        }
+        return failure
     }
 
     /// Ends the current start as failed. stop() tears down whatever the start

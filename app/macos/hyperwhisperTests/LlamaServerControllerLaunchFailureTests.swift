@@ -250,6 +250,22 @@ struct LlamaServerControllerLaunchFailureTests {
 
     fileprivate static let controllerPath = "app/macos/hyperwhisper/Managers/LlamaServerController.swift"
 
+    @Test func launchChecksOwnershipBeforeApplyingFailureDecisions() throws {
+        let launch = try ProductionSource.slice(
+            of: Self.controllerPath, from: "func ensureRunning(", to: "\n    }"
+        )
+        var remaining = launch[...]
+        for step in [
+            "try checkRuntimeArchitecture()", "stop(reason: .modeChanged)",
+            "startFailure(for: runtimeError)", "if generation == launchGeneration", "failStart(failure)",
+            "await waitForReadiness(", "guard generation == launchGeneration",
+            "readinessFailureReason(launched: launched)", "failStart(failure)"
+        ] {
+            let match = try #require(remaining.range(of: step), "Missing or out of order: \(step)")
+            remaining = remaining[match.upperBound...]
+        }
+    }
+
     @Test func exitDrainsQueuedStderrBeforeClearingTheProcess() throws {
         let exit = try ProductionSource.slice(
             of: Self.controllerPath,

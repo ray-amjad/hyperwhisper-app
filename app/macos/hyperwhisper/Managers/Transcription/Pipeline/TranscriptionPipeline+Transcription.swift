@@ -25,6 +25,22 @@ extension TranscriptionPipeline {
     /// 3. Apply vocabulary and post-processing
     /// 4. Cache and return the result
     ///
+    /// The run reads `sessionGenerationAtStart` before the first
+    /// suspension. A newer flow that takes `recordingState` over (a record
+    /// toggle, a pending-file retry, a file import starting from `.idle`)
+    /// bumps the generation past this value, and this run then leaves
+    /// `recordingState` to it (#1394). Those flows bump BEFORE they call
+    /// here, so their own run reads its own generation. Two callers come in
+    /// without a bump of their own, and are still safe:
+    /// - an auto-stop or lost-capture stop's dictation reads the
+    ///   generation its start's toggle began. Nothing bumps during that
+    ///   stop: every toggle is ignored while `isStopInProgress`, the start
+    ///   cleared the pending-file Retry, and a file import bumps only
+    ///   from `.idle`.
+    /// - both History retries are `.fileJob` runs: they keep the #1425
+    ///   rule (only their own `.transcribing`, never over a dictation), and
+    ///   a file import that starts after them moves the generation on.
+    ///
     /// - Parameters:
     ///   - audioURL: URL of the audio file to transcribe
     ///   - mode: Transcription mode with settings
@@ -46,21 +62,6 @@ extension TranscriptionPipeline {
         let recordingID = recordingID ?? RecordingID.make()
         lastFailedAttemptDiagnostics = nil
 
-        // The session this request belongs to, read before the first
-        // suspension. A newer flow that takes `recordingState` over (a record
-        // toggle, a pending-file retry, a file import starting from `.idle`)
-        // bumps the generation past this value, and this run then leaves
-        // `recordingState` to it (#1394). Those flows bump BEFORE they call
-        // here, so their own run reads its own generation. Two callers come in
-        // without a bump of their own, and are still safe:
-        // - an auto-stop or lost-capture stop's dictation reads the
-        //   generation its start's toggle began. Nothing bumps during that
-        //   stop: every toggle is ignored while `isStopInProgress`, the start
-        //   cleared the pending-file Retry, and a file import bumps only
-        //   from `.idle`.
-        // - both History retries are `.fileJob` runs: they keep the #1425
-        //   rule (only their own `.transcribing`, never over a dictation), and
-        //   a file import that starts after them moves the generation on.
         let sessionGenerationAtStart = appState?.transcriptionSessionGeneration
 
         // If a run of the SAME kind is in flight, cancel it so the latest
@@ -107,35 +108,13 @@ extension TranscriptionPipeline {
         var capturedPostProcessingProvider: String = "unknown"
         var capturedShouldRunPostProcessing: Bool = false
         var capturedIsHyperwhisperTranscription: Bool = false
-        // Base thresholds cover fixed overhead (network round-trip, model warmup,
-        // queueing). HYPERWHISPER-P3: these used to be flat cutoffs, so a routine
-        // multi-minute dictation (which legitimately takes longer to transcribe
-        // than a 10s clip) tripped the same 8s bar as a 10s clip and flooded
-        // Sentry with "slow" events that were really just long recordings.
-        // `slowTranscriptionPerAudioSecondMs` adds an allowance proportional to
-        // the audio actually sent to the provider, so the bar scales with input
-        // size instead of penalizing longer (but proportionally fast) calls.
-        let slowTranscriptionThresholdMs = 8_000
-        let slowTranscriptionWithPostProcessingThresholdMs = 15_000
-        let slowTranscriptionWithLocalLLMThresholdMs = 45_000
-        let slowTranscriptionPerAudioSecondMs = 150.0
 
         let transcriptionStart = Date()
         var stage = "start"
         var stageStart = transcriptionStart
         var stageTimeline: [String] = []
 
-        // Resolve audio duration concurrently with the transcription itself so it
-        // doesn't add latency to the hot path. Prefers the caller-supplied duration
-        // (e.g. the VAD-trimmed length the audio pipeline already computed) and
-        // falls back to reading the file directly for callers that don't have it.
-        let audioDurationTask = Task<Double, Never> {
-            if let audioDurationSeconds, audioDurationSeconds > 0 { return audioDurationSeconds }
-            let asset = AVURLAsset(url: audioURL)
-            guard let durationCM = try? await asset.load(.duration) else { return 0 }
-            let seconds = CMTimeGetSeconds(durationCM)
-            return seconds.isFinite && seconds > 0 ? seconds : 0
-        }
+        let audioDurationTask = Self.makeAudioDurationTask(audioURL: audioURL, audioDurationSeconds: audioDurationSeconds)
 
         // Track stage timings for diagnostics and Sentry breadcrumbs.
         func markStage(_ newStage: String) {
@@ -656,61 +635,17 @@ extension TranscriptionPipeline {
             }
 
             let now = Date()
-            let totalElapsedMs = Int(now.timeIntervalSince(transcriptionStart) * 1000)
-            let currentStageElapsedMs = Int(now.timeIntervalSince(stageStart) * 1000)
-            let stageTimelineSnapshot = stageTimeline + ["\(stage)=\(currentStageElapsedMs)ms@\(totalElapsedMs)ms (completed)"]
-            let stageTimelineSummary = stageTimelineSnapshot.joined(separator: " | ")
-            let skippedSuffix = result.postProcessingSkipped ? " · postProcessingSkipped=true" : ""
-            let logMessage =
-                "Transcription completed · provider=\(capturedProviderName) · modePreset=\(reportedModePreset) · totalMs=\(totalElapsedMs) · postProcessed=\(result.wasPostProcessed)\(skippedSuffix) · stageTimeline=\(stageTimelineSummary)"
-
-            let wasPostProcessed = result.wasPostProcessed
-            let isLocalLLM = result.postProcessingProvider == PostProcessingProvider.localLLM.rawValue
-            let audioDurationSecondsResolved = await audioDurationTask.value
-            let durationAllowanceMs = Int(audioDurationSecondsResolved * slowTranscriptionPerAudioSecondMs)
-            let baseThreshold: Int
-            if isLocalLLM {
-                baseThreshold = slowTranscriptionWithLocalLLMThresholdMs
-            } else if wasPostProcessed {
-                baseThreshold = slowTranscriptionWithPostProcessingThresholdMs
-            } else {
-                baseThreshold = slowTranscriptionThresholdMs
-            }
-            let effectiveThreshold = baseThreshold + durationAllowanceMs
-            if totalElapsedMs >= effectiveThreshold {
-                AppLogger.transcription.warning("\(logMessage, privacy: .public)")
-                if AppLogger.isErrorLoggingEnabled {
-                    // Successful slow transcriptions are expected for longer audio,
-                    // cloud providers, and post-processing. Keep local diagnostics
-                    // without creating high-volume non-actionable Sentry issues.
-                    SentryService.addBreadcrumb(
-                        message: "slow_transcription_completed",
-                        category: "transcription.performance",
-                        level: .warning,
-                        data: Self.slowTranscriptionBreadcrumbData(
-                            modePreset: reportedModePreset,
-                            modeIsSystemProvided: mode?.isSystemProvided ?? false,
-                            actualProvider: capturedProviderName,
-                            language: capturedLanguage,
-                            postProcessingMode: capturedPostProcessingMode,
-                            postProcessingProvider: capturedPostProcessingProvider,
-                            shouldRunPostProcessing: capturedShouldRunPostProcessing,
-                            wasPostProcessed: wasPostProcessed,
-                            isHyperwhisperTranscription: capturedIsHyperwhisperTranscription,
-                            totalElapsedMs: totalElapsedMs,
-                            effectiveThresholdMs: effectiveThreshold,
-                            baseThresholdMs: baseThreshold,
-                            audioDurationSeconds: audioDurationSecondsResolved,
-                            durationAllowanceMs: durationAllowanceMs,
-                            finalStage: stage,
-                            stageTimeline: stageTimelineSnapshot,
-                            recordingSessionID: recordingSession?.id?.uuidString ?? "nil"
-                        )
-                    )
-                }
-            } else {
-                AppLogger.transcription.info("\(logMessage, privacy: .public)")
-            }
+            await reportTranscriptionCompleted(
+                result, now: now, audioDurationTask: audioDurationTask,
+                transcriptionStart: transcriptionStart,
+                stage: stage, stageStart: stageStart, stageTimeline: stageTimeline,
+                mode: mode, recordingSession: recordingSession, reportedModePreset: reportedModePreset,
+                capturedProviderName: capturedProviderName, capturedLanguage: capturedLanguage,
+                capturedPostProcessingMode: capturedPostProcessingMode,
+                capturedPostProcessingProvider: capturedPostProcessingProvider,
+                capturedShouldRunPostProcessing: capturedShouldRunPostProcessing,
+                capturedIsHyperwhisperTranscription: capturedIsHyperwhisperTranscription
+            )
 
             return result
         } catch let caught {
@@ -745,79 +680,230 @@ extension TranscriptionPipeline {
                     runningTasks[jobKind] = nil
                     setJobState(.error(message: error.localizedDescription), for: jobKind)
                 }
-                if AppLogger.isErrorLoggingEnabled {
-                    // Include audio + provider context for diagnostics.
-                    let fileExists = FileManager.default.fileExists(atPath: audioURL.path)
-                    let fileReadable = FileManager.default.isReadableFile(atPath: audioURL.path)
-                    let fileSize = (try? FileManager.default.attributesOfItem(atPath: audioURL.path)[.size] as? Int64) ?? -1
-                    let classification = classifyTranscriptionError(error)
-                    let now = Date()
-                    let totalElapsedMs = Int(now.timeIntervalSince(transcriptionStart) * 1000)
-                    let currentStageElapsedMs = Int(now.timeIntervalSince(stageStart) * 1000)
-                    let stageTimelineSnapshot = stageTimeline + ["\(stage)=\(currentStageElapsedMs)ms@\(totalElapsedMs)ms (failed)"]
+                captureTranscriptionFailureInSentry(
+                    error, audioURL: audioURL, stateAtFailure: stateAtFailure,
+                    parakeetFailure: parakeetFailure,
+                    transcriptionStart: transcriptionStart,
+                    stage: stage, stageStart: stageStart, stageTimeline: stageTimeline,
+                    mode: mode, recordingSession: recordingSession, reportedModePreset: reportedModePreset,
+                    capturedProviderName: capturedProviderName, capturedLanguage: capturedLanguage,
+                    capturedModelString: capturedModelString, capturedUseCloud: capturedUseCloud,
+                    capturedPostProcessingMode: capturedPostProcessingMode,
+                    capturedPostProcessingProvider: capturedPostProcessingProvider,
+                    capturedShouldRunPostProcessing: capturedShouldRunPostProcessing,
+                    capturedIsHyperwhisperTranscription: capturedIsHyperwhisperTranscription
+                )
+            }
+            throw error
+        }
+    }
 
-                    var extras = Self.transcriptionFailureExtras(
+    /// Resolve audio duration concurrently with the transcription itself so it
+    /// doesn't add latency to the hot path. Prefers the caller-supplied duration
+    /// (e.g. the VAD-trimmed length the audio pipeline already computed) and
+    /// falls back to reading the file directly for callers that don't have it.
+    private static func makeAudioDurationTask(audioURL: URL, audioDurationSeconds: TimeInterval?) -> Task<Double, Never> {
+        Task<Double, Never> {
+            if let audioDurationSeconds, audioDurationSeconds > 0 { return audioDurationSeconds }
+            let asset = AVURLAsset(url: audioURL)
+            guard let durationCM = try? await asset.load(.duration) else { return 0 }
+            let seconds = CMTimeGetSeconds(durationCM)
+            return seconds.isFinite && seconds > 0 ? seconds : 0
+        }
+    }
+
+    nonisolated static func slowTranscriptionThresholds(
+        isLocalLLM: Bool,
+        wasPostProcessed: Bool,
+        audioDurationSeconds: Double
+    ) -> (baseMs: Int, effectiveMs: Int, durationAllowanceMs: Int) {
+        // Base thresholds cover fixed overhead (network round-trip, model warmup,
+        // queueing). HYPERWHISPER-P3: these used to be flat cutoffs, so a routine
+        // multi-minute dictation (which legitimately takes longer to transcribe
+        // than a 10s clip) tripped the same 8s bar as a 10s clip and flooded
+        // Sentry with "slow" events that were really just long recordings.
+        // `slowTranscriptionPerAudioSecondMs` adds an allowance proportional to
+        // the audio actually sent to the provider, so the bar scales with input
+        // size instead of penalizing longer (but proportionally fast) calls.
+        let slowTranscriptionThresholdMs = 8_000
+        let slowTranscriptionWithPostProcessingThresholdMs = 15_000
+        let slowTranscriptionWithLocalLLMThresholdMs = 45_000
+        let slowTranscriptionPerAudioSecondMs = 150.0
+
+        let durationAllowanceMs = Int(audioDurationSeconds * slowTranscriptionPerAudioSecondMs)
+        let baseThreshold: Int
+        if isLocalLLM {
+            baseThreshold = slowTranscriptionWithLocalLLMThresholdMs
+        } else if wasPostProcessed {
+            baseThreshold = slowTranscriptionWithPostProcessingThresholdMs
+        } else {
+            baseThreshold = slowTranscriptionThresholdMs
+        }
+        let effectiveThreshold = baseThreshold + durationAllowanceMs
+        return (baseThreshold, effectiveThreshold, durationAllowanceMs)
+    }
+
+    private func reportTranscriptionCompleted(
+        _ result: TranscriptionResult,
+        now: Date,
+        audioDurationTask: Task<Double, Never>,
+        transcriptionStart: Date,
+        stage: String,
+        stageStart: Date,
+        stageTimeline: [String],
+        mode: Mode?,
+        recordingSession: RecordingSession?,
+        reportedModePreset: String,
+        capturedProviderName: String,
+        capturedLanguage: String,
+        capturedPostProcessingMode: String,
+        capturedPostProcessingProvider: String,
+        capturedShouldRunPostProcessing: Bool,
+        capturedIsHyperwhisperTranscription: Bool
+    ) async {
+        let totalElapsedMs = Int(now.timeIntervalSince(transcriptionStart) * 1000)
+        let currentStageElapsedMs = Int(now.timeIntervalSince(stageStart) * 1000)
+        let stageTimelineSnapshot = stageTimeline + ["\(stage)=\(currentStageElapsedMs)ms@\(totalElapsedMs)ms (completed)"]
+        let stageTimelineSummary = stageTimelineSnapshot.joined(separator: " | ")
+        let skippedSuffix = result.postProcessingSkipped ? " · postProcessingSkipped=true" : ""
+        let logMessage =
+            "Transcription completed · provider=\(capturedProviderName) · modePreset=\(reportedModePreset) · totalMs=\(totalElapsedMs) · postProcessed=\(result.wasPostProcessed)\(skippedSuffix) · stageTimeline=\(stageTimelineSummary)"
+
+        let wasPostProcessed = result.wasPostProcessed
+        let isLocalLLM = result.postProcessingProvider == PostProcessingProvider.localLLM.rawValue
+        let audioDurationSecondsResolved = await audioDurationTask.value
+        let (baseThreshold, effectiveThreshold, durationAllowanceMs) = Self.slowTranscriptionThresholds(
+            isLocalLLM: isLocalLLM,
+            wasPostProcessed: wasPostProcessed,
+            audioDurationSeconds: audioDurationSecondsResolved
+        )
+        if totalElapsedMs >= effectiveThreshold {
+            AppLogger.transcription.warning("\(logMessage, privacy: .public)")
+            if AppLogger.isErrorLoggingEnabled {
+                // Successful slow transcriptions are expected for longer audio,
+                // cloud providers, and post-processing. Keep local diagnostics
+                // without creating high-volume non-actionable Sentry issues.
+                SentryService.addBreadcrumb(
+                    message: "slow_transcription_completed",
+                    category: "transcription.performance",
+                    level: .warning,
+                    data: Self.slowTranscriptionBreadcrumbData(
                         modePreset: reportedModePreset,
                         modeIsSystemProvided: mode?.isSystemProvided ?? false,
                         actualProvider: capturedProviderName,
-                        modelString: capturedModelString,
-                        useCloud: capturedUseCloud,
                         language: capturedLanguage,
                         postProcessingMode: capturedPostProcessingMode,
                         postProcessingProvider: capturedPostProcessingProvider,
                         shouldRunPostProcessing: capturedShouldRunPostProcessing,
+                        wasPostProcessed: wasPostProcessed,
                         isHyperwhisperTranscription: capturedIsHyperwhisperTranscription,
-                        audioURL: audioURL,
-                        fileExists: fileExists,
-                        fileReadable: fileReadable,
-                        fileSizeBytes: fileSize,
-                        error: error,
-                        classification: classification,
-                        stage: stage,
-                        stageElapsedMs: currentStageElapsedMs,
                         totalElapsedMs: totalElapsedMs,
+                        effectiveThresholdMs: effectiveThreshold,
+                        baseThresholdMs: baseThreshold,
+                        audioDurationSeconds: audioDurationSecondsResolved,
+                        durationAllowanceMs: durationAllowanceMs,
+                        finalStage: stage,
                         stageTimeline: stageTimelineSnapshot,
-                        transcriptionState: stateAtFailure,
                         recordingSessionID: recordingSession?.id?.uuidString ?? "nil"
                     )
-
-                    // The status also goes on a TAG, not just an extra. Sentry's
-                    // server-side scrubbing turns the `errorCategory` /
-                    // `errorKind` extras into "[Filtered]" on exactly the auth
-                    // events HYPERWHISPER-T2 is made of, while the `error_class`
-                    // tag carrying the same value survives. A tag is also the
-                    // only form you can search and group by, which is the whole
-                    // point of separating the 401s from the 403s. Low
-                    // cardinality: an HTTP status, or absent.
-                    var errorTags: [String: String] = [
-                        "component": "transcription",
-                        "error_class": classification.category,
-                        "error_stage": stage
-                    ]
-                    if let httpStatus = classification.httpStatus {
-                        errorTags["error_http_status"] = String(httpStatus)
-                    }
-
-                    if let parakeetFailure {
-                        errorTags.merge(parakeetFailure.tags) { _, value in value }
-                        extras["model_files_present"] = parakeetFailure.filesPresent
-                    }
-
-                    if shouldCaptureTranscriptionErrorInSentry(error, parakeetFailure: parakeetFailure) {
-                        SentryService.capture(
-                            error: Self.sentrySafeTranscriptionError(error),
-                            message: "TranscriptionPipeline.transcribeWithDetails failed",
-                            extras: extras,
-                            tags: errorTags,
-                            fingerprint: Self.sentryFingerprintForTranscriptionFailure(
-                                classification: classification,
-                                stage: stage
-                            )
-                        )
-                    }
-                }
+                )
             }
-            throw error
+        } else {
+            AppLogger.transcription.info("\(logMessage, privacy: .public)")
+        }
+    }
+
+    private func captureTranscriptionFailureInSentry(
+        _ error: Error,
+        audioURL: URL,
+        stateAtFailure: TranscriptionState,
+        parakeetFailure: ParakeetProvider.FailureDiagnostics?,
+        transcriptionStart: Date,
+        stage: String,
+        stageStart: Date,
+        stageTimeline: [String],
+        mode: Mode?,
+        recordingSession: RecordingSession?,
+        reportedModePreset: String,
+        capturedProviderName: String,
+        capturedLanguage: String,
+        capturedModelString: String,
+        capturedUseCloud: Bool,
+        capturedPostProcessingMode: String,
+        capturedPostProcessingProvider: String,
+        capturedShouldRunPostProcessing: Bool,
+        capturedIsHyperwhisperTranscription: Bool
+    ) {
+        if AppLogger.isErrorLoggingEnabled {
+            // Include audio + provider context for diagnostics.
+            let fileExists = FileManager.default.fileExists(atPath: audioURL.path)
+            let fileReadable = FileManager.default.isReadableFile(atPath: audioURL.path)
+            let fileSize = (try? FileManager.default.attributesOfItem(atPath: audioURL.path)[.size] as? Int64) ?? -1
+            let classification = classifyTranscriptionError(error)
+            let now = Date()
+            let totalElapsedMs = Int(now.timeIntervalSince(transcriptionStart) * 1000)
+            let currentStageElapsedMs = Int(now.timeIntervalSince(stageStart) * 1000)
+            let stageTimelineSnapshot = stageTimeline + ["\(stage)=\(currentStageElapsedMs)ms@\(totalElapsedMs)ms (failed)"]
+
+            var extras = Self.transcriptionFailureExtras(
+                modePreset: reportedModePreset,
+                modeIsSystemProvided: mode?.isSystemProvided ?? false,
+                actualProvider: capturedProviderName,
+                modelString: capturedModelString,
+                useCloud: capturedUseCloud,
+                language: capturedLanguage,
+                postProcessingMode: capturedPostProcessingMode,
+                postProcessingProvider: capturedPostProcessingProvider,
+                shouldRunPostProcessing: capturedShouldRunPostProcessing,
+                isHyperwhisperTranscription: capturedIsHyperwhisperTranscription,
+                audioURL: audioURL,
+                fileExists: fileExists,
+                fileReadable: fileReadable,
+                fileSizeBytes: fileSize,
+                error: error,
+                classification: classification,
+                stage: stage,
+                stageElapsedMs: currentStageElapsedMs,
+                totalElapsedMs: totalElapsedMs,
+                stageTimeline: stageTimelineSnapshot,
+                transcriptionState: stateAtFailure,
+                recordingSessionID: recordingSession?.id?.uuidString ?? "nil"
+            )
+
+            // The status also goes on a TAG, not just an extra. Sentry's
+            // server-side scrubbing turns the `errorCategory` /
+            // `errorKind` extras into "[Filtered]" on exactly the auth
+            // events HYPERWHISPER-T2 is made of, while the `error_class`
+            // tag carrying the same value survives. A tag is also the
+            // only form you can search and group by, which is the whole
+            // point of separating the 401s from the 403s. Low
+            // cardinality: an HTTP status, or absent.
+            var errorTags: [String: String] = [
+                "component": "transcription",
+                "error_class": classification.category,
+                "error_stage": stage
+            ]
+            if let httpStatus = classification.httpStatus {
+                errorTags["error_http_status"] = String(httpStatus)
+            }
+
+            if let parakeetFailure {
+                errorTags.merge(parakeetFailure.tags) { _, value in value }
+                extras["model_files_present"] = parakeetFailure.filesPresent
+            }
+
+            if shouldCaptureTranscriptionErrorInSentry(error, parakeetFailure: parakeetFailure) {
+                SentryService.capture(
+                    error: Self.sentrySafeTranscriptionError(error),
+                    message: "TranscriptionPipeline.transcribeWithDetails failed",
+                    extras: extras,
+                    tags: errorTags,
+                    fingerprint: Self.sentryFingerprintForTranscriptionFailure(
+                        classification: classification,
+                        stage: stage
+                    )
+                )
+            }
         }
     }
 
