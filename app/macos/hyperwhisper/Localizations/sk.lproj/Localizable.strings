@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Došlo k neznámej chybe";
 "app.microphone.permission.message" = "HyperWhisper potrebuje prístup k mikrofónu na prepis zvuku.\n\nPerejdite na Nastavenia systému > Súkromie a bezpečnosť > Mikrofón a povoľte prístup pre HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper ukladá nahrávky do zložky v Dokumentoch, aby ich boli ľahko nájsť: Dokumenty/hyperwhisper/recordings. macOS môže požiadať o povolenie pri prvom pokuse o uloženie. Ak nechcete udeliť prístup, môžeme nahrávky uložiť do súkromnej zložky aplikácie.";
+"app.recordings.location.message" = "Nahrávky sa ukladajú do Documents/hyperwhisper/recordings, aby ste ich ľahko našli. macOS môže pri prvom použití požiadať o povolenie.\n\nNamiesto toho môžete použiť súkromný priečinok aplikácie.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Uprav tieto režimy a vyber iný model pred jeho odstránením.";
 "modes.postProcessing.sectionTitle" = "Následné spracovanie";
 "modes.postProcessing.modeLabel" = "Režim";
 "modes.postProcessing.modeTitle" = "Následné spracovanie";
-"modes.postProcessing.modeDescription" = "Vyberte spôsob spracúvania prepisov:\n\n• Vypnuté: Bez následného spracúvania, surový prepis\n• Cloud (AI): Zlepšovanie poháňané AI (vyžaduje internet)\n• Lokálne: Používa lokálne LLM ako Gemma cez llama.cpp\n\nCloudové spracovanie odosiela text do vybraného poskytovateľa AI. Lokálny režim ostáva na vašom počítači, ale potrebuje spustený lokálny server.";
+"modes.postProcessing.modeDescription" = "Vypnuté: surový prepis.\n\nCloud (AI): AI vylepšuje text. Vyžaduje internet a text odošle vybranému poskytovateľovi AI.\n\nLokálne: model vo vašom Macu, napríklad Gemma, vylepšuje text. Zostáva vo vašom počítači, ale musí byť spustený lokálny server.";
 "modes.postProcessing.providerLabel" = "Poskytovateľ";
 "modes.postProcessing.apiKeyMissing" = "%@ API kľúč nie je nakonfigurovaný. Pridajte ho v Nastaveniach, aby ste umožnili následné spracovanie.";
 "modes.postProcessing.configure" = "Konfigurovať v Nastaveniach";

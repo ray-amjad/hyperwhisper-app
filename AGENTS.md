@@ -34,6 +34,10 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 The macOS and Windows apps and the Linux package cannot be built in a sandbox. When you touched one, the last lines name the workflow to start by hand on your branch (`gh workflow run macos-ci.yml --ref <branch>`); it must be green on that commit before the merge.
 </important>
 
+<important if="you are writing or changing text that customers read: a screen, a message, an error, an email or a landing page">
+One idea per sentence. At most 40 words in one block (a paragraph, a list item, a card description). Say what to do first, and leave out how it works inside. Never cut a limit, a deadline, a price or a security warning to get there: use another short block. `node tools/check-copy-length.mjs` fails on new or reworded text that is longer. If a text must be longer, put `copy-length: <reason>` in a comment above it. Legal pages, blog posts, guides, comparison pages and lessons are not covered.
+</important>
+
 <important if="you are adding, rotating, or referencing any secret, API key, or credential">
 
 **Infisical is the single source of truth for all secrets**, and auto-syncs out to:

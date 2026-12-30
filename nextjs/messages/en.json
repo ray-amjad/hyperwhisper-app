@@ -216,7 +216,7 @@
       },
       "apiKey": {
         "question": "Do I need to pay for API access?",
-        "answer": "You bring your own API key for the following providers: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox, and Google Gemini. Some providers offer free credits to new users; Deepgram offers $200, AssemblyAI offers $50. This works out significantly cheaper in the long-run than any subscription. \n\nYou can also use HyperWhisper Cloud (built-in) which requires no API key and is pay-as-you-go.\n\nBut remember, the local offline mode works without any API key and is completely free."
+        "answer": "You can use your own key from Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox and Google Gemini.\n\nSome give new users free credits: Deepgram $200, AssemblyAI $50. Your own key works out significantly cheaper in the long run than any subscription.\n\nNo key? Use HyperWhisper Cloud and pay as you go. Or use local offline mode, which is completely free."
       },
       "languages": {
         "question": "What languages does it support?",
@@ -236,11 +236,11 @@
       },
       "cloud": {
         "question": "What is HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud is a built-in cloud transcription aimed at less technical users who want to get started quickly.\n\nIt's pay-as-you-go credits. You top up from as little as $5 (1,000 credits per $1) and spend them only as you transcribe. Your first credit purchase automatically creates your Account Key, so there's nothing else to buy.\n    \nHyperWhisper Cloud gives you 12 transcription providers, from Groq Whisper to ElevenLabs Scribe v2 (see [the full list and rates](https://hyperwhisper.com/docs/cloud-credits)). New installs start on ElevenLabs Scribe v2. Post-processing is automatic and new installs start on Claude Haiku 5.5. We store nothing besides how many credits you consumed, and we've opted you out of model training on every upstream provider we use. See our [Data Privacy guide](https://hyperwhisper.com/docs/data-privacy) for details.\n\nCredits are spent at the providers' own processing cost — no markup on transcription. Checkout adds a flat 6% payment-processing fee, shown as a separate line item. Unused credits expire after 12 months (see below).\n\nFor peace of mind, the entire app is open source under Apache-2.0 — including the Cloud backend. You can read every line of code that runs between your app and the providers we proxy to [on GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Cloud transcription that is built in, so you can start quickly.\n\n**Price:** pay as you go, from $5 (1,000 credits per $1), with no markup on transcription. Checkout adds a flat 6% payment-processing fee, shown separately. Unused credits expire after 12 months.\n\n**Start:** your first purchase creates your Account Key.\n\n**Models:** 12 transcription providers (see [the full list and rates](https://hyperwhisper.com/docs/cloud-credits)). New installs start on ElevenLabs Scribe v2, and Claude Haiku 5.5 cleans up the text automatically.\n\n**Privacy:** we store nothing besides how many credits you consumed. We've opted you out of model training on every upstream provider we use. See our [Data Privacy guide](https://hyperwhisper.com/docs/data-privacy).\n\n**Open source:** the apps and the Cloud backend, under Apache-2.0. Read the code [on GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "creditExpiry": {
         "question": "Do my Cloud credits expire?",
-        "answer": "Yes — credits expire 12 months after purchase. This is a standard accounting and liability safeguard, and it's the same 12-month policy used by providers like OpenAI, Google, Anthropic, and OpenRouter. When you transcribe, your oldest credits are always spent first, so the ones closest to expiring are used before any newer top-ups."
+        "answer": "Yes, 12 months after purchase.\n\nWe always spend your oldest credits first."
       },
       "dataTraining": {
         "question": "Will my voice data be used to train AI models?",
@@ -252,7 +252,7 @@
       },
       "lifetime": {
         "question": "Is there a subscription?",
-        "answer": "No — never. HyperWhisper is an open-source app you own, not a subscription you rent. Download it free and use local, offline transcription at no cost forever. When you want zero-setup cloud transcription, HyperWhisper Cloud is simple pay-as-you-go credits — top up only when you need to, with no monthly fees and nothing to cancel."
+        "answer": "No, never. Download the app and use offline transcription at no cost, forever.\n\nWant cloud transcription with no setup? Buy HyperWhisper Cloud credits when you need them. There are no monthly fees and nothing to cancel."
       },
       "refund": {
         "question": "What's your refund policy?",

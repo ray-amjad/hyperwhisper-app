@@ -97,7 +97,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "An unknown error occurred";
 "app.microphone.permission.message" = "HyperWhisper needs access to your microphone to transcribe audio.\n\nPlease go to System Settings > Privacy & Security > Microphone and enable access for HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper saves recordings to a folder in your Documents so they're easy to find: Documents/hyperwhisper/recordings. macOS may ask for permission the first time we try to save there. If you'd rather not grant access, we can store recordings in a private app folder instead.";
+"app.recordings.location.message" = "Recordings go to Documents/hyperwhisper/recordings, so they're easy to find. macOS may ask for permission the first time.\n\nYou can use a private app folder instead.";
 
 // MARK: - Settings
 
@@ -752,7 +752,7 @@
 "modes.postProcessing.sectionTitle" = "Post Processing";
 "modes.postProcessing.modeLabel" = "Mode";
 "modes.postProcessing.modeTitle" = "Post-Processing";
-"modes.postProcessing.modeDescription" = "Choose how transcriptions are processed:\n\n• Off: No post-processing, raw transcription\n• Cloud (AI): AI-powered enhancement (requires internet)\n• Local: Uses an on-device LLM such as Gemma via llama.cpp\n\nCloud processing sends text to your selected AI provider. Local mode stays on your machine but needs the local server running.";
+"modes.postProcessing.modeDescription" = "Off: the raw transcription.\n\nCloud (AI): AI improves the text. Needs internet and sends the text to your selected AI provider.\n\nLocal: a model on your Mac, such as Gemma, improves the text. It stays on your machine but needs the local server running.";
 "modes.postProcessing.providerLabel" = "Provider";
 "modes.postProcessing.apiKeyMissing" = "%@ API key not configured. Add it in Settings to enable post-processing.";
 "modes.postProcessing.configure" = "Configure in Settings";

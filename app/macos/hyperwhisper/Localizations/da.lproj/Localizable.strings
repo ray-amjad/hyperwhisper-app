@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Der opstod en ukendt fejl";
 "app.microphone.permission.message" = "HyperWhisper har brug for adgang til din mikrofon for at transskribere lyd.\n\nGå venligst til Systemindstillinger > Anonymitet og sikkerhed > Mikrofon og aktiver adgang for HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper gemmer optagelser i en mappe i dine Dokumenter, så de er nemme at finde: Dokumenter/hyperwhisper/recordings. macOS kan bede om tilladelse første gang, vi prøver at gemme der. Hvis du foretrækker ikke at give adgang, kan vi gemme optagelser i en privat appmappe i stedet.";
+"app.recordings.location.message" = "Optagelser gemmes i Documents/hyperwhisper/recordings, så de er nemme at finde. macOS kan bede om tilladelse første gang.\n\nDu kan bruge en privat appmappe i stedet.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Rediger disse tilstande for at vælge en anden model, inden du fjerner den.";
 "modes.postProcessing.sectionTitle" = "Efterbehandling";
 "modes.postProcessing.modeLabel" = "Tilstand";
 "modes.postProcessing.modeTitle" = "Efterbehandling";
-"modes.postProcessing.modeDescription" = "Vælg, hvordan transskriptioner behandles:\n\n• Fra: Ingen efterbehandling, rå transskription\n• Sky (AI): AI-drevet forbedring (kræver internet)\n• Lokal: Bruger en lokal LLM som Gemma via llama.cpp\n\nSkybehandling sender tekst til din valgte AI-udbyder. Lokal tilstand forbliver på din maskine, men kræver, at den lokale server kører.";
+"modes.postProcessing.modeDescription" = "Fra: rå transskription.\n\nSky (AI): AI forbedrer teksten. Kræver internet og sender teksten til din valgte AI-udbyder.\n\nLokal: En model på din Mac, f.eks. Gemma, forbedrer teksten. Den bliver på din maskine, men kræver, at den lokale server kører.";
 "modes.postProcessing.providerLabel" = "Udbyder";
 "modes.postProcessing.apiKeyMissing" = "%@ API-nøgle ikke konfigureret. Tilføj den i Indstillinger for at aktivere efterbehandling.";
 "modes.postProcessing.configure" = "Konfigurer i Indstillinger";

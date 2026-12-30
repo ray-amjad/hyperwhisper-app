@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "不明なエラーが発生しました";
 "app.microphone.permission.message" = "HyperWhisperが音声を文字起こしするにはマイクへのアクセスが必要です。\n\nシステム設定 > プライバシーとセキュリティ > マイクに移動し、HyperWhisperのアクセスを有効にしてください。";
-"app.recordings.location.message" = "HyperWhisperは録音をDocumentsフォルダに保存して見つけやすくします：Documents/hyperwhisper/recordings。初めて保存するときにmacOSがアクセス許可を求めることがあります。アクセスを許可したくない場合は、プライベートアプリフォルダに保存することもできます。";
+"app.recordings.location.message" = "録音はDocuments/hyperwhisper/recordingsに保存されるので、簡単に見つけられます。初回はmacOSが許可を求めることがあります。\n\n代わりにプライベートアプリフォルダを使うこともできます。";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "後処理";
 "modes.postProcessing.modeLabel" = "モード";
 "modes.postProcessing.modeTitle" = "後処理";
-"modes.postProcessing.modeDescription" = "文字起こしの処理方法を選択します。\n\n• オフ: 後処理なしで生の文字起こしを使用\n• クラウド (AI): インターネット接続が必要な AI 強化\n• ローカル: Gemma などのローカル LLM を使用\n\nクラウド処理は選択した AI プロバイダーにテキストを送信します。ローカルモードは端末上で完結しますが、ローカルサーバーの起動が必要です。";
+"modes.postProcessing.modeDescription" = "オフ：文字起こしの生テキスト。\n\nクラウド (AI)：AIがテキストを改善します。インターネットが必要で、選択したAIプロバイダーにテキストを送信します。\n\nローカル：GemmaなどMac上のモデルがテキストを改善します。テキストは端末内にとどまりますが、ローカルサーバーの起動が必要です。";
 "modes.postProcessing.providerLabel" = "プロバイダー";
 "modes.postProcessing.apiKeyMissing" = "%@ の API キーが設定されていません。後処理を有効にするには設定で追加してください。";
 "modes.postProcessing.configure" = "設定を開く";

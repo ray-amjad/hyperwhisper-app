@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Įvyko nežinoma klaida";
 "app.microphone.permission.message" = "HyperWhisper reikalingas prieigos prie jūsų mikrofo leidimas, kad transkribuotų audio.\n\nEikite į Sistemos nustatymai > Privatumas ir sauga > Mikrofon ir suteikite prieigą HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper įrašus išsaugo aplankoje jūsų Dokumentuose, todėl juos lengva rasti: Documents/hyperwhisper/recordings. macOS gali paprašyti leidimo pirmą kartą bandydami joje išsaugoti. Jei nenorite suteikti prieigos, galime įrašus saugoti privačiame programos aplankale.";
+"app.recordings.location.message" = "Įrašai išsaugomi Documents/hyperwhisper/recordings, kad juos būtų lengva rasti. macOS pirmą kartą gali paprašyti leidimo.\n\nVietoj to galite naudoti privatų programos aplanką.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "modes.postProcessing.sectionTitle" = "Po apdorojimas";
 "modes.postProcessing.modeLabel" = "Režimas";
 "modes.postProcessing.modeTitle" = "Po apdorojimas";
-"modes.postProcessing.modeDescription" = "Pasirinkite, kaip transkripcijos apdorojamos:\n\n• Išjungta: Nėra post apdorojimo, grali transkripija\n• Debesys (AI): AI turtinginta patobulinimas (reikalingas internetas)\n• Vietinis: Naudoja vietinį LLM, tokį kaip Gemma per llama.cpp\n\nDebesies apdorojimas siunčia tekstą jūsų pasirinktam AI teikėjui. Vietinis režimas išlieka jūsų mašinoje, tačiau reikalauja, jei vietinis serveris veiktų.";
+"modes.postProcessing.modeDescription" = "Išjungta: neapdorota transkripcija.\n\nDebesys (AI): AI pagerina tekstą. Reikia interneto, tekstas siunčiamas jūsų pasirinktam AI teikėjui.\n\nVietinis: jūsų Mac esantis modelis, pvz., Gemma, pagerina tekstą. Jis lieka jūsų įrenginyje, bet reikia veikiančio vietinio serverio.";
 "modes.postProcessing.providerLabel" = "Teikėjas";
 "modes.postProcessing.apiKeyMissing" = "%@ API raktas nesukonfigūruotas. Pridėkite jį nustatymuose, jei norite suaktyvinti post apdorojimą.";
 "modes.postProcessing.configure" = "Sukonfigūruoti nustatymuose";

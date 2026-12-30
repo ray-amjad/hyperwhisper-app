@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Måste jag betala för API-åtkomst?",
-        "answer": "Du använder din egen API-nyckel för följande leverantörer: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox och Google Gemini. Vissa leverantörer erbjuder gratiskrediter till nya användare; Deepgram erbjuder $200 och AssemblyAI erbjuder $50. På lång sikt är detta betydligt billigare än vilket abonnemang som helst. \n\nDu kan också använda HyperWhisper Cloud (inbyggt), som inte kräver API-nyckel och körs med pay-as-you-go.\n\nKom ihåg: det lokala offlineläget fungerar utan API-nyckel och är helt gratis."
+        "answer": "Du kan använda din egen nyckel från Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox och Google Gemini.\n\nVissa ger nya användare gratiskrediter: Deepgram $200, AssemblyAI $50. Din egen nyckel blir betydligt billigare i längden än vilket abonnemang som helst.\n\nIngen nyckel? Använd HyperWhisper Cloud och betala efter användning. Eller använd det lokala offlineläget, som är helt gratis."
       },
       "languages": {
         "question": "Vilka språk stöds?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Vad är HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud är en inbyggd molntranskribering riktad till mindre tekniska användare som vill komma igång snabbt.\n\nDet är krediter enligt pay-as-you-go. Du fyller på från så lite som $5 (1 000 krediter per $1) och förbrukar dem först när du transkriberar. Ditt första kreditköp skapar automatiskt din Account Key, så det finns inget annat att köpa.\n    \nHyperWhisper Cloud ger dig 12 transkriberingsleverantörer, från Groq Whisper till ElevenLabs Scribe v2 (se [hela listan och priserna](https://hyperwhisper.com/docs/cloud-credits)). Nya installationer börjar med ElevenLabs Scribe v2. Efterbehandling sker automatiskt och nya installationer börjar med Claude Haiku 5.5. Vi lagrar inget annat än hur många krediter du förbrukat, och vi har valt bort dig från modellträning hos varje leverantör vi använder. Se vår [guide om dataintegritet](https://hyperwhisper.com/docs/data-privacy) för detaljer.\n\nKrediter förbrukas till leverantörernas egen bearbetningskostnad — inget påslag på transkribering. I kassan tillkommer en fast avgift på 6% för betalningshantering, som visas som en separat rad. Oanvända krediter förfaller efter 12 månader (se nedan).\n\nFör trygghetens skull är hela appen öppen källkod under Apache-2.0 — inklusive Cloud-backenden. Du kan läsa varje kodrad som körs mellan din app och leverantörerna vi vidarebefordrar till [på GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Inbyggd molntranskribering så att du snabbt kan komma igång.\n\n**Pris:** betala efter användning, från $5 (1 000 krediter per $1), utan påslag på transkribering. I kassan tillkommer en fast avgift på 6% för betalningshantering, som visas separat. Oanvända krediter förfaller efter 12 månader.\n\n**Start:** ditt första köp skapar din Account Key.\n\n**Modeller:** 12 transkriberingsleverantörer (se [hela listan och priserna](https://hyperwhisper.com/docs/cloud-credits)). Nya installationer börjar med ElevenLabs Scribe v2 och Claude Haiku 5.5 förbättrar texten automatiskt.\n\n**Integritet:** vi lagrar inget annat än hur många krediter du förbrukat. Vi har valt bort dig från modellträning hos varje leverantör vi använder. Se vår [guide om dataintegritet](https://hyperwhisper.com/docs/data-privacy).\n\n**Öppen källkod:** apparna och Cloud-backenden under Apache-2.0. Läs koden [på GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Kommer mina röstdata att användas för att träna AI-modeller?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Finns det någon prenumeration?",
-        "answer": "Nej — aldrig. HyperWhisper är en app med öppen källkod som du äger, inte en prenumeration du hyr. Ladda ner den gratis och använd lokal transkribering offline utan kostnad för alltid. När du vill ha molntranskribering utan installation är HyperWhisper Cloud enkla krediter enligt pay-as-you-go — fyll på bara när du behöver, utan månadsavgifter och utan något att säga upp."
+        "answer": "Nej, aldrig. Ladda ner appen och använd offline-transkribering gratis för alltid.\n\nVill du ha molntranskribering utan installation? Köp HyperWhisper Cloud-krediter när du behöver dem. Det finns inga månadsavgifter och inget att säga upp."
       },
       "deviceLimit": {
         "question": "Hur många enheter kan jag använda min kontonyckel på?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Förfaller mina Cloud-krediter?",
-        "answer": "Ja — krediter förfaller 12 månader efter köpet. Detta är en vanlig redovisnings- och ansvarsmässig säkerhetsåtgärd, och det är samma 12-månaderspolicy som används av leverantörer som OpenAI, Google, Anthropic och OpenRouter. När du transkriberar förbrukas alltid dina äldsta krediter först, så de som är närmast att förfalla används före eventuella nyare påfyllningar."
+        "answer": "Ja, 12 månader efter köpet.\n\nVi förbrukar alltid dina äldsta krediter först."
       },
       "dataStorage": {
         "question": "Lagrar ni mitt ljud eller mina transkriberingar?",

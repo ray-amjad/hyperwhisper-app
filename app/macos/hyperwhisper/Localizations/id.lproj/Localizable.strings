@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Terjadi kesalahan yang tidak diketahui";
 "app.microphone.permission.message" = "HyperWhisper memerlukan akses ke mikrofon Anda untuk metranskripsi audio.\n\nSilakan buka Pengaturan Sistem > Privasi & Keamanan > Mikrofon dan aktifkan akses untuk HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper menyimpan rekaman ke folder di Dokumen Anda agar mudah ditemukan: Dokumen/hyperwhisper/recordings. macOS mungkin meminta izin saat pertama kali kami mencoba menyimpan di sana. Jika Anda lebih suka tidak memberikan akses, kami dapat menyimpan rekaman di folder aplikasi pribadi sebagai gantinya.";
+"app.recordings.location.message" = "Rekaman disimpan di Documents/hyperwhisper/recordings agar mudah ditemukan. macOS mungkin meminta izin untuk pertama kalinya.\n\nAnda dapat menggunakan folder aplikasi pribadi sebagai gantinya.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edit mode tersebut untuk memilih model yang berbeda sebelum menghapusnya.";
 "modes.postProcessing.sectionTitle" = "Pascapemrosesan";
 "modes.postProcessing.modeLabel" = "Mode";
 "modes.postProcessing.modeTitle" = "Pascapemrosesan";
-"modes.postProcessing.modeDescription" = "Pilih bagaimana transkripsi diproses:\n\n• Nonaktif: Tidak ada pascapemrosesan, transkripsi mentah\n• Cloud (AI): Peningkatan bertenaga AI (memerlukan internet)\n• Lokal: Menggunakan LLM di perangkat seperti Gemma melalui llama.cpp\n\nPemrosesan cloud mengirim teks ke penyedia AI yang Anda pilih. Mode lokal tetap di mesin Anda tetapi memerlukan server lokal yang berjalan.";
+"modes.postProcessing.modeDescription" = "Nonaktif: transkripsi mentah.\n\nCloud (AI): AI menyempurnakan teks. Memerlukan internet dan mengirim teks ke penyedia AI pilihan Anda.\n\nLokal: model di Mac Anda, seperti Gemma, menyempurnakan teks. Teks tetap di perangkat Anda, tetapi server lokal harus berjalan.";
 "modes.postProcessing.providerLabel" = "Penyedia";
 "modes.postProcessing.apiKeyMissing" = "Kunci API %@ tidak dikonfigurasi. Tambahkan di Pengaturan untuk mengaktifkan pascapemrosesan.";
 "modes.postProcessing.configure" = "Konfigurasi di Pengaturan";

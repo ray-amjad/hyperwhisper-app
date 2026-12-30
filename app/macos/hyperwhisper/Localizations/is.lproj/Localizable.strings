@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Óþekkt villa kom upp";
 "app.microphone.permission.message" = "HyperWhisper þarf aðgang að hljóðnemanum þínum til að afrituð hljóð.\n\nFarðu í Kerfisstillingar > Persónuvernd og öryggi > Hljóðnemi og virkjaðu aðgang fyrir HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper vistar upptökur í möppu í skjölunum þínum svo þær séu auðfinnanleg: Skjöl/hyperwhisper/recordings. macOS gæti spurt um leyfi í fyrsta skipti sem við reynum að vista þar. Ef þú vilt ekki veita aðgang, getum við geymt upptökur í einkamöppu forritsins í staðinn.";
+"app.recordings.location.message" = "Upptökur vistast í Documents/hyperwhisper/recordings svo auðvelt sé að finna þær. macOS gæti beðið um leyfi í fyrsta skipti.\n\nÞú getur notað einkamöppu appsins í staðinn.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "modes.postProcessing.sectionTitle" = "Eftirvinnsla";
 "modes.postProcessing.modeLabel" = "Hamur";
 "modes.postProcessing.modeTitle" = "Eftirvinnsla";
-"modes.postProcessing.modeDescription" = "Veldu hvernig afritanir eru unnar:\n\n• Af: Engin eftirvinnsla, hrá afritun\n• Skýið (gervigreind): Gervigreindarknúin aukning (krefst internets)\n• Staðbundið: Notar á-tæki LLM eins og Gemma í gegnum llama.cpp\n\nSkýjavinnsla sendir texta til valins gervigreindarveitanda þíns. Staðbundinn hamur heldur sig á vélinni þinni en þarf staðbundna netþjóninn í gangi.";
+"modes.postProcessing.modeDescription" = "Af: hrá umritun.\n\nCloud (AI): AI bætir textann. Krefst internets og sendir textann til valinnar AI-veitu.\n\nStaðbundið: líkan á Mac-tölvunni þinni, eins og Gemma, bætir textann. Það helst á vélinni þinni en krefst þess að staðbundni þjónninn sé í gangi.";
 "modes.postProcessing.providerLabel" = "Þjónustuaðili";
 "modes.postProcessing.apiKeyMissing" = "%@ API lykill ekki stilltur. Bættu honum við í stillingum til að virkja eftirvinnslu.";
 "modes.postProcessing.configure" = "Stilla í stillingum";

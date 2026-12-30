@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Đã xảy ra lỗi không xác định";
 "app.microphone.permission.message" = "HyperWhisper cần quyền truy cập micrô của bạn để chuyển đổi âm thanh.\n\nVui lòng đi tới Cài đặt Hệ thống > Quyền riêng tư & Bảo mật > Micrô và bật quyền truy cập cho HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper lưu các bản ghi âm vào một thư mục trong Tài liệu của bạn để dễ tìm thấy: Documents/hyperwhisper/recordings. macOS có thể yêu cầu quyền lần đầu tiên chúng tôi cố gắng lưu ở đó. Nếu bạn không muốn cấp quyền truy cập, chúng tôi có thể lưu trữ các bản ghi âm trong một thư mục ứng dụng riêng thay thế.";
+"app.recordings.location.message" = "Bản ghi được lưu vào Documents/hyperwhisper/recordings để bạn dễ tìm. macOS có thể yêu cầu quyền lần đầu.\n\nThay vào đó, bạn có thể dùng thư mục ứng dụng riêng tư.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "modes.postProcessing.sectionTitle" = "Xử lý Sau";
 "modes.postProcessing.modeLabel" = "Chế độ";
 "modes.postProcessing.modeTitle" = "Xử lý Sau";
-"modes.postProcessing.modeDescription" = "Chọn cách bản chuyển đổi được xử lý:\n\n• Tắt: Không xử lý sau, bản chuyển đổi thô\n• Đám mây (AI): Cải tiến được hỗ trợ bởi AI (cần kết nối internet)\n• Cục bộ: Sử dụng LLM trên thiết bị chẳng hạn như Gemma qua llama.cpp\n\nXử lý đám mây gửi văn bản cho nhà cung cấp AI được chọn của bạn. Chế độ cục bộ ở trên máy của bạn nhưng cần máy chủ cục bộ chạy.";
+"modes.postProcessing.modeDescription" = "Tắt: bản phiên âm thô.\n\nĐám mây (AI): AI cải thiện văn bản. Cần internet và gửi văn bản đến nhà cung cấp AI bạn đã chọn.\n\nCục bộ: một mô hình trên Mac của bạn, chẳng hạn Gemma, cải thiện văn bản. Mô hình ở trên máy bạn nhưng cần máy chủ cục bộ đang chạy.";
 "modes.postProcessing.providerLabel" = "Nhà cung cấp";
 "modes.postProcessing.apiKeyMissing" = "Khóa API %@ không được cấu hình. Thêm nó trong Cài đặt để bật xử lý sau.";
 "modes.postProcessing.configure" = "Cấu hình trong Cài đặt";

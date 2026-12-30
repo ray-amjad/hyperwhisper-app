@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "He de pagar per l'accés API?",
-        "answer": "Has d'aportar la teva clau API per als següents proveïdors: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini. Alguns proveïdors ofereixen crèdits gratuïts als usuaris nous; Deepgram ofereix $200 i AssemblyAI ofereix $50. A llarg termini, surt molt més econòmic que qualsevol subscripció. \n\nTambé pots fer servir HyperWhisper Cloud (integrat), que no requereix clau API i funciona amb pagament per ús.\n\nRecorda que el mode local fora de línia funciona sense cap clau API i és completament gratuït."
+        "answer": "Pots fer servir la teva pròpia clau de Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini.\n\nAlguns ofereixen crèdits gratuïts als usuaris nous: Deepgram $200, AssemblyAI $50. A llarg termini, la teva pròpia clau surt molt més econòmica que qualsevol subscripció.\n\nNo tens clau? Fes servir HyperWhisper Cloud i paga per ús. O utilitza el mode local fora de línia, que és completament gratuït."
       },
       "languages": {
         "question": "Quins idiomes admet?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Què és HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud és una transcripció al núvol integrada, pensada per a usuaris menys tècnics que volen començar ràpidament.\n\nFunciona amb crèdits de pagament per ús. Recarregues des de només $5 (1.000 crèdits per $1) i els gastes només mentre transcrius. La teva primera compra de crèdits crea automàticament la teva Account Key, així que no has de comprar res més.\n    \nHyperWhisper Cloud t'ofereix 12 proveïdors de transcripció, des de Groq Whisper fins a ElevenLabs Scribe v2 (consulta [la llista completa i les tarifes](https://hyperwhisper.com/docs/cloud-credits)). Les instal·lacions noves comencen amb ElevenLabs Scribe v2. El postprocessament és automàtic i les instal·lacions noves comencen amb Claude Haiku 5.5. No emmagatzemem res més que quants crèdits has consumit, i t'hem exclòs de l'entrenament de models a cada proveïdor amb què treballem. Consulta la nostra [Guia de privadesa de dades](https://hyperwhisper.com/docs/data-privacy) per a més detalls.\n\nEls crèdits es gasten al cost de processament dels propis proveïdors — sense cap marge sobre la transcripció. En pagar s'afegeix una comissió fixa del 6% de processament del pagament, mostrada com una línia separada. Els crèdits no utilitzats caduquen al cap de 12 mesos (vegeu més avall).\n\nPer tranquil·litat, tota l'aplicació és de codi obert sota Apache-2.0 — inclòs el backend de Cloud. Pots llegir cada línia de codi que s'executa entre la teva aplicació i els proveïdors als quals fem de proxy [a GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transcripció al núvol integrada perquè puguis començar ràpidament.\n\n**Preu:** pagues per ús, des de $5 (1.000 crèdits per $1), sense marge en la transcripció. En pagar s'afegeix una comissió fixa del 6% pel processament del pagament, que es mostra per separat. Els crèdits no utilitzats caduquen al cap de 12 mesos.\n\n**Inici:** la primera compra crea la teva Account Key.\n\n**Models:** 12 proveïdors de transcripció (consulta [la llista completa i les tarifes](https://hyperwhisper.com/docs/cloud-credits)). Les instal·lacions noves comencen amb ElevenLabs Scribe v2, i Claude Haiku 5.5 millora el text automàticament.\n\n**Privadesa:** no emmagatzemem res més que quants crèdits has consumit. T'hem exclòs de l'entrenament de models a cada proveïdor que fem servir. Consulta la nostra [Guia de privadesa de dades](https://hyperwhisper.com/docs/data-privacy).\n\n**Codi obert:** les aplicacions i el backend de Cloud, sota Apache-2.0. Llegeix el codi [a GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Les meves dades de veu s'utilitzaran per entrenar models d'IA?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Hi ha cap subscripció?",
-        "answer": "No — mai. HyperWhisper és una aplicació de codi obert que posseeixes, no una subscripció que llogues. Descarrega-la gratis i utilitza la transcripció local i sense connexió sense cap cost per sempre. Quan vulguis transcripció al núvol sense cap configuració, HyperWhisper Cloud són simples crèdits de pagament per ús — recarregues només quan ho necessites, sense quotes mensuals i sense res per cancel·lar."
+        "answer": "No, mai. Descarrega l'aplicació i utilitza la transcripció fora de línia sense cap cost, per sempre.\n\nVols transcripció al núvol sense configuració? Compra crèdits de HyperWhisper Cloud quan els necessitis. No hi ha quotes mensuals ni res per cancel·lar."
       },
       "deviceLimit": {
         "question": "A quants dispositius puc usar la meva clau del compte?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Caduquen els meus crèdits de Cloud?",
-        "answer": "Sí — els crèdits caduquen 12 mesos després de la compra. És una salvaguarda comptable i de responsabilitat estàndard, i és la mateixa política de 12 mesos que utilitzen proveïdors com OpenAI, Google, Anthropic i OpenRouter. Quan transcrius, sempre es gasten primer els crèdits més antics, de manera que els més propers a caducar s'utilitzen abans que qualsevol recàrrega més nova."
+        "answer": "Sí, 12 mesos després de la compra.\n\nSempre gastem primer els crèdits més antics."
       },
       "dataStorage": {
         "question": "Emmagatzemeu el meu àudio o les meves transcripcions?",

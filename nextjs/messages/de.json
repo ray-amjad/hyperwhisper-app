@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Muss ich für den API-Zugriff bezahlen?",
-        "answer": "Sie bringen Ihren eigenen API-Schlüssel für die folgenden Anbieter mit: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox und Google Gemini. Einige Anbieter bieten neuen Benutzern kostenlose Credits an; Deepgram bietet 200 $, AssemblyAI bietet 50 $. Dies ist auf lange Sicht deutlich günstiger als jedes Abonnement. \n\nSie können auch HyperWhisper Cloud (integriert) verwenden, das keinen API-Schlüssel erfordert und nutzungsabhängig ist.\n\nDenken Sie jedoch daran, dass der lokale Offline-Modus ohne API-Schlüssel funktioniert und völlig kostenlos ist."
+        "answer": "Sie können Ihren eigenen Schlüssel von Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox und Google Gemini verwenden.\n\nEinige bieten neuen Benutzern kostenlose Credits: Deepgram 200 $, AssemblyAI 50 $. Langfristig ist Ihr eigener Schlüssel deutlich günstiger als jedes Abonnement.\n\nKein Schlüssel? Nutzen Sie HyperWhisper Cloud und zahlen Sie nach Verbrauch. Oder nutzen Sie den lokalen Offline-Modus, der völlig kostenlos ist."
       },
       "languages": {
         "question": "Welche Sprachen werden unterstützt?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Was ist HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud ist eine integrierte Cloud-Transkription für weniger technisch versierte Nutzer, die schnell loslegen möchten.\n\nEs handelt sich um nutzungsabhängige Credits. Sie laden ab nur 5 $ auf (1.000 Credits pro 1 $) und geben sie nur aus, während Sie transkribieren. Ihr erster Credit-Kauf erstellt automatisch Ihren Account Key, sodass es nichts weiter zu kaufen gibt.\n    \nHyperWhisper Cloud bietet Ihnen 12 Transkriptionsanbieter, von Groq Whisper bis ElevenLabs Scribe v2 (siehe [vollständige Liste und Preise](https://hyperwhisper.com/docs/cloud-credits)). Neuinstallationen starten mit ElevenLabs Scribe v2. Die Nachbearbeitung erfolgt automatisch, und Neuinstallationen starten mit Claude Haiku 5.5. Wir speichern nichts außer der Anzahl der von Ihnen verbrauchten Credits, und wir haben Sie bei jedem von uns genutzten vorgelagerten Anbieter vom Modelltraining ausgeschlossen. Weitere Einzelheiten finden Sie in unserem [Leitfaden zum Datenschutz](https://hyperwhisper.com/docs/data-privacy).\n\nCredits werden zu den Verarbeitungskosten der Anbieter selbst ausgegeben — kein Aufschlag auf die Transkription. Beim Checkout kommt eine pauschale Zahlungsabwicklungsgebühr von 6 % hinzu, die als separate Position ausgewiesen wird. Nicht genutzte Credits verfallen nach 12 Monaten (siehe unten).\n\nZur Sicherheit ist die gesamte App Open Source unter Apache-2.0 — einschließlich des Cloud-Backends. Sie können jede Codezeile, die zwischen Ihrer App und den von uns angesteuerten Anbietern läuft, [auf GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud) lesen."
+        "answer": "Integrierte Cloud-Transkription, damit Sie schnell loslegen können.\n\n**Preis:** nutzungsabhängig, ab 5 $ (1.000 Credits pro 1 $), ohne Aufschlag auf die Transkription. Beim Checkout kommt eine pauschale Zahlungsabwicklungsgebühr von 6 % hinzu, die separat ausgewiesen wird. Nicht genutzte Credits verfallen nach 12 Monaten.\n\n**Start:** Ihr erster Kauf erstellt Ihren Account Key.\n\n**Modelle:** 12 Transkriptionsanbieter (siehe [vollständige Liste und Preise](https://hyperwhisper.com/docs/cloud-credits)). Neuinstallationen starten mit ElevenLabs Scribe v2, und Claude Haiku 5.5 verbessert den Text automatisch.\n\n**Datenschutz:** Wir speichern nichts außer der Anzahl der von Ihnen verbrauchten Credits. Bei allen von uns genutzten vorgelagerten Anbietern haben wir Sie vom Modelltraining ausgeschlossen. Lesen Sie unseren [Leitfaden zum Datenschutz](https://hyperwhisper.com/docs/data-privacy).\n\n**Open Source:** Die Apps und das Cloud-Backend stehen unter Apache-2.0. Lesen Sie den Code [auf GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Werden meine Sprachdaten zum Training von KI-Modellen verwendet?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Gibt es ein Abonnement?",
-        "answer": "Nein — niemals. HyperWhisper ist eine Open-Source-App, die Ihnen gehört, kein Abonnement, das Sie mieten. Laden Sie sie kostenlos herunter und nutzen Sie die lokale, Offline-Transkription für immer gratis. Wenn Sie Cloud-Transkription ohne Einrichtung wünschen, sind HyperWhisper Cloud einfach nutzungsabhängige Credits — laden Sie nur dann auf, wenn Sie es brauchen, ohne monatliche Gebühren und ohne etwas zu kündigen."
+        "answer": "Nein, niemals. Laden Sie die App herunter und nutzen Sie die Offline-Transkription für immer kostenlos.\n\nSie möchten Cloud-Transkription ohne Einrichtung? Kaufen Sie HyperWhisper Cloud-Credits, wenn Sie sie brauchen. Es gibt keine monatlichen Gebühren und nichts zu kündigen."
       },
       "deviceLimit": {
         "question": "Auf wie vielen Geräten kann ich meinen Kontoschlüssel nutzen?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Verfallen meine Cloud-Credits?",
-        "answer": "Ja — Credits verfallen 12 Monate nach dem Kauf. Das ist eine übliche buchhalterische und haftungsrechtliche Absicherung und entspricht der gleichen 12-Monats-Richtlinie, die auch Anbieter wie OpenAI, Google, Anthropic und OpenRouter verwenden. Wenn Sie transkribieren, werden immer zuerst Ihre ältesten Credits ausgegeben, sodass die dem Verfall am nächsten liegenden vor neueren Aufladungen genutzt werden."
+        "answer": "Ja, 12 Monate nach dem Kauf.\n\nWir geben immer zuerst Ihre ältesten Credits aus."
       },
       "dataStorage": {
         "question": "Speichern Sie mein Audio oder meine Transkripte?",

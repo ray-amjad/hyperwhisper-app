@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "APIの利用に料金がかかりますか？",
-        "answer": "次のプロバイダーを利用する場合は、各プロバイダーのAPIキーを用意していただく必要があります: Groq、SpaceXAI Grok、OpenAI、Deepgram、AssemblyAI、ElevenLabs、Mistral、Soniox、Google Gemini。一部のプロバイダーは新規ユーザーに無料クレジットを提供しており、Deepgramは$200、AssemblyAIは$50分の無料クレジットが利用できます。長期的には、サブスクリプション型のサービスよりもかなりお得になります。\n\nまた、APIキー不要で従量課金制のHyperWhisper Cloud（組み込み）もご利用いただけます。\n\nもちろん、ローカルオフラインモードはAPIキー不要で完全無料です。"
+        "answer": "Groq、SpaceXAI Grok、OpenAI、Deepgram、AssemblyAI、ElevenLabs、Mistral、Soniox、Google Geminiの各自のキーを使えます。\n\n新規ユーザーに無料クレジットを提供するサービスもあります：Deepgram $200、AssemblyAI $50。長期的には、自分のキーを使うほうがどのサブスクリプションよりも大幅に安くなります。\n\nキーがありませんか？HyperWhisper Cloudを使えば従量課金で利用できます。または完全無料のローカルオフラインモードを使えます。"
       },
       "languages": {
         "question": "対応言語は何ですか？",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "HyperWhisper Cloudとは何ですか？",
-        "answer": "HyperWhisper Cloudは、すぐに使い始めたい、技術にあまり詳しくないユーザー向けの、組み込みのクラウド文字起こしです。\n\n従量課金制のクレジットです。わずか$5（$1あたり1,000クレジット）からチャージでき、文字起こしをするときにだけ消費します。最初のクレジット購入で自動的にAccount Keyが作成されるため、ほかに購入するものはありません。\n    \nHyperWhisper Cloudでは、Groq WhisperからElevenLabs Scribe v2まで12の文字起こしプロバイダーを利用できます（[全リストと料金](https://hyperwhisper.com/docs/cloud-credits)を参照）。新規インストールではElevenLabs Scribe v2から始まります。後処理は自動で、新規インストールではClaude Haiku 5.5から始まります。消費したクレジット数以外は何も保存せず、利用するすべての上流プロバイダーでモデル学習へのオプトアウトを設定済みです。詳しくは[データプライバシーガイド](https://hyperwhisper.com/docs/data-privacy)をご覧ください。\n\nクレジットはプロバイダー自身の処理コストで消費され、文字起こしへの上乗せはありません。チェックアウト時には一律6%の決済処理手数料が加算され、個別の項目として表示されます。未使用のクレジットは12か月後に失効します（下記参照）。\n\nご安心いただけるよう、Cloudバックエンドを含め、アプリ全体がApache-2.0のもとでオープンソースです。あなたのアプリと、私たちがプロキシするプロバイダーとの間で実行されるすべてのコードを[GitHubで](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)読むことができます。"
+        "answer": "すぐに始められる、組み込みのクラウド文字起こしです。\n\n**料金：**使った分だけ支払い、$5から（$1あたり1,000クレジット）。文字起こしへの上乗せはありません。決済時に一律6%の決済処理手数料が加算され、別途表示されます。未使用のクレジットは12か月後に失効します。\n\n**開始：**最初の購入時にAccount Keyが作成されます。\n\n**モデル：**文字起こしプロバイダーは12社（[全リストと料金](https://hyperwhisper.com/docs/cloud-credits)を参照）。新規インストールではElevenLabs Scribe v2が使われ、Claude Haiku 5.5が自動でテキストを整えます。\n\n**プライバシー：**消費したクレジット数以外は何も保存しません。利用するすべてのプロバイダーでモデル学習へのオプトアウトを設定しています。[データプライバシーガイド](https://hyperwhisper.com/docs/data-privacy)をご覧ください。\n\n**オープンソース：**アプリとCloudバックエンドはApache-2.0のもとで公開されています。[GitHubでコードを読む](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)。"
       },
       "dataTraining": {
         "question": "私の音声データはAIモデルの学習に使用されますか？",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "サブスクリプションはありますか？",
-        "answer": "いいえ、決してありません。HyperWhisperは、あなたが所有するオープンソースアプリであり、レンタルするサブスクリプションではありません。無料でダウンロードし、ローカルのオフライン文字起こしをいつまでも無料で使えます。セットアップ不要のクラウド文字起こしが必要になったら、HyperWhisper Cloudはシンプルな従量課金制のクレジットです。必要なときだけチャージでき、月額料金もなく、解約するものもありません。"
+        "answer": "いいえ、ずっとありません。アプリをダウンロードすれば、オフライン文字起こしを永久に無料で使えます。\n\n設定不要のクラウド文字起こしを使いたい場合は、必要なときにHyperWhisper Cloudのクレジットを購入してください。月額料金も解約手続きもありません。"
       },
       "deviceLimit": {
         "question": "アカウントキーは何台のデバイスで利用できますか？",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Cloudクレジットに有効期限はありますか？",
-        "answer": "はい。クレジットは購入から12か月後に失効します。これは標準的な会計および負債管理上の安全策で、OpenAI、Google、Anthropic、OpenRouterといったプロバイダーが採用しているのと同じ12か月のポリシーです。文字起こしの際は常に最も古いクレジットから消費されるため、失効が近いものが新しいチャージより先に使われます。"
+        "answer": "はい。購入から12か月後に失効します。\n\n常に古いクレジットから先に消費されます。"
       },
       "dataStorage": {
         "question": "音声や文字起こしは保存されますか？",

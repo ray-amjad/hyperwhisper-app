@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Musím platiť za API prístup?",
-        "answer": "Používate vlastný API kľúč pre týchto poskytovateľov: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox a Google Gemini. Niektorí poskytovatelia ponúkajú novým používateľom bezplatné kredity; Deepgram ponúka $200, AssemblyAI ponúka $50. Dlhodobo je to výrazne lacnejšie než akékoľvek predplatné. \n\nMôžete tiež používať HyperWhisper Cloud (vstavaný), ktorý nevyžaduje API kľúč a funguje na princípe pay-as-you-go.\n\nNezabudnite, že lokálny offline režim funguje bez akéhokoľvek API kľúča a je úplne zadarmo."
+        "answer": "Môžete použiť vlastný kľúč od Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox a Google Gemini.\n\nNiektorí ponúkajú novým používateľom kredity zadarmo: Deepgram $200, AssemblyAI $50. Vlastný kľúč vyjde z dlhodobého hľadiska výrazne lacnejšie než akékoľvek predplatné.\n\nNemáte kľúč? Používajte HyperWhisper Cloud a plaťte podľa spotreby. Alebo použite lokálny offline režim, ktorý je úplne zadarmo."
       },
       "languages": {
         "question": "Aké jazyky podporuje?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Čo je HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud je vstavaná cloudová transkripcia zameraná na menej technických používateľov, ktorí chcú rýchlo začať.\n\nFunguje na princípe kreditov platených podľa spotreby. Dobíjate už od $5 (1 000 kreditov za $1) a míňate ich len pri transkripcii. Váš prvý nákup kreditov automaticky vytvorí váš Account Key, takže nič ďalšie už nemusíte kupovať.\n    \nHyperWhisper Cloud vám ponúka 12 poskytovateľov prepisu, od Groq Whisper po ElevenLabs Scribe v2 (pozrite si [úplný zoznam a ceny](https://hyperwhisper.com/docs/cloud-credits)). Nové inštalácie začínajú s ElevenLabs Scribe v2. Následné spracovanie je automatické a nové inštalácie začínajú s Claude Haiku 5.5. Neukladáme nič okrem toho, koľko kreditov ste spotrebovali, a u každého poskytovateľa, ktorého používame, sme vás odhlásili z trénovania modelov. Podrobnosti nájdete v našom [sprievodcovi ochranou súkromia údajov](https://hyperwhisper.com/docs/data-privacy).\n\nKredity sa míňajú za vlastnú cenu spracovania poskytovateľov — bez prirážky na transkripciu. Pri platbe sa pripočíta pevný 6% poplatok za spracovanie platby, zobrazený ako samostatná položka. Nevyužité kredity vypršia po 12 mesiacoch (pozri nižšie).\n\nPre váš pokoj je celá aplikácia open-source pod licenciou Apache-2.0 — vrátane backendu Cloud. Každý riadok kódu, ktorý beží medzi vašou aplikáciou a poskytovateľmi, ku ktorým prepájame, si môžete prečítať [na GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Vstavaná cloudová transkripcia, aby ste mohli rýchlo začať.\n\n**Cena:** platíte podľa spotreby, od $5 (1 000 kreditov za $1), bez navýšenia ceny transkripcie. Pri platbe sa pripočíta paušálny poplatok 6 % za spracovanie platby, uvedený samostatne. Nepoužité kredity vypršia po 12 mesiacoch.\n\n**Začiatok:** prvý nákup vytvorí váš Account Key.\n\n**Modely:** 12 poskytovateľov transkripcie (pozrite si [úplný zoznam a ceny](https://hyperwhisper.com/docs/cloud-credits)). Nové inštalácie začínajú s ElevenLabs Scribe v2 a Claude Haiku 5.5 automaticky upraví text.\n\n**Súkromie:** neukladáme nič okrem počtu kreditov, ktoré ste spotrebovali. Odhlásili sme vás z trénovania modelov u každého upstream poskytovateľa, ktorého používame. Pozrite si nášho [sprievodcu ochranou osobných údajov](https://hyperwhisper.com/docs/data-privacy).\n\n**Open source:** aplikácie aj Cloud backend sú pod licenciou Apache-2.0. Prečítajte si kód [na GitHube](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Budú moje hlasové údaje použité na trénovanie modelov AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Existuje predplatné?",
-        "answer": "Nie — nikdy. HyperWhisper je open-source aplikácia, ktorú vlastníte, nie predplatné, ktoré si prenajímate. Stiahnite si ju zadarmo a používajte lokálnu, offline transkripciu bez akýchkoľvek nákladov navždy. Keď budete chcieť cloudovú transkripciu bez nastavovania, HyperWhisper Cloud sú jednoduché kredity platené podľa spotreby — dobíjate len vtedy, keď to potrebujete, bez mesačných poplatkov a bez čohokoľvek, čo by ste museli rušiť."
+        "answer": "Nie, nikdy. Stiahnite si aplikáciu a používajte offline transkripciu navždy bezplatne.\n\nChcete cloudovú transkripciu bez nastavovania? Kupujte kredity HyperWhisper Cloud podľa potreby. Bez mesačných poplatkov a bez čoho, čo by ste museli zrušiť."
       },
       "deviceLimit": {
         "question": "Na koľkých zariadeniach môžem používať svoj kľúč k účtu?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Vypršia moje kredity Cloud?",
-        "answer": "Áno — kredity vypršia 12 mesiacov po nákupe. Ide o štandardné účtovné a zodpovednostné opatrenie a je to tá istá 12-mesačná politika, akú používajú poskytovatelia ako OpenAI, Google, Anthropic a OpenRouter. Pri transkripcii sa vždy najprv minú vaše najstaršie kredity, takže tie, ktorým najskôr vyprší platnosť, sa použijú pred akýmikoľvek novšími dobitiami."
+        "answer": "Áno, 12 mesiacov po nákupe.\n\nVždy najprv míňame vaše najstaršie kredity."
       },
       "dataStorage": {
         "question": "Ukladáte moje audio alebo prepisy?",
