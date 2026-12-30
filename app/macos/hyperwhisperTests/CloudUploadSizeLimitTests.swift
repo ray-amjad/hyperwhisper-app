@@ -20,6 +20,20 @@ struct CloudUploadSizeLimitTests {
 
     private static let serverCap: Int64 = 128 * 1024 * 1024
 
+    @Test func justOverTheLimitShowsDistinctSizes() {
+        let limit: Int64 = 25 * 1024 * 1024
+        let error = TranscriptionError.audioFileTooLarge(
+            fileSize: limit + 300 * 1024, limit: limit, providerName: "Provider"
+        )
+        #expect(error.localizedDescription.contains("25.3 MB"))
+        #expect(error.localizedDescription.contains("25 MB"))
+        for cap in [limit, 2 * 1024 * 1024 * 1024] {
+            let (sizeLabel, limitLabel) = formatFileSizeComparison(cap + 1, limit: cap)
+            #expect(sizeLabel == "\(cap + 1) B")
+            #expect(limitLabel == "\(cap) B")
+        }
+    }
+
     private func makeFlow(_ persistence: PersistenceController) -> FileTranscriptionFlow {
         FileTranscriptionFlow(
             transcriptionPipeline: nil,

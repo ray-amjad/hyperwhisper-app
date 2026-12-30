@@ -509,7 +509,15 @@ extension RecordingTranscriptionFlow {
     ///   groups on, snapshotted off the Core Data `Mode` by the caller (which is
     ///   where the resolved mode is in scope). Value-typed and `Sendable` so it
     ///   can cross onto the detached capture task.
-    func handleTranscriptionError(_ error: Error, processingTranscriptID: NSManagedObjectID?, modeIdentity: NoSpeechModeIdentity?, attemptDiagnostics: TranscriptionAttemptDiagnostics?, duration: TimeInterval, audioURL: URL) {
+    func handleTranscriptionError(
+        _ error: Error,
+        processingTranscriptID: NSManagedObjectID?,
+        modeIdentity: NoSpeechModeIdentity?,
+        attemptDiagnostics: TranscriptionAttemptDiagnostics?,
+        providerFailed: Bool,
+        duration: TimeInterval,
+        audioURL: URL
+    ) {
         // HYPERWHISPER-EX: `TranscriptionPipeline` deliberately excludes
         // `.noSpeechDetected` from Sentry capture as "user-recoverable", which
         // also hid every case where the audio DID contain speech and a provider
@@ -523,7 +531,9 @@ extension RecordingTranscriptionFlow {
         // It subsumes the previous mic-auto-boost-only capture — that signal
         // now rides along as the `mic_boost_failed` tag, so a quiet recording
         // caused by a failed boost stays distinguishable from a provider fault.
-        if let te = error as? TranscriptionError, case .noSpeechDetected = te {
+        // An empty successful result also fails the row, but has no provider
+        // failure snapshot and must not be reported as a backend rejection.
+        if providerFailed, let te = error as? TranscriptionError, case .noSpeechDetected = te {
             let micBoostFailed = recordingLifecycle.lastMicBoostFailed
             let deviceName = recordingLifecycle.deviceManager.activeInputDeviceName
             Task.detached(priority: .utility) {

@@ -1263,8 +1263,7 @@ class FileTranscriptionFlow {
 
         switch error {
         case .fileTooLarge(let fileSize, let limit, let providerName):
-            let fileSizeStr = formatFileSize(fileSize)
-            let limitStr = formatFileSize(limit)
+            let (fileSizeStr, limitStr) = formatFileSizeComparison(fileSize, limit: limit)
             showErrorAlert(
                 title: "transcribe.file.error.size.title".localized,
                 message: String(

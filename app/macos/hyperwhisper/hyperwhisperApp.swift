@@ -904,7 +904,8 @@ struct MenuBarIconView: View {
         if autoDeleteCleanupService == nil {
             autoDeleteCleanupService = AutoDeleteCleanupService(
                 settingsManager: settingsManager.autoDelete,
-                persistenceController: persistenceController
+                persistenceController: persistenceController,
+                appState: appState
             )
             // Set reference so settings UI can access next cleanup date
             settingsManager.autoDelete.cleanupService = autoDeleteCleanupService

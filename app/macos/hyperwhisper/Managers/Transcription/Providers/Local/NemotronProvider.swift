@@ -164,7 +164,11 @@ final class NemotronProvider: TranscriptionProvider {
     /// reads to show "Re-download" instead of leaving the user guessing.
     weak var modelManager: NemotronModelManager?
 
-    init() {}
+    private let capability: SystemCapability
+
+    init(capability: SystemCapability = .current) {
+        self.capability = capability
+    }
 
     var isAvailable: Bool {
         // Either variant counts as "available" for the generic provider check;
@@ -178,6 +182,7 @@ final class NemotronProvider: TranscriptionProvider {
     }
 
     func prepareIfNeeded(language: String?, modelId: String? = nil) async throws {
+        try capability.requireNativeSpeechRuntime(provider: name)
         guard let modelId, let variant = NemotronModelManager.variant(forModelId: modelId) else {
             logger.error("prepareIfNeeded called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Missing Nemotron model id")
@@ -263,7 +268,8 @@ final class NemotronProvider: TranscriptionProvider {
     /// the first PTT after a batch transcribe (or another streaming session) skips
     /// the ~1–3 s CoreML compile+load.
     func sharedModels(for variant: NemotronModelManager.Variant) async throws -> SharedNemotronMultilingualModels {
-        try await runtime.currentShared(for: variant)
+        try capability.requireNativeSpeechRuntime(provider: name)
+        return try await runtime.currentShared(for: variant)
     }
 
     /// Drop a variant from the Runtime cache. Call after the on-disk install
@@ -286,6 +292,7 @@ final class NemotronProvider: TranscriptionProvider {
     }
 
     func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> String {
+        try capability.requireNativeSpeechRuntime(provider: name)
         guard let modelId = mode?.model,
               let variant = NemotronModelManager.variant(forModelId: modelId)
         else {

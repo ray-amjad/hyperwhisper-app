@@ -777,17 +777,9 @@ struct RecordingDialog: View {
         appState.lastTranscription = ""
         appState.transcriptionPasteFailed = false
 
-        if isLoading {
-            // Cancel during transcription - actively cancel the task to avoid late updates
-            audioManager.transcriptionPipeline?.cancelTranscription(.dictation)
-            closeDialog()
-        } else {
-            // Cancel during recording
-            audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
-
-            // Use closeDialog() for consistent cleanup - ensures window properly closes
-            closeDialog()
-        }
+        // The flow knows whether the recorder, finalization or transcription is active.
+        audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+        closeDialog()
 
         recordingDialogLogger.info("❌ Recording/transcription cancelled from dialog")
     }

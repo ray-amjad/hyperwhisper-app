@@ -43,8 +43,8 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        isStopInProgress = true
-        defer { isStopInProgress = false }
+        stopState = .inProgress
+        defer { stopState = .idle }
         let flowStart = Date()
         // WS4: lightweight per-stage timings (ms). -1 = stage not reached.
         var wavReadyMs = -1
@@ -293,6 +293,11 @@ extension RecordingTranscriptionFlow {
             }
             await MainActor.run {
                 appState?.recordingState = .idle
+                KeyboardShortcuts.disable(.cancelRecording)
+                guard stopState != .cancelled else {
+                    clearActiveSessionMode()
+                    return
+                }
                 appState?.lastTranscription = "Error: \("audio.error.readFile".localized)"
                 appState?.pendingRetryAudioPath = audioURL.path
                 // #1636: the pill's Retry completes THIS row. The write itself
@@ -302,7 +307,6 @@ extension RecordingTranscriptionFlow {
                 appState?.pendingRetryFailedRowWrite = failedRowWrite
                 appState?.pendingRetryRecordingID = recordingID
                 appState?.showRecordingDialog = true
-                KeyboardShortcuts.disable(.cancelRecording)
             }
             _ = await failedRowWrite.value
 
@@ -347,6 +351,7 @@ extension RecordingTranscriptionFlow {
 
         // Step 2: Update state to show transcription in progress
         await MainActor.run {
+            guard stopState != .cancelled else { return }
             appState?.recordingState = .transcribing
         }
         transcribingUIStart = Date()
@@ -385,7 +390,9 @@ extension RecordingTranscriptionFlow {
         let uiDurationAllowanceMs = Int(effectiveAudioDurationSeconds * slowTranscribingUIPerAudioSecondMs)
 
         // Step 4: Perform transcription
+        var receivedResult = false
         do {
+            try stopState.checkCancellation()
             guard let transcriptionMgr = transcriptionPipeline else {
                 throw AudioError.noTranscriptionPipeline
             }
@@ -452,6 +459,7 @@ extension RecordingTranscriptionFlow {
                 audioDurationSeconds: effectiveAudioDurationSeconds,
                 recordingID: recordingID
             )
+            receivedResult = true
             transcribeMs = transcribeStart.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
 
             // No local usage recording — local transcription is unlimited (open source).
@@ -460,7 +468,9 @@ extension RecordingTranscriptionFlow {
             // the completed transcript on the serial background writer. The order swap
             // keeps the ~tens-of-ms Core Data update off the stop→paste path.
             let pasteStart = Date()
-            await MainActor.run {
+            try await MainActor.run {
+                try stopState.checkCancellation()
+                try transcriptionResult.throwIfNoSpeech()
                 appState?.lastTranscription = transcriptionResult.text
                 appState?.recordingState = .idle
                 appState?.pendingRetryAudioPath = nil
@@ -648,6 +658,7 @@ extension RecordingTranscriptionFlow {
                 // on a detached task, where a managed object must not follow.
                 modeIdentity: TranscriptionDiagnosticsService.modeIdentity(for: transcriptionMode),
                 attemptDiagnostics: transcriptionPipeline?.lastFailedAttemptDiagnostics,
+                providerFailed: !receivedResult,
                 duration: recordingDuration,
                 audioURL: audioURL
             )

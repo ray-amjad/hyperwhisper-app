@@ -15,6 +15,23 @@ import Testing
 @MainActor
 struct TruncatedLocalModelTests {
 
+    @Test func firstDownloadWithWrongChecksumNeverBecomesInstalled() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manager = LocalModelManager(directory: directory)
+        let model = try #require(manager.availableModels.first)
+        let tempURL = directory.appendingPathComponent(model.filename + LocalModelManager.partialFileSuffix)
+        try Data("damaged model".utf8).write(to: tempURL)
+
+        await manager.finishDownload(for: model.id, tempURL: tempURL)
+
+        #expect(manager.errorMessage?.contains("Checksum mismatch") == true)
+        #expect(!FileManager.default.fileExists(atPath: tempURL.path))
+        #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent(model.filename).path))
+        #expect(manager.downloadedModels.isEmpty)
+        #expect(LocalModelManager(directory: directory).downloadedModels.isEmpty)
+    }
+
     private static var base: WhisperCppModel {
         WhisperModelManager.allModels.first { $0.name == "base" }!
     }
@@ -38,6 +55,39 @@ struct TruncatedLocalModelTests {
             #expect(model.sizeInBytes > 0, "\(model.name) has no catalog byte size")
             #expect(WhisperModelManager.isCompleteModelFile(byteCount: model.sizeInBytes, for: model))
         }
+    }
+
+    @Test func rosettaRefusesSpeechLoadsWithoutMarkingModelsBroken() async throws {
+        let parakeetModels = ParakeetModelManager()
+        let nemotronModels = NemotronModelManager()
+        let parakeet = ParakeetProvider(capability: .needsNativeRelaunch)
+        let nemotron = NemotronProvider(capability: .needsNativeRelaunch)
+        parakeet.modelManager = parakeetModels
+        nemotron.modelManager = nemotronModels
+        func expectRelaunch(_ load: () async throws -> Void) async {
+            do {
+                try await load()
+                Issue.record("A speech model loaded under Rosetta")
+            } catch {
+                #expect(error.localizedDescription.contains("Rosetta"))
+                #expect(error.localizedDescription.contains("Apple Silicon"))
+            }
+        }
+        await expectRelaunch {
+            try await parakeet.prepareIfNeeded(language: nil, modelId: ParakeetModelManager.Constants.v3ModelId)
+        }
+        await expectRelaunch {
+            try await nemotron.prepareIfNeeded(language: nil, modelId: NemotronModelManager.Constants.latinModelId)
+        }
+        let engines: [any TranscriptionProvider] = [parakeet, nemotron]
+        for engine in engines {
+            await expectRelaunch {
+                _ = try await engine.transcribe(audioURL: FileManager.default.temporaryDirectory, language: nil, mode: nil, vocabulary: [])
+            }
+        }
+        #expect(parakeetModels.brokenModels.isEmpty)
+        #expect(nemotronModels.brokenVariants.isEmpty)
+        try SystemCapability.supported.requireNativeSpeechRuntime(provider: parakeet.name)
     }
 
     @Test func parakeetBrokenFlagIsSetAndClearedByCanonicalId() {

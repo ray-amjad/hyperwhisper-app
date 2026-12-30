@@ -310,6 +310,33 @@ struct AutoDeleteCleanupServiceTests {
         return try context.count(for: request)
     }
 
+    @Test(arguments: [true, false])
+    func cleanupDismissesOnlyTheExpiredPendingRetry(matches: Bool) async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expired = try makeFile(in: directory, byteCount: 128)
+        let other = try makeFile(in: directory, byteCount: 128)
+        let pending = matches ? expired : other
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.container.viewContext
+        let row = insertTranscript(into: context, date: Date().addingTimeInterval(-120), audioFilePath: expired)
+        row.status = "failed"
+        try context.save()
+
+        let state = AppState()
+        state.pendingRetryAudioPath = pending
+        state.pendingRetryNeedsModePick = true
+        state.showRecordingDialog = true
+        let service = AutoDeleteCleanupService(
+            settingsManager: FixedAutoDeleteSettings(enabled: true), persistenceController: persistence, appState: state
+        )
+        let stats = await service.performCleanup()
+        #expect(stats?.transcriptsDeleted == 1)
+        #expect(state.pendingRetryAudioPath == (matches ? nil : pending))
+        #expect(state.pendingRetryNeedsModePick == !matches)
+        #expect(state.showRecordingDialog == !matches)
+    }
+
     /// The production persistence operation must return only the ordered value
     /// snapshot and delete only rows strictly older than the cutoff.
     @Test func productionTransactionReturnsPathsAndDeletesOnlyExpiredRows() async throws {

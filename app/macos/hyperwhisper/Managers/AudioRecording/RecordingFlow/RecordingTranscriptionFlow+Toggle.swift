@@ -38,12 +38,13 @@ extension RecordingTranscriptionFlow {
         stopOnly: Bool = false,
         trigger: RecordingTriggerSource = .unknown
     ) {
-        // PROTECT STOP FLOW: If currently stopping/finalizing, ignore new toggles.
-        // The stop flow must complete fully to save the audio file and transcribe.
-        // Without this, a double-press cancels the stop task mid-flight, causing
-        // CancellationError + "Audio file missing" errors.
+        // A repeated toggle must not interrupt file finalization. A confirmed
+        // cancel also has to work before the pipeline has a task to cancel.
         if isStopInProgress {
-            AppLogger.audio.info("Ignoring toggle — stop already in progress")
+            if stopOnly && (trigger == .uiButton || trigger == .cancelShortcut) {
+                stopState = .cancelled
+                transcriptionPipeline?.cancelTranscription(.dictation)
+            }
             return
         }
 

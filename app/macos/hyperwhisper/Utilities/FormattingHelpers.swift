@@ -6,15 +6,23 @@
 
 import Foundation
 
-/// Format file size in bytes to human-readable string (e.g., "25 MB", "1.5 GB")
-func formatFileSize(_ bytes: Int64) -> String {
-    if bytes >= 1024 * 1024 * 1024 {
-        let gb = Double(bytes) / (1024.0 * 1024.0 * 1024.0)
-        return String(format: "%.1f GB", gb)
-    } else {
-        let mb = bytes / (1024 * 1024)
-        return "\(mb) MB"
+/// Use the same unit on both sides of a provider limit. Even one byte over
+/// must be visible when both values round to the same tenth of a MB or GB.
+func formatFileSizeComparison(_ fileSize: Int64, limit: Int64) -> (String, String) {
+    let useGB = limit >= 1024 * 1024 * 1024
+    let unit: Int64 = useGB ? 1024 * 1024 * 1024 : 1024 * 1024
+    func label(_ bytes: Int64) -> String {
+        let amount = String(format: "%.1f", Double(bytes) / Double(unit))
+        let number = amount.hasSuffix(".0") ? String(amount.dropLast(2)) : amount
+        return number + (useGB ? " GB" : " MB")
     }
+
+    let sizeLabel = label(fileSize)
+    let limitLabel = label(limit)
+    if fileSize > limit && sizeLabel == limitLabel {
+        return ("\(fileSize) B", "\(limit) B")
+    }
+    return (sizeLabel, limitLabel)
 }
 
 /// Format a duration in seconds to a localized "minutes:seconds" string

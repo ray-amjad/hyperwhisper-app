@@ -162,11 +162,18 @@ class RecordingTranscriptionFlow {
     /// Application context captured before recording (for AI formatting)
     var capturedApplicationContext: ApplicationContext?
 
-    /// Whether a stop/finalization flow is currently in progress.
-    /// When true, new toggle requests are ignored to prevent cancelling
-    /// the stop flow mid-flight (which causes CancellationError + "Audio file missing").
-    var isStopInProgress = false
+    /// Keep the stop exclusive until the recorder finishes, even when the
+    /// user confirms cancellation while the file is being finalized.
+    enum StopState {
+        case idle, inProgress, cancelled
 
+        func checkCancellation() throws {
+            if self == .cancelled { throw CancellationError() }
+        }
+    }
+
+    var stopState = StopState.idle
+    var isStopInProgress: Bool { stopState != .idle }
 
     // MARK: - Initialization
 

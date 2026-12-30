@@ -119,6 +119,7 @@ class AutoDeleteCleanupService: ObservableObject {
 
     /// Core Data persistence controller for transcript operations
     private let persistenceController: PersistenceController
+    private weak var appState: AppState?
 
     // MARK: - State
 
@@ -187,7 +188,12 @@ class AutoDeleteCleanupService: ObservableObject {
     /// - Parameters:
     ///   - settingsManager: The auto-delete settings manager
     ///   - persistenceController: The Core Data persistence controller
-    init(settingsManager: AutoDeleteSettingsManager, persistenceController: PersistenceController = .shared) {
+    init(
+        settingsManager: AutoDeleteSettingsManager,
+        persistenceController: PersistenceController = .shared,
+        appState: AppState? = nil
+    ) {
+        self.appState = appState
         self.settingsManager = settingsManager
         self.persistenceController = persistenceController
 
@@ -402,6 +408,14 @@ class AutoDeleteCleanupService: ObservableObject {
             // The path list is deliberately not de-duplicated. Duplicate entries
             // preserve the existing sequential deletion and stats behavior.
             let paths = transaction.audioPaths
+            // The batch has committed. Clear only the retry for its audio, even
+            // if the file was already missing when cleanup reached it.
+            if let appState, let pending = appState.pendingRetryAudioPath, paths.contains(pending) {
+                appState.pendingRetryAudioPath = nil
+                if appState.recordingState == .idle {
+                    appState.showRecordingDialog = false
+                }
+            }
             pathsAttempted += paths.count
             let results = await FileDeletion.deleteFiles(at: paths)
 

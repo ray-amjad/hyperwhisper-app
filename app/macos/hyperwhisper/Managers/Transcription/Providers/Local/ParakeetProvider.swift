@@ -321,7 +321,11 @@ final class ParakeetProvider: TranscriptionProvider {
     /// `TranscriptionPipeline.setParakeetModelManager(_:)`.
     weak var modelManager: ParakeetModelManager?
 
-    init() {}
+    private let capability: SystemCapability
+
+    init(capability: SystemCapability = .current) {
+        self.capability = capability
+    }
 
     // VERSION DETECTION HELPER:
     // Determines AsrModelVersion from model ID string
@@ -424,6 +428,7 @@ final class ParakeetProvider: TranscriptionProvider {
     // Loads the specified Parakeet version into memory
     // If no modelId provided, defaults to V3 for backward compatibility
     func prepareIfNeeded(language: String?, modelId: String? = nil) async throws {
+        try capability.requireNativeSpeechRuntime(provider: name)
         let targetVersion: AsrModelVersion
         if let modelId {
             guard let version = version(for: modelId) else {
@@ -467,6 +472,7 @@ final class ParakeetProvider: TranscriptionProvider {
     // Uses the model specified in the mode, defaulting to V3
     // Automatically switches runtime if mode uses different version
     func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> String {
+        try capability.requireNativeSpeechRuntime(provider: name)
         // STEP 1: Determine which version to use from mode
         let modelId = mode?.model ?? ParakeetModelManager.Constants.v3ModelId
         guard let targetVersion = version(for: modelId) else {
