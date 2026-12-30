@@ -35,12 +35,14 @@ enum SystemCapability: Equatable {
         return Self.sysctlFlag("hw.optional.arm64") == 1 ? .supported : .unsupported
     }()
 
+    static let nativeSpeechRelaunchReason = "Turn off “Open using Rosetta” and reopen HyperWhisper in Apple Silicon mode."
+
     /// Reject Rosetta before a FluidAudio load can mark the installation broken.
     func requireNativeSpeechRuntime(provider: String) throws {
         if self == .needsNativeRelaunch {
             throw TranscriptionError.providerNotAvailable(
                 provider: provider,
-                reason: "Turn off “Open using Rosetta” and reopen HyperWhisper in Apple Silicon mode."
+                reason: Self.nativeSpeechRelaunchReason
             )
         }
     }

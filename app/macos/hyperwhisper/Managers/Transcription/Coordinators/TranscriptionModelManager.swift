@@ -93,6 +93,7 @@ class TranscriptionModelManager: ObservableObject {
         case loading(name: String)
         case ready(name: String)
         case unavailable(name: String)
+        case needsNativeRelaunch
     }
 
     // MARK: - Published Properties
@@ -108,8 +109,10 @@ class TranscriptionModelManager: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {
-        // Dependencies will be injected after initialization
+    private let parakeetIsInstalled: (ParakeetProvider, String) -> Bool
+
+    init(parakeetIsInstalled: @escaping (ParakeetProvider, String) -> Bool = { $0.isAvailable(for: $1) }) {
+        self.parakeetIsInstalled = parakeetIsInstalled
     }
 
     // MARK: - Dependency Injection
@@ -220,8 +223,10 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.models.warning("Parakeet \(pending.modelId, privacy: .public) disappeared during readiness recovery")
         } catch {
             guard pending.generation == preparationGeneration else { return }
-            modelReadyState = .none
-            onStateChange?(.error(message: "Failed to prepare \(pending.displayName)."))
+            if !showNativeRelaunchIfNeeded(error) {
+                modelReadyState = .none
+                onStateChange?(.error(message: "Failed to prepare \(pending.displayName)."))
+            }
             let nsError = error as NSError
             AppLogger.models.error("Failed to recover Parakeet readiness; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
             // Runtime.currentManager reports the FluidAudio error identifiers
@@ -231,6 +236,14 @@ class TranscriptionModelManager: ObservableObject {
     }
 
     // MARK: - Model Preparation
+
+    private func showNativeRelaunchIfNeeded(_ error: Error) -> Bool {
+        guard case .providerNotAvailable(_, let reason)? = error as? TranscriptionError,
+              reason == SystemCapability.nativeSpeechRelaunchReason else { return false }
+        modelReadyState = .needsNativeRelaunch
+        onStateChange?(.error(message: error.localizedDescription))
+        return true
+    }
 
     /// Prepare a model for use (preload it immediately when mode is selected)
     /// MODEL PREPARATION FLOW:
@@ -312,7 +325,7 @@ class TranscriptionModelManager: ObservableObject {
             // Check the provider's version-aware disk state before showing a
             // loading state; this avoids flashing a ready-to-load model and
             // keeps local modes from silently becoming cloud transcriptions.
-            guard parakeetProvider.isAvailable(for: modelId) else {
+            guard parakeetIsInstalled(parakeetProvider, modelId) else {
                 AppLogger.models.warning("Parakeet \(modelId, privacy: .public) is not downloaded")
                 pendingParakeetPreparation = PendingParakeetPreparation(
                     modeId: mode?.id?.uuidString,
@@ -352,8 +365,10 @@ class TranscriptionModelManager: ObservableObject {
             } catch {
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Parakeet provider; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-                modelReadyState = .none
-                onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
+                if !showNativeRelaunchIfNeeded(error) {
+                    modelReadyState = .none
+                    onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
+                }
                 // Runtime.currentManager reports the FluidAudio error identifiers
                 // before prepareIfNeeded maps them to TranscriptionError. Avoid
                 // a duplicate event that has only the generic wrapper.
@@ -463,7 +478,9 @@ class TranscriptionModelManager: ObservableObject {
                 AppLogger.models.error("Failed to prepare Nemotron: \(error.localizedDescription, privacy: .public)")
                 // A failed load (a broken variant, #1632) must not leave the status
                 // bar on Loading; the Library row offers Re-download.
-                modelReadyState = .none
+                if !showNativeRelaunchIfNeeded(error) {
+                    modelReadyState = .none
+                }
             }
             return
         }

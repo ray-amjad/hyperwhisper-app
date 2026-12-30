@@ -10,17 +10,20 @@ struct ModelRow: View {
     let onLockTap: () -> Void
     let onCloudTap: () -> Void
     let onCancelTap: (() -> Void)?
+    let onRemoveDamaged: (() -> Void)?
 
     init(
         model: LibraryModel,
         onLockTap: @escaping () -> Void,
         onCloudTap: @escaping () -> Void,
-        onCancelTap: (() -> Void)? = nil
+        onCancelTap: (() -> Void)? = nil,
+        onRemoveDamaged: (() -> Void)? = nil
     ) {
         self.model = model
         self.onLockTap = onLockTap
         self.onCloudTap = onCloudTap
         self.onCancelTap = onCancelTap
+        self.onRemoveDamaged = onRemoveDamaged
     }
 
     var body: some View {
@@ -157,6 +160,9 @@ struct ModelRow: View {
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
+                if !installed, progress == nil, let onRemoveDamaged {
+                    removeButton(action: onRemoveDamaged)
+                }
                 if let progress = progress {
                     let ring = ZStack {
                         Circle()
@@ -190,13 +196,7 @@ struct ModelRow: View {
                     .buttonStyle(.plain)
                     .help("Re-download model")
                 } else if installed && model.allowsOfflineRemoval {
-                    Button(action: onCloudTap) {
-                        Image(systemName: "trash")
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Remove downloaded model")
+                    removeButton(action: onCloudTap)
                 } else if installed {
                     // Built-in / non-removable model — already available, no action to offer.
                     EmptyView()
@@ -221,6 +221,16 @@ struct ModelRow: View {
                 }
             }
         }
+    }
+
+    private func removeButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "trash")
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+        }
+        .buttonStyle(.plain)
+        .help("Remove downloaded model")
     }
 
     @ViewBuilder

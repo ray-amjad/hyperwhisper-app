@@ -35,12 +35,8 @@ enum RecordingTextDeliveryPolicy {
 
 /// Identity of one pending-file retry (issue #1276).
 ///
-/// A retry runs inside `TranscriptionPipeline.transcribeWithDetails`, whose
-/// inner unstructured `Task` does not inherit the retry's cancellation. So a
-/// newer flow does not stop it at once: a new dictation leaves it running, and
-/// the next pipeline request (the dictation's stop, a file transcription)
-/// cancels it. Either way the retry ends AFTER the newer flow owns
-/// `recordingState` and the recording dialog, and it must not write them.
+/// A provider may finish after cancellation. A retry must still own the
+/// dialog and be the active retry before it delivers a result.
 ///
 /// `sessionGeneration` is `AppState.transcriptionSessionGeneration` as the
 /// retry began. Every flow that takes over the shared state bumps it.
@@ -141,6 +137,9 @@ class RecordingTranscriptionFlow {
 
     /// Task for current toggle operation (cancellable for race condition fix)
     var toggleTask: Task<Void, Never>?
+
+    /// Only set while a pending-file retry is running, not while Retry is offered.
+    var activePendingRetry: PendingRetryIdentity?
 
     /// Correlation ID for the current recording attempt (start → stop/failure).
     var currentRecordingAttemptId: String?

@@ -25,13 +25,14 @@ extension RecordingTranscriptionFlow {
     /// - Parameter pickedMode: the mode the user chose in the recording dialog's
     ///   picker after the session's mode turned out to be deleted (#1617);
     ///   `nil` retries with the session's own mode, as before.
-    func retryPendingFile(with pickedMode: PendingRetryModeChoice? = nil) {
+    func retryPendingFile(with pickedMode: PendingRetryModeChoice? = nil, persistence: PersistenceController = .shared) {
         toggleTask?.cancel()
         // A retry is a session of its own: an older retry still in flight is
         // superseded by this one and writes nothing when it ends (#1276).
         guard let appState = appState else { return }
         appState.pendingRetryNeedsModePick = false
         let identity = PendingRetryIdentity(sessionGeneration: appState.beginTranscriptionSession())
+        activePendingRetry = identity
         // #1636: a Retry is a new delivery. Paste where the user is at the
         // click, as a recording start does, not into the app that was
         // frontmost when the failed recording began (minutes ago, maybe).
@@ -39,12 +40,14 @@ extension RecordingTranscriptionFlow {
         // frontmost.
         capturePasteTarget()
         toggleTask = Task {
-            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode)
+            defer {
+                if activePendingRetry == identity { activePendingRetry = nil }
+            }
+            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode, persistence: persistence)
         }
     }
 
-    /// Whether a newer flow (a dictation, a file transcription, another retry)
-    /// has started since this retry began. See `PendingRetryIdentity`.
+    /// Whether the dialog cancelled this retry or a newer flow took over.
     private func isPendingRetrySuperseded(_ identity: PendingRetryIdentity) -> Bool {
         guard let appState = appState else { return true }
         let superseded = identity.isSuperseded(
@@ -53,7 +56,7 @@ extension RecordingTranscriptionFlow {
         if superseded {
             AppLogger.audio.info("Pending-file retry superseded by a newer flow; leaving shared state to it")
         }
-        return superseded
+        return superseded || activePendingRetry != identity
     }
 
     /// The mode a pending-file retry transcribes with, or `nil` when the user
@@ -89,7 +92,8 @@ extension RecordingTranscriptionFlow {
 
     private func retryTranscriptionFromPendingPath(
         identity: PendingRetryIdentity,
-        pickedMode: PendingRetryModeChoice?
+        pickedMode: PendingRetryModeChoice?,
+        persistence: PersistenceController
     ) async {
         guard !isPendingRetrySuperseded(identity) else { return }
 
@@ -114,7 +118,8 @@ extension RecordingTranscriptionFlow {
 
         let resolvedMode = await Self.resolvePendingRetryMode(
             pickedMode: pickedMode,
-            sessionModeId: activeSessionModeId
+            sessionModeId: activeSessionModeId,
+            persistence: persistence
         )
 
         // The mode lookup suspends; a new dictation may have started meanwhile.
@@ -133,10 +138,11 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        let recordingID = await PersistenceController.shared.recordingIDForSend(
+        let recordingID = await persistence.recordingIDForSend(
             of: await appState.pendingRetryFailedRowWrite?.value,
             fallback: appState.pendingRetryRecordingID
         )
+        guard !isPendingRetrySuperseded(identity) else { return }
 
         // #1636: the clipboard snapshot the paste's restore writes back, taken
         // now, as a recording start takes it. The failed recording's snapshot
@@ -208,7 +214,8 @@ extension RecordingTranscriptionFlow {
                 failedRowWrite: failedRowWrite,
                 audioURL: audioURL,
                 modeName: transcriptionMode.name,
-                recordingID: recordingID
+                recordingID: recordingID,
+                persistence: persistence
             )
 
             // Same storage step as a dictation's success: the row now holds a
@@ -248,7 +255,8 @@ extension RecordingTranscriptionFlow {
                         for: error,
                         modelId: transcriptionMode.model
                     ),
-                    recordingID: recordingID
+                    recordingID: recordingID,
+                    persistence: persistence
                 )
 
                 // The save suspends; a newer flow may own the dialog now.

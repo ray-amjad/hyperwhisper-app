@@ -708,6 +708,52 @@ struct FileJobAskFirstTests {
         #expect(pipeline.state == .idle)
     }
 
+    @Test func confirmedCancelDiscardsALatePendingRetryResult() async throws {
+        let provider = HeldTranscriptionProvider(supportsConcurrentPasses: true)
+        let (pipeline, _) = Rig.pipeline(provider)
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Rig.mode(persistence)
+        let audio = try Rig.toneWAV("pending.wav")
+        defer { try? FileManager.default.removeItem(at: audio.deletingLastPathComponent()) }
+        provider.ignoreCancel(audio.lastPathComponent)
+        let appState = AppState()
+        appState.pendingRetryAudioPath = audio.path
+        let lifecycle = RecordingLifecycle(
+            simpleRecorder: SimpleRecorder(), audioFileConverter: AudioFileConverter(),
+            deviceManager: AudioDeviceManager(registerNotificationListeners: false), sessionManager: RecordingSessionManager(),
+            audioSessionManager: AudioSessionManager.shared
+        )
+        let flow = RecordingTranscriptionFlow(
+            recordingLifecycle: lifecycle, autoPasteHandler: AutoPasteHandler(),
+            powerActivityManager: PowerActivityManager(), permissionManager: MicrophonePermissionManager()
+        )
+        flow.transcriptionPipeline = pipeline
+        flow.appState = appState
+        flow.setActiveSessionMode(id: try #require(mode.id).uuidString, name: "Test")
+        flow.retryPendingFile(persistence: persistence)
+        defer {
+            provider.releaseAll()
+            AccessibilityHelper.shared.endRecordingSession()
+        }
+        let retry = try #require(flow.toggleTask)
+        try #require(await Rig.eventually { provider.started.contains(audio.lastPathComponent) })
+        let pass = try #require(pipeline.runningTasks[.dictation])
+
+        flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+        appState.showRecordingDialog = false
+        #expect(pass.isCancelled)
+        #expect(pipeline.runningTasks[.dictation] == nil)
+        provider.releaseAll()
+        await retry.value
+
+        #expect(provider.finished == [audio.lastPathComponent])
+        #expect(appState.recordingState == .idle)
+        #expect(!appState.showRecordingDialog)
+        #expect(appState.lastTranscription.isEmpty)
+        #expect(appState.pendingRetryAudioPath == audio.path)
+        #expect(Rig.rows(persistence).isEmpty)
+    }
+
     @Test func theDictationCancelLeavesAFileJobRunning() async throws {
         let provider = HeldTranscriptionProvider(supportsConcurrentPasses: true)
         let (pipeline, _) = Rig.pipeline(provider)

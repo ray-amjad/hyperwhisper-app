@@ -422,10 +422,22 @@ class LocalModelManager: NSObject, ObservableObject {
         logger.info("Cancelled download: \(modelId, privacy: .public)")
     }
 
+    /// A failed read is not proof of a checksum mismatch.
+    func hasDamagedInstallation(_ modelId: String) -> Bool {
+        guard case .invalid(let expected, let actual)? = checksumStates[modelId] else { return false }
+        return !expected.isEmpty && actual != "error"
+    }
+
     /// Remove a downloaded model from disk.
     func deleteModel(_ modelId: String) {
-        guard let model = availableModels.first(where: { $0.id == modelId }),
-              let url = model.localURL else { return }
+        guard let model = availableModels.first(where: { $0.id == modelId }) else { return }
+        let url = model.localURL ?? directory.appendingPathComponent(model.filename)
+        if model.localURL == nil {
+            // Only remove the installation that failed verification, never a replacement.
+            guard hasDamagedInstallation(modelId),
+                  let checked = checkedFiles[model.filename],
+                  checked.stamp == ModelFileStamp(url) else { return }
+        }
         do {
             try FileManager.default.removeItem(at: url)
             logger.info("Removed local model: \(model.filename, privacy: .public)")

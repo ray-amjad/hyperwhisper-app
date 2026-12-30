@@ -38,9 +38,12 @@ extension RecordingTranscriptionFlow {
         stopOnly: Bool = false,
         trigger: RecordingTriggerSource = .unknown
     ) {
+        let cancelsRetry = stopOnly && trigger == .uiButton && activePendingRetry != nil
+            && activePendingRetry?.sessionGeneration == appState?.transcriptionSessionGeneration
+
         // A repeated toggle must not interrupt file finalization. A confirmed
         // cancel also has to work before the pipeline has a task to cancel.
-        if isStopInProgress {
+        if isStopInProgress && !cancelsRetry {
             if stopOnly && (trigger == .uiButton || trigger == .cancelShortcut) {
                 stopState = .cancelled
                 transcriptionPipeline?.cancelTranscription(.dictation)
@@ -64,6 +67,15 @@ extension RecordingTranscriptionFlow {
         }
         currentRecordingTriggerSource = trigger
         toggleTask?.cancel()
+
+        // A pending-file retry has no recorder to stop. Retire its identity too:
+        // a provider can still return a result after its task was cancelled.
+        if cancelsRetry {
+            activePendingRetry = nil
+            transcriptionPipeline?.cancelTranscription(.dictation)
+            appState?.recordingState = .idle
+            return
+        }
 
         // A toggle that starts or stops a session is a newer flow: an in-flight
         // pending-file retry must not write its outcome over it (#1276).

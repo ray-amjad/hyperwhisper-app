@@ -8,6 +8,7 @@
 //  Library row offers Re-download.
 //
 
+import CoreData
 import Foundation
 import Testing
 @testable import HyperWhisper
@@ -89,6 +90,37 @@ struct TruncatedLocalModelTests {
         #expect(changed.downloadedModels.isEmpty)
     }
 
+    @Test func removeDeletesOnlyTheInstallationThatFailedItsChecksum() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let manager = LocalModelManager(directory: directory, defaults: defaults)
+        let model = try #require(manager.availableModels.first)
+        let url = directory.appendingPathComponent(model.filename)
+        try Data("damaged".utf8).write(to: url)
+        manager.refreshCatalog()
+        let check = try #require(manager.installedChecks[model.id])
+        await check.value
+
+        let relaunched = LocalModelManager(directory: directory, defaults: defaults)
+        #expect(relaunched.hasDamagedInstallation(model.id))
+        #expect(relaunched.downloadedModels.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        relaunched.deleteModel(model.id)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(relaunched.checksumStates[model.id] == nil)
+
+        // The first manager still has the old result, but the file has changed.
+        let replacement = Data("replacement".utf8)
+        try replacement.write(to: url)
+        manager.deleteModel(model.id)
+        #expect(try Data(contentsOf: url) == replacement)
+    }
+
     @Test func onlyAVerifiedDownloadReplacesDamagedWeightsAndLeavesOpenReadersAlone() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -152,6 +184,34 @@ struct TruncatedLocalModelTests {
         for model in WhisperModelManager.allModels {
             #expect(model.sizeInBytes > 0, "\(model.name) has no catalog byte size")
             #expect(WhisperModelManager.isCompleteModelFile(byteCount: model.sizeInBytes, for: model))
+        }
+    }
+
+    @Test func rosettaModePreparationExplainsHowToRelaunch() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Mode(context: persistence.container.viewContext)
+        let parakeetModels = ParakeetModelManager()
+        let nemotronModels = NemotronModelManager()
+        let parakeet = ParakeetProvider(capability: .needsNativeRelaunch)
+        let nemotron = NemotronProvider(capability: .needsNativeRelaunch)
+        let coordinator = TranscriptionModelManager(parakeetIsInstalled: { _, _ in true })
+        coordinator.setDependencies(
+            localProvider: nil, parakeetModelManager: parakeetModels, parakeetProvider: parakeet,
+            qwen3AsrModelManager: nil, qwen3AsrProvider: nil,
+            nemotronModelManager: nemotronModels, nemotronProvider: nemotron,
+            speechAnalyzerProvider: nil, appState: nil
+        )
+        defer { withExtendedLifetime((parakeet, parakeetModels, nemotronModels)) {} }
+
+        for id in [ParakeetModelManager.Constants.v3ModelId, NemotronModelManager.Constants.latinModelId] {
+            mode.model = id
+            var message: String?
+            coordinator.onStateChange = { if case .error(let text) = $0 { message = text } }
+            await coordinator.prepareModel(for: mode, currentState: .idle, cancelTranscription: {})
+            let guidance = try #require(message)
+            #expect(guidance.contains("Rosetta"))
+            #expect(guidance.contains("Apple Silicon"))
+            #expect(coordinator.modelReadyState == .needsNativeRelaunch)
         }
     }
 

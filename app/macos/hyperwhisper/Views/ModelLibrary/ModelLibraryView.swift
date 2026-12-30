@@ -396,7 +396,10 @@ struct ModelLibraryView: View {
                         model: model,
                         onLockTap: { handleLockTap(model) },
                         onCloudTap: { handleCloudTap(model) },
-                        onCancelTap: cancelHandler(for: model)
+                        onCancelTap: cancelHandler(for: model),
+                        onRemoveDamaged: model.providerKey == .postProcessing(.localLLM)
+                            && localLLMManager.hasDamagedInstallation(model.canonicalModelId)
+                            ? { triggerDelete(for: model) } : nil
                     )
                     if model.id != lastID {
                         Divider().padding(.leading, 14)
