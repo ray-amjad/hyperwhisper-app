@@ -606,6 +606,7 @@ class AppState: ObservableObject {
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
                 pendingRetryRecordingID = nil
+                pendingRetryFlow = nil
             }
         }
     }
@@ -635,16 +636,21 @@ class AppState: ObservableObject {
     /// Pill Retries that have not ended. `recordingState` says so only once the
     /// mode is looked up. A count, because a second click supersedes the first.
     var pendingRetriesRunning = 0
+    weak var pendingRetryFlow: RecordingTranscriptionFlow?
 
     /// History retried or deleted the rows of these audio files (#1923). When
     /// one is the pending file, the "Ready to retry" pill has nothing left to
     /// offer: clear it and close the dialog.
     ///
-    /// Only while no pill Retry runs, counted from its click: it owns the pending
-    /// file and saves its own result, also when its row was deleted meanwhile.
-    func clearPendingRetry(handledInHistory audioPaths: [String]) {
-        guard recordingState == .idle, pendingRetriesRunning == 0,
-              let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+    /// A History retry leaves a running pill retry alone. Deletion must stop
+    /// the matching retry before History removes its audio, even during mode lookup.
+    func clearPendingRetry(handledInHistory audioPaths: [String], deleting: Bool) {
+        guard let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+        if deleting, pendingRetryFlow?.cancelPendingRetry() == true {
+            clearActiveSessionMode()
+        } else {
+            guard recordingState == .idle, pendingRetriesRunning == 0 else { return }
+        }
         pendingRetryAudioPath = nil
         showRecordingDialog = false
     }
@@ -1477,7 +1483,8 @@ class AppState: ObservableObject {
         NotificationCenter.default
             .publisher(for: .transcriptAudioHandledInHistory)
             .sink { [weak self] note in
-                self?.clearPendingRetry(handledInHistory: note.object as? [String] ?? [])
+                self?.clearPendingRetry(handledInHistory: note.object as? [String] ?? [],
+                                        deleting: note.userInfo?["deleting"] as? Bool == true)
             }
             .store(in: &cancellables)
 

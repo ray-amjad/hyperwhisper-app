@@ -1714,11 +1714,11 @@ class PersistenceController: ObservableObject {
         // DELETE AUDIO FILES FROM DISK:
         // The original, the VAD-trimmed file, and the unrecorded files derived
         // from them (#1513) — one list shared with bulk delete and auto-delete.
+        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 }, deleting: true)
         for path in Self.audioFilePathsToDelete(for: [transcript], in: context) {
             removeTranscriptAudioFile(atPath: path)
         }
 
-        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 })
         Self.stopRetries(ofDeleted: [transcript.id].compactMap { $0 })
         context.delete(transcript)
         save()
@@ -1745,10 +1745,10 @@ class PersistenceController: ObservableObject {
         // selection before any row is deleted, so the ownership check sees
         // exactly the transcripts that survive.
         let transcriptsToDelete = Array(validTranscripts)
+        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath), deleting: true)
         for path in Self.audioFilePathsToDelete(for: transcriptsToDelete, in: context) {
             removeTranscriptAudioFile(atPath: path)
         }
-        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath))
         Self.stopRetries(ofDeleted: transcriptsToDelete.compactMap(\.id))
         transcriptsToDelete.forEach { context.delete($0) }
         save()

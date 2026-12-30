@@ -573,7 +573,7 @@ class RecordingLifecycle {
         startDurationTimer()
         beginSilentMicrophoneWatch()
         startMicBoost(boostDeviceID: captureRoute.primaryDeviceID)
-        readInputRoute(deviceID: captureRoute.primaryDeviceID)
+        readInputRoute(deviceID: simpleRecorder.openedInputDeviceID)
 
         AppLogger.audio.info("Started recording to file: \(wavURL.lastPathComponent, privacy: .public)")
 
@@ -799,10 +799,6 @@ class RecordingLifecycle {
     /// Makes a start that is opening the recorder discard it (`.superseded`).
     func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
 
-<<<<<<< HEAD
-=======
-    func beginMicBoost() { micBoostAwaitsRestore = true }
-
     /// The volume to raise a microphone at `current` to, or nil when it is
     /// already there or higher: the setting only ever raises (#3306). 90%, not
     /// 100%, to avoid clipping at maximum volume.
@@ -810,7 +806,6 @@ class RecordingLifecycle {
         current < 0.9 ? 0.9 : nil
     }
 
->>>>>>> origin/percy/fix-3131-macos-recording-group
     /// Saves the volume a boost found, for `restoreMicVolume()`. False when another
     /// boost holds the slot or no restore will come: the boost must undo itself.
     func claimMicVolumeSlot(_ volume: Float, deviceID: AudioDeviceID, generation: UInt64) -> Bool {

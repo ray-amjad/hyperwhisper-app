@@ -386,6 +386,22 @@ struct SimpleRecorderMeterReadTests {
 
     // MARK: - #3131: what a stop timeout reports
 
+    @Test func inputRouteFollowsTheInstalledRecorderAfterFallback() throws {
+        let recorder = SimpleRecorder()
+        recorder.installRecorderForTesting(DeviceAudioRecorder(deviceID: 42, url: nil))
+        #expect(recorder.openedInputDeviceID == 42)
+        recorder.installRecorderForTesting(try Self.makeAVRecorder())
+        #expect(recorder.openedInputDeviceID == nil)
+
+        // The live start also has the requested route, whose first device may have failed.
+        let start = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/Recording/RecordingLifecycle.swift",
+            from: "beginSilentMicrophoneWatch()",
+            to: "return .started"
+        )
+        #expect(start.contains("readInputRoute(deviceID: simpleRecorder.openedInputDeviceID)"))
+    }
+
     /// One stuck meter read, two stops behind it: the second timeout says that
     /// the first stop is still pending, and both late returns are reported.
     @Test func aStopTimeoutReportsTheStopsAndTheReadItWaitsBehind() async throws {

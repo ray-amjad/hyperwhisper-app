@@ -7,6 +7,7 @@
 //  screen, for a row that was already handled or gone.
 //
 
+import Combine
 import CoreData
 import Foundation
 import Testing
@@ -99,12 +100,19 @@ struct PendingRetryHandledInHistoryTests {
         expectPillKept(appState, audio)
     }
 
-    /// A pill Retry that is running owns the pending file until it ends.
-    @Test func aRunningPillRetryKeepsItsFile() throws {
+    /// A busy dialog alone does not mean the pill owns the current session.
+    @Test func deletionLeavesANewerTranscriptionAlone() async throws {
         let (row, audio) = try makeFailedRow()
         let appState = makeAppState(pending: audio)
+        let flow = RecordingFlowRig.flow(appState: appState)
+        flow.retryPendingFile(persistence: persistence)
+        let retry = try #require(flow.toggleTask)
+        appState.beginTranscriptionSession()
         appState.recordingState = .transcribing
         persistence.deleteTranscript(row)
+        #expect(!retry.isCancelled)
+        await retry.value
+        #expect(appState.recordingState == .transcribing)
         expectPillKept(appState, audio)
     }
 
@@ -113,33 +121,61 @@ struct PendingRetryHandledInHistoryTests {
         let (row, audio) = try makeFailedRow()
         let appState = makeAppState(pending: audio)
         let flow = RecordingFlowRig.flow(appState: appState)
-        // A mode that does not exist: the lookup reads the app's own store, and a real
-        // mode there would run the retry and save a row in it.
-        flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"))
+        flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"),
+                              persistence: persistence)
         #expect(appState.recordingState == .idle)
         PersistenceController.announceHandledInHistory(audioPaths: [audio.path])
         expectPillKept(appState, audio)
 
         // The retry ends at the mode picker and the pill is free again.
         await flow.toggleTask?.value
+        #expect(appState.pendingRetryNeedsModePick)
+        #expect(flow.activePendingRetry == nil)
         #expect(appState.pendingRetriesRunning == 0)
         persistence.deleteTranscript(row)
         expectPillGone(appState)
     }
 
-    @Test func aRowDeletedDuringThePillRetrysLookupLeavesNoPicker() async throws {
-        let (row, audio) = try makeFailedRow()
+    @Test(arguments: [false, true])
+    func deletionCancelsTheRetryBeforeRemovingAudio(validMode: Bool) async throws {
+        let (row, audio) = try makeFailedRow(mode: validMode ? "W1923" : nil)
         let appState = makeAppState(pending: audio)
         let flow = RecordingFlowRig.flow(appState: appState)
-        flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"))
-        await Task.yield()  // the retry runs up to its mode lookup, which is off the main actor
+        let modeID = validMode ? try #require(row.modeRelationship?.id) : UUID()
+        flow.setActiveSessionMode(id: modeID.uuidString, name: "W1923")
+        // Even a fast valid lookup must wait here before it can start a request.
+        let release = ResidencyGate()
+        defer { release.open() }
+        appState.pendingRetryFailedRowWrite = Task {
+            await release.wait()
+            return nil
+        }
+        flow.retryPendingFile(persistence: persistence)
+        let retry = try #require(flow.toggleTask)
+        if validMode { await Task.yield() }
         #expect(appState.pendingRetriesRunning == 1)
-        #expect(!appState.pendingRetryNeedsModePick)
-        persistence.deleteTranscript(row)
+        let observation = appState.$pendingRetryAudioPath.dropFirst().sink { path in
+            #expect(path == nil)
+            #expect(retry.isCancelled)
+            #expect(FileManager.default.fileExists(atPath: audio.path))
+        }
+        defer { observation.cancel() }
+        if validMode {
+            persistence.deleteTranscript(row)
+        } else {
+            persistence.deleteTranscripts([row])
+        }
+        expectPillGone(appState)
+        #expect(retry.isCancelled)
+        #expect(flow.activePendingRetry == nil)
+        #expect(appState.pendingRetryFailedRowWrite == nil)
         #expect(!FileManager.default.fileExists(atPath: audio.path))
-        await flow.toggleTask?.value
+        release.open()
+        await retry.value
+        #expect(appState.pendingRetriesRunning == 0)
         #expect(!appState.pendingRetryNeedsModePick)
-        #expect(appState.pendingRetryAudioPath == nil)
+        #expect(appState.lastTranscription.isEmpty)
+        expectPillGone(appState)
     }
 
     /// "Retry with..." needs a live pipeline and a file-job answer, so its call

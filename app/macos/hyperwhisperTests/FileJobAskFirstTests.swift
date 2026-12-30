@@ -708,7 +708,8 @@ struct FileJobAskFirstTests {
         #expect(pipeline.state == .idle)
     }
 
-    @Test func confirmedCancelDiscardsALatePendingRetryResult() async throws {
+    @Test(arguments: [false, true])
+    func cancelledPendingRetryDiscardsALateResult(deleteInHistory: Bool) async throws {
         let provider = HeldTranscriptionProvider(supportsConcurrentPasses: true)
         let (pipeline, _) = Rig.pipeline(provider)
         let persistence = PersistenceController(inMemory: true)
@@ -739,8 +740,15 @@ struct FileJobAskFirstTests {
         try #require(await Rig.eventually { provider.started.contains(audio.lastPathComponent) })
         let pass = try #require(pipeline.runningTasks[.dictation])
 
-        flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
-        appState.showRecordingDialog = false
+        if deleteInHistory {
+            let row = persistence.createProcessingTranscript(duration: 1.5, audioFilePath: audio.path)
+            persistence.deleteTranscripts([row])
+            #expect(retry.isCancelled)
+            #expect(!appState.showRecordingDialog)
+        } else {
+            flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+            appState.showRecordingDialog = false
+        }
         #expect(pass.isCancelled)
         #expect(pipeline.runningTasks[.dictation] == nil)
         provider.releaseAll()
@@ -750,7 +758,9 @@ struct FileJobAskFirstTests {
         #expect(appState.recordingState == .idle)
         #expect(!appState.showRecordingDialog)
         #expect(appState.lastTranscription.isEmpty)
-        #expect(appState.pendingRetryAudioPath == audio.path)
+        #expect(appState.pendingRetryAudioPath == (deleteInHistory ? nil : audio.path))
+        #expect(appState.pendingRetriesRunning == 0)
+        #expect(flow.activePendingRetry == nil)
         #expect(Rig.rows(persistence).isEmpty)
     }
 

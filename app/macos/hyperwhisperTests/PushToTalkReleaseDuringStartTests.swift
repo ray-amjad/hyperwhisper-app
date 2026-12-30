@@ -189,6 +189,7 @@ struct PushToTalkReleaseDuringStartTests {
     @Test func aMicrophoneBoostOnlyRaisesTheVolume() {
         #expect(RecordingLifecycle.boostedMicVolume(from: 0) == 0.9)
         #expect(RecordingLifecycle.boostedMicVolume(from: 0.5) == 0.9)
+        #expect(RecordingLifecycle.boostedMicVolume(from: Float(0.9).nextDown) == 0.9)
         #expect(RecordingLifecycle.boostedMicVolume(from: 0.9) == nil)
         #expect(RecordingLifecycle.boostedMicVolume(from: 0.95) == nil)
         #expect(RecordingLifecycle.boostedMicVolume(from: 1) == nil)

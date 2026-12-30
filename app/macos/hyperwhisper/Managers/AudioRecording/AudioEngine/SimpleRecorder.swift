@@ -118,6 +118,9 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// `makeLiveRecorder(url:settings:route:)`).
     private var recorder: (any LiveAudioRecording)?
 
+    /// The candidate that opened at start, or nil for the system default (including fallback).
+    var openedInputDeviceID: AudioDeviceID? { (recorder as? DeviceAudioRecorder)?.deviceID }
+
     /// Task for periodic meter updates
     private var meterUpdateTask: Task<Void, Never>?
 

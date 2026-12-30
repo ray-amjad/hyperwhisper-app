@@ -40,16 +40,14 @@ extension RecordingTranscriptionFlow {
         // frontmost.
         capturePasteTarget()
         appState.pendingRetriesRunning += 1
+        appState.pendingRetryFlow = self
         toggleTask = Task {
-<<<<<<< HEAD
             defer {
+                appState.pendingRetriesRunning -= 1
                 if activePendingRetry == identity { activePendingRetry = nil }
+                if appState.pendingRetriesRunning == 0 { appState.pendingRetryFlow = nil }
             }
             await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode, persistence: persistence)
-=======
-            defer { appState.pendingRetriesRunning -= 1 }
-            await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode)
->>>>>>> origin/percy/fix-3131-macos-recording-group
         }
     }
 
