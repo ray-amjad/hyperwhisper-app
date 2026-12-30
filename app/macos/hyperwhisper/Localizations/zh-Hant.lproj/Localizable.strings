@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "已停用";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN 按鍵";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 按鍵";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "右側 Command 鍵";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "按住右側 Command 鍵";
 "settings.shortcuts.pushToTalk.mode.custom" = "自訂快捷鍵";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "雙擊鎖定錄音";

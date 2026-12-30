@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Išjungta";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN raktas";
 "settings.shortcuts.pushToTalk.mode.control" = "Control raktas";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Dešinysis „Command“ klavišas";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Laikykite nuspaudę dešinįjį „Command“";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pasirinktinė nuoroda";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvigubas spustelėjimas apraiškai užfiksuoti";

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "अक्षम";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN कुंजी";
 "settings.shortcuts.pushToTalk.mode.control" = "Control कुंजी";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "दाईं Command कुंजी";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "दाईं Command कुंजी दबाए रखें";
 "settings.shortcuts.pushToTalk.mode.custom" = "कस्टम शॉर्टकट";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "रिकॉर्डिंग लॉक करने के लिए दोहरी दबाव करें";

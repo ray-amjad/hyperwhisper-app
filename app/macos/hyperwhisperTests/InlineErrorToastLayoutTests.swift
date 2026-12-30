@@ -15,6 +15,36 @@ import Testing
 @Suite("Inline error toast shows the whole kept-transcript message (#1563)")
 struct InlineErrorToastLayoutTests {
 
+    @Test func aMissingModelOffersADirectDownloadDestination() throws {
+        let failure = TranscriptionError.modelNotDownloaded(model: "Tiny (Multilingual)", mode: "Notes")
+        let action = try #require(InlineErrorToast.Action.forError(failure, modelID: "tiny"))
+        #expect(action == .modelLibrary("tiny"))
+        #expect(action.title == "transcription.error.openModelLibrary".localized)
+        let state = AppState()
+        var shown = false
+        InlineErrorToastManager.perform(action, appState: state) { shown = true }
+        #expect(shown)
+        #expect(state.selectedNavigationItem == .modelLibrary)
+        #expect(state.modelLibraryFocus == "tiny")
+        #expect(InlineErrorToast.Action.forError(failure) == .modelLibrary("Tiny (Multilingual)"))
+        #expect(InlineErrorToast.Action.forError(.modelNotDownloaded()) == .modelLibrary(nil))
+        #expect(InlineErrorToast.Action.forError(.apiKeyMissing()) == .settings)
+        #expect(InlineErrorToast.Action.forError(.noSpeechDetected) == nil)
+    }
+
+    @Test func theDialogDoesNotReplaceTheTypedToastWithAPlainMessage() throws {
+        let flow = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+ErrorHandling.swift")
+        #expect(flow.contains("showInlineError(typed, modelID: modeIdentity?.localEngine)"))
+        #expect(flow.contains("showInlineError(typed, modelID: transcriptionMode.model)"))
+        let dialog = try ProductionSource.code(of: "app/macos/hyperwhisper/Views/RecordingDialog.swift")
+        #expect(dialog.contains("guard !appState.lastTranscriptionHasModelToast else { return }"))
+
+        let state = AppState()
+        state.lastTranscriptionHasModelToast = true
+        state.lastTranscription = "Next transcript"
+        #expect(!state.lastTranscriptionHasModelToast)
+    }
+
     /// One hosting view, reused for every measurement: a fresh `NSHostingView`
     /// per string made the suite hold the main actor for ~30 s on CI.
     private static let host = NSHostingView(rootView: AnyView(EmptyView()))

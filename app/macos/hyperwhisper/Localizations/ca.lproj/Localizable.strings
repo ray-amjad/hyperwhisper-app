@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tecla Ordre dreta";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Mantén premuda la tecla Ordre dreta";
 "settings.shortcuts.pushToTalk.mode.custom" = "Drecera personalitzada";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Doble pulsació per bloquejar la gravació";

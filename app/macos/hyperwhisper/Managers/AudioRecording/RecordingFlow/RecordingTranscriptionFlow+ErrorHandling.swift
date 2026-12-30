@@ -290,6 +290,10 @@ extension RecordingTranscriptionFlow {
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \(failure.localizedDescription)"
                 appState.lastTranscriptionIsError = true
+                if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
+                    appState.showInlineError(typed, modelID: transcriptionMode.model)
+                    appState.lastTranscriptionHasModelToast = true
+                }
                 appState.showRecordingDialog = true
             }
         }
@@ -625,15 +629,18 @@ extension RecordingTranscriptionFlow {
             // Handle generic transcription failure
             Task {
                 await MainActor.run {
-                    if isNetworkOutage {
-                        appState?.errorMessage = ""
-                        appState?.showErrorAlert = false
-                    } else {
-                        appState?.showError(failure.localizedDescription)
-                    }
                     appState?.recordingState = .idle
                     appState?.lastTranscription = "Error: \(failure.localizedDescription)"
                     appState?.lastTranscriptionIsError = true
+                    if isNetworkOutage {
+                        appState?.errorMessage = ""
+                        appState?.showErrorAlert = false
+                    } else if let typed = failure as? TranscriptionError, case .modelNotDownloaded = typed {
+                        appState?.showInlineError(typed, modelID: modeIdentity?.localEngine)
+                        appState?.lastTranscriptionHasModelToast = true
+                    } else {
+                        appState?.showError(failure.localizedDescription)
+                    }
 
                     // CRITICAL: Disable cancel shortcut on error
                     KeyboardShortcuts.disable(.cancelRecording)

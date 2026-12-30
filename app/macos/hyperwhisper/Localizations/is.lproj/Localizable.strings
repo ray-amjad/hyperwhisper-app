@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Óvirkur";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN lykill";
 "settings.shortcuts.pushToTalk.mode.control" = "Control lykill";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Hægri Command-lykill";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Haltu hægri Command takkanum niðri";
 "settings.shortcuts.pushToTalk.mode.custom" = "Sérsniðin flýtileið";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Tvísmella til að læsa upptöku";

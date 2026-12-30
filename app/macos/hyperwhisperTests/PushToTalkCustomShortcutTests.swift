@@ -7,6 +7,7 @@
 //  still start a recording and no other app could use it.
 //
 
+import CoreGraphics
 import Foundation
 import KeyboardShortcuts
 import Testing
@@ -43,6 +44,64 @@ struct PushToTalkCustomShortcutTests {
 
     private static let comboA = KeyboardShortcuts.Shortcut(.f17, modifiers: [.control, .option, .shift])
     private static let comboB = KeyboardShortcuts.Shortcut(.f18, modifiers: [.control, .option, .shift])
+
+    @Test func rightCommandIsSelectableAndUsesTheExistingShortcutStore() {
+        let right = KeyboardShortcuts.Shortcut(.rightCommand, modifiers: [])
+        withShortcuts(toggle: right, pushToTalk: Self.comboB) { _, _ in
+            #expect(KeyboardShortcuts.Name.toggleUsesRightCommand)
+            #expect(KeyboardShortcuts.Name.toggleShortcutDescription == PushToTalkMode.rightCommand.localizedName)
+            #expect(PushToTalkMode(rawValue: "rightCommand") == .rightCommand)
+            #expect(PushToTalkMode.allCases.contains(.rightCommand))
+            KeyboardShortcuts.setShortcut(Self.comboA, for: .toggleRecordingWithTranscription)
+            #expect(!KeyboardShortcuts.Name.toggleUsesRightCommand)
+        }
+    }
+
+    @Test func rightCommandIsWiredForBothRecordingActions() throws {
+        let setup = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/AudioRecordingManager.swift",
+            from: "public func setupPushToTalk()",
+            to: "private func waitForAccessibilityPermissionIfNeeded()"
+        )
+        #expect(setup.contains("case .rightCommand: BareModifierKeyMonitor.shared.start(mode: .rightCommand)"))
+        #expect(setup.contains("BareModifierKeyMonitor.shared.onRightCommandTap ="))
+        #expect(setup.contains("self?.toggleRecordingFromShortcut()"))
+        let view = try ProductionSource.code(of: "app/macos/hyperwhisper/Views/Settings/ShortcutsSettingsSection.swift")
+        #expect(view.contains(".disabled(settingsManager.pushToTalkMode == .rightCommand)"))
+        #expect(view.contains(".disabled(mode == .rightCommand && toggleUsesRightCommand)"))
+    }
+
+    @Test func rightCommandTogglesOnlyOnBareRelease() {
+        typealias Tap = BareModifierKeyMonitor.RightCommandTap
+        let right = CGEventFlags.maskCommand.union(CGEventFlags(rawValue: 0x10))
+        let left = CGEventFlags.maskCommand.union(CGEventFlags(rawValue: 0x08))
+        #expect(Tap.isDown(right))
+        #expect(!Tap.isDown(left))
+        #expect(!Tap.isDown(.maskCommand))
+        #expect(!Tap.hasOtherModifiers(right))
+        #expect(Tap.hasOtherModifiers(right.union(left)))
+
+        var tap = Tap()
+        func change(_ flags: CGEventFlags, rightCommandEvent: Bool) -> Bool {
+            tap.flagsChanged(flags, rightCommandEvent: rightCommandEvent)
+        }
+        #expect(!change(left, rightCommandEvent: false))
+        #expect(!change([], rightCommandEvent: false))
+        #expect(!change(right, rightCommandEvent: true))
+        #expect(change([], rightCommandEvent: true))
+        #expect(!change([], rightCommandEvent: true))
+
+        // Command+C and a modifier chord in either order must not toggle.
+        #expect(!change(right, rightCommandEvent: true))
+        tap.cancel()
+        #expect(!change([], rightCommandEvent: true))
+        #expect(!change(right, rightCommandEvent: true))
+        #expect(!change(right.union(.maskShift), rightCommandEvent: false))
+        #expect(!change(right, rightCommandEvent: false))
+        #expect(!change([], rightCommandEvent: true))
+        #expect(!change(right.union(.maskControl), rightCommandEvent: true))
+        #expect(!change([], rightCommandEvent: true))
+    }
 
     @Test func turningPushToTalkOffFreesTheComboAndCustomModeTakesItBack() {
         withShortcuts(toggle: Self.comboA, pushToTalk: Self.comboB) { manager, settings in

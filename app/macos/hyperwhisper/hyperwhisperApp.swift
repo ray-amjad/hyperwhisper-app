@@ -39,7 +39,7 @@ enum AppActivationPolicyController {
 ///
 /// **Why this is needed:**
 /// The `WindowConfigurator` that sets `window.identifier = .hyperwhisperMainWindow` runs
-/// asynchronously when the view appears. If `FileTranscriptionFlow.openMainWindowWithHistory()`
+/// asynchronously when the view appears. If `FileTranscriptionFlow.bringMainWindowForward(onOpenMainWindow:)`
 /// searches for an existing window before the identifier is set, it won't find the window
 /// and will create a duplicate.
 ///
@@ -1202,13 +1202,6 @@ struct MenuBarIconView: View {
         }
     }
 
-    /// DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
-    /// Problem: Users pressing shortcuts rapidly (within 300ms) could trigger multiple
-    /// recording sessions before the first one initializes, causing file conflicts
-    /// Solution: Ignore toggle requests that come within 300ms of the previous one
-    private static var lastToggleTime: Date?
-    private static let debounceInterval: TimeInterval = 0.3 // 300ms between toggles
-
     /// DUPLICATE HANDLER PREVENTION:
     /// KeyboardShortcuts library APPENDS handlers instead of replacing them.
     /// If setupGlobalHotkeys() is called multiple times (e.g., via SwiftUI's .onAppear),
@@ -1230,6 +1223,7 @@ struct MenuBarIconView: View {
         // MARK: Toggle Recording Shortcut
         KeyboardShortcuts.onKeyDown(for: .toggleRecordingWithTranscription) { [weak appState, weak transcriptionPipeline] in
             Task { @MainActor in
+                guard !KeyboardShortcuts.Name.toggleUsesRightCommand else { return }
                 appState?.isToggleRecordingShortcutHeld = true
                 transcriptionPipeline?.prewarmCloudConnectionIfActive()
             }
@@ -1239,28 +1233,8 @@ struct MenuBarIconView: View {
             Task { @MainActor in
                 defer { appState?.isToggleRecordingShortcutHeld = false }
 
-                AppLogger.ui.debug("⌨️ Toggle recording shortcut pressed")
-
-                // DEBOUNCE CHECK: Prevent race conditions from rapid key presses
-                // When shortcuts are pressed faster than 300ms apart, subsequent presses
-                // are ignored to allow the first operation to complete properly
-                if let lastTime = Self.lastToggleTime {
-                    let timeSinceLastToggle = Date().timeIntervalSince(lastTime)
-                    if timeSinceLastToggle < Self.debounceInterval {
-                        AppLogger.ui.debug("🚫 Ignoring rapid toggle (pressed \(Int(timeSinceLastToggle * 1000))ms after previous)")
-                        return
-                    }
-                }
-                Self.lastToggleTime = Date()
-
-                guard let audioManager = audioManager else {
-                    AppLogger.ui.error("Error: AudioManager not available")
-                    return
-                }
-
-                // Use the unified method with current mode from settings
-                audioManager.toggleRecordingFromShortcut(trigger: .shortcut)
-                AppLogger.ui.debug("⌨️ Toggled recording via keyboard shortcut")
+                guard !KeyboardShortcuts.Name.toggleUsesRightCommand else { return }
+                audioManager?.toggleRecordingFromShortcut(trigger: .shortcut)
             }
         }
 

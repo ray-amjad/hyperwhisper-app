@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivado";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tecla Fn";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tecla Comando derecha";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Mantén pulsada la tecla Comando derecha";
 "settings.shortcuts.pushToTalk.mode.custom" = "Atajo personalizado";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Doble pulsación para bloquear la grabación";

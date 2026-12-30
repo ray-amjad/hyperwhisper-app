@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vô hiệu hóa";
 "settings.shortcuts.pushToTalk.mode.fn" = "Phím FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Phím Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Phím Command bên phải";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Giữ phím Command bên phải";
 "settings.shortcuts.pushToTalk.mode.custom" = "Phím tắt Tùy chỉnh";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Nhấn đôi để khóa ghi âm";

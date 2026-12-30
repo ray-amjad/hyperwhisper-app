@@ -699,6 +699,8 @@ struct RecordingDialog: View {
     /// 2. Auto-dismisses without requiring user action
     /// 3. Keeps the recording dialog visible for context
     private func showTranscriptionErrorAlert(errorText: String) {
+        // The flow already showed the typed error with its model download action.
+        guard !appState.lastTranscriptionHasModelToast else { return }
         // Remove "Error: " prefix
         let cleanError = errorText.replacingOccurrences(of: "Error: ", with: "")
 

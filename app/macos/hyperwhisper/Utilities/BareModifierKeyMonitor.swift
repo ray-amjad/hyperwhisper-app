@@ -96,6 +96,31 @@ final class BareModifierKeyMonitor {
         case control
         case leftOption
         case rightOption
+        case rightCommand
+    }
+
+    /// A toggle fires on release only if the entire press was bare. The
+    /// device flags distinguish the two Command keys even when both are down.
+    struct RightCommandTap {
+        private var armed = false
+
+        static func isDown(_ flags: CGEventFlags) -> Bool {
+            flags.rawValue & 0x10 != 0 // NX_DEVICERCMDKEYMASK
+        }
+
+        static func hasOtherModifiers(_ flags: CGEventFlags) -> Bool {
+            let leftCommand = flags.rawValue & 0x08 != 0 // NX_DEVICELCMDKEYMASK
+            return leftCommand || !flags.intersection([.maskShift, .maskControl, .maskAlternate, .maskSecondaryFn]).isEmpty
+        }
+
+        mutating func flagsChanged(_ flags: CGEventFlags, rightCommandEvent: Bool) -> Bool {
+            let wasArmed = armed
+            let bare = rightCommandEvent && !Self.hasOtherModifiers(flags)
+            armed = bare && Self.isDown(flags)
+            return wasArmed && bare && !Self.isDown(flags)
+        }
+
+        mutating func cancel() { armed = false }
     }
 
     // MARK: - Properties
@@ -107,7 +132,10 @@ final class BareModifierKeyMonitor {
     /// and is dropped.
     fileprivate var tapThread: EventTapThread?
 
-    /// The current mode being monitored (fn, control, leftOption, rightOption)
+    private var rightCommandTap = RightCommandTap()
+    var onRightCommandTap: (() -> Void)?
+
+    /// The PTT modifier, nil when only the toggle shortcut needs the tap.
     private var currentMode: ModifierKey?
 
     /// For combo modes: the set of modifier keys that must ALL be held simultaneously
@@ -208,7 +236,7 @@ final class BareModifierKeyMonitor {
 
     /// Start monitoring for a specific modifier key
     /// - Parameter mode: Which modifier key to monitor
-    func start(mode: ModifierKey) {
+    func start(mode: ModifierKey?) {
         // Stop existing monitoring if any
         if isMonitoring {
             stop()
@@ -273,6 +301,8 @@ final class BareModifierKeyMonitor {
 
     /// Stop monitoring for modifier key presses
     func stop() {
+        rightCommandTap.cancel()
+        onRightCommandTap = nil
         // Reset suspension state when fully stopped
         isSuspended = false
 
@@ -316,6 +346,7 @@ final class BareModifierKeyMonitor {
     func setSuspended(_ suspended: Bool) {
         isSuspended = suspended
         if suspended {
+            rightCommandTap.cancel()
             // Reset state to prevent stuck modifiers
             isModifierPressed = false
             cancelFnDebounce()
@@ -350,6 +381,7 @@ final class BareModifierKeyMonitor {
     func resetToIdle() {
         AppLogger.audio.debug("BareModifierKeyMonitor resetToIdle from state: \(String(describing: self.machine.state))")
 
+        rightCommandTap.cancel()
         isModifierPressed = false
         cancelDoubleTapStartTimer()
         cancelFnDebounce()
@@ -362,7 +394,7 @@ final class BareModifierKeyMonitor {
     /// callback reads `event.flags` on the tap thread, so no `CGEvent` (which
     /// later taps may still modify) crosses threads.
     fileprivate enum TapEvent {
-        case flagsChanged(CGEventFlags)
+        case flagsChanged(CGEventFlags, rightCommandEvent: Bool)
         case keyDown
         case reEnabledAfterSystemDisable
     }
@@ -375,18 +407,24 @@ final class BareModifierKeyMonitor {
         // as the old main-run-loop tap delivered nothing after `stop()`.
         guard source === tapThread else { return }
         switch event {
-        case .flagsChanged(let flags):
-            handleFlagsChangedEvent(flags)
+        case .flagsChanged(let flags, let rightCommandEvent):
+            if !isSuspended, let onRightCommandTap,
+               rightCommandTap.flagsChanged(flags, rightCommandEvent: rightCommandEvent) {
+                onRightCommandTap()
+            }
+            handleFlagsChangedEvent(flags, rightCommandEvent: rightCommandEvent)
         case .keyDown:
+            rightCommandTap.cancel()
             handleKeyDownEvent()
         case .reEnabledAfterSystemDisable:
+            rightCommandTap.cancel()
             reconcileModifierStateAfterTapReEnable()
         }
     }
 
     /// Handle flagsChanged events from CGEventTap
     /// This is called when modifier keys are pressed or released.
-    private func handleFlagsChangedEvent(_ flags: CGEventFlags) {
+    private func handleFlagsChangedEvent(_ flags: CGEventFlags, rightCommandEvent: Bool) {
         if isSuspended { return }
         guard let currentMode = currentMode else { return }
 
@@ -396,6 +434,12 @@ final class BareModifierKeyMonitor {
                 handleInterference()
                 return
             }
+        }
+
+        // Releasing another modifier while Command is still held must not
+        // turn a chord into a new PTT press.
+        if currentMode == .rightCommand && RightCommandTap.isDown(flags) {
+            guard rightCommandEvent, !RightCommandTap.hasOtherModifiers(flags) else { return }
         }
 
         // Check if our target modifier(s) are pressed
@@ -783,7 +827,7 @@ final class BareModifierKeyMonitor {
     /// - .maskControl corresponds to Control
     /// - .maskAlternate corresponds to Option (both left and right)
     ///
-    /// For left/right Option distinction, we check the raw flag bits directly.
+    /// For left/right Option and Command, check the device-specific flag bits.
     private func isModifierKeyPressed(_ flags: CGEventFlags, mode: ModifierKey) -> Bool {
         switch mode {
         case .fn:
@@ -791,6 +835,8 @@ final class BareModifierKeyMonitor {
             return flags.contains(.maskSecondaryFn)
         case .control:
             return flags.contains(.maskControl)
+        case .rightCommand:
+            return RightCommandTap.isDown(flags)
         case .leftOption, .rightOption:
             // CGEventFlags doesn't directly distinguish left/right Option
             // We check the raw value for side-specific detection
@@ -828,6 +874,8 @@ final class BareModifierKeyMonitor {
                 break
             case .control:
                 interferingFlags.removeAll { $0 == .maskControl }
+            case .rightCommand:
+                return RightCommandTap.hasOtherModifiers(flags)
             case .leftOption, .rightOption:
                 interferingFlags.removeAll { $0 == .maskAlternate }
             }
@@ -894,7 +942,11 @@ func bareModifierEventTapCallback(
     let tapEvent: BareModifierKeyMonitor.TapEvent
     switch type {
     case .flagsChanged:
-        tapEvent = .flagsChanged(event.flags)
+        let rightCommandKeyCode: Int64 = 0x36
+        tapEvent = .flagsChanged(
+            event.flags,
+            rightCommandEvent: event.getIntegerValueField(.keyboardEventKeycode) == rightCommandKeyCode
+        )
     case .keyDown:
         tapEvent = .keyDown
     default:

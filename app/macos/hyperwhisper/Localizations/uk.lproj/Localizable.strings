@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Вимкнено";
 "settings.shortcuts.pushToTalk.mode.fn" = "Клавіша FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Клавіша Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Права клавіша Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Утримуйте праву клавішу Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Спеціальний ярлик";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Двічі натиснути для блокування запису";

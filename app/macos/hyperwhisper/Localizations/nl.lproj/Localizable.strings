@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Uitgeschakeld";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-toets";
 "settings.shortcuts.pushToTalk.mode.control" = "Controletoets";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Rechter Command-toets";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Houd de rechter Command-toets ingedrukt";
 "settings.shortcuts.pushToTalk.mode.custom" = "Aangepaste sneltoets";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dubbel drukken om opnamen vast te zetten";

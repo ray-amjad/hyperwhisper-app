@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktiveret";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Højre Command-tast";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hold højre Command nede";
 "settings.shortcuts.pushToTalk.mode.custom" = "Brugerdefineret genvej";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dobbelttryk for at låse optagelse";

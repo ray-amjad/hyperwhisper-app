@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dilumpuhkan";
 "settings.shortcuts.pushToTalk.mode.fn" = "Kekunci FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Kekunci Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Kekunci Command kanan";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Tekan dan tahan Command kanan";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pintasan Tersuai";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Tekan dua kali untuk kunci rakaman";

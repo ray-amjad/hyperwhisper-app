@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Zakázané";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN kľúč";
 "settings.shortcuts.pushToTalk.mode.control" = "Control kľúč";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Pravý kláves Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Podržte pravý kláves Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Vlastná skratka";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvojitá stlač na uzamknutie nahrávania";

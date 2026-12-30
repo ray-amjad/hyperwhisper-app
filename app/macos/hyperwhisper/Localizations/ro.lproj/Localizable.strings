@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dezactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tastă FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tastă Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tasta Command din dreapta";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Ține apăsată tasta Command din dreapta";
 "settings.shortcuts.pushToTalk.mode.custom" = "Scurtătură personalizată";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Apăsare dublă pentru a bloca înregistrarea";

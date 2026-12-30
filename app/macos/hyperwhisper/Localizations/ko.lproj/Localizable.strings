@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "비활성화";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN 키";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 키";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "오른쪽 Command 키";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "오른쪽 Command 키 길게 누르기";
 "settings.shortcuts.pushToTalk.mode.custom" = "사용자 정의 단축키";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "두 번 눌러 녹음 고정";

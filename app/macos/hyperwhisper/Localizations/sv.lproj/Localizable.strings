@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Inaktiverad";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tangent";
 "settings.shortcuts.pushToTalk.mode.control" = "Ctrl-tangent";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Höger kommandotangent";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Håll ned höger kommandotangent";
 "settings.shortcuts.pushToTalk.mode.custom" = "Anpassad genväg";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dubbelklicka för att låsa inspelning";

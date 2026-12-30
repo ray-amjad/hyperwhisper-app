@@ -18,6 +18,7 @@ struct ModelLibraryView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var customEndpointManager: CustomPostProcessingManager
 
+    @State private var focusedModel: String?
     @State private var searchText: String = ""
     @State private var providerFilter: ProviderFilter = .all
     @State private var typeFilter: TypeFilter = .all
@@ -125,14 +126,24 @@ struct ModelLibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                searchBar
-                filterStrip
+                if let focusedRow {
+                    FilterChip(label: focusedRow.displayName) { focusedModel = nil }
+                } else {
+                    searchBar
+                    filterStrip
+                }
                 table
                 legend
                 customEndpointsCard
             }
             .padding(.vertical, 24)
             .padding(.horizontal, 28)
+        }
+        .id(focusedModel)
+        .onChange(of: appState.modelLibraryFocus, initial: true) { _, target in
+            guard let target else { return }
+            focusedModel = target
+            appState.modelLibraryFocus = nil
         }
         .background(Color(NSColor.windowBackgroundColor).opacity(0.6))
         .onAppear {
@@ -608,7 +619,14 @@ struct ModelLibraryView: View {
         return (supported, voiceModels.count, name)
     }
 
+    // A removable, temporary filter. Keep the user's search and saved language intact.
+    private var focusedRow: LibraryModel? {
+        guard let focusedModel else { return nil }
+        return ModelLibrarySearch.localVoiceModel(matching: focusedModel, in: library.models)
+    }
+
     private var visibleModels: [LibraryModel] {
+        if let focusedRow { return [focusedRow] }
         let filtered = library.models.filter { passesNonLanguageFilters($0) && passesLanguageFilter($0) }
 
         guard let column = sortColumn else { return filtered }
@@ -891,6 +909,17 @@ struct ModelLibraryView: View {
 /// name, the tag or the model id, so `nemotron latin` finds only "Nemotron 3.5
 /// (Latin)" and `base.en` finds "Base (English-only)".
 enum ModelLibrarySearch {
+    static func localVoiceModel(matching target: String, in models: [LibraryModel]) -> LibraryModel? {
+        let id = target.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let row = models.first(where: { model in
+            guard model.kind == .voice, case .offline = model.location else { return false }
+            return modelId(of: model) == id || model.displayName == target
+        }) { return row }
+        // Older modes can still route to Whisper via an alias such as ggml-tiny.en.
+        guard let whisper = mapModelIdToWhisperModel(id) else { return nil }
+        return models.first { $0.providerKey == .localWhisper && $0.canonicalModelId == whisper.rawValue }
+    }
+
     static func matches(_ model: LibraryModel, query: String) -> Bool {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace)
         if words.isEmpty { return true }

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vypnuto";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Pravá klávesa Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Podržte pravý Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Vlastni zkratka";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvojitym stisknutim zamknout nahravani";

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Atspējots";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN taustiņš";
 "settings.shortcuts.pushToTalk.mode.control" = "Control taustiņš";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Labais Command taustiņš";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Turiet nospiestu labo Command taustiņu";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pielāgots saīsinājums";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Divreiz nospiest, lai bloķētu ierakstīšanu";

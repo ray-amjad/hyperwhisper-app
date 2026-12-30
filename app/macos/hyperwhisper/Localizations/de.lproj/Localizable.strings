@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktiviert";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-Taste";
 "settings.shortcuts.pushToTalk.mode.control" = "Steuertaste";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Rechte Befehlstaste";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Rechte Befehlstaste gedrückt halten";
 "settings.shortcuts.pushToTalk.mode.custom" = "Benutzerdefinierte Verknüpfung";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Drücken Sie zweimal, um die Aufnahme zu sperren";

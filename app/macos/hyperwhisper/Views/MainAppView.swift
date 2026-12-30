@@ -628,7 +628,10 @@ struct MenuBarItems: View {
     /// Called on appear and when shortcuts change.
     private func updateShortcutDisplay() {
         // First, check if there's a configured toggle recording shortcut
-        if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription),
+        if KeyboardShortcuts.Name.toggleUsesRightCommand {
+            menuKeyboardShortcut = nil
+            pttHintText = PushToTalkMode.rightCommand.localizedName
+        } else if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription),
            let keyboardShortcut = makeKeyboardShortcut(from: shortcut) {
             // User has a valid toggle shortcut configured - show it
             menuKeyboardShortcut = keyboardShortcut
@@ -664,6 +667,8 @@ struct MenuBarItems: View {
             return "Hold ⌥"
         case .rightOption:
             return "Hold ⌥"
+        case .rightCommand:
+            return "settings.shortcuts.pushToTalk.holdRightCommand".localized
         case .fnControl:
             return "Hold FN+⌃"
         case .fnOption:

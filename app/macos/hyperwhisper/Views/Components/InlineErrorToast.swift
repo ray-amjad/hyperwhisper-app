@@ -4,7 +4,7 @@
 //
 //  INLINE ERROR TOAST
 //  A compact, auto-dismissing error pill that appears above the recording dialog.
-//  Shows error message with countdown timer and optional settings button.
+//  Shows error message with countdown timer and optional action button.
 //
 //  DESIGN SPECIFICATIONS:
 //  - Shape: Rounded pill (same as RecordingDialog - cornerRadius: height/2)
@@ -16,7 +16,7 @@
 //  - Warning icon (yellow/orange)
 //  - Error message, up to three lines (issue #1563), truncated past that
 //  - Countdown number (8→7→6→5→4→3→2→1)
-//  - "Open Settings" button (optional, only for actionable errors)
+//  - Settings or Model Library button for actionable errors
 //
 //  BEHAVIOR:
 //  1. Appears with slide-down + fade animation
@@ -34,7 +34,7 @@ import SwiftUI
 /// **What This Does:**
 /// - Shows error message in a small, non-intrusive pill
 /// - Auto-dismisses after countdown (default 8 seconds)
-/// - Optionally shows "Open Settings" button for actionable errors
+/// - Offers Settings or Model Library for actionable errors
 ///
 /// **Design Philosophy:**
 /// Unlike the large modal ErrorToastManager (400x220px), this is designed to be
@@ -46,16 +46,28 @@ struct InlineErrorToast: View {
     /// The error message to display (wraps to three lines, truncated past that)
     let message: String
 
-    /// Whether to show the "Open Settings" button
-    /// Show for: API key errors, credit errors, authorization errors
-    /// Hide for: network errors, rate limits, no speech detected
-    let showSettingsButton: Bool
+    enum Action: Equatable {
+        case settings
+        case modelLibrary(String?)
 
-    /// Called when the toast should dismiss (countdown complete or user action)
+        var title: String {
+            switch self {
+            case .settings: return "common.open.settings".localized
+            case .modelLibrary: return "transcription.error.openModelLibrary".localized
+            }
+        }
+
+        static func forError(_ error: TranscriptionError, modelID: String? = nil) -> Self? {
+            if case .modelNotDownloaded = error {
+                return .modelLibrary(modelID ?? error.missingModelName)
+            }
+            return error.showSettingsButton ? .settings : nil
+        }
+    }
+
+    let action: Action?
     let onDismiss: () -> Void
-
-    /// Called when user taps "Open Settings"
-    let onOpenSettings: () -> Void
+    let onAction: (Action) -> Void
 
     // MARK: - State
 
@@ -107,13 +119,13 @@ struct InlineErrorToast: View {
                 .foregroundColor(.white.opacity(0.6))
                 .frame(width: Self.countdownWidth)
 
-            // Open Settings button (optional)
-            if showSettingsButton {
+            if let action {
                 Button {
                     stopTimer()
-                    onOpenSettings()
+                    onAction(action)
                 } label: {
-                    Self.settingsButtonLabel()
+                    Self.settingsButtonLabel(action.title)
+                        .fixedSize()
                 }
                 .buttonStyle(.plain)
             }
@@ -213,33 +225,33 @@ struct InlineErrorToast: View {
         // Preview: No Settings button (no speech detected)
         InlineErrorToast(
             message: "No speech detected",
-            showSettingsButton: false,
+            action: nil,
             onDismiss: {},
-            onOpenSettings: {}
+            onAction: { _ in }
         )
 
         // Preview: With Settings button (API key error)
         InlineErrorToast(
             message: "API key is required for OpenAI",
-            showSettingsButton: true,
+            action: .settings,
             onDismiss: {},
-            onOpenSettings: {}
+            onAction: { _ in }
         )
 
         // Preview: Two-line message (issue #1563)
         InlineErrorToast(
             message: "OpenAI rejected your API key — your raw transcript was kept.",
-            showSettingsButton: true,
+            action: .settings,
             onDismiss: {},
-            onOpenSettings: {}
+            onAction: { _ in }
         )
 
         // Preview: Long message
         InlineErrorToast(
             message: "This is a very long error message that should be truncated if it needs more than three lines",
-            showSettingsButton: true,
+            action: .settings,
             onDismiss: {},
-            onOpenSettings: {}
+            onAction: { _ in }
         )
     }
     .padding()

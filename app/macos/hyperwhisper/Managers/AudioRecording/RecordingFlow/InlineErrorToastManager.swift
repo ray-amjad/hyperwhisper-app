@@ -91,6 +91,10 @@ final class InlineErrorToastManager {
     /// - Creates non-activating panel positioned above recording dialog
     /// - Toast auto-dismisses after countdown completes
     func show(message: String, showSettingsButton: Bool, appState: AppState) {
+        show(message: message, action: showSettingsButton ? .settings : nil, appState: appState)
+    }
+
+    private func show(message: String, action: InlineErrorToast.Action?, appState: AppState) {
         // Close any existing toast first
         dismiss()
 
@@ -101,14 +105,18 @@ final class InlineErrorToastManager {
         // Build the SwiftUI view
         let toastView = InlineErrorToast(
             message: message,
-            showSettingsButton: showSettingsButton,
+            action: action,
             onDismiss: { [weak self] in
                 self?.dismiss()
             },
-            onOpenSettings: { [weak self, weak appState] in
-                // Navigate to settings
-                appState?.openSettingsFromErrorToast()
+            onAction: { [weak self, weak appState] action in
                 self?.dismiss()
+                guard let appState else { return }
+                Self.perform(action, appState: appState) {
+                    FileTranscriptionFlow.bringMainWindowForward(onOpenMainWindow: {
+                        SingleInstanceGuard.sendReopenToSelf()
+                    })
+                }
             }
         )
 
@@ -129,18 +137,20 @@ final class InlineErrorToastManager {
         installSpaceChangeObserver()
     }
 
-    /// Show the inline error toast for a TranscriptionError
-    ///
-    /// **What This Does:**
-    /// Convenience method that uses the error's `showSettingsButton` property
-    /// to determine whether to show the Settings button.
-    ///
-    /// **Parameters:**
-    /// - `error`: The TranscriptionError to display
-    /// - `appState`: Reference to AppState for navigation
-    func show(error: TranscriptionError, appState: AppState) {
-        let message = error.localizedDescription
-        show(message: message, showSettingsButton: error.showSettingsButton, appState: appState)
+    func show(error: TranscriptionError, modelID: String? = nil, appState: AppState) {
+        let action = InlineErrorToast.Action.forError(error, modelID: modelID)
+        show(message: error.localizedDescription, action: action, appState: appState)
+    }
+
+    static func perform(_ action: InlineErrorToast.Action, appState: AppState, bringMainWindowForward: () -> Void) {
+        switch action {
+        case .settings:
+            appState.openSettingsFromErrorToast()
+        case .modelLibrary(let modelID):
+            FileTranscriptionFlow.openModelLibrary(
+                appState: appState, modelID: modelID, bringMainWindowForward: bringMainWindowForward
+            )
+        }
     }
 
     /// Dismiss the current inline error toast

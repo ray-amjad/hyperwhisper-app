@@ -15,6 +15,17 @@ extension KeyboardShortcuts.Name {
     /// Toggle recording with transcription
     static let toggleRecordingWithTranscription = Self("toggleRecordingWithTranscription", default: .init(.space, modifiers: [.option]))
 
+    // Keep the side-specific key in the existing shortcut store and backup map.
+    // Carbon hotkeys don't deliver a bare modifier. The event tap handles it.
+    @MainActor static var toggleUsesRightCommand: Bool {
+        KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription) == KeyboardShortcuts.Shortcut(.rightCommand, modifiers: [])
+    }
+
+    @MainActor static var toggleShortcutDescription: String? {
+        if toggleUsesRightCommand { return PushToTalkMode.rightCommand.localizedName }
+        return KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription)?.description
+    }
+
     /// Cancel recording
     static let cancelRecording = Self("cancelRecording", default: .init(.escape, modifiers: []))
 

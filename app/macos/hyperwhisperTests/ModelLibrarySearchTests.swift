@@ -59,6 +59,18 @@ struct ModelLibrarySearchTests {
         all.filter { ModelLibrarySearch.matches($0, query: query) }.map(\.id)
     }
 
+    @Test func missingModelFocusSelectsOnlyTheExactLocalVariant() {
+        let english = Self.row(id: "whisper-tiny.en", displayName: "Tiny (English-only)", providerKey: .localWhisper)
+        let tiny = Self.row(id: "whisper-tiny", displayName: "Tiny (Multilingual)", providerKey: .localWhisper)
+        let rows = Self.all + [english, tiny]
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "tiny", in: rows)?.id == tiny.id)
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "tiny.en", in: rows)?.id == english.id)
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "GGML-Tiny.en", in: rows)?.id == english.id)
+        #expect(ModelLibrarySearch.localVoiceModel(matching: tiny.displayName, in: rows)?.id == tiny.id)
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "nemotron-asr-3.5-latin", in: rows)?.id == Self.nemotronLatin.id)
+        #expect(ModelLibrarySearch.localVoiceModel(matching: "unknown", in: rows) == nil)
+    }
+
     @Test func everyWordMustMatchSomewhere() {
         #expect(Self.search("NEMOTRON latin") == [Self.nemotronLatin.id])
         #expect(Self.search("  latin   nemotron ") == [Self.nemotronLatin.id])

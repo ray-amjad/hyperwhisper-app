@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Pois käytöstä";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-näppäin";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-näppäin";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Oikea Command-näppäin";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Pidä oikeaa Command-näppäintä painettuna";
 "settings.shortcuts.pushToTalk.mode.custom" = "Mukautettu pikanäppäin";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Kaksoisnapsautus lukitsee nauhoituksen";

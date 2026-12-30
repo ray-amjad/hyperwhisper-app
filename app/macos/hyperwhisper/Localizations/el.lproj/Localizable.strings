@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Απενεργοποιημένο";
 "settings.shortcuts.pushToTalk.mode.fn" = "Πλήκτρο FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Πλήκτρο Ελέγχου";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Δεξί πλήκτρο Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Κρατήστε πατημένο το δεξί Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Προσαρμοσμένη Συντόμευση";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Διπλό πάτημα για κλείδωμα εγγραφής";

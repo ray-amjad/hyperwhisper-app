@@ -121,6 +121,7 @@ extension AppState {
     /// the menu bar, the sidebar, `navigate(to:)` and every direct write are
     /// all covered by one rule.
     func routePageChange(to item: NavigationItem) {
+        if item != .modelLibrary, modelLibraryFocus != nil { modelLibraryFocus = nil }
         switch pageChangeGate.request(item, sheetPresented: mainWindowHasPageSheet) {
         case .show(let page):
             // Inside the caller's transaction, so `navigate(to:)` still animates.
@@ -565,13 +566,17 @@ class AppState: ObservableObject {
     
     /// Last transcribed text
     @Published var lastTranscription: String = "" {
-        didSet { lastTranscriptionIsError = false }
+        didSet {
+            lastTranscriptionIsError = false
+            lastTranscriptionHasModelToast = false
+        }
     }
 
     /// Whether `lastTranscription` is a failure message. The user's own words
     /// can start with "Error:" too, so the text cannot tell (#3016). Every new
     /// text resets it: a failure sets the text first, then this.
     var lastTranscriptionIsError = false
+    var lastTranscriptionHasModelToast = false
 
     /// Whether auto-paste did not occur and the dialog should offer manual copy.
     @Published var transcriptionPasteFailed: Bool = false
@@ -706,6 +711,9 @@ class AppState: ObservableObject {
     
     /// Whether to show the local mode suggestion in API key alert (for new installs)
     @Published var showLocalModeSuggestion: Bool = false
+
+    /// One-shot model lookup from a transcription error, including a deferred editor jump.
+    @Published var modelLibraryFocus: String?
 
     /// One-shot request consumed by ModelLibraryView to present the API keys manager.
     @Published var shouldOpenModelLibraryAPIKeys: Bool = false
@@ -932,11 +940,11 @@ class AppState: ObservableObject {
     /// - `showInlineError` shows a compact pill above the recording dialog which stays open
     ///
     /// - Parameter error: The TranscriptionError to display
-    func showInlineError(_ error: TranscriptionError) {
+    func showInlineError(_ error: TranscriptionError, modelID: String? = nil) {
         // Ensure UI mutations happen on the main thread
         if !Thread.isMainThread {
             DispatchQueue.main.async { [weak self] in
-                self?.showInlineError(error)
+                self?.showInlineError(error, modelID: modelID)
             }
             return
         }
@@ -945,7 +953,7 @@ class AppState: ObservableObject {
         // The inline toast appears ABOVE the dialog
 
         // Show the compact inline toast using the error's own properties
-        InlineErrorToastManager.shared.show(error: error, appState: self)
+        InlineErrorToastManager.shared.show(error: error, modelID: modelID, appState: self)
 
         // Store the error message for reference
         errorMessage = error.localizedDescription
@@ -1051,6 +1059,7 @@ class AppState: ObservableObject {
 
     func modeEditorDidClose(session: UUID) {
         guard openModeEditorSession == session else { return }
+        if pendingModeEditorNavigation == .modelLibrary { modelLibraryFocus = nil }
         openModeEditorSession = nil
         modeEditorHasUnsavedChanges = false
         pendingModeEditorNavigation = nil
@@ -1123,6 +1132,7 @@ class AppState: ObservableObject {
 
     /// "Keep Editing" in the editor's prompt: forget the held-back page.
     func keepEditingModeEditor() {
+        modelLibraryFocus = nil
         pendingModeEditorNavigation = nil
     }
     

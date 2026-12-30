@@ -532,6 +532,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabled";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Right Command Key";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hold Right Command";
 "settings.shortcuts.pushToTalk.mode.fnControl" = "FN + Control";
 "settings.shortcuts.pushToTalk.mode.fnOption" = "FN + Left Option";
 "settings.shortcuts.pushToTalk.mode.custom" = "Custom Shortcut";

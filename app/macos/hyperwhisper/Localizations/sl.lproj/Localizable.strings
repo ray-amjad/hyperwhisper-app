@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Onemogočeno";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tipka FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tipka Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Desna tipka Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Držite desno tipko Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Prilagojenska bližnjica";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvakratni pritisk za zaklepanje snemanja";

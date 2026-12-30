@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Letiltva";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN billentyű";
 "settings.shortcuts.pushToTalk.mode.control" = "Control billentyű";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Jobb oldali Command billentyű";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Tartsa lenyomva a jobb oldali Command billentyűt";
 "settings.shortcuts.pushToTalk.mode.custom" = "Egyéni billentyűparancs";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dupla lenyomás a felvétel rögzítéséhez";

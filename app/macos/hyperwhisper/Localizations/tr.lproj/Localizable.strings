@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Devre Dışı";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Tuşu";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Tuşu";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Sağ Command Tuşu";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Sağ Command tuşunu basılı tutun";
 "settings.shortcuts.pushToTalk.mode.custom" = "Özel Kısayol";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Kaydı kilitlemek için iki kez basın";
