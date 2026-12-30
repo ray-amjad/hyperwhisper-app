@@ -1686,7 +1686,7 @@ Du kan laste det ned på nytt senere.</value>
     <value> - Ikke lastet ned</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Lokal LLM-modell '{0}' er ikke lastet ned. Last den ned i Model Library.</value>
+    <value>Lokal LLM-modell '{0}' er ikke lastet ned. Last den ned i Modellbibliotek.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
     <value>Ikke nok diskplass til å laste ned {0}. Trenger {1}, tilgjengelig {2}.</value>
@@ -1695,13 +1695,13 @@ Du kan laste det ned på nytt senere.</value>
     <value>Den nedlastede filen er ikke en gyldig GGUF-modell.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Åpne Model Library</value>
+    <value>Åpne Modellbibliotek</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
     <value>{0} Klar for etterbehandling uten nett.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Last den ned i Model Library først.</value>
+    <value>{0} Last den ned i Modellbibliotek først.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
@@ -2013,7 +2013,7 @@ Du kan laste det ned på nytt senere.</value>
     <value>Koble til {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Legg til {0} API-nøkkel for å låse opp denne leverandøren i Model Library.</value>
+    <value>Legg til {0} API-nøkkel for å låse opp denne leverandøren i Modellbibliotek.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
     <value>Ingen API-nøkkel konfigurert</value>

@@ -2447,7 +2447,7 @@ Du kan downloade det igen senere.</value>
     <value>Việc này chỉ diễn ra một lần. Mọi bản ghi sau đó đều chạy ngoại tuyến.</value>
   </data>
   <data name="onboarding.setup.onDevice.download" xml:space="preserve">
-    <value>Tải {0}</value>
+    <value>Tải xuống {0}</value>
   </data>
   <data name="onboarding.setup.onDevice.downloading" xml:space="preserve">
     <value>Đang tải xuống… {0}%</value>

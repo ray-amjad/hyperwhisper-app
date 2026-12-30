@@ -778,7 +778,7 @@ Denna åtgärd kan inte ångras.</value>
 
   <!-- Settings - Models -->
   <data name="settings.models.download" xml:space="preserve">
-    <value>Ladda ned</value>
+    <value>Ladda ner</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
     <value>Nedladdningen avbröts av användaren</value>
@@ -1206,7 +1206,7 @@ Du kan ladda ned den igen senare.</value>
     <value>Inaktivera licens</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
-    <value>Är du säker på att du vill inaktivera den här enheten? Molntranskripsion slutar fungera tills du anger en kontonyckel igen. Dina krediter kvarstår på din nyckel.</value>
+    <value>Är du säker på att du vill inaktivera den här enheten? Molntranskription slutar fungera tills du anger en kontonyckel igen. Dina krediter kvarstår på din nyckel.</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
@@ -1686,7 +1686,7 @@ Du kan ladda ned den igen senare.</value>
     <value> - Inte nedladdad</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Den lokala LLM-modellen '{0}' har inte laddats ned. Ladda ned den i Model Library.</value>
+    <value>Den lokala LLM-modellen '{0}' har inte laddats ned. Ladda ned den i Modellbibliotek.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
     <value>Det finns inte tillräckligt med diskutrymme för att ladda ned {0}. Behövs {1}, tillgängligt {2}.</value>
@@ -1695,13 +1695,13 @@ Du kan ladda ned den igen senare.</value>
     <value>Den nedladdade filen är inte en giltig GGUF-modell.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Öppna Model Library</value>
+    <value>Öppna Modellbibliotek</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
     <value>{0} Redo för efterbearbetning offline.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Ladda ned den i Model Library först.</value>
+    <value>{0} Ladda ned den i Modellbibliotek först.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
@@ -2013,7 +2013,7 @@ Du kan ladda ned den igen senare.</value>
     <value>Anslut till {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Lägg till din {0} API-nyckel för att låsa upp leverantören i Model Library.</value>
+    <value>Lägg till din {0} API-nyckel för att låsa upp leverantören i Modellbibliotek.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
     <value>Ingen API-nyckel konfigurerad</value>
@@ -2448,7 +2448,7 @@ Du kan ladda ned den igen senare.</value>
     <value>Det här sker bara en gång. Varje inspelning efteråt körs offline.</value>
   </data>
   <data name="onboarding.setup.onDevice.download" xml:space="preserve">
-    <value>Ladda ned {0}</value>
+    <value>Ladda ner {0}</value>
   </data>
   <data name="onboarding.setup.onDevice.downloading" xml:space="preserve">
     <value>Laddar ner… {0}%</value>
