@@ -61,9 +61,36 @@ struct NoSpeechResultFailsRowTests {
     /// its reason, so History says why, and no text (#1427).
     @MainActor
     @Test func theFailedRowSaysNoSpeech() {
-        let outcome = FileTranscriptionFlow.failureOutcome(for: TranscriptionError.noSpeechDetected)
-        let message = TranscriptionError.noSpeechDetected.localizedDescription
+        let outcome = FileTranscriptionFlow.failureOutcome(for: TranscriptionError.noSpeechDetected())
+        let message = TranscriptionError.noSpeechDetected().localizedDescription
         #expect(outcome.failedReason == message)
+        #expect(outcome.errorText.isEmpty)
+    }
+
+    @MainActor
+    @Test func chargedSilenceKeepsItsCostInHistory() throws {
+        let response = HttpResponse(
+            status: 200, headers: [],
+            body: Data(#"{"no_speech_detected":true,"cost":{"credits":9.1}}"#.utf8)
+        )
+        let error: TranscriptionError
+        do {
+            _ = try hyperwhisperCloudParseTranscribeResponse(resp: response)
+            Issue.record("charged silence returned a transcript")
+            return
+        } catch let raw as HwTranscriptionError {
+            error = RustCoreMapping.mapTranscriptionError(raw, providerName: "HyperWhisper Cloud")
+        }
+        guard case .noSpeechDetected(let credits) = error else {
+            Issue.record("charged silence lost its no-speech classification")
+            return
+        }
+        #expect(credits == 9.1)
+        #expect(!error.isRetryable)
+        #expect(error.errorCode == 24)
+        let outcome = FileTranscriptionFlow.failureOutcome(for: error)
+        #expect(outcome.failedReason == error.localizedDescription)
+        #expect(error.localizedDescription.contains(9.1.formatted()))
         #expect(outcome.errorText.isEmpty)
     }
 

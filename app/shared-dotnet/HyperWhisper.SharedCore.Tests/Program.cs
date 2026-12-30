@@ -200,6 +200,7 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.Equal(3, providers.Count(value => value.IsMultiStep));
         return Task.CompletedTask;
     }),
+    ("silent Cloud requests preserve only credits actually charged", TestSilentCloudChargeAsync),
     ("single-shot providers use Rust request and response contracts", TestSingleShotProvidersAsync),
     ("Dictation uses one request, validates audio, and never falls back", TestDictationAsync),
     ("multi-step providers execute upload poll parse and cleanup flows", TestMultiStepProvidersAsync),
@@ -536,6 +537,26 @@ static PortablePostProcessingPrompt Prompt(
 // default-install answer: sharing on, which sends no header at all.
 // The Linux composition suite covers `false` end to end.
 static bool Sharing() => true;
+
+static async Task TestSilentCloudChargeAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var credits in new[] { 9.1, 0.0 })
+        {
+            var body = JsonSerializer.Serialize(new { no_speech_detected = true, cost = new { credits } });
+            using var service = new CloudTranscriptionService(
+                new RecordingHandler((_, _) => Json(body)), new StaticCredentials(), Sharing);
+            var result = await service.TranscribeAsync(new(
+                CloudTranscriptionProvider.HyperWhisperCloud, audio, "", BaseUrl: "https://routing.test"));
+            Assert.Equal(1, result.Attempts);
+            Assert.Equal(CloudTranscriptionErrorCode.NoSpeech, result.Failure!.Code);
+            Assert.True(result.Failure.CreditsCharged == (credits > 0 ? credits : (double?)null));
+        }
+    }
+    finally { File.Delete(audio); }
+}
 
 static async Task TestSingleShotProvidersAsync()
 {

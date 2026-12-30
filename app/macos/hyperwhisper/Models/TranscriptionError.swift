@@ -60,7 +60,7 @@ enum TranscriptionError: LocalizedError, CustomNSError {
     case insufficientCredits(remaining: Int, required: Int)
     case quotaExceeded(provider: String, message: String?)
     case timeout(operation: String)
-    case noSpeechDetected
+    case noSpeechDetected(credits: Double? = nil)
     /// Local LLM runtime (llama-server) could not be started for post-processing.
     /// Raw transcript is still returned; this notifies the user that post-processing was skipped.
     case localRuntimeUnavailable(reason: String)
@@ -171,8 +171,11 @@ enum TranscriptionError: LocalizedError, CustomNSError {
             return "transcription.error.quotaExceeded".localized(arguments: provider)
         case .timeout(let operation):
             return "transcription.error.timeout".localized(arguments: operation)
-        case .noSpeechDetected:
-            return "transcription.error.noSpeechDetected".localized
+        case .noSpeechDetected(let credits):
+            let message = "transcription.error.noSpeechDetected".localized
+            guard let credits, credits > 0 else { return message }
+            let amount = credits.formatted(.number.precision(.significantDigits(1...15)))
+            return "onboarding.done.summary.cloud".localized(arguments: message, amount)
         case .localRuntimeUnavailable:
             // Plain-language, no llama-server / "health check" jargon. The raw
             // `reason` is logged at the call sites, not shown to the user.

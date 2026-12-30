@@ -107,6 +107,9 @@ public class TranscriptionException : Exception
     /// </summary>
     public bool IsInsufficientCredits { get; init; }
 
+    /// <summary>Credits charged for a silent Cloud request, when reported.</summary>
+    public double? CreditsCharged { get; init; }
+
     /// <summary>
     /// A user message that replaces the code's fixed one, for a failure the code alone
     /// cannot explain: an Application Control block on the Parakeet engine (#2379).
@@ -199,6 +202,9 @@ public class TranscriptionException : Exception
 
         TranscriptionErrorCode.DaemonTimeout =>
             "The Parakeet transcription engine timed out. Please try a shorter recording.",
+
+        TranscriptionErrorCode.NoSpeechDetected when CreditsCharged is > 0 =>
+            Loc.S("onboarding.done.summary.cloud", Loc.S("errors.noSpeechDetected"), CreditsCharged.Value.ToString()),
 
         TranscriptionErrorCode.NoSpeechDetected =>
             Loc.S("errors.noSpeechDetected"),

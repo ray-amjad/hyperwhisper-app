@@ -19674,6 +19674,19 @@ internal class HwTranscriptionException: UniffiException {
             this.@message = @message;
         }
     }
+
+    public class ChargedNoSpeech : HwTranscriptionException {
+        // Members
+        public double @credits;
+
+        // Constructor
+        public ChargedNoSpeech(
+                double @credits) : base(
+                "@credits" + "=" + @credits) {
+
+            this.@credits = @credits;
+        }
+    }
     
 
     
@@ -19706,6 +19719,9 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case 8:
                 return new HwTranscriptionException.Parse(
                     FfiConverterString.INSTANCE.Read(stream));
+            case 9:
+                return new HwTranscriptionException.ChargedNoSpeech(
+                    FfiConverterDouble.INSTANCE.Read(stream));
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.Read()", value));
         }
@@ -19742,6 +19758,10 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case HwTranscriptionException.Parse variant_value:
                 return 4
                     + FfiConverterString.INSTANCE.AllocationSize(variant_value.@message);
+
+            case HwTranscriptionException.ChargedNoSpeech variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@credits);
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.AllocationSize()", value));
         }
@@ -19777,6 +19797,10 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
             case HwTranscriptionException.Parse variant_value:
                 stream.WriteInt(8);
                 FfiConverterString.INSTANCE.Write(variant_value.@message, stream);
+                break;
+            case HwTranscriptionException.ChargedNoSpeech variant_value:
+                stream.WriteInt(9);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@credits, stream);
                 break;
             default:
                 throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwTranscriptionError.Write()", value));

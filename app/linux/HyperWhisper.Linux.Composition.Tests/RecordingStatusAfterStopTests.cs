@@ -244,7 +244,7 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }
     public void Cancelled() { }
-    public void Failed(LinuxRecordingOverlayError error) { }
+    public void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null) { }
     public void ModeChanged(LinuxOverlayModeLabel mode) { }
     /// <summary>Every "No sound from {mic}" change, in order: the device label, or null for hidden (#2411).</summary>
     public List<LinuxOverlayMicrophoneLabel?> MicSilence { get; } = [];

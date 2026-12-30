@@ -252,10 +252,15 @@ public partial class HyperWhisperCloudService
         }
         catch (HwTranscriptionException ex)
         {
-            // 200-but-no-speech surfaces here as a NoSpeech error.
+            if (ex is HwTranscriptionException.ChargedNoSpeech charged)
+            {
+                _lastCreditsUsed = charged.@credits;
+                HyperWhisperCloudManager.Instance.InvalidateCache();
+            }
+
             var diagnostics = new TranscriptionProviderDiagnostics(
                 Name, requestId, sttProvider,
-                BackendNoSpeechDetected: ex is HwTranscriptionException.NoSpeech,
+                BackendNoSpeechDetected: ex is HwTranscriptionException.NoSpeech or HwTranscriptionException.ChargedNoSpeech,
                 (int)response.@status, totalSw.ElapsedMilliseconds, false,
                 // Stamped here, not in TranscriptionOrchestrator: this throw unwinds
                 // past the orchestrator's enrichment, so a record that did not carry

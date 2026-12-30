@@ -525,13 +525,8 @@ public sealed partial class ApplicationLocalApiBackend
     /// which applies the shared <c>hw-catalog</c> alias table first.
     /// </para>
     /// <para>
-    /// HyperWhisper Cloud is exempt for the reason Windows records: it
-    /// dispatches on the accuracy tier, and both the send path and
-    /// <see cref="ModelLabel"/> already run the surviving id through
-    /// <see cref="ModeAwareTranscriptionRouter.DispatchedCloudModelId"/>, which
-    /// heals a blank, foreign, live-only or out-of-tier value on its own.
-    /// Writing a guess here would only add a second opinion that can disagree
-    /// with the run.
+    /// HyperWhisper Cloud fills only an unset column. The tier resolver
+    /// validates any inherited id on the send path and in <see cref="ModelLabel"/>.
     /// </para>
     /// <para>
     /// Meta is the mirror image and keeps its own arm, ABOVE the two-part test.
@@ -550,7 +545,11 @@ public sealed partial class ApplicationLocalApiBackend
         Mode mode, string cloud, string? priorProvider, string? priorModel)
     {
         if (!ModeAwareTranscriptionRouter.TryMapProvider(cloud, out var provider)) return;
-        if (provider == CloudTranscriptionProvider.HyperWhisperCloud) return;
+        if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
+        {
+            mode.CloudTranscriptionModel ??= ModeAwareTranscriptionRouter.DefaultCloudModelId(provider);
+            return;
+        }
         if (provider == CloudTranscriptionProvider.Meta)
         {
             mode.CloudTranscriptionModel = ModeAwareTranscriptionRouter.DefaultCloudModelId(provider);

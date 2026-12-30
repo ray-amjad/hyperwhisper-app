@@ -755,7 +755,8 @@ public sealed class CloudTranscriptionService : IDisposable
             _ => (CloudTranscriptionErrorCode.Unknown, "Cloud transcription failed."),
         };
         return new(code, message, provider, httpStatus,
-            mapping.@kind == HwCloudErrorKind.RateLimited ? retryAfter ?? (int?)mapping.@retryAfterSecs : null);
+            mapping.@kind == HwCloudErrorKind.RateLimited ? retryAfter ?? (int?)mapping.@retryAfterSecs : null,
+            exception is HwTranscriptionException.ChargedNoSpeech charged ? charged.@credits : null);
     }
 
     private static int? RetryAfter(HttpResponse response)

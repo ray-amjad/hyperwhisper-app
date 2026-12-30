@@ -103,7 +103,10 @@ public sealed class ModeAwareTranscriptionRouter :
         // No speech is an answer with no text, as the local engines report it: the workflow
         // then says "No speech detected", not "Transcription failed" (#1742).
         if (failure?.Code == CloudTranscriptionErrorCode.NoSpeech)
-            return PortableTranscriptionResult.Success(string.Empty, attribution);
+            return PortableTranscriptionResult.Success(string.Empty, attribution) with
+            {
+                CreditsCharged = failure.CreditsCharged,
+            };
         return PortableTranscriptionResult.Failed(
             MapCloudError(failure?.Code),
             failure?.Message ?? "The cloud provider returned no transcription.",
@@ -391,9 +394,8 @@ public sealed class ModeAwareTranscriptionRouter :
     }
 
     /// <summary>
-    /// The model a request routed to <paramref name="provider"/> falls back to
-    /// when the mode carries nothing usable — the same value
-    /// <see cref="BuildCloudRequest"/> would send.
+    /// The default to store for this provider. HyperWhisper Cloud leaves it
+    /// empty and resolves the actual request model from the accuracy tier.
     /// </summary>
     /// <remarks>
     /// Public so the Local API's engine-override step can drop a model that
@@ -476,6 +478,7 @@ public sealed class ModeAwareTranscriptionRouter :
         // to be pinned here — a catalog lookup on the dead id returns null and
         // we would post a request with an empty model.
         CloudTranscriptionProvider.GoogleChirp => "chirp_3",
+        CloudTranscriptionProvider.HyperWhisperCloud => string.Empty,
         _ => SharedCoreBridge.CloudSttDefaultModel(CatalogTier(provider)) ?? string.Empty,
     };
 

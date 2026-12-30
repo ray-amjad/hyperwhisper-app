@@ -259,7 +259,7 @@ struct MissingModelNamedTests {
             return
         }
         // Another error is unchanged.
-        guard case .noSpeechDetected = TranscriptionError.noSpeechDetected.withMode("W15") else {
+        guard case .noSpeechDetected = TranscriptionError.noSpeechDetected().withMode("W15") else {
             Issue.record("withMode changed another error")
             return
         }
@@ -312,7 +312,7 @@ struct MissingModelNamedTests {
         // No local engine for the id: the missing model's own name.
         #expect(FileTranscriptionFlow.failedRowProvider(for: missing, modelId: "cloud") == "Tiny (English-only)")
         // A cloud failure with no model name: none.
-        #expect(FileTranscriptionFlow.failedRowProvider(for: TranscriptionError.noSpeechDetected, modelId: "cloud") == nil)
+        #expect(FileTranscriptionFlow.failedRowProvider(for: TranscriptionError.noSpeechDetected(), modelId: "cloud") == nil)
         // Not an engine failure: none.
         #expect(FileTranscriptionFlow.failedRowProvider(for: CancellationError(), modelId: "tiny.en") == nil)
         #expect(FileTranscriptionFlow.failedRowProvider(for: FileTranscriptionError.cannotReadFile, modelId: "tiny.en") == nil)

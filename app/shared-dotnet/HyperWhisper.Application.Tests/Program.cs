@@ -4672,14 +4672,15 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
     }
 
     // The cloud client reports the same silence as a NoSpeech failure. Its row and its code must match.
-    var cloudSilentStore = await CreateStoreAsync(root, "workflow-cloud-no-speech");
-    var cloudSilentAudio = Path.Combine(root, "cloud-silent.wav");
-    await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
+    foreach (var credits in new double?[] { null, 7.5 })
     {
+        var cloudSilentStore = await CreateStoreAsync(root, $"workflow-cloud-no-speech-{credits}");
+        var cloudSilentAudio = Path.Combine(root, $"cloud-silent-{credits}.wav");
+        await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
         var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
         using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
             null, new CloudTranscriptionFailure(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.",
-                CloudTranscriptionProvider.HyperWhisperCloud), 1)));
+                CloudTranscriptionProvider.HyperWhisperCloud, CreditsCharged: credits), 1)));
         using var recorder = new FakeRecorder(cloudSilentAudio);
         using var devices = new FakeDevices();
         using var workflow = new TranscriptionWorkflow(recorder, devices, router, cloudSilentStore.History);
@@ -4690,7 +4691,10 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         Assert(!result.IsSuccess && workflow.Snapshot.ErrorCode == "workflow.no_speech",
             $"a silent cloud dictation was not reported as no speech: {workflow.Snapshot.ErrorCode}");
         var failed = (await cloudSilentStore.History.ListAsync()).Single();
-        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected."
+        var message = credits is null ? "No speech was detected." : $"No speech was detected · {credits} credits";
+        Assert(result.CreditsCharged == credits && result.Failure?.Message == message && result.InjectionOutcome is null,
+            "the silent charge was lost from the workflow result");
+        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == message
             && failed.TranscriptionProvider == "HyperWhisper Cloud" && File.Exists(cloudSilentAudio),
             "a silent cloud dictation did not leave a retryable no-speech history row");
     }

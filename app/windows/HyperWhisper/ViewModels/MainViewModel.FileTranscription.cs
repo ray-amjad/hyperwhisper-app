@@ -480,7 +480,7 @@ public partial class MainViewModel
             {
                 if (ex is TranscriptionException txEx && txEx.Code == TranscriptionErrorCode.NoSpeechDetected && permanentPath != null)
                 {
-                    var failureWritten = MarkTranscriptAsNoSpeechFailure(transcript, txEx.ProviderName);
+                    var failureWritten = MarkTranscriptAsNoSpeechFailure(transcript, txEx);
 
                     // Skip the diagnostic capture and toast if the guard no-op'd
                     // because the transcript was already persisted as Completed by

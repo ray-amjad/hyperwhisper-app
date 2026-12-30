@@ -2862,6 +2862,9 @@ static async Task ApplicationBackendLegacyEngineAliases()
     // 7. `engine: "cloud"` keeps its own meaning. It is NOT a catalog alias, so
     //    it must reach HyperWhisper Cloud without inferring any tier — the
     //    baseline mode's tier is what runs.
+    var fresh = await Run("hyperwhisper");
+    Assert(fresh.Mode.CloudTranscriptionModel == "" && fresh.Wire.RoutedModel == "scribe_v2",
+        "the empty Cloud default and the tier's wire model must stay distinct");
     var plain = await Run("cloud", useStoredMode: true, seed: mode =>
         mode.CloudAccuracyTier = "elevenLabsScribeV2");
     Assert(plain.Mode.CloudProvider == "hyperwhisper" && plain.Mode.CloudAccuracyTier == "elevenLabsScribeV2",

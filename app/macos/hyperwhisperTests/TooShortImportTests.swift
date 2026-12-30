@@ -109,7 +109,7 @@ struct TooShortImportTests {
     }
 
     @Test func otherErrorsKeepTheirOwnDescription() {
-        let error = TranscriptionError.noSpeechDetected
+        let error = TranscriptionError.noSpeechDetected()
         #expect(FileTranscriptionFlow.failureMessage(for: error, audioDuration: 0.1) == error.localizedDescription)
     }
 

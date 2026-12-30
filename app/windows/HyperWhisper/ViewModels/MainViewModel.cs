@@ -2776,7 +2776,7 @@ public partial class MainViewModel : ViewModelBase
                     // suppressed, so the failure is treated as written and the user
                     // still sees it.
                     var failureWritten = transcript == null || string.IsNullOrEmpty(permanentAudioPath)
-                        || MarkTranscriptAsNoSpeechFailure(transcript, txEx.ProviderName);
+                        || MarkTranscriptAsNoSpeechFailure(transcript, txEx);
 
                     // Skip the diagnostic capture if the guard no-op'd because the
                     // transcript was already persisted as Completed by another path.
@@ -3178,18 +3178,17 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private bool MarkTranscriptAsNoSpeechFailure(Transcript transcript, string? transcriptionProvider = null)
+    private bool MarkTranscriptAsNoSpeechFailure(Transcript transcript, TranscriptionException error)
     {
         return TryPersistTerminalFailure(transcript, t =>
         {
-            if (!string.IsNullOrWhiteSpace(transcriptionProvider))
+            if (!string.IsNullOrWhiteSpace(error.ProviderName))
             {
-                t.TranscriptionProvider = transcriptionProvider;
+                t.TranscriptionProvider = error.ProviderName;
             }
 
             t.Status = TranscriptStatus.Failed;
-            t.FailedReason = Loc.S("errors.noSpeechDetected");
-            t.Text = Loc.S("errors.noSpeechDetected");
+            t.Text = t.FailedReason = error.GetUserMessage();
         });
     }
 

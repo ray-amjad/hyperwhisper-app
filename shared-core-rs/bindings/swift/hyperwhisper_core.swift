@@ -20816,6 +20816,8 @@ public enum HwTranscriptionError {
     )
     case Parse(message: String
     )
+    case ChargedNoSpeech(credits: Double
+    )
 }
 
 
@@ -20848,6 +20850,9 @@ public struct FfiConverterTypeHwTranscriptionError: FfiConverterRustBuffer {
             )
         case 8: return .Parse(
             message: try FfiConverterString.read(from: &buf)
+            )
+        case 9: return .ChargedNoSpeech(
+            credits: try FfiConverterDouble.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -20896,6 +20901,10 @@ public struct FfiConverterTypeHwTranscriptionError: FfiConverterRustBuffer {
         case let .Parse(message):
             writeInt(&buf, Int32(8))
             FfiConverterString.write(message, into: &buf)
+
+        case let .ChargedNoSpeech(credits):
+            writeInt(&buf, Int32(9))
+            FfiConverterDouble.write(credits, into: &buf)
             
         }
     }

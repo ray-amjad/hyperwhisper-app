@@ -48,7 +48,7 @@ struct FileTranscriptionOpenModelLibraryTests {
             TranscriptionError.apiKeyMissing(provider: "OpenAI"),
             TranscriptionError.providerNotAvailable(provider: "Parakeet", reason: nil),
             TranscriptionError.transientNetwork(details: nil),
-            TranscriptionError.noSpeechDetected,
+            TranscriptionError.noSpeechDetected(),
             FileImportFailure.pipelineUnavailable,
             FileTranscriptionError.cannotReadFile,
             CancellationError(),

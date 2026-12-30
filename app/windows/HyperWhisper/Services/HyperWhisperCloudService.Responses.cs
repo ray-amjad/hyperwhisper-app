@@ -67,11 +67,7 @@ public partial class HyperWhisperCloudService
     /// </summary>
     private void ExtractCreditHeaders(uniffi.hyperwhisper_core.HttpResponse response)
     {
-        var used = HeaderValue(response, "X-Credits-Used");
-        if (int.TryParse(used, out var usedVal))
-        {
-            _lastCreditsUsed = usedVal;
-        }
+        _lastCreditsUsed = HyperwhisperCoreMethods.HyperwhisperCloudParseCreditsUsed(response);
 
         var remaining = HeaderValue(response, "X-Device-Credits-Remaining");
         if (int.TryParse(remaining, out var remainingVal))

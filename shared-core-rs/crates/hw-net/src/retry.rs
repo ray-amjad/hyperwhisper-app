@@ -206,6 +206,7 @@ pub fn is_retryable(err: &TranscriptionError) -> bool {
         | TranscriptionError::FileTooLarge
         | TranscriptionError::BadRequest { .. }
         | TranscriptionError::NoSpeech
+        | TranscriptionError::ChargedNoSpeech { .. }
         | TranscriptionError::Parse { .. } => false,
     }
 }

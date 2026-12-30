@@ -42,7 +42,7 @@ struct TranscriptionErrorCodeTests {
         (.busy, 21),
         (.invalidAudioFormat, 22),
         (.audioConversionFailed, 23),
-        (.noSpeechDetected, 24),
+        (.noSpeechDetected(), 24),
     ] }
 
     @Test func everyCaseKeepsItsHistoricalNSErrorCode() {

@@ -466,7 +466,7 @@ class LibWhisperProvider: TranscriptionProvider {
             // Early no-speech guard: avoid hallucinated text on near-silent recordings.
             if self.isLikelySilent(samples) {
                 logger.info("🔇 Audio appears near-silent - returning no speech detected")
-                throw TranscriptionError.noSpeechDetected
+                throw TranscriptionError.noSpeechDetected()
             }
             
             // Set language - always call setLanguage to ensure proper state
@@ -567,7 +567,7 @@ class LibWhisperProvider: TranscriptionProvider {
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 logger.info("🔇 Whisper output remained empty after retries")
                 // No-speech: no outcome, so no timestamps (graceful omission).
-                throw TranscriptionError.noSpeechDetected
+                throw TranscriptionError.noSpeechDetected()
             }
 
             // PRIVACY: Never log transcript content - only metadata

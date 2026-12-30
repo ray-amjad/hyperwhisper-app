@@ -212,13 +212,10 @@ internal sealed partial class WindowsLocalApiBackend
             // assigned nothing except for Meta, so `CloudTranscriptionModel`
             // stayed null and `/transcribe` answered `model: ""`.
             //
-            // HyperWhisper Cloud needs nothing here: it dispatches on the
-            // accuracy tier, and both the send path and `ModelLabel` run the id
-            // through `ResolveDictationModelId`, which heals a blank, foreign,
-            // live-only or out-of-tier value on its own. Writing a guess here
-            // would only add a second opinion that can disagree with the run.
+            // Keep any inherited model. The tier resolver still chooses what runs.
             if (cloudProvider == CloudTranscriptionProvider.HyperWhisperCloud)
             {
+                mode.CloudTranscriptionModel ??= CloudTranscriptionModels.GetDefault(cloudProvider)?.Id;
                 return;
             }
 

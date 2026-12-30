@@ -4981,12 +4981,12 @@ internal static class Program
 
                 using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
                 var rows = vectors.RootElement.GetProperty("providers");
-                Assert(rows.GetArrayLength() >= 12, "default-model-vectors.json looks truncated");
+                Assert(rows.GetArrayLength() >= 13, "default-model-vectors.json looks truncated");
 
                 foreach (var row in rows.EnumerateArray())
                 {
-                    var entryId = row.GetProperty("catalogEntryId").GetString()!;
                     var identifier = row.GetProperty("providerIdentifier").GetString()!;
+                    var entryId = row.GetProperty("catalogEntryId").GetString() ?? identifier;
                     var want = row.GetProperty("defaultModelId").GetString()!;
 
                     var provider = CloudTranscriptionProviderExtensions.FromIdentifier(identifier);
@@ -12919,7 +12919,7 @@ internal static class Program
                 // stays stable for a persisted mode.
                 var sentinel = CloudTranscriptionModels.GetById(
                     "default", CloudTranscriptionProvider.HyperWhisperCloud);
-                Assert(sentinel?.DisplayName == "Default",
+                Assert(sentinel?.DisplayName == "Default" && sentinel.Id == string.Empty,
                     $"the HyperWhisper Cloud sentinel is named '{sentinel?.DisplayName}'");
                 Assert(!CloudTranscriptionModels.All.Any(m => m.DisplayNameOverride != null),
                     "a real model set DisplayNameOverride - names belong in the catalog");
@@ -14595,11 +14595,13 @@ internal static class Program
 
                 foreach (var alias in new[] { "cloud", "hyperwhisper" })
                 {
-                    var label = LabelFor(alias, model: null);
+                    var transient = WindowsLocalApiBackend.BuildTransientMode(null, alias, model: null, language: null);
+                    Assert(transient.CloudTranscriptionModel == "", $"engine='{alias}' did not store the empty Cloud default");
+                    var label = WindowsLocalApiBackend.ModelLabel(transient);
                     Assert(!string.IsNullOrEmpty(label),
                         $"engine='{alias}' reported an empty model (issue #500)");
                     // HyperWhisper Cloud routes on the TIER, so the tier's model
-                    // is what runs. `GetDefault` would answer the "default"
+                    // is what runs. `GetDefault` would answer the empty
                     // routing sentinel, which is not a model id.
                     Assert(label == tierDefault,
                         $"engine='{alias}' did not report the tier's model");
@@ -15327,6 +15329,19 @@ internal static class Program
                     new TranscriptionException(TranscriptionErrorCode.Unknown, "something specific went wrong"));
                 Assert(generic.message.Contains("something specific went wrong", StringComparison.Ordinal),
                     $"the generic row lost this head's own detail text: \"{generic.message}\"");
+            });
+
+            Run("silent Cloud charges reach the no-speech toast and History message", () =>
+            {
+                var error = RustCoreMapping.MapTranscriptionError(
+                    new HwTranscriptionException.ChargedNoSpeech(9.1), "HyperWhisper Cloud", 200);
+                Assert(error.Code == TranscriptionErrorCode.NoSpeechDetected && error.CreditsCharged == 9.1,
+                    "the charged response lost its no-speech classification or fractional cost");
+                Assert(MainViewModel.TranscriptionFailureToast(error).Message.Contains(9.1.ToString()),
+                    "the no-speech toast lost the charge");
+                var free = RustCoreMapping.MapTranscriptionError(
+                    new HwTranscriptionException.NoSpeech(), "HyperWhisper Cloud", 200);
+                Assert(free.GetUserMessage() == HyperWhisper.Localization.Loc.S("errors.noSpeechDetected"), "free silence changed");
             });
 
             Run("a Cloud 402 reaches the Local API as out of credits, not a provider billing page", () =>

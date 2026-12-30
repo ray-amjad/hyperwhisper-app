@@ -345,6 +345,7 @@
   <data name="linux.overlay.error.microphone" xml:space="preserve"><value>Microphone unavailable</value></data>
   <data name="linux.overlay.error.recording" xml:space="preserve"><value>Recording failed</value></data>
   <data name="linux.overlay.error.transcription" xml:space="preserve"><value>Transcription failed</value></data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve"><value>No speech detected · {0} credits</value></data>
   <data name="linux.overlay.error.no_speech" xml:space="preserve"><value>No speech detected</value></data>
   <data name="linux.overlay.error.provider" xml:space="preserve"><value>Speech provider unavailable</value></data>
   <data name="linux.overlay.error.permission" xml:space="preserve"><value>Permission required</value></data>

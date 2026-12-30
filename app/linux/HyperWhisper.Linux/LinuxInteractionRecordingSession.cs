@@ -222,7 +222,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
                 _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
-                    outcome.Result.Error?.Code, transcription: true));
+                    outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
             }
             return outcome;
         }

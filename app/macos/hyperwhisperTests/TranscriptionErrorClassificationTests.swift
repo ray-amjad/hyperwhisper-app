@@ -256,7 +256,7 @@ struct TranscriptionErrorClassificationTests {
         (.insufficientCredits(remaining: 0, required: 1), false),
         (.quotaExceeded(provider: "p", message: nil), false),
         (.timeout(operation: "x"), false),
-        (.noSpeechDetected, false),
+        (.noSpeechDetected(), false),
         (.localRuntimeUnavailable(reason: "llama-server unreachable"), false),
         // Client-side entitlement refusal (HYPERWHISPER-T2): expected,
         // user-recoverable, never reported. Its sibling `.unauthorized` above

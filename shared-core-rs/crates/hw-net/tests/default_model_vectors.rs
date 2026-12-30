@@ -63,10 +63,10 @@ struct Document {
 #[derive(Serialize, Deserialize, PartialEq, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 struct ProviderVector {
-    catalog_entry_id: String,
+    catalog_entry_id: Option<String>,
     provider_identifier: String,
     default_model_id: String,
-    credits_per_minute: f64,
+    credits_per_minute: Option<f64>,
     /// Whether `hw-net` builds this provider's own request body with a `model`
     /// field, and therefore resolves a default of its own. False for Azure MAI
     /// (proxy-routed; the caller supplies `routed_model`) and for the tiers with
@@ -111,7 +111,7 @@ fn rust_builders_match_the_vectors() {
         let want = expected
             .providers
             .iter()
-            .find(|p| p.catalog_entry_id == entry_id)
+            .find(|p| p.catalog_entry_id.as_deref() == Some(entry_id))
             .unwrap_or_else(|| panic!("no vector row for `{entry_id}`"));
         assert_eq!(
             resolved, want.default_model_id,
@@ -127,11 +127,11 @@ fn every_byok_builder_row_has_a_rust_resolver() {
     for want in &expected.providers {
         let has_resolver = resolvers
             .iter()
-            .any(|(entry_id, _)| *entry_id == want.catalog_entry_id);
+            .any(|(entry_id, _)| Some(*entry_id) == want.catalog_entry_id.as_deref());
         assert_eq!(
             has_resolver, want.byok_request_builder,
             "`{}`: byokRequestBuilder disagrees with whether hw-net has a resolver",
-            want.catalog_entry_id
+            want.provider_identifier
         );
     }
     assert_eq!(
@@ -155,7 +155,7 @@ fn vectors_cover_every_catalog_provider() {
     let vector_ids: Vec<&str> = expected
         .providers
         .iter()
-        .map(|p| p.catalog_entry_id.as_str())
+        .filter_map(|p| p.catalog_entry_id.as_deref())
         .collect();
     assert_eq!(
         catalog_ids, vector_ids,
@@ -168,7 +168,11 @@ fn vectors_cover_every_catalog_provider() {
 #[test]
 fn vectors_are_not_empty() {
     let expected = load();
-    assert!(expected.providers.len() >= 12, "vectors look truncated");
+    assert!(expected.providers.len() >= 13, "vectors look truncated");
+    assert!(expected
+        .providers
+        .iter()
+        .any(|p| p.provider_identifier == "hyperwhisper"));
     assert!(!expected.description.is_empty());
 }
 
@@ -180,17 +184,23 @@ fn vectors_match_the_catalog() {
     let expected = load();
     let catalog = hw_catalog::CloudSttCatalog::embedded().expect("catalog parses");
     for want in &expected.providers {
+        let Some(entry_id) = &want.catalog_entry_id else {
+            assert_eq!(want.provider_identifier, "hyperwhisper");
+            assert_eq!(want.default_model_id, "");
+            assert_eq!(want.credits_per_minute, None);
+            continue;
+        };
         assert_eq!(
-            catalog.default_model_id(&want.catalog_entry_id),
+            catalog.default_model_id(entry_id),
             Some(want.default_model_id.as_str()),
             "`{}` catalog default drifted from the vectors",
-            want.catalog_entry_id
+            entry_id
         );
         assert_eq!(
-            catalog.credits_per_minute_for_model(&want.catalog_entry_id, &want.default_model_id),
+            Some(catalog.credits_per_minute_for_model(entry_id, &want.default_model_id)),
             want.credits_per_minute,
             "`{}` credits/min drifted from the vectors",
-            want.catalog_entry_id
+            entry_id
         );
     }
 }
@@ -207,10 +217,10 @@ fn regenerate() {
             let previous = existing
                 .providers
                 .iter()
-                .find(|p| p.catalog_entry_id == entry.id);
+                .find(|p| p.catalog_entry_id.as_ref() == Some(&entry.id));
             let default_model_id = entry.default_model_id().unwrap_or("").to_string();
             ProviderVector {
-                catalog_entry_id: entry.id.clone(),
+                catalog_entry_id: Some(entry.id.clone()),
                 // Not derivable from the catalog: it is the spelling a Mode
                 // persists in its `cloudProvider` column. A NEW provider must be
                 // given one by hand.
@@ -219,7 +229,7 @@ fn regenerate() {
                     .unwrap_or_else(|| {
                         panic!("add a providerIdentifier for the new entry `{}`", entry.id)
                     }),
-                credits_per_minute: entry.credits_per_minute_for_model(&default_model_id),
+                credits_per_minute: Some(entry.credits_per_minute_for_model(&default_model_id)),
                 default_model_id,
                 // Carried over, NOT recomputed from `rust_resolvers()`. Deriving
                 // it here would make [`every_byok_builder_row_has_a_rust_resolver`]
@@ -235,6 +245,13 @@ fn regenerate() {
                     }),
             }
         })
+        .chain(
+            existing
+                .providers
+                .iter()
+                .filter(|p| p.catalog_entry_id.is_none())
+                .cloned(),
+        )
         .collect();
     let doc = Document {
         description: existing.description,
