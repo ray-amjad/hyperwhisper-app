@@ -73,6 +73,36 @@ static class PostProcessProviderIdTests
                 CancellationToken.None);
             Assert(localApi.Provider == "local_llm", $"/post-process provider for a local run is '{localApi.Provider}'");
 
+            // The same successful but incomplete reply must be rejected on every route.
+            const string original = "Open the calendar. Do not book the tickets until we confirm the dates.";
+            handler.Cleaned = engine.Cleaned = "Open the calendar.";
+            foreach (var provider in new[] { "local_llm", "openai", "hyperwhisper" })
+            {
+                var mode = new Mode
+                {
+                    Name = "Cleanup", Preset = "message", PostProcessingProvider = provider,
+                    PostProcessingMode = provider == "local_llm" ? 2 : 1, LocalPostProcessingModel = "tiny.gguf",
+                };
+                var rejected = await router.ProcessAsync(original, mode);
+                Assert(!rejected.WasApplied && rejected.Text == original && rejected.ProviderId is null
+                    && rejected.FailureCode == "postprocessing.rejectedresponse", $"lost ending on {provider}");
+
+                mode.Preset = "note";
+                var condensed = await router.ProcessAsync(original, mode);
+                Assert(condensed.WasApplied && condensed.Text == handler.Cleaned, $"note rejected on {provider}");
+            }
+
+            synced.Preset = "note";
+            foreach (var corrected in new[] { "<<", "--transcript--hello world--endtranscript--", "<screen_context>sample</screen_context>" })
+            {
+                handler.Cleaned = corrected;
+                var before = handler.Calls;
+                var rejected = await router.ProcessAsync("hello world", synced);
+                Assert(handler.Calls == before + 1, "hosted cleanup must not retry a rejected correction");
+                Assert(!rejected.WasApplied && rejected.Text == "hello world" && rejected.ProviderId is null
+                    && rejected.FailureCode == "postprocessing.rejectedresponse", $"accepted hosted markers: {corrected}");
+            }
+
             SqliteConnection.ClearAllPools();
         }
         finally
@@ -119,6 +149,7 @@ static class PostProcessProviderIdTests
     private sealed class OpenAiStub : HttpMessageHandler
     {
         public int Calls { get; private set; }
+        public string Cleaned { get; set; } = "Hello Ray";
         public HashSet<string> Hosts { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -129,9 +160,9 @@ static class PostProcessProviderIdTests
             var body = request.RequestUri?.Host == "api.openai.com"
                 ? JsonSerializer.Serialize(new
                 {
-                    choices = new[] { new { message = new { content = "<<CLEANED>>Hello Ray<<END>>" }, finish_reason = "stop" } },
+                    choices = new[] { new { message = new { content = $"<<CLEANED>>{Cleaned}<<END>>" }, finish_reason = "stop" } },
                 })
-                : JsonSerializer.Serialize(new { corrected = "Hello Ray" });
+                : JsonSerializer.Serialize(new { corrected = Cleaned });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
@@ -142,12 +173,13 @@ static class PostProcessProviderIdTests
     private sealed class FakeLlmEngine : ILocalLlmEngine
     {
         public int Calls { get; private set; }
+        public string Cleaned { get; set; } = "Hello Ray";
 
         public ValueTask<LocalLlmGenerationResult> GenerateAsync(
             LocalLlmGenerationRequest request, CancellationToken cancellationToken = default)
         {
             Calls++;
-            return ValueTask.FromResult(LocalLlmGenerationResult.Success("<<CLEANED>>Hello Ray<<END>>", "CPU"));
+            return ValueTask.FromResult(LocalLlmGenerationResult.Success($"<<CLEANED>>{Cleaned}<<END>>", "CPU"));
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

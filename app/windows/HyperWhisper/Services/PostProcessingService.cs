@@ -255,6 +255,16 @@ public class PostProcessingService : IDisposable
             return PostProcessingResult.Skipped(text);
         }
 
+        bool DroppedContent(string cleaned)
+        {
+            if (!SharedCoreBridge.CleanupDroppedContent(mode.Preset, mode.UserSystemPrompt, text, cleaned))
+                return false;
+
+            LoggingService.Warn("PostProcessingService: Cleanup omitted content, keeping original transcription");
+            WarningOccurred?.Invoke(this, new ErrorToastEventArgs(Loc.S("postprocessing.error.failed")));
+            return true;
+        }
+
         // HyperWhisper Cloud uses license/device auth, not API keys — handle separately
         if (provider == PostProcessingProvider.HyperWhisperCloud)
         {
@@ -288,14 +298,13 @@ public class PostProcessingService : IDisposable
                     cloudModel.ToLlmModelHeader(),
                     cancellationToken,
                     recordingId);
-                // The hosted /post-process contract already validates provider termination
-                // and strips wrapper markers before returning `corrected`. Do not apply the
-                // provider-native wrapper contract a second time on this normalized response.
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     LoggingService.Warn("PostProcessingService: Empty cloud response; keeping original transcription");
                     return PostProcessingResult.Skipped(text);
                 }
+                if (!SharedCoreBridge.AcceptsHostedCorrection(text, response) || DroppedContent(response))
+                    return PostProcessingResult.Skipped(text);
                 LoggingService.Info($"PostProcessingService: Successfully processed ({text.Length} -> {response.Length} chars)");
                 // Record what RAN, not what the Mode stored (#314). This branch
                 // never reads `mode.LanguageModel` — the engine comes from
@@ -456,6 +465,7 @@ public class PostProcessingService : IDisposable
                 WarningOccurred?.Invoke(this, new ErrorToastEventArgs(Loc.S("postprocessing.error.failed")));
                 return PostProcessingResult.Skipped(evaluation.text);
             }
+            if (DroppedContent(evaluation.text)) return PostProcessingResult.Skipped(text);
             LoggingService.Info($"PostProcessingService: Successfully processed ({text.Length} -> {evaluation.text.Length} chars)");
 
             // Record what RAN (#314). For a custom endpoint the caller's own
@@ -579,34 +589,8 @@ public class PostProcessingService : IDisposable
             : LanguageModelInfo.GetDefaultForProvider(provider);
     }
 
-    /// <summary>
-    /// The shared completion policy for an in-process local model, plus one check
-    /// of its own (issue #2559): a transcript with words in it never comes back as
-    /// marker debris only. A cut-off or off-template answer can be a bare
-    /// "&lt;&lt;"; that is a failed post-process, not an answer, so the raw
-    /// transcript stays.
-    /// </summary>
-    internal static CompletionEvaluation EvaluateLocalCompletion(string transcript, LocalLlmCompletion completion)
-    {
-        var evaluation = HyperwhisperCoreMethods.EvaluateCompletion(transcript, completion.Text, completion.State);
-        if (evaluation.accepted && IsDegenerateLocalOutput(transcript, evaluation.text))
-        {
-            return new CompletionEvaluation(false, transcript, CompletionFailure.MalformedResponse);
-        }
-
-        return evaluation;
-    }
-
-    /// <summary>
-    /// Wrapper-marker debris only (<c>&lt;&lt;</c>, <c>&lt;/&gt;</c>, <c>|</c>),
-    /// from a transcript that has words. Real punctuation ("?" for "question
-    /// mark") and emoji are still answers. The Linux engine applies the same rule
-    /// in <c>LocalPostProcessingProtocol.IsDegenerateCompletion</c>.
-    /// </summary>
-    internal static bool IsDegenerateLocalOutput(string transcript, string cleaned) =>
-        transcript.Any(char.IsLetterOrDigit)
-        && cleaned.Length > 0
-        && cleaned.All(c => c is '<' or '>' or '/' or '|' || char.IsWhiteSpace(c));
+    internal static CompletionEvaluation EvaluateLocalCompletion(string transcript, LocalLlmCompletion completion) =>
+        HyperwhisperCoreMethods.EvaluateCompletion(transcript, completion.Text, completion.State);
 
     /// <summary>
     /// Calls the local LLamaSharp runtime for offline post-processing.

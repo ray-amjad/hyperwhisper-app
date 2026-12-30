@@ -78,6 +78,15 @@ final class MutationSignal {
 @MainActor
 class AIPostProcessor: ObservableObject {
     
+    private static func droppedContent(_ cleaned: String, original: String, mode: Mode) -> Bool {
+        cleanupDroppedContent(
+            preset: presetFromRaw(raw: mode.preset ?? ""),
+            userSystemPrompt: mode.userSystemPrompt ?? "",
+            original: original,
+            cleaned: cleaned
+        )
+    }
+
     // MARK: - Callbacks
     
     /// Callback for streaming state changes
@@ -412,7 +421,7 @@ class AIPostProcessor: ObservableObject {
                         AppLogger.network.warning("Unexpected API response format")
                         throw TranscriptionError.invalidResponse(details: nil)
                     }
-                    if !evaluation.accepted {
+                    if !evaluation.accepted || Self.droppedContent(evaluation.text, original: trimmed, mode: mode) {
                         if provider == .localLLM {
                             let reason = evaluation.failure == .outputLimit
                                 ? "Local AI reached its output limit"
@@ -422,7 +431,7 @@ class AIPostProcessor: ObservableObject {
                         } else {
                             AppLogger.transcription.warning("Post-processing response rejected by completion policy — delivering raw transcript")
                         }
-                        return evaluation.text
+                        return text
                     }
                     AppLogger.transcription.info("AI post-processing completed successfully")
                     AppLogger.network.info("Response from \(provider.displayName, privacy: .public): \(evaluation.text.count, privacy: .public) characters")
@@ -933,7 +942,7 @@ class AIPostProcessor: ObservableObject {
             let trimmedBuffer = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
             let state = TranscriptionTextProcessing.normalizeTermination(wireProtocol: .openAiChat, reason: localLLMFinishReason)
             let evaluation = TranscriptionTextProcessing.evaluateCompletion(original: trimmed, content: trimmedBuffer, state: state)
-            if !evaluation.accepted {
+            if !evaluation.accepted || Self.droppedContent(evaluation.text, original: trimmed, mode: mode) {
                 let reason: String
                 switch evaluation.failure {
                 case .outputLimit:
@@ -953,7 +962,7 @@ class AIPostProcessor: ObservableObject {
                 AppLogger.transcription.warning("\(reason, privacy: .public) — delivering raw transcript · provider=\(provider.displayName, privacy: .public) · receivedAnyChunk=\(receivedAnyChunk) · bufferLen=\(buffer.count)")
                 emitStreamingUpdate("")
                 onPostProcessingError?(.localRuntimeUnavailable(reason: reason))
-                return trimmed
+                return text
             }
             AppLogger.transcription.info("Streaming AI post-processing completed successfully")
             AppLogger.network.info("Streamed response from \(provider.displayName, privacy: .public): \(evaluation.text.count, privacy: .public) characters")
@@ -1151,12 +1160,15 @@ class AIPostProcessor: ObservableObject {
                         AppLogger.network.info("HyperWhisper Cloud post-processing · credits=\(credits, privacy: .public)")
                     }
 
-                    // The backend already enforces the completion policy server-side
-                    // (rejects incomplete/truncated output there) — use the returned
-                    // text as-is rather than re-extracting wrapper markers here.
+                    // The backend already stripped wrappers. Check the verdict only
+                    // and keep the returned correction as-is on success.
                     let trimmedCorrected = corrected.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !trimmedCorrected.isEmpty else {
-                        AppLogger.transcription.warning("Empty content returned from HyperWhisper Cloud; falling back to original")
+                    let evaluation = TranscriptionTextProcessing.evaluateCompletion(
+                        original: text, content: trimmedCorrected, state: .unspecified
+                    )
+                    guard evaluation.accepted,
+                          !Self.droppedContent(trimmedCorrected, original: text, mode: mode) else {
+                        AppLogger.transcription.warning("Empty or incomplete HyperWhisper Cloud cleanup, delivering raw transcript")
                         return text
                     }
 
@@ -1398,9 +1410,9 @@ class AIPostProcessor: ObservableObject {
                         AppLogger.network.warning("Custom endpoint returned unexpected response format")
                         throw TranscriptionError.invalidResponse(details: "Invalid response format")
                     }
-                    if !evaluation.accepted {
+                    if !evaluation.accepted || Self.droppedContent(evaluation.text, original: text, mode: mode) {
                         AppLogger.transcription.warning("Custom endpoint response rejected by completion policy — delivering raw transcript")
-                        return evaluation.text
+                        return text
                     }
 
                     AppLogger.transcription.info("Custom endpoint post-processing completed successfully")

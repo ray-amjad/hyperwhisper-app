@@ -253,6 +253,17 @@ fn strip_wrapper_markers_lenient() {
 }
 
 #[test]
+fn strip_wrapper_markers_preserves_literal_markers_in_raw_transcription() {
+    for raw in [
+        "Type --TRANSCRIPT-- here.",
+        "End with --endtranscript--.",
+        "Use <screen_context> for this example.",
+    ] {
+        assert_eq!(strip_wrapper_markers(raw), raw);
+    }
+}
+
+#[test]
 fn strip_wrapper_markers_rejects_leaked_prompt() {
     // GOLDEN (F2): an unwrapped response that echoes our prompt scaffolding must
     // NOT pass through (it would leak the system prompt / app + screen context).

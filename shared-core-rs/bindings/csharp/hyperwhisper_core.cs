@@ -1767,6 +1767,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_cleanup_dropped_content(RustBuffer @preset,RustBuffer @userSystemPrompt,RustBuffer @original,RustBuffer @cleaned,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(ulong @coreDelayMs,ulong @sleptMs,ulong @budgetMs,double @jitterUnit,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -3211,6 +3215,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cleanup_dropped_content(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms(
     );
 
@@ -4640,6 +4648,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_build_system_prompt();
             if (checksum != 19711) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_build_system_prompt` checksum `19711`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cleanup_dropped_content();
+            if (checksum != 18762) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cleanup_dropped_content` checksum `18762`, library returned `{checksum}`");
             }
         }
         {
@@ -23311,6 +23325,17 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_build_system_prompt(FfiConverterTypePromptContext.INSTANCE.Lower(@ctx), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Whether an accepted cleanup omitted a passage the preset must preserve.
+    /// </summary>
+    public static bool CleanupDroppedContent(Preset @preset, string @userSystemPrompt, string @original, string @cleaned) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cleanup_dropped_content(FfiConverterTypePreset.INSTANCE.Lower(@preset), FfiConverterString.INSTANCE.Lower(@userSystemPrompt), FfiConverterString.INSTANCE.Lower(@original), FfiConverterString.INSTANCE.Lower(@cleaned), ref _status)
 ));
     }
 

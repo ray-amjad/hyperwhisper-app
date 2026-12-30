@@ -5922,6 +5922,18 @@ internal static class Program
                     $"a rejected completion must raise the plain failure toast once, saw {run.Toasts.Count}");
             });
 
+            RunAsync("post-processing: a normal stop with a missing sentence keeps the transcript", async () =>
+            {
+                const string Raw = "Open the calendar. Do not book the tickets until we confirm the dates. Send the itinerary.";
+                var run = await ProcessThroughScriptedEndpointAsync(Raw,
+                    () => Respond(HttpStatusCode.OK,
+                        """{"choices":[{"message":{"content":"Open the calendar. Send the itinerary."},"finish_reason":"stop"}]}"""));
+
+                Assert(run.Handler.Sends == 1, "the endpoint must have answered");
+                Assert(!run.Result.WasApplied && run.Result.Text == Raw, "a missing sentence must keep the original");
+                Assert(run.Toasts.Count == 1, "a rejected cleanup should raise one warning");
+            });
+
             RunAsync("post-processing: a cancelled request keeps the text and raises no toast", async () =>
             {
                 const string Raw = "um so the meeting is at three";
@@ -6616,11 +6628,11 @@ internal static class Program
                     "trailing stop string is dropped");
             });
 
-            Run("Local LLM punctuation-only or cut-off output keeps the raw transcript (issue #2559)", () =>
+            Run("Local LLM marker debris or cut-off output keeps the raw transcript (issue #2559)", () =>
             {
                 const string raw = "um so the quick brown fox uh jumps over the the lazy dog and then we we go home";
                 var garbage = PostProcessingService.EvaluateLocalCompletion(raw, new LocalLlmCompletion("<<", CompletionState.Complete));
-                Assert(!garbage.accepted && garbage.text == raw, "'<<' must not replace the transcript");
+                Assert(!garbage.accepted && garbage.failure == CompletionFailure.MalformedResponse && garbage.text == raw, "'<<' must not replace the transcript");
 
                 var cutOff = PostProcessingService.EvaluateLocalCompletion(raw, new LocalLlmCompletion("<<CLEANED>>So the quick", CompletionState.OutputLimit));
                 Assert(!cutOff.accepted && cutOff.text == raw, "an output-limited answer must not replace the transcript");
@@ -6632,9 +6644,9 @@ internal static class Program
                 var shortButReal = PostProcessingService.EvaluateLocalCompletion("um uh okay", new LocalLlmCompletion("<<CLEANED>>Okay.<<END>>", CompletionState.Complete));
                 Assert(shortButReal.accepted && shortButReal.text == "Okay.", "a much shorter real answer is still accepted");
 
-                Assert(!PostProcessingService.IsDegenerateLocalOutput("question mark", "?"), "spoken punctuation is an answer");
-                Assert(!PostProcessingService.IsDegenerateLocalOutput("thumbs up", "\U0001F44D"), "an emoji-only answer is content");
-                Assert(PostProcessingService.IsDegenerateLocalOutput("thumbs up", "<< </>"), "marker debris only is degenerate");
+                Assert(HyperwhisperCoreMethods.EvaluateCompletion("question mark", "?", CompletionState.Complete).accepted, "spoken punctuation is an answer");
+                Assert(HyperwhisperCoreMethods.EvaluateCompletion("thumbs up", "\U0001F44D", CompletionState.Complete).accepted, "an emoji-only answer is content");
+                Assert(!HyperwhisperCoreMethods.EvaluateCompletion("thumbs up", "<< </>", CompletionState.Complete).accepted, "marker debris only is degenerate");
             });
 
             Run("Local LLM uses every core on ARM64 and the default elsewhere (#2559)", () =>

@@ -100,7 +100,7 @@ fn letter_or_digit_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"^[\p{L}\p{Nd}]$").unwrap())
 }
 
-fn is_letter_or_digit(c: char) -> bool {
+pub(crate) fn is_letter_or_digit(c: char) -> bool {
     if c.is_ascii() {
         return c.is_ascii_alphanumeric();
     }
