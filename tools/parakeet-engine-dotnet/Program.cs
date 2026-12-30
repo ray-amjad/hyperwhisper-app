@@ -497,7 +497,18 @@ internal sealed class EngineSession : IDisposable
 
         if (_isOnline)
         {
-            return DecodeOnline(audio);
+            var recognizer = _onlineRecognizer!;
+            using var stream = recognizer.CreateStream();
+            if (!string.IsNullOrWhiteSpace(_options.Language))
+            {
+                stream.SetOption("language", _options.Language);
+            }
+
+            DecodeOnline(audio, stream.AcceptWaveform, stream.InputFinished, () =>
+            {
+                while (recognizer.IsReady(stream)) recognizer.Decode(stream);
+            });
+            return recognizer.GetResult(stream).Text ?? "";
         }
 
         if (_vad != null)
@@ -602,34 +613,21 @@ internal sealed class EngineSession : IDisposable
         return stream.Result.Text ?? "";
     }
 
-    private string DecodeOnline(AudioData audio)
+    internal static void DecodeOnline(AudioData audio, Action<int, float[]> acceptWaveform,
+        Action inputFinished, Action decodeReady)
     {
-        using var stream = _onlineRecognizer!.CreateStream();
-        if (!string.IsNullOrWhiteSpace(_options.Language))
-        {
-            stream.SetOption("language", _options.Language);
-        }
-
         foreach (var chunk in NemotronChunks(audio))
         {
-            stream.AcceptWaveform(audio.SampleRate, chunk);
-            while (_onlineRecognizer.IsReady(stream))
-            {
-                _onlineRecognizer.Decode(stream);
-            }
+            acceptWaveform(audio.SampleRate, chunk);
+            decodeReady();
         }
 
-        stream.AcceptWaveform(audio.SampleRate, new float[audio.SampleRate / 2]);
-        stream.InputFinished();
-        while (_onlineRecognizer.IsReady(stream))
-        {
-            _onlineRecognizer.Decode(stream);
-        }
-
-        return _onlineRecognizer.GetResult(stream).Text ?? "";
+        acceptWaveform(audio.SampleRate, new float[audio.SampleRate / 2]);
+        inputFinished();
+        decodeReady();
     }
 
-    internal static IEnumerable<float[]> NemotronChunks(AudioData audio)
+    private static IEnumerable<float[]> NemotronChunks(AudioData audio)
     {
         if (audio.Samples.Length == 0) yield break;
 

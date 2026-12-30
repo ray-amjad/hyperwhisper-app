@@ -18,7 +18,7 @@ internal static class DaemonTests
             ("an auto-language join does not depend on where the VAD split", AutoLanguageJoinIsBoundaryIndependent),
             ("--segment-join parses to the host's separator", SegmentJoinArgument),
             ("a host-decided separator wins over the language", SegmentJoinOverridesLanguage),
-            ("Nemotron warms up before feeding 200 ms chunks and the remainder", NemotronChunks),
+            ("Nemotron drains the warm-up, speech and final lookahead in order", NemotronDecode),
             ("a 48 kHz 6-channel Extensible PCM WAV decodes and folds to 16 kHz mono", ExtensibleSixChannelWav),
             ("an Extensible float WAV decodes like a plain one", ExtensibleFloatWav),
             ("plain mono and stereo WAVs decode as before", PlainMonoAndStereoWav),
@@ -37,17 +37,32 @@ internal static class DaemonTests
         return failures == 0 ? 0 : 1;
     }
 
-    private static void NemotronChunks()
+    private static void NemotronDecode()
     {
-        True(!EngineSession.NemotronChunks(new AudioData([], 16000)).Any(), "empty input needs no warm-up");
-        foreach (var length in new[] { 1, 3200, 6401 })
+        foreach (var length in new[] { 0, 1, 3200, 6401, 107200 })
         {
-            var samples = Enumerable.Range(1, length).Select(i => i / 8192f).ToArray();
-            var chunks = EngineSession.NemotronChunks(new AudioData(samples, 16000)).ToArray();
-            Equal(5 + (length + 3199) / 3200, chunks.Length);
-            True(chunks.SkipLast(1).All(c => c.Length == 3200), "expected 200 ms chunks");
-            True(chunks.Take(5).SelectMany(c => c).All(s => s == 0), "warm-up must be silent");
-            True(chunks.Skip(5).SelectMany(c => c).SequenceEqual(samples), "speech must be fed exactly once");
+            var samples = Enumerable.Range(1, length).Select(i => i / 131072f).ToArray();
+            var padded = length == 0 ? samples : new float[16000].Concat(samples);
+            var expected = new Queue<float[]>(padded.Chunk(3200).Append(new float[8000]));
+            var pending = false;
+            var finished = false;
+            EngineSession.DecodeOnline(new AudioData(samples, 16000), (rate, chunk) =>
+            {
+                Equal(16000, rate);
+                True(!pending && !finished, "unexpected feed before drain or after finish");
+                True(chunk.SequenceEqual(expected.Dequeue()), "wrong Nemotron chunk or sample order");
+                pending = true;
+            }, () =>
+            {
+                True(!finished, "duplicate InputFinished");
+                finished = true;
+            }, () =>
+            {
+                True(pending, "drain without audio");
+                Equal(expected.Count == 0, finished);
+                pending = false;
+            });
+            True(finished && !pending && expected.Count == 0, "missing audio or final drain");
         }
     }
 
