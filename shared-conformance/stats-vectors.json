@@ -98,8 +98,8 @@
     },
     {
       "name": "a period with words but no spoken time reports 0 WPM, not a division",
-      "decision": "agreed",
-      "was": "",
+      "decision": "neither",
+      "was": "All three copies counted the 3 minutes of typing time as saved time.",
       "typingSpeedWordsPerMinute": 40,
       "nowLocalEpochSeconds": 1787961600,
       "transcripts": [

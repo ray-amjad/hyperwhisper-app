@@ -241,6 +241,27 @@ fn fast_double_tap_locks_inside_the_release_debounce() {
 }
 
 #[test]
+fn interference_during_the_second_release_debounce_still_allows_locking() {
+    // Tap two can finish on either side of the 250 ms activation deadline.
+    for second_up in [300, 180] {
+        let mut d = Driver::linux(true);
+        d.press();
+        d.advance(60);
+        d.release();
+        d.advance(60);
+        d.press();
+        d.advance(second_up - 120);
+        d.release();
+        d.advance(20);
+        d.send(PttEvent::Interference);
+        d.advance(80);
+
+        assert_eq!(d.state.state, PttState::LatchActive);
+        assert_eq!((d.pressed, d.released, d.interfered), (1, 0, 0));
+    }
+}
+
+#[test]
 fn spurious_second_release_during_a_fast_double_tap_never_locks() {
     // The original activation timer can fire before or during the second debounce.
     for second_up in [180, 300] {

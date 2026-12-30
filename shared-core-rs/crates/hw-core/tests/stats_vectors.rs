@@ -178,7 +178,7 @@ struct Case {
 
 fn cases() -> Vec<Case> {
     vec![
-        // --- Rows every copy already agreed on ---------------------------
+        // --- Basic totals and rates --------------------------------------
         Case {
             name: "no transcripts is every figure at zero",
             decision: AGREED,
@@ -195,8 +195,8 @@ fn cases() -> Vec<Case> {
         },
         Case {
             name: "a period with words but no spoken time reports 0 WPM, not a division",
-            decision: AGREED,
-            was: "",
+            decision: NEITHER,
+            was: "All three copies counted the 3 minutes of typing time as saved time.",
             typing_speed: 40,
             transcripts: vec![completed(0, 120, 0.0)],
         },
@@ -448,6 +448,14 @@ fn vectors_match_the_shared_core() {
     );
     for (want, got) in expected.cases.iter().zip(actual.cases.iter()) {
         assert_eq!(want.name, got.name, "case order changed — regenerate");
+        assert_eq!(want.decision, got.decision, "decision for {:?}", want.name);
+        assert_eq!(want.was, got.was, "prior behaviour for {:?}", want.name);
+        if want.transcripts == [completed(0, 120, 0.0)] {
+            assert_eq!(
+                want.decision, NEITHER,
+                "untimed words used to count as saved time"
+            );
+        }
         assert_eq!(
             want.transcripts, got.transcripts,
             "input rows changed for {:?}",
