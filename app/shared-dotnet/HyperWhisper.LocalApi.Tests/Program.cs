@@ -62,6 +62,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ,("/transcribe never runs another vendor's cloud model", ApplicationBackendForeignCloudModel)
     ,("legacy engine aliases fold onto a HyperWhisper Cloud tier", ApplicationBackendLegacyEngineAliases)
     ,("a written cloudProvider folds on create and on patch", ApplicationBackendModeWriteFoldsLegacyProvider)
+    ,("PATCH clears nullable mode fields and leaves omitted fields alone", ModePatchNulls)
+    ,("switching back from cloud restores the local model", RestoreLocalModel)
     ,("a mode body's model lands in the field of its engine", ApplicationBackendModelRoutesByEngine)
     ,("a local mode matches the catalog's capability keys", ApplicationBackendLocalModeMatchesCatalogKeys)
     ,("size limits and rejection messages match the shared core", SharedSizeLimits)
@@ -3070,6 +3072,81 @@ static async Task ApplicationBackendModeWriteFoldsLegacyProvider()
         "an explicit null cloudProvider was not cleared");
 }
 
+static async Task ModePatchNulls()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    await using (var context = database.CreateContext()) await context.Database.EnsureCreatedAsync();
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    var backend = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow, new EmptyCatalog(), new DiskPrivateFiles(), paths, "1.0");
+    var created = await backend.CreateModeAsync(Json(ModeBody("Nullable", model: "cloud", extra: """
+        "customInstructions":"brief","userSystemPrompt":"formal","languageModel":"example",
+        "cloudTranscriptionModel":"example","cloudTranscriptionDomain":"medical","cloudProvider":"deepgram",
+        "postProcessingMode":1,"postProcessingProvider":"openai","englishSpelling":"british","geminiCustomPrompt":"names"
+        """)), default);
+    var id = created.GetProperty("id").GetString()!;
+    async Task<JsonElement> Patch(string body) => (await backend.PatchModeAsync(id, Json(body), default))!.Value;
+    var tier = await Patch("""{"cloudAccuracyTier":null}""");
+    Assert(tier.GetProperty("cloudAccuracyTier").ValueKind == JsonValueKind.Null &&
+        tier.GetProperty("cloudPostProcessingModel").ValueKind == JsonValueKind.String, "null and omission were confused");
+    var model = await Patch("""{"cloudPostProcessingModel":null}""");
+    Assert(model.GetProperty("cloudPostProcessingModel").ValueKind == JsonValueKind.Null, "cloud model did not clear");
+    var folded = await Patch("""{"cloudProvider":"googlespeech","cloudAccuracyTier":null}""");
+    Assert(folded.GetProperty("cloudAccuracyTier").ValueKind == JsonValueKind.Null, "inference overrode explicit null");
+    string[] fields = ["customInstructions", "userSystemPrompt", "languageModel", "cloudTranscriptionModel",
+        "cloudTranscriptionDomain", "cloudProvider", "postProcessingProvider", "englishSpelling", "geminiCustomPrompt"];
+    await Patch(JsonSerializer.Serialize(fields.ToDictionary(key => key, _ => (string?)null)));
+    await Patch("""{"language":"fr","punctuation":null}""");
+    var saved = (await backend.GetModeAsync(id, default))!.Value;
+    foreach (var key in fields.Append("cloudAccuracyTier").Append("cloudPostProcessingModel"))
+        Assert(created.GetProperty(key).ValueKind == JsonValueKind.String && saved.GetProperty(key).ValueKind == JsonValueKind.Null,
+            $"cleared {key} did not survive a later PATCH and GET");
+    Assert(saved.GetProperty("punctuation").GetBoolean(), "null cleared a non-nullable field");
+    await AssertThrowsAsync<ArgumentException>(() => Patch("""{"postProcessingMode":2}"""));
+    foreach (var key in new[] { "cloudAccuracyTier", "cloudPostProcessingModel" })
+        await AssertThrowsAsync<ArgumentException>(() => backend.CreateModeAsync(
+            Json(ModeBody("Invalid", extra: $$""" "{{key}}":null """)), default).AsTask());
+}
+
+static async Task RestoreLocalModel()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    await using (var context = database.CreateContext()) await context.Database.EnsureCreatedAsync();
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    var backend = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow, new FullCatalog(), new DiskPrivateFiles(), paths, "1.0");
+    foreach (var (engine, model) in new[] { ("whisper", "medium"), ("parakeet", "parakeet-v2") })
+    {
+        var created = await backend.CreateModeAsync(Json(ModeBody(engine, model: model,
+            extra: $$""" "localEngine":"{{engine}}" """)), default);
+        var id = created.GetProperty("id").GetString()!;
+        foreach (var cloudPatch in new[] { """{"providerType":"cloud"}""", """{"model":"cloud"}""" })
+        {
+            var cloud = (await backend.PatchModeAsync(id, Json(cloudPatch), default))!.Value;
+            Assert(cloud.GetProperty("model").GetString() == "cloud", "cloud sentinel missing");
+            var local = (await backend.PatchModeAsync(id, Json("""{"providerType":"local"}"""), default))!.Value;
+            var saved = (await backend.GetModeAsync(id, default))!.Value;
+            foreach (var mode in new[] { local, saved })
+                Assert(mode.GetProperty("providerType").GetString() == "local" && mode.GetProperty("model").GetString() == model,
+                    $"returning from cloud lost {model}");
+        }
+    }
+    var legacy = new HyperWhisper.Data.Entities.Mode { Name = "Legacy", ProviderType = "local", Model = "tiny" };
+    await new ModeRepository(database).UpsertAsync(legacy);
+    await backend.PatchModeAsync(legacy.Id.ToString(), Json("""{"model":"cloud"}"""), default);
+    var restored = (await backend.PatchModeAsync(legacy.Id.ToString(), Json("""{"providerType":"local"}"""), default))!.Value;
+    Assert(restored.GetProperty("model").GetString() == "tiny", "the cloud sentinel overwrote the only local id");
+
+    var cloudOnly = await backend.CreateModeAsync(Json(ModeBody("No previous model", model: "cloud")), default);
+    var cloudId = cloudOnly.GetProperty("id").GetString()!;
+    await AssertThrowsAsync<ArgumentException>(() => backend.PatchModeAsync(cloudId,
+        Json("""{"providerType":"local"}"""), default).AsTask());
+    var named = (await backend.PatchModeAsync(cloudId, Json("""{"providerType":"local","model":"small"}"""), default))!.Value;
+    Assert(named.GetProperty("model").GetString() == "small", "an explicit model did not override the cloud sentinel");
+}
+
 // Issue #1687. `model` was written into `Model` and `ModelType` (the Whisper
 // field) for every engine, and `NormalizeMode` then put the stored Parakeet
 // model back into `Model`. So a PATCH that changed a Parakeet mode's model
@@ -3110,7 +3187,11 @@ static async Task ApplicationBackendModelRoutesByEngine()
     //    to the engine the same PATCH asks for, and the Whisper model stays.
     var whisper = LocalMode("Whisper", 1, "whisper", null, "small");
     await modes.UpsertAsync(whisper);
-    _ = await backend.PatchModeAsync(whisper.Id.ToString(), Json(""" {"model":"parakeet-v2","localEngine":"parakeet"} """), CancellationToken.None);
+    var switched = (await backend.PatchModeAsync(whisper.Id.ToString(), Json(""" {"model":"parakeet-v2","localEngine":"parakeet"} """), CancellationToken.None))!.Value;
+    var fetched = (await backend.GetModeAsync(whisper.Id.ToString(), default))!.Value;
+    var listed = (await backend.GetModesAsync(default)).Single(item => item.GetProperty("id").GetGuid() == whisper.Id);
+    foreach (var mode in new[] { switched, fetched, listed })
+        Assert(mode.GetProperty("model").GetString() == "parakeet-v2", "the API returned the inactive Whisper model");
     row = await Stored(whisper.Id);
     Assert(row.LocalEngine == "parakeet" && row.LocalParakeetModel == "parakeet-v2",
         $"PATCH localEngine+model stored '{row.LocalEngine}'/'{row.LocalParakeetModel}' (issue #1687)");

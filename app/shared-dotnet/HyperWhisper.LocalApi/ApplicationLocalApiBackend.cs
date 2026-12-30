@@ -82,6 +82,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
     private readonly IPrivateFileService _privateFiles;
     private readonly DurableAudioImportService? _audioImport;
     private readonly Func<Guid?>? _selectedModeId;
+    private readonly Func<CancellationToken, Task<PortableTranscriptionResult>?>? _stopAppRecording;
     private readonly Action? _modesChanged;
     private readonly string _recordingsDirectory;
     private readonly string _appVersion;
@@ -101,7 +102,8 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         Func<Mode?, SpeechOutputProcessingOptions>? outputOptions = null,
         DurableAudioImportService? audioImport = null,
         Func<Guid?>? selectedModeId = null,
-        Action? modesChanged = null)
+        Action? modesChanged = null,
+        Func<CancellationToken, Task<PortableTranscriptionResult>?>? stopAppRecording = null)
     {
         _modes = modes ?? throw new ArgumentNullException(nameof(modes));
         _history = history ?? throw new ArgumentNullException(nameof(history));
@@ -123,6 +125,8 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         // hotkey do, not with the DB `IsDefault` row (issue #2406). Null keeps
         // the IsDefault fallback.
         _selectedModeId = selectedModeId;
+        // A null task means the app has no dictation session for this recording.
+        _stopAppRecording = stopAppRecording;
         // Raised after a POST, PATCH or DELETE /modes write commits, so the app can reload the
         // mode list it holds in memory (issue #3000). Only the Linux head supplies it; Windows
         // reloads through ModeService.ModeChanged.

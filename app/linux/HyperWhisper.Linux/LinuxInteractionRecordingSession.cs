@@ -34,7 +34,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
-    private const string RecordingStatus = "Recording…";
+    internal const string RecordingStatus = "Recording…";
     internal const string BatchInjectionFailedStatus = "Transcription saved, but text injection failed";
 
     public LinuxInteractionRecordingSession(
@@ -187,7 +187,26 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         return PlatformResult.Success();
     }
 
-    public async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
+    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
+        StopAsync(cancellationToken, null);
+
+    // Keep the workflow's exact failure for the API, including account and cancellation errors.
+    internal Task<PortableTranscriptionResult>? TryStopFromApiAsync(
+        LinuxInteractionCoordinator coordinator, CancellationToken cancellationToken)
+    {
+        PortableTranscriptionResult? result = null;
+        var stop = coordinator.TryStopDictationAsync(token => StopAsync(token, value => result = value), cancellationToken);
+        return stop is null ? null : FinishAsync(stop);
+
+        async Task<PortableTranscriptionResult> FinishAsync(Task operation)
+        {
+            await operation.ConfigureAwait(false);
+            return result ?? PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.InvalidRequest, "No recording is active.");
+        }
+    }
+
+    private async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken,
+        Action<PortableTranscriptionResult>? reportResult)
     {
         // The "No sound from {mic}" clock stops with the capture, open session or not (#2411).
         _micSilence.Stop();
@@ -201,6 +220,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _overlay.Transcribing();
             if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
             var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+            reportResult?.Invoke(result);
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(

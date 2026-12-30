@@ -264,7 +264,8 @@ public class ModeService
                         .FromString(existingTier)
                         .ToStorageValue();
 
-                    if (!string.Equals(existingTier, normalizedTier, StringComparison.Ordinal))
+                    // An empty required column is an explicit Local API clear. Keep it across launches.
+                    if (existingTier != string.Empty && !string.Equals(existingTier, normalizedTier, StringComparison.Ordinal))
                     {
                         mode.CloudAccuracyTier = normalizedTier;
                         changedFields++;
@@ -274,7 +275,8 @@ public class ModeService
                         .FromString(mode.CloudPostProcessingModel)
                         .ToStorageValue();
 
-                    if (!string.Equals(mode.CloudPostProcessingModel, normalizedPostProcessingModel, StringComparison.Ordinal))
+                    if (mode.CloudPostProcessingModel != string.Empty
+                        && !string.Equals(mode.CloudPostProcessingModel, normalizedPostProcessingModel, StringComparison.Ordinal))
                     {
                         mode.CloudPostProcessingModel = normalizedPostProcessingModel;
                         changedFields++;

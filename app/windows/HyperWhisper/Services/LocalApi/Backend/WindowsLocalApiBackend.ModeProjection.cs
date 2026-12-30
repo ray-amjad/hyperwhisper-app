@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Utilities;
@@ -61,11 +62,11 @@ internal sealed partial class WindowsLocalApiBackend
             PostProcessingProvider = mode.PostProcessingProvider,
             EnglishSpelling = mode.EnglishSpelling,
             UseStreamingTranscription = false,
-            CloudAccuracyTier = mode.CloudAccuracyTier,
+            CloudAccuracyTier = SharedApi.ModePatchNulls.ToWire(mode.CloudAccuracyTier),
             RemoveTrailingPeriod = mode.RemoveTrailingPeriod,
             EnableScreenOcr = mode.EnableScreenOCR,
             GeminiCustomPrompt = mode.GeminiCustomPrompt,
-            CloudPostProcessingModel = mode.CloudPostProcessingModel,
+            CloudPostProcessingModel = SharedApi.ModePatchNulls.ToWire(mode.CloudPostProcessingModel),
             LocalEngine = mode.LocalEngine,
             LocalParakeetModel = mode.LocalParakeetModel,
             LocalPostProcessingModel = mode.LocalPostProcessingModel,
@@ -80,7 +81,7 @@ internal sealed partial class WindowsLocalApiBackend
     /// `useStreamingTranscription` is accepted and ignored: streaming mode was
     /// removed.
     /// </summary>
-    internal static void ApplyPatch(ModePatchDto patch, Mode mode)
+    internal static void ApplyPatch(ModePatchDto patch, Mode mode, JsonElement? body = null)
     {
         if (patch.Name is { } n) mode.Name = n.Trim();
         if (patch.Preset is { } p) mode.Preset = p;
@@ -154,6 +155,8 @@ internal sealed partial class WindowsLocalApiBackend
         if (patch.LocalPostProcessingModel is { } v21) mode.LocalPostProcessingModel = v21;
         if (patch.CustomVocabulary is { } v22) mode.CustomVocabulary = v22;
         if (patch.ProviderType is { } v23) mode.ProviderType = v23;
+        // The DTO alone cannot distinguish null from omission. Clear after alias inference.
+        if (body is { } document) SharedApi.ModePatchNulls.Apply(mode, document);
 
         // A local mode stores what the mode editor stores: Model = its local id,
         // CloudProvider = null (#1624, Ray inbox #450). `GET /modes` then

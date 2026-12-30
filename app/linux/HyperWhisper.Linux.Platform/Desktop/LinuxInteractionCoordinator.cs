@@ -540,6 +540,24 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task StopRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StopCoreAsync(token), cancellationToken);
 
+    /// <summary>Route an external stop through the same UI and clipboard lifecycle as a hotkey.
+    /// Return null for a recording we did not start. Never stop a later session queued ahead of us.</summary>
+    public Task? TryStopDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop,
+        CancellationToken cancellationToken)
+    {
+        var session = _session;
+        if (session is null) return null;
+        return _dispatcher.InvokeAsync(async () =>
+        {
+            await _operation.WaitAsync(cancellationToken);
+            try
+            {
+                if (!_disposed && session == _session) await StopCoreAsync(cancellationToken, stop);
+            }
+            finally { _operation.Release(); }
+        }, cancellationToken).AsTask();
+    }
+
     public Task CancelRecordingAsync(CancellationToken cancellationToken = default)
     {
         var session = _session;
@@ -609,7 +627,11 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private async ValueTask StopCoreAsync(CancellationToken cancellationToken)
+    private ValueTask StopCoreAsync(CancellationToken cancellationToken) =>
+        StopCoreAsync(cancellationToken, _recording.StopAsync);
+
+    private async ValueTask StopCoreAsync(CancellationToken cancellationToken,
+        Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop)
     {
         DisarmSessionCancel();
         DisarmDurationLimit();
@@ -619,7 +641,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         InteractionStopOutcome outcome;
         try
         {
-            outcome = await _recording.StopAsync(cancellationToken);
+            outcome = await stop(cancellationToken);
         }
         catch
         {

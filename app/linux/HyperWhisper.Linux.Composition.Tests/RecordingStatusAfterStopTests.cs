@@ -4,6 +4,7 @@ using HyperWhisper.Diagnostics;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.LocalApi;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using HyperWhisper.PortableApplication.Persistence;
@@ -17,6 +18,39 @@ using HyperWhisper.PortableApplication.ViewModels;
 // reaches this StopAsync through LinuxInteractionCoordinator.StopCoreAsync.
 static class RecordingStatusAfterStopTests
 {
+    public static Task ApiStopsDictation() => RunWithApiAsync(async (shell, _, interaction, api, injection, database) =>
+    {
+        var first = shell.Modes.Selected!;
+        var second = new HyperWhisper.Data.Entities.Mode { Name = "Second", Language = "fr" };
+        await new ModeRepository(database).UpsertAsync(second);
+        shell.Settings.PasteResultText = true;
+        await interaction.StartRecordingAsync();
+        shell.Modes.Selected = second;
+        var stopped = await api.ToggleRecordingAsync(default);
+        var saved = (await new HistoryRepository(database).ListAsync()).Single();
+        Check(!stopped.IsRecording && saved.ModeId == first.Id, "the API stop used the new selection");
+        Check(!string.IsNullOrEmpty(injection.InjectedText), "the API stop did not paste the dictation");
+        Check(injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-scheduled"]),
+            "the API stop left the paste session open");
+        Check(shell.Status.Message == "Ready", "the API stop left the recording status behind");
+    });
+
+    public static Task ApiRecordingStatus() => RunWithApiAsync(async (shell, session, _, api, injection, _) =>
+    {
+        var line = "";
+        using var watch = WatchLine(shell, session, value => line = value);
+        shell.ShowReadyStatus();
+        foreach (var cancel in new[] { false, true })
+        {
+            Check((await api.ToggleRecordingAsync(default)).IsRecording, "the API did not start recording");
+            Check(line == "Recording…", $"the status bar read '{line}' during API capture");
+            if (cancel) await api.CancelRecordingAsync(default);
+            else await api.ToggleRecordingAsync(default);
+            Check(line == "Ready - Press Ctrl+Alt to record", $"the status bar read '{line}' after API capture");
+        }
+        Check(injection.Events.Count == 0, "an API start opened an in-app paste session");
+    });
+
     public static Task BatchStopLeavesReady() => RunAsync(new FakeTextInjection(), async (shell, session, overlay) =>
     {
         var started = await session.StartAsync(InteractionRecordingKind.Batch);
@@ -133,8 +167,39 @@ static class RecordingStatusAfterStopTests
         return MainWindow.WatchStatusBarInputs(shell.Status, shell.Recording, session, Compose);
     }
 
-    internal static async Task RunAsync(ITextInjectionService textInjection,
+    internal static Task RunAsync(ITextInjectionService textInjection,
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay, Task> body,
+        HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
+        Action? onCaptureStarted = null) =>
+        RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted);
+
+    private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
+        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body)
+    {
+        var injection = new FakeTextInjection();
+        return RunCoreAsync(injection, async (shell, session, _, database, workflow, paths) =>
+        {
+            using var interaction = new LinuxInteractionCoordinator(
+                new FakeShortcuts(), new FakePushToTalk(), injection, session, new InlineDispatcher());
+            var api = new ApplicationLocalApiBackend(new ModeRepository(database), new HistoryRepository(database),
+                workflow, new EmptyCatalog(), new MissingPrivateFiles(), paths, "1.0",
+                selectedModeId: () => shell.Modes.Selected?.Id,
+                stopAppRecording: token => session.TryStopFromApiAsync(interaction, token));
+            await body(shell, session, interaction, api, injection, database);
+        });
+    }
+
+    private sealed class EmptyCatalog : ILocalApiCapabilityCatalog
+    {
+        public IReadOnlyList<ModelEntry> Models => [];
+        public IReadOnlyList<ProviderStatus> TranscriptionProviders => [];
+        public IReadOnlyList<ProviderStatus> PostProcessingProviders => [];
+        public object LocalModels { get; } = new { };
+    }
+
+    private static async Task RunCoreAsync(ITextInjectionService textInjection,
+        Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay,
+            ApplicationDb, TranscriptionWorkflow, IAppPaths, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
         Action? onCaptureStarted = null)
     {
@@ -167,7 +232,7 @@ static class RecordingStatusAfterStopTests
                 shell, workflow, services,
                 new LinuxContextCaptureCoordinator(new FakeContextProvider(), new FakeOcr()),
                 overlay, micSilence: micSilence);
-            await body(shell, session, overlay);
+            await body(shell, session, overlay, database, workflow, paths);
         }
         finally
         {

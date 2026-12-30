@@ -1765,6 +1765,7 @@ public partial class MainWindow : Window
             audioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths),
             // /recording/toggle records with the mode picked in the app (#2406).
             selectedModeId: () => _viewModel.Modes.Selected?.Id,
+            stopAppRecording: token => _recordingSession.TryStopFromApiAsync(_interaction, token),
             modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
     }
 
@@ -2949,14 +2950,15 @@ public partial class MainWindow : Window
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
     internal static string StatusBarLine(UiStatus status, string? shortcut, string hintFormat,
         LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
-            withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
+        recording is { CanStop: true } ? LinuxInteractionRecordingSession.RecordingStatus :
+            ComposeStatusLine(status.Message, status.HasError, status.ErrorCode, shortcut, hintFormat,
+                withHint: !status.HasError && !status.IsBusy && !IsRecordingInFlight(session, recording));
 
     private IDisposable? _statusBarWatch;
 
     /// <summary>Calls <paramref name="changed"/> whenever an input of <see cref="StatusBarLine"/> changes, on
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
-    /// CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
+    /// CanStop, CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
     /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
@@ -2965,7 +2967,8 @@ public partial class MainWindow : Window
         PropertyChangedEventHandler onStatus = (_, _) => changed();
         PropertyChangedEventHandler onRecording = (_, e) =>
         {
-            if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanCancel)
+            if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanStop)
+                or nameof(TranscriptionWorkflowViewModel.CanCancel)
                 or nameof(TranscriptionWorkflowViewModel.IsImporting))
                 changed();
         };

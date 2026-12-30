@@ -25,9 +25,15 @@ public sealed partial class ApplicationLocalApiBackend
                 throw new ArgumentException("A transcription is already in progress.");
             if (snapshot.State == TranscriptionWorkflowState.Recording)
             {
-                var request = _activeRecordingRequest ?? await BuildRequestAsync(null, null, cancellationToken, preferSelectedMode: true).ConfigureAwait(false);
+                // The app owns the mode, paste target and cleanup for an in-app start. It can
+                // also have stopped a previous API recording, leaving a stale request here.
+                stopOperation = _stopAppRecording?.Invoke(cancellationToken);
+                if (stopOperation is null)
+                {
+                    var request = _activeRecordingRequest ?? await BuildRequestAsync(null, null, cancellationToken, preferSelectedMode: true).ConfigureAwait(false);
+                    stopOperation = _workflow.StopAndTranscribeAsync(request, cancellationToken);
+                }
                 _activeRecordingRequest = null;
-                stopOperation = _workflow.StopAndTranscribeAsync(request, cancellationToken);
             }
             else
             {
@@ -630,9 +636,7 @@ public sealed partial class ApplicationLocalApiBackend
                 ? ModeAwareTranscriptionRouter.DispatchedCloudModelId(
                     provider, mode.CloudAccuracyTier, mode.CloudTranscriptionModel)
                 : mode.CloudTranscriptionModel ?? string.Empty;
-        return string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-            ? mode.LocalParakeetModel ?? mode.Model ?? string.Empty
-            : mode.ModelType ?? mode.Model ?? string.Empty;
+        return LocalModelId(mode) ?? string.Empty;
     }
 
 
