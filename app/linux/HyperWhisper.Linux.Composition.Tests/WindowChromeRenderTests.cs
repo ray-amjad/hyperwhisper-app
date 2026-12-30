@@ -266,6 +266,28 @@ static class WindowChromeRenderTests
         SetFrameExtents(xid, [0, 0, 0, 0]);
         window.ProbeWindowChrome();
         Check(window.ChromeMode == LinuxWindowChromeMode.Native, "the native decision was not final");
+
+        // Request a native minimise without pumping X events. Show runs while Avalonia
+        // still sees Normal, before the fake WM's Minimized notification (#3252).
+        tray.SetValue(window, true);
+        var sawMinimized = false;
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
+                sawMinimized = true;
+        };
+        var display = XOpenDisplay(IntPtr.Zero);
+        if (display == IntPtr.Zero) throw new InvalidOperationException("could not open the probe display");
+        try { _ = XIconifyWindow(display, xid, 0); }
+        finally { _ = XCloseDisplay(display); }
+        Check(window.WindowState == WindowState.Normal, "native minimise arrived before tray Show");
+        window.ShowFromTray();
+        await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
+        Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
+            "a late native minimise defeated tray Show");
+        window.WindowState = WindowState.Minimized;
+        await Eventually(() => !window.IsVisible);
+        Check(!window.IsVisible, "a subsequent native minimise did not hide to tray");
         Console.WriteLine("app chrome, maximise/restore, double-click, minimise, grips, resize and the native fallback checked");
     }
 
@@ -536,6 +558,7 @@ static class WindowChromeRenderTests
     [DllImport("libX11.so.6")] private static extern nuint XGetPixel(IntPtr image, int x, int y);
     [DllImport("libX11.so.6")] private static extern int XDestroyImage(IntPtr image);
     [DllImport("libX11.so.6")] private static extern int XMapWindow(IntPtr display, IntPtr window);
+    [DllImport("libX11.so.6")] private static extern int XIconifyWindow(IntPtr display, IntPtr window, int screen);
     [DllImport("libX11.so.6")] private static extern int XDestroyWindow(IntPtr display, IntPtr window);
     [DllImport("libX11.so.6")] private static extern int XGetWindowAttributes(IntPtr display, IntPtr window, IntPtr attributes);
     [DllImport("libX11.so.6")] private static extern int XSetInputFocus(IntPtr display, IntPtr window, int revertTo, IntPtr time);

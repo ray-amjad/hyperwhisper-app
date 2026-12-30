@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -63,11 +64,22 @@ static class OverlayMapHintsTests
                 var screen = overlay.Screens.ScreenFromWindow(overlay) ?? overlay.Screens.Primary!;
                 var scale = screen.Scaling;
                 var work = screen.WorkingArea;
+                // A stale notification can arrive before X11 acknowledges the requested move.
+                typeof(WindowBase).GetMethod("HandlePositionChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(overlay, [new PixelPoint(0, 0)]);
                 var target = LinuxModeChangeToastWindow.TargetAbove(overlay,
                     (int)Math.Round(200 * scale), (int)Math.Round(36 * scale), scale);
                 var expected = new PixelPoint(work.X + work.Width / 2 - (int)Math.Round(100 * scale),
                     work.Bottom - (int)Math.Round((20 + overlay.Height + 12 + 36) * scale));
                 if (target != expected) failures.Add($"first mode toast at {target}, expected {expected}");
+
+                var anchor = overlay.AnchorPosition;
+                for (var i = 0; i < 100 && overlay.Position != anchor; i++) await Task.Delay(10);
+                if (overlay.Position != anchor) failures.Add("overlay never reached the requested position");
+                var next = new PixelPoint(anchor.X, anchor.Y - 50);
+                overlay.Position = next;
+                for (var i = 0; i < 100 && overlay.Position != next; i++) await Task.Delay(10);
+                if (overlay.AnchorPosition != next) failures.Add("mode toast did not follow the overlay after restore");
             }
             var seen = await manager.NextAsync(window.TryGetPlatformHandle()!.Handle);
             Check($"{name}, show {show}", seen, failures);

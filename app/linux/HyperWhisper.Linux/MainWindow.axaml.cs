@@ -251,6 +251,7 @@ public partial class MainWindow : Window
         Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
+        Activated += (_, _) => _pendingTrayShow = null;
         PropertyChanged += OnWindowPropertyChanged;
         // The Model Library's Whisper line names a missing hyperwhisper-cuda package and the
         // backend used instead; it re-reads the picker each time the picker changes (#1002).
@@ -1627,10 +1628,16 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
+    private (WindowState State, long Started)? _pendingTrayShow;
+
     /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
     internal void ShowFromTray()
     {
         var wasVisible = IsVisible;
+        // KWin may already have minimised a still-visible window without telling Avalonia.
+        // Keep Show in force until activation or the next state notification.
+        _pendingTrayShow = wasVisible && MinimizeToTray && WindowState != WindowState.Minimized
+            ? (WindowState, Stopwatch.GetTimestamp()) : null;
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Show();
         Activate();
@@ -1739,12 +1746,23 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        // Native title bar or taskbar. Show or a tray disconnect can win before this runs.
-        if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized && MinimizeToTray)
-            Dispatcher.UIThread.Post(() =>
+        if (e.Property != WindowStateProperty) return;
+        var show = _pendingTrayShow;
+        _pendingTrayShow = null;
+        if (WindowState != WindowState.Minimized || !MinimizeToTray) return;
+        // A WM can decline activation. Don't consume a later, deliberate minimise in that case.
+        var restore = show is { } pending && Stopwatch.GetElapsedTime(pending.Started) < TimeSpan.FromMilliseconds(500)
+            ? pending.State : (WindowState?)null;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsVisible || WindowState != WindowState.Minimized || !MinimizeToTray) return;
+            if (restore is { } state)
             {
-                if (IsVisible && WindowState == WindowState.Minimized && MinimizeToTray) HideFromTray();
-            });
+                WindowState = state;
+                Activate();
+            }
+            else HideFromTray();
+        });
     }
 
     internal ApplicationLocalApiBackend CreateLocalApiBackend()

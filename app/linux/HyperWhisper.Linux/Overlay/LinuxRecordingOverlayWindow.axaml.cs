@@ -49,7 +49,8 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         }
         PositionChanged += (_, _) =>
         {
-            _requestedPosition = null;
+            // The setter can notify while X11 still reports the old position.
+            if (!_restoring && Position == _requestedPosition) _requestedPosition = null;
             SavePosition();
         };
         Opened += (_, _) =>
@@ -137,6 +138,8 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
             args.Handled = true;
             return;
         }
+        // A user move supersedes even a restore the window manager never acknowledged.
+        _requestedPosition = null;
         if (_movesItself)
         {
             // Nobody would answer BeginMoveDrag: no window manager owns this window, or it ignores the request.
