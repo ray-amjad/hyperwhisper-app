@@ -77,7 +77,7 @@ export async function loader({ params, url, request }: LoaderFunctionArgs) {
   return {
     locale,
     metadata: await creditsMetadata(locale),
-    ...(code ? { code } : {}),
+    code,
   };
 }
 
