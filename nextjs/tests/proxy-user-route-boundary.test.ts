@@ -4,22 +4,21 @@
  * the sign-in wall instead of the 404 page. The sign-in and sign-out
  * exemptions had the same gap.
  *
- * Runs the REAL proxy default export with real NextRequest objects, signed
+ * Runs the Worker locale middleware with Web Requests, signed
  * out unless a case adds the Better Auth session cookie. Controls: /user and
  * every /user/* page are still gated, and sign-in and sign-out are not.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { NextRequest } from "next/server";
 
-import proxy from "../proxy";
+import { localeResponse } from "./locale-response";
 
 const ORIGIN = "https://www.hyperwhisper.com";
 const SESSION = { cookie: "better-auth.session_token=token.sig" };
 
 function request(path: string, headers: Record<string, string> = {}) {
-  return new NextRequest(new URL(path, ORIGIN), {
+  return new Request(new URL(path, ORIGIN), {
     headers: { ...headers, "sec-fetch-dest": "document" },
   });
 }
@@ -40,7 +39,7 @@ for (const path of [
   "/de/usersettings",
 ]) {
   test(`${path} is not gated behind sign-in`, async () => {
-    const response = await proxy(request(path));
+    const response = await localeResponse(request(path));
 
     assert.equal(
       signInRedirect(response),
@@ -66,7 +65,7 @@ for (const [path, signIn] of [
   ],
 ]) {
   test(`control: signed-out ${path} still goes to sign-in`, async () => {
-    const response = await proxy(request(path));
+    const response = await localeResponse(request(path));
 
     assert.equal(response.status, 307);
     assert.equal(signInRedirect(response), signIn);
@@ -79,14 +78,14 @@ for (const path of [
   "/en/user/auth/sign-out",
 ]) {
   test(`control: signed-out ${path} is not gated`, async () => {
-    const response = await proxy(request(path));
+    const response = await localeResponse(request(path));
 
     assert.equal(signInRedirect(response), null);
   });
 }
 
 test("control: /en/user/dashboard with a session cookie is not gated", async () => {
-  const response = await proxy(request("/en/user/dashboard", SESSION));
+  const response = await localeResponse(request("/en/user/dashboard", SESSION));
 
   assert.equal(signInRedirect(response), null);
 });

@@ -2,7 +2,7 @@
  * #734: every top-level namespace in `messages/en.json` must be bound by a
  * real translations call.
  *
- * next-intl reaches a key only through `useTranslations("<ns>")` or
+ * use-intl reaches a key only through `useTranslations("<ns>")` or
  * `getTranslations("<ns>" | { namespace: "<ns>" })`. When the pricing section
  * moved onto `cloudSection`, the old `pricing` namespace was left behind and
  * shipped, translated, in all 40 catalogues for nothing. This file scans the
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MESSAGES = join(ROOT, "messages");
-const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "messages", "tests", "public", "drizzle"]);
+const SKIP_DIRS = new Set(["node_modules", ".wrangler", "build", ".react-router", ".git", "messages", "tests", "public", "drizzle"]);
 
 type Catalogue = Record<string, unknown>;
 
@@ -42,6 +42,7 @@ function sourceText(dir: string): string {
 function boundNamespaces(src: string): Set<string> {
   const bound = new Set<string>();
   const patterns = [
+    /\buseMessages\(\)\.(\w+)/g,
     /\b(?:useTranslations|getTranslations)\(\s*["'`]([^"'`]+)["'`]/g,
     /\bnamespace:\s*["'`]([^"'`]+)["'`]/g,
   ];

@@ -17,26 +17,14 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { DownloadModalProvider } from "@/contexts/DownloadModalContext";
-import { moduleMock } from "./module-mock";
 
 // The navbar reads the pathname (useSiteHref, the language switcher) and a
 // static render has no app router mounted, so stand one in for /en.
-moduleMock.module("next/navigation", {
-  namedExports: {
-    usePathname: () => "/en",
-    useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
-    useSearchParams: () => new URLSearchParams(),
-    useParams: () => ({ locale: "en" }),
-    redirect() {},
-    permanentRedirect() {},
-    notFound() {},
-  },
-});
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 // A variable specifier: a literal `.tsx` specifier is a TS5097 error here.
@@ -49,7 +37,7 @@ async function renderNavbar(): Promise<string> {
   ) as Record<string, unknown>;
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale: "en",
       messages,
       timeZone: "UTC",

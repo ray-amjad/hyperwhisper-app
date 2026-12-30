@@ -6,7 +6,7 @@
  * Key search box, so paging never hides a key.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the component loads (the
+ * the screen API client mocked by the file the component loads (the
  * `devices-row-paging.test.ts` pattern). The mocked `list.useInfiniteQuery`
  * records what the page asks for and answers with the pages set per test.
  *
@@ -14,14 +14,14 @@
  * or that typing debounces into a new query (a static render fires no
  * events), nor the "No Account Keys match that search." copy, which needs a
  * typed search. The server side (paging, total, stable order, literal search)
- * is covered in `trpc-http.test.ts` and `account-keys-devices.test.ts`.
+ * is covered in `screen-http.test.ts` and `account-keys-devices.test.ts`.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { keepPreviousData } from "@tanstack/react-query";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 interface Row {
   licenseKeyId: string;
@@ -77,13 +77,9 @@ function page(count: number, total: number, from = 0): Page {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: (
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": (
               input: InfiniteCall["input"],
               opts: InfiniteCall["opts"],
             ) => {
@@ -100,26 +96,18 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
                 refetch: () => undefined,
               };
             },
-          },
-          // Each row's (closed) device panel.
-          forLicense: {
-            useInfiniteQuery: () => ({
+"admin.devices.forLicense": () => ({
               data: undefined,
               isLoading: false,
               isFetching: false,
               isFetchingNextPage: false,
               hasNextPage: false,
               fetchNextPage: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(next: Partial<State>): Promise<string> {
   state = { ...IDLE, ...next };

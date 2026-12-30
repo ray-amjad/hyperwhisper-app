@@ -39,7 +39,7 @@ const MUTANTS = [
   },
   {
     name: "updateAccountKey ignores the email",
-    from: "  if (updates.email !== undefined) values.email = updates.email;\n",
+    from: "  if (updates.email !== undefined) values.email = normalizeEmail(updates.email);\n",
     to: "",
   },
   {
@@ -84,8 +84,8 @@ const MUTANTS = [
   },
   {
     name: "findAccountByKey does not trim",
-    from: "  const wanted = key.trim();",
-    to: "  const wanted = key;",
+    from: "  const typed = key.trim();",
+    to: "  const typed = key;",
   },
   {
     name: "findAccountByKey matches case-insensitively",
@@ -104,13 +104,13 @@ const MUTANTS = [
   },
   {
     name: "getAccountKeysByEmail does not lowercase",
-    from: "    where: eq(accountKeys.email, email.toLowerCase()),",
-    to: "    where: eq(accountKeys.email, email),",
+    from: "  const wanted = normalizeEmail(email);",
+    to: "  const wanted = email.trim();",
   },
   {
     name: "getAccountKeysByEmail lists the oldest first",
-    from: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [desc(accountKeys.createdAt)],",
-    to: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [accountKeys.createdAt],",
+    from: "        isEmail(accountKeys.email, wanted),\n      ),\n    ),\n    orderBy: [desc(accountKeys.createdAt)],",
+    to: "        isEmail(accountKeys.email, wanted),\n      ),\n    ),\n    orderBy: [accountKeys.createdAt],",
   },
   {
     name: "a repeat validation keeps the old device name",

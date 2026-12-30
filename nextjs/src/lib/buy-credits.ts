@@ -7,7 +7,7 @@ import { isRecord } from "./type-guards";
  * The endpoint the dashboard's buy-credits button posts to. It is the same
  * route the public `/credits` form uses, and it answers a refusal with
  * `{ error: "..." }` and a 4xx/5xx status on six separate paths — see
- * `app/api/checkout/credits/route.ts`.
+ * `src/server/http/api/checkout/credits/route.ts`.
  */
 export const BUY_CREDITS_ENDPOINT = "/api/checkout/credits";
 
@@ -83,7 +83,7 @@ export type BuyCreditsFetch = (
 /**
  * WHO the credits are for: exactly one of an Account Key or an email (#949).
  *
- * The route reads either one (`app/api/checkout/credits/route.ts`): a
+ * The route reads either one (`src/server/http/api/checkout/credits/route.ts`): a
  * `accountKeyId`, the key's row id, tops up that key's wallet (the dashboard
  * card, which no longer holds the key itself, #2012), an `email`
  * mints a new key and mails it there (the public `/credits` form). A union of
@@ -226,7 +226,7 @@ export async function buyCreditsAndRedirect(
   // The server's own `error` string is shown on a 4xx ONLY (#947 review
   // round 2, finding 3).
   //
-  // Read `app/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
+  // Read `src/server/http/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
   // are written for THIS customer about THIS request — "Amount too large",
   // "Invalid license key", "License is revoked", "License has no email
   // associated" — each of them a sentence that tells the customer what to do

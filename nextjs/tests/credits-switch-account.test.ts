@@ -12,8 +12,10 @@ import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 
 import { eq } from "drizzle-orm";
-import { createTranslator, NextIntlClientProvider } from "next-intl";
-import { createElement, type ReactElement } from "react";
+import { IntlProvider } from "use-intl";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { loaderArgs } from "./loader-args";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
@@ -61,18 +63,6 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
     },
   },
 });
-moduleMock.module("next/headers", {
-  namedExports: {
-    headers: async () => new Headers({ "cf-connecting-ip": clientIP }),
-  },
-});
-moduleMock.module("next-intl/server", {
-  namedExports: {
-    getTranslations: async (o: { locale: string; namespace: string }) =>
-      createTranslator({ ...o, messages: messagesOf(o.locale) } as never),
-  },
-});
-
 const logLines: string[] = [];
 const logging = consoleSilencer(["log", "warn", "error"], logLines);
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
@@ -105,8 +95,6 @@ after(() => logging.restore());
 const setEmail = (id: string, email: string) =>
   db.update(schema.user).set({ email }).where(eq(schema.user.id, id));
 
-type Element = ReactElement<Record<string, unknown>>;
-
 /** Opens a link as a browser does, through the page's redirect to itself. */
 async function open(searchParams: Record<string, string>, locale = "en") {
   const first = await visit(searchParams, locale);
@@ -124,34 +112,31 @@ async function open(searchParams: Record<string, string>, locale = "en") {
 
 /** One request: where it redirects, or its HTML. */
 async function visit(searchParams: Record<string, string>, locale: string) {
-  const { default: CreditsPage } = await import("../app/[locale]/credits/page");
-  let page: Element;
-
+  const { default: CreditsPage, loader } = await import("../app/routes/marketing/credits");
+  const args = loaderArgs({ locale });
+  args.url.search = new URLSearchParams(searchParams).toString();
+  args.request.headers.set("cf-connecting-ip", clientIP);
+  let page;
   try {
-    page = (await CreditsPage({
-      params: Promise.resolve({ locale }),
-      searchParams: Promise.resolve(searchParams),
-    })) as Element;
+    page = await loader(args);
   } catch (error) {
-    const digest = String((error as { digest?: unknown }).digest);
-
-    assert.ok(digest.startsWith("NEXT_REDIRECT;"), String(error));
-
-    return { redirectedTo: digest.split(";")[2], html: "" };
+    if (!(error instanceof Response)) throw error;
+    assert.equal(error.status, 307);
+    return { redirectedTo: error.headers.get("location"), html: "" };
   }
-  // The static renderer takes no async component: resolve it by hand.
-  const child = page.props.children as Element;
-  const body = await (
-    child.type as unknown as (props: unknown) => Promise<Element>
-  )(child.props);
+  assert.ok(!JSON.stringify(page).includes(THEIR_KEY.slice(8)));
+  const router = createMemoryRouter(
+    [{ id: "credits", path: "/", Component: CreditsPage }],
+    { hydrationData: { loaderData: { credits: page } } },
+  );
   const html = renderToStaticMarkup(
     createElement(
-      NextIntlClientProvider,
+      IntlProvider,
       { locale, messages: messagesOf(locale), timeZone: "UTC" } as never,
-      body,
+      createElement(RouterProvider, { router }),
     ),
   ).replaceAll("&#x27;", "'");
-
+  router.dispose();
   assert.ok(!(html + logLines.join("\n")).includes(THEIR_KEY.slice(8)));
 
   return { redirectedTo: null, html };

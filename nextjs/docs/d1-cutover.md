@@ -5,7 +5,7 @@ on 28 December 2026. Migrations live in `drizzle-d1/` and run on every deploy.
 
 `DATABASE_MODE` in `wrangler.jsonc` (`src/db/backend.ts`) is `d1`. Set
 `d1-readonly` to refuse every write, for example during a restore. The Postgres
-modes remain for `next dev` and the test suite only; production has no Postgres.
+modes remain for local development and the test suite only; production has no Postgres.
 
 ## What differs from Postgres
 
@@ -28,3 +28,11 @@ Time Travel restores the whole database to any minute of the last 30 days:
 inside Cloudflare. `npx wrangler d1 export hyperwhisper-web --remote --output=<file>`
 gives a copy outside it, and blocks the database while it runs. That file holds
 customer data: never commit it.
+
+## Switching over and going back
+
+The router change uses the existing D1 binding and schema. The deploy job
+builds first, applies pending migrations from `drizzle-d1/`, then deploys the
+Worker. Keep migrations compatible with the previous version. A Worker
+rollback leaves D1 and its migration history in place. Follow the
+[deployment runbook](../DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).

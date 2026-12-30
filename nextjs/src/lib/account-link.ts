@@ -4,12 +4,11 @@
  * The apps open `/credits?license_key=HW-…`. The browser may be signed in to
  * another account, which used to be topped up without a word. Server only.
  *
- * Two steps, because Next.js repeats a page's URL inside its HTML and in
+ * Two steps to avoid repeating a page's URL in HTML and
  * `history.state`: `findLinkedAccount` turns the key into the id of its row,
  * the page redirects to a URL with that id, and `describeLinkedAccount` names
  * the account, masked. So no page is ever rendered at a URL with the key.
  */
-import { headers } from "next/headers";
 
 import { accountLinkRateLimiter } from "@/lib/rate-limit";
 import { countFailOpen } from "@/lib/rate-limit-gate";
@@ -54,8 +53,9 @@ export function maskEmail(email: string): string {
 export async function findLinkedAccount(
   key: string,
   visitor: Visitor,
+  headers: Headers,
 ): Promise<string | null> {
-  if (!isLookupableLicenseKey(key) || (await isLimited(visitor.id))) {
+  if (!isLookupableLicenseKey(key) || (await isLimited(visitor.id, headers))) {
     return UNCONFIRMED_ACCOUNT;
   }
 
@@ -111,8 +111,8 @@ function isVisitors(linked: AccountKeyRow, visitor: Visitor): boolean {
 }
 
 /** Counts the lookup by user and by IP. Fails open, like every site limiter. */
-async function isLimited(userId: string): Promise<boolean> {
-  const ip = getClientIPFromHeaders(await headers());
+async function isLimited(userId: string, headers: Headers): Promise<boolean> {
+  const ip = getClientIPFromHeaders(headers);
   const outcomes = await Promise.all(
     [`user:${userId}`, `ip:${ip}`].map((identifier) =>
       countFailOpen(

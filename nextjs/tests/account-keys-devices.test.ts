@@ -263,6 +263,10 @@ describe("Account Key lookups", () => {
     assert.equal(await L.findAccountByKey("HW-NOPE"), null);
     // Typed in lower case it is the same key (#2938).
     assert.equal((await L.findAccountByKey("hw-look"))?.id, id);
+    // Only try the upper-case spelling as a fallback. An imported lower-case
+    // key cannot be claimed by typing a different spelling.
+    await seedKey("hw-import", "u1");
+    assert.equal(await L.findAccountByKey("HW-IMPORT"), null);
   });
 
   test("findAccountById returns the row, or null", async () => {

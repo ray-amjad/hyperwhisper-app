@@ -1,5 +1,5 @@
 /**
- * Admin MCP endpoint (`app/api/mcp/admin/route.ts`).
+ * Admin MCP endpoint (`src/server/http/api/mcp/admin/route.ts`).
  *
  * The route is a credits door for an agent gateway, so the tests pin: the
  * bearer gate (401 without, with a wrong, and with no configured token), the
@@ -13,7 +13,6 @@
  */
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { NextRequest } from "next/server";
 
 import { captureConsole, moduleMock, moduleUrl } from "./module-mock";
 
@@ -207,10 +206,10 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
-let route: typeof import("../app/api/mcp/admin/route");
+let route: typeof import("../src/server/http/api/mcp/admin/route");
 
 test.before(async () => {
-  route = await import("../app/api/mcp/admin/route");
+  route = await import("../src/server/http/api/mcp/admin/route");
 });
 
 const ACTIVE_KEY = "HW-TEST-0000-1111";
@@ -267,13 +266,13 @@ beforeEach(() => {
   stripeDisputes.clear();
 });
 
-function post(body: unknown, auth: string | null = `Bearer ${TOKEN}`): NextRequest {
+function post(body: unknown, auth: string | null = `Bearer ${TOKEN}`): Request {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
   };
   if (auth !== null) headers.authorization = auth;
-  return new NextRequest("http://localhost/api/mcp/admin", {
+  return new Request("http://localhost/api/mcp/admin", {
     method: "POST",
     headers,
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -284,7 +283,7 @@ let nextId = 1;
 async function rpc(method: string, params?: Record<string, unknown>) {
   const res = await route.POST(post({ jsonrpc: "2.0", id: nextId++, method, params }));
   assert.equal(res.status, 200);
-  return res.json();
+  return JSON.parse(await res.text());
 }
 
 async function callTool(name: string, args: Record<string, unknown>) {
@@ -331,10 +330,10 @@ test("401 for the right token when the env var is unset or empty", async () => {
 });
 
 test("GET is 401 unauthenticated and 405 authenticated", async () => {
-  const anon = await route.GET(new NextRequest("http://localhost/api/mcp/admin"));
+  const anon = await route.GET(new Request("http://localhost/api/mcp/admin"));
   assert.equal(anon.status, 401);
   const authed = await route.GET(
-    new NextRequest("http://localhost/api/mcp/admin", {
+    new Request("http://localhost/api/mcp/admin", {
       headers: { authorization: `Bearer ${TOKEN}` },
     }),
   );
@@ -398,7 +397,7 @@ test("an unknown method is -32601 and bad JSON is -32700", async () => {
 
   const res = await route.POST(post("{not json"));
   assert.equal(res.status, 400);
-  assert.equal((await res.json()).error.code, -32700);
+  assert.equal((await res.json() as {error:{code:number}}).error.code, -32700);
 });
 
 test("an unknown tool is -32602", async () => {
@@ -415,7 +414,7 @@ test("a batch answers its requests in order and skips notifications", async () =
     ]),
   );
   assert.equal(res.status, 200);
-  const body = await res.json();
+  const body = await res.json() as {id:string}[];
   assert.deepEqual(
     body.map((r: { id: string }) => r.id),
     ["a", "b"],

@@ -6,7 +6,6 @@
 import assert from "node:assert/strict";
 import { before, beforeEach, mock, test } from "node:test";
 import { eq } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import { db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
 import { captureConsole, moduleMock, moduleUrl } from "./module-mock";
@@ -34,16 +33,16 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 let callAdminTool: typeof import("../server/admin-mcp/tools").callAdminTool;
-let validate: (req: NextRequest) => Promise<Response>;
-let readCredits: (req: NextRequest) => Promise<Response>;
-let spendCredits: (req: NextRequest) => Promise<Response>;
+let validate: (req: Request) => Promise<Response>;
+let readCredits: (req: Request) => Promise<Response>;
+let spendCredits: (req: Request) => Promise<Response>;
 let purged: string[] = [];
 
 before(async () => {
   L = await loadDbLayer();
   ({ callAdminTool } = await import("../server/admin-mcp/tools"));
-  ({ POST: validate } = await import("../app/api/license/validate/route"));
-  ({ GET: readCredits, POST: spendCredits } = await import("../app/api/license/credits/route"));
+  ({ POST: validate } = await import("../src/server/http/api/license/validate/route"));
+  ({ GET: readCredits, POST: spendCredits } = await import("../src/server/http/api/license/credits/route"));
   mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     purged.push(JSON.parse(String(init.body)).account_key);
 
@@ -68,11 +67,16 @@ const create = async () =>
   (await tool("create_temporary_key", { reason: "Dictation on the Linux app" })).data;
 
 function post(path: string, body: unknown) {
-  return new NextRequest(`https://site.test${path}`, { method: "POST", body: JSON.stringify(body) });
+  return new Request(`https://site.test${path}`, { method: "POST", body: JSON.stringify(body) });
 }
 
-const check = async (key: string) =>
-  (await validate(post("/api/license/validate", { license_key: key, include_credits: true }))).json();
+type Reply = Record<string, unknown>;
+async function check(key: string) {
+  const response = await validate(
+    post("/api/license/validate", { license_key: key, include_credits: true }),
+  );
+  return (await response.json()) as Reply;
+}
 
 /** Time goes by: every stored moment moves back. (Postgres has its own clock.) */
 async function pass(ms: number) {
@@ -108,28 +112,26 @@ test("a new key works for one hour with 500 credits, and says when it ends", asy
 
   const spent = await (
     await spendCredits(post("/api/license/credits", { license_key: made.accountKey, amount: 20 }))
-  ).json();
+  ).json() as Reply;
 
   assert.equal(spent.credits_remaining, 480);
   assert.equal(spent.expires_at, made.expiresAt);
 
   const balance = await readCredits(
-    new NextRequest("https://site.test/api/license/credits", {
+    new Request("https://site.test/api/license/credits", {
       headers: { authorization: `Bearer ${made.accountKey}` },
     }),
   );
 
-  assert.equal((await balance.json()).expires_at, made.expiresAt);
+  assert.equal((await balance.json() as Reply).expires_at, made.expiresAt);
 });
 
 test("after its end the key is refused everywhere, and its credits are gone", async () => {
   const made = await create();
 
   await pass(HOUR + 1000);
-  assert.deepEqual(
-    { valid: false, error: "License is expired" },
-    (({ valid, error }) => ({ valid, error }))(await check(made.accountKey)),
-  );
+  const { valid, error } = await check(made.accountKey);
+  assert.deepEqual({ valid, error }, { valid: false, error: "License is expired" });
   const spend = await spendCredits(
     post("/api/license/credits", { license_key: made.accountKey, amount: 1 }),
   );

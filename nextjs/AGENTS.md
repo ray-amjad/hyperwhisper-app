@@ -1,20 +1,18 @@
-# AGENTS.md
+# Website
 
-Next.js marketing & license website. API is **tRPC v11**, with a few REST endpoints kept for specific use cases (see below). Data layer is **Drizzle ORM**.
+React Router 8 renders pages. Hono handles APIs and middleware in the same
+Cloudflare Worker. Use Node 22.23+ and `npm ci` with the committed lockfile.
 
-<important if="you are adding or modifying an API endpoint, or deciding between tRPC and REST">
-
-Default to tRPC. These REST endpoints are kept intentionally — don't migrate them to tRPC:
-
-| Endpoint | Reason Kept |
-|----------|-------------|
-| `/api/license/*` | **App compatibility** - Native app makes direct HTTP calls, can't use tRPC |
-| `/api/checkout/*` | Redirect-based flows that work better as REST |
-| `/api/download` | GET does an HTTP redirect to the download URL, not a JSON response |
-| `/api/webhooks/stripe` | **Signature verification** - Needs raw request body for HMAC validation |
-| `/api/auth/*` | Better Auth handlers |
-| `/api/mcp/admin` | **MCP protocol** - An agent gateway speaks MCP (JSON-RPC), not tRPC; see `DEPLOY-CLOUDFLARE.md` section 7 |
-</important>
+- Register pages in `app/routes/<area>/routes.ts`. Check the session and access
+  in each portal loader with `getPortalSession(request)`. Each loader can be
+  called independently. Send only fields the view displays.
+- Mount HTTP routes under `src/server/http/`. Keep native app contracts,
+  redirects, webhook raw bodies, Better Auth and MCP on their existing URLs.
+- Screen calls live under `/api/app/<group>`. Chain the Hono handlers with an
+  explicit access policy, same-origin checks for writes and Zod input validation.
+  Export one type per group and use its client in `src/lib/api/`.
+- Only `workers/` imports Cloudflare runtime modules. Use the request scope for
+  bindings and deferred work. Only path-dependent public pages may be cached.
 
 <important if="you are changing the database schema or writing/running migrations">
 
@@ -27,32 +25,25 @@ Default to tRPC. These REST endpoints are kept intentionally — don't migrate t
 NEVER apply migrations to the remote server. Prompt the user to do this manually.
 </important>
 
-<important if="you are running a local production build to verify changes">
+## Verification
 
-Local builds require `SKIP_ENV_VALIDATION=1` to skip Stripe/service env var checks:
-```bash
-SKIP_ENV_VALIDATION=1 npm run build
-```
+Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:d1` and
+`npm run cf:build`. Use `node tests/http/run.mjs --app-dir . --port 8791` with
+a free port for the built Worker contracts. Use `bash tools/check.sh` from the
+repository root before pushing.
 
-The deployed site is the Cloudflare Workers build (`DEPLOY-CLOUDFLARE.md`). To check that it still bundles, run `pnpm run cf:build` (it sets build-only placeholders for the server secrets). `next build` rewrites `tsconfig.json`'s `jsx` field, so check `git diff tsconfig.json` afterwards.
-</important>
+## Translation
 
-<important if="you are making i18n, locale, or translation-string changes">
+The locale list in `src/i18n/locale-codes.mjs` also drives redirects. Use
+`use-intl` in views and `src/i18n/server.ts` in loaders. The locale layout
+loads `messages/` and sets UTC. Follow `messages/AGENTS.md` for JSON changes.
 
-The locale codes are `src/i18n/locale-codes.mjs` (plain JS so `next.config.mjs` can read them; `src/i18n/locales.ts` re-exports them with the helpers), and the next-intl request config is `src/i18n/request.ts` (the plugin in `next.config.mjs` resolves it); translation JSON files live in `messages/` (see `messages/AGENTS.md` for JSON syntax rules).
-</important>
+## Switching over and going back
+
+Follow the [runbook](DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).
+Keep both Durable Objects and the D1 schema compatible with rollback.
 
 <important if="you are putting a change behind a feature flag, or reading a PostHog flag on the server">
 
 Read `FEATURE-FLAGS.md`: add a registry entry in `src/lib/feature-flags/flags.ts` (owner, date, purpose, removal plan), read it with `isFeatureEnabled` from `src/lib/feature-flags/server.ts`, keep the OFF path as the old behaviour, and test both paths with `FEATURE_FLAG_OVERRIDES`.
 </important>
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

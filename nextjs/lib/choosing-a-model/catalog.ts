@@ -6,7 +6,7 @@
  *  - **What we ship.** Cloud models, their prices and their capabilities are
  *    mirrored from `shared-app-classification/cloud-stt-catalog.json`; on-device
  *    models are mirrored from the macOS and Windows model registries. Both sit
- *    outside this Next.js app's build root, so they are copied here rather than
+ *    outside this website's build root, so they are copied here rather than
  *    imported — the same arrangement `lib/latency/providers.ts` uses, and
  *    `tests/choosing-a-model-catalog.test.ts` reads the real catalog as data and
  *    fails when this copy drifts from it.

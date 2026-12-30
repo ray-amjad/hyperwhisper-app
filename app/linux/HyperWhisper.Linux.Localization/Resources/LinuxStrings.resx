@@ -499,6 +499,14 @@
     <value>API Key (Optional)</value>
     <comment>Field label. CustomEndpointWindow.xaml:104.</comment>
   </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Leave blank to keep the stored key</value>
+    <comment>Placeholder of the key field in edit mode when a key is stored. Linux-only: macOS keeps the key too but does not say so.</comment>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Edit Endpoint</value>
+    <comment>Window title and heading in edit mode. macOS CustomEndpointSheet.swift sheetTitle.</comment>
+  </data>
   <data name="linux.endpoint.test" xml:space="preserve">
     <value>Test Connection</value>
     <comment>Button. CustomEndpointWindow.xaml:116.</comment>
@@ -539,6 +547,14 @@
     <value>The endpoint could not be stored. Check that the settings file and the credential store are writable.</value>
     <comment>Linux-only: the Windows dialog writes through a manager that reports failures elsewhere.</comment>
   </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>The endpoint could not be stored, and its API key may still be in the credential store. Check that the settings file and the credential store are writable.</value>
+    <comment>Linux-only. Shown when an add or a duplicate failed and the key it had written could not be removed.</comment>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Your changes were not saved, but the stored API key may have been replaced or lost. Check that the settings file and the credential store are writable, then enter the API key and save again.</value>
+    <comment>Linux-only. Shown when an edit failed and the old key could not be put back.</comment>
+  </data>
   <data name="linux.models.delete.inUse.title" xml:space="preserve">
     <value>Cannot Delete</value>
     <comment>Title of the box shown when a model cannot be deleted because a mode still uses it. Windows raises this box from ModelsSettingsPage.xaml.cs:847 through a key that is absent from Strings.resx, so it renders the raw key there; this is the same wording its sibling mode.editor.delete.cannotDelete.title carries.</comment>
@@ -549,6 +565,34 @@
   </data>
   <data name="linux.models.endpoints.add" xml:space="preserve">
     <value>Add Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Edit endpoint</value>
+    <comment>Tooltip and accessible name of the pencil on an endpoint row. macOS ModelLibraryView.swift customEndpointRow.</comment>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duplicate endpoint</value>
+    <comment>Tooltip and accessible name of the copy button on an endpoint row. Same macOS view.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Delete endpoint</value>
+    <comment>Tooltip and accessible name of the trash button on an endpoint row. Same macOS view.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Delete Endpoint</value>
+    <comment>Verbatim from the Windows literal, ModelsSettingsPage.xaml.cs DeleteEndpoint. macOS does not ask.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Delete "{0}"? This cannot be undone.</value>
+    <comment>Verbatim from the same Windows literal. {0} is the endpoint name.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>The endpoint could not be deleted. Check that the settings file and the credential store are writable.</value>
+    <comment>Linux-only: macOS and Windows only log this.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>The endpoint was deleted, but its API key could not be removed and may still be in the credential store.</value>
+    <comment>Linux-only. Shown when the key could not be removed and the endpoint could not be put back.</comment>
   </data>
   <data name="linux.models.filter.title" xml:space="preserve">
     <value>Filter</value>

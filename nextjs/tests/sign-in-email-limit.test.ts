@@ -158,14 +158,13 @@ test("only the hash of the address is stored", async () => {
 });
 
 test("the daily prune deletes a hash once its limit has reset, not before", async () => {
-  const { NextRequest } = await import("next/server");
-  const { GET } = await import("../app/api/internal/sessions/prune/route");
+  const { GET } = await import("../src/server/http/api/internal/sessions/prune/route");
 
   await statuses(1);
   await pass(16);
   await statuses(1, "other@example.test");
   const res = await GET(
-    new NextRequest("https://hw.test/api/internal/sessions/prune", {
+    new Request("https://hw.test/api/internal/sessions/prune", {
       headers: { authorization: "Bearer cron-secret-for-tests" },
     }),
   );

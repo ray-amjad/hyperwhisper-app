@@ -28,9 +28,9 @@ import { test } from "node:test";
   on that one constant instead of on three literals.
 */
 const sites = [
-  "app/[locale]/support/page.tsx",
+  "app/routes/marketing/support.tsx",
   "components/credits/CreditsPurchase.tsx",
-  "app/[locale]/older-versions/page.tsx",
+  "app/routes/marketing/older-versions.tsx",
 ];
 
 const read = (file: string) =>

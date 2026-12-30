@@ -1,5 +1,5 @@
 /**
- * Test harness for `app/api/customer/profile`, the route that READS a signed-in
+ * Test harness for `src/server/http/api/customer/profile`, the route that READS a signed-in
  * customer's Account Keys and pooled credit balance.
  *
  * The route reaches its collaborators at import time: the database layer
@@ -18,7 +18,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { accountKeyRowWithDefaults } from "./account-key-fixture";
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
@@ -109,8 +108,8 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
 });
 
 /** Builds the signed-in customer's GET, cookie and all. */
-export function customerGet(cookie = "better-auth.session_token=made-up"): NextRequest {
-  return new NextRequest("https://hyperwhisper.test/api/customer/profile", {
+export function customerGet(cookie = "better-auth.session_token=made-up"): Request {
+  return new Request("https://hyperwhisper.test/api/customer/profile", {
     method: "GET",
     headers: { cookie },
   });
@@ -121,4 +120,4 @@ export function customerGet(cookie = "better-auth.session_token=made-up"): NextR
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadCustomerProfileRoute = () =>
-  import("@/app/api/customer/profile/route");
+  import("@/src/server/http/api/customer/profile/route");

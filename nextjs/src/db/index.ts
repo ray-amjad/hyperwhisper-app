@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { requestScope } from "@/lib/platform/request-scope";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -64,11 +64,6 @@ function makeD1Db(binding: D1Binding | undefined): Db {
 
 type D1Binding = object;
 
-/** Minimal shape of the Cloudflare request context this module reads. */
-type RequestContext = {
-  env: { DB?: D1Binding };
-};
-
 const WRITE_METHODS = new Set<string | symbol>([
   "insert",
   "update",
@@ -81,31 +76,21 @@ function refuseWrite(): never {
 }
 
 /**
- * The OpenNext worker runs every request inside its own AsyncLocalStorage
+ * The Worker runs every request inside its own AsyncLocalStorage
  * store ({ env, ctx, cf }), a fresh object per request. Keying on it gives
  * each request its own Pool, which Workers require: a socket opened during
  * one request cannot be used by another ("Cannot perform I/O on behalf of a
- * different request"). The store survives into `after()` work, so a task
+ * different request"). The store survives into `waitUntil()` work, so a task
  * scheduled there reuses the same Pool. The Pool is not ended explicitly;
  * workerd closes its sockets when the invocation finishes.
  */
 const perRequest = new WeakMap<object, Db>();
 
-/** Node: `next dev`, `next build`, tests and scripts. One Pool per process. */
+/** Node tests and scripts. One Pool per process. */
 let processDb: Db | undefined;
 
-function requestContext(): RequestContext | undefined {
-  try {
-    // Sync form: returns the request store on Workers, throws when there is
-    // none (node tests, scripts, a `next build` prerender).
-    return getCloudflareContext() as unknown as RequestContext;
-  } catch {
-    return undefined;
-  }
-}
-
 function currentDb(): Db {
-  const store = requestContext();
+  const store = requestScope();
 
   if (store) {
     let db = perRequest.get(store);

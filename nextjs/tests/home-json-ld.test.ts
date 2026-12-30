@@ -63,7 +63,7 @@ test("homepage JSON-LD is Organization + SoftwareApplication + FAQPage, no ratin
 });
 
 test("the homepage serialises JSON-LD through serializeJsonLd and the FAQ keys", () => {
-  const source = readFileSync(join(ROOT, "app/[locale]/page.tsx"), "utf8");
+  const source = readFileSync(join(ROOT, "app/routes/marketing/home.tsx"), "utf8");
   assert.match(source, /buildHomeJsonLd/);
   assert.match(source, /serializeJsonLd\(jsonLd\)/);
   assert.match(source, /FAQ_KEYS/);

@@ -4,7 +4,7 @@
  *
  * `keyActionHandlers` is pure: every state setter and collaborator is passed
  * in, so each transition is driven here with fakes. The last tests render the
- * real `useKeyAction` once (with `next-intl`, the tRPC client and the auth
+ * real `useKeyAction` once (with `use-intl`, the screen API client and the auth
  * client mocked) to pin what the hook wires in: the magic link goes back to
  * this page, and a refusal that asks for it refetches `licensesWithCredits`.
  */
@@ -25,7 +25,7 @@ const magicLinkCalls: { email: string; callbackURL: string }[] = [];
 let magicLinkError: unknown = null;
 let invalidations = 0;
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       () => (key: string, values?: Record<string, string | number>) =>
@@ -45,20 +45,9 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
     },
   },
 });
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({
-        customer: {
-          licensesWithCredits: {
-            invalidate: async () => {
-              invalidations += 1;
-            },
-          },
-        },
-      }),
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"invalidate": async () => { invalidations += 1; }
 });
 
 const HOOK_PATH = "../components/customer/dashboard/use-key-action";

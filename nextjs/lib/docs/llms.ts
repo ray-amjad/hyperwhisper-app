@@ -1,4 +1,3 @@
-import "server-only";
 
 import { loadAllDocs } from "./content";
 import { DOCS_NAV, type DocNode } from "./nav";
