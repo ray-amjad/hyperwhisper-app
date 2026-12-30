@@ -12,7 +12,8 @@
 // - Cache invalidated on license status change (device ID ↔ license key)
 // - Force refresh available for user-initiated refresh
 //
-// API ENDPOINT: GET /usage?identifier=<device_id_or_license_key>
+// API ENDPOINT: GET /usage, with the account key in `Authorization: Bearer`,
+// or with ?identifier=<device_id> when there is no key
 //
 // THREAD SAFETY:
 // - Singleton instance with lock-based thread safety
@@ -30,10 +31,12 @@
 using System;
 using System.ComponentModel;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using HyperWhisper.CloudAccount;
 using HyperWhisper.Configuration;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
@@ -268,16 +271,27 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
         {
             LoggingService.Info("HyperWhisperCloudManager: Fetching credits...");
 
-            // STEP 3: Build request URL with identifier
+            // STEP 3: Build the request with the identifier. The account key goes in the
+            // Authorization header, never in the URL, which ends up in logs (#2012).
             var (identifier, isLicensed) = string.IsNullOrWhiteSpace(licenseKeyOverride)
                 ? LicenseManager.Instance.GetTranscriptionIdentifier()
                 : (licenseKeyOverride.Trim(), true);
-            var url = $"{NetworkConfig.UsageEndpoint}?identifier={Uri.EscapeDataString(identifier)}";
+
+            // Text that cannot be a key is not a legal header value either: it gets the
+            // server's answer to an unknown key, without a request.
+            if (isLicensed && !AccountKeyFormat.IsPlausible(identifier))
+            {
+                throw new HttpRequestException("Invalid license key");
+            }
+
+            var url = isLicensed
+                ? NetworkConfig.UsageEndpoint
+                : $"{NetworkConfig.UsageEndpoint}?identifier={Uri.EscapeDataString(identifier)}";
 
             // Add force_refresh parameter if requested (bypasses server-side cache)
             if (forceRefresh)
             {
-                url += "&force_refresh=true";
+                url += isLicensed ? "?force_refresh=true" : "&force_refresh=true";
             }
 
             LoggingService.Debug($"HyperWhisperCloudManager: URL: {MaskUrl(url)}");
@@ -287,6 +301,11 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", $"HyperWhisper-Windows/{ClientInfoHeaders.Version}");
             ClientInfoHeaders.Apply(request);
+            if (isLicensed)
+            {
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", AccountKeyFormat.Normalize(identifier));
+            }
 
             var response = await _httpClient.SendAsync(request, cancellationToken);
 
@@ -346,6 +365,51 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
         finally
         {
             IsFetchingCredits = false;
+        }
+    }
+
+    /// <summary>
+    /// Makes the Cloud service re-read its cached verdict for <paramref name="licenseKey"/>:
+    /// this route overwrites the entry /transcribe and /post-process are judged by.
+    /// Returns true only when the reply says the key is licensed; any other reply, a
+    /// timeout or a network error is false. A caller's cancel throws.
+    ///
+    /// Not <see cref="FetchCreditsAsync"/>: that one answers with the old balance while
+    /// another fetch runs, hides a cancel, and writes the state the credits panel shows.
+    /// </summary>
+    internal async Task<bool> RefreshServerLicenseCacheAsync(string licenseKey, CancellationToken cancellationToken)
+    {
+        // Text that cannot be a key is not a legal header value either.
+        if (!AccountKeyFormat.IsPlausible(licenseKey))
+        {
+            LoggingService.Warn("HyperWhisperCloudManager: Licence cache refresh skipped, the stored text cannot be a key");
+            return false;
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{NetworkConfig.UsageEndpoint}?force_refresh=true");
+            request.Headers.Add("User-Agent", $"HyperWhisper-Windows/{ClientInfoHeaders.Version}");
+            ClientInfoHeaders.Apply(request);
+            // In the header, never in the URL, which ends up in logs (#2012).
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", AccountKeyFormat.Normalize(licenseKey));
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh refused (HTTP {(int)response.StatusCode})");
+                return false;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<HyperWhisperCloudCredits>(json)?.IsLicensed == true;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+            && ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh failed ({ex.GetType().Name})");
+            return false;
         }
     }
 

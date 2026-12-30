@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Persediaan, pintasan dan model.",
     "chooseModelHint": "Susun model mengikut cara anda bekerja.",
-    "accountHint": "Log masuk dengan kunci akaun anda.",
+    "accountHint": "Log masuk dengan e-mel anda.",
     "chooseModelTitle": "Pilih model"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Menjana semula…",
     "rotated": "Kunci telah dijana semula. Masukkan kunci baharu dalam HyperWhisper pada setiap peranti anda.",
     "errorRateLimited": "Terlalu banyak penjanaan semula. Sila cuba lagi nanti.",
-    "errorStale": "Kunci ini sudah dijana semula. Kunci semasa dipaparkan di atas.",
+    "errorStale": "Kunci ini sudah dijana semula. Jika anda tiada kunci baharu, tambah kunci lain.",
+    "errorNoReply": "Kunci ini mungkin sudah dijana semula. Jika anda tiada kunci baharu, tambah kunci lain.",
     "errorGeneric": "Tidak dapat menjana semula kunci. Sila cuba lagi.",
     "verifyTitle": "Sahkan identiti anda melalui e-mel",
     "verifyBody": "Untuk menjana semula kunci anda, sahkan identiti anda melalui e-mel terlebih dahulu. Kami akan menghantar pautan log masuk ke alamat e-mel akaun anda. Bukanya, kemudian jana semula kunci dari halaman ini.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Anda akan mendapat satu lagi kunci untuk akaun ini. Ia menggunakan kredit yang sama dengan kunci anda yang lain, yang terus berfungsi.",
     "issueConfirm": "Tambah kunci",
     "issuing": "Menambah…",
-    "issued": "Kunci baharu ditambah. Gunakan 'Tunjuk' untuk melihat dan menyalinnya.",
+    "issued": "Kunci baharu ditambah.",
     "issueCap": "Anda mempunyai {max} kunci aktif, jumlah maksimum bagi satu akaun. Padam satu untuk menambah yang lain.",
     "issueVerifyBody": "Untuk menambah kunci, sahkan identiti anda melalui e-mel terlebih dahulu. Kami akan menghantar pautan log masuk ke alamat e-mel akaun anda. Bukanya, kemudian tambah kunci dari halaman ini.",
     "issueLinkSent": "Pautan log masuk telah dihantar. Bukanya dari peti masuk anda, kemudian tambah kunci.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Terlalu banyak perubahan kunci. Sila cuba lagi dalam seminit.",
     "cloudPurgePending": "Kunci lama mungkin masih berfungsi dalam HyperWhisper Cloud sehingga satu jam.",
     "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi dalam HyperWhisper Cloud sehingga satu jam.",
-    "maskedNote": "Sesetengah kunci disembunyikan sebahagiannya. Untuk melihatnya sepenuhnya, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
+    "hiddenNote": "Hanya bahagian awal setiap kunci dipaparkan. Jika anda perlukan kunci penuh, tambah yang baharu: kunci anda yang lain terus berfungsi.",
+    "newKeyTitle": "Salin kunci baharu anda sekarang",
+    "newKeyBody": "Ini satu-satunya kali kunci ini dipaparkan sepenuhnya. Simpan di tempat yang selamat, kemudian masukkan dalam HyperWhisper.",
+    "newKeyCopy": "Salin kunci",
+    "newKeyCopied": "Disalin",
+    "newKeyCopyFailed": "Tidak dapat menyalin. Pilih kunci di atas dan salin secara manual.",
+    "newKeyDone": "Saya sudah menyimpannya",
     "topUpNeedsEmail": "Untuk membeli kredit di sini, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
     "billingNeedsEmail": "Untuk membuka portal pengebilan Stripe, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda."
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Di halaman ini"
+  },
+  "switchAccount": {
+    "title": "Akaun manakah yang ingin anda tambah nilai?",
+    "otherAccount": "Pautan ini adalah untuk akaun lain, bukan akaun yang anda log masuk sekarang.",
+    "unconfirmed": "Kami tidak dapat mengesahkan bahawa pautan ini adalah untuk akaun yang anda log masuk sekarang.",
+    "linkAccount": "Akaun dalam pautan",
+    "currentAccount": "Anda log masuk sebagai",
+    "switch": "Tukar akaun",
+    "switching": "Sedang log keluar…",
+    "stay": "Kekal dengan akaun ini",
+    "switchHelp": "Apabila bertukar, anda akan dilog keluar di sini. Kemudian anda log masuk melalui e-mel.",
+    "switchFailed": "Log keluar gagal. Sila cuba lagi."
   }
 }

@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Einrichtung, Tastenkürzel und Modelle.",
     "chooseModelHint": "Ordnen Sie die Modelle nach Ihrer Arbeitsweise.",
-    "accountHint": "Melden Sie sich mit Ihrem Kontoschlüssel an.",
+    "accountHint": "Melden Sie sich mit Ihrer E-Mail-Adresse an.",
     "chooseModelTitle": "Modell auswählen"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Wird erneuert…",
     "rotated": "Schlüssel erneuert. Geben Sie den neuen Schlüssel auf jedem Ihrer Geräte in HyperWhisper ein.",
     "errorRateLimited": "Zu viele Erneuerungen. Bitte versuchen Sie es später erneut.",
-    "errorStale": "Dieser Schlüssel wurde bereits erneuert. Der aktuelle Schlüssel wird oben angezeigt.",
+    "errorStale": "Dieser Schlüssel wurde bereits erneuert. Wenn Sie den neuen Schlüssel nicht haben, fügen Sie einen weiteren hinzu.",
+    "errorNoReply": "Dieser Schlüssel wurde möglicherweise bereits erneuert. Wenn Sie den neuen Schlüssel nicht haben, fügen Sie einen weiteren hinzu.",
     "errorGeneric": "Der Schlüssel konnte nicht erneuert werden. Bitte versuchen Sie es erneut.",
     "verifyTitle": "Bestätigen Sie per E-Mail, dass Sie es sind",
     "verifyBody": "Um Ihren Schlüssel zu erneuern, bestätigen Sie zuerst per E-Mail, dass Sie es sind. Wir senden einen Anmeldelink an die E-Mail-Adresse Ihres Kontos. Öffnen Sie ihn und erneuern Sie dann den Schlüssel auf dieser Seite.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Sie erhalten einen weiteren Schlüssel für dieses Konto. Er nutzt dieselben Credits wie Ihre anderen Schlüssel, die weiterhin funktionieren.",
     "issueConfirm": "Schlüssel hinzufügen",
     "issuing": "Wird hinzugefügt…",
-    "issued": "Neuer Schlüssel hinzugefügt. Mit 'Anzeigen' können Sie ihn sehen und kopieren.",
+    "issued": "Neuer Schlüssel hinzugefügt.",
     "issueCap": "Sie haben {max} aktive Schlüssel, die Höchstzahl für ein Konto. Löschen Sie einen, um einen weiteren hinzuzufügen.",
     "issueVerifyBody": "Um einen Schlüssel hinzuzufügen, bestätigen Sie zuerst per E-Mail, dass Sie es sind. Wir senden einen Anmeldelink an die E-Mail-Adresse Ihres Kontos. Öffnen Sie ihn und fügen Sie dann den Schlüssel auf dieser Seite hinzu.",
     "issueLinkSent": "Anmeldelink gesendet. Öffnen Sie ihn in Ihrem Posteingang und fügen Sie dann den Schlüssel hinzu.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Zu viele Schlüsseländerungen. Bitte versuchen Sie es in einer Minute erneut.",
     "cloudPurgePending": "Der alte Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
     "deleteCloudPurgePending": "Dieser Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
-    "maskedNote": "Einige Schlüssel sind teilweise ausgeblendet. Um sie vollständig zu sehen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
+    "hiddenNote": "Von jedem Schlüssel wird nur der Anfang angezeigt. Wenn Sie einen vollständigen Schlüssel brauchen, fügen Sie einen neuen hinzu: Ihre anderen Schlüssel funktionieren weiter.",
+    "newKeyTitle": "Kopieren Sie Ihren neuen Schlüssel jetzt",
+    "newKeyBody": "Er wird nur dieses eine Mal vollständig angezeigt. Speichern Sie ihn an einem sicheren Ort und geben Sie ihn dann in HyperWhisper ein.",
+    "newKeyCopy": "Schlüssel kopieren",
+    "newKeyCopied": "Kopiert",
+    "newKeyCopyFailed": "Kopieren fehlgeschlagen. Markieren Sie den Schlüssel oben und kopieren Sie ihn von Hand.",
+    "newKeyDone": "Ich habe ihn gespeichert",
     "topUpNeedsEmail": "Um hier Credits zu kaufen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
     "billingNeedsEmail": "Um das Stripe-Abrechnungsportal zu öffnen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden."
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Auf dieser Seite"
+  },
+  "switchAccount": {
+    "title": "Welches Konto möchtest du aufladen?",
+    "otherAccount": "Dieser Link gehört zu einem anderen Konto als dem, mit dem du angemeldet bist.",
+    "unconfirmed": "Wir konnten nicht bestätigen, dass dieser Link zu dem Konto gehört, mit dem du angemeldet bist.",
+    "linkAccount": "Konto im Link",
+    "currentAccount": "Du bist angemeldet als",
+    "switch": "Konto wechseln",
+    "switching": "Abmeldung läuft…",
+    "stay": "Bei diesem Konto bleiben",
+    "switchHelp": "Beim Wechseln wirst du hier abgemeldet. Danach meldest du dich per E-Mail an.",
+    "switchFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
   }
 }

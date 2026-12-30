@@ -1,8 +1,5 @@
 // @ts-check
-/**
- * This file is included in `/next.config.mjs` which ensures the app isn't built with invalid env vars.
- * It has to be a `.mjs`-file to be imported there.
- */
+// Validate runtime bindings when the server module loads.
 import { serverSchema, serverEnv } from "./schema.server.mjs";
 import { env as clientEnv } from "./client.mjs";
 

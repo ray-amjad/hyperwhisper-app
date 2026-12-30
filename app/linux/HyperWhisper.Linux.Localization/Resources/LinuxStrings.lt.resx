@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Išsaugota</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Valdyti bibliotekoje →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0} reikalingas veikiantis raktas.</value>
+  </data>
 </root>

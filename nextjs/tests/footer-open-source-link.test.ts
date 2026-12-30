@@ -13,7 +13,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -52,7 +52,7 @@ for (const locale of LOCALES) {
     assert.ok(label, `messages/${locale}.json has no footer.links.openSource`);
 
     const html = renderToStaticMarkup(
-      createElement(NextIntlClientProvider, {
+      createElement(LocaleRender, {
         locale,
         messages,
         timeZone: "UTC",

@@ -1,6 +1,6 @@
 /**
  * Shared class strings for the account portal (the customer dashboard and the
- * admin pages under app/[locale]/user/(authenticated)). They are the Dusk
+ * admin pages under app/routes/portal/authenticated). They are the Dusk
  * homepage's look (components/landing/dusk.ts, the --dusk-* tokens in
  * styles/globals.css) sized down for a dense working UI: night background,
  * glass cards, uppercase dim labels, the latency page's table headers, and

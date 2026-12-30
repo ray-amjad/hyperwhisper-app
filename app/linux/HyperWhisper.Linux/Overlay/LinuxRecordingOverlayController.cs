@@ -261,6 +261,12 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         }
     }
 
+    /// <summary>UI thread only. The next state shows the surface again (#3349).</summary>
+    internal bool ReleaseFocus()
+    {
+        lock (_gate) return !_disposed && _surface.ReleaseFocusBestEffort();
+    }
+
     internal void TickDuration()
     {
         lock (_gate)

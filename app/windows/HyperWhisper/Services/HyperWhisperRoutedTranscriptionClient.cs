@@ -61,14 +61,16 @@ internal static class HyperWhisperRoutedTranscriptionClient
         string? model = null,
         string? domain = null,
         string? tierStorageId = null,
-        (string Identifier, bool IsLicensed)? identity = null)
+        (string Identifier, bool IsLicensed)? identity = null,
+        Guid? recordingId = null,
+        CloudLicenseRecovery? licenseRecovery = null)
     {
         // WAVE 3 / Win-2: URL / header / vocabulary construction and request/
         // response handling now run through the Rust shared core's routed
         // builders (AzureMaiBuildTranscribeRequest / GoogleChirpBuildTranscribeRequest
         // and their parsers), which bake the X-STT-Provider header, pass through
-        // X-STT-Model / X-STT-Domain, build the query (license_key/device_id,
-        // language, initial_prompt), and encode the @raw raw-stream body. This
+        // X-STT-Model / X-STT-Domain, build the Authorization header (account key)
+        // and the query (language, initial_prompt), and encode the @raw raw-stream body. This
         // file keeps only the platform-owned I/O shell: the shared HttpClient, the
         // executor + core retry loop, file preflight, and cancellation.
         // TODO-verify (Windows/CI): Rust shared-core swap.
@@ -76,7 +78,10 @@ internal static class HyperWhisperRoutedTranscriptionClient
 
         // `identity` lets a test pass a licence without activating one; every
         // production caller leaves it null and reads LicenseManager (#1421).
-        var (identifier, isLicensed) = identity ?? LicenseManager.Instance.GetTranscriptionIdentifier();
+        // A passed licence has no repair unless the test scripts one too, so a
+        // scripted 401 never reaches the real licence server.
+        var recovery = licenseRecovery ?? (identity is null ? CloudLicenseRecovery.Live : null);
+        var (identifier, isLicensed) = identity ?? recovery!.CurrentIdentity();
 
         // Fail fast: the guest/device-credit path is dead server-side
         // (entitlement is enforced there), so an unlicensed request is doomed —
@@ -145,6 +150,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
             routedProvider: sttProviderHeader,
             routedModel: string.IsNullOrEmpty(model) ? null : model,
             routedDomain: string.IsNullOrEmpty(domain) ? null : domain,
+            recordingId: recordingId,
             // Opt-out only: the core adds X-Latency-Opt-Out: 1 when this is
             // false and nothing at all when it is true. The setting reads TRUE
             // for "share" (default true), so it passes straight through — no
@@ -153,12 +159,11 @@ internal static class HyperWhisperRoutedTranscriptionClient
             // the freshness is worth.
             shareAnonymousSpeedData: SettingsService.Instance.ShareAnonymousSpeedData);
 
-        uniffi.hyperwhisper_core.HttpResponse response;
-        try
-        {
-            response = await RustRetry.PerformAsync(
+        Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) =>
+            RustRetry.PerformAsync(
                 client,
-                buildRequest: () => ClientInfoHeaders.Apply(BuildRoutedRequest(sttProviderHeader, coreParams)),
+                buildRequest: () => ClientInfoHeaders.Apply(
+                    BuildRoutedRequest(sttProviderHeader, coreParams with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot: this sequence needs its own give-up
                 // mapper — MapRoutedError below adds the 402 credit / 413 size
                 // context from the body — and its own tail, the single
@@ -166,6 +171,13 @@ internal static class HyperWhisperRoutedTranscriptionClient
                 // method.
                 parseError: resp => MapRoutedError(sttProviderHeader, providerDisplayName, resp),
                 cancellationToken: cancellationToken);
+
+        uniffi.hyperwhisper_core.HttpResponse response;
+        try
+        {
+            response = recovery is null
+                ? await Send(identifier)
+                : await recovery.SendAsync(identifier, Send, cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {

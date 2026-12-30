@@ -84,6 +84,8 @@ describe('AssemblyAI Dictation upload cap', () => {
     expect(response.status).toBe(413);
     expect(await response.json()).toEqual({
       error: 'File too large',
+      code: 'file_too_large',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#file_too_large',
       message: 'Audio file must be 96 MB or smaller. Your file is 96.01 MB.',
       max_size_mb: 96,
       actual_size_mb: 96,

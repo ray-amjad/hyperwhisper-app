@@ -157,7 +157,7 @@ moduleMock.module("react/jsx-runtime", {
 });
 
 /** `t` echoes `namespace.key`, so the assertion names the namespace too. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>

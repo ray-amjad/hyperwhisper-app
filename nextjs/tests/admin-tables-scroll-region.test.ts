@@ -8,7 +8,7 @@
  * would be cut off.
  *
  * HOW. Renders the REAL page components through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the components load (see
+ * the screen API client mocked by the file the components load (see
  * `refresh-button-spinner.test.ts`), and reads every `overflow-x-auto` box.
  *
  * WHAT IT DOES NOT PROVE: an axe run on a signed-in page, or that the arrow
@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 function listQuery(data: unknown) {
   return () => ({
@@ -40,35 +40,19 @@ function idleMutation() {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({
-        admin: { customers: { list: { invalidate: () => undefined } } },
-      }),
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: listQuery({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": listQuery({
               pages: [{ devices: [], total: 0, nextCursor: null }],
             }),
-          },
-        },
-        customers: {
-          list: {
-            useQuery: listQuery({ customers: [], total: 0, totalPages: 0 }),
-          },
-          grant: { useMutation: idleMutation },
-          refund: { useMutation: idleMutation },
-          addCredits: { useMutation: idleMutation },
-          updateEmail: { useMutation: idleMutation },
-        },
-      },
-    },
-  },
+"admin.customers.list": listQuery({ customers: [], total: 0, totalPages: 0 }),
+"admin.customers.grant": idleMutation,
+"admin.customers.refund": idleMutation,
+"admin.customers.addCredits": idleMutation,
+"admin.customers.updateEmail": idleMutation
 });
 
-const AUTH = "../app/[locale]/user/(authenticated)";
+const AUTH = "../app/routes/portal/authenticated";
 const PAGES = [
   {
     name: "Devices",

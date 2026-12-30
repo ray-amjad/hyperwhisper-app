@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 /**
  * Bounded request-body reads (#2904).
@@ -11,8 +10,11 @@ import { NextResponse } from "next/server";
  */
 
 /** The reply a route sends for a body over its cap. */
-export function payloadTooLarge(): NextResponse {
-  return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+export function payloadTooLarge(): Response {
+  return Response.json(
+    { error: "Payload too large", code: "payload_too_large" },
+    { status: 413 },
+  );
 }
 
 /**
@@ -52,7 +54,7 @@ export function declaresLengthOver(
 export async function readBoundedText(
   req: Request,
   maxBytes: number,
-): Promise<string | NextResponse> {
+): Promise<string | Response> {
   if (declaresLengthOver(req, maxBytes)) return payloadTooLarge();
 
   const body = req.body;

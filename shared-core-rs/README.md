@@ -252,8 +252,8 @@ Generated bindings (`bindings/`) and the UniFFI headers are committed — they'r
 text, they diff, and reviewing them is how binding drift gets caught.
 
 `bindings/` is the only place a binding is authored. Two rules keep it that way,
-enforced by `tools/check-binding-drift.sh` (run on every PR by
-`.github/workflows/binding-drift.yml`):
+enforced by `tools/check-binding-drift.sh` (run by
+`tools/check.sh`):
 
 - **The C# binding is never vendored.** Every .NET head — Windows and Linux —
   compiles `bindings/csharp/hyperwhisper_core.cs` once, through

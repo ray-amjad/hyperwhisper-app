@@ -13,9 +13,8 @@
  * PostHog and Stripe all load third-party scripts, so a `script-src` /
  * `default-src` policy needs its own Report-Only run before it is enforced.
  *
- * The docs at /docs are pages of this app (app/docs), so they get these
- * headers like every other route. Their Loom videos are iframes the docs
- * embed, which `frame-ancestors` does not restrict.
+ * The docs at /docs are pages of this app (app/routes/docs), so they get these
+ * headers like every other route.
  * Static files in public/ get these headers from public/_headers instead.
  */
 export const securityHeaders = [
@@ -27,9 +26,4 @@ export const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-];
-
-/** The `headers()` entries for next.config.mjs: every path gets the list. */
-export const securityHeaderRoutes = [
-  { source: "/:path*", headers: securityHeaders },
 ];

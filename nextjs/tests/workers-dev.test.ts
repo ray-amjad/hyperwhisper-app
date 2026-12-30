@@ -33,8 +33,7 @@ const CONFIG_NAMES = new Set(["wrangler.toml", "wrangler.json", "wrangler.jsonc"
 const SKIP_DIRS = new Set([
   "node_modules",
   ".git",
-  ".next",
-  ".open-next",
+  ".react-router",
   ".wrangler",
   ".vercel",
   "dist",

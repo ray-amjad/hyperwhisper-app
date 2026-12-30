@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "設定、快捷鍵與模型。",
     "chooseModelHint": "依你的工作方式為模型排序。",
-    "accountHint": "使用帳戶金鑰登入。",
+    "accountHint": "使用電子郵件登入。",
     "chooseModelTitle": "選擇模型"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "正在重新產生…",
     "rotated": "金鑰已重新產生。請在你每台裝置的 HyperWhisper 中輸入新金鑰。",
     "errorRateLimited": "重新產生次數過多，請稍後再試。",
-    "errorStale": "此金鑰已重新產生。目前的金鑰顯示於上方。",
+    "errorStale": "此金鑰已重新產生。如果您沒有新金鑰，請再新增一個。",
+    "errorNoReply": "此金鑰可能已重新產生。如果您沒有新金鑰，請再新增一個。",
     "errorGeneric": "無法重新產生金鑰，請再試一次。",
     "verifyTitle": "透過電子郵件確認是你本人",
     "verifyBody": "如要重新產生金鑰，請先透過電子郵件確認是你本人。我們會將登入連結寄到你帳戶的電子郵件地址。請開啟連結，然後在此頁面重新產生金鑰。",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "此帳戶將多一組金鑰。它與你的其他金鑰共用相同的點數，其他金鑰也會繼續有效。",
     "issueConfirm": "新增金鑰",
     "issuing": "正在新增…",
-    "issued": "已新增金鑰。使用「顯示」即可查看並複製。",
+    "issued": "已新增金鑰。",
     "issueCap": "你已有 {max} 組有效金鑰，已達每個帳戶的上限。請先刪除一組，才能再新增。",
     "issueVerifyBody": "如要新增金鑰，請先透過電子郵件確認是你本人。我們會將登入連結寄到你帳戶的電子郵件地址。請開啟連結，然後在此頁面新增金鑰。",
     "issueLinkSent": "登入連結已寄出。請從收件匣開啟連結，然後新增金鑰。",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "金鑰變更次數過多，請一分鐘後再試。",
     "cloudPurgePending": "舊金鑰在 HyperWhisper Cloud 中可能仍可使用最多一小時。",
     "deleteCloudPurgePending": "此金鑰在 HyperWhisper Cloud 中可能仍可使用最多一小時。",
-    "maskedNote": "部分金鑰已隱藏部分內容。如要查看完整金鑰，請先登出，再透過寄到你電子郵件的連結登入。",
+    "hiddenNote": "每組金鑰只會顯示開頭部分。如需完整金鑰，請新增一組：你的其他金鑰仍可繼續使用。",
+    "newKeyTitle": "請立即複製新金鑰",
+    "newKeyBody": "完整金鑰只會顯示這一次。請將它存放在安全的地方，然後在 HyperWhisper 中輸入。",
+    "newKeyCopy": "複製金鑰",
+    "newKeyCopied": "已複製",
+    "newKeyCopyFailed": "無法複製。請選取上方的金鑰並手動複製。",
+    "newKeyDone": "我已儲存",
     "topUpNeedsEmail": "如要在此購買點數，請先登出，再透過寄到你電子郵件的連結登入。",
     "billingNeedsEmail": "如要開啟 Stripe 帳單入口網站，請先登出，再透過寄到你電子郵件的連結登入。"
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "本頁內容"
+  },
+  "switchAccount": {
+    "title": "你想為哪個帳戶儲值？",
+    "otherAccount": "此連結對應的帳戶與你目前登入的帳戶不同。",
+    "unconfirmed": "我們無法確認此連結是否對應你目前登入的帳戶。",
+    "linkAccount": "連結中的帳戶",
+    "currentAccount": "目前登入的帳戶",
+    "switch": "切換帳戶",
+    "switching": "正在登出…",
+    "stay": "繼續使用此帳戶",
+    "switchHelp": "切換後，你會在此處登出，然後透過電子郵件重新登入。",
+    "switchFailed": "登出失敗，請再試一次。"
   }
 }

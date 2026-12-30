@@ -1,7 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import { api } from "@/lib/trpc/client";
+import { useQuery } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { formatDate } from "@/lib/format-date";
 import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-styles";
 
@@ -26,7 +25,7 @@ import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-st
 export const COLLAPSED_GRANTS = 5;
 
 export default function CreditHistoryCard({ gap }: { gap?: string }) {
-  const { data, isLoading, error } = api.customer.creditHistory.useQuery();
+  const { data, isLoading, error } = useQuery(customer.creditHistory());
   // Grow open only when the card arrives after a wait; a remount with cached
   // data shows it at once.
   const [revealOnArrival] = useState(isLoading);
@@ -61,7 +60,7 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
                   <div className="min-w-0">
                     {/* <bdi> keeps the English number-and-word order on an RTL page (#1659). */}
                     <p className="text-[var(--dusk-ink)] font-medium tabular-nums">
-                      <bdi>{grant.originalAmount.toLocaleString()} credits</bdi>
+                      <bdi>{grant.originalAmount.toLocaleString("en-US")} credits</bdi>
                     </p>
                     <p className="text-xs text-[var(--dusk-dim)] mt-0.5">
                       <bdi>
@@ -84,7 +83,7 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
                   <div className="text-right shrink-0">
                     <p className="text-sm text-[var(--dusk-mute)] tabular-nums">
                       <bdi>
-                        {grant.expired ? 0 : grant.remainingAmount.toLocaleString()}{" "}
+                        {grant.expired ? 0 : grant.remainingAmount.toLocaleString("en-US")}{" "}
                         left
                       </bdi>
                     </p>

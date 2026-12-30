@@ -7,7 +7,7 @@
  * label, so it uses `aria-label`).
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`. The
- * tRPC client is mocked by the file the component loads (see
+ * screen API client is mocked by the file the component loads (see
  * `download-modal-email-wiring.test.ts`): `api.admin.devices.list.useQuery`
  * records its input and answers with an empty, settled query.
  *
@@ -17,17 +17,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 const queryInputs: Array<{ days: number }> = [];
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: (input: { days: number }) => {
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": (input: { days: number }) => {
               queryInputs.push(input);
 
               return {
@@ -36,18 +32,13 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
                 error: null,
                 refetch: () => undefined,
               };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 // Variable specifier, and deferred: a static import would bind before the
 // mock above, and a literal `.tsx` specifier is a TS5097 error here.
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");
@@ -57,7 +48,7 @@ async function render(): Promise<string> {
   };
   const html = renderToStaticMarkup(createElement(DevicesClient));
 
-  assert.ok(queryInputs.length > 0, "the tRPC mock never bound");
+  assert.ok(queryInputs.length > 0, "the screen API mock never bound");
 
   return html;
 }

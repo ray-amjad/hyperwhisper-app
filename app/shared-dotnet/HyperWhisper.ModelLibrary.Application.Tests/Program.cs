@@ -190,7 +190,10 @@ try
             "a readiness refresh to Downloadable left the installed count stale: " + countViewModel.LibrarySummary);
     }
 
-    Console.WriteLine("Model library application tests passed (15/15).");
+    CustomEndpointStoreTests.Run();
+    CustomEndpointStoreTests.RunRows(manager);
+
+    Console.WriteLine("Model library application tests passed (26/26).");
 }
 finally
 {

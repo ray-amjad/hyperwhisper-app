@@ -6,9 +6,11 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -61,6 +63,8 @@ public partial class MainWindow : Window
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
+    // Every recording of this run is newer.
+    private readonly DateTime _createdUtc = DateTime.UtcNow;
     private readonly LinuxInteractionRecordingSession _recordingSession;
     /// <summary>Home's record row shows Stop + Cancel while the recorder can stop (#1187).</summary>
     public static readonly StyledProperty<bool> IsHomeRecordingActiveProperty =
@@ -199,6 +203,8 @@ public partial class MainWindow : Window
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
             DismissCancelFromOverlay);
+        if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
+            pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
         _interaction = new LinuxInteractionCoordinator(
@@ -206,7 +212,8 @@ public partial class MainWindow : Window
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            () => _viewModel.Recording?.IsImporting == true,
+            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
+            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             TranscribeFileFromTrayAsync,
@@ -237,6 +244,9 @@ public partial class MainWindow : Window
         UpdateShortcutHint();
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
+        // A user told to open History may find it open already, so no page change follows.
+        Opened += (_, _) => ReopenHistoryIfShown();
+        Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -293,7 +303,8 @@ public partial class MainWindow : Window
             var recovery = await new CrashAudioRecoveryService(
                 _platformServices.Paths,
                 new HistoryRepository(_database, _platformServices.Paths),
-                () => _platformServices.AudioRecorder.IsRecording ? "active" : null)
+                () => _platformServices.AudioRecorder.RecordingPath,
+                recordedBeforeUtc: _createdUtc)
                 .RecoverAsync(_lifetime.Token);
             // A crash while muffling leaves its null sink loaded: put those streams back on a real sink and remove it.
             if (_platformServices.AudioEnvironment is LinuxAudioEnvironmentService muffledAudio)
@@ -365,6 +376,8 @@ public partial class MainWindow : Window
         _closing = true;
         CommitPendingSettingsEdits();
         _lifetime.Cancel();
+        // Before the open session is cancelled below: an import waiting for it would start then.
+        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
@@ -1240,6 +1253,9 @@ public partial class MainWindow : Window
                 ? LF("linux.desktop.context_gnome", capability.Detail)
                 : LF("linux.desktop.context", capability.Detail);
         }
+        // Before the shortcuts are read: one that cannot be parsed returns early below (#3340).
+        var clipboardRestoreDelay = TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds);
+        _interaction.SetClipboardRestoreDelay(clipboardRestoreDelay);
         var toggle = ParseShortcut(settings.ToggleShortcutModifiers, settings.ToggleShortcutKey);
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
@@ -1265,7 +1281,7 @@ public partial class MainWindow : Window
         var result = _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
             toggle.Value,
             new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
-            TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds),
+            clipboardRestoreDelay,
             ChangeModeShortcut: changeMode.Value)
         {
             SessionCancelShortcut = cancel.Value,
@@ -1586,9 +1602,13 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private void ShowFromTray()
+    /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
+    internal void ShowFromTray()
     {
+        var wasVisible = IsVisible;
         Show(); WindowState = WindowState.Normal; Activate();
+        // Showing a hidden window raises Opened, which does this already.
+        if (wasVisible) ReopenHistoryIfShown();
     }
 
     private void HideFromTray()
@@ -2622,6 +2642,21 @@ public partial class MainWindow : Window
         if (Navigation.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
     }
 
+    /// <summary>
+    /// A click on the page that is already open changes no selection, so <see cref="GoTo"/> never runs.
+    /// This runs before the list selects, so a click that does open History is left to the page.
+    /// </summary>
+    private void OnNavigationPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { Tag: "history" })
+            ReopenHistoryIfShown();
+    }
+
+    private void ReopenHistoryIfShown()
+    {
+        if (ReferenceEquals(_viewModel.CurrentPage, _viewModel.History)) _ = _viewModel.History.ReopenAsync();
+    }
+
     private void OnSettingsNavigationChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (SettingsNav.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
@@ -2958,7 +2993,8 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message));
-        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress))
+        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
+            or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -2993,6 +3029,7 @@ public partial class MainWindow : Window
                     ? name
                     : recording.FilePath);
             _fileProgress.SetProgress(recording.ImportProgress);
+            if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
@@ -3241,7 +3278,9 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        if (_viewModel.Recording is { CanTranscribeFile: true } recording)
+        // A dictation can have started while the picker was open. The import then waits for it; it
+        // used to be dropped here without a word.
+        if (_viewModel.Recording is { } recording)
             await recording.TranscribeFileAsync(cancellationToken);
     }
 
@@ -3298,14 +3337,21 @@ public partial class MainWindow : Window
     /// NewCommand resets the fields, which is what lets Cancel put the previous mode's values —
     /// and, on the create path, the previously selected mode — back.
     /// </summary>
-    private void ShowModeEditor(bool isCreate)
+    private async void ShowModeEditor(bool isCreate)
     {
         if (Program.IsSmokeTest) return;
         var modes = _viewModel.Modes;
         var snapshot = modes.CaptureEditorState();
         if (isCreate && modes.NewCommand.CanExecute(null)) modes.NewCommand.Execute(null);
         var editor = new ModeEditorWindow(modes, isCreate, snapshot);
-        _ = editor.ShowDialog(this);
+        await editor.ShowDialog(this);
+        if (editor.ManageKeysProvider is not { } provider) return;
+        // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
+        NavigateFromModel("models");
+        if (_viewModel.Credentials is not { } credentials) return;
+        // The manager edits one selected account, so it opens on the provider the notice named.
+        credentials.SelectAccount(UnifiedModelCatalog.CredentialAccountFor(provider));
+        await new CredentialsWindow(credentials).ShowDialog(this);
     }
 
     // ---- VOCABULARY -------------------------------------------------------------------------
@@ -3649,39 +3695,73 @@ public partial class MainWindow : Window
     private async void OnModelAddEndpoint(object? sender, RoutedEventArgs e)
     {
         if (Program.IsSmokeTest) return;
-        await new CustomEndpointWindow(SaveCustomEndpointAsync).ShowDialog(this);
+        if (_viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow((name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
+    }
+
+    /// <summary>What to tell the user, or null when there is no error. The store could not undo a partial failure.</summary>
+    private string? EndpointSaveFailure(PlatformError? error, string partial) => error is null ? null
+        : error.Code == CustomEndpointStore.PartialCode ? partial : L("linux.endpoint.validation.saveFailed");
+
+    private async void OnModelRowEditEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
+        FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
+    }
+
+    private async void OnModelRowDuplicateEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        // macOS keeps a copy whose key could not be stored and only logs it. Here, as on Windows, the
+        // copy is refused and the user is told: without its key it looks identical and fails later.
+        if (EndpointSaveFailure(store.Duplicate(endpoint.Id).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")) is { } failure)
+            await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), failure);
+        FocusEndpointRow(endpoint.Id, "ModelRowDuplicateEndpoint");
     }
 
     /// <summary>
-    /// Stores an endpoint from the Add Endpoint modal, in the same shape the mode editor writes:
-    /// a PortableCustomPostProcessingEndpoint under "customEndpoints", with any API key going to
-    /// the credential store under CustomEndpoint_{id}.
+    /// macOS deletes on the first click and Windows asks first. This follows Windows: the stored key
+    /// goes with the endpoint and cannot be brought back, and every other delete on this head asks.
     /// </summary>
-    private Task<bool> SaveCustomEndpointAsync(string name, string url, string model, string apiKey)
+    private async void OnModelRowDeleteEndpoint(object? sender, RoutedEventArgs e)
     {
-        var id = Guid.NewGuid();
-        var endpoints = (_settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? []).ToList();
-        endpoints.Add(new PortableCustomPostProcessingEndpoint(id, name, url, model));
-        _settings.Set("customEndpoints", endpoints);
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        var confirmed = await ConfirmWindow.ShowAsync(this,
+            L("linux.models.endpoints.delete.confirm.title"),
+            LF("linux.models.endpoints.delete.confirm.message", endpoint.Name));
+        if (confirmed && store.Delete(endpoint.Id).Error is { } error)
         {
-            var bytes = System.Text.Encoding.UTF8.GetBytes(apiKey);
-            try
-            {
-                var written = _platformServices.CredentialStore.Write("HyperWhisper", $"CustomEndpoint_{id:D}", bytes);
-                if (written.IsFailure) return Task.FromResult(false);
-            }
-            finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes); }
+            if (error.Code == CustomEndpointStore.PartialCode)
+                await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), L("linux.models.endpoints.delete.keyLeft"));
+            else
+                await ConfirmWindow.ShowNoticeAsync(this,
+                    L("settings.models.deleteFailed.title"), L("linux.models.endpoints.delete.failed"));
         }
-        // The settings write is what makes the endpoint real; a failure here must not leave the
-        // credential behind pointing at an endpoint that was never stored.
-        if (_settings.Save().IsFailure)
-        {
-            _ = _platformServices.CredentialStore.Delete("HyperWhisper", $"CustomEndpoint_{id:D}");
-            return Task.FromResult(false);
-        }
-        return Task.FromResult(true);
+        FocusEndpointRow(endpoint.Id, "ModelRowDeleteEndpoint");
     }
+
+    /// <summary>
+    /// A row action rebuilds the table, which drops the keyboard focus with the old row. Puts it back on
+    /// the button that was used, or on Add Endpoint once the row is gone.
+    /// </summary>
+    private void FocusEndpointRow(Guid id, string buttonName) => Dispatcher.UIThread.Post(() =>
+    {
+        var button = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+            candidate.Name == buttonName
+            && candidate.DataContext is ManagedModelViewModel { CustomEndpoint: { } endpoint } && endpoint.Id == id)
+            ?? this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+                candidate.Name == "ModelAddEndpointButton");
+        button?.Focus();
+    }, DispatcherPriority.Background);
 
     private static MenuItem Checkable(string header, bool isChecked, Action<bool> apply)
     {

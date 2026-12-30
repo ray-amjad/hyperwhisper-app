@@ -209,6 +209,10 @@ pub struct TranscribeParams {
     /// Note the derived `Default` is `false`, i.e. **opted out**: a caller that
     /// forgets this field gets the private answer, not the sharing one.
     pub share_anonymous_speed_data: bool,
+    // ---- repeat counting ----
+    /// Random per-recording id (lower-case UUID v4). Sent only by the
+    /// HyperWhisper Cloud / routed builders; any other value sends no header.
+    pub recording_id: Option<String>,
 }
 
 /// The parsed result of a successful transcription.

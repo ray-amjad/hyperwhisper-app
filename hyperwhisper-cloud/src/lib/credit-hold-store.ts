@@ -2,7 +2,7 @@
 //
 // A hold is credits set aside for one in-flight request or live session, so N
 // concurrent requests on one key cannot each spend the whole balance. Holds
-// live in the cloud's own Upstash database next to the `license:<key>` cache
+// live in the cloud's own Upstash database next to the licence cache
 // they are checked against:
 //
 //   credit_holds:<pool>         HASH  holdId -> held milli-credits
@@ -15,7 +15,8 @@
 //
 // `<pool>` is the credit pool the key spends from: `pool:<credit_pool_id>` when
 // the licence API named one (credits belong to the USER, and one user can own
-// several keys, #2026), else the Account Key itself.
+// several keys, #2026), else `key_sha256:<hash of the Account Key>`: a key NAME
+// never holds the raw key (#2012).
 //
 // Every reservation is ONE Lua script, so the read of the outstanding holds and
 // the write of the new one are atomic: two requests racing for the last credit
@@ -32,6 +33,8 @@
 // `mock.module` (see the note at the top of `./redis-core`); its client
 // arrives through a factory, and `credit-hold-store-memory.ts` is the in-memory
 // twin the route suites use.
+
+import { hashAccountKey, licenseCacheKey } from './license-cache-key';
 
 /** Credits as integer milli-credits. */
 export function toMilliCredits(credits: number): number {
@@ -103,7 +106,7 @@ export const CREDIT_POOL_ACCOUNT_PREFIX = 'pool:';
 /**
  * Where `cacheLicense` keeps the latest balance the licence API reported for
  * ANY key of one credit pool (#2026). Same `{ credits, cachedAt }` JSON and TTL
- * as the `license:<key>` entry it is written next to.
+ * as the licence entry it is written next to.
  */
 export function creditPoolBalanceKey(creditPoolId: string): string {
   return `credit_pool_balance:${creditPoolId}`;
@@ -164,21 +167,23 @@ export function holdKeys(
   account: string,
   licenseKey: string = account,
 ): { holds: string; expiry: string; license: string; poolBalance: string } {
-  const license = `license:${licenseKey}`;
+  const license = licenseCacheKey(licenseKey);
+  const pooled = account.startsWith(CREDIT_POOL_ACCOUNT_PREFIX);
+  const name = pooled ? account : `key_sha256:${hashAccountKey(account)}`;
   return {
-    holds: `credit_holds:${account}`,
-    expiry: `credit_holds_expiry:${account}`,
+    holds: `credit_holds:${name}`,
+    expiry: `credit_holds_expiry:${name}`,
     // The SAME key `redis-core.ts` caches the balance under. The script reads it
     // so a settle that lowered the cached balance after this request authed is
     // still seen: auth can read the balance seconds before the reservation runs
     // (a long upload sits between them on /transcribe).
     license,
     // A key's own cache is not enough on a pool: a settle on key A rewrites
-    // only `license:A`, so key B's entry keeps the balance from before A spent.
+    // only key A's entry, so key B's entry keeps the balance from before A spent.
     // The pool entry is the latest balance any of the user's keys was told, so
     // the script caps by it too. An unpooled hold has no pool entry; it reads
     // its own licence entry twice instead, which changes nothing.
-    poolBalance: account.startsWith(CREDIT_POOL_ACCOUNT_PREFIX)
+    poolBalance: pooled
       ? creditPoolBalanceKey(account.slice(CREDIT_POOL_ACCOUNT_PREFIX.length))
       : license,
   };

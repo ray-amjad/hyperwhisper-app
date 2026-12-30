@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
@@ -27,10 +25,9 @@ import { authClient } from "@/src/lib/auth-client";
  *    there before changing either file.
  *
  *    This is now the ONLY thing that rolls the session. Server-side reads
- *    (`server/api/trpc.ts`, `app/api/customer/profile/route.ts`, every Server
- *    Component) all go through `getSessionFromCtx`, which hard-codes
+ *    (portal loaders and API handlers) all go through `getSessionFromCtx`, which hard-codes
  *    `method: "GET"`, so none of them refresh anything. That is deliberate — it
- *    is what makes it impossible for an RSC read to consume the refresh window
+ *    is what makes it impossible for a loader read to consume the refresh window
  *    and strand the cookie — but it does mean deleting this component silently
  *    reverts the portal to a hard 90-day deadline. It is mounted in the segment
  *    layout, so the guarantee holds for every page in the segment, now and
@@ -42,8 +39,8 @@ import { authClient } from "@/src/lib/auth-client";
  *    nothing re-renders it. An admin's open `/user/customers` would keep
  *    showing the sidebar and the grant / addCredits / refund controls after
  *    their access was revoked. The mutations themselves are safe — every one
- *    goes through `adminProcedure`, which re-reads the session from the DB —
- *    but the UI would be lying, and there is no global 401 handler on the tRPC
+ *    goes through `requireAdmin`, which re-reads the session from the DB —
+ *    but the UI would be lying, and there is no global 401 handler on the screen API
  *    client to catch it.
  *
  *    So this component acts on the result instead of discarding it. A settled,

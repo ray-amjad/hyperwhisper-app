@@ -72,7 +72,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
  * out of `buyCredits`, not out of `cloudCreditsCard`, and only the namespace in
  * the echoed string can prove which one the card asked for.
  */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>
@@ -124,18 +124,18 @@ moduleMock.module(
 // under this tsconfig. Same rule the other mock.module tests here document.
 const CARD_PATH = "../components/customer/dashboard/CloudCreditsCard.tsx";
 
-const LICENSE_KEY = "HW-TEST-0000-1111-2222";
+const KEY_ID = "11111111-1111-4111-8111-111111111111";
 
 type CloudCreditsCard = (props: {
   totalCredits: number;
   totalMinutesRemaining: number;
   creditsPerMinute: number;
-  activeLicenseKey: string | null;
+  topUpKeyId: string | null;
 }) => ReactElement;
 
 /** Renders the real card exactly as the dashboard does. */
 async function renderCard(
-  activeLicenseKey: string | null = LICENSE_KEY,
+  topUpKeyId: string | null = KEY_ID,
   totalMinutesRemaining = 42,
 ): Promise<void> {
   const { default: CloudCreditsCard } = (await import(CARD_PATH)) as {
@@ -147,7 +147,7 @@ async function renderCard(
       totalCredits: 12345,
       totalMinutesRemaining,
       creditsPerMinute: 100,
-      activeLicenseKey,
+      topUpKeyId,
     }),
   );
 }
@@ -176,7 +176,7 @@ test("the handler is built with every collaborator the seam needs", async () => 
   assert.ok(request, "the card never called the factory");
   // The licence key goes through NULLABLE and unchecked: the factory owns the
   // no-licence refusal so no component can forget it.
-  assert.equal(request.licenseKey, LICENSE_KEY);
+  assert.equal(request.accountKeyId, KEY_ID);
   assert.equal(typeof request.fetchImpl, "function");
   assert.equal(typeof request.navigate, "function");
   assert.equal(typeof request.reportError, "function");
@@ -195,10 +195,10 @@ test("a null licence key still reaches the factory, unchecked", async () => {
   await renderCard(null);
 
   // Not `factoryCalls.length === 0`: a card that re-grew its own
-  // `if (!activeLicenseKey) return` would give the seam two owners for one
+  // `if (!topUpKeyId) return` would give the seam two owners for one
   // rule and two ways for them to disagree.
   assert.equal(factoryCalls.length, 1);
-  assert.equal(factoryCalls[0]?.licenseKey, null);
+  assert.equal(factoryCalls[0]?.accountKeyId, null);
 });
 
 test("the failure copy comes from the buyCredits namespace, not the card's", async () => {
@@ -226,7 +226,7 @@ test("the view's first paint is idle, unfailed and fully labelled", async () => 
   // is tested on its own.
   assert.equal(view.loadingTier, null);
   assert.equal(view.error, null);
-  assert.equal(view.activeLicenseKey, LICENSE_KEY);
+  assert.equal(view.canTopUp, true);
   // Every string is pre-formatted here, because the View can call no hook.
   assert.equal(view.labels.title, "cloudCreditsCard.title");
   assert.equal(view.labels.topUp, "cloudCreditsCard.topUp");
@@ -346,7 +346,7 @@ test("a customer with no minutes left is handed no minutes line at all", async (
   // interpolated the string unconditionally and the View separately re-tested
   // `totalMinutesRemaining > 0`. The label now carries the answer, so a caller
   // cannot paint `~0 minutes remaining` by forgetting the second test.
-  await renderCard(LICENSE_KEY, 0);
+  await renderCard(KEY_ID, 0);
 
   assert.equal(viewRenders[0]?.labels.minutesRemaining, null);
   // The balance itself is unconditional and still there, so the null above is
@@ -355,7 +355,7 @@ test("a customer with no minutes left is handed no minutes line at all", async (
 });
 
 test("a customer with minutes left is handed the interpolated line", async () => {
-  await renderCard(LICENSE_KEY, 42);
+  await renderCard(KEY_ID, 42);
 
   // The positive control. `t` echoes `namespace.key` here, so this proves the
   // card asked for its own `cloudCreditsCard.minutesRemaining` and no other.
