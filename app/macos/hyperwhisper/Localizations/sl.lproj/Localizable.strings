@@ -904,6 +904,8 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "transcription.error.providerNotAvailable" = "Ponudnik prepisa ni dostopen. Preveri nastavitve in poskusi znova.";
 "transcription.error.providerNotAvailable.provider" = "%@ ni dostopen. Preveri nastavitve in poskusi znova.";
 "transcription.error.providerNotAvailable.detail" = "%@ ni dostopen: %@";
+"transcription.error.speechAsset.unsupported" = "Ta jezik ni podprt. Izberite drug jezik.";
+"transcription.error.speechAsset.installation" = "Virov za prepoznavanje govora ni bilo mogoče namestiti. Poskusite znova.";
 "transcription.error.modelNotDownloaded" = "Prosimo, najprej prenesi model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Način %1$@ uporablja model %2$@, ki ni prenesen. Prenesi ga v Knjižnici modelov.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ ni prenesen. Prenesi ga v Knjižnici modelov.";

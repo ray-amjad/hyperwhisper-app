@@ -32,6 +32,7 @@ struct TranscriptDeduplicationRulesTests {
         var text: String = "seeded text"
         var transcribedText: String? = nil
         var path: String
+        var recordingID: String? = nil
     }
 
     private struct Row: Sendable, Equatable {
@@ -51,6 +52,7 @@ struct TranscriptDeduplicationRulesTests {
             transcript.date = seed.date
             transcript.duration = seed.duration
             transcript.audioFilePath = seed.path
+            transcript.recordingID = seed.recordingID
             transcript.setValue(seed.status, forKey: "status")
             transcript.setValue(seed.transcribedText, forKey: "transcribedText")
             return id
@@ -92,6 +94,7 @@ struct TranscriptDeduplicationRulesTests {
         _ writer: Writer,
         path: String,
         duration: TimeInterval,
+        recordingID: String? = nil,
         in persistence: PersistenceController
     ) async throws -> UUID? {
         switch writer {
@@ -100,14 +103,17 @@ struct TranscriptDeduplicationRulesTests {
                 duration: duration,
                 mode: "Dedup",
                 audioFilePath: path,
-                trimmedAudioPath: nil
+                trimmedAudioPath: nil,
+                recordingID: recordingID
             ))
             let context = persistence.container.newBackgroundContext()
             return await context.perform {
                 (try? context.existingObject(with: objectID) as? Transcript)?.id
             }
         case .viewContext:
-            return persistence.createProcessingTranscript(duration: duration, mode: "Dedup", audioFilePath: path).id
+            return persistence.createProcessingTranscript(
+                duration: duration, mode: "Dedup", audioFilePath: path, recordingID: recordingID
+            ).id
         }
     }
 
@@ -117,14 +123,15 @@ struct TranscriptDeduplicationRulesTests {
         let persistence = PersistenceController(inMemory: true)
         let path = "/tmp/hw-909-reuse-\(writer).wav"
         let now = Date()
+        let recordingID = RecordingID.make()
         let ids = try seed([
-            Seed(status: "processing", date: now.addingTimeInterval(-600), duration: 2, path: path),
-            Seed(status: "processing", date: now.addingTimeInterval(-60), duration: 2, path: path),
+            Seed(status: "processing", date: now.addingTimeInterval(-600), duration: 2, path: path, recordingID: recordingID),
+            Seed(status: "processing", date: now.addingTimeInterval(-60), duration: 2, path: path, recordingID: recordingID),
             Seed(status: "completed", date: now.addingTimeInterval(-30), duration: 2, path: path),
         ], in: persistence)
 
         // Rows saved by older builds may have lost trailing whitespace.
-        let reusedID = try await createProcessing(writer, path: path + " ", duration: 5, in: persistence)
+        let reusedID = try await createProcessing(writer, path: path + " ", duration: 5, recordingID: recordingID, in: persistence)
 
         #expect(reusedID == ids[1], "the newest processing row is the one reused")
         let original = await rows(for: path, in: persistence)
@@ -133,6 +140,25 @@ struct TranscriptDeduplicationRulesTests {
         #expect(reused.map(\.id) == [ids[1]])
         #expect(Set(left.map(\.id)) == [ids[1], ids[2]], "the older processing duplicate goes; the completed row stays")
         #expect(left.first { $0.id == ids[1] }?.status == "processing")
+    }
+
+    @MainActor
+    @Test(arguments: Writer.allCases)
+    func aTrimmedPathAloneDoesNotIdentifyTheRecording(_ writer: Writer) async throws {
+        let incomingIDs: [String?] = [nil, RecordingID.make()]
+        for incomingID in incomingIDs {
+            let persistence = PersistenceController(inMemory: true)
+            let path = "/tmp/hw-distinct-\(writer).wav"
+            let original = try #require(try await createProcessing(writer, path: path, duration: 3, in: persistence))
+            let padded = try #require(try await createProcessing(
+                writer, path: path + " ", duration: 3, recordingID: incomingID, in: persistence
+            ))
+            #expect(padded != original)
+            let unpaddedRows = await rows(for: path, in: persistence)
+            let paddedRows = await rows(for: path + " ", in: persistence)
+            #expect(unpaddedRows.map(\.id) == [original])
+            #expect(paddedRows.map(\.id) == [padded])
+        }
     }
 
     @MainActor

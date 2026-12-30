@@ -904,6 +904,8 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "transcription.error.providerNotAvailable" = "Transcriptieprovider is niet beschikbaar. Controleer je instellingen en probeer het opnieuw.";
 "transcription.error.providerNotAvailable.provider" = "%@ is niet beschikbaar. Controleer je instellingen en probeer het opnieuw.";
 "transcription.error.providerNotAvailable.detail" = "%@ is niet beschikbaar: %@";
+"transcription.error.speechAsset.unsupported" = "Deze taal wordt niet ondersteund. Kies een andere taal.";
+"transcription.error.speechAsset.installation" = "De bestanden voor spraakherkenning konden niet worden geïnstalleerd. Probeer het opnieuw.";
 "transcription.error.modelNotDownloaded" = "Download eerst een model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "De modus %1$@ gebruikt %2$@, dat niet is gedownload. Download het in de Modellenbibliotheek.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ is niet gedownload. Download het in de Modellenbibliotheek.";

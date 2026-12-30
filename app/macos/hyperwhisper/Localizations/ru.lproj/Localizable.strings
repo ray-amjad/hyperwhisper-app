@@ -904,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "Провайдер транскрипции недоступен. Проверьте параметры и повторите попытку.";
 "transcription.error.providerNotAvailable.provider" = "%@ недоступен. Проверьте параметры и повторите попытку.";
 "transcription.error.providerNotAvailable.detail" = "%@ недоступен: %@";
+"transcription.error.speechAsset.unsupported" = "Этот язык не поддерживается. Выберите другой язык.";
+"transcription.error.speechAsset.installation" = "Не удалось установить ресурсы для распознавания речи. Повторите попытку.";
 "transcription.error.modelNotDownloaded" = "Пожалуйста, сначала загрузите модель";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Режим %1$@ использует модель %2$@, которая не загружена. Загрузите её в Библиотеке моделей.";
 "transcription.error.modelNotDownloaded.model" = "Модель %1$@ не загружена. Загрузите её в Библиотеке моделей.";

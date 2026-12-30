@@ -904,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "Ο πάροχος μεταγραφής δεν είναι διαθέσιμος. Ελέγξτε τις ρυθμίσεις σας και δοκιμάστε ξανά.";
 "transcription.error.providerNotAvailable.provider" = "Ο %@ δεν είναι διαθέσιμος. Ελέγξτε τις ρυθμίσεις σας και δοκιμάστε ξανά.";
 "transcription.error.providerNotAvailable.detail" = "Ο %@ δεν είναι διαθέσιμος: %@";
+"transcription.error.speechAsset.unsupported" = "Αυτή η γλώσσα δεν υποστηρίζεται. Επιλέξτε άλλη γλώσσα.";
+"transcription.error.speechAsset.installation" = "Δεν ήταν δυνατή η εγκατάσταση των πόρων αναγνώρισης ομιλίας. Δοκιμάστε ξανά.";
 "transcription.error.modelNotDownloaded" = "Παρακαλώ κάντε λήψη ενός μοντέλου πρώτα";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Η λειτουργία %1$@ χρησιμοποιεί το μοντέλο %2$@, το οποίο δεν έχει ληφθεί. Κάντε λήψη του από τη Βιβλιοθήκη μοντέλων.";
 "transcription.error.modelNotDownloaded.model" = "Το μοντέλο %1$@ δεν έχει ληφθεί. Κάντε λήψη του από τη Βιβλιοθήκη μοντέλων.";

@@ -904,6 +904,8 @@ Przed usunięciem zaktualizuj te tryby, aby korzystały z innego modelu.";
 "transcription.error.providerNotAvailable" = "Dostawca transkrypcji nie jest dostępny. Sprawdź ustawienia i spróbuj ponownie.";
 "transcription.error.providerNotAvailable.provider" = "%@ nie jest dostępny. Sprawdź ustawienia i spróbuj ponownie.";
 "transcription.error.providerNotAvailable.detail" = "%@ nie jest dostępny: %@";
+"transcription.error.speechAsset.unsupported" = "Ten język nie jest obsługiwany. Wybierz inny język.";
+"transcription.error.speechAsset.installation" = "Nie udało się zainstalować zasobów rozpoznawania mowy. Spróbuj ponownie.";
 "transcription.error.modelNotDownloaded" = "Najpierw pobierz model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Tryb %1$@ używa modelu %2$@, który nie jest pobrany. Pobierz go w Bibliotece modeli.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ nie jest pobrany. Pobierz go w Bibliotece modeli.";

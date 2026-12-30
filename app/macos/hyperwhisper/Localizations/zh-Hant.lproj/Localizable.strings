@@ -904,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "轉錄提供商不可用。檢查您的設定並再試一次。";
 "transcription.error.providerNotAvailable.provider" = "%@ 不可用。檢查您的設定並再試一次。";
 "transcription.error.providerNotAvailable.detail" = "%@ 不可用：%@";
+"transcription.error.speechAsset.unsupported" = "不支援此語言。請選擇其他語言。";
+"transcription.error.speechAsset.installation" = "無法安裝語音辨識所需的資源。請再試一次。";
 "transcription.error.modelNotDownloaded" = "請先下載模型";
 "transcription.error.modelNotDownloaded.modelAndMode" = "模式「%1$@」使用的 %2$@ 尚未下載。請在模型庫中下載。";
 "transcription.error.modelNotDownloaded.model" = "%1$@ 尚未下載。請在模型庫中下載。";

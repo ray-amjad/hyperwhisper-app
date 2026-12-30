@@ -225,8 +225,18 @@ struct MissingModelNamedTests {
             #expect(InlineErrorToast.Action.forError(error, modelID: "apple-speech-analyzer") == nil)
             #expect(!error.isRetryable)
             #expect(!pipeline.shouldCaptureTranscriptionErrorInSentry(error))
-            #expect(error.localizedDescription.contains(failure.rawValue))
+            #expect(error.localizedDescription.contains(failure.localizedReason()))
         }
+    }
+
+    @Test func speechAssetReasonsAreLocalizedInFrench() throws {
+        let path = try #require(Bundle.main.path(forResource: "fr", ofType: "lproj"))
+        let french = try #require(Bundle(path: path))
+        typealias Failure = TranscriptionError.SpeechAssetFailure
+        #expect(Failure.unsupported.localizedReason(in: french) ==
+            "Cette langue n’est pas prise en charge. Choisissez une autre langue.")
+        #expect(Failure.installation.localizedReason(in: french) ==
+            "Impossible d’installer les ressources de reconnaissance vocale. Réessayez.")
     }
 
     /// Only downloadable engines can direct the user to Model Library.

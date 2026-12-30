@@ -904,6 +904,8 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "transcription.error.providerNotAvailable" = "Pembekal transkripsi tidak tersedia. Periksa tetapan anda dan cuba lagi.";
 "transcription.error.providerNotAvailable.provider" = "%@ tidak tersedia. Periksa tetapan anda dan cuba lagi.";
 "transcription.error.providerNotAvailable.detail" = "%@ tidak tersedia: %@";
+"transcription.error.speechAsset.unsupported" = "Bahasa ini tidak disokong. Pilih bahasa lain.";
+"transcription.error.speechAsset.installation" = "Sumber pengecaman pertuturan tidak dapat dipasang. Cuba lagi.";
 "transcription.error.modelNotDownloaded" = "Sila muat turun model dahulu";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Mod %1$@ menggunakan %2$@, yang belum dimuat turun. Muat turunnya dalam Pustaka Model.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ belum dimuat turun. Muat turunnya dalam Pustaka Model.";

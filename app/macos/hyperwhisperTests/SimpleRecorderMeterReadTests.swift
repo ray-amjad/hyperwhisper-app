@@ -508,6 +508,10 @@ struct SimpleRecorderMeterReadTests {
         let detach = try #require(body.range(of: "sessionManager.detachCurrentSession()"))
         let wait = try #require(body.range(of: "await simpleRecorder.stopRecording()"))
         #expect(detach.lowerBound < wait.lowerBound)
+        let baseline = try #require(body.range(of: "let initialInputGeneration = defaultInputAtStart"))
+        let comparison = try #require(body.range(of: "deviceManager.defaultInputGeneration != initialInputGeneration"))
+        #expect(baseline.lowerBound < wait.lowerBound)
+        #expect(wait.upperBound < comparison.lowerBound)
 
         let afterWait = String(body[wait.upperBound...])
         for shared in ["self.finalURL", "self.rawURL", " rawURL = nil", "resolveCurrentSession()",

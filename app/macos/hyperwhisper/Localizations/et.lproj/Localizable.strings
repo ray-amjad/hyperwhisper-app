@@ -904,6 +904,8 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "transcription.error.providerNotAvailable" = "Transkriptsiooni pakkuja ei ole saadaval. Kontrollige oma seadeid ja proovige uuesti.";
 "transcription.error.providerNotAvailable.provider" = "%@ ei ole saadaval. Kontrollige oma seadeid ja proovige uuesti.";
 "transcription.error.providerNotAvailable.detail" = "%@ ei ole saadaval: %@";
+"transcription.error.speechAsset.unsupported" = "Seda keelt ei toetata. Vali mõni muu keel.";
+"transcription.error.speechAsset.installation" = "Kõnetuvastuse ressursse ei saanud installida. Proovi uuesti.";
 "transcription.error.modelNotDownloaded" = "Palun laadige mudel alla esmalt";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režiim %1$@ kasutab mudelit %2$@, mis pole alla laaditud. Laadige see alla Mudelikogust.";
 "transcription.error.modelNotDownloaded.model" = "Mudel %1$@ pole alla laaditud. Laadige see alla Mudelikogust.";

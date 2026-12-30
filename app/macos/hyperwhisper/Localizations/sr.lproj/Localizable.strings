@@ -904,6 +904,8 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "transcription.error.providerNotAvailable" = "Добављач транскрипције није доступан. Провери своје поставке и покушај поново.";
 "transcription.error.providerNotAvailable.provider" = "%@ није доступан. Провери своје поставке и покушај поново.";
 "transcription.error.providerNotAvailable.detail" = "%@ није доступан: %@";
+"transcription.error.speechAsset.unsupported" = "Овај језик није подржан. Изаберите други језик.";
+"transcription.error.speechAsset.installation" = "Није могуће инсталирати ресурсе за препознавање говора. Покушајте поново.";
 "transcription.error.modelNotDownloaded" = "Молимо прво преузми модел";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Режим %1$@ користи модел %2$@, који није преузет. Преузми га у Библиотеци модела.";
 "transcription.error.modelNotDownloaded.model" = "Модел %1$@ није преузет. Преузми га у Библиотеци модела.";

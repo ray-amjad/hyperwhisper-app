@@ -1370,7 +1370,6 @@ class AIPostProcessor: ObservableObject {
         // STEP 7: Log request details
         AppLogger.transcription.info("Starting custom endpoint post-processing")
         AppLogger.network.info("POST custom endpoint")
-        AppLogger.network.debug("Model: \(endpoint.modelName, privacy: .public)")
 
         // STEP 8: Perform request with retry logic
         let config = RetryConfiguration.postProcessing

@@ -904,6 +904,8 @@ Perbarui mode-mode ini untuk menggunakan model yang berbeda sebelum menghapus.";
 "transcription.error.providerNotAvailable" = "Penyedia transkripsi tidak tersedia. Periksa pengaturan Anda dan coba lagi.";
 "transcription.error.providerNotAvailable.provider" = "%@ tidak tersedia. Periksa pengaturan Anda dan coba lagi.";
 "transcription.error.providerNotAvailable.detail" = "%@ tidak tersedia: %@";
+"transcription.error.speechAsset.unsupported" = "Bahasa ini tidak didukung. Pilih bahasa lain.";
+"transcription.error.speechAsset.installation" = "Sumber daya pengenalan ucapan tidak dapat diinstal. Coba lagi.";
 "transcription.error.modelNotDownloaded" = "Silakan unduh model terlebih dahulu";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Mode %1$@ menggunakan %2$@, yang belum diunduh. Unduh di Perpustakaan Model.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ belum diunduh. Unduh di Perpustakaan Model.";

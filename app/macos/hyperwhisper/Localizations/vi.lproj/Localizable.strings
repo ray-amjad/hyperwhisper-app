@@ -904,6 +904,8 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "transcription.error.providerNotAvailable" = "Nhà cung cấp chuyển đổi không có sẵn. Kiểm tra cài đặt của bạn và thử lại.";
 "transcription.error.providerNotAvailable.provider" = "%@ không có sẵn. Kiểm tra cài đặt của bạn và thử lại.";
 "transcription.error.providerNotAvailable.detail" = "%@ không có sẵn: %@";
+"transcription.error.speechAsset.unsupported" = "Ngôn ngữ này không được hỗ trợ. Hãy chọn ngôn ngữ khác.";
+"transcription.error.speechAsset.installation" = "Không thể cài đặt tài nguyên nhận dạng giọng nói. Hãy thử lại.";
 "transcription.error.modelNotDownloaded" = "Vui lòng tải xuống một mô hình trước tiên";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Chế độ %1$@ dùng %2$@, mô hình này chưa được tải xuống. Hãy tải xuống trong Thư viện mô hình.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ chưa được tải xuống. Hãy tải xuống trong Thư viện mô hình.";

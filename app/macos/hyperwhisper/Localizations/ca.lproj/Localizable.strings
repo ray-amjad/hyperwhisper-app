@@ -904,6 +904,8 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "transcription.error.providerNotAvailable" = "El proveïdor de transcripció no està disponible. Comproveu la configuració i torneu-ho a provar.";
 "transcription.error.providerNotAvailable.provider" = "%@ no està disponible. Comproveu la configuració i torneu-ho a provar.";
 "transcription.error.providerNotAvailable.detail" = "%@ no està disponible: %@";
+"transcription.error.speechAsset.unsupported" = "Aquest idioma no és compatible. Tria’n un altre.";
+"transcription.error.speechAsset.installation" = "No s’han pogut instal·lar els recursos de reconeixement de veu. Torna-ho a provar.";
 "transcription.error.modelNotDownloaded" = "Descarregueu primer un model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "El mode %1$@ utilitza %2$@, que no està descarregat. Descarregueu-lo a Biblioteca de models.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ no està descarregat. Descarregueu-lo a Biblioteca de models.";

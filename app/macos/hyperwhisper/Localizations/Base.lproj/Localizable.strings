@@ -941,6 +941,8 @@
 "transcription.error.providerNotAvailable" = "Transcription provider is not available. Check your settings and try again.";
 "transcription.error.providerNotAvailable.provider" = "%@ is not available. Check your settings and try again.";
 "transcription.error.providerNotAvailable.detail" = "%@ is not available: %@";
+"transcription.error.speechAsset.unsupported" = "This language is unsupported. Choose another language.";
+"transcription.error.speechAsset.installation" = "Speech assets could not be installed. Try again.";
 "transcription.error.modelNotDownloaded" = "Please download a model first";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ uses %2$@, which is not downloaded. Download it in Model Library.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ is not downloaded. Download it in Model Library.";

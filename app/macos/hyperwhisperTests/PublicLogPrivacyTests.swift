@@ -42,6 +42,7 @@ struct PublicLogPrivacyTests {
             let code = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/\(file).swift")
             for line in code.components(separatedBy: "\n") where line.contains("privacy: .public") {
                 #expect(!line.contains("endpoint.displayURL") && !line.contains("endpoint.name"))
+                #expect(!line.contains("endpoint.modelName") && !line.contains("verdict.model"))
                 if file == "CustomPostProcessingManager" {
                     #expect(!line.contains("errorBody") && !line.contains("preview"))
                     #expect(!line.contains(".name,") && !line.contains(#"\(name,"#))

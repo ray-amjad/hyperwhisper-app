@@ -904,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "Постачальник транскрипції недоступний. Перевірте параметри та спробуйте ще раз.";
 "transcription.error.providerNotAvailable.provider" = "%@ недоступний. Перевірте параметри та спробуйте ще раз.";
 "transcription.error.providerNotAvailable.detail" = "%@ недоступний: %@";
+"transcription.error.speechAsset.unsupported" = "Ця мова не підтримується. Виберіть іншу мову.";
+"transcription.error.speechAsset.installation" = "Не вдалося встановити ресурси для розпізнавання мовлення. Спробуйте ще раз.";
 "transcription.error.modelNotDownloaded" = "Будь ласка, спочатку завантажте модель";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Режим %1$@ використовує модель %2$@, яку не завантажено. Завантажте її в Бібліотеці моделей.";
 "transcription.error.modelNotDownloaded.model" = "Модель %1$@ не завантажено. Завантажте її в Бібліотеці моделей.";

@@ -72,11 +72,13 @@ struct PendingRetrySavesTranscriptTests {
 
     /// The row the stop flow writes when the recorded file cannot be read.
     @MainActor
-    private func makeFailedRow(in persistence: PersistenceController) async throws -> NSManagedObjectID {
+    private func makeFailedRow(
+        in persistence: PersistenceController, path: String = Self.audioPath
+    ) async throws -> NSManagedObjectID {
         let id = await persistence.createFailedTranscriptInBackground(
             duration: 4.2,
             mode: "LocNemo",
-            audioFilePath: Self.audioPath,
+            audioFilePath: path,
             failedReason: "Audio file could not be read",
             errorText: "Error: Audio file could not be read"
         )
@@ -169,6 +171,40 @@ struct PendingRetrySavesTranscriptTests {
         #expect(row.text == "The quick brown fox.")
         #expect(row.postProcessedText == "The quick brown fox.")
         #expect(row.transcribedText == "the quick brown fox")
+    }
+
+    @MainActor
+    @Test(arguments: [true, false])
+    func deletionWhileSavingDoesNotRecreateTheFailedRow(success: Bool) async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let audioURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        let failedID = try await makeFailedRow(in: persistence, path: audioURL.path)
+        let context = persistence.container.viewContext
+        let row = try #require(try context.existingObject(with: failedID) as? Transcript)
+        let state = AppState()
+        state.pendingRetryAudioPath = audioURL.path
+        state.pendingRetriesRunning = 1
+        // The helper must suspend on the row write before it can update the row.
+        let write = Task<NSManagedObjectID?, Never> { @MainActor in
+            persistence.deleteTranscript(row)
+            return failedID
+        }
+        let savedID: NSManagedObjectID?
+        if success {
+            savedID = await RecordingTranscriptionFlow.savePendingRetryTranscript(
+                makeResult(postProcessed: false), failedRowWrite: write, audioURL: audioURL,
+                modeName: nil, persistence: persistence, canCreateFallback: { !state.pendingRetryDeleted }
+            )
+        } else {
+            savedID = await RecordingTranscriptionFlow.savePendingRetryFailure(
+                TranscriptionError.noSpeechDetected, failedRowWrite: write, audioURL: audioURL,
+                modeName: nil, persistence: persistence, canCreateFallback: { !state.pendingRetryDeleted }
+            )
+        }
+        #expect(state.pendingRetryDeleted)
+        state.pendingRetriesRunning = 0
+        #expect(savedID == nil)
+        #expect(await rows(in: persistence).isEmpty)
     }
 
     /// No failed row (no write was handed over): the transcript is still
@@ -316,6 +352,10 @@ struct PendingRetrySavesTranscriptTests {
         #expect(success.contains("failedRowWrite: failedRowWrite"),
                 "the retry no longer completes the failed row: \(success)")
         #expect(success.contains("appState.pendingRetryFailedRowWrite"), "\(success)")
+        let save = try #require(success.range(of: "await Self.savePendingRetryTranscript("))
+        let clear = try #require(success.range(of: "appState.pendingRetryAudioPath = nil"))
+        #expect(save.lowerBound < clear.lowerBound)
+        #expect(success[save.upperBound...].contains("canCreateFallback:"))
     }
 
     /// A stale retry must still write nothing (#1276): delivery and the save

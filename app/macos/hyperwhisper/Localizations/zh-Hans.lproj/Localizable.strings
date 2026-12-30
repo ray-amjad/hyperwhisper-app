@@ -905,6 +905,8 @@
 "transcription.error.providerNotAvailable" = "转写提供商不可用。请检查设置并重试。";
 "transcription.error.providerNotAvailable.provider" = "%@ 不可用。请检查设置并重试。";
 "transcription.error.providerNotAvailable.detail" = "%@ 不可用：%@";
+"transcription.error.speechAsset.unsupported" = "不支持此语言。请选择其他语言。";
+"transcription.error.speechAsset.installation" = "无法安装语音识别所需的资源。请重试。";
 "transcription.error.modelNotDownloaded" = "请先下载模型";
 "transcription.error.modelNotDownloaded.modelAndMode" = "模式“%1$@”使用的 %2$@ 尚未下载。请在模型库中下载。";
 "transcription.error.modelNotDownloaded.model" = "%1$@ 尚未下载。请在模型库中下载。";

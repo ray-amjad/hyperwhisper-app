@@ -110,7 +110,8 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         switch self {
         case .providerNotAvailable(let provider, let reason):
             if let provider = provider, let reason = reason {
-                return "transcription.error.providerNotAvailable.detail".localized(arguments: provider, reason)
+                let detail = speechAssetFailure?.localizedReason() ?? reason
+                return "transcription.error.providerNotAvailable.detail".localized(arguments: provider, detail)
             } else if let provider = provider {
                 return "transcription.error.providerNotAvailable.provider".localized(arguments: provider)
             }
@@ -211,15 +212,27 @@ enum TranscriptionError: LocalizedError, CustomNSError {
         case unsupported = "This language is unsupported. Choose another language."
         case installation = "Speech assets could not be installed. Try again."
 
+        // Keep the reason stable for classification and Local API clients.
         var error: TranscriptionError {
             .providerNotAvailable(provider: "Apple Speech", reason: rawValue)
         }
+
+        func localizedReason(in bundle: Bundle = .main) -> String {
+            let key: String
+            switch self {
+            case .unsupported: key = "transcription.error.speechAsset.unsupported"
+            case .installation: key = "transcription.error.speechAsset.installation"
+            }
+            return bundle.localizedValueIfPresent(forKey: key) ?? rawValue
+        }
     }
 
-    var isSpeechAssetFailure: Bool {
-        guard case .providerNotAvailable(let provider, let reason?) = self, provider == "Apple Speech" else { return false }
-        return SpeechAssetFailure(rawValue: reason) != nil
+    private var speechAssetFailure: SpeechAssetFailure? {
+        guard case .providerNotAvailable(let provider, let reason?) = self, provider == "Apple Speech" else { return nil }
+        return SpeechAssetFailure(rawValue: reason)
     }
+
+    var isSpeechAssetFailure: Bool { speechAssetFailure != nil }
 
     /// Whether this error is retryable
     var isRetryable: Bool {

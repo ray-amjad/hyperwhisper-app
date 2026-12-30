@@ -215,7 +215,6 @@ extension RecordingTranscriptionFlow {
             let pasteStart = Date()
             appState.lastTranscription = transcriptionResult.text
             appState.recordingState = .idle
-            appState.pendingRetryAudioPath = nil
             // The recording's session ended at its stop: no onboarding
             // gate of its own is left, and a newer session would have
             // superseded this retry.
@@ -234,8 +233,15 @@ extension RecordingTranscriptionFlow {
                 audioURL: audioURL,
                 modeName: transcriptionMode.name,
                 recordingID: recordingID,
-                persistence: persistence
+                persistence: persistence,
+                canCreateFallback: { appState.pendingRetryAudioPath == path && !appState.pendingRetryDeleted }
             )
+
+            // History needs the path throughout the save. A newer retry may own it now.
+            if activePendingRetry == identity, appState.pendingRetryAudioPath == path {
+                guard !appState.pendingRetryDeleted else { return }
+                appState.pendingRetryAudioPath = nil
+            }
 
             // Same storage step as a dictation's success: the row now holds a
             // completed transcript, so its WAV may be compressed to M4A.
@@ -275,7 +281,8 @@ extension RecordingTranscriptionFlow {
                         modelId: transcriptionMode.model
                     ),
                     recordingID: recordingID,
-                    persistence: persistence
+                    persistence: persistence,
+                    canCreateFallback: { appState.pendingRetryAudioPath == path && !appState.pendingRetryDeleted }
                 )
 
                 // The save suspends; a newer flow may own the dialog now.

@@ -904,6 +904,8 @@ Prije brisanja ažurirajte ove načine rada da koriste drugi model.";
 "transcription.error.providerNotAvailable" = "Pružatelj usluga transkripcije nije dostupan. Provjerite svoje postavke i pokušajte ponovno.";
 "transcription.error.providerNotAvailable.provider" = "%@ nije dostupan. Provjerite svoje postavke i pokušajte ponovno.";
 "transcription.error.providerNotAvailable.detail" = "%@ nije dostupan: %@";
+"transcription.error.speechAsset.unsupported" = "Ovaj jezik nije podržan. Odaberite drugi jezik.";
+"transcription.error.speechAsset.installation" = "Nije moguće instalirati resurse za prepoznavanje govora. Pokušajte ponovno.";
 "transcription.error.modelNotDownloaded" = "Molimo prvo preuzmite model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Način %1$@ koristi model %2$@, koji nije preuzet. Preuzmite ga u Knjižnici modela.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ nije preuzet. Preuzmite ga u Knjižnici modela.";

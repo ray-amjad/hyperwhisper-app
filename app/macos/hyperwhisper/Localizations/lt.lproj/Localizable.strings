@@ -904,6 +904,8 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "transcription.error.providerNotAvailable" = "Transkriptsiniu teikėjas nėra pasiekiamas. Patikrinkite savo nustatymus ir bandykite iš naujo.";
 "transcription.error.providerNotAvailable.provider" = "%@ nėra pasiekiama. Patikrinkite savo nustatymus ir bandykite iš naujo.";
 "transcription.error.providerNotAvailable.detail" = "%@ nėra pasiekiama: %@";
+"transcription.error.speechAsset.unsupported" = "Ši kalba nepalaikoma. Pasirinkite kitą kalbą.";
+"transcription.error.speechAsset.installation" = "Nepavyko įdiegti kalbos atpažinimo išteklių. Bandykite dar kartą.";
 "transcription.error.modelNotDownloaded" = "Pirmiausia atsisiųskite modelį";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režimas %1$@ naudoja modelį %2$@, kuris neatsisiųstas. Atsisiųskite jį Modelių bibliotekoje.";
 "transcription.error.modelNotDownloaded.model" = "Modelis %1$@ neatsisiųstas. Atsisiųskite jį Modelių bibliotekoje.";

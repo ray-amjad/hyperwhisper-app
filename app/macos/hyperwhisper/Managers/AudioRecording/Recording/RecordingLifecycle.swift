@@ -869,7 +869,7 @@ class RecordingLifecycle {
         // STEP 1: Stop SimpleRecorder. Since #1359 its `stop()` runs on the meter
         // queue behind any meter read in flight, and this waits for it off the main
         // thread, for at most 5 s.
-        let defaultInputChanged = deviceManager.defaultInputGeneration != defaultInputAtStart
+        let initialInputGeneration = defaultInputAtStart
         let recorderStopOutcome = await simpleRecorder.stopRecording()
 
         AppLogger.audio.info("Stopped recording - Duration: \(duration, privacy: .public)s")
@@ -883,6 +883,7 @@ class RecordingLifecycle {
         // a cancelled stop that times out also keeps its WAV and shows the error,
         // because the recorder may still be writing a file that branch would delete.
         if recorderStopOutcome == .timedOut {
+            let defaultInputChanged = deviceManager.defaultInputGeneration != initialInputGeneration
             var metadata = simpleRecorder.stopTimeoutMetadata
             metadata["phase"] = "recorder_stop_timed_out"
             metadata["recordingDurationMs"] = Int(duration * 1000)

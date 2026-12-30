@@ -1130,7 +1130,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 audioFilePath: audioFilePath,
                 duration: duration,
-                mode: mode
+                mode: mode,
+                recordingID: recordingID
             )
 
             let transcript = reused ?? Self.makeProcessingTranscript(
@@ -1317,7 +1318,8 @@ class PersistenceController: ObservableObject {
         in context: NSManagedObjectContext,
         audioFilePath: String?,
         duration: TimeInterval,
-        mode: String?
+        mode: String?,
+        recordingID: String?
     ) -> Transcript? {
         guard let audioFilePath else { return nil }
         let normalizedPath = audioFilePath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1332,9 +1334,9 @@ class PersistenceController: ObservableObject {
             return try context.fetch(request)
         }
         guard var existing = try? matches(audioFilePath) else { return nil }
-        if existing.isEmpty, normalizedPath != audioFilePath {
-            // Previous releases trimmed paths before saving them.
-            existing = (try? matches(normalizedPath)) ?? []
+        if existing.isEmpty, normalizedPath != audioFilePath, let recordingID, !recordingID.isEmpty {
+            // A trimmed legacy path can also name a different recording.
+            existing = (try? matches(normalizedPath))?.filter { $0.recordingID == recordingID } ?? []
         }
         guard let primary = existing.first else { return nil }
 
@@ -1453,7 +1455,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 audioFilePath: audioFilePath,
                 duration: duration,
-                mode: mode
+                mode: mode,
+                recordingID: recordingID
             ) ?? Self.makeProcessingTranscript(
                 in: context,
                 duration: duration,
