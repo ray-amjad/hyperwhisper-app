@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const takes = [];
-let start, stop, idle = false, loads = 0, vulkan = false;
+let toggle, start, stop, idle = false, loads = 0, vulkan = false;
 for (const line of readFileSync(process.argv[2], "utf8").split(/\r?\n/)) {
   const match = /^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})\]/.exec(line);
   if (!match) continue;
@@ -18,8 +18,16 @@ for (const line of readFileSync(process.argv[2], "utf8").split(/\r?\n/)) {
     idle = true;
     vulkan = false;
   }
-  if (line.includes("Recording: StartRecordingAsync invoked")) start = time;
-  if (line.includes("TranscriptionFlow: StopRecordingAndTranscribeAsync invoked")) stop = time;
+  // Include dispatch time for the toggle hotkey. Hook-only shortcuts have no WM_HOTKEY.
+  if (line.includes("KeyboardShortcutService: WM_HOTKEY triggered 'toggle'")) toggle = time;
+  if (line.includes("Recording: StartRecordingAsync invoked")) {
+    start = toggle ?? time;
+    toggle = undefined;
+  }
+  if (line.includes("TranscriptionFlow: StopRecordingAndTranscribeAsync invoked")) {
+    stop = toggle ?? time;
+    toggle = undefined;
+  }
   if (line.includes("SmartPasteService: Sent Ctrl+V")) {
     assert.ok(vulkan && loads === (idle ? 2 : 1), "expected one Vulkan load per pair");
     assert.ok(stop - start >= 900 && stop - start <= 1300 && time >= stop, "expected a short dictation");

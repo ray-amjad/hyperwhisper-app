@@ -98,7 +98,7 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
 
     private Session? _session;
     private WhisperWorkerModel? _model;
-    private Task _prefetch = Task.CompletedTask;
+    private volatile int _prefetchGeneration; // Only advanced under _gate.
     private long _nextId;
 
     /// <summary>Worker starts plus model loads begun; read and written with <c>_gate</c> held.</summary>
@@ -173,7 +173,7 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
                     : "WhisperWorkerClient: Another model selected; stopping the worker that holds the old one");
                 await ShutdownSessionAsync(session).ConfigureAwait(false);
             }
-            if (changed) _prefetch = model == null ? Task.CompletedTask : PrefetchAsync(model);
+            if (changed) _ = PrefetchAsync(model);
             return 0;
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -182,11 +182,13 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
     // clocks even when nobody dictates. Capture can run while the cache fills.
     internal Action<string, Func<bool>> Prefetch { get; init; } = WhisperModelPrefetch.Run;
 
-    private async Task PrefetchAsync(WhisperWorkerModel model)
+    private async Task PrefetchAsync(WhisperWorkerModel? model)
     {
+        var generation = ++_prefetchGeneration;
+        if (model == null) return;
         try
         {
-            await Task.Run(() => Prefetch(model.Path, () => !IsDisposed && !IsRunning && Equals(Model, model)))
+            await Task.Run(() => Prefetch(model.Path, () => !IsDisposed && generation == _prefetchGeneration))
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -397,9 +399,8 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
 
         if (_session is null)
         {
-            // Starting the worker tells the cache reader to stop. Let it finish
-            // first, even for an immediate press after selection or idle exit.
-            await _prefetch.WaitAsync(cancellationToken).ConfigureAwait(false);
+            // Stop future batches without waiting for a slow cache hint in flight.
+            ++_prefetchGeneration;
             await StartSessionAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -701,7 +702,7 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
                 IdleShutdownCount++;
                 var loaded = session.LoadedModel;
                 await ShutdownSessionAsync(session).ConfigureAwait(false);
-                if (loaded != null) _prefetch = PrefetchAsync(loaded);
+                if (loaded != null) _ = PrefetchAsync(loaded);
             }
         }
         catch (Exception exception)

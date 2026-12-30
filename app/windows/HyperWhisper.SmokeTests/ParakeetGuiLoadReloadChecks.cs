@@ -79,6 +79,29 @@ internal static class ParakeetGuiLoadReloadChecks
                 daemon.StandardInput.Flush();
                 Assert(await logged.Task.WaitAsync(TimeSpan.FromSeconds(5)), "failed kill hid an unrequested exit");
             }));
+        run("Parakeet: a failed kill preserves a quit that won the race (#3040)",
+            () => OffContext(async () =>
+            {
+                using var standIn = new StandInDaemon("quit-before-kill");
+                using var service = standIn.CreateService();
+                await CheckDaemonLoadAsync(standIn, service, null);
+                var daemon = standIn.CurrentProcess!;
+                daemon.Exited -= service.OnDaemonExited; // Replay the queued event after Kill throws.
+                using var pending = new StringWriter();
+                service.SendQuit(daemon, pending);
+                ParakeetTranscriptionService.KillDaemonProcess(daemon, process =>
+                {
+                    process.StandardInput.Write(pending.ToString());
+                    process.StandardInput.Flush();
+                    process.WaitForExit(5000);
+                    throw new InvalidOperationException("Already exited");
+                });
+                Assert(daemon.HasExited && daemon.ExitCode == 0, "the stand-in did not accept quit");
+                bool graceful = false;
+                service.LogDaemonExit = (warn, message) => graceful = !warn && message.Contains("after quit");
+                service.OnDaemonExited(daemon, EventArgs.Empty);
+                Assert(graceful, "the failed kill erased the successful quit");
+            }));
         run("Parakeet: an exit during a failed quit write still warns (#3040)",
             () => OffContext(FailedQuitStillWarnsAsync));
     }

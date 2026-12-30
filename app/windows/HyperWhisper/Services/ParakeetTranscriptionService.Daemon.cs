@@ -247,21 +247,42 @@ public partial class ParakeetTranscriptionService
             "Parakeet");
     }
 
+    internal void SendQuit(Process daemon, TextWriter input)
+    {
+        var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
+        // An exit during the write must wait for its outcome. A broken
+        // pipe means the daemon may have exited on its own.
+        lock (_quitSync)
+        {
+            input.WriteLine(quitCommand);
+            input.Flush();
+            s_requestedExits.AddOrUpdate(daemon, new("quit"));
+        }
+    }
+
     internal static void KillDaemonProcess(Process? process, Action<Process>? kill = null)
     {
+        if (process == null) return;
+        RequestedExit? previous = null;
+        RequestedExit? attempt = null;
         try
         {
-            if (process != null && !process.HasExited)
-            {
-                LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
-                s_requestedExits.AddOrUpdate(process, new("kill"));
-                if (kill == null) process.Kill(entireProcessTree: true);
-                else kill(process);
-            }
+            if (process.HasExited) return;
+            LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
+            s_requestedExits.TryGetValue(process, out previous);
+            attempt = new("kill");
+            s_requestedExits.AddOrUpdate(process, attempt);
+            if (kill == null) process.Kill(entireProcessTree: true);
+            else kill(process);
         }
         catch (Exception ex)
         {
-            if (process != null) s_requestedExits.Remove(process);
+            // Quit can win the race between HasExited and Kill. Undo only this attempt.
+            if (attempt != null && s_requestedExits.TryGetValue(process, out var current) && ReferenceEquals(current, attempt))
+            {
+                if (previous != null) s_requestedExits.AddOrUpdate(process, previous);
+                else s_requestedExits.Remove(process);
+            }
             LoggingService.Warn($"ParakeetTranscriptionService: Failed to kill daemon process: {ex.Message}");
         }
     }
@@ -395,15 +416,7 @@ public partial class ParakeetTranscriptionService
                 try
                 {
                     LoggingService.Debug("ParakeetTranscriptionService: Sending quit command to daemon...");
-                    var quitCommand = JsonSerializer.Serialize(new { command = "quit" }, s_requestJsonOptions);
-                    // An exit during the write must wait for its outcome. A broken
-                    // pipe means the daemon may have exited on its own.
-                    lock (_quitSync)
-                    {
-                        _stdinWriter.WriteLine(quitCommand);
-                        _stdinWriter.Flush();
-                        s_requestedExits.AddOrUpdate(daemon, new("quit"));
-                    }
+                    SendQuit(daemon, _stdinWriter);
                 }
                 catch (Exception ex)
                 {

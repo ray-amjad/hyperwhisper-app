@@ -84,6 +84,7 @@ internal static class Program
 
     private static void TestMouseHook()
     {
+        Assert(Environment.UserInteractive, "the mouse hook test needs an interactive Windows desktop");
         EnsureSmokeApplication();
         var key = SingleInstanceGuard.GlobalInputOverrideEnvironmentVariable;
         var previous = Environment.GetEnvironmentVariable(key);
@@ -791,6 +792,13 @@ internal static class Program
                 var audio = ApplicationControlDiagnostics.BuildBlockReport(
                     new FileLoadException("blocked", "NAudio, Version=2.2.1.0") { HResult = blockedHResult }, "ui_startup");
                 Assert(audio.Tags["blocked_file_name"] == "NAudio.dll", "a shipped dependency was not identified");
+                // Both x64 and ARM64 ship this DLL in the daemon's private directory.
+                var dependency = Path.Combine(AppContext.BaseDirectory, "parakeet-engine", "onnxruntime.dll");
+                var worker = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", dependency) { HResult = blockedHResult }, "parakeet_daemon_start");
+                Assert(worker.Tags["blocked_file_name"] == "onnxruntime.dll"
+                    && worker.Tags["blocked_winverifytrust_hresult"] != "not_checked"
+                    && worker.Tags["blocked_zone_id"] != "not_checked", "the worker DLL was not probed");
                 var outside = ApplicationControlDiagnostics.BuildBlockReport(
                     new FileLoadException("blocked", @"D:\elsewhere\NAudio.dll") { HResult = blockedHResult }, "ui_startup");
                 Assert(outside.Tags["blocked_file_name"] == "unknown"

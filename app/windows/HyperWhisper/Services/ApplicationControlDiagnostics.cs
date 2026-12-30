@@ -233,16 +233,24 @@ internal static class ApplicationControlDiagnostics
         if (name == UnknownBlockedFile || raw == null) return null;
         try
         {
+            var root = AppContext.BaseDirectory;
             var folder = name.ToLowerInvariant() switch
             {
                 "parakeet-engine.exe" => "parakeet-engine",
                 "hyperwhisper.whisperworker.exe" => "whisper-worker",
                 _ => "",
             };
-            var path = Path.Combine(AppContext.BaseDirectory, folder, name);
-            if (raw.IndexOfAny(['\\', '/']) >= 0 &&
-                (!Path.IsPathFullyQualified(raw) || !Path.GetFullPath(raw).Equals(path, StringComparison.OrdinalIgnoreCase)))
-                return null;
+            if (raw.IndexOfAny(['\\', '/']) >= 0)
+            {
+                if (!Path.IsPathFullyQualified(raw)) return null;
+                // The workers can ship their own copy of a DLL also present at the root.
+                var fullPath = Path.GetFullPath(raw);
+                string[] folders = ["", "parakeet-engine", "whisper-worker"];
+                folder = Array.Find(folders, candidate =>
+                    fullPath.Equals(Path.Combine(root, candidate, name), StringComparison.OrdinalIgnoreCase));
+                if (folder == null) return null;
+            }
+            var path = Path.Combine(root, folder, name);
             if (folder.Length > 0 && File.GetAttributes(Path.GetDirectoryName(path)!).HasFlag(FileAttributes.ReparsePoint))
                 return null;
             return (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0 ? path : null;

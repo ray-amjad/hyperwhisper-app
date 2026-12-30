@@ -246,40 +246,41 @@ await CheckAsync("client: prefetch the file at selection and after idle without 
     await client.WarmUpAsync();
     Assert(!first.StillNeeded(), "a prefetch still competes with the running worker");
     var next = await hints.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(!first.StillNeeded(), "idle shutdown revived the interrupted prefetch");
     Assert(next.Path == model.Path && next.StillNeeded() && launcher[0].ShutdownReceived
         && client.IdleShutdownCount == 1 && launcher.Processes.Count == 1, "idle did not leave only a file hint");
     await client.SelectModelAsync(null);
     Assert(!next.StillNeeded(), "clearing the model left prefetch running");
 });
 
-await CheckAsync("client: immediate recording cannot overtake file loading at selection or idle exit (#3127)", async () =>
+await CheckAsync("client: immediate recording interrupts prefetch at selection and after idle (#3127)", async () =>
 {
     var launcher = new FakeLauncher();
-    var reads = Channel.CreateUnbounded<TaskCompletionSource>();
+    var reads = Channel.CreateUnbounded<(Func<bool> StillNeeded, TaskCompletionSource Finish)>();
     await using var client = new WhisperWorkerClient(launcher, timings: fast)
     {
-        Prefetch = (_, _) =>
+        Prefetch = (_, stillNeeded) =>
         {
             var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            reads.Writer.TryWrite(finish);
+            reads.Writer.TryWrite((stillNeeded, finish));
             finish.Task.Wait(TimeSpan.FromSeconds(5));
         }
     };
     await client.SelectModelAsync(model);
     for (int take = 0; take < 2; take++)
     {
-        var finish = await reads.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        var read = await reads.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
         using var recording = client.HoldWarm();
-        var warm = client.WarmUpAsync();
         try
         {
-            Assert(!warm.IsCompleted && client.StartCount == take, "worker cancelled an unfinished cache read");
+            // Keep the current cache batch blocked through warm-up and transcription.
+            await client.WarmUpAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            Assert(!read.StillNeeded(), "another batch would compete with the recording");
+            var result = await client.TranscribeAsync("/short.wav", null, options).WaitAsync(TimeSpan.FromSeconds(2));
+            Assert(result.StartAndLoad == TimeSpan.Zero && client.StartCount == take + 1,
+                "a short recording paid another load after stop");
         }
-        finally { finish.TrySetResult(); }
-        await warm.WaitAsync(TimeSpan.FromSeconds(3));
-        var result = await client.TranscribeAsync("/short.wav", null, options);
-        Assert(result.StartAndLoad == TimeSpan.Zero && client.StartCount == take + 1,
-            "a short recording paid another load after stop");
+        finally { read.Finish.TrySetResult(); }
     }
     Assert(client.IdleShutdownCount == 1 && launcher[0].HasExited, "Vulkan stayed alive across idle");
 });
