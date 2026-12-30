@@ -267,7 +267,6 @@ public partial class MainWindow : Window
             _platformServices.PrivateFiles, _platformServices.Paths, new LinuxGpuInfoProvider()).DescribeChoice;
         _viewModel.Settings.LocalApiSettingsChanged += OnLocalApiSettingsChanged;
         _viewModel.Settings.PropertyChanged += OnLocalApiEnabledChanged;
-        _viewModel.Settings.PropertyChanged += OnMinimizeToTrayChanged;
         _viewModel.Settings.DesktopSettingsChanged += OnDesktopSettingsChanged;
         _viewModel.Settings.TelemetrySettingsChanged += OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged += OnStorageSettingsChanged;
@@ -376,7 +375,6 @@ public partial class MainWindow : Window
         {
             _trayAvailable = true;
             if (launching && _viewModel.Settings.LaunchMinimized) Hide();
-            else UpdateTrayRestore();
         }
     }
 
@@ -431,8 +429,6 @@ public partial class MainWindow : Window
         Opened -= OnOpened;
         Closing -= OnClosing;
         _keyboardFocus?.Dispose();
-        _trayRestore?.Dispose();
-        _trayRestore = null;
         Closed -= OnClosed;
         PropertyChanged -= OnWindowPropertyChanged;
         _shuttingDown = true;
@@ -442,7 +438,6 @@ public partial class MainWindow : Window
         if (_viewModel.Microphone is { } microphone) microphone.ResolvedDeviceChanged -= OnMicrophoneResolvedDeviceChanged;
         _viewModel.Settings.LocalApiSettingsChanged -= OnLocalApiSettingsChanged;
         _viewModel.Settings.PropertyChanged -= OnLocalApiEnabledChanged;
-        _viewModel.Settings.PropertyChanged -= OnMinimizeToTrayChanged;
         _viewModel.Settings.DesktopSettingsChanged -= OnDesktopSettingsChanged;
         _viewModel.Settings.TelemetrySettingsChanged -= OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
@@ -1642,31 +1637,16 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private X11TrayRestore? _trayRestore;
-
-    private void OnMinimizeToTrayChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(SettingsViewModel.MinimizeToTray)) UpdateTrayRestore();
-    }
-
-    private void UpdateTrayRestore()
-    {
-        if (!_shuttingDown && IsVisible && MinimizeToTray && TryGetPlatformHandle() is { HandleDescriptor: "XID" } handle
-            && handle.Handle != IntPtr.Zero)
-            _trayRestore ??= new X11TrayRestore(handle.Handle);
-        else
-        {
-            _trayRestore?.Dispose();
-            _trayRestore = null;
-        }
-    }
+    private (WindowState State, long Started)? _pendingTrayShow;
 
     /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
     internal void ShowFromTray()
     {
         var wasVisible = IsVisible;
-        if (wasVisible && MinimizeToTray && WindowState != WindowState.Minimized)
-            _trayRestore?.Show(WindowState);
+        // KWin may already have minimised a still-visible window without telling Avalonia.
+        // Keep Show in force until the next state notification; activation can come first (#3252).
+        _pendingTrayShow = wasVisible && MinimizeToTray && WindowState != WindowState.Minimized
+            ? (WindowState, Stopwatch.GetTimestamp()) : null;
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Show();
         Activate();
@@ -1765,7 +1745,6 @@ public partial class MainWindow : Window
     private void OnTrayUnavailable(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
         _trayAvailable = false;
-        UpdateTrayRestore();
         if (!IsVisible)
         {
             Show();
@@ -1776,10 +1755,13 @@ public partial class MainWindow : Window
 
     private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == IsVisibleProperty) UpdateTrayRestore();
-        if (e.Property != WindowStateProperty || WindowState != WindowState.Minimized) return;
-        var restore = _trayRestore?.TakeRestore();
-        if (!MinimizeToTray) return;
+        if (e.Property != WindowStateProperty) return;
+        var show = _pendingTrayShow;
+        _pendingTrayShow = null;
+        if (WindowState != WindowState.Minimized || !MinimizeToTray) return;
+        // A WM can decline activation. Don't consume a later, deliberate minimise in that case.
+        var restore = show is { } pending && Stopwatch.GetElapsedTime(pending.Started) < TimeSpan.FromMilliseconds(500)
+            ? pending.State : (WindowState?)null;
         Dispatcher.UIThread.Post(() =>
         {
             if (!IsVisible || WindowState != WindowState.Minimized || !MinimizeToTray) return;

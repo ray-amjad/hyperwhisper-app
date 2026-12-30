@@ -23,7 +23,7 @@ public static class X11WindowFrameExtents
     public static IReadOnlyList<long>? TryRead(IntPtr window)
     {
         if (window == IntPtr.Zero) return null;
-        try { return Read(window, "_NET_FRAME_EXTENTS", out _); }
+        try { return Read(window); }
         catch { return null; }
     }
 
@@ -97,27 +97,13 @@ public static class X11WindowFrameExtents
         finally { _ = XCloseDisplay(display); }
     }
 
-    /// <summary>KWin can mark the window hidden before Avalonia receives its state change.</summary>
-    public static bool IsHidden(IntPtr window)
+    private static IReadOnlyList<long>? Read(IntPtr window)
     {
-        if (window == IntPtr.Zero) return false;
-        try
-        {
-            var states = Read(window, "_NET_WM_STATE", out var hidden);
-            return hidden != 0 && states?.Contains(hidden) == true;
-        }
-        catch { return false; }
-    }
-
-    private static IReadOnlyList<long>? Read(IntPtr window, string name, out long hidden)
-    {
-        hidden = 0;
         var display = XOpenDisplay(IntPtr.Zero);
         if (display == IntPtr.Zero) return null;
         try
         {
-            var property = XInternAtom(display, name, true);
-            if (name == "_NET_WM_STATE") hidden = XInternAtom(display, "_NET_WM_STATE_HIDDEN", true).ToInt64();
+            var property = XInternAtom(display, "_NET_FRAME_EXTENTS", true);
             // "only if exists": no window manager on this server ever created the atom.
             if (property == IntPtr.Zero) return null;
 

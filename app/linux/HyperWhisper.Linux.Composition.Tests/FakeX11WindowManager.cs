@@ -23,8 +23,6 @@ sealed class FakeX11WindowManager : IDisposable
     private const long SubstructureRedirectMask = 1L << 20;
     private const int MapRequest = 20, ConfigureRequest = 23, ClientMessage = 33;
     private const int IconicState = 3;
-    public ManualResetEventSlim AllowMinimize { get; } = new(true);
-    public ManualResetEventSlim Minimized { get; } = new(false);
 
     public const int FrameBorder = 1, FrameInnerLeft = 2, FrameInnerTop = 23;
     public const int FrameEdge = FrameBorder + FrameInnerLeft, FrameTop = FrameBorder + FrameInnerTop;
@@ -152,12 +150,9 @@ sealed class FakeX11WindowManager : IDisposable
     {
         if (type == _changeState && data[0] == IconicState)
         {
-            AllowMinimize.Wait(TimeSpan.FromSeconds(5));
             State(window).Add(_hidden);
             WriteState(window);
             _ = XUnmapWindow(_display, window);
-            _ = XSync(_display, false);
-            Minimized.Set();
             return;
         }
         if (type != _netWmState) return;
@@ -196,10 +191,7 @@ sealed class FakeX11WindowManager : IDisposable
     public void Dispose()
     {
         _stop = true;
-        AllowMinimize.Set();
         _thread.Join(TimeSpan.FromSeconds(2));
-        AllowMinimize.Dispose();
-        Minimized.Dispose();
         _ = XCloseDisplay(_display);
     }
 
