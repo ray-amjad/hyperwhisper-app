@@ -228,8 +228,26 @@ async function isSlugFree(slug: string, externalId: string): Promise<boolean> {
   return existing.length === 0;
 }
 
+/** `desired` with `-<suffix>` added, cut so the whole slug stays within 120. */
+function suffixedSlug(desired: string, suffix: string): string {
+  return `${desired.slice(0, 120 - (suffix.length + 1))}-${suffix}`;
+}
+
+/** The slug the article's own row holds, or undefined on a first delivery. */
+async function readStoredSlug(externalId: string): Promise<string | undefined> {
+  const [stored] = await db
+    .select({ slug: blogPosts.slug })
+    .from(blogPosts)
+    .where(eq(blogPosts.externalId, externalId))
+    .limit(1);
+  return stored?.slug;
+}
+
 /**
- * Resolve a slug that is unique within the locale. If the desired slug is
+ * Resolve a slug that is unique within the locale. A re-delivered article whose
+ * desired slug has not changed keeps the slug it is published at, even when the
+ * plain one has become free since: moving it would leave its indexed and linked
+ * URL a 404 (#2952). Otherwise, if the desired slug is
  * already taken by a DIFFERENT external article, append a suffix derived from
  * the external id so the new article still persists instead of throwing a
  * (locale, slug) unique violation. The first candidate is verified too — and if
@@ -241,28 +259,40 @@ async function resolveUniqueSlug(
   desired: string,
   externalId: string,
 ): Promise<string> {
-  if (await isSlugFree(desired, externalId)) return desired;
-
   const sanitizedId = externalId.replace(/[^a-z0-9]+/gi, "").toLowerCase();
 
-  // Try progressively longer slices of the external id, then the full id, so
-  // articles that collide on a short shared prefix still resolve to distinct
-  // slugs. Each candidate is verified before use.
-  const suffixLengths = [8, 16, sanitizedId.length];
-  for (const len of suffixLengths) {
-    const suffix = sanitizedId.slice(0, len);
-    if (!suffix) continue;
-    const base = desired.slice(0, 120 - (suffix.length + 1));
-    const candidate = `${base}-${suffix}`;
+  // The plain slug, then progressively longer slices of the external id, then
+  // the full id, so articles that collide on a short shared prefix still
+  // resolve to distinct slugs. Each candidate is verified before use.
+  const candidates = [
+    desired,
+    ...[8, 16, sanitizedId.length]
+      .map((length) => sanitizedId.slice(0, length))
+      .filter(Boolean)
+      .map((suffix) => suffixedSlug(desired, suffix)),
+  ];
+  const timestamped = (stamp: string) =>
+    suffixedSlug(desired, `${sanitizedId || "post"}-${stamp}`);
+
+  // The stored slug was made from this same desired slug when it is one of the
+  // forms this function gives out, the timestamped last resort included.
+  const stored = await readStoredSlug(externalId);
+  if (
+    stored !== undefined &&
+    (candidates.includes(stored) ||
+      stored === timestamped(stored.slice(stored.lastIndexOf("-") + 1)))
+  ) {
+    return stored;
+  }
+
+  for (const candidate of candidates) {
     if (await isSlugFree(candidate, externalId)) return candidate;
   }
 
   // Last resort: a timestamp keeps the slug unique even when the external id
   // alone somehow still collides, so the article persists rather than being
   // dropped on a unique violation.
-  const suffix = `${sanitizedId || "post"}-${Date.now().toString(36)}`;
-  const base = desired.slice(0, 120 - (suffix.length + 1));
-  return `${base}-${suffix}`;
+  return timestamped(Date.now().toString(36));
 }
 
 function escapeHtml(value: string): string {
@@ -680,20 +710,26 @@ export async function POST(req: Request) {
   }
 
   if (processed.length > 0) {
-    await expirePage(new URL("/en/blog",req.url));
+    await expirePage(new URL("/en/blog", req.url));
     await expirePage(new URL("/sitemap.xml",req.url));
   }
 
-  // If nothing was persisted because of a TRANSIENT failure (a DB upsert
-  // threw), return a non-2xx so the sender retries instead of treating the
-  // silent failure as success. Validation-only skips are permanent client/data
-  // errors — retrying them never succeeds — so those return 2xx below.
-  if (processed.length === 0 && hadTransientFailure) {
+  // If any article hit a TRANSIENT failure (a DB upsert threw), return a
+  // non-2xx so the sender retries the delivery instead of treating the silent
+  // failure as success (#2071). The articles that did save are safe to send
+  // again: the upsert is keyed on external_id, so a retry updates their rows
+  // and never adds a second one. Validation-only skips are permanent
+  // client/data errors — retrying them never succeeds — so those return 2xx.
+  if (hadTransientFailure) {
     return Response.json(
       {
-        message: "Webhook failed: no articles were persisted",
-        processed: 0,
+        message:
+          processed.length === 0
+            ? "Webhook failed: no articles were persisted"
+            : "Webhook failed: some articles were not persisted",
+        processed: processed.length,
         skipped: skipped.length,
+        ...(processed.length > 0 ? { articles: processed } : {}),
         skippedDetails: skipped,
       },
       { status: 500 },

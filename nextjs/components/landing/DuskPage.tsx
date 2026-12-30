@@ -25,21 +25,24 @@ export const SKIES = {
  * on sideways overflow so the bleeding sky never adds a horizontal scrollbar.
  * `data-dusk-page` tells LayoutWrapper's container to drop its width and
  * gutter (a CSS `:has()`), so each section centres itself with WRAP.
+ * `as="main"` is for a page that LayoutWrapper's own <main> is not around.
  */
 export function DuskPage({
   children,
   className = "",
+  as: Tag = "div",
 }: {
   children: ReactNode;
   className?: string;
+  as?: "div" | "main";
 }) {
   return (
-    <div
+    <Tag
       className={`min-h-screen overflow-x-clip bg-[var(--dusk-night)] text-[var(--dusk-ink)] ${className}`}
       data-dusk-page=""
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 

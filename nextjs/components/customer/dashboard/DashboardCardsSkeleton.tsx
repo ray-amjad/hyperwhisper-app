@@ -32,21 +32,20 @@ export default function DashboardCardsSkeleton() {
       </div>
 
       {/* Cloud Credits: label, balance (34px, 40px from sm) and the minutes
-          line, then one row of buy tiles. A tile is 93.5px, and 109.5px where
-          its caption wraps (tiles under 110px wide, so viewports under 422px). */}
+          line, then the buy tiles: a row of three at 93.5px, or below md two
+          with the shorter Custom tile (75.5px) under them. */}
       <div className={card}>
         <div className="mb-5">
           <div className={`h-[17.25px] w-28 ${bar}`} />
           <div className={`mt-2 h-[34px] sm:h-10 w-28 ${bar}`} />
           <div className={`mt-2 h-5 w-48 ${bar}`} />
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className={`h-[109.5px] min-[422px]:h-[93.5px] rounded-2xl ${bar}`}
-            />
-          ))}
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+          <div className={`h-[93.5px] rounded-2xl ${bar}`} />
+          <div className={`h-[93.5px] rounded-2xl ${bar}`} />
+          <div
+            className={`col-span-2 h-[75.5px] rounded-2xl md:col-span-1 md:h-[93.5px] ${bar}`}
+          />
         </div>
       </div>
     </div>

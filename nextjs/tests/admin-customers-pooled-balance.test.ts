@@ -14,12 +14,12 @@ const text = readFileSync(ADMIN_PAGE, "utf8").replace(/\r\n/g, "\n");
 
 test("no license row renders its (pooled) balance", () => {
   assert.doesNotMatch(text, /formatCredits\(license\.credits\)/);
-  assert.doesNotMatch(text, /license\.credits \/ CREDITS_PER_MINUTE/);
+  assert.doesNotMatch(text, /formatMinutes\(license\.credits\)/);
 });
 
 test("Total renders the pooled balance with its minutes", () => {
   assert.match(text, /formatCredits\(customer\.totalCredits\)/);
-  assert.match(text, /customer\.totalCredits \/ CREDITS_PER_MINUTE/);
+  assert.match(text, /formatMinutes\(customer\.totalCredits\)/);
 });
 
 test("the status pill maps the enum to a label", () => {

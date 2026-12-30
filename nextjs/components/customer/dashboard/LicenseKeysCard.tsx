@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "use-intl";
 
 import {
   CARD,
@@ -45,6 +46,7 @@ export default function LicenseKeysCard({
   newKeys,
   footer,
 }: LicenseKeysCardProps) {
+  const t = useTranslations("accountDashboard");
   // A stable sort: each group keeps the order the server sent.
   const ordered = [...licenses].sort(
     (a, b) => Number(b.status === "granted") - Number(a.status === "granted"),
@@ -52,7 +54,7 @@ export default function LicenseKeysCard({
 
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
-      <p className={`${LABEL} mb-3.5`}>Account Keys</p>
+      <p className={`${LABEL} mb-3.5`}>{t("accountKeys")}</p>
       {newKeys}
       <div className="space-y-3">
         {ordered.map((license) => {
@@ -71,7 +73,7 @@ export default function LicenseKeysCard({
                 <span
                   className={`${CHIP} shrink-0 ${isActive ? CHIP_LAV : CHIP_MUTE}`}
                 >
-                  {isActive ? "Active" : "Inactive"}
+                  {isActive ? t("active") : t("inactive")}
                 </span>
               </div>
               {renderActions ? renderActions(license) : null}

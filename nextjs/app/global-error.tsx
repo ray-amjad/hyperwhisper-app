@@ -41,7 +41,7 @@ export default function GlobalError({
       >
         {/* The Dusk look, with its colours written out: this file must not
             depend on a component from the layout that threw. */}
-        <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[radial-gradient(900px_420px_at_50%_-10%,rgba(129,90,220,.2),transparent_65%),linear-gradient(180deg,#0a0f2a,#05060d_420px)] px-6 py-24 text-center">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[radial-gradient(900px_420px_at_50%_-10%,rgba(129,90,220,.2),transparent_65%),linear-gradient(180deg,#0a0f2a,#05060d_420px)] px-6 py-24 text-center">
           <h2 className="text-3xl font-semibold tracking-[-0.03em] text-white [text-wrap:balance] md:text-4xl">
             Something went wrong.
           </h2>
@@ -54,7 +54,7 @@ export default function GlobalError({
           >
             Try again
           </button>
-        </div>
+        </main>
       </body>
     </html>
   );

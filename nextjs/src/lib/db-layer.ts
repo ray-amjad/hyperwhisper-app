@@ -1252,6 +1252,8 @@ export async function getDeviceCountsPerLicense(
   return {
     rows: rows.map((r) => ({
       ...r,
+      // A key can hold the address as it was typed; Customers lowercases it too.
+      email: r.email.toLowerCase(),
       licenseKey: maskAccountKey(r.licenseKey),
       deviceCount: Number(r.deviceCount),
     })),

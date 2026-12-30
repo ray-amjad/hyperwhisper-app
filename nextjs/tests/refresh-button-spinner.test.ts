@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-
+import "./use-intl-english";
 
 /** Flipped per test; read by both mocked list queries. */
 let fetching = false;
