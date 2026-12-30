@@ -217,6 +217,31 @@ export async function spendCreditGrantsByProvenance(
   };
 }
 
+function receiptHash(idempotencyKey: string): string {
+  return createHash("sha256").update(idempotencyKey).digest("hex");
+}
+
+/** Read only: a key that has lost access must never claim a new charge. */
+export async function findCreditReceipt(
+  accountKeyId: string,
+  amount: number,
+  idempotencyKey: string,
+) {
+  const [[receipt]] = await runBatch([
+    sql`SELECT deducted, remaining FROM credit_deductions
+      WHERE key_hash = ${receiptHash(idempotencyKey)} AND account_key_id = ${accountKeyId}
+        AND amount = ${toHundredths(amount)} AND remaining IS NOT NULL`,
+  ]);
+
+  if (!receipt) return null;
+
+  return {
+    status: "replayed" as const,
+    balance: credits(receipt, "remaining"),
+    deductedAmount: credits(receipt, "deducted"),
+  };
+}
+
 /**
  * A NULL remaining balance marks a claim inside this batch only. D1 serializes
  * batches, so a duplicate sees a finished receipt and skips BOTH writes. A
@@ -233,7 +258,7 @@ export async function deductOnce(
 > {
   const now = Date.now();
   const wanted = toHundredths(amount);
-  const hash = createHash("sha256").update(idempotencyKey).digest("hex");
+  const hash = receiptHash(idempotencyKey);
   const pending = sql`key_hash = ${hash} AND remaining IS NULL`;
   const claimed = sql`EXISTS (SELECT 1 FROM credit_deductions WHERE ${pending})`;
   const [inserted, , , , receipts] = await runBatch([

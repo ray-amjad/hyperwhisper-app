@@ -83,7 +83,34 @@ test("a rotated key settles only its admitted Cloud charge and stays invalid", a
   assert.equal((await post(charge, headers)).headers.get("Idempotency-Replayed"), "true");
   await db.update(accountKeys).set({ status: "revoked" }).where(eq(accountKeys.id, id));
   assert.equal((await post({ ...charge, idempotency_key: crypto.randomUUID() }, headers)).status, 400);
-  assert.equal((await post(charge, headers)).status, 400);
+  assert.equal((await post(charge, headers)).headers.get("Idempotency-Replayed"), "true");
+  assert.equal(await ledger.getCreditBalance(owner.userId), 75);
+});
+
+test("after revocation only a matching signed Cloud retry gets the original receipt", async () => {
+  await fund(100);
+  const charge = {
+    admitted_key: key,
+    settlement_ref: (await admit()).headers.get("X-Credit-Settlement"),
+    amount: 25,
+    idempotency_key: crypto.randomUUID(),
+  };
+  const original = await reply(await post(charge, headers));
+  assert.equal(original.credits_remaining, 75);
+  await db.update(accountKeys).set({ status: "revoked" }).where(eq(accountKeys.id, id));
+
+  const retry = await post(charge, headers);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.headers.get("Idempotency-Replayed"), "true");
+  assert.equal(retry.headers.get("X-Credit-Key-Rotated"), "true");
+  assert.equal(retry.headers.has("X-Credit-Settlement"), false);
+  assert.deepEqual(await reply(retry), original);
+
+  assert.equal((await post(charge)).status, 403);
+  assert.equal((await post({ ...charge, amount: 10 }, headers)).status, 400);
+  assert.equal((await post({ ...charge, idempotency_key: crypto.randomUUID() }, headers)).status, 400);
+  assert.equal((await post({ license_key: key, amount: 25, idempotency_key: charge.idempotency_key })).status, 400);
+  assert.equal((await reply(await admit())).valid, false);
   assert.equal(await ledger.getCreditBalance(owner.userId), 75);
 });
 

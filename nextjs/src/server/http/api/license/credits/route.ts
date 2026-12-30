@@ -11,6 +11,8 @@ import {
   getCreditBalance,
 } from "@/src/lib/db-layer";
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
+import { USE_D1 } from "@/src/db/backend";
+import { findCreditReceipt } from "@/src/lib/d1/ledger";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
@@ -254,22 +256,29 @@ export async function POST(req: Request) {
       return creditsError("License key not found", 400);
     }
 
-    if (license.status !== "granted") {
-      return creditsError(`License is ${license.status}`, 400);
-    }
-
+    const invalid = license.status !== "granted";
     let result: Awaited<ReturnType<typeof deductCreditBalance>>;
 
     try {
-      // Atomic SQL decrement (floored at 0) — concurrent POSTs cannot
-      // double-spend via a read-then-write race.
-      result = await deductCreditBalance(
-        license.userId,
-        amount,
-        typeof idempotencyKey === "string"
-          ? { accountKeyId: license.id, idempotencyKey }
-          : undefined,
-      );
+      if (invalid) {
+        // A signed Cloud retry can acknowledge a charge committed before
+        // revocation. Never enter the spend path for an invalid key.
+        const receipt =
+          settlement && USE_D1 && typeof idempotencyKey === "string"
+            ? await findCreditReceipt(license.id, amount, idempotencyKey)
+            : null;
+
+        if (!receipt) return creditsError(`License is ${license.status}`, 400);
+        result = receipt;
+      } else {
+        result = await deductCreditBalance(
+          license.userId,
+          amount,
+          typeof idempotencyKey === "string"
+            ? { accountKeyId: license.id, idempotencyKey }
+            : undefined,
+        );
+      }
     } catch (updateError) {
       console.error("Credit deduction failed:", describeDbError(updateError));
 
@@ -284,8 +293,10 @@ export async function POST(req: Request) {
     }
 
     const replayed = result.status === "replayed";
-    const rotated = settlement && license.key !== license_key;
-    const headers: Record<string, string> = rotated
+    // Cloud already reads this header as "do not admit the old key again".
+    const invalidateKey =
+      invalid || (settlement && license.key !== license_key);
+    const headers: Record<string, string> = invalidateKey
       ? { "X-Credit-Key-Rotated": "true" }
       : cloud
         ? settlementHeaders(req, license)

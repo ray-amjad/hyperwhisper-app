@@ -21,13 +21,14 @@ mock.module('../lib/redis', () => ({
   redis: { get: () => client },
   isIPBlocked: (ip: string) => core.isIPBlocked(() => client, ip),
   getCachedLicense: (key: string) => core.getCachedLicense(() => client, key),
-  cacheLicense: (key: string, license: core.CachedLicense) => core.cacheLicense(() => client, key, license),
+  cacheLicense: (key: string, license: core.CachedLicense, poolIssuedAtMs?: number) =>
+    core.cacheLicense(() => client, key, license, undefined, poolIssuedAtMs),
 }));
 
 const { default: server } = await import('../index');
 const { RATE_LIMITS, createUpstashRateLimitStore, keyIdentifier, setRateLimitStoreForTests } = await import('./rate-limit');
 const { drainPendingHoldReleases, setCreditHoldStoreForTests } = await import('./credit-holds');
-const { drainPendingDeductions } = await import('./credits');
+const { deductCredits, drainPendingDeductions } = await import('./credits');
 const { forgetCreditPoolsForTests } = await import('./key-admission');
 
 const KEY = 'HW-KEY-ADMISSION-FIXTURE';
@@ -166,6 +167,67 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     }
     return sum;
   };
+
+  test('a site rollback drops only the rejected reference and the next charge uses the legacy format', async () => {
+    restoreEnv.push(stubEnv('HYPERWHISPER_INTERNAL_SECRET', crypto.randomUUID()));
+    const settlementRef = `${crypto.randomUUID()}.${'a'.repeat(64)}`;
+    const entry = entryOf({ issuedAtMs: Date.now(), creditPoolId: POOL, expiresAtMs: Date.now() + 60_000 });
+    await cache({ ...entry, settlementRef });
+    await redis.send('EXPIRE', licenseCacheKey(KEY), '30');
+    const fetchSite = globalThis.fetch;
+    const charges: Record<string, unknown>[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes('/api/license/credits')) return fetchSite(input, init);
+      const body = JSON.parse(String(init?.body));
+      charges.push(body);
+      return body.license_key
+        ? Response.json({ credits_remaining: 99 })
+        : Response.json({ error: 'license_key is required' }, { status: 400 });
+    }) as typeof fetch;
+
+    expect((await transcribe()).status).toBe(200);
+    await settle();
+    expect(charges).toHaveLength(1);
+    expect(charges[0]).toMatchObject({ admitted_key: KEY, settlement_ref: settlementRef });
+    expect(await client.get(licenseCacheKey(KEY))).toEqual(entry);
+    const ttl = Number(await redis.send('TTL', licenseCacheKey(KEY)));
+    expect(ttl).toBeGreaterThan(0);
+    expect(ttl).toBeLessThanOrEqual(30);
+
+    expect((await transcribe()).status).toBe(200);
+    await settle();
+    expect(charges).toHaveLength(2);
+    expect(charges[1]).toMatchObject({ license_key: KEY });
+    expect(charges[1]).not.toHaveProperty('idempotency_key');
+  });
+
+  test('a replay after revocation invalidates the key without raising a newer pool balance', async () => {
+    restoreEnv.push(stubEnv('HYPERWHISPER_INTERNAL_SECRET', crypto.randomUUID()));
+    const settlementRef = `${crypto.randomUUID()}.${'a'.repeat(64)}`;
+    const onFailure = mock(() => {});
+    let attempts = 0;
+    globalThis.fetch = (async () => {
+      if (++attempts === 1) {
+        // Another charge lands between the lost reply and the revocation.
+        await Bun.sleep(5);
+        await core.cacheLicense(() => client, KEY, {
+          isValid: true, credits: 60, creditPoolId: POOL, cachedAt: 'x', issuedAtMs: Date.now(),
+        });
+        throw new Error('reset');
+      }
+      return Response.json({ credits_remaining: 75, credit_pool_id: POOL }, {
+        headers: { 'Idempotency-Replayed': 'true', 'X-Credit-Key-Rotated': 'true' },
+      });
+    }) as unknown as typeof fetch;
+    await deductCredits(
+      { identifier: KEY, licenseKey: KEY, credits: 100, settlementRef },
+      0, {}, { exactCredits: 25, requestId: crypto.randomUUID(), onFailure },
+    ).recorded;
+    expect(attempts).toBe(2);
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(await client.get(licenseCacheKey(KEY))).toMatchObject({ isValid: false });
+    expect(await client.get(`credit_pool_balance:${POOL}`)).toMatchObject({ credits: 60 });
+  });
 
   test('/transcribe with a cached licence: three round trips before the provider, every hold released', async () => {
     await cache(entryOf());

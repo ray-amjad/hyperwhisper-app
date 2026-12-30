@@ -7,7 +7,8 @@ import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { isRecord, roundToTenth } from '../lib/utils';
 import { creditsForCost } from '../lib/cost-calculator';
 import { insufficientCreditsResponse } from '../lib/responses';
-import { cacheLicense } from '../lib/redis';
+import { cacheLicense, redis } from '../lib/redis';
+import { discardSettlementRef } from '../lib/redis-core';
 import { logEvent } from '../lib/logging';
 import { machineLabels } from '../lib/fly-machine';
 import { backgroundWork } from '../lib/background-work';
@@ -238,7 +239,8 @@ async function recordLicenseUsage(
     // when the site was asked, the pool balance (#2026, see
     // `WRITE_POOL_BALANCE_SCRIPT`) and the key's own entry (#1899, see
     // `WRITE_LICENSE_SCRIPT`) alike.
-    let issuedAtMs = Date.now();
+    const firstIssuedAtMs = Date.now();
+    let issuedAtMs = firstIssuedAtMs;
     const send = () => {
       sentAt = performance.now();
       return fetch(`${apiBase}/api/license/credits`, {
@@ -268,10 +270,8 @@ async function recordLicenseUsage(
         region: machineLabels().region,
       }));
       await Bun.sleep(250 + Math.random() * 250);
-      const retriedAtMs = Date.now();
+      issuedAtMs = Date.now();
       response = await send();
-      // A replay must not overwrite a newer balance or key invalidation.
-      if (response.headers.get('Idempotency-Replayed') !== 'true') issuedAtMs = retriedAtMs;
     }
 
     if (!response.ok) {
@@ -282,7 +282,11 @@ async function recordLicenseUsage(
         error: errorMessage || 'Unknown error',
         creditsUsed,
       });
-      if (isLicenseRefusal(response.status, errorMessage)) {
+      if (settlement && response.status === 400 && errorMessage === 'license_key is required') {
+        // A legacy site cannot read this body. Only future charges can switch
+        // formats: the first send may have landed before the rollback.
+        await discardSettlementRef(redis.get, licenseKey, settlement.reference, issuedAtMs);
+      } else if (isLicenseRefusal(response.status, errorMessage)) {
         // The site refused the KEY, not the write (revoked, refunded, not
         // found): the cached "valid, N credits" entry is now wrong, and left
         // alone it admits the key for the rest of its TTL (#1899). Cache the
@@ -309,16 +313,18 @@ async function recordLicenseUsage(
       // secret) alive for as long as the key stays busy (#2026). None in the
       // reply: the site has no secret, so holds go per key.
       const creditPoolId = isRecord(data) ? readCreditPoolId(data.credit_pool_id) : undefined;
+      // A replay's balance is old, but the site's refusal of the key is current.
+      const balanceIssuedAtMs = response.headers.get('Idempotency-Replayed') === 'true' ? firstIssuedAtMs : issuedAtMs;
+      const isValid = response.headers.get('X-Credit-Key-Rotated') !== 'true';
       await cacheLicense(licenseKey, {
-        // Rotation invalidates this key, but the pool still needs its new balance.
-        isValid: response.headers.get('X-Credit-Key-Rotated') !== 'true',
+        isValid,
         credits: creditsRemaining,
         ...readSettlementRef(response.headers),
         cachedAt: new Date().toISOString(),
         ...(creditPoolId ? { creditPoolId } : {}),
-        issuedAtMs,
+        issuedAtMs: isValid ? balanceIssuedAtMs : issuedAtMs,
         ...readExpiry(data),
-      });
+      }, balanceIssuedAtMs);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
