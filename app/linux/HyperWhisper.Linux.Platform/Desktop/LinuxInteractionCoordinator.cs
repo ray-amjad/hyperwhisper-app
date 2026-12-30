@@ -467,6 +467,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
                     break;
                 case DictationAction.ResetPushToTalk:
                     _pushToTalk.ResetToIdle();
+                    _pushToTalkDown = false; // the reset press gets no release
                     break;
                 case DictationAction.ShowError when effect.Error is { } error:
                     RaiseFailure(ErrorFor(error));

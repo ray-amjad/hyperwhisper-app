@@ -4749,6 +4749,16 @@ static async Task InteractionPause()
     await coordinator.StopRecordingAsync();
     Live("", PushToTalkMode.Disabled);
 
+    // A push-to-talk press ignored during another recording must not end that recording later.
+    coordinator.SetPaused(false);
+    await coordinator.StartRecordingAsync();
+    var stops = recording.StopCalls;
+    pushToTalk.Press();
+    coordinator.SetPaused(true);
+    Assert.Equal(stops, recording.StopCalls);
+    await coordinator.StopRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+
     // A chord recorded meanwhile is still refused when the desktop refuses it, and goes live on resume.
     shortcuts.FailNextName = "toggle-transcription";
     Assert.True(coordinator.ConfigureAndStart(original).IsFailure);
