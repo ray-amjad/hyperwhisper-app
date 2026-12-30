@@ -38,7 +38,7 @@ type CatalogFile = {
 /**
  * The real catalog, read as data rather than imported — the point is precisely
  * that the two deployables do not share a module system.
- * shared-app-classification/cloud-stt-catalog.json lives outside the Next.js
+ * shared-app-classification/cloud-stt-catalog.json lives outside the website
  * build root, so lib/choosing-a-model/catalog.ts copies it. When the catalog
  * gains a model, reprices one, or renames a backend id, the copy goes stale and
  * the page quietly ranks a model we no longer sell, or prices one wrongly.

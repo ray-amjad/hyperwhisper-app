@@ -35,7 +35,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 /**
- * `next-intl`'s `createNavigation` builds a `Link` that reads the request
+ * The localized Link that reads the request
  * locale from React context, which a bare `renderToStaticMarkup` does not
  * provide. The stub is a plain anchor: the logo link is not what this file is
  * about, but it must render for the header to render at all.

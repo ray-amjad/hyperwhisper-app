@@ -1,8 +1,7 @@
-"use client";
-
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { api } from "@/lib/trpc/client";
+import { useLocale, useTranslations } from "use-intl";
+import { useQuery } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { formatDate, intlLocale } from "@/lib/format-date";
 import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-styles";
 
@@ -29,7 +28,7 @@ export const COLLAPSED_GRANTS = 5;
 export default function CreditHistoryCard({ gap }: { gap?: string }) {
   const t = useTranslations("accountDashboard");
   const locale = intlLocale(useLocale());
-  const { data, isLoading, error } = api.customer.creditHistory.useQuery();
+  const { data, isLoading, error } = useQuery(customer.creditHistory());
   // Grow open only when the card arrives after a wait; a remount with cached
   // data shows it at once.
   const [revealOnArrival] = useState(isLoading);
@@ -62,7 +61,7 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
                   className="flex items-center justify-between gap-4 py-3 last:pb-0"
                 >
                   <div className="min-w-0">
-                    {/* <bdi> keeps the number and its word together on an RTL page (#1659). */}
+                    {/* <bdi> keeps the English number-and-word order on an RTL page (#1659). */}
                     <p className="text-[var(--dusk-ink)] font-medium tabular-nums">
                       <bdi>{t("credits", { count: grant.originalAmount })}</bdi>
                     </p>
@@ -74,16 +73,10 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
                             {" · "}
                             {grant.expired ? (
                               <span className="text-rose-300">
-                                {t("expired", {
-                                  date: formatDate(grant.expiresAt, locale),
-                                })}
+                                {t("expired", { date: formatDate(grant.expiresAt, locale) })}
                               </span>
                             ) : (
-                              <span>
-                                {t("expires", {
-                                  date: formatDate(grant.expiresAt, locale),
-                                })}
-                              </span>
+                              <span>{t("expires", { date: formatDate(grant.expiresAt, locale) })}</span>
                             )}
                           </>
                         )}
@@ -109,9 +102,7 @@ export default function CreditHistoryCard({ gap }: { gap?: string }) {
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
               >
-                {showAll
-                  ? t("showFewer")
-                  : t("showAll", { count: grants.length })}
+                {showAll ? t("showFewer") : t("showAll", { count: grants.length })}
               </button>
             ) : null}
           </div>

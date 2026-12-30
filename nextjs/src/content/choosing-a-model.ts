@@ -1,4 +1,3 @@
-import "server-only";
 
 import { getLatencyMatrix } from "@/src/content/latency";
 import {
@@ -53,21 +52,8 @@ function usable(cell: LatencyCell): boolean {
  * A database failure propagates, deliberately, and this function holds no
  * try/catch of its own.
  *
- * `getLatencyMatrix` already draws the only distinction there is to draw, and
- * documents it at length: it swallows a failure while `next build` prerenders,
- * so a deploy never depends on Postgres being reachable from the builder, and
- * it re-throws at runtime because Next counts a returned value — empty data
- * included — as a successful render. Build time is therefore already handled
- * upstream, which means a catch here could only ever fire in the window
- * /latency reserves for throwing.
- *
- * It used to. One Postgres hiccup during an hourly revalidation returned `{}`,
- * which is not "no measurements yet" but a good page overwritten by a worse one
- * and cached for an hour: no region control, no measured column, no geo fetch.
- * Throwing leaves the last good page in the ISR cache, which is both correct
- * and fresher than anything this function could invent, and Next retries on the
- * next request. /en/latency survives that blip; there is no reason this page
- * should be the one that does not.
+ * A failed refresh must leave the last good measurements in the edge cache.
+ * Returning an empty object here would hide the region control for an hour.
  *
  * An empty TABLE is still not a failure: no rows means no cells, the page falls
  * back to the published speed factors, and the region control hides itself.

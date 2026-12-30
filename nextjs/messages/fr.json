@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Installation, raccourcis et modèles.",
     "chooseModelHint": "Classez les modèles selon votre façon de travailler.",
-    "accountHint": "Connectez-vous avec votre clé de compte.",
+    "accountHint": "Connectez-vous avec votre adresse e-mail.",
     "chooseModelTitle": "Choisir un modèle"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Commande d'installation Debian",
     "linuxInputGroupNote": "Sous X11, les raccourcis globaux fonctionnent sans lui. Sous GNOME et KDE Plasma avec Wayland, les raccourcis globaux nécessitent le groupe input, et le collage automatique le nécessite sur tous les bureaux. Déconnectez-vous puis reconnectez-vous après l'avoir rejoint.",
     "aptTitle": "Auto-héberger un dépôt APT",
-    "aptBody": "Les versions Linux incluent aussi une archive de dépôt APT statique. HyperWhisper n'exploite actuellement aucun point de terminaison APT public ; consultez le guide d'installation Linux pour une configuration signée et auto-hébergée, les composants de bureau complémentaires, les informations de confidentialité et la désinstallation.",
+    "aptBody": "HyperWhisper n'exploite actuellement aucun point de terminaison APT public ; consultez le guide d'installation Linux pour une configuration signée et auto-hébergée, les composants de bureau complémentaires, les informations de confidentialité et la désinstallation.",
     "linuxGuideCta": "Lire le guide d'installation Linux",
     "learnMoreLinux": "En savoir plus sur HyperWhisper pour Linux",
     "heroLead": "Gratuit et open source. Choisissez votre plateforme.",
@@ -402,7 +402,8 @@
     "rotating": "Régénération…",
     "rotated": "Clé régénérée. Saisissez la nouvelle clé dans HyperWhisper sur chacun de vos appareils.",
     "errorRateLimited": "Trop de régénérations. Veuillez réessayer plus tard.",
-    "errorStale": "Cette clé a déjà été régénérée. La clé actuelle est affichée ci-dessus.",
+    "errorStale": "Cette clé a déjà été régénérée. Si vous n'avez pas la nouvelle clé, ajoutez-en une autre.",
+    "errorNoReply": "Cette clé a peut-être déjà été régénérée. Si vous n'avez pas la nouvelle clé, ajoutez-en une autre.",
     "errorGeneric": "Impossible de régénérer la clé. Veuillez réessayer.",
     "verifyTitle": "Confirmez votre identité par e-mail",
     "verifyBody": "Pour régénérer votre clé, confirmez d'abord votre identité par e-mail. Nous allons envoyer un lien de connexion à l'adresse e-mail de votre compte. Ouvrez-le, puis régénérez la clé depuis cette page.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Vous recevrez une clé supplémentaire pour ce compte. Elle utilise les mêmes crédits que vos autres clés, qui continuent de fonctionner.",
     "issueConfirm": "Ajouter la clé",
     "issuing": "Ajout…",
-    "issued": "Nouvelle clé ajoutée. Utilisez 'Afficher' pour la voir et la copier.",
+    "issued": "Nouvelle clé ajoutée.",
     "issueCap": "Vous avez {max} clés actives, soit le maximum pour un compte. Supprimez-en une pour en ajouter une autre.",
     "issueVerifyBody": "Pour ajouter une clé, confirmez d'abord votre identité par e-mail. Nous allons envoyer un lien de connexion à l'adresse e-mail de votre compte. Ouvrez-le, puis ajoutez la clé depuis cette page.",
     "issueLinkSent": "Lien de connexion envoyé. Ouvrez-le depuis votre boîte de réception, puis ajoutez la clé.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Trop de modifications de clés. Veuillez réessayer dans une minute.",
     "cloudPurgePending": "L'ancienne clé peut continuer à fonctionner dans HyperWhisper Cloud pendant une heure au maximum.",
     "deleteCloudPurgePending": "Cette clé peut continuer à fonctionner dans HyperWhisper Cloud pendant une heure au maximum.",
-    "maskedNote": "Certaines clés sont partiellement masquées. Pour les voir en entier, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail.",
+    "hiddenNote": "Seul le début de chaque clé est affiché. S'il vous faut une clé complète, ajoutez-en une nouvelle : vos autres clés continuent de fonctionner.",
+    "newKeyTitle": "Copiez votre nouvelle clé maintenant",
+    "newKeyBody": "C'est la seule fois où elle est affichée en entier. Conservez-la en lieu sûr, puis saisissez-la dans HyperWhisper.",
+    "newKeyCopy": "Copier la clé",
+    "newKeyCopied": "Copiée",
+    "newKeyCopyFailed": "La copie a échoué. Sélectionnez la clé ci-dessus et copiez-la à la main.",
+    "newKeyDone": "Je l'ai enregistrée",
     "topUpNeedsEmail": "Pour acheter des crédits ici, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail.",
     "billingNeedsEmail": "Pour ouvrir le portail de facturation Stripe, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Sur cette page"
+  },
+  "switchAccount": {
+    "title": "Quel compte voulez-vous recharger ?",
+    "otherAccount": "Ce lien correspond à un autre compte que celui auquel vous êtes connecté.",
+    "unconfirmed": "Nous n'avons pas pu confirmer que ce lien correspond au compte auquel vous êtes connecté.",
+    "linkAccount": "Compte du lien",
+    "currentAccount": "Vous êtes connecté en tant que",
+    "switch": "Changer de compte",
+    "switching": "Déconnexion…",
+    "stay": "Rester sur ce compte",
+    "switchHelp": "Changer de compte vous déconnecte ici. Vous vous connectez ensuite par e-mail.",
+    "switchFailed": "La déconnexion a échoué. Veuillez réessayer."
   }
 }

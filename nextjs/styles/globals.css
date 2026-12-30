@@ -636,7 +636,7 @@ html[data-os-banner="dismissed"] [data-os-banner-root] {
 
 /* Scroll reveals (components/landing/Reveal.tsx) are server-rendered at their
    hidden start (opacity 0, inline), and only framer-motion's JS reveals them.
-   With JavaScript off, app/[locale]/page.tsx carries a <noscript> style that
+   With JavaScript off, app/routes/marketing/home.tsx carries a <noscript> style that
    shows every [data-reveal] at once, and the `scripting: none` rule at the end
    of this file does the same on every other page. Under Reduce motion they
    are shown from first paint, before hydration, and every loop above stops. */
@@ -703,7 +703,7 @@ html[data-os-banner="dismissed"] [data-os-banner-root] {
 }
 
 /* ------------------------------------------------------------------------
-   Docs (app/docs, components/docs). The sidebar beside the article from lg
+   Docs (app/routes/docs, components/docs). The sidebar beside the article from lg
    up, a disclosure above it below that. Body copy is styled here rather than
    with `prose`, so the Mintlify-style components (callouts, steps, tabs,
    cards) and the Markdown around them share one rhythm. Dusk tokens only.

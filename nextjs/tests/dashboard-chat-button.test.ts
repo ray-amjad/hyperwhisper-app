@@ -29,7 +29,7 @@ async function render(path: string, props = {}): Promise<string> {
 
 test("on a phone the chat button waits at the end of the dashboard", () => {
   assert.match(
-    read("app/[locale]/user/(authenticated)/dashboard/UserDashboardClient.tsx"),
+    read("app/routes/portal/authenticated/dashboard/UserDashboardClient.tsx"),
     /return \(\s*<div className="chat-at-page-end /,
   );
 
@@ -50,7 +50,7 @@ test("on a phone the Custom choice has a row of its own", async () => {
   const card = await render(VIEW_PATH, {
     totalCredits: 1,
     locale: "de",
-    activeLicenseKey: "HW-TEST",
+    canTopUp: true,
     tiers: [5, 10].map((amount) => ({
       amount,
       creditsLabel: "Credits",

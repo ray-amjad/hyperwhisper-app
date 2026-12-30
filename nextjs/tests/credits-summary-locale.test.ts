@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -27,7 +27,7 @@ async function summaryCount(locale: string): Promise<string | undefined> {
     default: ComponentType<{ locale: string }>;
   };
   const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale,
       messages,
       timeZone: "UTC",

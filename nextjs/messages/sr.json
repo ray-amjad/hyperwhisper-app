@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Podešavanje, prečice i modeli.",
     "chooseModelHint": "Rangirajte modele prema načinu na koji radite.",
-    "accountHint": "Prijavite se ključem naloga.",
+    "accountHint": "Prijavite se svojom i-mejl adresom.",
     "chooseModelTitle": "Izaberite model"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Komanda za instalaciju na Debianu",
     "linuxInputGroupNote": "Na X11 globalne prečice rade i bez nje. Na GNOME-u i KDE Plasmi sa Waylandom globalne prečice zahtevaju grupu input, a automatsko lepljenje je zahteva na svakom radnom okruženju. Nakon pridruživanja grupi odjavite se i ponovo prijavite.",
     "aptTitle": "Sopstveni APT repozitorijum",
-    "aptBody": "Linux izdanja uključuju i arhivu statičkog APT repozitorijuma. HyperWhisper trenutno ne održava javni APT server; za potpisano, samostalno hostovano podešavanje, desktop dodatke, detalje o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
+    "aptBody": "HyperWhisper trenutno ne održava javni APT server; za potpisano, samostalno hostovano podešavanje, desktop dodatke, detalje o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
     "linuxGuideCta": "Pročitajte vodič za instalaciju na Linuxu",
     "learnMoreLinux": "Saznajte više o HyperWhisper na Linuxu",
     "heroLead": "Besplatno i otvorenog koda. Izaberite svoju platformu.",
@@ -402,7 +402,8 @@
     "rotating": "Generisanje…",
     "rotated": "Novi ključ je generisan. Unesite ga u HyperWhisper na svakom svom uređaju.",
     "errorRateLimited": "Previše zamena ključa. Pokušajte ponovo kasnije.",
-    "errorStale": "Ovaj ključ je već zamenjen. Trenutni ključ je prikazan iznad.",
+    "errorStale": "Ovaj ključ je već zamenjen. Ako nemate novi ključ, dodajte još jedan.",
+    "errorNoReply": "Ovaj ključ je možda već zamenjen. Ako nemate novi ključ, dodajte još jedan.",
     "errorGeneric": "Generisanje novog ključa nije uspelo. Pokušajte ponovo.",
     "verifyTitle": "Potvrdite putem e-pošte da ste to vi",
     "verifyBody": "Da biste generisali novi ključ, najpre putem e-pošte potvrdite da ste to vi. Poslaćemo link za prijavu na adresu e-pošte vašeg naloga. Otvorite ga, a zatim na ovoj stranici generišite novi ključ.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Dobićete još jedan ključ za ovaj nalog. Koristi iste kredite kao i vaši drugi ključevi, koji nastavljaju da rade.",
     "issueConfirm": "Dodaj ključ",
     "issuing": "Dodavanje…",
-    "issued": "Novi ključ je dodat. Koristite 'Prikaži' da biste ga videli i kopirali.",
+    "issued": "Novi ključ je dodat.",
     "issueCap": "Broj aktivnih ključeva: {max}, što je najviše što nalog može da ima. Izbrišite jedan da biste dodali drugi.",
     "issueVerifyBody": "Da biste dodali ključ, najpre putem e-pošte potvrdite da ste to vi. Poslaćemo link za prijavu na adresu e-pošte vašeg naloga. Otvorite ga, a zatim na ovoj stranici dodajte ključ.",
     "issueLinkSent": "Link za prijavu je poslat. Otvorite ga iz prijemnog sandučeta, a zatim dodajte ključ.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Previše promena ključeva. Pokušajte ponovo za minut.",
     "cloudPurgePending": "Stari ključ može da radi u HyperWhisper Cloudu još do sat vremena.",
     "deleteCloudPurgePending": "Ovaj ključ može da radi u HyperWhisper Cloudu još do sat vremena.",
-    "maskedNote": "Neki ključevi su delimično skriveni. Da biste ih videli u celosti, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu.",
+    "hiddenNote": "Prikazuje se samo početak svakog ključa. Ako vam treba ceo ključ, dodajte novi: vaši ostali ključevi i dalje rade.",
+    "newKeyTitle": "Kopirajte svoj novi ključ sada",
+    "newKeyBody": "Ovo je jedini put da se prikazuje u celosti. Sačuvajte ga na sigurnom mestu, a zatim ga unesite u HyperWhisper.",
+    "newKeyCopy": "Kopiraj ključ",
+    "newKeyCopied": "Kopirano",
+    "newKeyCopyFailed": "Kopiranje nije uspelo. Označite ključ iznad i kopirajte ga ručno.",
+    "newKeyDone": "Ključ je sačuvan",
     "topUpNeedsEmail": "Da biste ovde kupili kredite, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu.",
     "billingNeedsEmail": "Da biste otvorili Stripe portal za naplatu, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Na ovoj stranici"
+  },
+  "switchAccount": {
+    "title": "Koji nalog želite da dopunite?",
+    "otherAccount": "Ovaj link pripada drugom nalogu, a ne onom na koji ste prijavljeni.",
+    "unconfirmed": "Nismo mogli da potvrdimo da ovaj link pripada nalogu na koji ste prijavljeni.",
+    "linkAccount": "Nalog iz linka",
+    "currentAccount": "Prijavljeni ste kao",
+    "switch": "Promeni nalog",
+    "switching": "Odjavljivanje…",
+    "stay": "Ostani na ovom nalogu",
+    "switchHelp": "Promenom se ovde odjavljujete. Zatim se prijavljujete putem e-pošte.",
+    "switchFailed": "Odjavljivanje nije uspelo. Pokušajte ponovo."
   }
 }

@@ -1,15 +1,14 @@
 /**
  * Better Auth's HTTP surface is an allow-list (`src/lib/auth-enabled-paths.ts`).
  *
- * A license-key sign-in mints a normal session cookie. With the built-in
- * routes left mounted, that cookie can list and revoke sessions and rewrite
- * the user. The website never calls those routes (web uses the five paths
+ * With the built-in routes left mounted, any session cookie can list and revoke sessions and rewrite
+ * the user. The website never calls those routes (web uses the four paths
  * below; desktop and mobile never call `/api/auth/*`), so they are disabled.
  *
  * Driven through the real `/api/auth/[...all]` route, the same way
  * `auth-catch-all-route.test.ts` drives it. Disabled paths answer before any
- * session lookup, so the cases send a session cookie and still get 404 — a
- * key-minted session cannot reach them. Enabled paths still reach their
+ * session lookup, so the cases send a session cookie and still get 404 — no
+ * session can reach them. Enabled paths still reach their
  * handlers and stop at validation, before a database query.
  */
 import assert from "node:assert/strict";
@@ -41,7 +40,7 @@ type Handler = (request: Request) => Promise<Response>;
 let GET: Handler;
 let POST: Handler;
 
-const ROUTE_PATH = "../app/api/auth/[...all]/route.ts";
+const ROUTE_PATH = "../src/server/http/api/auth/route.ts";
 
 before(async () => {
   const route = await import(ROUTE_PATH);
@@ -118,11 +117,10 @@ async function call(
   return { status: response.status, text };
 }
 
-test("the allow-list is the five routes the website calls, and nothing else", async () => {
+test("the allow-list is the four routes the website calls, and nothing else", async () => {
   assert.deepEqual(ENABLED_AUTH_PATHS, [
     "/get-session",
     "/magic-link/verify",
-    "/sign-in/license-key",
     "/sign-in/magic-link",
     "/sign-out",
   ]);
@@ -150,13 +148,13 @@ test("the allow-list is the five routes the website calls, and nothing else", as
   );
 
   // The denylist is what Better Auth unmounts; the plugin is the default
-  // deny. `nextCookies()` has to stay the last plugin.
+  // deny. Cookie forwarding now belongs to the sign-out route.
   const { auth } = await import("../src/lib/auth");
   const plugins = auth.options.plugins?.map((plugin) => plugin.id) ?? [];
 
   assert.deepEqual(auth.options.disabledPaths, [...DISABLED_AUTH_PATHS]);
   assert.equal(plugins[0], "auth-path-allow-list");
-  assert.equal(plugins.at(-1), "next-cookies");
+  assert.deepEqual(plugins, ["auth-path-allow-list", "magic-link"]);
 });
 
 test("disabled built-in routes 404 even with a session cookie", async () => {
@@ -179,7 +177,7 @@ test("dynamic and unknown routes are not on the allow-list", async () => {
   // `disabledPaths` matches the path exactly, so these two registered
   // patterns (`/callback/:id`, `/reset-password/:token`) only stay closed
   // because of the allow-list. `/nope` was already a router 404.
-  for (const path of ["/callback/google", "/reset-password/not-a-token", "/nope"]) {
+  for (const path of ["/callback/google", "/reset-password/not-a-token", "/sign-in/license-key", "/nope"]) {
     const response = await call("GET", path, undefined, KEY_SESSION_COOKIE);
 
     assert.equal(response.status, 404, path);
@@ -201,10 +199,6 @@ test("the routes the portal calls still reach their handlers", async () => {
   });
   assert.equal(magicLink.status, 400);
   assert.match(magicLink.text, /VALIDATION_ERROR/);
-
-  const licenseKey = await call("POST", "/sign-in/license-key", {});
-  assert.equal(licenseKey.status, 400);
-  assert.match(licenseKey.text, /VALIDATION_ERROR/);
 
   const verify = await call("GET", "/magic-link/verify");
   assert.equal(verify.status, 400);

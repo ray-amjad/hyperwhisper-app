@@ -10,6 +10,12 @@ public sealed record TranscriptionWorkflowSnapshot(
     string? SelectedAudioDeviceId,
     TranscriptionBackendCapability Backend)
 {
+    /// <summary>
+    /// How many transcriptions this workflow has completed. It moves only when a job completes, so it
+    /// tells a new completion from another snapshot of the same one.
+    /// </summary>
+    public long CompletedCount { get; init; }
+
     public bool CanStartRecording => State is not (TranscriptionWorkflowState.Recording
         or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing
         or TranscriptionWorkflowState.Retrying)

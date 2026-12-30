@@ -73,6 +73,8 @@ describe("POST /api/license/validate", () => {
     const body = await readJson(response);
 
     assert.equal(response.status, 429);
+    assert.match(response.headers.get("retry-after") ?? "", /^[1-9]\d*$/);
+    assert.equal(body.code, "rate_limited");
     assert.equal(body.valid, false);
     // A throttled request is not an entitlement verdict: the client must keep
     // reporting it. See `LicenseInvalidReason`.
@@ -774,6 +776,8 @@ describe("POST /api/license/deactivate", () => {
     assert.deepEqual(await readJson(response), {
       success: false,
       error: "Invalid request body",
+      code: "invalid_json",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
     });
   });
 
@@ -794,6 +798,8 @@ describe("POST /api/license/deactivate", () => {
       assert.deepEqual(await readJson(response), {
         success: false,
         error: "License key is required",
+        code: "license_key_required",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required",
       });
     }
   });
@@ -944,6 +950,8 @@ describe("an unparseable request is logged without its contents (#719)", () => {
       assert.deepEqual(await readJson(response), {
         valid: false,
         error: "Invalid request body",
+        code: "invalid_json",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
         reason: "bad_request",
       });
       assert.deepEqual(calls.findAccountByKey, []);
@@ -964,6 +972,8 @@ describe("an unparseable request is logged without its contents (#719)", () => {
       assert.deepEqual(await readJson(response), {
         success: false,
         error: "Invalid request body",
+        code: "invalid_json",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
       });
       assertOneRedactedLine("License deactivate");
     });
@@ -973,7 +983,7 @@ describe("an unparseable request is logged without its contents (#719)", () => {
 describe("the licence routes fail open when the rate limiter is down (#2058)", () => {
   // `lib/rate-limit-gate.ts` is the one fail-open policy for every site
   // limiter. Before #2058 these two routes awaited `limit()` bare, so an
-  // limiter outage escaped the handler and Next answered a bare 500 with no
+  // limiter outage escaped the handler and the previous router answered a bare 500 with no
   // JSON body and no `reason`.
   const LIMITER_DOWN = (): TypeError =>
     // The message quotes the caller's address, as a limiter error can; the
@@ -1062,6 +1072,8 @@ describe("a key containing a NUL byte is a bad request, not a server fault (#207
       assert.deepEqual(body, {
         valid: false,
         error: "Invalid license key",
+        code: "invalid_license_key",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_license_key",
         reason: "bad_request",
       });
       assert.deepEqual(calls.findAccountByKey, []);

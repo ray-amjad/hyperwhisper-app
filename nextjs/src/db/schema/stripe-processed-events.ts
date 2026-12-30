@@ -1,6 +1,8 @@
 import { pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 
-export const stripeProcessedEvents = pgTable(
+const pgStripeProcessedEvents = pgTable(
   "stripe_processed_events",
   {
     eventId: text("event_id").primaryKey(),
@@ -16,3 +18,5 @@ export const stripeProcessedEvents = pgTable(
     ),
   ],
 );
+
+export const stripeProcessedEvents = pickTable(pgStripeProcessedEvents, d1.stripeProcessedEvents);

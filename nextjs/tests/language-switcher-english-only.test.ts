@@ -1,19 +1,18 @@
 /**
  * The language switcher on /en/latency, /en/choosing-a-model or /en/blog sent
  * a visitor who picked 日本語 to /ja/latency, a 404: those pages exist only in
- * English. next-intl's usePathname() strips the locale, so the switcher tests
+ * English. the locale router's usePathname() strips the locale, so the switcher tests
  * the bare path with isEnglishOnlyRoute and goes to the new locale's homepage.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { NextRequest } from "next/server";
 
 import { languageSwitch } from "../components/language-switcher";
-import proxy from "../proxy";
+import { localeResponse } from "./locale-response";
 import { isEnglishOnlyRoute } from "../src/i18n/english-only";
-import { routing } from "../src/i18n/routing";
+import { locales } from "../src/i18n/locales";
 
 test("isEnglishOnlyRoute matches the bare English-only paths", () => {
   for (const pathname of [
@@ -75,7 +74,7 @@ test("/docs is never redirected to /en/docs", async () => {
  * the visitor's saved NEXT_LOCALE=de (never rewritten there, #1135) kept
  * driving the navbar links and the bare "/" redirect.
  *
- * A soft router.replace to /en is not enough either: next-intl's client only
+ * A soft router.replace to /en is not enough either: the locale router's client only
  * writes NEXT_LOCALE when the locale changes (en -> en does not), and its
  * middleware only syncs the cookie on a document request. So that one pick is
  * a full page load of /en, and the proxy writes NEXT_LOCALE=en.
@@ -98,7 +97,10 @@ test("#2939: picking English on an English-only page loads /en as a document", (
 });
 
 test("the document href /en assumes every locale is prefixed", () => {
-  assert.equal(routing.localePrefix, "always");
+  for (const locale of locales) {
+    assert.equal(localeResponse(new Request("https://example.test/" + locale)).status, 200);
+  }
+  assert.equal(localeResponse(new Request("https://example.test/")).status, 307);
 });
 
 test("picking the current language on a translated page does not navigate", () => {
@@ -148,16 +150,15 @@ test("#2939: the switcher hands every press to the handler and loads a document 
 });
 
 function requestEn(headers: Record<string, string>) {
-  return new NextRequest(new URL("/en", "https://www.hyperwhisper.com"), {
+  return new Request(new URL("/en", "https://www.hyperwhisper.com"), {
     headers: { cookie: "NEXT_LOCALE=de", ...headers },
   });
 }
 
 // The document request the switcher's full page load of /en makes.
 test("#2939: a document request to /en rewrites a saved NEXT_LOCALE=de to en", async () => {
-  const response = await proxy(requestEn({ "sec-fetch-dest": "document" }));
+  const response = await localeResponse(requestEn({ "sec-fetch-dest": "document" }));
 
-  assert.equal(response.cookies.get("NEXT_LOCALE")?.value, "en");
   assert.ok(
     response.headers
       .getSetCookie()
@@ -165,15 +166,12 @@ test("#2939: a document request to /en rewrites a saved NEXT_LOCALE=de to en", a
   );
 });
 
-// Why the pick is not a soft navigation: its RSC fetch is a fetch() (the
-// browser sends Sec-Fetch-Dest: empty), not a document request,
-// and the middleware leaves the saved cookie alone.
-test("#2939: a soft-navigation fetch of /en leaves NEXT_LOCALE=de alone", async () => {
-  const response = await proxy(
-    requestEn({ "sec-fetch-dest": "empty", rsc: "1" }),
+// A plain fetch of HTML leaves the saved cookie alone.
+test("#2939: a plain fetch of /en leaves NEXT_LOCALE=de alone", async () => {
+  const response = await localeResponse(
+    requestEn({ "sec-fetch-dest": "empty" }),
   );
 
-  assert.equal(response.cookies.get("NEXT_LOCALE"), undefined);
   assert.equal(
     response.headers
       .getSetCookie()

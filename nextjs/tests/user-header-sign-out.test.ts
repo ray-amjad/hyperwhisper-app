@@ -33,7 +33,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { SignOutHandlerRequest } from "../src/lib/sign-out";
 
 import { moduleMock, moduleUrl } from "./module-mock";
-import "./next-intl-english";
+import "./use-intl-english";
 
 /** Every `createSignOutHandler` call the component made, in order. */
 const factoryCalls: SignOutHandlerRequest[] = [];

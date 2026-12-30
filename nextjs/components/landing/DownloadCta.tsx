@@ -1,5 +1,3 @@
-"use client";
-
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
 import type { DownloadPlatform } from "@/contexts/DownloadModalContext";
 

@@ -8,6 +8,14 @@ internal static class LinuxOverlayWindowPolicy
     private const long InputHint = 1L;
     private const int PropertyReplace = 0;
 
+    // In order of preference (EWMH): every window manager takes the first type it knows, NOTIFICATION. Hyprland
+    // looks at the whole list, and NOTIFICATION alone does not stop it from focusing a managed window when it
+    // maps; UTILITY does. It ignores the "no input" hint for that choice (#3339).
+    private static readonly string[] WindowTypes =
+        ["_NET_WM_WINDOW_TYPE_NOTIFICATION", "_NET_WM_WINDOW_TYPE_UTILITY"];
+
+    // Call it before the first Show as well as in Opened: Hyprland decides about focus when the window maps and
+    // never looks again. Avalonia creates the X window in the Window constructor, so the XID already exists.
     public static void TryApply(Window window, bool clickThrough = false)
     {
         IntPtr display = IntPtr.Zero;
@@ -18,7 +26,7 @@ internal static class LinuxOverlayWindowPolicy
                 || !string.Equals(handle.HandleDescriptor, "XID", StringComparison.OrdinalIgnoreCase)) return;
             display = XOpenDisplay(IntPtr.Zero);
             if (display == IntPtr.Zero) return;
-            SetAtomProperty(display, handle.Handle, "_NET_WM_WINDOW_TYPE", ["_NET_WM_WINDOW_TYPE_NOTIFICATION"]);
+            SetAtomProperty(display, handle.Handle, "_NET_WM_WINDOW_TYPE", WindowTypes);
             SetAtomProperty(display, handle.Handle, "_NET_WM_STATE",
                 ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER"]);
             var hints = new XWindowManagerHints { Flags = InputHint, Input = 0 };

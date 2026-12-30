@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Iestatīšana, īsinājumtaustiņi un modeļi.",
     "chooseModelHint": "Sakārtojiet modeļus atbilstoši savam darba stilam.",
-    "accountHint": "Pierakstieties ar savu konta atslēgu.",
+    "accountHint": "Pierakstieties ar savu e-pastu.",
     "chooseModelTitle": "Izvēlieties modeli"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian instalēšanas komanda",
     "linuxInputGroupNote": "X11 vidē globālie īsinājumtaustiņi darbojas arī bez tās. GNOME un KDE Plasma Wayland vidē globālajiem īsinājumtaustiņiem ir nepieciešama input grupa, bet automātiskai ielīmēšanai tā ir nepieciešama jebkurā darbvirsmas vidē. Pēc pievienošanās grupai izrakstieties un pierakstieties vēlreiz.",
     "aptTitle": "Mitiniet savu APT repozitoriju",
-    "aptBody": "Linux laidienos ir iekļauts arī statisks APT repozitorija arhīvs. HyperWhisper pašlaik neuztur publisku APT galapunktu; informāciju par parakstītu, pašmitinātu iestatīšanu, darbvirsmas integrāciju, privātumu un noņemšanu skatiet Linux instalēšanas rokasgrāmatā.",
+    "aptBody": "HyperWhisper pašlaik neuztur publisku APT galapunktu; informāciju par parakstītu, pašmitinātu iestatīšanu, darbvirsmas integrāciju, privātumu un noņemšanu skatiet Linux instalēšanas rokasgrāmatā.",
     "linuxGuideCta": "Lasīt Linux instalēšanas rokasgrāmatu",
     "learnMoreLinux": "Uzziniet vairāk par HyperWhisper Linux sistēmā",
     "heroLead": "Bezmaksas un atvērtā koda. Izvēlieties savu platformu.",
@@ -402,7 +402,8 @@
     "rotating": "Ģenerē…",
     "rotated": "Jaunā atslēga ir ģenerēta. Ievadiet to HyperWhisper katrā savā ierīcē.",
     "errorRateLimited": "Pārāk daudz atslēgas maiņu. Lūdzu, mēģiniet vēlāk.",
-    "errorStale": "Šī atslēga jau ir nomainīta. Pašreizējā atslēga ir redzama augstāk.",
+    "errorStale": "Šī atslēga jau ir nomainīta. Ja jums nav jaunās atslēgas, pievienojiet citu.",
+    "errorNoReply": "Šī atslēga, iespējams, jau ir nomainīta. Ja jums nav jaunās atslēgas, pievienojiet citu.",
     "errorGeneric": "Neizdevās ģenerēt jaunu atslēgu. Lūdzu, mēģiniet vēlreiz.",
     "verifyTitle": "Apstipriniet e-pastā, ka tas esat jūs",
     "verifyBody": "Lai ģenerētu jaunu atslēgu, vispirms apstipriniet e-pastā, ka tas esat jūs. Mēs nosūtīsim pierakstīšanās saiti uz jūsu konta e-pasta adresi. Atveriet to un pēc tam šajā lapā ģenerējiet jaunu atslēgu.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Jūs saņemsiet vēl vienu šī konta atslēgu. Tā izmanto tos pašus kredītus, ko jūsu citas atslēgas, kuras turpina darboties.",
     "issueConfirm": "Pievienot atslēgu",
     "issuing": "Pievieno…",
-    "issued": "Jauna atslēga pievienota. Izmantojiet 'Rādīt', lai to redzētu un nokopētu.",
+    "issued": "Jauna atslēga pievienota.",
     "issueCap": "Aktīvo atslēgu skaits: {max}, un tas ir konta maksimums. Izdzēsiet vienu, lai pievienotu citu.",
     "issueVerifyBody": "Lai pievienotu atslēgu, vispirms apstipriniet e-pastā, ka tas esat jūs. Mēs nosūtīsim pierakstīšanās saiti uz jūsu konta e-pasta adresi. Atveriet to un pēc tam šajā lapā pievienojiet atslēgu.",
     "issueLinkSent": "Pierakstīšanās saite nosūtīta. Atveriet to no iesūtnes un pēc tam pievienojiet atslēgu.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Pārāk daudz atslēgu izmaiņu. Lūdzu, mēģiniet vēlreiz pēc minūtes.",
     "cloudPurgePending": "Vecā atslēga HyperWhisper Cloud var darboties vēl līdz vienai stundai.",
     "deleteCloudPurgePending": "Šī atslēga HyperWhisper Cloud var darboties vēl līdz vienai stundai.",
-    "maskedNote": "Dažas atslēgas ir daļēji paslēptas. Lai tās redzētu pilnībā, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
+    "hiddenNote": "Tiek rādīts tikai katras atslēgas sākums. Ja jums vajadzīga pilna atslēga, pievienojiet jaunu: pārējās atslēgas turpina darboties.",
+    "newKeyTitle": "Nokopējiet jauno atslēgu tagad",
+    "newKeyBody": "Pilnībā tā tiek parādīta tikai šoreiz. Saglabājiet to drošā vietā un pēc tam ievadiet HyperWhisper.",
+    "newKeyCopy": "Kopēt atslēgu",
+    "newKeyCopied": "Nokopēts",
+    "newKeyCopyFailed": "Neizdevās nokopēt. Atlasiet atslēgu augstāk un nokopējiet to pašrocīgi.",
+    "newKeyDone": "Esmu to saglabājis",
     "topUpNeedsEmail": "Lai šeit iegādātos kredītus, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
     "billingNeedsEmail": "Lai atvērtu Stripe norēķinu portālu, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Šajā lapā"
+  },
+  "switchAccount": {
+    "title": "Kuru kontu vēlaties papildināt?",
+    "otherAccount": "Šī saite attiecas uz citu kontu, nevis to, kurā esat pierakstījies.",
+    "unconfirmed": "Mēs nevarējām apstiprināt, ka šī saite attiecas uz kontu, kurā esat pierakstījies.",
+    "linkAccount": "Konts saitē",
+    "currentAccount": "Jūs esat pierakstījies kā",
+    "switch": "Mainīt kontu",
+    "switching": "Notiek izrakstīšanās…",
+    "stay": "Palikt šajā kontā",
+    "switchHelp": "Mainot kontu, jūs šeit tiksiet izrakstīts. Pēc tam pierakstīsieties ar e-pastu.",
+    "switchFailed": "Izrakstīšanās neizdevās. Mēģiniet vēlreiz."
   }
 }

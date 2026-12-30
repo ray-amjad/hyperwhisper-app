@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Configurare, comenzi rapide și modele.",
     "chooseModelHint": "Ordonează modelele după felul în care lucrezi.",
-    "accountHint": "Conectează-te cu cheia de cont.",
+    "accountHint": "Conectează-te cu adresa ta de e-mail.",
     "chooseModelTitle": "Alege un model"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comanda de instalare Debian",
     "linuxInputGroupNote": "Pe X11, scurtăturile globale funcționează fără el. Pe GNOME și KDE Plasma cu Wayland, scurtăturile globale au nevoie de grupul input, iar lipirea automată are nevoie de el pe orice desktop. Deconectează-te și reconectează-te după ce te alături grupului.",
     "aptTitle": "Găzduiește singur un repository APT",
-    "aptBody": "Versiunile Linux includ și o arhivă statică de repository APT. În prezent, HyperWhisper nu operează un endpoint APT public; consultă ghidul de instalare Linux pentru configurarea semnată și auto-găzduită, componentele desktop complementare, detaliile de confidențialitate și dezinstalare.",
+    "aptBody": "În prezent, HyperWhisper nu operează un endpoint APT public; consultă ghidul de instalare Linux pentru configurarea semnată și auto-găzduită, componentele desktop complementare, detaliile de confidențialitate și dezinstalare.",
     "linuxGuideCta": "Citește ghidul de instalare Linux",
     "learnMoreLinux": "Află mai multe despre HyperWhisper pe Linux",
     "heroLead": "Gratuit și open source. Alegeți platforma.",
@@ -402,7 +402,8 @@
     "rotating": "Se regenerează…",
     "rotated": "Cheia a fost regenerată. Introdu cheia nouă în HyperWhisper pe fiecare dintre dispozitivele tale.",
     "errorRateLimited": "Prea multe regenerări. Încearcă din nou mai târziu.",
-    "errorStale": "Această cheie a fost deja regenerată. Cheia actuală este afișată mai sus.",
+    "errorStale": "Această cheie a fost deja regenerată. Dacă nu aveți cheia nouă, adăugați alta.",
+    "errorNoReply": "Este posibil ca această cheie să fi fost deja regenerată. Dacă nu aveți cheia nouă, adăugați alta.",
     "errorGeneric": "Cheia nu a putut fi regenerată. Încearcă din nou.",
     "verifyTitle": "Confirmă prin e-mail că ești tu",
     "verifyBody": "Pentru a regenera cheia, confirmă mai întâi prin e-mail că ești tu. Îți vom trimite un link de conectare la adresa de e-mail a contului tău. Deschide-l, apoi regenerează cheia de pe această pagină.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Vei primi încă o cheie pentru acest cont. Folosește aceleași credite ca celelalte chei ale tale, care continuă să funcționeze.",
     "issueConfirm": "Adaugă cheia",
     "issuing": "Se adaugă…",
-    "issued": "Cheia nouă a fost adăugată. Folosește 'Afișează' ca s-o vezi și s-o copiezi.",
+    "issued": "Cheia nouă a fost adăugată.",
     "issueCap": "Numărul de chei active: {max}, maximul pentru un cont. Șterge una ca să adaugi alta.",
     "issueVerifyBody": "Pentru a adăuga o cheie, confirmă mai întâi prin e-mail că ești tu. Îți vom trimite un link de conectare la adresa de e-mail a contului tău. Deschide-l, apoi adaugă cheia de pe această pagină.",
     "issueLinkSent": "Linkul de conectare a fost trimis. Deschide-l din căsuța de e-mail, apoi adaugă cheia.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Prea multe modificări ale cheilor. Încearcă din nou peste un minut.",
     "cloudPurgePending": "Cheia veche poate funcționa în continuare în HyperWhisper Cloud timp de până la o oră.",
     "deleteCloudPurgePending": "Această cheie poate funcționa în continuare în HyperWhisper Cloud timp de până la o oră.",
-    "maskedNote": "Unele chei sunt ascunse parțial. Pentru a le vedea complet, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
+    "hiddenNote": "Se afișează doar începutul fiecărei chei. Dacă ai nevoie de o cheie completă, adaugă una nouă: celelalte chei funcționează în continuare.",
+    "newKeyTitle": "Copiază acum cheia nouă",
+    "newKeyBody": "Este singura dată când apare în întregime. Salveaz-o într-un loc sigur, apoi introdu-o în HyperWhisper.",
+    "newKeyCopy": "Copiază cheia",
+    "newKeyCopied": "Copiată",
+    "newKeyCopyFailed": "Nu s-a putut copia. Selectează cheia de mai sus și copiaz-o manual.",
+    "newKeyDone": "Am salvat-o",
     "topUpNeedsEmail": "Pentru a cumpăra credite aici, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
     "billingNeedsEmail": "Pentru a deschide portalul de facturare Stripe, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Pe această pagină"
+  },
+  "switchAccount": {
+    "title": "Ce cont vrei să reîncarci?",
+    "otherAccount": "Acest link este pentru alt cont decât cel la care ești conectat.",
+    "unconfirmed": "Nu am putut confirma că acest link este pentru contul la care ești conectat.",
+    "linkAccount": "Contul din link",
+    "currentAccount": "Ești conectat ca",
+    "switch": "Schimbă contul",
+    "switching": "Se deconectează…",
+    "stay": "Rămâi la acest cont",
+    "switchHelp": "Dacă schimbi contul, vei fi deconectat aici. Apoi te conectezi prin e-mail.",
+    "switchFailed": "Deconectarea a eșuat. Încearcă din nou."
   }
 }

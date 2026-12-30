@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Kurulum, kısayollar ve modeller.",
     "chooseModelHint": "Modelleri çalışma şeklinize göre sıralayın.",
-    "accountHint": "Hesap Anahtarınızla giriş yapın.",
+    "accountHint": "E-posta adresinizle giriş yapın.",
     "chooseModelTitle": "Bir model seçin"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian kurulum komutu",
     "linuxInputGroupNote": "X11'de genel kısayollar bu grup olmadan çalışır. GNOME ve KDE Plasma Wayland'de genel kısayollar için input grubu gerekir; otomatik yapıştırma için ise her masaüstünde gereklidir. Gruba katıldıktan sonra oturumu kapatıp yeniden açın.",
     "aptTitle": "Kendi APT deponuzu barındırın",
-    "aptBody": "Linux sürümleri ayrıca statik bir APT deposu arşivi içerir. HyperWhisper şu anda herkese açık bir APT uç noktası işletmiyor; imzalı ve kendi barındırdığınız kurulum, masaüstü yardımcı bileşenleri, gizlilik ayrıntıları ve kaldırma için Linux kurulum kılavuzuna bakın.",
+    "aptBody": "HyperWhisper şu anda herkese açık bir APT uç noktası işletmiyor; imzalı ve kendi barındırdığınız kurulum, masaüstü yardımcı bileşenleri, gizlilik ayrıntıları ve kaldırma için Linux kurulum kılavuzuna bakın.",
     "linuxGuideCta": "Linux kurulum kılavuzunu okuyun",
     "learnMoreLinux": "Linux'ta HyperWhisper hakkında daha fazla bilgi",
     "heroLead": "Ücretsiz ve açık kaynak. Platformunuzu seçin.",
@@ -402,7 +402,8 @@
     "rotating": "Yenileniyor…",
     "rotated": "Anahtar yenilendi. Yeni anahtarı cihazlarınızın her birinde HyperWhisper'a girin.",
     "errorRateLimited": "Çok fazla yenileme yapıldı. Lütfen daha sonra tekrar deneyin.",
-    "errorStale": "Bu anahtar zaten yenilendi. Geçerli anahtar yukarıda gösteriliyor.",
+    "errorStale": "Bu anahtar zaten yenilendi. Yeni anahtar sizde yoksa başka bir tane ekleyin.",
+    "errorNoReply": "Bu anahtar zaten yenilenmiş olabilir. Yeni anahtar sizde yoksa başka bir tane ekleyin.",
     "errorGeneric": "Anahtar yenilenemedi. Lütfen tekrar deneyin.",
     "verifyTitle": "Kimliğinizi e-postayla doğrulayın",
     "verifyBody": "Anahtarınızı yenilemek için önce kimliğinizi e-postayla doğrulayın. Hesabınızın e-posta adresine bir giriş bağlantısı göndereceğiz. Bağlantıyı açın, ardından anahtarı bu sayfadan yenileyin.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Bu hesap için bir anahtar daha alacaksınız. Diğer anahtarlarınızla aynı kredileri kullanır ve diğer anahtarlarınız çalışmaya devam eder.",
     "issueConfirm": "Anahtar ekle",
     "issuing": "Ekleniyor…",
-    "issued": "Yeni anahtar eklendi. Görmek ve kopyalamak için 'Göster'i kullanın.",
+    "issued": "Yeni anahtar eklendi.",
     "issueCap": "{max} etkin anahtarınız var; bu, bir hesabın sahip olabileceği en yüksek sayıdır. Başka bir anahtar eklemek için birini silin.",
     "issueVerifyBody": "Bir anahtar eklemek için önce kimliğinizi e-postayla doğrulayın. Hesabınızın e-posta adresine bir giriş bağlantısı göndereceğiz. Bağlantıyı açın, ardından anahtarı bu sayfadan ekleyin.",
     "issueLinkSent": "Giriş bağlantısı gönderildi. Gelen kutunuzdan açın, ardından anahtarı ekleyin.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Çok fazla anahtar değişikliği yapıldı. Lütfen bir dakika sonra tekrar deneyin.",
     "cloudPurgePending": "Eski anahtar HyperWhisper Cloud'da bir saate kadar çalışmaya devam edebilir.",
     "deleteCloudPurgePending": "Bu anahtar HyperWhisper Cloud'da bir saate kadar çalışmaya devam edebilir.",
-    "maskedNote": "Bazı anahtarlar kısmen gizli. Tamamını görmek için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
+    "hiddenNote": "Her anahtarın yalnızca başı gösterilir. Tam bir anahtara ihtiyacınız varsa yeni bir tane ekleyin: diğer anahtarlarınız çalışmaya devam eder.",
+    "newKeyTitle": "Yeni anahtarınızı şimdi kopyalayın",
+    "newKeyBody": "Anahtarın tamamı yalnızca bu kez gösterilir. Güvenli bir yere kaydedin, ardından HyperWhisper'a girin.",
+    "newKeyCopy": "Anahtarı kopyala",
+    "newKeyCopied": "Kopyalandı",
+    "newKeyCopyFailed": "Kopyalanamadı. Yukarıdaki anahtarı seçip elle kopyalayın.",
+    "newKeyDone": "Kaydettim",
     "topUpNeedsEmail": "Buradan kredi satın almak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
     "billingNeedsEmail": "Stripe faturalandırma portalını açmak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Bu sayfada"
+  },
+  "switchAccount": {
+    "title": "Hangi hesaba kredi yüklemek istiyorsunuz?",
+    "otherAccount": "Bu bağlantı, giriş yaptığınız hesaptan farklı bir hesaba ait.",
+    "unconfirmed": "Bu bağlantının giriş yaptığınız hesaba ait olduğunu doğrulayamadık.",
+    "linkAccount": "Bağlantıdaki hesap",
+    "currentAccount": "Giriş yaptığınız hesap",
+    "switch": "Hesap değiştir",
+    "switching": "Çıkış yapılıyor…",
+    "stay": "Bu hesapta kal",
+    "switchHelp": "Hesap değiştirdiğinizde buradaki oturumunuz kapatılır. Ardından e-posta ile giriş yaparsınız.",
+    "switchFailed": "Çıkış yapılamadı. Lütfen tekrar deneyin."
   }
 }

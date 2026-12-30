@@ -1,7 +1,5 @@
-"use client";
-
 import { Plus } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useState, type ReactElement } from "react";
 
 import { EYEBROW, H2, WRAP } from "./dusk";

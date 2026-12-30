@@ -128,3 +128,17 @@ export const accountKeyManageRateLimiter = cloudflareLimiter(
   "RATE_LIMIT_ACCOUNT_KEY_MANAGE",
   60,
 );
+
+/**
+ * Looking up whose key an app's `/credits` link carries, for a signed-in
+ * visitor (`src/lib/account-link.ts`). The page then names that account, so
+ * this is a key-guessing surface like validate. Counted twice, by user id and
+ * by IP: a new account must not buy a fresh budget. Past it, the page still
+ * asks which account to use, without naming the link's.
+ *
+ * 10 per minute. A person opens such a link once.
+ */
+export const accountLinkRateLimiter = cloudflareLimiter(
+  "RATE_LIMIT_ACCOUNT_LINK",
+  60,
+);

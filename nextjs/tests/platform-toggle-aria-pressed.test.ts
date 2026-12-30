@@ -40,7 +40,7 @@ moduleMock.module("react", {
   },
 });
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations: () => (key: string) => key,
     // older-versions formats its release dates in the page locale (#1059).
@@ -48,12 +48,12 @@ moduleMock.module("next-intl", {
   },
 });
 
-moduleMock.module("next/navigation", {
-  namedExports: { useSearchParams: () => new URLSearchParams() },
+moduleMock.module("react-router", {
+  namedExports: { useSearchParams: () => [new URLSearchParams()] },
 });
 
 // The download page links to /older-versions through the locale-aware Link,
-// which needs a next-intl provider; a plain anchor stands in for it here.
+// which needs a use-intl provider; a plain anchor stands in for it here.
 moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
   namedExports: {
     Link: ({ href, ...props }: { href: string } & Record<string, unknown>) =>
@@ -63,8 +63,8 @@ moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
 
 // Variable specifiers, and deferred: a static import would bind before the
 // mocks above, and a literal `.tsx` specifier is a TS5097 error here.
-const DOWNLOAD_PATH = "../app/[locale]/download/page.tsx";
-const OLDER_PATH = "../app/[locale]/older-versions/page.tsx";
+const DOWNLOAD_PATH = "../app/routes/marketing/download.tsx";
+const OLDER_PATH = "../app/routes/marketing/older-versions.tsx";
 
 async function render(path: string, platform: string): Promise<string> {
   const { createElement } = await import("react");

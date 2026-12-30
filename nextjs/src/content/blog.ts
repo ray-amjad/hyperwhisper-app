@@ -1,4 +1,3 @@
-import "server-only";
 
 import { and, desc, eq } from "drizzle-orm";
 
@@ -85,7 +84,7 @@ function normalizeSlug(value: string) {
 }
 
 /**
- * The columns a list, the sitemap or generateStaticParams needs. Neither body
+ * The columns used by the blog index and sitemap. Neither body
  * column is in it: together they are most of the table's bytes (#2989).
  */
 const SUMMARY_COLUMNS = {
@@ -129,55 +128,15 @@ function rowToPost(row: PostRow): BlogPost {
   return { ...rowToSummary(row), html: row.contentHtml };
 }
 
-/**
- * True while `next build` prerenders, false in the server that serves and
- * revalidates the built pages. The same test as src/content/latency.ts; read at
- * call time rather than module load, so both paths can be exercised in one
- * test process.
- */
-function isBuildPrerender(): boolean {
-  return process.env.NEXT_PHASE === "phase-production-build";
-}
-
-/**
- * A database failure is handled the way getLatencyMatrix handles it (#2072):
- *
- *  - During `next build` it is logged and the blog ships with only the code
- *    posts, so a deploy does not depend on Postgres being reachable from the
- *    builder. The first revalidation fills in the stored ones.
- *  - At runtime it propagates. Next caches a returned value as a good render,
- *    so an empty list during a background revalidation would replace the blog
- *    with "No posts yet.", 404 every post and drop them from the sitemap.
- *    Throwing keeps the last good page in the ISR cache.
- *
- * An empty TABLE is not a failure: it lists only the code posts on both. Both
- * the list query and the single-post query go through here.
- */
-async function readStoredRows<Row>(
-  query: () => Promise<Row[]>,
-): Promise<Row[]> {
-  try {
-    return await query();
-  } catch (err) {
-    if (!isBuildPrerender()) throw err;
-    console.error(
-      "[blog] database unreachable while prerendering; shipping only the code posts and letting revalidation fill in the rest:",
-      err,
-    );
-
-    return [];
-  }
-}
-
+// Database failures must propagate. Returning an empty list would replace a
+// good cached page and remove every stored post from the sitemap.
 /** Every stored English post, newest first, without either body column. */
 async function readPostSummaries(): Promise<BlogPostSummary[]> {
-  const rows = await readStoredRows(() =>
-    db
-      .select(SUMMARY_COLUMNS)
-      .from(blogPosts)
-      .where(eq(blogPosts.locale, BLOG_LOCALE))
-      .orderBy(desc(blogPosts.publishedAt)),
-  );
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(blogPosts)
+    .where(eq(blogPosts.locale, BLOG_LOCALE))
+    .orderBy(desc(blogPosts.publishedAt));
 
   return withCodePosts(rows.map(rowToSummary));
 }
@@ -229,7 +188,7 @@ const CODE_POSTS: BlogPost[] = [
 ];
 
 /**
- * Outrank slugs that next.config 308s onto a code post. Drop them from the
+ * Outrank slugs that the Worker redirects onto a code post. Drop them from the
  * index and the sitemap so crawlers never see a URL that only redirects.
  * getBlogPost also refuses them, so a missed redirect cannot serve the old
  * body as a duplicate of the canonical page.
@@ -269,13 +228,11 @@ export async function getBlogPosts(): Promise<BlogPostSummary[]> {
  * whole-table .find() over normalizeSlug(row.slug) did.
  */
 async function readStoredPost(slug: string): Promise<BlogPost | undefined> {
-  const [row] = await readStoredRows(() =>
-    db
-      .select(POST_COLUMNS)
-      .from(blogPosts)
-      .where(and(eq(blogPosts.locale, BLOG_LOCALE), eq(blogPosts.slug, slug)))
-      .limit(1),
-  );
+  const [row] = await db
+    .select(POST_COLUMNS)
+    .from(blogPosts)
+    .where(and(eq(blogPosts.locale, BLOG_LOCALE), eq(blogPosts.slug, slug)))
+    .limit(1);
 
   return row ? rowToPost(row) : undefined;
 }

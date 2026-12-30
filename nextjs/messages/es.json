@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Configuración, atajos y modelos.",
     "chooseModelHint": "Ordena los modelos según cómo trabajas.",
-    "accountHint": "Inicia sesión con tu clave de cuenta.",
+    "accountHint": "Inicia sesión con tu correo electrónico.",
     "chooseModelTitle": "Elige un modelo"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comando de instalación de Debian",
     "linuxInputGroupNote": "En X11, los atajos globales funcionan sin él. En GNOME y KDE Plasma con Wayland, los atajos globales necesitan el grupo input, y el pegado automático lo necesita en todos los escritorios. Cierra sesión y vuelve a iniciarla después de unirte a él.",
     "aptTitle": "Aloja tu propio repositorio APT",
-    "aptBody": "Las versiones de Linux también incluyen un archivo de repositorio APT estático. Actualmente HyperWhisper no ofrece un endpoint APT público; consulta la guía de instalación de Linux para la configuración firmada y autoalojada, los complementos de escritorio, los detalles de privacidad y la desinstalación.",
+    "aptBody": "Actualmente HyperWhisper no ofrece un endpoint APT público; consulta la guía de instalación de Linux para la configuración firmada y autoalojada, los complementos de escritorio, los detalles de privacidad y la desinstalación.",
     "linuxGuideCta": "Leer la guía de instalación de Linux",
     "learnMoreLinux": "Más información sobre HyperWhisper en Linux",
     "heroLead": "Gratis y de código abierto. Elige tu plataforma.",
@@ -402,7 +402,8 @@
     "rotating": "Regenerando…",
     "rotated": "Clave regenerada. Introduce la nueva clave en HyperWhisper en cada uno de tus dispositivos.",
     "errorRateLimited": "Demasiadas regeneraciones. Inténtalo de nuevo más tarde.",
-    "errorStale": "Esta clave ya se regeneró. La clave actual se muestra arriba.",
+    "errorStale": "Esta clave ya se regeneró. Si no tienes la clave nueva, añade otra.",
+    "errorNoReply": "Es posible que esta clave ya se haya regenerado. Si no tienes la clave nueva, añade otra.",
     "errorGeneric": "No se pudo regenerar la clave. Inténtalo de nuevo.",
     "verifyTitle": "Confirma que eres tú por correo",
     "verifyBody": "Para regenerar tu clave, primero confirma que eres tú por correo. Te enviaremos un enlace de inicio de sesión a la dirección de correo de tu cuenta. Ábrelo y luego regenera la clave desde esta página.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Recibirás una clave más para esta cuenta. Usa los mismos créditos que tus otras claves, que siguen funcionando.",
     "issueConfirm": "Añadir clave",
     "issuing": "Añadiendo…",
-    "issued": "Clave nueva añadida. Usa 'Mostrar' para verla y copiarla.",
+    "issued": "Clave nueva añadida.",
     "issueCap": "Tienes {max} claves activas, el máximo que puede tener una cuenta. Elimina una para añadir otra.",
     "issueVerifyBody": "Para añadir una clave, primero confirma que eres tú por correo. Te enviaremos un enlace de inicio de sesión a la dirección de correo de tu cuenta. Ábrelo y luego añade la clave desde esta página.",
     "issueLinkSent": "Enlace de inicio de sesión enviado. Ábrelo desde tu bandeja de entrada y luego añade la clave.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Demasiados cambios de claves. Inténtalo de nuevo en un minuto.",
     "cloudPurgePending": "Es posible que la clave antigua siga funcionando en HyperWhisper Cloud durante una hora como máximo.",
     "deleteCloudPurgePending": "Es posible que esta clave siga funcionando en HyperWhisper Cloud durante una hora como máximo.",
-    "maskedNote": "Algunas claves están parcialmente ocultas. Para verlas completas, cierra sesión y vuelve a iniciarla con un enlace enviado a tu correo.",
+    "hiddenNote": "Solo se muestra el principio de cada clave. Si necesitas una clave completa, añade una nueva: tus otras claves siguen funcionando.",
+    "newKeyTitle": "Copia tu nueva clave ahora",
+    "newKeyBody": "Es la única vez que se muestra completa. Guárdala en un lugar seguro y luego introdúcela en HyperWhisper.",
+    "newKeyCopy": "Copiar clave",
+    "newKeyCopied": "Copiada",
+    "newKeyCopyFailed": "No se pudo copiar. Selecciona la clave de arriba y cópiala a mano.",
+    "newKeyDone": "Ya la he guardado",
     "topUpNeedsEmail": "Para comprar créditos aquí, cierra sesión y vuelve a iniciarla con un enlace enviado a tu correo.",
     "billingNeedsEmail": "Para abrir el portal de facturación de Stripe, cierra sesión y vuelve a iniciarla con un enlace enviado a tu correo."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "En esta página"
+  },
+  "switchAccount": {
+    "title": "¿Qué cuenta quieres recargar?",
+    "otherAccount": "Este enlace es de una cuenta distinta de la que tienes abierta.",
+    "unconfirmed": "No hemos podido confirmar que este enlace sea de la cuenta que tienes abierta.",
+    "linkAccount": "Cuenta del enlace",
+    "currentAccount": "Has iniciado sesión como",
+    "switch": "Cambiar de cuenta",
+    "switching": "Cerrando sesión…",
+    "stay": "Seguir con esta cuenta",
+    "switchHelp": "Al cambiar, se cierra tu sesión aquí. Después inicias sesión por correo.",
+    "switchFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
   }
 }

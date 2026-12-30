@@ -3,7 +3,7 @@
  *
  * ONE rate for every page that converts credits and minutes: the customer
  * dashboard (`server/api/routers/customer.ts`) and the admin Customers page
- * (`app/[locale]/user/(authenticated)/customers/CustomersClient.tsx`), so an
+ * (`app/routes/portal/authenticated/customers/CustomersClient.tsx`), so an
  * admin and the customer see the same minutes for the same balance (#1657).
  *
  * It is the rate of the default HyperWhisper Cloud STT route: 1 credit =

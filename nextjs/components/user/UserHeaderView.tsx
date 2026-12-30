@@ -1,5 +1,3 @@
-"use client";
-
 import { Link as LocaleLink } from "@/src/i18n/navigation";
 import { BTN_SECONDARY_XS, CHIP, CHIP_LAV, FOCUS_RING } from "@/components/user/panel-styles";
 
@@ -57,7 +55,6 @@ export default function UserHeaderView({
             href="/"
           >
             {/* Decorative: the link is named by the word beside it. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized on this site */}
             <img
               alt=""
               className="size-[26px] rounded-[7px]"

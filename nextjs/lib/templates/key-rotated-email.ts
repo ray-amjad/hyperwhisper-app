@@ -16,7 +16,7 @@ export interface KeyRotatedEmailData {
   customerEmail: string;
   /**
    * The NEW key. Only its first 7 characters ("HW-XXXX") reach the email, the
-   * same hint the top-up receipt shows: the full key lives on the dashboard,
+   * same hint the top-up receipt shows: the dashboard shows the full key once,
    * and a mailbox is exactly the place a leaked key would have come from.
    */
   newLicenseKey: string;
@@ -47,7 +47,7 @@ export const keyRotatedEmailHtml = (data: KeyRotatedEmailData) => {
         <p style="margin-bottom: 16px; color: #4b5563;">Your HyperWhisper Account Key was rotated from your dashboard on ${at}. The old key no longer works. Your credits, plan and purchase history stay with your account.</p>
 
 ${infoPanel(`            <p style="margin: 0; color: #1e40af;">New Account Key: <span style="font-family: 'Courier New', monospace;">${hint}</span></p>
-            <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">Copy the full key from your dashboard and enter it in HyperWhisper on each of your devices.</p>`)}
+            <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">The full key was shown once on your dashboard. Enter it in HyperWhisper on each of your devices. If you did not save it, rotate the key again.</p>`)}
 
         <p style="margin: 24px 0 0 0;">${primaryButton(DASHBOARD_URL, "Open your dashboard")}</p>
 
@@ -66,7 +66,8 @@ Hi ${data.customerName},
 Your HyperWhisper Account Key was rotated from your dashboard on ${rotatedAtText(data.rotatedAt)}. The old key no longer works. Your credits, plan and purchase history stay with your account.
 
 New Account Key: ${keyHint(data.newLicenseKey)}
-Copy the full key from your dashboard at ${DASHBOARD_URL} and enter it in HyperWhisper on each of your devices.
+The full key was shown once on your dashboard. Enter it in HyperWhisper on each of your devices. If you did not save it, rotate the key again.
+Your dashboard: ${DASHBOARD_URL}
 
 Didn't do this? Sign in with a magic link, rotate the key again, and contact us. Every other web session on your account was signed out.
 

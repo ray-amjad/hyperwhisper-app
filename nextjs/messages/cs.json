@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Nastavení, zkratky a modely.",
     "chooseModelHint": "Seřaďte modely podle toho, jak pracujete.",
-    "accountHint": "Přihlaste se klíčem k účtu.",
+    "accountHint": "Přihlaste se svým e-mailem.",
     "chooseModelTitle": "Vyberte model"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Instalační příkaz pro Debian",
     "linuxInputGroupNote": "Na X11 fungují globální zkratky i bez ní. V GNOME a KDE Plasma na Waylandu vyžadují globální zkratky skupinu input a automatické vkládání ji vyžaduje v každém desktopovém prostředí. Po přidání do skupiny se odhlaste a znovu přihlaste.",
     "aptTitle": "Vlastní repozitář APT",
-    "aptBody": "Vydání pro Linux obsahují také archiv statického repozitáře APT. HyperWhisper v současnosti neprovozuje veřejný server APT; nastavení podepsaného vlastního repozitáře, desktopové doplňky, informace o soukromí a odinstalaci najdete v průvodci instalací pro Linux.",
+    "aptBody": "HyperWhisper v současnosti neprovozuje veřejný server APT; nastavení podepsaného vlastního repozitáře, desktopové doplňky, informace o soukromí a odinstalaci najdete v průvodci instalací pro Linux.",
     "linuxGuideCta": "Přečíst průvodce instalací pro Linux",
     "learnMoreLinux": "Další informace o HyperWhisperu na Linuxu",
     "heroLead": "Zdarma a open source. Vyberte svou platformu.",
@@ -402,7 +402,8 @@
     "rotating": "Generování…",
     "rotated": "Nový klíč byl vygenerován. Zadejte ho do HyperWhisper na každém ze svých zařízení.",
     "errorRateLimited": "Příliš mnoho změn klíče. Zkuste to prosím později.",
-    "errorStale": "Tento klíč už byl nahrazen. Aktuální klíč je zobrazen výše.",
+    "errorStale": "Tento klíč už byl nahrazen. Pokud nový klíč nemáte, přidejte další.",
+    "errorNoReply": "Tento klíč už možná byl nahrazen. Pokud nový klíč nemáte, přidejte další.",
     "errorGeneric": "Nový klíč se nepodařilo vygenerovat. Zkuste to prosím znovu.",
     "verifyTitle": "Potvrďte svou totožnost e-mailem",
     "verifyBody": "Než vygenerujete nový klíč, nejprve potvrďte svou totožnost e-mailem. Pošleme přihlašovací odkaz na e-mailovou adresu vašeho účtu. Otevřete ho a pak na této stránce vygenerujte nový klíč.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Získáte další klíč k tomuto účtu. Používá stejné kredity jako vaše ostatní klíče, které budou dál fungovat.",
     "issueConfirm": "Přidat klíč",
     "issuing": "Přidávání…",
-    "issued": "Nový klíč byl přidán. Pomocí tlačítka 'Zobrazit' ho zobrazíte a zkopírujete.",
+    "issued": "Nový klíč byl přidán.",
     "issueCap": "Počet aktivních klíčů: {max}, což je maximum pro jeden účet. Jeden smažte, abyste mohli přidat další.",
     "issueVerifyBody": "Než přidáte klíč, nejprve potvrďte svou totožnost e-mailem. Pošleme přihlašovací odkaz na e-mailovou adresu vašeho účtu. Otevřete ho a pak klíč přidejte na této stránce.",
     "issueLinkSent": "Přihlašovací odkaz byl odeslán. Otevřete ho ve své doručené poště a pak klíč přidejte.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Příliš mnoho změn klíčů. Zkuste to prosím znovu za minutu.",
     "cloudPurgePending": "Starý klíč může v HyperWhisper Cloud fungovat ještě až hodinu.",
     "deleteCloudPurgePending": "Tento klíč může v HyperWhisper Cloud fungovat ještě až hodinu.",
-    "maskedNote": "Některé klíče jsou částečně skryté. Chcete-li je vidět celé, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
+    "hiddenNote": "Zobrazuje se jen začátek každého klíče. Pokud potřebujete celý klíč, přidejte nový: ostatní klíče fungují dál.",
+    "newKeyTitle": "Zkopírujte si nový klíč hned",
+    "newKeyBody": "Celý se zobrazí jen teď. Uložte si ho na bezpečné místo a pak ho zadejte do HyperWhisper.",
+    "newKeyCopy": "Kopírovat klíč",
+    "newKeyCopied": "Zkopírováno",
+    "newKeyCopyFailed": "Kopírování se nezdařilo. Označte klíč výše a zkopírujte ho ručně.",
+    "newKeyDone": "Mám ho uložený",
     "topUpNeedsEmail": "Chcete-li zde koupit kredity, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
     "billingNeedsEmail": "Chcete-li otevřít fakturační portál Stripe, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Na této stránce"
+  },
+  "switchAccount": {
+    "title": "Který účet chcete dobít?",
+    "otherAccount": "Tento odkaz patří k jinému účtu, než ke kterému jste přihlášeni.",
+    "unconfirmed": "Nepodařilo se potvrdit, že tento odkaz patří k účtu, ke kterému jste přihlášeni.",
+    "linkAccount": "Účet v odkazu",
+    "currentAccount": "Jste přihlášeni jako",
+    "switch": "Přepnout účet",
+    "switching": "Odhlašování…",
+    "stay": "Zůstat u tohoto účtu",
+    "switchHelp": "Přepnutím se zde odhlásíte. Poté se přihlásíte e-mailem.",
+    "switchFailed": "Odhlášení se nezdařilo. Zkuste to znovu."
   }
 }

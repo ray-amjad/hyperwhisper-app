@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import UserHeaderView from "@/components/user/UserHeaderView";
 import { authClient } from "@/src/lib/auth-client";

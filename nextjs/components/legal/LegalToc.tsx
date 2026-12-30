@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
 import { GLASS, LABEL } from "@/components/landing/dusk-pages";

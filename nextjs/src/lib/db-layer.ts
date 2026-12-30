@@ -4,14 +4,40 @@
  * All database operations go through Drizzle ORM (Neon/PlanetScale).
  */
 
-import { eq, ne, and, or, asc, desc, gte, inArray, count, countDistinct, sql, ilike } from "drizzle-orm";
+import {
+  eq,
+  ne,
+  and,
+  or,
+  asc,
+  desc,
+  gte,
+  count,
+  countDistinct,
+  isNull,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { generateLicenseKey } from "@/lib/services/license-key";
+import {
+  accountKeyColumns,
+  accountKeyFingerprint,
+  maskAccountKey,
+  showsAccountKey,
+} from "@/src/lib/account-key-fingerprint";
 import {
   ACCOUNT_KEY_DELETED_STATUS,
   MAX_ACCOUNT_KEYS_ISSUED_PER_DAY,
   MAX_LIVE_ACCOUNT_KEYS,
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import {
+  containsText,
+  inList,
+  isEmail,
+  normalizeEmail,
+} from "@/src/db/dialect";
 import {
   accountKeys,
   deviceValidations,
@@ -28,6 +54,7 @@ import {
   type CreditGrantSourceType,
   type DbExecutor,
 } from "./credit-ledger";
+import * as d1 from "./d1/account-keys";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,6 +80,8 @@ export interface AccountKeyRow {
   stripeCustomerId: string | null;
   stripeSessionId: string | null;
   createdAt: Date;
+  /** Set only on a temporary test key (`temporary-keys.ts`). Null: never expires. */
+  expiresAt?: Date | null;
 }
 
 export interface UserResult {
@@ -64,18 +93,29 @@ export interface UserResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function drizzleAccountKeyToRow(row: typeof accountKeys.$inferSelect): AccountKeyRow {
+/**
+ * A row as every caller sees it. A temporary test key past its end reads as
+ * `expired`, so each `status !== "granted"` check refuses it like a revoked one.
+ * The writes that check the status in SQL refuse every temporary key instead.
+ */
+function drizzleAccountKeyToRow(
+  row: Omit<typeof accountKeys.$inferSelect, "keyHash" | "keyHint">,
+): AccountKeyRow {
   return {
     id: row.id,
     key: row.key,
     email: row.email,
     userId: row.userId,
-    status: row.status,
+    status:
+      row.status === "granted" && row.expiresAt && row.expiresAt.getTime() <= Date.now()
+        ? "expired"
+        : row.status,
     polarLicenseKeyId: row.polarLicenseKeyId,
     polarCustomerId: row.polarCustomerId,
     stripeCustomerId: row.stripeCustomerId,
     stripeSessionId: row.stripeSessionId,
     createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
   };
 }
 
@@ -83,6 +123,10 @@ function drizzleAccountKeyToRow(row: typeof accountKeys.$inferSelect): AccountKe
 // License Keys
 // ---------------------------------------------------------------------------
 
+/**
+ * The one insert of a customer's key. The address is stored normalised whatever
+ * the caller typed: every reader looks for it that way (#2917).
+ */
 export async function insertAccountKey(
   data: AccountKeyInsert,
   executor: DbExecutor = db
@@ -90,8 +134,8 @@ export async function insertAccountKey(
   const [row] = await executor
     .insert(accountKeys)
     .values({
-      key: data.key,
-      email: data.email,
+      ...accountKeyColumns(data.key),
+      email: normalizeEmail(data.email),
       userId: data.userId,
       status: data.status ?? "granted",
       stripeCustomerId: data.stripeCustomerId ?? null,
@@ -112,7 +156,7 @@ export async function updateAccountKey(
   const values: Record<string, unknown> = {};
   if (updates.status !== undefined) values.status = updates.status;
   if (updates.stripeCustomerId !== undefined) values.stripeCustomerId = updates.stripeCustomerId;
-  if (updates.email !== undefined) values.email = updates.email;
+  if (updates.email !== undefined) values.email = normalizeEmail(updates.email);
 
   await db.update(accountKeys).set(values).where(eq(accountKeys.id, id));
 }
@@ -148,16 +192,16 @@ export interface RevokeWebAccessOptions {
  *   - `deleteAccountKey()`     — the owner deleted a key (keeps their own tab)
  *
  * Why session rows have to go at all: web sessions last 90 days and roll
- * forward on use, and a session minted by `/sign-in/license-key` outlives the
- * key that minted it. Whoever holds a leaked key would otherwise keep the
+ * forward on use. Whoever opened one with a leaked key, while an Account Key
+ * still signed in (until 2026-12-29), would otherwise keep the
  * portal (email, every other key on the account, credit balances, the Stripe
  * billing portal link) for up to 90 days after the key is killed. Deleting the
  * rows makes revocation take effect on the very next request.
  *
  * Sessions are not attributable to the key that created them, so this drops ALL
- * of the user's sessions, not just license-key ones. A legitimate owner of
+ * of the user's sessions, not just the ones a key opened. A legitimate owner of
  * several keys is signed out of the web portal once and signs back in with a
- * magic link or a key they still hold; the alternative — skipping the cleanup
+ * magic link; the alternative — skipping the cleanup
  * when the account has another valid key — leaves the hole open in exactly the
  * multi-key case an attacker benefits from most. Desktop apps are unaffected:
  * `/api/license/*` authenticates on the license key, never on a session.
@@ -221,15 +265,16 @@ export type RotateAccountKeyResult =
  * The row keeps its id, so everything that hangs off the id stays with the
  * owner: credits (pooled per user), credit grants, the Stripe customer and
  * session, the Polar ids, purchase history. Only the string changes, so the
- * old key stops matching `findAccountByKey` — and with it `/api/license/*`,
- * `/api/account/*` and the license-key sign-in — on the next request.
+ * old key stops matching `findAccountByKey` — and with it `/api/license/*` and
+ * `/api/account/*` — on the next request.
  *
  * In ONE transaction, under a row lock:
  *   1. ownership: the row's user AND email are the caller's (the dashboard
  *      lists keys by email; both move together in `updateCustomerEmail`);
  *   2. status: only a `granted` key rotates — a revoked or refunded key is
  *      already dead, and rotating it would hand out a fresh string for it;
- *   3. `expectedKey`: the caller names the key it is replacing. Two rotations
+ *   3. `expectedKey`: the caller names the key it is replacing, as the page
+ *      showed it (`showsAccountKey`). Two rotations
  *      at once serialise on the lock; the second finds the string changed and
  *      gets `stale`, so neither caller is left showing a key that no longer
  *      works;
@@ -237,8 +282,7 @@ export type RotateAccountKeyResult =
  *      drop off the admin's device list; a real device re-registers on its
  *      next validation with the new key);
  *   5. every web session of the user except `keepSessionId` is deleted
- *      (`revokeWebAccess`): a session minted by the old key through
- *      `/sign-in/license-key` must not outlive it, and would otherwise show
+ *      (`revokeWebAccess`): a session the old key opened must not outlive it, and would otherwise show
  *      its holder the NEW key on this very dashboard.
  *
  * Never logs a key.
@@ -250,7 +294,14 @@ export async function rotateAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<RotateAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
+
+  if (USE_D1) {
+    return d1.rotateAccountKey(
+      { ...input, email },
+      await generateUnusedAccountKey(),
+    );
+  }
 
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -259,11 +310,15 @@ export async function rotateAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
-    if (row.key !== input.expectedKey.trim()) return { status: "stale" } as const;
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
+    if (!showsAccountKey(input.expectedKey, row.key)) {
+      return { status: "stale" } as const;
+    }
 
     // The same generator and collision check as a mint; `idx_account_keys_key`
     // backs it. The row still holds the old key, so a repeat is a collision.
@@ -271,7 +326,7 @@ export async function rotateAccountKey(input: {
 
     const [updated] = await tx
       .update(accountKeys)
-      .set({ key })
+      .set(accountKeyColumns(key))
       .where(eq(accountKeys.id, row.id))
       .returning();
 
@@ -293,7 +348,7 @@ export async function rotateAccountKey(input: {
 
 // First key of the two-int advisory lock that serialises one user's Account
 // Key issue and delete (the second is hashtext(user id)). Any constant works;
-// it only keeps these locks apart from GRANT_LICENSE_LOCK_CLASS and any other.
+// it only keeps these locks apart from any other.
 const MANAGE_KEYS_LOCK_CLASS = 2634;
 
 /**
@@ -326,8 +381,9 @@ async function lockLiveKeys(
     .where(
       and(
         eq(accountKeys.userId, userId),
-        eq(accountKeys.email, email),
+        isEmail(accountKeys.email, email),
         eq(accountKeys.status, "granted"),
+        isNull(accountKeys.expiresAt),
       ),
     )
     .orderBy(desc(accountKeys.createdAt), asc(accountKeys.id))
@@ -378,7 +434,14 @@ export async function issueAccountKey(input: {
   userId: string;
   email: string;
 }): Promise<IssueAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
+
+  if (USE_D1) {
+    return d1.issueAccountKey(
+      { userId: input.userId, email },
+      await generateUnusedAccountKey(),
+    );
+  }
 
   return db.transaction(async (tx) => {
     await lockUserKeys(tx, input.userId);
@@ -452,8 +515,7 @@ export type DeleteAccountKeyResult =
  * checkout opened on this key (by `account_key_id`) and credit grants
  * (`source_id` = row id for the internal bundle) point at. Every licence
  * reader already refuses a non-`granted` row, so the key is dead on
- * `/api/license/*`, `/api/account/*` and the license-key sign-in on the next
- * request; its string stays reserved by `idx_account_keys_key`, so it is
+ * `/api/license/*` and `/api/account/*` on the next request; its string stays reserved by `idx_account_keys_key`, so it is
  * never handed out again.
  *
  * In ONE transaction under the per-user lock, then the row lock:
@@ -477,7 +539,9 @@ export async function deleteAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<DeleteAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
+
+  if (USE_D1) return d1.deleteAccountKey({ ...input, email });
 
   return db.transaction(async (tx) => {
     await lockUserKeys(tx, input.userId);
@@ -488,12 +552,15 @@ export async function deleteAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
-    if (row.key !== input.expectedKey.trim())
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
+    if (!showsAccountKey(input.expectedKey, row.key)) {
       return { status: "stale" } as const;
+    }
 
     const live = await lockLiveKeys(tx, input.userId, email);
 
@@ -551,6 +618,8 @@ export async function revokeAccountKey(
   userId: string,
   options: { actingUserId?: string } = {},
 ): Promise<{ revoked: boolean }> {
+  if (USE_D1) return d1.revokeAccountKey(id, userId, options);
+
   return db.transaction(async (tx) => {
     const updated = await tx
       .update(accountKeys)
@@ -572,34 +641,92 @@ export async function revokeAccountKey(
 }
 
 /**
- * The key row holding this exact key string, or null.
- *
- * `lockForShare` makes it `SELECT … FOR SHARE`. That read waits for any
- * transaction holding the row's lock (a rotation's `FOR UPDATE`, a
- * revocation's `UPDATE`) to commit, then re-checks the row as committed: after
- * a rotation the old string matches nothing, and after a revocation the status
- * shows it. The license-key sign-in needs that after `createSession` (see
- * `auth-license-key-plugin.ts`); a plain read under READ COMMITTED would see
- * the row as it was before the uncommitted change.
+ * The key row a person named by typing `key`, or null: the row holding exactly
+ * that string, else the one holding it in upper case (#2938). Every key the site
+ * makes is upper case, but an old imported one may not be, so the exact string
+ * always comes first. A caller that goes on to name the key somewhere uses the
+ * row's `key`, not the typed one.
  */
 export async function findAccountByKey(
   key: string,
   executor: DbExecutor = db,
   options: { lockForShare?: boolean } = {},
 ): Promise<AccountKeyRow | null> {
-  if (options.lockForShare) {
+  const typed = key.trim();
+  const upper = typed.toUpperCase();
+  const exact = await findExactKey(typed, executor, options);
+
+  return exact || upper === typed
+    ? exact
+    : findExactKey(upper, executor, options);
+}
+
+/**
+ * The key row holding this exact key string, or null. Found by fingerprint.
+ *
+ * While the readable `key` is still stored, it has the last word, because an
+ * older version of the site writes `key` alone: a row it added has no
+ * fingerprint, and a row it rotated keeps the OLD key's. So a fingerprint
+ * match must also hold the key (or a replaced key would work again), and a miss
+ * asks the unique index on `key`. The daily fingerprint run repairs both, and
+ * the log line shows when the second read is no longer needed.
+ *
+ * `lockForShare` makes it `SELECT … FOR SHARE`. That read waits for any
+ * transaction holding the row's lock (a rotation's `FOR UPDATE`, a
+ * revocation's `UPDATE`) to commit, then re-checks the row as committed: after
+ * a rotation the old string matches nothing, and after a revocation the status
+ * shows it. A plain read under READ COMMITTED would see the row as it was
+ * before the uncommitted change.
+ */
+async function findExactKey(
+  wanted: string,
+  executor: DbExecutor,
+  options: { lockForShare?: boolean },
+): Promise<AccountKeyRow | null> {
+  const byHash = await findKeyRow(
+    eq(accountKeys.keyHash, accountKeyFingerprint(wanted)),
+    executor,
+    options.lockForShare,
+  );
+
+  if (byHash?.key === wanted) return drizzleAccountKeyToRow(byHash);
+
+  const byKey = await findKeyRow(
+    eq(accountKeys.key, wanted),
+    executor,
+    options.lockForShare,
+  );
+
+  if (!byKey) return null;
+  console.warn(
+    JSON.stringify({
+      event: "account_key.fingerprint_missing",
+      licenseId: byKey.id,
+    }),
+  );
+
+  return drizzleAccountKeyToRow(byKey);
+}
+
+async function findKeyRow(
+  where: SQL,
+  executor: DbExecutor,
+  lockForShare = false,
+): Promise<typeof accountKeys.$inferSelect | undefined> {
+  // D1 needs no lock: a batch commits as a whole, one at a time, and this read
+  // goes to the primary, so it sees any change that committed before it.
+  if (lockForShare && !USE_D1) {
     const [locked] = await executor
       .select()
       .from(accountKeys)
-      .where(eq(accountKeys.key, key.trim()))
+      .where(where)
       .limit(1)
       .for("share");
-    return locked ? drizzleAccountKeyToRow(locked) : null;
+
+    return locked;
   }
-  const row = await executor.query.accountKeys.findFirst({
-    where: eq(accountKeys.key, key.trim()),
-  });
-  return row ? drizzleAccountKeyToRow(row) : null;
+
+  return executor.query.accountKeys.findFirst({ where });
 }
 
 /**
@@ -648,112 +775,29 @@ export async function findAccountByStripeSession(sessionId: string): Promise<Acc
   return row ? drizzleAccountKeyToRow(row) : null;
 }
 
+/**
+ * Every key of this address, newest first. A row stored with capitals (#2917)
+ * is found through the user it belongs to, whose own address has always been
+ * stored in lower case, so both halves of the OR use an index.
+ */
 export async function getAccountKeysByEmail(
   email: string,
   executor: DbExecutor = db
 ): Promise<AccountKeyRow[]> {
+  const wanted = normalizeEmail(email);
+  // Named by hand: the relational query renames every column it is given.
+  const owner = sql`(SELECT owner.id FROM "user" AS owner WHERE owner.email = ${wanted})`;
   const rows = await executor.query.accountKeys.findMany({
-    where: eq(accountKeys.email, email.toLowerCase()),
+    where: or(
+      eq(accountKeys.email, wanted),
+      and(
+        sql`${accountKeys.userId} = ${owner}`,
+        isEmail(accountKeys.email, wanted),
+      ),
+    ),
     orderBy: [desc(accountKeys.createdAt)],
   });
   return rows.map(drizzleAccountKeyToRow);
-}
-
-/**
- * Distinct normalized emails that hold at least one *granted* Account Key (from
- * the internal bundle or a paid purchase). Powers the ACS admin backfill, which
- * reconciles its claim flag against emails that already have a key. Read-only.
- */
-export async function getGrantedEmails(): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ email: accountKeys.email })
-    .from(accountKeys)
-    .where(eq(accountKeys.status, "granted"));
-  return rows
-    .map((r) => r.email.toLowerCase().trim())
-    .filter((email) => email.length > 0);
-}
-
-// Credits granted with each internal-bundle Account Key mint. $5 at the
-// 1000-credits-per-dollar rate. This is the ACS member perk; only brand-new
-// emails receive it (an email that already has a granted key gets no top-up).
-// The perk ran at $5, was bumped to $10 on 2026-07-02, and came back to $5 on
-// 2026-08-13. ACS shows each member what they truly got, keyed off their claim
-// date, so keep its `creditDollarsForClaim` eras in step with any change here.
-const INTERNAL_BUNDLE_CREDITS = 5000;
-
-// First key of the two-int advisory lock that serialises internal mints per
-// email (the second is hashtext(email)). Any constant works; it only keeps
-// these locks apart from any other advisory lock on the database.
-const GRANT_LICENSE_LOCK_CLASS = 2481;
-
-/**
- * Give an email its one granted license. If the email already holds a granted
- * key (internal or paid), that key is returned and NOTHING is minted or
- * granted. Otherwise mint a fresh internal-bundle license: generate a
- * collision-free key, ensure the user exists, insert the license as "granted",
- * and grant the standard 5,000-credit ($5) internal bundle.
- *
- * This is the single source of truth for the internal mint flow. Its only
- * caller is the grant-license endpoint (driven by the ACS claim flow), which
- * mints only when the email has no granted key. licenses-for-email is read-only
- * and never mints. Throws on any failure.
- *
- * CONCURRENCY (#2481): the caller's "no granted key yet" read is outside any
- * lock, so several calls for one email (a double-clicked claim, a retry, an
- * overlapping backfill) can all reach here. The whole mint runs in ONE
- * transaction that first takes a per-email advisory lock and then re-reads the
- * granted keys: the first caller mints, and every caller queued behind it
- * finds that key and gets it back with no new key and no second credit grant.
- * The lock also serialises the user insert, so a brand-new email no longer
- * trips `user_email_unique` for the losers. Every Worker isolate shares it,
- * because it lives in Postgres.
- */
-export async function provisionAccountKeyForEmail(email: string): Promise<AccountKeyRow> {
-  const normalizedEmail = email.toLowerCase().trim();
-
-  return db.transaction(async (tx) => {
-    // Released at COMMIT/ROLLBACK, so it is safe behind a transaction pooler.
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(${GRANT_LICENSE_LOCK_CLASS}, hashtext(${normalizedEmail}))`
-    );
-
-    // Newest first, the same rule the route's unlocked fast path applies.
-    const granted = (await getAccountKeysByEmail(normalizedEmail, tx)).find(
-      (l) => l.status === "granted"
-    );
-    if (granted) return granted;
-
-    const key = await generateUnusedAccountKey(tx);
-
-    const name = normalizedEmail.split("@")[0];
-    const userResult = await getOrCreateUser(normalizedEmail, { name }, tx);
-    if (!userResult) {
-      throw new Error("Failed to create user");
-    }
-
-    const license = await insertAccountKey(
-      {
-        key,
-        email: normalizedEmail,
-        userId: userResult.id,
-        status: "granted",
-      },
-      tx
-    );
-    if (!license) {
-      throw new Error("Failed to insert license key");
-    }
-
-    await grantCreditLotInTransaction(tx, {
-      userId: license.userId,
-      amount: INTERNAL_BUNDLE_CREDITS,
-      sourceType: "internal_bundle",
-      sourceId: license.id,
-    });
-
-    return license;
-  });
 }
 
 export type GrantToGrantedKeyResult =
@@ -765,22 +809,39 @@ export type GrantToGrantedKeyResult =
   | { status: "license_not_found" }
   | { status: "license_not_granted"; license: AccountKeyRow };
 
+/** Which key: by its full string, or by its row id when only that is known. */
+export type AccountKeyTarget = { key: string } | { id: string };
+
 /**
- * Grant a credit lot to the account that owns `key`, only while that key is
+ * Grant a credit lot to the account that owns a key, only while that key is
  * `granted`, in ONE transaction. The key row is read `FOR SHARE`, so a
  * revocation or refund (an `UPDATE` of its status) either committed first and
  * is seen here, or waits until this grant commits. A status checked outside
  * the transaction could change between the check and the grant (#3054).
  */
 export async function grantCreditLotToGrantedKey(
-  key: string,
+  target: AccountKeyTarget,
   grant: Omit<CreditGrantInsert, "userId">,
 ): Promise<GrantToGrantedKeyResult> {
+  if (USE_D1) {
+    // Only finds the row; its status is checked inside the write. A rotation
+    // in between changes nothing: the credits are the user's.
+    const id =
+      "id" in target ? target.id : (await findAccountByKey(target.key))?.id;
+
+    return id
+      ? d1.grantCreditLotToGrantedKey(id, grant)
+      : { status: "license_not_found" };
+  }
+
   return db.transaction(async (tx) => {
-    const license = await findAccountByKey(key, tx, { lockForShare: true });
+    const license =
+      "id" in target
+        ? await findKeyRow(eq(accountKeys.id, target.id), tx, true)
+        : await findAccountByKey(target.key, tx, { lockForShare: true });
 
     if (!license) return { status: "license_not_found" };
-    if (license.status !== "granted") {
+    if (license.status !== "granted" || license.expiresAt) {
       return { status: "license_not_granted", license };
     }
     const result = await grantCreditLotInTransaction(tx, {
@@ -893,10 +954,11 @@ export async function getAccountKeysWithCreditsForUserIds(
         stripeCustomerId: accountKeys.stripeCustomerId,
         stripeSessionId: accountKeys.stripeSessionId,
         createdAt: accountKeys.createdAt,
+        expiresAt: accountKeys.expiresAt,
         rowNumber: rowNumber.as("row_number"),
       })
       .from(accountKeys)
-      .where(inArray(accountKeys.userId, userIds))
+      .where(inList(accountKeys.userId, userIds))
   );
 
   const rows = await db
@@ -931,7 +993,7 @@ export async function getStripeCustomerIdsForUserIds(
     .from(accountKeys)
     .where(
       and(
-        inArray(accountKeys.userId, userIds),
+        inList(accountKeys.userId, userIds),
         sql`${accountKeys.stripeCustomerId} IS NOT NULL`,
       ),
     );
@@ -980,7 +1042,7 @@ export async function getAccountKeyCustomerPage({
   pageSize: number;
 }): Promise<{ userIds: string[]; totalCustomers: number; page: number }> {
   const emailFilter = search
-    ? ilike(accountKeys.email, `%${escapeLikePattern(search)}%`)
+    ? containsText(accountKeys.email, search)
     : undefined;
 
   const countRows = await db
@@ -1040,13 +1102,7 @@ export async function upsertDeviceValidation(
 /** Rows per page of the admin per-key device list (#1661). */
 export const DEVICES_PAGE_SIZE = 50;
 
-/**
- * Escapes `\`, `%` and `_` so a user's text matches itself literally inside
- * a LIKE / ILIKE pattern (Postgres's default escape character is `\`).
- */
-export function escapeLikePattern(text: string): string {
-  return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
+export { escapeLikePattern } from "@/src/db/dialect";
 
 /**
  * One page of a key's devices, plus how many devices match in total (#1661).
@@ -1080,10 +1136,9 @@ export async function getDevicesForLicense(
   }
   const search = page.search?.trim();
   if (search) {
-    const pattern = `%${escapeLikePattern(search)}%`;
     const match = or(
-      ilike(deviceValidations.deviceName, pattern),
-      ilike(deviceValidations.deviceId, pattern)
+      containsText(deviceValidations.deviceName, search),
+      containsText(deviceValidations.deviceId, search)
     );
     if (match) conditions.push(match);
   }
@@ -1121,9 +1176,9 @@ export const ACCOUNT_KEYS_PAGE_SIZE = 50;
  *
  * - `sinceDays` counts only devices validated inside that window, and a key
  *   with none in it is left out.
- * - `search` matches the key's email or the key itself, case-insensitive, as
- *   literal text (LIKE wildcards in it are escaped), so a key paging would
- *   hide can still be found.
+ * - `search` matches the key's email or its hint, case-insensitive, as literal
+ *   text (LIKE wildcards in it are escaped), or the whole key exactly, so a
+ *   key paging would hide can still be found.
  * - Ordered by device count, biggest first, then by key id, so two keys with
  *   the same count never swap places between two requests (a page boundary
  *   would otherwise repeat one key and skip the other).
@@ -1135,6 +1190,7 @@ export async function getDeviceCountsPerLicense(
   rows: Array<{
     licenseKeyId: string;
     email: string;
+    /** The mask, never the key. */
     licenseKey: string;
     deviceCount: number;
   }>;
@@ -1147,13 +1203,19 @@ export async function getDeviceCountsPerLicense(
     conditions.push(gte(deviceValidations.lastValidatedAt, since));
   }
 
-  const search = page.search?.trim();
+  // An admin can paste the hint as the list shows it, "…" included.
+  const search = page.search?.trim().replace(/…$/, "");
 
   if (search) {
-    const pattern = `%${escapeLikePattern(search)}%`;
+    // The full key only as a whole: matching part of it would let a reader of
+    // this list spell out, letter by letter, a key the list hides.
     const match = or(
-      ilike(accountKeys.email, pattern),
-      ilike(accountKeys.key, pattern),
+      containsText(accountKeys.email, search),
+      containsText(accountKeys.keyHint, search),
+      eq(accountKeys.keyHash, accountKeyFingerprint(search)),
+      eq(accountKeys.key, search),
+      eq(accountKeys.keyHash, accountKeyFingerprint(search.toUpperCase())),
+      eq(accountKeys.key, search.toUpperCase()),
     );
 
     if (match) conditions.push(match);
@@ -1192,6 +1254,7 @@ export async function getDeviceCountsPerLicense(
       ...r,
       // A key can hold the address as it was typed; Customers lowercases it too.
       email: r.email.toLowerCase(),
+      licenseKey: maskAccountKey(r.licenseKey),
       deviceCount: Number(r.deviceCount),
     })),
     total: Number(countRows[0]?.total ?? 0),
@@ -1299,7 +1362,7 @@ export async function getUserByEmail(email: string): Promise<UserResult | null> 
 export async function getUsersByIds(ids: string[]): Promise<Map<string, UserResult>> {
   if (ids.length === 0) return new Map();
   const rows = await db.query.user.findMany({
-    where: inArray(user.id, ids),
+    where: inList(user.id, ids),
   });
   const map = new Map<string, UserResult>();
   for (const row of rows) {
@@ -1336,6 +1399,9 @@ export async function updateCustomerEmail(
   options: { actingUserId?: string } = {},
 ): Promise<void> {
   const email = newEmail.toLowerCase().trim();
+
+  if (USE_D1) return d1.updateCustomerEmail(userId, email, options);
+
   await db.transaction(async (tx) => {
     // Reset emailVerified: the new address has not been proven to belong to
     // the account holder (matches the false default for admin/import-created

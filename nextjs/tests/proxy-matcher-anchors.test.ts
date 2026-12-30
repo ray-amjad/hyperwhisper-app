@@ -1,21 +1,11 @@
-// #1125: the matcher's unanchored `docs` (and `api`, `_next`) let
-// /docsx skip the proxy and render the home page with 200. Compiled with Next's
-// own build code, so this checks the regex Next really ships.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { localeResponse } from "./locale-response";
 
-import * as staticInfo from "next/dist/build/analysis/get-page-static-info";
-import { getMiddlewareRouteMatcher as routeMatcher } from "next/dist/shared/lib/router/utils/middleware-route-matcher";
-
-import { config } from "../proxy";
-
-type Matchers = Parameters<typeof routeMatcher>[0];
-// Exported at runtime, missing from Next's .d.ts.
-const { getMiddlewareMatchers } = staticInfo as unknown as {
-  getMiddlewareMatchers: (m: string[], nextConfig: object) => Matchers;
-};
-const matches = routeMatcher(getMiddlewareMatchers(config.matcher, {}));
-const runsProxy = (path: string) => matches(path, {} as never, {});
+function runsProxy(path: string) {
+  const response = localeResponse(new Request("https://example.test" + path));
+  return response.headers.has("link") || response.headers.has("location");
+}
 
 const SKIPPED =
   "/docs /docs/ /docs/a /docs/a/b /docs/models.md /api /api/x /models /models/x";

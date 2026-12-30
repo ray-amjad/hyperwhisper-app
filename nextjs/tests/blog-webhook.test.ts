@@ -265,7 +265,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const fields = await refuse(
       request,
       413,
-      { error: "Payload too large" },
+      { error: "Payload too large", code: "payload_too_large" },
       "declared_too_large",
     );
 
@@ -314,7 +314,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const fields = await refuse(
       request,
       413,
-      { error: "Payload too large" },
+      { error: "Payload too large", code: "payload_too_large" },
       "streamed_too_large",
     );
 
@@ -419,7 +419,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const response = await route.POST(postRaw(publish([article("a1")])));
 
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).processed, 1);
+    assert.equal((await response.json() as {processed:number}).processed, 1);
     assert.deepEqual(warnCalls, []);
     assert.deepEqual(errorCalls, []);
     assert.ok(revalidatedPaths.includes("/en/blog"));
@@ -560,7 +560,7 @@ describe("a delivery with one failed article (#2071)", () => {
     const response = await deliver(first, { id: "a2" });
 
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).skipped, 1);
+    assert.equal((await response.json() as { skipped: number }).skipped, 1);
   });
 });
 
@@ -578,7 +578,9 @@ describe("the URL of a re-delivered article (#2952)", () => {
 
     assert.equal(response.status, 200);
 
-    return (await response.json()).articles[0].slug;
+    const body = await response.json() as { articles: Array<{ slug: string }> };
+
+    return body.articles[0].slug;
   }
 
   test("stays the same when the plain slug has become free since", async () => {

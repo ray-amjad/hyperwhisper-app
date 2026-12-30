@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Uppsetning, flýtilyklar og líkön.",
     "chooseModelHint": "Raðaðu líkönunum eftir því hvernig þú vinnur.",
-    "accountHint": "Skráðu þig inn með aðgangslyklinum þínum.",
+    "accountHint": "Skráðu þig inn með netfanginu þínu.",
     "chooseModelTitle": "Veldu líkan"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Uppsetningarskipun fyrir Debian",
     "linuxInputGroupNote": "Á X11 virka altækar flýtileiðir án hans. Á GNOME og KDE Plasma með Wayland þurfa altækar flýtileiðir input-hópinn, og sjálfvirk innsetning þarf hann á öllum skjáborðum. Skráðu þig út og aftur inn eftir að þú gengur í hann.",
     "aptTitle": "Hýstu þína eigin APT-geymslu",
-    "aptBody": "Linux-útgáfur innihalda einnig kyrrstætt APT-geymslusafn. HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
+    "aptBody": "HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
     "linuxGuideCta": "Lesa uppsetningarleiðbeiningar fyrir Linux",
     "learnMoreLinux": "Nánar um HyperWhisper á Linux",
     "heroLead": "Ókeypis og opinn hugbúnaður. Veldu þitt stýrikerfi.",
@@ -402,7 +402,8 @@
     "rotating": "Býr til…",
     "rotated": "Nýr lykill hefur verið búinn til. Sláðu hann inn í HyperWhisper á hverju tækjanna þinna.",
     "errorRateLimited": "Of margar lyklaskiptingar. Reyndu aftur síðar.",
-    "errorStale": "Þessum lykli hefur þegar verið skipt út. Núverandi lykill er sýndur hér að ofan.",
+    "errorStale": "Þessum lykli hefur þegar verið skipt út. Ef þú ert ekki með nýja lykilinn skaltu bæta öðrum við.",
+    "errorNoReply": "Þessum lykli gæti þegar hafa verið skipt út. Ef þú ert ekki með nýja lykilinn skaltu bæta öðrum við.",
     "errorGeneric": "Ekki tókst að búa til nýjan lykil. Reyndu aftur.",
     "verifyTitle": "Staðfestu með tölvupósti að þetta sért þú",
     "verifyBody": "Til að búa til nýjan lykil skaltu fyrst staðfesta með tölvupósti að þetta sért þú. Við sendum innskráningartengil á netfang aðgangsins þíns. Opnaðu hann og búðu svo til nýjan lykil á þessari síðu.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Þú færð einn lykil til viðbótar fyrir þennan aðgang. Hann notar sömu inneignir og hinir lyklarnir þínir, sem halda áfram að virka.",
     "issueConfirm": "Bæta við lykli",
     "issuing": "Bætir við…",
-    "issued": "Nýjum lykli hefur verið bætt við. Notaðu 'Sýna' til að sjá hann og afrita.",
+    "issued": "Nýjum lykli hefur verið bætt við.",
     "issueCap": "Virkir lyklar: {max}, sem er hámarkið fyrir einn aðgang. Eyddu einum til að bæta öðrum við.",
     "issueVerifyBody": "Til að bæta við lykli skaltu fyrst staðfesta með tölvupósti að þetta sért þú. Við sendum innskráningartengil á netfang aðgangsins þíns. Opnaðu hann og bættu svo lyklinum við á þessari síðu.",
     "issueLinkSent": "Innskráningartengill sendur. Opnaðu hann úr pósthólfinu og bættu svo lyklinum við.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Of margar lyklabreytingar. Reyndu aftur eftir mínútu.",
     "cloudPurgePending": "Gamli lykillinn gæti virkað áfram í HyperWhisper Cloud í allt að klukkustund.",
     "deleteCloudPurgePending": "Þessi lykill gæti virkað áfram í HyperWhisper Cloud í allt að klukkustund.",
-    "maskedNote": "Sumir lyklar eru faldir að hluta. Til að sjá þá í heild skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
+    "hiddenNote": "Aðeins upphaf hvers lykils er sýnt. Ef þú þarft heilan lykil skaltu bæta við nýjum: hinir lyklarnir þínir virka áfram.",
+    "newKeyTitle": "Afritaðu nýja lykilinn þinn núna",
+    "newKeyBody": "Þetta er eina skiptið sem hann er sýndur í heild. Vistaðu hann á öruggum stað og sláðu hann svo inn í HyperWhisper.",
+    "newKeyCopy": "Afrita lykil",
+    "newKeyCopied": "Afritað",
+    "newKeyCopyFailed": "Ekki tókst að afrita. Veldu lykilinn hér að ofan og afritaðu hann handvirkt.",
+    "newKeyDone": "Ég hef vistað hann",
     "topUpNeedsEmail": "Til að kaupa inneign hér skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
     "billingNeedsEmail": "Til að opna greiðslugátt Stripe skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt."
   },
@@ -563,5 +570,17 @@
   },
   "legal": {
     "onThisPage": "Á þessari síðu"
+  },
+  "switchAccount": {
+    "title": "Hvaða aðgang viltu fylla á?",
+    "otherAccount": "Þessi tengill er fyrir annan aðgang en þann sem þú ert skráð(ur) inn á.",
+    "unconfirmed": "Við gátum ekki staðfest að þessi tengill sé fyrir aðganginn sem þú ert skráð(ur) inn á.",
+    "linkAccount": "Aðgangurinn í tenglinum",
+    "currentAccount": "Þú ert skráð(ur) inn sem",
+    "switch": "Skipta um aðgang",
+    "switching": "Skrái út…",
+    "stay": "Vera áfram á þessum aðgangi",
+    "switchHelp": "Þegar þú skiptir skráist þú út hér. Síðan skráir þú þig inn með tölvupósti.",
+    "switchFailed": "Útskráning mistókst. Reyndu aftur."
   }
 }

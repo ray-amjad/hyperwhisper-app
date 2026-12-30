@@ -7,10 +7,12 @@
  * for the one minutes helper instead.
  */
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -18,30 +20,32 @@ import { moduleMock, moduleUrl } from "./module-mock";
 
 let grantAmounts: number[] = [];
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
+moduleMock.module(moduleUrl("../src/lib/api/customer.ts"), {
   namedExports: {
-    api: {
-      customer: {
-        creditHistory: {
-          useQuery: () => ({
-            data: {
-              grants: grantAmounts.map((amount, index) => ({
-                id: `g${index}`,
-                createdAt: "2026-10-01T00:00:00Z",
-                expiresAt: null,
-                originalAmount: amount,
-                remainingAmount: amount,
-                expired: false,
-              })),
-            },
-            isLoading: false,
-            error: null,
-          }),
-        },
-      },
-    },
+    creditHistory: () => ({ queryKey: ["customer", "creditHistory"] }),
   },
 });
+moduleMock.module(
+  pathToFileURL(createRequire(import.meta.url).resolve("@tanstack/react-query")).href,
+  {
+    namedExports: {
+      useQuery: () => ({
+        data: {
+          grants: grantAmounts.map((amount, index) => ({
+            id: `g${index}`,
+            createdAt: "2026-10-01T00:00:00Z",
+            expiresAt: null,
+            originalAmount: amount,
+            remainingAmount: amount,
+            expired: false,
+          })),
+        },
+        isLoading: false,
+        error: null,
+      }),
+    },
+  },
+);
 
 const CARDS = "../components/customer/dashboard";
 
@@ -50,7 +54,7 @@ async function text(card: string, locale: string, props = {}): Promise<string> {
     default: ComponentType<object>;
   };
   const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale,
       messages: JSON.parse(
         readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), "utf8"),
@@ -64,7 +68,7 @@ async function text(card: string, locale: string, props = {}): Promise<string> {
 }
 
 const RICH = {
-  activeLicenseKey: "HW-TEST",
+  topUpKeyId: "test-key-id",
   creditsPerMinute: 1.67,
   totalCredits: 1035373,
   totalMinutesRemaining: 619984,
@@ -104,7 +108,7 @@ test("one credit is singular", async () => {
 test("every minutes count on the admin Customers page is grouped", () => {
   const source = readFileSync(
     new URL(
-      "../app/[locale]/user/(authenticated)/customers/CustomersClient.tsx",
+      "../app/routes/portal/authenticated/customers/CustomersClient.tsx",
       import.meta.url,
     ),
     "utf8",

@@ -84,8 +84,8 @@ a no-op build. Changes to `.github/workflows/`, `nextjs/`, `integrations/`,
 
 ### Step 3 — Confirm the build is green
 
-The Windows PR gate (`windows-ci.yml`) compiles the app and runs smoke tests. Check it
-passed on the commit you're about to release — a red or absent run means the release
+The Windows check (`windows-ci.yml`) compiles the app and runs smoke tests. No push starts it:
+start it on `main` (`gh workflow run windows-ci.yml --ref main`), then check it passed on the commit you're about to release — a red or absent run means the release
 build is the first real compile, and it will fail 20 minutes in.
 
 ```bash
@@ -232,14 +232,14 @@ Tell the user:
 | Build fails on the Rust core | `shared-core-rs/rust-toolchain.toml` pins the toolchain; the ARM64 cross target is added in the workflow. A missing DLL hard-errors via the `EnsureRustCoreDll` target. |
 | PR merge fails at the end | The bump lands via auto-merged PR (`main` requires PRs). It retries 5×; check the `release/windows-vX.Y.Z` PR and merge manually. |
 | Release is green but users don't see the update | Step 10. Almost always a missing or failed `nextjs-deploy` run. |
-| `nextjs-deploy` is red | Read its log: `gh run view --log-failed`. There are no per-PR previews; `nextjs-ci` is the pre-merge gate. |
+| `nextjs-deploy` is red | Read its log: `gh run view --log-failed`. There are no per-PR previews; `tools/check.sh` is the pre-merge gate. |
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
 | `.github/workflows/windows-release.yml` | The release Action (does everything) |
-| `.github/workflows/windows-ci.yml` | PR gate — compile + smoke tests |
+| `.github/workflows/windows-ci.yml` | Compile + smoke tests, started by hand |
 | `app/windows/HyperWhisper/HyperWhisper.csproj` | Current version (read-only here) |
 | `app/windows/HyperWhisper/scripts/verify_release_readiness.ps1` | Preflight validation |
 | `app/windows/build-release.ps1` | Installer build (Inno Setup, both arches) |

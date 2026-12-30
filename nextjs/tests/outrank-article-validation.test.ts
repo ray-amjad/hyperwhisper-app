@@ -60,10 +60,15 @@ let insertedValues: Array<Record<string, unknown>> = [];
  * A database that resolves every slug as free and returns one row per upsert.
  * `failInsert` makes the upsert reject, the way a DB outage does.
  */
-function fakeDatabase(options: { failInsert?: boolean } = {}): void {
-  dbHandlers.select = () => ({
+function fakeDatabase(options: { failInsert?: boolean; previousSlug?: string } = {}): void {
+  dbHandlers.select = (fields) => ({
     from: () => ({
-      where: () => ({ limit: async () => [] }),
+      where: () => ({
+        limit: async () =>
+          options.previousSlug && Object.hasOwn(fields as object, "slug")
+            ? [{ slug: options.previousSlug }]
+            : [],
+      }),
     }),
   });
   dbHandlers.insert = () => ({
@@ -109,7 +114,7 @@ function validArticle(id = "art-1", title = "Hello World") {
 
 async function post(articles: unknown[]) {
   const response = await route.POST(postRaw(delivery(articles)));
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: await response.json() as {processed:number; skipped:number; skippedDetails:{reason:string}[]} };
 }
 
 function assertNothingLeaked(): void {
@@ -307,9 +312,19 @@ describe("POST /api/webhooks/add-blog-post per-article validation", () => {
     // Only the valid article reached the database.
     assert.equal(insertedValues.length, 1);
     assert.equal(insertedValues[0].externalId, "good");
-    // Two reads: the slug its row already has, then whether its slug is free.
-    assert.deepEqual(dbCalls, ["select", "select", "insert"]);
+    // Three reads: the slug for revalidation, the row's stored slug, and the
+    // ownership check for the resolved slug.
+    assert.deepEqual(dbCalls, ["select", "select", "select", "insert"]);
     assertNothingLeaked();
+  });
+
+  test("renaming a stored article evicts both article URLs", async () => {
+    fakeDatabase({ previousSlug: "old-post" });
+    const { status } = await post([validArticle("art-1", "New Post")]);
+
+    assert.equal(status, 200);
+    assert.ok(revalidatedPaths.includes("/en/blog/old-post"));
+    assert.ok(revalidatedPaths.includes("/en/blog/new-post"));
   });
 
   test("a database failure still answers 500 so the sender retries", async () => {

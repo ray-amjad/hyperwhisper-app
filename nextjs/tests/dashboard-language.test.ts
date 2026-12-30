@@ -3,16 +3,18 @@
  * languages ("Account Keys", "Credit Purchases", "Need help?" and more).
  *
  * Renders the REAL dashboard and header under every locale with that locale's
- * real messages, tRPC answering with made-up data, and reads the page as a
+ * real messages, the screen API and React Query answering with made-up data, and reads the page as a
  * visitor would: every string of the namespace is the locale's own, and none of
  * the English ones is left.
  */
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
-import { createElement, Fragment, type ComponentType } from "react";
+import { createTranslator } from "use-intl";
+import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -26,7 +28,28 @@ function messagesOf(locale: string) {
   return JSON.parse(readFileSync(new URL(`${locale}.json`, MESSAGES), "utf8"));
 }
 
+let currentLocale = "en";
+let currentMessages = messagesOf("en");
+
+moduleMock.module("use-intl", {
+  namedExports: {
+    useLocale: () => currentLocale,
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: currentLocale, messages: currentMessages, namespace }),
+  },
+});
+moduleMock.module("react-router", {
+  namedExports: {
+    Link: ({ to, children, className, hrefLang }: { to: string; children?: ReactNode; className?: string; hrefLang?: string }) =>
+      createElement("a", { href: to, className, hrefLang }, children),
+    redirect: (to: string) => new Response(null, { status: 307, headers: { location: to } }),
+    useLocation: () => ({ pathname: `/${currentLocale}/user/dashboard` }),
+    useNavigate: () => () => undefined,
+  },
+});
+
 const EN: Record<string, string> = messagesOf("en").accountDashboard;
+const LICENSE_EN: Record<string, string> = messagesOf("en").licenseKeysCard;
 
 const grant = (id: number, expired: boolean) => ({
   id: `g${id}`,
@@ -37,8 +60,8 @@ const grant = (id: number, expired: boolean) => ({
   expired,
 });
 const LICENSES = [
-  { id: "l1", key: "HW-AAAA-BBBB", status: "granted" },
-  { id: "l2", key: "HW-CCCC-DDDD", status: "revoked" },
+  { id: "l1", key: "HW-AAAA…", status: "granted" },
+  { id: "l2", key: "HW-CCCC…", status: "revoked" },
 ];
 
 /** Flipped per render: an account with keys, or one with none. */
@@ -47,58 +70,46 @@ let licenses = LICENSES;
 /** Flipped per test: how many purchases there are. The first has expired. */
 let purchases = 6;
 
-const mutation = () => ({
-  mutate: () => undefined,
-  isPending: false,
-  error: null,
-});
+const customer = {
+  licensesWithCredits: () => ({ queryKey: ["customer", "licensesWithCredits"] }),
+  creditHistory: () => ({ queryKey: ["customer", "creditHistory"] }),
+  billingProviders: () => ({ queryKey: ["customer", "billingProviders"] }),
+  rotateAccountKey: async () => ({ id: "l1", key: "HW-NEW", cloudCleared: true }),
+  deleteAccountKey: async () => ({ id: "l1", cloudCleared: true }),
+  issueAccountKey: async () => ({ id: "l3", key: "HW-NEW" }),
+  stripePortalUrl: async () => ({ url: "https://example.test/portal" }),
+};
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({ customer: { licensesWithCredits: {} } }),
-      customer: {
-        licensesWithCredits: {
-          useQuery: () => ({
-            data: {
-              licenses,
-              totalCredits: 5000,
-              totalMinutesRemaining: 2994,
-              creditsPerMinute: 1.67,
-            },
-            isLoading: false,
-            error: null,
-          }),
-        },
-        creditHistory: {
-          useQuery: () => ({
-            data: {
-              grants: Array.from({ length: purchases }, (_, i) => grant(i, i === 0)),
-            },
-            isLoading: false,
-            error: null,
-          }),
-        },
-        billingProviders: {
-          useQuery: () => ({ data: { hasStripe: true, hasPolar: true } }),
-        },
-        stripePortalUrl: { useMutation: mutation },
-        rotateAccountKey: { useMutation: mutation },
-        deleteAccountKey: { useMutation: mutation },
-        issueAccountKey: { useMutation: mutation },
-      },
-    },
-  },
+moduleMock.module(moduleUrl("../src/lib/api/customer.ts"), {
+  namedExports: customer,
 });
+moduleMock.module(
+  pathToFileURL(createRequire(import.meta.url).resolve("@tanstack/react-query")).href,
+  {
+  namedExports: {
+    useQuery: (options: { queryKey?: unknown[] }) => {
+      const name = options.queryKey?.[1];
+      const data =
+        name === "licensesWithCredits"
+          ? { licenses, totalCredits: 5000, totalMinutesRemaining: 2994, creditsPerMinute: 1.67 }
+          : name === "creditHistory"
+            ? { grants: Array.from({ length: purchases }, (_, i) => grant(i, i === 0)) }
+            : { hasStripe: true, hasPolar: true };
+
+      return { data, isLoading: false, isFetching: false, error: null };
+    },
+    useMutation: () => ({ mutate: () => undefined, isPending: false, error: null }),
+    useQueryClient: () => ({
+      invalidateQueries: () => undefined,
+      setQueryData: () => undefined,
+    }),
+  },
+  },
+);
 moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
   namedExports: { authClient: { signOut: async () => ({ error: null }) } },
 });
-moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
-  namedExports: { Link: "a" },
-});
-
-const DASHBOARD =
-  "../app/[locale]/user/(authenticated)/dashboard/UserDashboardClient.tsx";
+const DASHBOARD = "../app/routes/portal/authenticated/dashboard/UserDashboardClient.tsx";
 const HEADER = "../components/user/UserHeader.tsx";
 
 async function load(path: string): Promise<ComponentType<object>> {
@@ -107,24 +118,17 @@ async function load(path: string): Promise<ComponentType<object>> {
 
 /** The text and the tooltips of the dashboard page, one string per line. */
 async function pageText(locale: string, keys = LICENSES): Promise<string[]> {
+  currentLocale = locale;
+  currentMessages = messagesOf(locale);
   licenses = keys;
   const user = { id: "u1", email: "someone@example.com" };
   const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
-      locale,
-      messages: messagesOf(locale),
-      timeZone: "UTC",
-      children: createElement(
-        Fragment,
-        null,
-        createElement(await load(HEADER), { user, locale, isAdmin: false } as object),
-        createElement(await load(DASHBOARD), {
-          user,
-          isAdmin: false,
-          canRotateKeys: true,
-        } as object),
-      ),
-    }),
+    createElement(
+      Fragment,
+      null,
+      createElement(await load(HEADER), { user, locale, isAdmin: false } as object),
+      createElement(await load(DASHBOARD), { user, canRotateKeys: true } as object),
+    ),
   );
   const titles = Array.from(html.matchAll(/ title="([^"]*)"/g), (m) => m[1]);
 
@@ -140,8 +144,6 @@ const VISIBLE = [
   "title",
   "needHelp",
   "accountKeys",
-  "showKey",
-  "copyKey",
   "active",
   "inactive",
   "purchases",
@@ -155,8 +157,7 @@ test("the English dashboard still reads as before", async () => {
   for (const line of [
     "Dashboard",
     "Account Keys",
-    "Show Account Key",
-    "Copy to clipboard",
+    LICENSE_EN.hiddenNote,
     "Active",
     "Inactive",
     "Credit Purchases",
@@ -172,6 +173,8 @@ test("the English dashboard still reads as before", async () => {
   ]) {
     assert.ok(page.includes(line), `"${line}" is missing`);
   }
+  assert.ok(page.includes("HW-AAAA…"), "the saved key is masked");
+  assert.ok(!page.includes("HW-AAAA-BBBB"), "the full saved key is absent");
 
   // Two purchases fit without folding, so the expired one is on screen.
   purchases = 2;
@@ -208,6 +211,7 @@ for (const locale of LOCALES.filter((code) => code !== "en")) {
     const page = await pageText(locale);
 
     for (const key of VISIBLE) assert.ok(page.includes(own[key]), key);
+    assert.ok(page.includes(messagesOf(locale).licenseKeysCard.hiddenNote));
     for (const provider of ["Stripe", "Polar"]) {
       assert.ok(page.includes(own.portal.replace("{provider}", provider)));
     }

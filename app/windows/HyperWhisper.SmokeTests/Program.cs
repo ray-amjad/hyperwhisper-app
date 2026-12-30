@@ -13106,14 +13106,27 @@ internal static class Program
                     $"Google Chirp sent X-STT-Model '{handler.Header("X-STT-Model")}' with no model chosen");
             });
 
-            RunAsync("routed: the licence key goes in license_key and no device_id is sent", async () =>
+            RunAsync("routed: the licence key goes in the Authorization header, not in the URL, and no device_id is sent", async () =>
             {
                 var (handler, _) = await RunRoutedAsync("azure-mai", "mai-transcribe-2",
                     HttpStatusCode.OK, "{\"text\":\"hello\"}");
                 var query = System.Web.HttpUtility.ParseQueryString(handler.LastRequestUri?.Query ?? string.Empty);
-                Assert(query["license_key"] == RoutedTestKey,
-                    $"license_key was '{query["license_key"]}'");
+                Assert(handler.Header("Authorization") == "Bearer " + RoutedTestKey,
+                    $"Authorization was '{handler.Header("Authorization")}'");
+                Assert(query["license_key"] == null, "the licence key is in the URL");
                 Assert(query["device_id"] == null, $"device_id was sent: '{query["device_id"]}'");
+            });
+
+            RunAsync("routed: a licence key that is not a legal header value is Unauthorized and sends 0 requests", async () =>
+            {
+                foreach (var bad in new[] { "bad key", "bad\r\nX-Evil: 1", "cl\u00e9" })
+                {
+                    var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-2",
+                        HttpStatusCode.OK, "{\"text\":\"hello\"}", key: bad);
+                    Assert(error is TranscriptionException { Code: TranscriptionErrorCode.Unauthorized },
+                        $"expected Unauthorized, got {(error as TranscriptionException)?.Code.ToString() ?? error?.GetType().Name ?? "no error"}");
+                    Assert(handler.Sends == 0, $"the bad key sent {handler.Sends} request(s)");
+                }
             });
 
             RunAsync("routed: a 402 with credits_remaining/credits_required maps to InsufficientCredits with both numbers", async () =>
@@ -15606,8 +15619,19 @@ internal static class Program
                 await manager.FetchCreditsAsync(licenseKeyOverride: "  " + typedKey + " ");
 
                 Assert(handler.Sends == 1, $"the override read sent {handler.Sends} requests");
-                Assert(handler.LastRequestUri?.Query == "?identifier=" + typedKey,
+                Assert(handler.LastRequestUri?.Query == "",
                     $"override read query {handler.LastRequestUri?.Query}");
+                Assert(handler.LastAuthorizationScheme == "Bearer" && handler.LastAuthorizationParameter == typedKey,
+                    "the override key is not in the Authorization header");
+
+                // Text that cannot be a key: the server's "Invalid license key", no request, no crash.
+                foreach (var bad in new[] { "two words", "bad\r\nX-Evil: 1", "cl\u00e9" })
+                {
+                    var refused = await manager.FetchCreditsAsync(forceRefresh: true, licenseKeyOverride: bad);
+                    Assert(refused is null && manager.LastError == "Invalid license key",
+                        $"a text that cannot be a key left LastError \"{manager.LastError}\"");
+                }
+                Assert(handler.Sends == 1, $"a text that cannot be a key sent {handler.Sends - 1} request(s)");
 
                 // Without the override the same manager asks about the stored identity
                 // (the device id on a CI runner), which is a different identifier.
@@ -15616,6 +15640,7 @@ internal static class Program
                 await manager.FetchCreditsAsync(forceRefresh: true);
                 Assert(handler.LastRequestUri?.Query.StartsWith("?identifier=" + Uri.EscapeDataString(stored) + "&") == true,
                     "a read with no override did not ask about the stored identifier");
+                Assert(handler.LastAuthorizationScheme == null, "a device id was sent as an account key");
             });
 
             SynchronizationContext.SetSynchronizationContext(limitsPreviousContext);
@@ -27271,6 +27296,7 @@ internal static class Program
             OutputMuteOwnershipChecks.RunAll(Run);
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
+            CloudLicenseRecoveryChecks.RunAll(Run);
             TranscriptionLabelChecks.RunAll(Run);
             InsufficientCreditsMessageChecks.RunAll(Run);
             UninstallAppDataChecks.RunAll(Run);
@@ -27279,6 +27305,7 @@ internal static class Program
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
+            RecordingIdChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
@@ -27456,7 +27483,40 @@ internal static class Program
                     }
                 });
 
-                // Last in the block: it overwrites the cached verdict with Invalid.
+                // #2060: only the site's own reason "not_entitled" is a decision about the key.
+                foreach (var (code, body) in new[]
+                {
+                    (HttpStatusCode.BadRequest, "{\"valid\":false,\"error\":\"Invalid request body\",\"reason\":\"bad_request\"}"),
+                    (HttpStatusCode.Forbidden, "<html><body>Access denied by proxy</body></html>"),
+                    (HttpStatusCode.Unauthorized, "{\"error\":\"Unauthorized\"}"),
+                    (HttpStatusCode.NotFound, ""),
+                })
+                {
+                    RunAsync($"validate: a {(int)code} without not_entitled keeps the stored key's cached verdict (#2060)", async () =>
+                    {
+                        var handler = new LicenceSeamReplyHandler(code, body);
+                        using var service = new LicenseNetworkService(new HttpClient(handler));
+                        var result = await service.ValidateLicenseAsync(licenceSeamStoredKey);
+                        Assert(handler.Bodies.Count == 1, $"expected one request, sent {handler.Bodies.Count}");
+                        Assert(result.IsValid && result.Status == LicenseStatus.Active,
+                            $"a non-verdict downgraded a paying user, got valid={result.IsValid} status={result.Status} message='{result.ErrorMessage}'");
+                        Assert(service.GetStoredLicenseKey() == licenceSeamStoredKey && service.GetCachedStatus() == LicenseStatus.Active,
+                            "a non-verdict must leave the stored key and its cache alone");
+                    });
+                }
+
+                RunAsync("validate: a proxy 403 for a new key names the HTTP error and stores nothing (#2060)", async () =>
+                {
+                    var handler = new LicenceSeamReplyHandler(HttpStatusCode.Forbidden, "<html>Access denied by proxy</html>");
+                    using var service = new LicenseNetworkService(new HttpClient(handler));
+                    var result = await service.ValidateLicenseAsync(licenceSeamProbeKey);
+                    Assert(!result.IsValid && result.ErrorMessage == "Server error (HTTP 403)",
+                        $"a new key has no cached verdict to serve, got valid={result.IsValid} message='{result.ErrorMessage}'");
+                    Assert(service.GetStoredLicenseKey() == licenceSeamStoredKey && service.GetCachedStatus() == LicenseStatus.Active,
+                        "an unverified new key must leave the stored key and its cache alone");
+                });
+
+                // Last in the block, with the check after it: both overwrite the cached verdict with Invalid.
                 RunAsync("validate: a real 200 {\"valid\":false} for the stored key still caches Invalid (#2916 guard)", async () =>
                 {
                     var handler = new LicenceSeamReplyHandler(HttpStatusCode.OK, "{\"valid\":false}");
@@ -27466,6 +27526,25 @@ internal static class Program
                         $"a real rejection must read as Invalid, got valid={result.IsValid} status={result.Status}");
                     Assert(service.GetCachedStatus() == LicenseStatus.Invalid,
                         $"a real rejection of the stored key must be cached, got {service.GetCachedStatus()}");
+                });
+
+                RunAsync("validate: a 400 not_entitled for the stored key still caches Invalid (#2060 guard)", async () =>
+                {
+                    using (var accepting = new LicenseNetworkService(new HttpClient(
+                        new LicenceSeamReplyHandler(HttpStatusCode.OK, "{\"valid\":true}"))))
+                    {
+                        await accepting.ValidateLicenseAsync(licenceSeamStoredKey);
+                        Assert(accepting.GetCachedStatus() == LicenseStatus.Active, "the check must start from a cached Active");
+                    }
+
+                    var handler = new LicenceSeamReplyHandler(HttpStatusCode.BadRequest,
+                        "{\"valid\":false,\"error\":\"License is revoked\",\"reason\":\"not_entitled\"}");
+                    using var service = new LicenseNetworkService(new HttpClient(handler));
+                    var result = await service.ValidateLicenseAsync(licenceSeamStoredKey);
+                    Assert(!result.IsValid && result.Status == LicenseStatus.Invalid && result.ErrorMessage == "License is revoked",
+                        $"a not_entitled reply must read as Invalid, got valid={result.IsValid} status={result.Status} message='{result.ErrorMessage}'");
+                    Assert(service.GetCachedStatus() == LicenseStatus.Invalid,
+                        $"a not_entitled reply for the stored key must be cached, got {service.GetCachedStatus()}");
                 });
             }
             finally
@@ -29242,7 +29321,8 @@ internal static class Program
     /// wire) and the exception, if any.
     /// </summary>
     private static async Task<(RoutedCaptureHandler Handler, Exception? Error)> RunRoutedAsync(
-        string sttProvider, string? model, HttpStatusCode status, string body, bool licensed = true)
+        string sttProvider, string? model, HttpStatusCode status, string body, bool licensed = true,
+        string key = RoutedTestKey)
     {
         var handler = new RoutedCaptureHandler(() => new HttpResponseMessage(status)
         {
@@ -29255,7 +29335,7 @@ internal static class Program
             using var client = new HttpClient(handler);
             await HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
                 client, sttProvider, "Routed test", wav, language: "en", vocabulary: null,
-                CancellationToken.None, model: model, identity: (RoutedTestKey, licensed));
+                CancellationToken.None, model: model, identity: (key, licensed));
             return (handler, null);
         }
         catch (Exception ex)
