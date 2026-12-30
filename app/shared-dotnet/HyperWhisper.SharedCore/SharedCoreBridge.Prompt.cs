@@ -85,6 +85,11 @@ public static partial class SharedCoreBridge
         HyperwhisperCoreMethods.CleanupDroppedContent(
             PresetFromRaw(preset), userSystemPrompt ?? string.Empty, original, cleaned);
 
+    // The hosted service already removed wrappers. Check the verdict only,
+    // keeping the exact correction on success.
+    public static bool AcceptsHostedCorrection(string original, string corrected) =>
+        HyperwhisperCoreMethods.EvaluateCompletion(original, corrected, CompletionState.Unspecified).accepted;
+
     public static PortableCompletionEvaluation EvaluateLocalCompletion(string original, string content)
     {
         ArgumentNullException.ThrowIfNull(original);

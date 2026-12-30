@@ -248,7 +248,7 @@ pub fn cleanup_dropped_content(
 
     // A common pair ("send the", "in the") elsewhere is weak evidence
     // that a passage survived. Look for three words together, and require
-    // three missing words to tolerate small corrections and number formatting.
+    // three distinct missing words so repeated fillers count only once.
     let phrases: HashSet<_> = output.windows(3).collect();
     // Record the unique output position and source count. A word repeated
     // in either text cannot reliably tell us where to resume after an edit.
@@ -265,8 +265,11 @@ pub fn cleanup_dropped_content(
         }
     }
     let missing = |span: &[&str]| {
+        let mut absent = HashSet::new();
         span.windows(3).all(|phrase| !phrases.contains(phrase))
-            && span.iter().filter(|w| !retained.contains_key(**w)).count() >= 3
+            && span.iter().any(|&word| {
+                !retained.contains_key(word) && absent.insert(word) && absent.len() >= 3
+            })
     };
 
     // Recognizers can omit punctuation entirely. Look for a sustained gap
@@ -415,6 +418,10 @@ mod tests {
     fn allows_reformatting_and_ordinary_corrections() {
         for (original, cleaned) in [
             ("um uh okay", "Okay."),
+            (
+                "So like I was like thinking like we could like meet like tomorrow like at noon",
+                "So I was thinking we could meet tomorrow at noon",
+            ),
             ("Um, uh, er. Send it.", "Send it."),
             ("I. I think we should go.", "I think we should go."),
             ("Please s-s-s-send the the draft. Call me.", "Please send the draft. Call me."),

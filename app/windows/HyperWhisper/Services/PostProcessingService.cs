@@ -298,15 +298,13 @@ public class PostProcessingService : IDisposable
                     cloudModel.ToLlmModelHeader(),
                     cancellationToken,
                     recordingId);
-                // The hosted /post-process contract already validates provider termination
-                // and strips wrapper markers before returning `corrected`. Do not apply the
-                // provider-native wrapper contract a second time on this normalized response.
                 if (string.IsNullOrWhiteSpace(response))
                 {
                     LoggingService.Warn("PostProcessingService: Empty cloud response; keeping original transcription");
                     return PostProcessingResult.Skipped(text);
                 }
-                if (DroppedContent(response)) return PostProcessingResult.Skipped(text);
+                if (!SharedCoreBridge.AcceptsHostedCorrection(text, response) || DroppedContent(response))
+                    return PostProcessingResult.Skipped(text);
                 LoggingService.Info($"PostProcessingService: Successfully processed ({text.Length} -> {response.Length} chars)");
                 // Record what RAN, not what the Mode stored (#314). This branch
                 // never reads `mode.LanguageModel` — the engine comes from

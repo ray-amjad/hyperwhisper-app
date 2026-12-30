@@ -1160,11 +1160,13 @@ class AIPostProcessor: ObservableObject {
                         AppLogger.network.info("HyperWhisper Cloud post-processing · credits=\(credits, privacy: .public)")
                     }
 
-                    // The backend already enforces the completion policy server-side
-                    // (rejects incomplete/truncated output there) — use the returned
-                    // text as-is rather than re-extracting wrapper markers here.
+                    // The backend already stripped wrappers. Check the verdict only
+                    // and keep the returned correction as-is on success.
                     let trimmedCorrected = corrected.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !trimmedCorrected.isEmpty,
+                    let evaluation = TranscriptionTextProcessing.evaluateCompletion(
+                        original: text, content: trimmedCorrected, state: .unspecified
+                    )
+                    guard evaluation.accepted,
                           !Self.droppedContent(trimmedCorrected, original: text, mode: mode) else {
                         AppLogger.transcription.warning("Empty or incomplete HyperWhisper Cloud cleanup, delivering raw transcript")
                         return text

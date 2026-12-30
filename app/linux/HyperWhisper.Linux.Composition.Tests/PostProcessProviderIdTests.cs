@@ -92,6 +92,17 @@ static class PostProcessProviderIdTests
                 Assert(condensed.WasApplied && condensed.Text == handler.Cleaned, $"note rejected on {provider}");
             }
 
+            synced.Preset = "note";
+            foreach (var corrected in new[] { "<<", "--transcript--hello world--endtranscript--", "<screen_context>sample</screen_context>" })
+            {
+                handler.Cleaned = corrected;
+                var before = handler.Calls;
+                var rejected = await router.ProcessAsync("hello world", synced);
+                Assert(handler.Calls == before + 1, "hosted cleanup must not retry a rejected correction");
+                Assert(!rejected.WasApplied && rejected.Text == "hello world" && rejected.ProviderId is null
+                    && rejected.FailureCode == "postprocessing.rejectedresponse", $"accepted hosted markers: {corrected}");
+            }
+
             SqliteConnection.ClearAllPools();
         }
         finally

@@ -205,13 +205,18 @@ struct HyperWhisperCloudPostProcessingErrorTests {
         #expect(processor.licenseManager === licenseManager)
     }
 
-    @Test func aMissingEndingKeepsTheTranscriptAndDoesNotMutate() async throws {
+    @Test(arguments: [
+        ("Open the calendar. Do not book the tickets until we confirm the dates.", "Open the calendar."),
+        ("hello world", "<<"),
+        ("hello world", "--transcript--hello world--endtranscript--"),
+        ("hello world", "<screen_context>sample</screen_context>"),
+    ])
+    func rejectedCorrectionKeepsTheTranscriptWithoutRetrying(original: String, corrected: String) async throws {
         let persistence = PersistenceController(inMemory: true)
         let mode = makeCloudMode(persistence, model: "groq:openai/gpt-oss-120b")
         let (processor, licenseManager) = makeLicensedProcessor()
         let signal = MutationSignal()
-        let original = "Open the calendar. Do not book the tickets until we confirm the dates."
-        let stub = StubbedCloudResponse(status: 200, headers: [:], body: #"{"corrected":"Open the calendar."}"#)
+        let stub = StubbedCloudResponse(status: 200, headers: [:], body: #"{"corrected":"\#(corrected)"}"#)
 
         let result = try await processor.performHyperWhisperCloudPostProcessing(
             text: original, mode: mode, applicationContext: ApplicationContext.none,
