@@ -241,6 +241,53 @@ fn fast_double_tap_locks_inside_the_release_debounce() {
 }
 
 #[test]
+fn spurious_second_release_during_a_fast_double_tap_never_locks() {
+    // The original activation timer can fire before or during the second debounce.
+    for second_up in [180, 300] {
+        let mut d = Driver::linux(true);
+        d.press();
+        d.advance(60);
+        d.release();
+        d.advance(60);
+        d.press();
+        d.advance(second_up - 120);
+        d.release();
+        d.physically_held = true;
+        d.advance(100);
+        assert_eq!(d.state.state, PttState::PttActive);
+        assert!(d.state.key_down && d.state.entered_via_hold);
+
+        d.physically_held = false;
+        d.release();
+        d.advance(100);
+        assert_eq!(d.state.state, PttState::Idle);
+        assert_eq!((d.pressed, d.released), (1, 1));
+    }
+}
+
+#[test]
+fn fast_tap_window_ends_at_release_even_if_confirmation_is_late() {
+    let mut d = Driver::linux(true);
+    d.press();
+    d.advance(60);
+    d.release();
+    d.advance(60);
+    d.press();
+    d.advance(60);
+    d.release();
+    assert_eq!(d.reason(), PttReason::ReleasePending);
+
+    // The timer callback was delayed beyond the 1.5 s window.
+    d.now = 1600;
+    let result = d.send(PttEvent::KeyUpDebounceTimeout {
+        key_physically_held: false,
+    });
+    assert_eq!(result.transition.reason, PttReason::DoubleTapLocked);
+    assert_eq!(result.transition.elapsed_ms, Some(120));
+    assert_eq!(d.state.last_lock_ms, Some(180));
+}
+
+#[test]
 fn spurious_release_keeps_the_original_activation_deadline() {
     for lock in [false, true] {
         let mut d = Driver::linux(lock);
