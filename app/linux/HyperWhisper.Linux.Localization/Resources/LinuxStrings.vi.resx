@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Đã lưu</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Loại bỏ Im lặng trước khi chuyển đổi</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tự động phát hiện và loại bỏ im lặng ở đầu và cuối bằng cách sử dụng phát hiện thoại AI. Điều này có thể cải thiện độ chính xác của bản chuyển đổi và giảm thời gian xử lý.</value>
+  </data>
 </root>

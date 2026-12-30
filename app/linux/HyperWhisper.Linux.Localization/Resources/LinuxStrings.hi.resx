@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>सहेजा गया</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन से पहले मौन हटाएं</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>AI वॉयस डिटेक्शन का उपयोग करके स्वचालित रूप से अग्रणी और अनुगामी मौन का पता लगाता और हटाता है। यह ट्रांसक्रिप्शन सटीकता में सुधार और प्रोसेसिंग समय को कम कर सकता है।</value>
+  </data>
 </root>

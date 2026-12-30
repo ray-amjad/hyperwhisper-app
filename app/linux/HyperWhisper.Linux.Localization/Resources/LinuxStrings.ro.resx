@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Salvată</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eliminați tăcerea înainte de transcriere</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detectează și elimină automat tăcerea din față și din spate utilizând detectarea vocii AI. Aceasta poate îmbunătăți precizia transcrierii și reduce timpul de procesare.</value>
+  </data>
 </root>

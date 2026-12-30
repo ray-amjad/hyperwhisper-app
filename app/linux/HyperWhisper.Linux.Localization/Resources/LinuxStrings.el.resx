@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Αποθηκεύτηκε</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Αφαιρέστε τη σιγή πριν τη μεταγραφή</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Αυτόματη ανίχνευση και αφαίρεση της κύριας και ουραίας σιγής χρησιμοποιώντας τεχνητή νοημοσύνη ανίχνευσης φωνής. Αυτό μπορεί να βελτιώσει την ακρίβεια της μεταγραφής και να μειώσει τον χρόνο επεξεργασίας.</value>
+  </data>
 </root>

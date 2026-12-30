@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>已保存</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>转写前移除静音</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>使用 AI 语音检测自动去除前后静音，可提高转写准确度并缩短处理时间。</value>
+  </data>
 </root>

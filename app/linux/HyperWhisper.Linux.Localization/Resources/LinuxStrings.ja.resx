@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>保存済み</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>文字起こし前に無音を除去</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>AI音声検出を使用して、音声の前後の無音部分を自動的に検出し除去します。これにより、文字起こしの精度が向上し、処理時間が短縮される場合があります。</value>
+  </data>
 </root>

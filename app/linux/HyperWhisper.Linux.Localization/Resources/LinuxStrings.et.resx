@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Salvestatud</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eemalda vaikus enne transkriptsiooni</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tuvastab ja eemaldab automaatselt algus- ja lõpuvaigistuse AI häältuvastuse abil. See võib parandada transkriptsiooni täpsust ja vähendada töötlemisaega.</value>
+  </data>
 </root>

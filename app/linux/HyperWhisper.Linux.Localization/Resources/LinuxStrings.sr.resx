@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Сачувано</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Уклони тишину пре транскрипције</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Аутоматски детектује и уклања водећу и пратећу тишину користећи AI детекцију гласа. Ово може да побољша тачност транскрипције и смањи време обраде.</value>
+  </data>
 </root>

@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Išsaugota</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Pašalinti tylos prieš transkripciją</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatiškai aptinka ir pašalina pradinę ir galinę tylą naudodama AI balso aptikimą. Tai gali pagerinti transkriptsiniu tikslumą ir sumažinti apdorojimo laiką.</value>
+  </data>
 </root>

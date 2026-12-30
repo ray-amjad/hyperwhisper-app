@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>محفوظ</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>إزالة الصمت قبل النسخ</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>يكتشف تلقائياً ويزيل الصمت البادئ واللاحق باستخدام كشف الصوت بـ AI. هذا يمكن أن يحسن دقة النسخ ويقلل وقت المعالجة.</value>
+  </data>
 </root>

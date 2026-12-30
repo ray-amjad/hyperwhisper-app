@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Запазено</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Премахване на тишината преди транскрипция</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Автоматично разпознава и премахва началната и крайната тишина с помощта на ИИ гласово разпознаване. Това може да подобри точността на транскрипцията и да намали времето за обработка.</value>
+  </data>
 </root>

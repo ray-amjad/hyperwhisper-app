@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>נשמר</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>הסר שקט לפני תמלול</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>מזהה ומסיר אוטומטית שקט מוביל ומסיים באמצעות זיהוי קול AI. זה יכול לשפר את דיוק התמלול ולהפחית את זמן העיבוד.</value>
+  </data>
 </root>

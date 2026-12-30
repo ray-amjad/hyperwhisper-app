@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Saglabāts</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Noņemt klusumu pirms transkripciijas</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automātiski noteic un noņem vadošo un beigošo klusumu, izmantojot AI balss noteikšanu. Tas var uzlabot transkripciijas precizitāti un samazināt apstrādes laiku.</value>
+  </data>
 </root>
