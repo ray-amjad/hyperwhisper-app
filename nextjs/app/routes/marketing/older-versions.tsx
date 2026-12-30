@@ -71,6 +71,17 @@ interface Version {
 }
 
 /**
+ * The lists already fetched in this tab, one per platform. A client-side Back
+ * remounts the page, and the browser restores the scroll position as soon as
+ * it renders: with an empty first render the document is only as tall as the
+ * skeleton, and the position lands thousands of pixels too high (#2993). Only
+ * the fetch effect writes here, so the server never fills it and the first
+ * load still hydrates from the skeleton. A kept list is shown at once and
+ * refreshed behind it, so a new release appears without a reload.
+ */
+const feedCache = new Map<Platform, Version[]>();
+
+/**
  * Downloads Page Component
  *
  * This page fetches and displays all available HyperWhisper versions from the appcast.xml feed.
@@ -86,8 +97,10 @@ interface Version {
 export default function DownloadsPage() {
   const t = useTranslations("olderVersions");
   const locale = useLocale();
-  const [versions, setVersions] = useState<Version[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [versions, setVersions] = useState<Version[]>(
+    feedCache.get("mac") ?? [],
+  );
+  const [loading, setLoading] = useState(!feedCache.has("mac"));
   const [error, setError] = useState<string | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>("mac");
   // The platform `versions` was fetched for; a switch keeps the old list on
@@ -103,6 +116,15 @@ export default function DownloadsPage() {
    * Extracts version information from Sparkle-formatted XML entries
    */
   useEffect(() => {
+    const cached = feedCache.get(selectedPlatform);
+
+    if (cached) {
+      setVersions(cached);
+      setListPlatform(selectedPlatform);
+      setError(null);
+      setLoading(false);
+    }
+
     // Guard against out-of-order resolution when the platform changes while a
     // fetch is still in flight. Without this, a slow request for the previously
     // selected platform can resolve last and overwrite the current platform's
@@ -112,8 +134,10 @@ export default function DownloadsPage() {
 
     async function fetchVersions() {
       try {
-        setLoading(true);
-        setError(null);
+        if (!cached) {
+          setLoading(true);
+          setError(null);
+        }
         // Fetch the appcast.xml file from the public directory
         const feedPath =
           selectedPlatform === "windows"
@@ -182,7 +206,13 @@ export default function DownloadsPage() {
         });
 
         if (ignore) return;
-        setVersions(Array.from(versionMap.values()));
+        const list = Array.from(versionMap.values());
+
+        // An empty parse never replaces a kept list, and is not worth keeping:
+        // the next visit tries again.
+        if (list.length > 0) feedCache.set(selectedPlatform, list);
+        else if (cached) return;
+        setVersions(list);
         setListPlatform(selectedPlatform);
         setLoading(false);
       } catch (err) {
@@ -196,6 +226,8 @@ export default function DownloadsPage() {
         void reportClientError("older_versions.fetch", err, {
           platform: selectedPlatform,
         });
+        // A failed refresh leaves the kept list on screen.
+        if (cached) return;
         // "" = no message to show; the render puts the translated fallback in.
         setError(err instanceof Error ? err.message : "");
         setLoading(false);
@@ -305,7 +337,7 @@ export default function DownloadsPage() {
             <div className="t-skel grid">
               <div
                 aria-hidden
-                className={`t-skel-skeleton [grid-area:1/1] pointer-events-none grid grid-cols-1 md:grid-cols-2 gap-4 transition-[opacity,filter] duration-[400ms] ease-in-out motion-reduce:transition-none ${
+                className={`t-skel-skeleton [grid-area:1/1] self-start pointer-events-none grid grid-cols-1 md:grid-cols-2 gap-4 transition-[opacity,filter] duration-[400ms] ease-in-out motion-reduce:transition-none ${
                   loading && versions.length === 0
                     ? "opacity-100 blur-[0px]"
                     : "opacity-0 blur-[2px]"
@@ -412,7 +444,8 @@ export default function DownloadsPage() {
                           className="size-4 text-[var(--dusk-lav)]"
                           strokeWidth={1.5}
                         />
-                        <span className="text-sm">
+                        {/* ltr: on an RTL page the "+" landed before the name (#2836). */}
+                        <span className="text-sm" dir="ltr">
                           {platformLabel} {version.minimumSystemVersion}+
                         </span>
                       </div>

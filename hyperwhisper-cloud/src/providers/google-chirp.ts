@@ -25,7 +25,7 @@ import {
 } from './gcs-storage';
 import { getGoogleAccessToken, invalidateGoogleAccessToken } from '../lib/google-auth';
 import { resolveProviderLanguage } from './language-codes';
-import { AudioTooLargeError, ProviderUnavailableError } from './types';
+import { AudioTooLargeError, AudioTooLongError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
   classifyProviderHttpError,
@@ -233,6 +233,11 @@ export async function transcribeWithGoogleChirp(
       inlineMaxBytes: INLINE_MAX_BYTES,
       gcsConfigured: false,
     }, context);
+    if (plan.disqualifiedByDuration) {
+      throw new AudioTooLongError(
+        'Google Chirp', audio.byteLength, INLINE_MAX_BYTES, plan.estimatedSeconds, INLINE_AUDIO_MAX_SECONDS,
+      );
+    }
     throw new AudioTooLargeError('Google Chirp', audio.byteLength, INLINE_MAX_BYTES);
   }
 

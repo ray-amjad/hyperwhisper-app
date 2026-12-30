@@ -6,6 +6,7 @@ import { useTranslations } from "use-intl";
 import { Navbar } from "@/components/navbar";
 import FooterSection from "@/components/landing/FooterSection";
 import { OpenSourceBanner } from "@/components/open-source-banner";
+import { isPortalPath } from "@/lib/is-portal-path";
 import { isSupportedLocale } from "@/src/i18n/locales";
 
 /** `/en`, `/ja`, … (and a trailing slash): the homepage of a locale. */
@@ -52,7 +53,7 @@ export default function LayoutWrapper({
   };
 
   // Check if this is a full-screen route (user portal)
-  const isFullScreenRoute = pathname.includes("/user");
+  const isFullScreenRoute = isPortalPath(pathname);
   // The homepage lays a transparent navbar over its full-height hero, with no
   // banner (the hero's own pill links to /open-source) and a full-bleed main.
   const isHome = isHomePath(pathname);
@@ -90,7 +91,9 @@ export default function LayoutWrapper({
   }, [isFullScreenRoute, isHome]);
 
   if (isFullScreenRoute) {
-    // Full-screen layout: no navbar/footer
+    // Full-screen layout: no navbar/footer. No main landmark either: the portal
+    // layout and the sign-in page bring their own, and so do the 404 and the error page
+    // that can replace them (DuskPage's `as`, #2703).
     return <div className="min-h-screen">{children}</div>;
   }
 

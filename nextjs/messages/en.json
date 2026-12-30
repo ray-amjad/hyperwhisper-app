@@ -283,11 +283,11 @@
   "support": {
     "title": "Support Center",
     "subtitle": "We're here to help you get the most out of HyperWhisper",
-    "getInTouch": "Get in Touch",
+    "getInTouch": "Get in touch",
     "description": "For technical support, Account Key issues, or any questions about HyperWhisper, our team is here to help.",
     "emailUsAt": "Email us at:",
     "openInClient": "Open in your email client:",
-    "defaultClient": "Default Email Client",
+    "defaultClient": "Default email client",
     "gmail": "Gmail",
     "outlook": "Outlook",
     "responseTime": "We typically respond within 24 hours during business days.",
@@ -316,8 +316,8 @@
     "countdownText": "Starting in {seconds}...",
     "downloadStarted": "Check your Downloads folder",
     "mobileNote": "HyperWhisper is a desktop app. Download it on your Mac, Windows or Linux computer.",
-    "downloadNow": "Download Now",
-    "downloadAgain": "Download Again",
+    "downloadNow": "Download now",
+    "downloadAgain": "Download again",
     "selectArchitecture": "Select your architecture",
     "downloadX64": "Download for x64",
     "downloadArm64": "Download for ARM64",
@@ -336,7 +336,7 @@
     "linuxInstallCommandLabel": "Debian install command",
     "linuxInputGroupNote": "Global shortcuts work without it on X11. On GNOME and KDE Plasma Wayland, global shortcuts need the input group, and automatic paste needs it on every desktop. Log out and back in after joining it.",
     "aptTitle": "Self-host an APT repository",
-    "aptBody": "Linux releases also include a static APT repository archive. HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
+    "aptBody": "HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
     "linuxGuideCta": "Read the Linux installation guide",
     "learnMoreLinux": "Learn more about HyperWhisper on Linux",
     "heroLead": "Free and open source. Pick your platform.",
@@ -433,7 +433,7 @@
     "enterprise": {
       "title": "Enterprise",
       "description": "SSO, priority support, in-house hosting, and custom integrations",
-      "cta": "Contact Sales"
+      "cta": "Contact sales"
     }
   },
   "buyCredits": {
@@ -466,9 +466,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutes remaining",
+    "minutesRemaining": "~{minutes, number} minutes remaining",
     "creditsCount": "{count, number} credits",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Custom",
     "customSub": "your amount",
     "topUp": "Top up"
@@ -527,6 +527,33 @@
     "newKeyDone": "I've saved it",
     "topUpNeedsEmail": "To buy credits here, sign out, then sign in with a link sent to your email.",
     "billingNeedsEmail": "To open the Stripe billing portal, sign out, then sign in with a link sent to your email."
+  },
+  "accountDashboard": {
+    "title": "Dashboard",
+    "loading": "Loading Account Keys...",
+    "noKeys": "No Account Keys found",
+    "getKey": "Get an Account Key",
+    "needHelp": "Need help?",
+    "accountKeys": "Account Keys",
+    "showKey": "Show Account Key",
+    "hideKey": "Hide Account Key",
+    "copyKey": "Copy to clipboard",
+    "active": "Active",
+    "inactive": "Inactive",
+    "copyFailed": "Copy failed — reveal the key and copy it by hand",
+    "purchases": "Credit Purchases",
+    "credits": "{count, plural, one {# credit} other {# credits}}",
+    "expired": "expired {date}",
+    "expires": "expires {date}",
+    "creditsLeft": "{count, number} left",
+    "showFewer": "Show fewer",
+    "showAll": "Show all {count, number}",
+    "billing": "Billing & Invoices",
+    "opening": "Opening",
+    "portal": "{provider} Portal",
+    "signOut": "Sign Out",
+    "signingOut": "Signing Out...",
+    "signOutFailed": "Sign out failed. Please try again."
   },
   "notFound": {
     "title": "Page not found",

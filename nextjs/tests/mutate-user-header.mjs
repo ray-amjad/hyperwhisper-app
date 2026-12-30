@@ -44,7 +44,10 @@ const mutations = {
     file: VIEW,
     describe: 'the busy label always reads "Sign Out"',
     apply: (s) =>
-      s.replace('{signingOut ? "Signing Out..." : "Sign Out"}', "Sign Out"),
+      s.replace(
+        "{signingOut ? labels.signingOut : labels.signOut}",
+        "{labels.signOut}",
+      ),
   },
   e: {
     file: WRAPPER,

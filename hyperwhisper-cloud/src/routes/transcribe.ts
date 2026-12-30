@@ -19,6 +19,7 @@ import { estimateAudioSeconds, runProviderAttempt, type ProviderAttemptNetwork }
 // so the route never needs a provider's blocked-region list, its replay region,
 // or its id in a filter. See providers/geo-availability.ts.
 import { reachableFromRegion } from '../providers/geo-availability';
+import { reportedWavSeconds } from '../lib/audio-container-duration';
 import { logEvent } from '../lib/logging';
 import { prepareTranscriptionRequest } from './transcribe-preparation';
 import { completeTranscription } from './transcribe-completion';
@@ -73,7 +74,8 @@ async function handleTranscribe(c: Context, onAudioMemoryLease: (lease: AudioMem
   // call. (issue ray-amjad/hyperwhisper-app#381, review r2)
   const chain = reachableFromRegion(fallbackChainFor(provider));
   const requestAudioSeconds = estimateAudioSeconds(audioBuffer.byteLength, contentType);
-  const latency = createTranscriptionLatencyRecorder(requestAudioSeconds, latencyReportable);
+  const latencySeconds = reportedWavSeconds(audioBuffer) ?? requestAudioSeconds;
+  const latency = createTranscriptionLatencyRecorder(latencySeconds, latencyReportable);
   const ledger = new AttemptLedger(requestId, startTime, chain, latency);
   let fallbackFrom: SttProviderId | undefined;
   // Whether the provider the caller ASKED for was ever attempted. An oversized

@@ -36,7 +36,7 @@ export function readAudioContainerDuration(audio: ArrayBuffer): ContainerDuratio
     switch (sniffed.container) {
       case 'wav':
         maxBytesPerSecond = MAX_UPLOAD_BYTES_PER_SECOND;
-        return { container, durationSeconds: wavDuration(bytes), maxBytesPerSecond };
+        return { container, durationSeconds: wavDuration(bytes, 'reservation'), maxBytesPerSecond };
       case 'flac':
         maxBytesPerSecond = MAX_UPLOAD_BYTES_PER_SECOND;
         return { container, durationSeconds: flacDuration(bytes, sniffed.start), maxBytesPerSecond };
@@ -103,10 +103,14 @@ function skipId3v2(b: Uint8Array, p: number): number {
 
 const MP4_TOP_LEVEL_TYPES = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide']);
 
-function sniff(b: Uint8Array): { container: AudioContainer; start: number } | undefined {
+function isWav(b: Uint8Array): boolean {
   const head = ascii(b, 0, 4);
-  if ((head === 'RIFF' || head === 'RF64') && ascii(b, 8, 4) === 'WAVE') return { container: 'wav', start: 0 };
-  if (head === 'OggS') return { container: 'ogg', start: 0 };
+  return (head === 'RIFF' || head === 'RF64') && ascii(b, 8, 4) === 'WAVE';
+}
+
+function sniff(b: Uint8Array): { container: AudioContainer; start: number } | undefined {
+  if (isWav(b)) return { container: 'wav', start: 0 };
+  if (ascii(b, 0, 4) === 'OggS') return { container: 'ogg', start: 0 };
   if (MP4_TOP_LEVEL_TYPES.has(ascii(b, 4, 4)) && u32be(b, 0) >= 8) return { container: 'mp4', start: 0 };
 
   // FLAC, MP3 and ADTS may all sit behind an ID3v2 tag.
@@ -124,7 +128,7 @@ function sniff(b: Uint8Array): { container: AudioContainer; start: number } | un
 
 // ---------------------------------------------------------------------------
 // WAV: the bytes after the `data` header divided by the format's byte rate.
-// Every byte after the header counts as audio (covers streaming writers that
+// Reservations count every byte after the header as audio (covers streaming writers that
 // leave the size at 0 or 0xFFFFFFFF, and a declared size smaller than the
 // payload); trailing metadata chunks are small, so this only over-reserves.
 
@@ -139,10 +143,15 @@ const UNCOMPRESSED_WAVE_FORMATS = new Set([
   WAVE_FORMAT_PCM, WAVE_FORMAT_IEEE_FLOAT, WAVE_FORMAT_ALAW, WAVE_FORMAT_MULAW, WAVE_FORMAT_EXTENSIBLE,
 ]);
 
-function wavDuration(b: Uint8Array): number | undefined {
+/** For reporting only. Holds must keep their conservative byte-rate cap. */
+export function reportedWavSeconds(audio: ArrayBuffer): number | undefined {
+  const bytes = new Uint8Array(audio);
+  return isWav(bytes) ? wavDuration(bytes, 'report') : undefined;
+}
+
+function wavDuration(b: Uint8Array, purpose: 'reservation' | 'report'): number | undefined {
   let offset = 12;
   let byteRate: number | undefined;
-  let dataStart: number | undefined;
   // Each chunk advances at least 8 bytes, so this walk is linear.
   while (offset + 8 <= b.length) {
     const id = u32be(b, offset);
@@ -161,14 +170,14 @@ function wavDuration(b: Uint8Array): number | undefined {
       const frameBytes = channels * Math.ceil(bitsPerSample / 8);
       if (frameBytes > 0 && sampleRate > 0) byteRate = sampleRate * frameBytes;
     } else if (id === DATA_CHUNK) {
-      dataStart = body;
-      break;
+      if (byteRate === undefined) return undefined;
+      const audioBytes = b.length - body;
+      if (purpose === 'report') return Math.min(size || audioBytes, audioBytes) / byteRate;
+      return audioBytes / Math.min(byteRate, MAX_UPLOAD_BYTES_PER_SECOND);
     }
     offset = body + size + (size & 1);
   }
-  if (byteRate === undefined || dataStart === undefined) return undefined;
-  const audioBytes = Math.max(0, b.length - dataStart);
-  return audioBytes / Math.min(byteRate, MAX_UPLOAD_BYTES_PER_SECOND);
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------

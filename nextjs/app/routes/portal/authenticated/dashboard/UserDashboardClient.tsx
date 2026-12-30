@@ -73,6 +73,7 @@ export default function UserDashboardClient({
   const liveKeyCount =
     data?.licenses?.filter((l) => l.status === "granted").length ?? 0;
   const t = useTranslations("licenseKeysCard");
+  const tDashboard = useTranslations("accountDashboard");
   // The Account Keys card's ONE success line: the latest add, delete, rotate
   // or sent link replaces any earlier one (`key-card-notice.ts`).
   const [keyNotice, setKeyNotice] = useState<KeyCardNoticeState>(null);
@@ -92,10 +93,10 @@ export default function UserDashboardClient({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="chat-at-page-end space-y-6">
       {/* Header */}
       <div>
-        <h1 className={PAGE_TITLE}>Dashboard</h1>
+        <h1 className={PAGE_TITLE}>{tDashboard("title")}</h1>
         <p className={`${PAGE_SUB} [overflow-wrap:anywhere]`}>{user.email}</p>
       </div>
 
@@ -156,7 +157,7 @@ export default function UserDashboardClient({
         )}
         {/* The skeleton is aria-hidden, so this status says what it shows. */}
         <p className="sr-only" role="status">
-          {isLoading ? "Loading Account Keys..." : ""}
+          {isLoading ? tDashboard("loading") : ""}
         </p>
         {/* Later in the tree and positioned, so the cards paint over the
             fading skeleton. They fade in only when a skeleton was on screen:
@@ -263,12 +264,15 @@ export default function UserDashboardClient({
               </>
             ) : (
               <div className={`${CARD} px-6 py-10 text-center`}>
-                <p className="text-[var(--dusk-mute)]">No Account Keys found</p>
+                <p className="text-[var(--dusk-mute)]">{tDashboard("noKeys")}</p>
                 <a
                   href="/"
                   className={`${BTN_PRIMARY} mt-5`}
                 >
-                  Get an Account Key →
+                  {tDashboard("getKey")}
+                  <span aria-hidden className="rtl:-scale-x-100">
+                    →
+                  </span>
                 </a>
               </div>
             )}
@@ -284,7 +288,7 @@ export default function UserDashboardClient({
 
       {/* Help */}
       <p className="text-sm text-[var(--dusk-dim)]">
-        Need help?{" "}
+        {tDashboard("needHelp")}{" "}
         <a href="mailto:hi@support.hyperwhisper.com" className="text-[var(--dusk-mute)] underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/50">
           hi@support.hyperwhisper.com
         </a>

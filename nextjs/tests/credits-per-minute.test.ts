@@ -44,10 +44,12 @@ for (const path of [ADMIN_PAGE, DASHBOARD_ROUTER]) {
 
 test("every minutes figure on the admin page divides by the shared rate", () => {
   const text = source(ADMIN_PAGE);
-  const divisions = text.match(/\/ CREDITS_PER_MINUTE\)/g) ?? [];
+  // One division, in the helper every figure goes through (#1662).
+  assert.equal(text.match(/\/ CREDITS_PER_MINUTE\)/g)?.length, 1);
+  const figures = text.match(/\{formatMinutes\(/g) ?? [];
   // Total's "(… min)", the dialog's current balance, and the dialog's
   // "= … minutes of transcription" preview.
-  assert.equal(divisions.length, 3);
+  assert.equal(figures.length, 3);
 });
 
 test("the cloud's CREDITS_PER_MINUTE equals the portal's", () => {

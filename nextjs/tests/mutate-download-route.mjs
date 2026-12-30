@@ -88,14 +88,14 @@ const MUTANTS = [
   {
     file: ROUTE,
     name: "ignore the sparkle:os filter",
-    from: "<item>[\\\\s\\\\S]*?<sparkle:os>${osValue}</sparkle:os>[\\\\s\\\\S]*?<enclosure",
-    to: "<item>[\\\\s\\\\S]*?<enclosure",
+    from: "items = items.filter((item) => item.toLowerCase().includes(osTag));",
+    to: "",
   },
   {
     file: ROUTE,
     name: "take the LAST Mac item",
-    from: "match = xml.match(/<item>[\\s\\S]*?<enclosure[^>]*url=\"([^\"]+)\"/i);",
-    to: "match = [...xml.matchAll(/<item>[\\s\\S]*?<enclosure[^>]*url=\"([^\"]+)\"/gi)].at(-1) ?? null;",
+    from: "const [latest] = items.flatMap(",
+    to: "const [latest] = items.reverse().flatMap(",
   },
   {
     file: ROUTE,
@@ -106,8 +106,8 @@ const MUTANTS = [
   {
     file: ROUTE,
     name: "skip URL validation",
-    from: "const latestUrl = new URL(match[1]);",
-    to: "const latestUrl = { toString: () => match![1] };",
+    from: "const latestUrl = new URL(latest);",
+    to: "const latestUrl = { toString: () => latest };",
   },
   {
     file: ROUTE,

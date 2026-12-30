@@ -22,18 +22,12 @@ import { WRAP } from "@/components/landing/dusk";
 import {
   GLASS,
   ICON_TILE,
+  INPUT_CLASS_NAMES,
   LABEL,
   SECTION,
 } from "@/components/landing/dusk-pages";
 
 const PRESETS = [5, 10] as const;
-
-/** Both fields: a dark well with a hairline edge that turns lavender on focus. */
-const INPUT_CLASS_NAMES = {
-  inputWrapper:
-    "rounded-xl border bg-[#090b18] border-[#2a2e4a] shadow-none data-[hover=true]:border-[#3a3f63] group-data-[focus=true]:border-[var(--dusk-lav)]",
-  input: "text-white placeholder:text-[var(--dusk-dim)]",
-};
 
 const AMOUNT_TILE =
   "cursor-pointer rounded-2xl border p-3 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)] sm:p-4 hyphens-auto [overflow-wrap:break-word]";
@@ -376,7 +370,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
                     <span>{t("summaryCredits")}</span>
                     <span className="font-medium text-white">
-                      <PopValue text={credits.toLocaleString("en-US")} />
+                      <PopValue text={credits.toLocaleString(locale)} />
                     </span>
                   </div>
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
