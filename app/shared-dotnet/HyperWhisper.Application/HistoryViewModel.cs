@@ -44,6 +44,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     // True while a load adds its rows. Each Items.Add would otherwise rebuild every group (and
     // call ToLocalTime on every row), so a load of n rows cost O(n²) (#997).
     private bool _suspendGroupRebuild;
+    private DateTime _groupedToday;
     // The filter the rows in Items were loaded for, and the write generation read before that
     // query ran. Null until a load succeeds and after any load fails, so a failed or cancelled
     // load is always retried (#2099).
@@ -259,6 +260,46 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
     }
 
+    internal async Task ApplySavedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Leave the query generation alone. A visit must still pick up other writes, including
+        // recovered recordings, and a filtered list must keep its filter until the next search.
+        if (_lastQueryWasFiltered || !string.IsNullOrWhiteSpace(SearchText) || StartDate != null || EndDate != null)
+        {
+            MarkStale();
+            return;
+        }
+
+        var row = await _repository.GetAsync(id, cancellationToken);
+        if (row is null || _disposed) return;
+        var today = LocalNow().Date;
+        if (Items.Count > 0 && (row.Date <= Items[0].Date || today != _groupedToday))
+        {
+            // A retry or a Processing row already loaded while the job was running. Keep
+            // date order and refresh Today/Yesterday when the local date has changed.
+            var index = 0;
+            while (index < Items.Count && Items[index].Date >= row.Date && Items[index].Id != id) index++;
+            if (index < Items.Count && Items[index].Id == id) Items[index] = row;
+            else Items.Insert(index, row);
+        }
+        else
+        {
+            // A new dictation only changes the first day. Avoid rebuilding every day group.
+            var day = row.Date.ToLocalTime().Date;
+            var newDay = Items.Count == 0 || day != Items[0].Date.ToLocalTime().Date;
+            _suspendGroupRebuild = true;
+            try { Items.Insert(0, row); }
+            finally { _suspendGroupRebuild = false; }
+            _groupedToday = today;
+            if (newDay) GroupedItems.Insert(0, DayHeader(day, today));
+            GroupedItems.Insert(1, row);
+            Notify(nameof(IsEmpty));
+            Notify(nameof(IsFilteredEmpty));
+        }
+        UpdateSelection(Items.Take(1));
+        Status.Success(Plural.Count(Items.Count, "transcript", "transcripts"));
+    }
+
     public async Task SearchAsync(CancellationToken cancellationToken = default)
     {
         if (StartDate is { } start && EndDate is { } end && start.Date > end.Date)
@@ -445,8 +486,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         GroupRebuildCount++;
         GroupedItems.Clear();
-        var today = LocalNow().Date;
-        var yesterday = today.AddDays(-1);
+        _groupedToday = LocalNow().Date;
         DateTime? currentDay = null;
         foreach (var item in Items)
         {
@@ -454,18 +494,18 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             if (currentDay != day)
             {
                 currentDay = day;
-                GroupedItems.Add(day == today
-                    ? new HistoryDateGroup("history.section.today", "Today")
-                    : day == yesterday
-                        ? new HistoryDateGroup("history.section.yesterday", "Yesterday")
-                        : new HistoryDateGroup(null, day.ToString("MMMM d, yyyy",
-                            System.Globalization.CultureInfo.CurrentCulture)));
+                GroupedItems.Add(DayHeader(day, _groupedToday));
             }
             GroupedItems.Add(item);
         }
         Notify(nameof(IsEmpty));
         Notify(nameof(IsFilteredEmpty));
     }
+
+    private static HistoryDateGroup DayHeader(DateTime day, DateTime today) =>
+        day == today ? new("history.section.today", "Today")
+        : day == today.AddDays(-1) ? new("history.section.yesterday", "Yesterday")
+        : new(null, day.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture));
 
     public void SetRetryModes(IEnumerable<Mode> modes)
     {

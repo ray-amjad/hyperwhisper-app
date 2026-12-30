@@ -199,16 +199,27 @@ public partial class MainWindow
                 ["credentials"] = "CredentialSaveButton",
                 ["settings"] = "SettingsLaunchMinimized"
             };
+            ListBox? library = null;
             foreach (var page in expectedControls)
             {
                 _viewModel.Navigate(page.Key);
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+                if (page.Key == "models") library = FindNamed<ListBox>("ModelList");
                 // Windows shows a page-independent "Ready" here, so the message no longer names
                 // the page; the page identity is asserted by PageTitle and the visible control.
                 if (!HasVisibleControl(page.Value)
                     || string.IsNullOrWhiteSpace(_viewModel.PageTitle)
                     || !string.Equals(_viewModel.Status.Message, "Ready", StringComparison.Ordinal))
                     return 3;
+            }
+
+            if (library is null || library.IsEffectivelyVisible) return 3;
+            _viewModel.Navigate("models");
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            if (!library.IsEffectivelyVisible || !ReferenceEquals(library, FindNamed<ListBox>("ModelList")))
+            {
+                Console.Error.WriteLine("Smoke: Model Library did not reuse its list on a revisit.");
+                return 3;
             }
 
             // The typing speed moved from a combo row under the page into the gear on the stats
@@ -360,6 +371,17 @@ public partial class MainWindow
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
             if (!HasVisibleControl("VocabularyWordInput") || !HasVisibleControl("VocabularyReplacementInput")
                 || !HasVisibleControl("VocabularyList")) return 12;
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            if (FindNamed<ListBox>("VocabularyList")?.ContainerFromIndex(0) is not { DataContext: VocabularyItem row } container
+                || !new[] { row.Word, row.Replacement }.All(value => container.GetVisualDescendants().OfType<TextBlock>()
+                    .Any(cell => cell.Text == value && cell.MaxLines == 3 && Equals(ToolTip.GetTip(cell), value))))
+            {
+                Console.Error.WriteLine("Smoke: a vocabulary cell lost its full tooltip or three-line limit.");
+                return 12;
+            }
+            var tip = new VocabularyToolTipConverter().Convert(new string('x', 200_000), typeof(string), null,
+                System.Globalization.CultureInfo.InvariantCulture);
+            if (tip is not string { Length: 501 } preview || preview[^1] != '…') return 12;
             // #2409: the page has the Import and Export buttons Windows has above its list, and
             // a result line that stays hidden until a transfer succeeds.
             if (!HasVisibleControl("VocabularyImportButton") || !HasVisibleControl("VocabularyExportButton")
@@ -377,11 +399,10 @@ public partial class MainWindow
             // Settings is ten sections now, as on Windows, so each one is checked on its own page.
             var settingsSections = new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                // Windows closes General with the auto-update row, a Need help? card and the app
-                // version, and has no language field on the page at all: that moved to Text Output.
+                // Linux leaves automatic updates to the distribution's package manager.
                 ["settings"] = ["SettingsAutostart", "SettingsLaunchMinimized", "SettingsMinimizeToTray",
                     "SettingsShowRecordingWindow", "SettingsEnableErrorLogging", "SettingsShareSpeedData",
-                    "SettingsSpeedComparisonLink", "SettingsAutoUpdate", "SettingsSupportButton",
+                    "SettingsSpeedComparisonLink", "SettingsSupportButton",
                     "SettingsVersionText"],
                 // Three Windows cards and nothing after them: the sound-effect volume slider and
                 // the silence-trim switch are gone with the Linux-only card that held them.
@@ -2332,7 +2353,11 @@ public partial class MainWindow
             if (!context.Transcripts.Any())
                 context.Transcripts.Add(new Transcript { Text = "Smoke transcript", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow });
             if (!context.VocabularyItems.Any())
-                context.VocabularyItems.Add(new VocabularyItem { Word = "SmokeTerm" });
+                context.VocabularyItems.Add(new VocabularyItem
+                {
+                    Word = "HyperFlux International Name That Is Intentionally Very Long For Vocabulary Fuzz Testing 1234567890!",
+                    Replacement = "First line\nSecond line\nThird line\nFourth line",
+                });
             if (!context.Modes.Any())
                 context.Modes.Add(new Mode { Name = "Smoke Mode", Language = "en" });
             await context.SaveChangesAsync();

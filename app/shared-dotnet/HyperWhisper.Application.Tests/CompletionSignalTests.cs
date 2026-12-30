@@ -1,12 +1,15 @@
 using HyperWhisper.AudioNormalization;
+using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.PortableApplication.ViewModels;
 
 /// <summary>
-/// TranscriptionSaved tells the shell to reload History and Home, and Home refreshes the device list.
+/// TranscriptionSaved tells the shell to update History and Home, and Home refreshes the device list.
 /// While an import holds the displayed state at "Importing", every snapshot of an already completed
 /// workflow looked like a new completion, so that device refresh raised TranscriptionSaved again, and
 /// the app recursed until its stack overflowed. One finished job must raise it exactly once.
@@ -22,6 +25,7 @@ static class CompletionSignalTests
     {
         var cases = new (string Name, Func<string, Task> Run)[]
         {
+            ("a save adds one History row without listing the table", IncrementalHistory),
             ("a device refresh during an import saves nothing", DeviceRefreshDuringImport),
             ("a dictation that ends during an import is saved once", DictationDuringImport),
             ("consecutive jobs are each saved once", ConsecutiveJobs),
@@ -32,6 +36,39 @@ static class CompletionSignalTests
             await cases[index].Run(Path.Combine(root, index.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             Console.WriteLine($"PASS completion signal: {cases[index].Name}");
         }
+    }
+
+    private static async Task IncrementalHistory(string root)
+    {
+        // Count the actual ordered History queries, including the initial load as a positive control.
+        var lists = 0;
+        using var app = await App.CreateAsync(root, sql =>
+        {
+            if (sql.Contains("FROM \"Transcripts\"", StringComparison.Ordinal) && sql.Contains("ORDER BY", StringComparison.Ordinal))
+                Interlocked.Increment(ref lists);
+        });
+        Check(lists == 1, "did not observe the initial History list");
+        lists = 0;
+        var history = app.Shell.History;
+        var today = DateTime.Today;
+        history.LocalNow = () => today;
+        var rebuilds = history.GroupRebuildCount;
+        await app.DictateAsync();
+        var first = history.Items.Single();
+        await app.DictateAsync();
+        Check(lists == 0 && history.GroupRebuildCount == rebuilds, "a save listed History or rebuilt every group");
+        Check(history.Items.Count == 2 && history.Items[1] == first && history.Items[0].Id != first.Id
+            && history.Items[0].Status == TranscriptStatus.Completed && history.Selected == history.Items[0]
+            && history.GroupedItems[0] is HistoryDateGroup && history.GroupedItems[1] == history.Items[0],
+            "the newest transcript was not added under its day header");
+        Check(app.Shell.Home.HistoryCount == 2 && app.Shell.Home.AllTime.WordCount == 2, "Home missed a save");
+
+        history.SearchText = "unmatched";
+        await history.SearchAsync();
+        lists = 0;
+        await app.DictateAsync();
+        Check(lists == 0 && history.IsFilteredEmpty && !history.TryReuseLoadedRows(),
+            "a save replaced the filtered results or left them reusable");
     }
 
     private static async Task DeviceRefreshDuringImport(string root)
@@ -100,6 +137,8 @@ static class CompletionSignalTests
         app.Shell.History.Selected = app.Shell.History.Items.Single(item => item.Status == TranscriptStatus.Failed);
         await app.Shell.History.RetryAsync();
         await app.SettleAsync();
+        Check(app.Shell.History.Items.Count == 5 && app.Shell.History.Items.All(item => item.Status == TranscriptStatus.Completed),
+            "a retry duplicated the saved row or left a failure in History");
         Check(app.Saved == 5, $"a History retry was announced {app.Saved - 4} times");
     }
 
@@ -133,11 +172,20 @@ static class CompletionSignalTests
         private int _saved;
         public int Saved => Volatile.Read(ref _saved);
 
-        public static async Task<App> CreateAsync(string root)
+        public static async Task<App> CreateAsync(string root, Action<string>? observeSql = null)
         {
             var paths = new MicrophonePickerTests.Paths(root);
             Directory.CreateDirectory(paths.RecordingsDirectory);
             var database = new ApplicationDb(paths);
+            if (observeSql is not null)
+            {
+                var options = new DbContextOptionsBuilder<HyperWhisperDbContext>()
+                    .UseSqlite($"Data Source={Path.Combine(paths.StateDirectory, "hyperwhisper.db")}")
+                    .LogTo((id, _) => id == RelationalEventId.CommandExecuted,
+                        data => observeSql(((CommandExecutedEventData)data).Command.CommandText))
+                    .Options;
+                database = new ApplicationDb(() => new HyperWhisperDbContext(options));
+            }
             await database.MigrateAsync();
             // A local mode: its import converts, so a case can hold it in progress.
             await new ModeRepository(database).UpsertAsync(new Mode

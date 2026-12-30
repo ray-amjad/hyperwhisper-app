@@ -15,6 +15,7 @@ public sealed record TranscriptionWorkflowSnapshot(
     /// tells a new completion from another snapshot of the same one.
     /// </summary>
     public long CompletedCount { get; init; }
+    internal Guid CompletedTranscriptId { get; init; }
 
     public bool CanStartRecording => State is not (TranscriptionWorkflowState.Recording
         or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing

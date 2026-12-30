@@ -36,6 +36,7 @@ public sealed class TranscriptionWorkflow : IDisposable
     private string _message = "Ready";
     private string? _errorCode;
     private long _completedCount;
+    private Guid _completedTranscriptId;
     // What the store refused to save when its job ended, saved again by SaveUnsavedRowsAsync.
     private readonly List<UnsavedRow> _unsavedRows = [];
     private readonly SemaphoreSlim _savingUnsavedRows = new(1, 1);
@@ -91,6 +92,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     _transcriber.Capability)
                 {
                     CompletedCount = _completedCount,
+                    CompletedTranscriptId = _completedTranscriptId,
                 };
             }
         }
@@ -792,6 +794,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     TranscriptionWorkflowState.Completed,
                     BuildCompletionMessage(injectionOutcome),
                     null);
+                _completedTranscriptId = transcript.Id;
                 _completedCount++;
             }
             RaiseChanged();

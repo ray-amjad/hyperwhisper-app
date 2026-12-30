@@ -305,7 +305,11 @@
   <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve"><value>Desktop settings could not be applied.</value></data>
   <data name="linux.storage.maintenance_failed" xml:space="preserve"><value>Storage maintenance could not be completed.</value></data>
   <data name="linux.storage.no_cleanup" xml:space="preserve"><value>No enabled cleanup has run.</value></data>
-  <data name="linux.storage.last_cleanup" xml:space="preserve"><value>Last cleanup: {0:g}; {1} transcripts and {2} audio files removed.</value></data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve"><value>Last cleanup: {0:g}; {1} and {2} removed.</value></data>
+  <data name="linux.storage.transcript.one" xml:space="preserve"><value>{0} transcript</value></data>
+  <data name="linux.storage.transcript.other" xml:space="preserve"><value>{0} transcripts</value></data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve"><value>{0} audio file</value></data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve"><value>{0} audio files</value></data>
   <data name="linux.storage.inventory" xml:space="preserve"><value>{0} app-owned audio files · {1}. {2}</value></data>
   <data name="linux.storage.cleanup_failed" xml:space="preserve"><value>Storage cleanup failed; external audio was not touched.</value></data>
   <data name="linux.storage.inventory_failed" xml:space="preserve"><value>Storage inventory could not be read.</value></data>

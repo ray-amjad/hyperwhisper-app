@@ -156,9 +156,16 @@ public sealed partial class ApplicationBackupService(
     /// </remarks>
     private JsonObject BuildSharedSettings()
     {
-        var nativeJson = JsonSerializer.Serialize(_settings.Snapshot(), SerializerOptions);
+        var settings = _settings.Snapshot();
+        var nativeJson = JsonSerializer.Serialize(settings, SerializerOptions);
         var shared = JsonNode.Parse(SharedCoreBridge.LinuxSettingsToUniversal(nativeJson)) as JsonObject
             ?? new JsonObject();
+        // Older Linux profiles saved the switch under a local key. Only replace the core's
+        // default, never an explicit update preference imported from another platform.
+        if (!settings.ContainsKey("general.checkForUpdatesAutomatically")
+            && settings.TryGetValue("autoUpdateEnabled", out var legacy)
+            && legacy.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            shared["general"]!["checkForUpdatesAutomatically"] = legacy.GetBoolean();
         // Streaming mode was removed. The core still has a Linux row for the block and fills it with
         // its defaults, so it is dropped here: new exports carry no streaming settings at all.
         shared.Remove(RetiredStreamingCategory);

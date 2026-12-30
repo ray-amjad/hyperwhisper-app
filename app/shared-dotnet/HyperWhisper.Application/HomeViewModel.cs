@@ -49,6 +49,7 @@ public sealed class HomeViewModel : ViewModelBase
     /// <summary>Null until the first read, so the section does not flash up for a user who is done.</summary>
     private GettingStartedSteps? _gettingStarted;
     private int _gettingStartedReads;
+    private int _refreshVersion;
 
     public bool ShowGettingStarted => _gettingStarted is { } steps && steps != new GettingStartedSteps(true, true, true, true);
     public bool IsRecordingStepComplete => _gettingStarted is { Recording: true };
@@ -183,17 +184,23 @@ public sealed class HomeViewModel : ViewModelBase
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
+        var version = ++_refreshVersion;
         Status.Busy("Refreshing library…");
         try
         {
             await RefreshGettingStartedAsync(cancellationToken);
+            if (version != _refreshVersion) return;
             var persistedTypingSpeed = NormalizeTypingSpeed(_settings.Get("advanced.typingSpeedWPM", 40));
             Set(ref _typingSpeedWordsPerMinute, persistedTypingSpeed, nameof(TypingSpeedWordsPerMinute));
             HistoryCount = await _history.CountAsync(cancellationToken);
             VocabularyCount = (await _vocabulary.ListAsync(cancellationToken)).Count;
             ModeCount = (await _modes.ListAsync(cancellationToken)).Count;
-            _statisticsSnapshot = await _statistics.GetAsync(
-                TypingSpeedWordsPerMinute, DateTimeOffset.UtcNow, TimeZoneInfo.Local, cancellationToken);
+            // SQLite reads synchronously. Keep both the full statistics read and the calculation
+            // off the UI thread, then publish only the newest refresh on the calling context.
+            var snapshot = await Task.Run(async () => await _statistics.GetAsync(
+                persistedTypingSpeed, DateTimeOffset.UtcNow, TimeZoneInfo.Local, cancellationToken), cancellationToken);
+            if (version != _refreshVersion) return;
+            _statisticsSnapshot = snapshot;
             Notify(nameof(ThisWeek));
             Notify(nameof(ThisMonth));
             Notify(nameof(AllTime));
@@ -201,8 +208,14 @@ public sealed class HomeViewModel : ViewModelBase
             Recording?.RefreshDevices();
             Status.Success("Library ready");
         }
-        catch (OperationCanceledException) { Status.Failure("home.cancelled", "Refresh cancelled"); }
-        catch (Exception) { Status.Failure("home.refresh_failed", "Could not load the local library."); }
+        catch (OperationCanceledException)
+        {
+            if (version == _refreshVersion) Status.Failure("home.cancelled", "Refresh cancelled");
+        }
+        catch (Exception)
+        {
+            if (version == _refreshVersion) Status.Failure("home.refresh_failed", "Could not load the local library.");
+        }
     }
 
     private static int NormalizeTypingSpeed(int value) => Math.Clamp(value, 1, 300);

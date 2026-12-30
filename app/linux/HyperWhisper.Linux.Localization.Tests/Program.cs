@@ -13,6 +13,7 @@ var tests = new (string Name, Action Run)[]
     ("runtime culture switch updates bindings", RuntimeCultureSwitchUpdatesBindings),
     ("RTL maps to Avalonia flow direction", RtlFlowDirectionMaps),
     ("format arguments are validated", FormatArgumentsAreValidated),
+    ("cleanup counts agree with both nouns", CleanupCounts),
     ("provider and model identifiers remain opaque", IdentifiersRemainOpaque),
     ("disposed resources detach and clear notifications", DisposedResourcesDetach),
     ("disposed bridge releases subscribers", DisposedBridgeReleasesSubscribers),
@@ -104,6 +105,19 @@ static void RtlFlowDirectionMaps()
     Equal(FlowDirection.RightToLeft, bridge.FlowDirection, "Arabic");
     bridge.SetCulture(CultureInfo.GetCultureInfo("zh-Hans"));
     Equal(FlowDirection.LeftToRight, bridge.FlowDirection, "Simplified Chinese");
+}
+
+static void CleanupCounts()
+{
+    using var bridge = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    foreach (var (rows, files, expected) in new[]
+    {
+        (1, 0, "1 transcript and 0 audio files"),
+        (1, 1, "1 transcript and 1 audio file"),
+        (0, 1, "0 transcripts and 1 audio file"),
+        (2, 3, "2 transcripts and 3 audio files"),
+    })
+        Contains($"; {expected} removed.", bridge.FormatLastCleanup(DateTime.Now, rows, files), "last cleanup");
 }
 
 static void FormatArgumentsAreValidated()
@@ -308,6 +322,10 @@ static void SettingsPagesMatchWindowsSurface()
         "the word timestamp checkbox is back; Windows has no such control");
     True(!source.Contains("SettingsLanguageInput", StringComparison.Ordinal),
         "the default-language box is back; Windows picks a language per mode, not per app");
+
+    True(!source.Contains("Settings.AutoUpdateEnabled", StringComparison.Ordinal)
+        && !source.Contains("[settings.general.autoUpdate.", StringComparison.Ordinal),
+        "Linux offers an automatic update check that only its package manager can perform");
 
     // Copy that names another platform is worse than no copy. The shared
     // settings.output.hideClipboardHistory.subtitle says "Windows clipboard history", so the page

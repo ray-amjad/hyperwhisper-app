@@ -33,6 +33,7 @@ try
     credentialStore.Seed("AnthropicApiKey", "anthropic-export-secret");
     credentialStore.Seed("LicenseKey", "account-key-must-never-export");
     var service = new ApplicationBackupService(database, settings, credentialStore);
+    await CheckUpdatePreferenceExportAsync(database, paths);
     var versionedExport = JsonNode.Parse(await new ApplicationBackupService(
         database, settings, credentialStore, appVersion: "9.9.9").ExportAsync())!.AsObject();
     Assert(versionedExport["appVersion"]!.GetValue<string>() == "9.9.9",
@@ -1190,6 +1191,25 @@ finally
             break;
         }
     }
+}
+
+static async Task CheckUpdatePreferenceExportAsync(ApplicationDb database, TestPaths paths)
+{
+    var settings = new PortableSettingsService(new MemoryPrivateFileService(), paths);
+    var service = new ApplicationBackupService(database, settings);
+    async Task<bool> Exported()
+    {
+        var json = await service.ExportAsync(new BackupExportSelection(true, false, false));
+        Assert(!json.Contains("autoUpdateEnabled", StringComparison.Ordinal), "export included the local updates key");
+        return JsonNode.Parse(json)!["settings"]!["general"]!["checkForUpdatesAutomatically"]!.GetValue<bool>();
+    }
+
+    Assert(await Exported(), "the untouched profile lost its update default");
+    settings.Set("autoUpdateEnabled", false);
+    Assert(!await Exported(), "export turned on automatic updates for a legacy opt-out");
+    Assert(!settings.Snapshot().ContainsKey("general.checkForUpdatesAutomatically"), "export changed local settings");
+    settings.Set("general.checkForUpdatesAutomatically", true);
+    Assert(await Exported(), "the old Linux switch overrode an imported preference");
 }
 
 static void Assert(bool condition, string message)

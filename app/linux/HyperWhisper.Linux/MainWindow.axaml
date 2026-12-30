@@ -8,6 +8,7 @@
         WindowDecorations="None"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
   <Window.Resources>
+    <local:VocabularyToolTipConverter x:Key="VocabularyToolTipConverter"/>
     <!-- One template per sidebar row. Content stays the localized string, so the row still
          reads as text to a screen reader and to the startup self-check; the template only
          adds the coloured tile the Windows sidebar draws.
@@ -810,9 +811,11 @@
                     <Grid ColumnDefinitions="2*,2*,110,90">
                       <!-- MaxLines bounds the layout: an unbounded 200,000-character word wrapped into
                            thousands of lines and froze the page for minutes (#2390). -->
-                      <TextBlock Text="{Binding Word}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                      <TextBlock Text="{Binding Word}" ToolTip.Tip="{Binding Word, Converter={StaticResource VocabularyToolTipConverter}}"
+                                 FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                  Foreground="{DynamicResource HwTextPrimaryBrush}"/>
-                      <TextBlock Grid.Column="1" Text="{Binding Replacement}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                      <TextBlock Grid.Column="1" Text="{Binding Replacement}" ToolTip.Tip="{Binding Replacement, Converter={StaticResource VocabularyToolTipConverter}}"
+                                 FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                                  VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                       <Border Grid.Column="2" Classes="sourceBadge"
                               IsVisible="{Binding Source, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
@@ -975,7 +978,7 @@
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsEnableErrorLogging" IsChecked="{Binding Settings.EnableErrorLogging}" VerticalAlignment="Center"/>
           </Grid></Border>
-          <Border Classes="settingRow"><Grid ColumnDefinitions="*,Auto">
+          <Border Classes="settingRow last"><Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Text="{ReflectionBinding [settings.general.shareSpeedData.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
               <TextBlock Text="{ReflectionBinding [linux.settings.general.shareSpeedData.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
@@ -986,13 +989,6 @@
                       Content="{ReflectionBinding [settings.general.shareSpeedData.link], Source={StaticResource Localization}}"/>
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsShareSpeedData" IsChecked="{Binding Settings.ShareAnonymousSpeedData}" VerticalAlignment="Center"/>
-          </Grid></Border>
-          <Border Classes="settingRow last"><Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
-              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
-            </StackPanel>
-            <CheckBox Grid.Column="1" x:Name="SettingsAutoUpdate" IsChecked="{Binding Settings.AutoUpdateEnabled}" VerticalAlignment="Center"/>
           </Grid></Border>
         </StackPanel></Border>
         <!-- Windows closes the page with a Need help? card: the title left, one button right, in
@@ -1123,7 +1119,8 @@
                     Content="{ReflectionBinding [linux.storage.showFolder.button], Source={StaticResource Localization}}"
                     Click="OnOpenRecordingsFolder"/>
           </Grid>
-          <TextBlock x:Name="StorageErrorText" Classes="errorText" Margin="0,8,0,0" IsVisible="False"/>
+          <TextBlock x:Name="StorageErrorText" Classes="errorText" Margin="0,8,0,0" Text="{Binding ErrorText}"
+                     IsVisible="{Binding ErrorText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
         </StackPanel></Border>
 
         <!-- The notice is its own row BELOW the card on Windows, with an info glyph. -->
@@ -1873,7 +1870,7 @@
                               <TextBlock Text="{Binding TagText}" FontSize="10" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                             </Border>
                           </Grid>
-                          <!-- Provider alone on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
+                          <!-- Provider and route on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
                           <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
@@ -2576,7 +2573,8 @@
           </ListBox>
         </Border>
         <Grid Grid.Column="1" RowDefinitions="*,Auto">
-          <ContentControl x:Name="PageContent" Content="{Binding CurrentPage}"/>
+          <ContentControl x:Name="PageContent"/>
+          <ContentControl x:Name="ModelLibraryContent" IsVisible="False"/>
           <!-- Windows has no save band: every settings change applies at once, and the Linux head
                now does the same from a debounced listener in code behind. Only a failed save has
                anything to say, so only the error code stays on screen. -->

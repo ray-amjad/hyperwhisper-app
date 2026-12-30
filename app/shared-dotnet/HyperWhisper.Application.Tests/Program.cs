@@ -4102,8 +4102,8 @@ static async Task RunHistoryBulkLoadTestsAsync(string root)
     AssertHistoryGroups(viewModel, matches, today, "history search");
     Assert(viewModel.Selected?.Id == matches[0].Id, "history search did not select the newest match");
 
-    // A save: ApplicationShellViewModel.OnTranscriptionSaved runs RefreshAsync, which drops the
-    // filter and shows the new row on top, under its own day's header, with one rebuild.
+    // An explicit refresh after a save drops the filter and shows the new row on top,
+    // under its own day's header, with one rebuild.
     var saved = new Transcript { Text = "just saved", Status = TranscriptStatus.Completed, Date = now.AddSeconds(1) };
     await repository.AddAsync(saved);
     before = viewModel.GroupRebuildCount;

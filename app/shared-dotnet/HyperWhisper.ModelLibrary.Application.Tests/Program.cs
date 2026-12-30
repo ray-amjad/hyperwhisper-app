@@ -38,6 +38,20 @@ try
             return string.Join(", ", bundled.Items.Select(item => $"{item.DisplayName} [{item.ModelId}]"));
         }
         var allRows = bundled.Items.Count;
+        var textRows = bundled.Items.Where(row => row.Capability.Surface == ModelSurface.PostProcessing);
+        Assert(!textRows.GroupBy(row => (row.DisplayName, row.SubtitleText)).Any(group => group.Count() > 1),
+            "two post-processing rows show the same name and subtitle");
+        foreach (var (query, model) in new[] { ("Claude", "claude-haiku-5-5"), ("Luna", "gpt-5.6-luna") })
+        {
+            bundled.SearchText = query;
+            var pair = bundled.Items.Where(row => row.ModelId == model).ToArray();
+            Assert(pair.Length == 2 && pair.Select(row => row.DisplayName).Distinct().Count() == 1
+                && pair.Single(row => row.Id.StartsWith("cloud/pp-tier/", StringComparison.Ordinal))
+                    .SubtitleText.Contains("HyperWhisper Cloud", StringComparison.Ordinal)
+                && pair.Single(row => row.Id.StartsWith("cloud/pp-byok/", StringComparison.Ordinal))
+                    .SubtitleText.Contains("Your API key", StringComparison.Ordinal),
+                $"the two {query} routes are not identified in the search results");
+        }
         bundled.SearchText = "nemotron multilingual";
         Assert(bundled.Items.Count == 1 && bundled.Items[0].ModelId.StartsWith("nemotron-", StringComparison.Ordinal),
             "\"nemotron multilingual\" did not find the Nemotron row only: " + Found("nemotron multilingual"));

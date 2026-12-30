@@ -148,6 +148,11 @@ public sealed class AvaloniaLocalizationBridge : INotifyPropertyChanged, IDispos
         }
     }
 
+    public string FormatLastCleanup(DateTime localTime, int transcripts, int audioFiles) =>
+        Format("linux.storage.last_cleanup", localTime,
+            Format(transcripts == 1 ? "linux.storage.transcript.one" : "linux.storage.transcript.other", transcripts),
+            Format(audioFiles == 1 ? "linux.storage.audio_file.one" : "linux.storage.audio_file.other", audioFiles));
+
     public string Format(string key, params object?[] arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);

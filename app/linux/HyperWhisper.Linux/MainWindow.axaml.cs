@@ -84,8 +84,8 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _lifetime = new();
     private readonly PeriodicTimer _storageTimer = new(TimeSpan.FromHours(1));
     private readonly LinuxStorageMaintenanceLoop _storageLoop;
+    private bool _storageErrorIsMaintenance;
     private readonly LinuxWindowStartupGate _startup = new();
-    private TranscriptStorageCleanupResult? _lastStorageCleanup;
     private bool _allowClose;
     /// <summary>Set once OnClosing has passed the minimize-to-tray branch, so nothing started
     /// from a settings save on the way out can race the shutdown (#692).</summary>
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         _localization = (Avalonia.Application.Current as App)?.Localization
             ?? throw new InvalidOperationException("The application localization service is unavailable.");
         _platformServices = platformServices ?? throw new ArgumentNullException(nameof(platformServices));
-        _storageLoop = new(_storageTimer, RunStorageMaintenanceAsync, ReportStorageMaintenanceLoopFailureAsync);
+        _storageLoop = new(_storageTimer, RunStorageMaintenanceAsync, ReportStorageMaintenanceFailureAsync);
         var priorSettings = _platformServices.PrivateFiles.ReadAllText(
             Path.Combine(_platformServices.Paths.ConfigDirectory, "settings.json"));
         _isFreshProfile = priorSettings.IsSuccess && priorSettings.Value is null;
@@ -243,6 +243,11 @@ public partial class MainWindow : Window
         AttachVocabularyKeyHandlers();
         AttachAutoDeleteDaysTextFilter();
         DataContext = _viewModel;
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ApplicationShellViewModel.CurrentPage)) ShowCurrentPage();
+        };
+        ShowCurrentPage();
         // The library count under the title moves with the filters, so it follows the view.
         if (_viewModel.Models is { } models)
             models.PropertyChanged += (_, _) => UpdateModelLibrarySubtitle();
@@ -1078,12 +1083,14 @@ public partial class MainWindow : Window
     {
         try { await RunStorageMaintenanceAsync(_lifetime.Token); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch { SetStorageError(L("linux.storage.maintenance_failed")); }
+        catch { SetStorageError(L("linux.storage.maintenance_failed"), maintenance: true); }
     }
 
-    private async Task ReportStorageMaintenanceLoopFailureAsync(Exception exception)
+    private async Task ReportStorageMaintenanceFailureAsync(Exception exception)
     {
-        Dispatcher.UIThread.Post(() => SetStorageError(L("linux.storage.maintenance_failed")));
+        await Dispatcher.UIThread.InvokeAsync(() => SetStorageError(
+            L(exception is StorageCleanupPersistenceException ? "linux.storage.cleanup_failed" : "linux.storage.maintenance_failed"),
+            maintenance: true));
         _platformServices.Telemetry.Capture(exception);
         await WriteDiagnosticAsync(DiagnosticSeverity.Error, DiagnosticComponent.Storage, DiagnosticOutcome.Failed)
             .ConfigureAwait(false);
@@ -1115,10 +1122,13 @@ public partial class MainWindow : Window
                 _viewModel.History.MarkStale();
             // PersistenceFailure is a delete SQLite refused: nothing was removed. Keep the last
             // real sweep on the status line rather than a 0-row "cleanup" stamped now (#974).
-            if (cleanup.Status != StorageLifecycleStatus.PersistenceFailure)
-                _lastStorageCleanup = cleanup;
+            if (cleanup.Status == StorageLifecycleStatus.PersistenceFailure)
+            {
+                await ReportStorageMaintenanceFailureAsync(new StorageCleanupPersistenceException()).ConfigureAwait(false);
+                return cleanup;
+            }
             var inventory = await _storageCoordinator.InventoryAsync(cancellationToken).ConfigureAwait(false);
-            await Dispatcher.UIThread.InvokeAsync(() => UpdateStorageStatus(inventory, _lastStorageCleanup));
+            await Dispatcher.UIThread.InvokeAsync(() => UpdateStorageStatus(inventory, cleanup));
             return cleanup;
         }
         finally
@@ -1127,14 +1137,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateStorageStatus(RecordingInventoryResult inventory, TranscriptStorageCleanupResult? cleanup)
+    private void UpdateStorageStatus(RecordingInventoryResult inventory, TranscriptStorageCleanupResult cleanup)
     {
         var size = inventory.TotalBytes < 1024 * 1024
             ? $"{inventory.TotalBytes / 1024d:0.0} KiB"
             : $"{inventory.TotalBytes / (1024d * 1024d):0.0} MiB";
-        var cleanupText = cleanup is null || cleanup.Status == StorageLifecycleStatus.Disabled
+        var cleanupText = cleanup.Status == StorageLifecycleStatus.Disabled
             ? L("linux.storage.no_cleanup")
-            : LF("linux.storage.last_cleanup", cleanup.CompletedAtUtc.LocalDateTime,
+            : _localization.FormatLastCleanup(cleanup.CompletedAtUtc.LocalDateTime,
                 cleanup.TranscriptsDeleted, cleanup.AudioFilesDeleted);
         // Windows reports no disk usage on this page, so the inventory line has no home here any
         // more; what it fed was the Linux-only card. The last-cleanup line stays, because Windows
@@ -1142,6 +1152,8 @@ public partial class MainWindow : Window
         // Storage page is a template that exists only while shown, so a sweep before the first
         // visit, or a revisit, found no control to write into (#1371).
         _viewModel.Storage.LastCleanupText = cleanupText;
+        if (cleanup.Status == StorageLifecycleStatus.Completed)
+            SetStorageError(null, maintenance: true);
     }
 
     /// <summary>
@@ -1169,7 +1181,6 @@ public partial class MainWindow : Window
             // this check Delete Now said "Deleted 0" while every row stayed (#974).
             if (cleanup.Status == StorageLifecycleStatus.PersistenceFailure)
             {
-                SetStorageError(L("linux.storage.cleanup_failed"));
                 await ConfirmWindow.ShowNoticeAsync(this,
                     L("settings.storage.autoDelete.deleteFailed.title"),
                     LF("settings.storage.autoDelete.deleteFailed.message", L("linux.storage.cleanup_failed")));
@@ -1178,11 +1189,11 @@ public partial class MainWindow : Window
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("settings.storage.autoDelete.deleteComplete.title"),
                 LF("settings.storage.autoDelete.deleteComplete.message",
-                   _lastStorageCleanup?.AudioFilesDeleted ?? 0));
+                   cleanup.AudioFilesDeleted));
         }
         catch (Exception exception)
         {
-            SetStorageError(L("linux.storage.cleanup_failed"));
+            SetStorageError(L("linux.storage.cleanup_failed"), maintenance: true);
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("settings.storage.autoDelete.deleteFailed.title"),
                 LF("settings.storage.autoDelete.deleteFailed.message", exception.Message));
@@ -1213,18 +1224,16 @@ public partial class MainWindow : Window
         catch { SetStorageError(L("linux.storage.open_failed")); }
     }
 
-    /// <summary>
-    /// Windows keeps a collapsed StorageErrorText under the recordings-folder card and reveals it
-    /// when a folder operation fails (StorageSettingsPage.xaml:60-65). This page has the same
-    /// line, so the failures that used to be written into the Linux-only status readout land
-    /// there now instead of going nowhere.
-    /// </summary>
-    private void SetStorageError(string text)
+    // Telemetry keeps the exception type and strips the message. The coordinator returns
+    // only a status for a refused commit, so give that failure a distinct type.
+    private sealed class StorageCleanupPersistenceException : Exception { }
+
+    private void SetStorageError(string? text, bool maintenance = false)
     {
-        if (this.GetLogicalDescendants().OfType<TextBlock>()
-                .FirstOrDefault(candidate => candidate.Name == "StorageErrorText") is not { } error) return;
-        error.Text = text;
-        error.IsVisible = true;
+        // A successful sweep says nothing about a folder error, and vice versa.
+        if (text is null && maintenance != _storageErrorIsMaintenance) return;
+        _storageErrorIsMaintenance = maintenance;
+        _viewModel.Storage.ErrorText = text;
     }
 
     private void ApplyTelemetrySettings()
@@ -2217,29 +2226,18 @@ public partial class MainWindow : Window
             if (validated.IsFailure)
             {
                 _viewModel.Settings.Status.Failure(validated.Error!.Code, validated.Error.Message);
-                ShowStorageError(validated.Error.Message);
+                SetStorageError(validated.Error.Message);
                 return;
             }
             _viewModel.Settings.RecordingsDirectory = validated.Value!;
-            ShowStorageError(null);
+            SetStorageError(null);
             _viewModel.Settings.Status.Success(L("linux.storage.restart_required"));
         }
         catch
         {
             _viewModel.Settings.Status.Failure("storage.folder_picker_failed", L("linux.error.file_picker_failed"));
-            ShowStorageError(L("linux.error.file_picker_failed"));
+            SetStorageError(L("linux.error.file_picker_failed"));
         }
-    }
-
-    /// <summary>
-    /// Windows keeps a collapsed error line inside the recordings card and reveals it when a
-    /// chosen folder is rejected, rather than only reporting through the page footer.
-    /// </summary>
-    private void ShowStorageError(string? message)
-    {
-        if (FindNamed<TextBlock>("StorageErrorText") is not { } line) return;
-        line.Text = message ?? string.Empty;
-        line.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void OnRevealLocalApiToken(object? sender, RoutedEventArgs e)
@@ -2696,6 +2694,18 @@ public partial class MainWindow : Window
     private void RunHistorySearch()
     {
         if (_viewModel.History.SearchCommand.CanExecute(null)) _viewModel.History.SearchCommand.Execute(null);
+    }
+
+    // Keep the library and its realized rows attached after the first visit. The other
+    // pages still release their templates when navigation replaces their content.
+    private void ShowCurrentPage()
+    {
+        var page = _viewModel.CurrentPage;
+        var library = page is ModelLibraryViewModel;
+        PageContent.Content = library ? null : page;
+        PageContent.IsVisible = !library;
+        if (library) ModelLibraryContent.Content ??= page;
+        ModelLibraryContent.IsVisible = library;
     }
 
     private void OnNavigationChanged(object? sender, SelectionChangedEventArgs e)

@@ -414,14 +414,14 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         finally { _modesReloadRunning = false; }
     }
 
-    private async void OnTranscriptionSaved(object? sender, EventArgs e)
+    private async void OnTranscriptionSaved(object? sender, TranscriptionSavedEventArgs e)
     {
         try
         {
             if (_disposed) return;
             var cancellationToken = _lifetime.Token;
-            await Task.WhenAll(History.RefreshAsync(cancellationToken), Home.RefreshAsync(cancellationToken));
-            if (History.Status.HasError || Home.Status.HasError)
+            await Task.WhenAll(History.ApplySavedAsync(e.TranscriptId, cancellationToken), Home.RefreshAsync(cancellationToken));
+            if (Home.Status.HasError)
                 Status.Failure("app.history_refresh_failed", "The transcription was saved, but the library view could not be refreshed.");
         }
         catch (OperationCanceledException) when (_disposed) { }
