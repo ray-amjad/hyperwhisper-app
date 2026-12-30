@@ -89,10 +89,16 @@ public partial class ParakeetTranscriptionService
         }
     }
 
+    internal TimeProvider WarmUpClock { get; set; } = TimeProvider.System;
+
+    // A reply can leave the daemon ready for dictation without warming the encoder.
+    internal bool LastWarmUpDecoded { get; private set; }
+
     // The preload owns the transcription lock. A dictation arriving after
     // READY queues behind this one exchange. Silence would be dropped by VAD.
     private async Task WarmUpParakeetAsync(CancellationToken teardown)
     {
+        LastWarmUpDecoded = false;
         var clip = OnboardingLiveDependencies.ExtractSampleClip();
         if (clip == null) return;
 
@@ -101,13 +107,26 @@ public partial class ParakeetTranscriptionService
         try
         {
             teardown.ThrowIfCancellationRequested();
+            var timeout = ComputeResponseTimeout(
+                ResponseFloorSeconds(_isQwen3, _isOnline), TryGetAudioDurationSeconds(clip));
             await WriteRequestAsync(clip).ConfigureAwait(false);
             read = _stdoutReader!.ReadLineAsync();
-            var line = await read.WaitAsync(TimeSpan.FromSeconds(10), teardown).ConfigureAwait(false);
+            var line = await read.WaitAsync(timeout, WarmUpClock, teardown).ConfigureAwait(false);
             if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
 
-            // Even an error reply leaves the pipe aligned for the first real job.
             LoggingService.Debug($"ParakeetTranscriptionService: Warm-up reply: {DescribeDaemonResponse(line)}");
+            // VAD can return empty text without ever running the encoder. Reject
+            // that sample, but leave the aligned pipe available for real audio.
+            try
+            {
+                using var reply = JsonDocument.Parse(line);
+                var root = reply.RootElement;
+                LastWarmUpDecoded = root.ValueKind == JsonValueKind.Object
+                    && !root.TryGetProperty("error", out _)
+                    && root.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(text.GetString());
+            }
+            catch (JsonException) { /* A malformed line also fails the warm-up. */ }
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException)
         {

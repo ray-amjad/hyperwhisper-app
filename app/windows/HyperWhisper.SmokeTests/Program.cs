@@ -6742,21 +6742,40 @@ internal static class Program
 
             RunAsync("Local API post-processing keeps the inference service across request disposal (#3201)", async () =>
             {
+                using var dictation = new PostProcessingService();
+                using var cache = new LocalApiLlmCache(TimeSpan.FromMilliseconds(250));
                 LocalLlmService inference;
-                using (var first = new PostProcessingService())
+                using (var first = PostProcessingService.ForLocalApi(cache))
                 {
                     inference = first.LocalLlm;
                 }
 
-                using var second = new PostProcessingService();
-                Assert(ReferenceEquals(inference, second.LocalLlm), "the second request lost the model cache");
-                try
+                Assert(!ReferenceEquals(inference, dictation.LocalLlm), "API model changes would evict dictation");
+                using (var second = PostProcessingService.ForLocalApi(cache))
                 {
-                    // Check liveness without loading a native library or downloading a model.
-                    await second.LocalLlm.LoadModelAsync(Path.Combine(tempRoot, "missing.gguf"));
-                    Assert(false, "a missing model loaded");
+                    Assert(ReferenceEquals(inference, second.LocalLlm), "the second request lost the model cache");
+                    using (var overlapping = PostProcessingService.ForLocalApi(cache))
+                        Assert(ReferenceEquals(inference, overlapping.LocalLlm), "overlapping API requests lost the cache");
+                    await Task.Delay(500).ConfigureAwait(false);
+                    Assert(!await DisposedAsync(inference), "idle unload interrupted an active request");
                 }
-                catch (FileNotFoundException) { }
+
+                var clock = Stopwatch.StartNew();
+                while (!await DisposedAsync(inference) && clock.Elapsed < TimeSpan.FromSeconds(5))
+                    await Task.Delay(20).ConfigureAwait(false);
+                Assert(await DisposedAsync(inference), "the idle API model was never released");
+                using var next = PostProcessingService.ForLocalApi(cache);
+                Assert(!ReferenceEquals(inference, next.LocalLlm) && !await DisposedAsync(dictation.LocalLlm),
+                    "idle unload did not isolate the API model");
+
+                async Task<bool> DisposedAsync(LocalLlmService service)
+                {
+                    // Check liveness without loading native libraries or downloading a model.
+                    try { await service.LoadModelAsync(Path.Combine(tempRoot, "missing.gguf")); }
+                    catch (FileNotFoundException) { return false; }
+                    catch (ObjectDisposedException) { return true; }
+                    throw new InvalidOperationException("a missing model loaded");
+                }
             });
 
             Run("Local LLM punctuation-only or cut-off output keeps the raw transcript (issue #2559)", () =>
@@ -27798,6 +27817,19 @@ internal static class Program
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
+            // Opt in with an installed Parakeet model directory. Use the shipped daemon and Silero.
+            if (Environment.GetEnvironmentVariable("HW_PARAKEET_TEST_MODEL") is { Length: > 0 } modelDirectory)
+            {
+                RunAsync("Parakeet: the bundled sample passes Silero and produces text (#2859)", async () =>
+                {
+                    var offsets = SnapshotLogOffsets();
+                    using var service = new ParakeetTranscriptionService();
+                    Assert(await service.TryLoadIfIdleAsync(modelDirectory, null).ConfigureAwait(false)
+                           && service.LastWarmUpDecoded, "the sample did not reach a successful decode");
+                    Assert(ReadLogSince(offsets).Contains("VAD model loaded successfully", StringComparison.Ordinal),
+                        "the daemon ran without Silero");
+                });
+            }
             RecordingModelLoadChecks.RunAll(Run);
             ParakeetStartStageChecks.RunAll(Run);
             ImportedAudioTypeChecks.RunAll(Run);

@@ -33,7 +33,7 @@ internal sealed partial class WindowsLocalApiBackend
         var trimmedText = (request.Text ?? "").Trim();
         var workingMode = BuildWorkingMode(request);
 
-        using var svc = new PostProcessingService();
+        using var svc = PostProcessingService.ForLocalApi();
         string? capturedWarning = null;
         EventHandler<ErrorToastEventArgs> warningHandler = (_, e) => capturedWarning = e.Message;
         svc.WarningOccurred += warningHandler;

@@ -30,6 +30,12 @@ internal static class ParakeetGuiLoadReloadChecks
     {
         run("Parakeet: a preload decodes speech after READY before a queued dictation (#2859)",
             () => OffContext(() => PreloadWarmUpAsync(teardown: false)));
+        run("Parakeet: an empty VAD result or daemon error does not count as a decode (#2859)",
+            () => OffContext(async () =>
+            {
+                await PreloadWarmUpAsync(false, """{"text":"","duration_ms":15}""");
+                await PreloadWarmUpAsync(false, """{"error":"decode failed"}""");
+            }));
         run("Parakeet: teardown interrupts a warm-up and releases its clip and lease (#2859)",
             () => OffContext(() => PreloadWarmUpAsync(teardown: true)));
         run("Parakeet: an idle reload waits for a GUI model load still waiting for READY, then runs (#1618)",
@@ -52,11 +58,25 @@ internal static class ParakeetGuiLoadReloadChecks
     /// </summary>
     private static void OffContext(Func<Task> check) => Task.Run(check).GetAwaiter().GetResult();
 
-    private static async Task PreloadWarmUpAsync(bool teardown)
+    // Observe the actual deadline armed by WaitAsync without sleeping through a slow decode.
+    private sealed class WarmUpTimerProbe : TimeProvider
+    {
+        internal readonly TaskCompletionSource<TimeSpan> Budget = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Budget.TrySetResult(dueTime);
+            return base.CreateTimer(callback, state, dueTime, period);
+        }
+    }
+
+    private static async Task PreloadWarmUpAsync(bool teardown, string? rejectedReply = null)
     {
         Assert(AppPaths.IsAppDataRootOverridden, "the warm-up check needs the scratch profile");
-        using var standIn = new StandInDaemon("warm-up");
+        using var standIn = new StandInDaemon("warm-up", rejectedReply);
         using var service = standIn.CreateService();
+        var timer = new WarmUpTimerProbe();
+        service.WarmUpClock = timer;
         var preload = service.TryLoadIfIdleAsync(standIn.ModelDirectory, null);
         await standIn.WaitStartedAsync();
         standIn.SendReady();
@@ -94,8 +114,16 @@ internal static class ParakeetGuiLoadReloadChecks
         File.Copy(clip, audio);
         var dictation = service.TranscribeAsync(audio);
         Assert(!dictation.IsCompleted, "dictation did not queue behind warm-up");
+        var budget = await timer.Budget.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        using (var wav = new NAudio.Wave.WaveFileReader(clip))
+        {
+            var floor = ParakeetTranscriptionService.ResponseFloorSeconds(false, false);
+            Assert(budget == ParakeetTranscriptionService.ComputeResponseTimeout(floor, wav.TotalTime.TotalSeconds),
+                $"the sample got {budget} instead of the normal response budget");
+        }
         standIn.SendReady(); // Allow the stand-in to answer the first request.
         Assert(await preload.WaitAsync(TimeSpan.FromSeconds(10)), "the preload failed");
+        Assert(service.LastWarmUpDecoded == (rejectedReply == null), "wrong warm-up decode outcome");
         Assert(await dictation.WaitAsync(TimeSpan.FromSeconds(10)) == "hello", "dictation received the warm-up reply");
         Assert(!File.Exists(clip), "the extracted warm-up clip survived the request");
     }
@@ -362,12 +390,13 @@ internal static class ParakeetGuiLoadReloadChecks
         private Process? _process;
         private int _pid;
 
-        public StandInDaemon(string name)
+        public StandInDaemon(string name, string? warmUpReply = null)
         {
             _root = NewScratchFolder(name);
             ModelDirectory = Path.Combine(_root, "stand-in-parakeet");
             Directory.CreateDirectory(ModelDirectory);
-            if (name == "warm-up") File.WriteAllText(Path.Combine(_root, "hold"), "");
+            if (name == "warm-up")
+                File.WriteAllText(Path.Combine(_root, "hold"), (warmUpReply ?? """{"text":"discard","duration_ms":1}""") + Environment.NewLine);
             File.WriteAllText(Path.Combine(_root, "daemon.cmd"), """
                 set /p line=
                 if not "!line!"=="go" exit /b
@@ -380,8 +409,8 @@ internal static class ParakeetGuiLoadReloadChecks
                     move /y request.tmp warm-up.txt >nul
                     set /p "line=" || exit /b
                     if not "!line!"=="go" exit /b
+                    type hold
                     del hold
-                    echo {"text":"discard","duration_ms":1}
                     goto read
                 )
                 echo {"text":"hello","duration_ms":1}

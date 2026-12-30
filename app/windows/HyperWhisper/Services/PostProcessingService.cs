@@ -54,12 +54,14 @@ public class PostProcessingService : IDisposable
     private readonly HyperWhisperCloudService? _cloudService;
     private readonly LocalLlmModelService _localLlmModelService;
 
-    // The Local API creates a wrapper per request to isolate WarningOccurred.
-    // Share only the inference service with dictation. It serializes generation,
-    // reuses the loaded weights and creates a fresh context for each call.
-    private static readonly Lazy<LocalLlmService> SharedLocalLlm = new(() => new LocalLlmService());
+    // /post-process has a wrapper per request to isolate WarningOccurred. Only
+    // local requests borrow its weights, independently of dictation's model.
+    private static readonly Lazy<LocalLlmService> DictationLlm = new(() => new LocalLlmService());
+    private static readonly LocalApiLlmCache ApiLlm = new(TimeSpan.FromMinutes(5));
     private readonly LocalLlmService? _ownedLocalLlm;
-    internal LocalLlmService LocalLlm => _ownedLocalLlm ?? SharedLocalLlm.Value;
+    private readonly LocalApiLlmCache? _apiCache;
+    private readonly Lazy<LocalLlmService>? _borrowedLlm;
+    internal LocalLlmService LocalLlm => _ownedLocalLlm ?? _borrowedLlm?.Value ?? DictationLlm.Value;
     private bool _disposed;
 
     // =========================================================================
@@ -77,6 +79,14 @@ public class PostProcessingService : IDisposable
             new LocalLlmModelService(),
             localLlmService: null)
     {
+    }
+
+    internal static PostProcessingService ForLocalApi(LocalApiLlmCache? cache = null) => new(cache ?? ApiLlm);
+
+    private PostProcessingService(LocalApiLlmCache cache) : this()
+    {
+        _apiCache = cache;
+        _borrowedLlm = new(cache.Acquire);
     }
 
     /// <summary>
@@ -714,7 +724,8 @@ public class PostProcessingService : IDisposable
 
     internal static void ShutdownLocalLlm()
     {
-        if (SharedLocalLlm.IsValueCreated) SharedLocalLlm.Value.Dispose();
+        ApiLlm.Dispose();
+        if (DictationLlm.IsValueCreated) DictationLlm.Value.Dispose();
     }
 
     public void Dispose()
@@ -730,6 +741,7 @@ public class PostProcessingService : IDisposable
             if (disposing)
             {
                 _httpClient.Dispose();
+                if (_borrowedLlm?.IsValueCreated == true) _apiCache!.Release();
                 _ownedLocalLlm?.Dispose();
             }
             _disposed = true;
