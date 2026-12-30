@@ -419,13 +419,13 @@
     <value>Start minimeret</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper skjult i systembakken.</value>
+    <value>Start HyperWhisper skjult i proceslinjens statusfelt.</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimer til systembakken</value>
+    <value>Minimer til proceslinjens statusfelt</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Når du lukker vinduet, minimeres det til systembakken i stedet for at afslutte programmet</value>
+    <value>Når du lukker vinduet, minimeres det til proceslinjens statusfelt, og programmet kører videre</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Vis optagevindue</value>
@@ -452,7 +452,7 @@
     <value>Automatisk opdatering</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Søg automatisk efter nye versioner ved opstart</value>
+    <value>Søg efter nye versioner i baggrunden ved opstart</value>
   </data>
 
   <!-- Settings - Appearance -->
@@ -512,7 +512,7 @@
     <value>Opdater</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutter tilbage</value>
+    <value>min. tilbage</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Indlæser creditsaldo...</value>
@@ -773,7 +773,7 @@ Denne handling kan ikke fortrydes.</value>
     <value>Kunne ikke stoppe optagelsen</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Kunne ikke finde lydenheder</value>
+    <value>Kunne ikke hente listen over lydenheder</value>
   </data>
 
   <!-- Settings - Models -->
@@ -800,7 +800,7 @@ Denne handling kan ikke fortrydes.</value>
     <value>Klar – tryk på {0} for at optage</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Kunne ikke finde lydenheder</value>
+    <value>Kunne ikke hente listen over lydenheder</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
     <value>Indlæser {0}...</value>
@@ -927,7 +927,7 @@ Denne handling kan ikke fortrydes.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Annuller?</value>
+    <value>Kassér lyd?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Ingen lyd fra {0}</value>
@@ -980,7 +980,7 @@ Denne handling kan ikke fortrydes.</value>
     <value>Cloud-model</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Præcision i skyen</value>
+    <value>Nøjagtighed i skyen</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
     <value>Groq Whisper – hurtigst transskription til lavest pris</value>
@@ -1058,7 +1058,7 @@ Denne handling kan ikke fortrydes.</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Gennemprøvet Whisper-model med fremragende nøjagtighed</value>
+    <value>Whisper-model, der er branchestandard og har fremragende nøjagtighed</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
     <value>Ultrahurtig behandling med Whisper-modeller</value>
@@ -1067,7 +1067,7 @@ Denne handling kan ikke fortrydes.</value>
     <value>Transskription i realtid med bedre genkendelse af egne ord</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Præcis transskription med identifikation af talere</value>
+    <value>Præcis transskription med adskillelse af talere</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
     <value>Flersproget transskription i høj kvalitet</value>
@@ -1794,13 +1794,13 @@ Du kan downloade den igen senere.</value>
     <value>SpaceXAI Grok-modeller til tekstforbedring</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Tilpas stort forbogstav</value>
+    <value>Automatisk tilpasning af stort begyndelsesbogstav</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
     <value>Tilpas stort begyndelsesbogstav til teksten ved markøren</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Nogle programmer, f.eks. webbrowsere og Electron-apps, giver muligvis ikke adgang til det aktive tekstfelt. I så fald indsættes teksten uden tilpasning af stort begyndelsesbogstav. Funktionen virker stadig i de fleste almindelige teksteditorer og Office-programmer.</value>
+    <value>Nogle programmer, f.eks. webbrowsere og Electron-apps, giver muligvis ikke adgang til det aktive tekstfelt. I så fald indsættes teksten uden tilpasning af stort begyndelsesbogstav. Funktionen virker stadig i de fleste Office-programmer og teksteditorer udviklet specifikt til Windows.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Skjul fra udklipsholderhistorik</value>
@@ -2004,7 +2004,7 @@ Du kan downloade den igen senere.</value>
     <value>Sparet denne uge</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutter</value>
+    <value>{0} min.</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Juster din anslåede skrivehastighed</value>

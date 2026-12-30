@@ -962,7 +962,7 @@ Túto akciu sa nedá vrátiť.</value>
     <value>Kód</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Vlastný</value>
+    <value>Vlastná</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
     <value>Vlastné pokyny</value>
@@ -1755,7 +1755,7 @@ Neskôr ho môžete znova stiahnuť.</value>
     <value>Viac...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Prepísať súbor</value>
+    <value>Prepísať reč zo súboru</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Verzia {0}</value>
@@ -1800,7 +1800,7 @@ Neskôr ho môžete znova stiahnuť.</value>
     <value>Pri vkladaní prispôsobiť veľké písmená okolitému textu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Niektoré aplikácie, napríklad prehliadače a aplikácie Electron, nemusia sprístupniť aktívne textové pole. V takom prípade sa text vloží bez úpravy veľkých písmen. Funkcia funguje vo väčšine bežných editorov a aplikácií Office.</value>
+    <value>Niektoré aplikácie, napríklad prehliadače a aplikácie Electron, nemusia sprístupniť aktívne textové pole. V takom prípade sa text vloží bez úpravy veľkých písmen. Funkcia funguje vo väčšine natívnych editorov a aplikácií Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Skryť z histórie schránky</value>
@@ -1902,7 +1902,7 @@ Neskôr ho môžete znova stiahnuť.</value>
     <value>Microsoft MAI-Transcribe – až 60 jazykov so zvýhodnením fráz</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe – špecializovaný rečový model, viac než 85 jazykov, vlastný slovník</value>
+    <value>Google Gemini 3.5 Transcribe – špecializovaný rečový model, viac než 85 jazykov, vlastná slovná zásoba</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
     <value>~{0} kreditov/min</value>
@@ -2004,7 +2004,7 @@ Neskôr ho môžete znova stiahnuť.</value>
     <value>Ušetrené tento týždeň</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minút</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
     <value>Upravte predpokladanú rýchlosť písania</value>
