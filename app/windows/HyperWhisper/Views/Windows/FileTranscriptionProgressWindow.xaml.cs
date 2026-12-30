@@ -165,7 +165,7 @@ public partial class FileTranscriptionProgressWindow : Window
 
         PositionWindow();
         Show();
-        LoggingService.Debug($"FileTranscriptionProgressWindow: Shown - {fileName}");
+        LoggingService.Debug($"FileTranscriptionProgressWindow: Shown - {LoggingService.DescribePath(fileName)}");
     }
 
     /// <summary>

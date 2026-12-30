@@ -6468,7 +6468,14 @@ internal static class Program
                     Assert(window.IsIndeterminate, "an instant ramp to its target did not go indeterminate");
                     window.Dismiss();
                     Assert(!window.IsIndeterminate, "Dismiss left the bar indeterminate for the next file");
-                    window.ShowProgress("next.mp3", () => { });
+                    var offsets = SnapshotLogOffsets();
+                    var name = $"private-{Guid.NewGuid():N}";
+                    window.ShowProgress(name + ".mp3", () => { });
+                    var logged = ReadLogSince(offsets);
+                    Assert(((System.Windows.Controls.TextBlock)window.FindName("FileNameText")!).Text == name + ".mp3",
+                        "the progress window lost the media name");
+                    Assert(logged.Contains("FileTranscriptionProgressWindow: Shown - *.mp3") && !logged.Contains(name),
+                        "the progress log should show only the media format");
                     Assert(!window.IsIndeterminate && percent.Text == "0%",
                         $"the next file did not start at 0% ({percent.Text})");
                 }
@@ -10032,6 +10039,8 @@ internal static class Program
                         "smoketest",
                         "hyperwhisper@0.0.0");
 
+                    Assert(options.ServerName == "[redacted]", "transactions can inherit the machine name");
+
                     // The only three departures from production, and none of them
                     // touches privacy: nothing leaves the machine, no profiler is
                     // loaded, and a session envelope is not mixed into the capture.
@@ -10068,6 +10077,7 @@ internal static class Program
                             scope,
                             new[] { "{{ default }}", raw, "FileLoadException" }));
                     Sentry.SentrySdk.CaptureMessage(raw);
+                    Sentry.SentrySdk.StartTransaction("no speech", "diagnostic.no_speech").Finish(Sentry.SpanStatus.Ok);
                     await Sentry.SentrySdk.FlushAsync(TimeSpan.FromSeconds(10));
                 }
 
@@ -10087,6 +10097,10 @@ internal static class Program
                     $"the SDK stamped a username into the event: {username}");
 
                 Assert(errorEvent["server_name"] == null, "the envelope contains the machine name");
+                var transaction = transport.FindPayload(p => p["transaction"]?.GetValue<string>() == "no speech");
+                Assert(transaction != null, "the SDK sent no transaction");
+                Assert(transaction!["server_name"]?.GetValue<string>() is null or "[redacted]",
+                    "the transaction contains an unexpected server name");
 
                 // ROUND 2, FINDING 1, at the envelope. The round-1 case read four
                 // named keys and could not see debug_meta at all. Every code_file in

@@ -133,6 +133,7 @@ static void OptionsDoNotStampEnvironmentUser()
     SentryTelemetryBackend.ConfigureOptions(options, TestConfiguration());
     Assert.True(options.SendDefaultPii);
     Assert.Equal(false, options.IsEnvironmentUser);
+    Assert.Equal("[redacted]", options.ServerName);
 }
 
 static string Redact(string value, string? userName = "bob") =>
@@ -345,6 +346,7 @@ static void ConfiguredBeforeSendKeepsAccountNameOutOfEnvelope()
         };
         SentrySdk.CaptureEvent(sentryEvent, scope => scope.SetFingerprint(["{{ default }}", raw]));
         SentrySdk.CaptureMessage(raw);
+        SentrySdk.StartTransaction("no speech", "diagnostic.no_speech").Finish(SpanStatus.Ok);
         SentrySdk.FlushAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
     }
 
@@ -356,6 +358,9 @@ static void ConfiguredBeforeSendKeepsAccountNameOutOfEnvelope()
     Assert.True(expected.Contains("errno 13, 0x80131620", StringComparison.Ordinal));
     Assert.Equal<string?>(null, errorEvent["user"]?["username"]?.GetValue<string>());
     Assert.Equal<string?>(null, errorEvent["server_name"]?.GetValue<string>());
+    var transaction = transport.FindPayload(p => p["transaction"]?.GetValue<string>() == "no speech")
+        ?? throw new InvalidOperationException("no transaction envelope");
+    Assert.True(transaction["server_name"]?.GetValue<string>() is null or "[redacted]");
     Assert.Equal(expected, errorEvent["fingerprint"]?[1]?.GetValue<string>());
     var plantedSeen = false;
     foreach (var image in errorEvent["debug_meta"]?["images"]?.AsArray() ?? [])

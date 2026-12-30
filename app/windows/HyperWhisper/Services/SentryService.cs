@@ -227,8 +227,9 @@ public static partial class SentryService
         options.IsEnvironmentUser = false;
 
         // PRIVACY SANITIZATION
-        // beforeSend removes the hostname entirely. The install ID distinguishes devices.
-        //
+        // Transactions skip beforeSend, so prevent the SDK from using the machine name.
+        options.ServerName = "[redacted]";
+
         // Note: Breadcrumbs are read-only in C# SDK, but we don't add any
         // with sensitive data, and the beforeSend hook provides extra protection.
         // If needed, breadcrumbs could be disabled entirely via options.MaxBreadcrumbs = 0
