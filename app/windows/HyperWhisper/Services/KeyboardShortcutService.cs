@@ -256,8 +256,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
         var results = new Dictionary<string, Result>();
 
-        // Unregister removed shortcuts
-        var removed = _shortcuts.Keys.Except(shortcuts.Keys).ToList();
+        // Release old mouse bindings up front so a chord can move between actions in one batch.
+        var removed = _shortcuts.Where(pair => pair.Value.IsMouseShortcut || !shortcuts.ContainsKey(pair.Key))
+            .Select(pair => pair.Key).ToList();
         foreach (var name in removed)
         {
             _shortcuts.Remove(name);
@@ -286,6 +287,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         return result;
     }
 
+    internal string? FindMouseShortcutOwner(KeyboardShortcut shortcut) =>
+        shortcut.IsMouseShortcut ? _shortcuts.FirstOrDefault(pair => pair.Value == shortcut).Key : null;
+
     private Result RegisterShortcutCore(string name, KeyboardShortcut shortcut)
     {
         _activeShortcuts.Remove(name);
@@ -303,6 +307,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
         if (shortcut.IsMouseShortcut)
         {
+            if (FindMouseShortcutOwner(shortcut) is { } owner)
+                return Result.Failure($"Mouse shortcut {shortcut} is already registered for '{owner}'");
+
             var result = _hook.SetMouseEnabled(true);
             if (result.IsFailure) return result;
             _shortcuts[name] = shortcut;

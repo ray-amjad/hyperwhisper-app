@@ -562,10 +562,10 @@ public partial class MainViewModel : ViewModelBase
             if (kvp.Value.IsFailure)
             {
                 int win32Error = ShortcutValidationService.ExtractWin32ErrorCode(kvp.Value.Error);
-                string userMessage = ShortcutValidationService.GetRegistrationErrorMessage(
-                    win32Error,
-                    shortcuts[kvp.Key]
-                );
+                var shortcut = shortcuts[kvp.Key];
+                string userMessage = win32Error == 0 && _shortcutService.FindMouseShortcutOwner(shortcut) is { } owner
+                    ? Loc.S("settings.shortcuts.error.duplicate", Loc.S($"settings.shortcuts.{owner}.label"), shortcut.ToDisplayString())
+                    : ShortcutValidationService.GetRegistrationErrorMessage(win32Error, shortcut);
                 conflictMessages.Add(userMessage);
                 LoggingService.Warn($"Shortcut registration failed for '{kvp.Key}': {kvp.Value.Error}");
             }

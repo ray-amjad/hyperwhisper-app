@@ -5895,6 +5895,45 @@ internal static class Program
                 }
             });
 
+            Run("backup: duplicate mouse chords fail registration for the later action (#3233)", () =>
+            {
+                var settings = SettingsService.Instance;
+                var toggle = settings.ToggleShortcut;
+                var cancel = settings.CancelShortcut;
+                var changeMode = settings.ChangeModeShortcut;
+                try
+                {
+                    var slice = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                        """{"windows":{"settings":{"toggleShortcut":"Mouse4","cancelShortcut":"Ctrl+Mouse4","changeModeShortcut":"Mouse4"}}}""")!;
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slice, settings);
+                    Assert(settings.ToggleShortcut.ToPersistedString() == "Mouse4"
+                        && settings.ChangeModeShortcut == settings.ToggleShortcut
+                        && settings.CancelShortcut.ToPersistedString() == "Ctrl+Mouse4", "mouse bindings lost on import");
+
+                    using var shortcuts = new KeyboardShortcutService();
+                    // The previous owner must not take precedence over the new registration order.
+                    Assert(shortcuts.RegisterShortcut("changeMode", settings.ChangeModeShortcut).IsSuccess,
+                        "initial mouse registration failed");
+                    var results = shortcuts.RegisterShortcuts(new Dictionary<string, KeyboardShortcut>
+                    {
+                        ["toggle"] = settings.ToggleShortcut,
+                        ["cancel"] = settings.CancelShortcut,
+                        ["changeMode"] = settings.ChangeModeShortcut
+                    });
+                    Assert(results["toggle"].IsSuccess && results["cancel"].IsSuccess,
+                        "Mouse4 and Ctrl+Mouse4 should both register");
+                    Assert(results["changeMode"].IsFailure
+                        && shortcuts.GetLastRegistrationResult("changeMode") is { IsFailure: true },
+                        "the duplicate Mouse4 registration reported success");
+                }
+                finally
+                {
+                    settings.ToggleShortcut = toggle;
+                    settings.CancelShortcut = cancel;
+                    settings.ChangeModeShortcut = changeMode;
+                }
+            });
+
             Run("backup: Windows push-to-talk round-trips and validates the custom key (#2935)", () =>
             {
                 var settings = SettingsService.Instance;
