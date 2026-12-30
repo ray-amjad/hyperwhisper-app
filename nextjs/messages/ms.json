@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Arahan pemasangan Debian",
     "linuxInputGroupNote": "Pada X11, pintasan global berfungsi tanpanya. Pada GNOME dan KDE Plasma Wayland, pintasan global memerlukan kumpulan input, dan tampal automatik memerlukannya pada setiap desktop. Log keluar dan log masuk semula selepas menyertainya.",
     "aptTitle": "Hos sendiri repositori APT",
-    "aptBody": "Keluaran Linux juga disertakan dengan arkib repositori APT statik. HyperWhisper buat masa ini tidak mengendalikan endpoint APT awam; lihat panduan pemasangan Linux untuk persediaan hos sendiri yang ditandatangani, komponen pendamping desktop, butiran privasi dan cara menyahpasang.",
+    "aptBody": "HyperWhisper buat masa ini tidak mengendalikan endpoint APT awam; lihat panduan pemasangan Linux untuk persediaan hos sendiri yang ditandatangani, komponen pendamping desktop, butiran privasi dan cara menyahpasang.",
     "linuxGuideCta": "Baca panduan pemasangan Linux",
     "learnMoreLinux": "Ketahui lebih lanjut tentang HyperWhisper di Linux",
     "heroLead": "Percuma dan sumber terbuka. Pilih platform anda.",

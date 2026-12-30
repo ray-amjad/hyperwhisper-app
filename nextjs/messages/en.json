@@ -283,11 +283,11 @@
   "support": {
     "title": "Support Center",
     "subtitle": "We're here to help you get the most out of HyperWhisper",
-    "getInTouch": "Get in Touch",
+    "getInTouch": "Get in touch",
     "description": "For technical support, Account Key issues, or any questions about HyperWhisper, our team is here to help.",
     "emailUsAt": "Email us at:",
     "openInClient": "Open in your email client:",
-    "defaultClient": "Default Email Client",
+    "defaultClient": "Default email client",
     "gmail": "Gmail",
     "outlook": "Outlook",
     "responseTime": "We typically respond within 24 hours during business days.",
@@ -316,8 +316,8 @@
     "countdownText": "Starting in {seconds}...",
     "downloadStarted": "Check your Downloads folder",
     "mobileNote": "HyperWhisper is a desktop app. Download it on your Mac, Windows or Linux computer.",
-    "downloadNow": "Download Now",
-    "downloadAgain": "Download Again",
+    "downloadNow": "Download now",
+    "downloadAgain": "Download again",
     "selectArchitecture": "Select your architecture",
     "downloadX64": "Download for x64",
     "downloadArm64": "Download for ARM64",
@@ -336,7 +336,7 @@
     "linuxInstallCommandLabel": "Debian install command",
     "linuxInputGroupNote": "Global shortcuts work without it on X11. On GNOME and KDE Plasma Wayland, global shortcuts need the input group, and automatic paste needs it on every desktop. Log out and back in after joining it.",
     "aptTitle": "Self-host an APT repository",
-    "aptBody": "Linux releases also include a static APT repository archive. HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
+    "aptBody": "HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
     "linuxGuideCta": "Read the Linux installation guide",
     "learnMoreLinux": "Learn more about HyperWhisper on Linux",
     "heroLead": "Free and open source. Pick your platform.",
@@ -433,7 +433,7 @@
     "enterprise": {
       "title": "Enterprise",
       "description": "SSO, priority support, in-house hosting, and custom integrations",
-      "cta": "Contact Sales"
+      "cta": "Contact sales"
     }
   },
   "buyCredits": {

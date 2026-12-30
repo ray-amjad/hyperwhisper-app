@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comando de instalación de Debian",
     "linuxInputGroupNote": "En X11, los atajos globales funcionan sin él. En GNOME y KDE Plasma con Wayland, los atajos globales necesitan el grupo input, y el pegado automático lo necesita en todos los escritorios. Cierra sesión y vuelve a iniciarla después de unirte a él.",
     "aptTitle": "Aloja tu propio repositorio APT",
-    "aptBody": "Las versiones de Linux también incluyen un archivo de repositorio APT estático. Actualmente HyperWhisper no ofrece un endpoint APT público; consulta la guía de instalación de Linux para la configuración firmada y autoalojada, los complementos de escritorio, los detalles de privacidad y la desinstalación.",
+    "aptBody": "Actualmente HyperWhisper no ofrece un endpoint APT público; consulta la guía de instalación de Linux para la configuración firmada y autoalojada, los complementos de escritorio, los detalles de privacidad y la desinstalación.",
     "linuxGuideCta": "Leer la guía de instalación de Linux",
     "learnMoreLinux": "Más información sobre HyperWhisper en Linux",
     "heroLead": "Gratis y de código abierto. Elige tu plataforma.",

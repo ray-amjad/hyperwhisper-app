@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comando de instalação do Debian",
     "linuxInputGroupNote": "No X11, os atalhos globais funcionam sem ele. No GNOME e no KDE Plasma com Wayland, os atalhos globais precisam do grupo input, e a colagem automática precisa dele em todos os ambientes de trabalho. Saia e entre novamente na sessão depois de entrar no grupo.",
     "aptTitle": "Hospede seu próprio repositório APT",
-    "aptBody": "As versões para Linux também incluem um arquivo estático de repositório APT. No momento, o HyperWhisper não mantém um endpoint APT público; consulte o guia de instalação do Linux para configuração assinada e auto-hospedada, componentes complementares de desktop, detalhes de privacidade e remoção.",
+    "aptBody": "No momento, o HyperWhisper não mantém um endpoint APT público; consulte o guia de instalação do Linux para configuração assinada e auto-hospedada, componentes complementares de desktop, detalhes de privacidade e remoção.",
     "linuxGuideCta": "Ler o guia de instalação do Linux",
     "learnMoreLinux": "Saiba mais sobre o HyperWhisper no Linux",
     "heroLead": "Gratuito e de código aberto. Escolha a sua plataforma.",
