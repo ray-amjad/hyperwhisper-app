@@ -224,6 +224,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("an API cancel during context capture ends the pending dictation", RecordingStatusAfterStopTests.ApiCancelsDuringContextCapture),
     ("an API cancel preempts an in-app stop queued on the UI thread", RecordingStatusAfterStopTests.ApiCancelsQueuedStop),
     ("an API cancel interrupts a stop waiting for diagnostics", RecordingStatusAfterStopTests.ApiCancelsDuringStopDiagnostic),
+    ("an API cancel during transcription ends the in-app stop without an error", RecordingStatusAfterStopTests.ApiCancelsDuringTranscription),
     ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),

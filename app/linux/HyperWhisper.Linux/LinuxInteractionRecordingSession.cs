@@ -221,18 +221,22 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         {
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
             // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
+            PortableTranscriptionResult result;
             if (coordinator?.ApiCancelRequested == true)
+                result = PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
+            else
             {
-                reportResult?.Invoke(PortableTranscriptionResult.Failed(
-                    PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled."));
+                _overlay.Transcribing();
+                if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
+                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+            }
+            reportResult?.Invoke(result);
+            if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+            {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
                 _overlay.Cancelled();
                 return new(PlatformResult.Success(), false);
             }
-            _overlay.Transcribing();
-            if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-            var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
-            reportResult?.Invoke(result);
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(

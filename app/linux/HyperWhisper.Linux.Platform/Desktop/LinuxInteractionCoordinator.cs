@@ -584,6 +584,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             lock (session)
             {
                 if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
+                // A hotkey stop also holds _operation. Interrupt it directly, without queuing behind it.
+                if (!session.ApiStopStarted && _recording.IsProcessing) return null;
                 session.ApiCancelRequested = true;
                 if (session.ApiStopStarted) return null;
             }

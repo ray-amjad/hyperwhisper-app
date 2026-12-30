@@ -35,7 +35,7 @@ internal sealed class X11TrayRestore : IDisposable
     {
         Drain(sync: true);
         _hidden = X11WindowFrameExtents.IsHidden(_window);
-        _restore = _requested || _hidden ? state : null;
+        if (_requested || _hidden) _restore ??= state;
     }
 
     public WindowState? TakeRestore()

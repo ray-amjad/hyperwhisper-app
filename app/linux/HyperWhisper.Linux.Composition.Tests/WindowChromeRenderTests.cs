@@ -227,7 +227,6 @@ static class WindowChromeRenderTests
         window.ShowFromTray();
         await Settle();
         Check(window.IsVisible && window.WindowState == WindowState.Normal, "the first tray Show did not restore the window");
-        tray.SetValue(window, false);
 
         // The fallback: a window manager that drew a 30px title bar anyway.
         var xid = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
@@ -269,13 +268,10 @@ static class WindowChromeRenderTests
 
         // Request a native minimise without pumping X events. Show runs while Avalonia
         // still sees Normal, before the fake WM's Minimized notification (#3252).
-        tray.SetValue(window, true);
-        var sawMinimized = false;
-        window.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
-                sawMinimized = true;
-        };
+        // Avalonia can coalesce the two notifications. The fake WM removes HIDDEN
+        // only on a map request, so check the restore on both sides.
+        bool Restored() => window.IsVisible && window.WindowState == WindowState.Normal
+            && !X11WindowFrameExtents.IsHidden(xid);
         void SetNativeMinimized(bool minimized)
         {
             var display = XOpenDisplay(IntPtr.Zero);
@@ -288,6 +284,7 @@ static class WindowChromeRenderTests
             finally { _ = XCloseDisplay(display); }
         }
         // The request is already on the X server, but the WM has not written HIDDEN yet.
+        manager.Minimized.Reset();
         manager.AllowMinimize.Reset();
         try
         {
@@ -296,12 +293,10 @@ static class WindowChromeRenderTests
             window.ShowFromTray();
         }
         finally { manager.AllowMinimize.Set(); }
-        await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
-        Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
-            "Show before HIDDEN lost to the pending native minimise");
-        await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
+        Check(manager.Minimized.Wait(TimeSpan.FromSeconds(2)), "the WM did not commit the pending minimise after the early Show");
+        await Eventually(Restored);
+        Check(Restored(), "Show before HIDDEN lost to the pending native minimise");
 
-        sawMinimized = false;
         SetNativeMinimized(true);
         // Wait for the WM to commit the minimise, leaving Avalonia's notification queued.
         Check(SpinWait.SpinUntil(() => X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
@@ -310,15 +305,18 @@ static class WindowChromeRenderTests
         window.ShowFromTray();
         typeof(WindowBase).GetMethod("HandleActivated", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(window, null);
-        await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
-        Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
-            "a late native minimise defeated tray Show");
-        await Eventually(() => !X11WindowFrameExtents.IsHidden(xid));
+        await Eventually(Restored);
+        Check(Restored(), "a late native minimise defeated tray Show");
 
         // The WM restores before Avalonia delivers a state change. Model a delayed
         // Minimized callback on a second observer while the real window coalesces both events.
         using var delayed = new X11TrayRestore(xid);
-        sawMinimized = false;
+        var sawMinimized = false;
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
+                sawMinimized = true;
+        };
         SetNativeMinimized(true);
         Check(SpinWait.SpinUntil(() => X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
             "the WM did not hide the window before the coalesced restore");
@@ -327,7 +325,10 @@ static class WindowChromeRenderTests
         SetNativeMinimized(false);
         Check(SpinWait.SpinUntil(() => !X11WindowFrameExtents.IsHidden(xid), TimeSpan.FromSeconds(2)),
             "the WM did not complete the coalesced restore");
-        Check(delayed.TakeRestore() == WindowState.Normal, "a WM restore erased Show before the late Minimized callback");
+        delayed.Show(window.WindowState);
+        window.ShowFromTray();
+        Check(delayed.TakeRestore() == WindowState.Normal, "a second Show erased the restore before the late Minimized callback");
+        Check(delayed.TakeRestore() is null, "a second Show left an extra restore pending");
         await Settle();
         Check(!sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
             "expected a WM restore without an Avalonia state change");
