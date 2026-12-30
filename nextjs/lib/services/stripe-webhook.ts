@@ -4,10 +4,13 @@ import { stripe } from "@/lib/clients/stripe";
 import { emailService } from "@/lib/services/email";
 import { generateLicenseKey } from "@/lib/services/license-key";
 import { emailTag } from "@/lib/shared/redact";
+import { holdPaymentForReview } from "@/lib/services/payment-review-alert";
 import { refundedCreditsTotal } from "@/lib/services/credit-refund";
 import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
+import { ACCOUNT_NOT_FOUND, findPaymentReview } from "@/src/lib/payment-reviews";
 import {
   dbErrorCode,
   dbErrorConstraint,
@@ -64,7 +67,7 @@ async function findTopUpAccount(
 
   if (byKey) return liveSiblingIfDeleted(byKey);
 
-  const customerId = getStripeCustomerId(session.customer);
+  const customerId = stripeId(session.customer);
 
   if (!customerId) return null;
 
@@ -72,7 +75,7 @@ async function findTopUpAccount(
 
   if (rows.length === 0) return null;
   // Ambiguous: the credits could land on the wrong user. Left unresolved, so
-  // the webhook answers 500 and the event surfaces for manual review.
+  // the payment is held for a person (#3020).
   if (new Set(rows.map((r) => r.userId)).size > 1) return null;
 
   return rows.find((r) => r.status === "granted") ?? rows[0];
@@ -82,9 +85,9 @@ async function findTopUpAccount(
  * A top-up checkout opened on a key the owner has since deleted from the
  * dashboard lands on the same user's newest live key instead: credits belong
  * to the user, not the key, and the owner always keeps one live key. Any
- * other status (revoked, refunded) is returned as is, and the top-up refuses
- * it as before. With no live sibling (an admin revoked the rest), the deleted
- * row is returned and refused too.
+ * other status (revoked, refunded) is returned as is, and the top-up is held
+ * for a person. With no live sibling (an admin revoked the rest), the deleted
+ * row is returned and held too.
  */
 async function liveSiblingIfDeleted(
   row: AccountKeyRow,
@@ -98,16 +101,16 @@ async function liveSiblingIfDeleted(
   return live ?? row;
 }
 
-/** Why a top-up's key row could not be found, for logs (never the full key). */
+/** Why a refunded top-up's key row could not be found, for logs (never the full key). */
 function missingTopUpAccount(licenseKey: string): string {
   return `top-up licence ${licenseKey.substring(0, 7)}... not found by row id, key or Stripe customer (deleted, or its key was rotated)`;
 }
 
-function getStripeCustomerId(
-  customer: Stripe.Checkout.Session["customer"]
+/** The id of a Stripe object that an event names or carries in full. */
+function stripeId(
+  value: string | { id: string } | null | undefined,
 ): string | null {
-  if (typeof customer === "string") return customer;
-  return customer?.id ?? null;
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 /**
@@ -196,19 +199,41 @@ async function handleCreditTopUp(
     `Processing credit top-up: ${creditAmount} credits for license ${licenseKey.substring(0, 7)}...`
   );
 
+  // Already in a person's hands (#3020): they refund or grant it themselves, so
+  // a key that works again meanwhile must not be credited as well.
+  const held = await findPaymentReview(session.id);
   const license = await findTopUpAccount(session);
 
-  if (!license) {
-    throw new Error(missingTopUpAccount(licenseKey));
-  }
-
-  // Refuse to credit a non-granted (e.g. revoked) license: those credits would be
-  // unusable via /api/license/credits. Throw so the webhook returns non-2xx and the
-  // event surfaces for manual review/refund instead of silently crediting a dead row.
-  if (license.status !== "granted") {
-    throw new Error(
-      `Cannot grant credits to ${license.status} license: ${licenseKey.substring(0, 7)}...`
+  // The money is taken and there is nowhere to put the credits: no account, or
+  // a key whose credits could not be spent. Asking Stripe to try again would
+  // change nothing, so the payment is saved for a person to decide.
+  if (held || !license || license.status !== "granted") {
+    await holdPaymentForReview(
+      held ?? {
+        stripeSessionId: session.id,
+        reason: license?.status ?? ACCOUNT_NOT_FOUND,
+        amountTotal: session.amount_total ?? null,
+        currency: session.currency ?? null,
+        creditAmount,
+        accountKeyId:
+          license?.id ?? session.metadata?.account_key_id ?? null,
+        // Without a row: what the checkout carried, a hint already or (before
+        // #2012) the key.
+        keyHint: license
+          ? maskAccountKey(license.key)
+          : `${licenseKey.substring(0, 7)}…`,
+      },
+      {
+        paymentIntentId: stripeId(session.payment_intent),
+        customerEmail:
+          license?.email ??
+          session.customer_details?.email ??
+          session.customer_email ??
+          null,
+      },
     );
+
+    return;
   }
 
   // Idempotently record the checkout session and atomically grant credits.
@@ -274,7 +299,7 @@ async function handleCreditMint(
   const customerEmail = session.customer_details?.email;
   const customerName =
     session.customer_details?.name || customerEmail?.split("@")[0] || "Customer";
-  const stripeCustomerId = getStripeCustomerId(session.customer);
+  const stripeCustomerId = stripeId(session.customer);
 
   if (!customerEmail) {
     throw new Error("No customer email in credit checkout session");
@@ -577,8 +602,9 @@ const CREDIT_LEDGER_STARTED_AT_MS = 1781592905796; // 2026-06-16T06:55:05.796Z
 /**
  * Why a refunded pack's missing grant will never exist, or null when it may
  * still be minted (#1834). Only facts the code can check count; no time window:
- * - a top-up whose licence row is missing or not granted (the top-up refuses
- *   to grant onto it, so its checkout event never grants);
+ * - a top-up held for a person, whatever its key looks like by now (#3020);
+ * - a top-up whose licence row is missing or not granted (the top-up holds
+ *   the payment instead of granting, so its checkout event never grants);
  * - a session created before the credit ledger (a `legacy_unknown` pack: the
  *   refund takes nothing back from that grant, as before #1801);
  * - a session whose completed event is already processed, yet no grant exists.
@@ -592,6 +618,10 @@ async function permanentMissingGrantReason(
       : null;
   if (createdMs !== null && createdMs < CREDIT_LEDGER_STARTED_AT_MS) {
     return "the pack was bought before the credit ledger (legacy_unknown grant)";
+  }
+
+  if (await findPaymentReview(checkoutSession.id)) {
+    return "the payment was held for review and never credited";
   }
 
   const licenseKey = checkoutSession.metadata?.license_key;

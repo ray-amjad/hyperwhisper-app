@@ -268,6 +268,18 @@ export const stripeProcessedEvents = sqliteTable(
   ],
 );
 
+export const stripePaymentReviews = sqliteTable("stripe_payment_reviews", {
+  stripeSessionId: text("stripe_session_id").primaryKey(),
+  reason: text("reason").notNull(),
+  amountTotal: integer("amount_total"),
+  currency: text("currency"),
+  creditAmount: integer("credit_amount").notNull(),
+  accountKeyId: text("account_key_id"),
+  keyHint: text("key_hint"),
+  alertedAt: instant("alerted_at"),
+  createdAt: instantNow("created_at"),
+});
+
 export const sttLatencySamples = sqliteTable(
   "stt_latency_samples",
   {

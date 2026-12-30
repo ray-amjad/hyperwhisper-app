@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "På denne side"
+  },
+  "switchAccount": {
+    "title": "Hvilken konto vil du fylde op?",
+    "otherAccount": "Dette link hører til en anden konto end den, du er logget ind på.",
+    "unconfirmed": "Vi kunne ikke bekræfte, at dette link hører til den konto, du er logget ind på.",
+    "linkAccount": "Kontoen i linket",
+    "currentAccount": "Du er logget ind som",
+    "switch": "Skift konto",
+    "switching": "Logger ud…",
+    "stay": "Bliv på denne konto",
+    "switchHelp": "Når du skifter, bliver du logget ud her. Derefter logger du ind via e-mail.",
+    "switchFailed": "Det lykkedes ikke at logge ud. Prøv igen."
   }
 }

@@ -264,6 +264,54 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(await holdFields()).toEqual([]);
   });
 
+  test('a key typed in lower case counts, holds and is cached as the stored key (#2938)', async () => {
+    const typed = KEY.toLowerCase();
+    siteLicense.body = { valid: true, credits: 100, matched_upper_case: true };
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [typed, typed, KEY]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(KEY).holds]);
+      await settle();
+    }
+    // A site lookup for each typed one, none for the stored; one bucket, one licence entry.
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(2);
+    expect(await keyCount()).toBe(3);
+    expect(await redis.send('EXISTS', licenseCacheKey(KEY))).toBe(1);
+    expect(await redis.send('EXISTS', licenseCacheKey(typed))).toBe(0);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('two accounts whose keys differ only in case are charged and held apart, whichever is cached', async () => {
+    const mixedCase = 'Hw-Key-Admission-Fixture';
+    await cache(entryOf());
+    const charged: string[] = [];
+    const siteFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/api/license/credits')) {
+        charged.push((JSON.parse(String(init?.body)) as { license_key: string }).license_key);
+      }
+      return siteFetch(input, init);
+    }) as typeof fetch;
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [mixedCase, KEY, mixedCase]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(key).holds]);
+      await settle();
+    }
+    expect(charged).toEqual([mixedCase, KEY, mixedCase]);
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(1);
+  });
+
   test('a blocked IP is refused after the IP trip alone', async () => {
     await cache(entryOf());
     await redis.send('SET', `ip_blocked:${IP}`, 'true');
@@ -480,7 +528,7 @@ describe('when Redis misbehaves', () => {
   test('a dead connection and a dead licence API fail closed', async () => {
     onAdmission = async () => { throw new TypeError('fetch failed'); };
     siteLicense = { status: 503, body: {} };
-    expect((await postProcess()).status).toBe(401);
+    expect((await postProcess()).status).toBe(503);
   });
 
   test('a hold granted for a key auth then refuses is released', async () => {

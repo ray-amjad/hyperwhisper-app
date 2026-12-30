@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "本页内容"
+  },
+  "switchAccount": {
+    "title": "你想为哪个账户充值？",
+    "otherAccount": "此链接对应的账户与你当前登录的账户不同。",
+    "unconfirmed": "我们无法确认此链接是否对应你当前登录的账户。",
+    "linkAccount": "链接中的账户",
+    "currentAccount": "当前登录账户",
+    "switch": "切换账户",
+    "switching": "正在退出登录…",
+    "stay": "继续使用此账户",
+    "switchHelp": "切换后，你会在此处退出登录，然后通过邮箱重新登录。",
+    "switchFailed": "退出登录失败，请重试。"
   }
 }

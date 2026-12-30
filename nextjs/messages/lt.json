@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Šiame puslapyje"
+  },
+  "switchAccount": {
+    "title": "Kurią paskyrą norite papildyti?",
+    "otherAccount": "Ši nuoroda skirta kitai paskyrai nei ta, prie kurios esate prisijungę.",
+    "unconfirmed": "Nepavyko patvirtinti, kad ši nuoroda skirta paskyrai, prie kurios esate prisijungę.",
+    "linkAccount": "Nuorodos paskyra",
+    "currentAccount": "Esate prisijungę kaip",
+    "switch": "Pakeisti paskyrą",
+    "switching": "Atsijungiama…",
+    "stay": "Likti šioje paskyroje",
+    "switchHelp": "Pakeitus paskyrą, čia būsite atjungti. Tada prisijungsite el. paštu.",
+    "switchFailed": "Atsijungti nepavyko. Bandykite dar kartą."
   }
 }

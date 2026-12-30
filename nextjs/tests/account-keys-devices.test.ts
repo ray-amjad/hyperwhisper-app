@@ -261,7 +261,8 @@ describe("Account Key lookups", () => {
     assert.equal(found?.id, id);
     assert.equal(found?.userId, "u1");
     assert.equal(await L.findAccountByKey("HW-NOPE"), null);
-    assert.equal(await L.findAccountByKey("hw-look"), null);
+    // Typed in lower case it is the same key (#2938).
+    assert.equal((await L.findAccountByKey("hw-look"))?.id, id);
   });
 
   test("findAccountById returns the row, or null", async () => {

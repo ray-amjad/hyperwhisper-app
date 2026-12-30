@@ -32,7 +32,12 @@ import {
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
 import { USE_D1 } from "@/src/db/backend";
-import { containsText, inList } from "@/src/db/dialect";
+import {
+  containsText,
+  inList,
+  isEmail,
+  normalizeEmail,
+} from "@/src/db/dialect";
 import {
   accountKeys,
   deviceValidations,
@@ -118,6 +123,10 @@ function drizzleAccountKeyToRow(
 // License Keys
 // ---------------------------------------------------------------------------
 
+/**
+ * The one insert of a customer's key. The address is stored normalised whatever
+ * the caller typed: every reader looks for it that way (#2917).
+ */
 export async function insertAccountKey(
   data: AccountKeyInsert,
   executor: DbExecutor = db
@@ -126,7 +135,7 @@ export async function insertAccountKey(
     .insert(accountKeys)
     .values({
       ...accountKeyColumns(data.key),
-      email: data.email,
+      email: normalizeEmail(data.email),
       userId: data.userId,
       status: data.status ?? "granted",
       stripeCustomerId: data.stripeCustomerId ?? null,
@@ -147,7 +156,7 @@ export async function updateAccountKey(
   const values: Record<string, unknown> = {};
   if (updates.status !== undefined) values.status = updates.status;
   if (updates.stripeCustomerId !== undefined) values.stripeCustomerId = updates.stripeCustomerId;
-  if (updates.email !== undefined) values.email = updates.email;
+  if (updates.email !== undefined) values.email = normalizeEmail(updates.email);
 
   await db.update(accountKeys).set(values).where(eq(accountKeys.id, id));
 }
@@ -285,7 +294,7 @@ export async function rotateAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<RotateAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) {
     return d1.rotateAccountKey(
@@ -301,7 +310,7 @@ export async function rotateAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted" || row.expiresAt) {
@@ -372,7 +381,7 @@ async function lockLiveKeys(
     .where(
       and(
         eq(accountKeys.userId, userId),
-        eq(accountKeys.email, email),
+        isEmail(accountKeys.email, email),
         eq(accountKeys.status, "granted"),
         isNull(accountKeys.expiresAt),
       ),
@@ -425,7 +434,7 @@ export async function issueAccountKey(input: {
   userId: string;
   email: string;
 }): Promise<IssueAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) {
     return d1.issueAccountKey(
@@ -530,7 +539,7 @@ export async function deleteAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<DeleteAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) return d1.deleteAccountKey({ ...input, email });
 
@@ -543,7 +552,7 @@ export async function deleteAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted" || row.expiresAt) {
@@ -632,6 +641,27 @@ export async function revokeAccountKey(
 }
 
 /**
+ * The key row a person named by typing `key`, or null: the row holding exactly
+ * that string, else the one holding it in upper case (#2938). Every key the site
+ * makes is upper case, but an old imported one may not be, so the exact string
+ * always comes first. A caller that goes on to name the key somewhere uses the
+ * row's `key`, not the typed one.
+ */
+export async function findAccountByKey(
+  key: string,
+  executor: DbExecutor = db,
+  options: { lockForShare?: boolean } = {},
+): Promise<AccountKeyRow | null> {
+  const typed = key.trim();
+  const upper = typed.toUpperCase();
+  const exact = await findExactKey(typed, executor, options);
+
+  return exact || upper === typed
+    ? exact
+    : findExactKey(upper, executor, options);
+}
+
+/**
  * The key row holding this exact key string, or null. Found by fingerprint.
  *
  * While the readable `key` is still stored, it has the last word, because an
@@ -648,12 +678,11 @@ export async function revokeAccountKey(
  * shows it. A plain read under READ COMMITTED would see the row as it was
  * before the uncommitted change.
  */
-export async function findAccountByKey(
-  key: string,
-  executor: DbExecutor = db,
-  options: { lockForShare?: boolean } = {},
+async function findExactKey(
+  wanted: string,
+  executor: DbExecutor,
+  options: { lockForShare?: boolean },
 ): Promise<AccountKeyRow | null> {
-  const wanted = key.trim();
   const byHash = await findKeyRow(
     eq(accountKeys.keyHash, accountKeyFingerprint(wanted)),
     executor,
@@ -746,12 +775,26 @@ export async function findAccountByStripeSession(sessionId: string): Promise<Acc
   return row ? drizzleAccountKeyToRow(row) : null;
 }
 
+/**
+ * Every key of this address, newest first. A row stored with capitals (#2917)
+ * is found through the user it belongs to, whose own address has always been
+ * stored in lower case, so both halves of the OR use an index.
+ */
 export async function getAccountKeysByEmail(
   email: string,
   executor: DbExecutor = db
 ): Promise<AccountKeyRow[]> {
+  const wanted = normalizeEmail(email);
+  // Named by hand: the relational query renames every column it is given.
+  const owner = sql`(SELECT owner.id FROM "user" AS owner WHERE owner.email = ${wanted})`;
   const rows = await executor.query.accountKeys.findMany({
-    where: eq(accountKeys.email, email.toLowerCase()),
+    where: or(
+      eq(accountKeys.email, wanted),
+      and(
+        sql`${accountKeys.userId} = ${owner}`,
+        isEmail(accountKeys.email, wanted),
+      ),
+    ),
     orderBy: [desc(accountKeys.createdAt)],
   });
   return rows.map(drizzleAccountKeyToRow);
@@ -1171,6 +1214,8 @@ export async function getDeviceCountsPerLicense(
       containsText(accountKeys.keyHint, search),
       eq(accountKeys.keyHash, accountKeyFingerprint(search)),
       eq(accountKeys.key, search),
+      eq(accountKeys.keyHash, accountKeyFingerprint(search.toUpperCase())),
+      eq(accountKeys.key, search.toUpperCase()),
     );
 
     if (match) conditions.push(match);

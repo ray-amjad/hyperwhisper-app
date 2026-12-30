@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Tällä sivulla"
+  },
+  "switchAccount": {
+    "title": "Mille tilille haluat ladata krediittejä?",
+    "otherAccount": "Tämä linkki kuuluu eri tilille kuin se, jolle olet kirjautunut.",
+    "unconfirmed": "Emme voineet vahvistaa, että tämä linkki kuuluu tilille, jolle olet kirjautunut.",
+    "linkAccount": "Linkin tili",
+    "currentAccount": "Olet kirjautunut tilille",
+    "switch": "Vaihda tiliä",
+    "switching": "Kirjaudutaan ulos…",
+    "stay": "Pysy tällä tilillä",
+    "switchHelp": "Vaihtaminen kirjaa sinut ulos täällä. Sen jälkeen kirjaudut sisään sähköpostilla.",
+    "switchFailed": "Uloskirjautuminen epäonnistui. Yritä uudelleen."
   }
 }

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Sur cette page"
+  },
+  "switchAccount": {
+    "title": "Quel compte voulez-vous recharger ?",
+    "otherAccount": "Ce lien correspond à un autre compte que celui auquel vous êtes connecté.",
+    "unconfirmed": "Nous n'avons pas pu confirmer que ce lien correspond au compte auquel vous êtes connecté.",
+    "linkAccount": "Compte du lien",
+    "currentAccount": "Vous êtes connecté en tant que",
+    "switch": "Changer de compte",
+    "switching": "Déconnexion…",
+    "stay": "Rester sur ce compte",
+    "switchHelp": "Changer de compte vous déconnecte ici. Vous vous connectez ensuite par e-mail.",
+    "switchFailed": "La déconnexion a échoué. Veuillez réessayer."
   }
 }

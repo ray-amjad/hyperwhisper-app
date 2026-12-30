@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "På denne siden"
+  },
+  "switchAccount": {
+    "title": "Hvilken konto vil du fylle på?",
+    "otherAccount": "Denne lenken gjelder en annen konto enn den du er logget inn på.",
+    "unconfirmed": "Vi kunne ikke bekrefte at denne lenken gjelder kontoen du er logget inn på.",
+    "linkAccount": "Kontoen i lenken",
+    "currentAccount": "Du er logget inn som",
+    "switch": "Bytt konto",
+    "switching": "Logger ut…",
+    "stay": "Bli på denne kontoen",
+    "switchHelp": "Når du bytter, blir du logget ut her. Deretter logger du inn via e-post.",
+    "switchFailed": "Utloggingen mislyktes. Prøv igjen."
   }
 }

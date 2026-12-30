@@ -27,6 +27,7 @@ import {
   MAX_LIVE_ACCOUNT_KEYS,
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
+import { isEmail, normalizeEmail } from "@/src/db/dialect";
 import {
   accountKeyColumns,
   showsAccountKey,
@@ -81,7 +82,7 @@ interface OwnedKey {
  */
 function ownedLiveKey(input: OwnedKey, key: string): SQL {
   return sql`id = ${input.id} AND user_id = ${input.userId}
-    AND email = ${input.email} AND status = 'granted' AND expires_at IS NULL
+    AND ${isEmail(sql`email`, input.email)} AND status = 'granted' AND expires_at IS NULL
     AND "key" = ${key}`;
 }
 
@@ -89,7 +90,7 @@ type Refusal = { status: "not_found" | "not_granted" | "stale" };
 
 /** Why the caller may not change this key as `row` stands. Null: they may. */
 function refusal(input: OwnedKey, row: AccountKeyRow | null): Refusal | null {
-  if (!row || row.userId !== input.userId || row.email !== input.email) {
+  if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== input.email) {
     return { status: "not_found" };
   }
   if (row.status !== "granted" || row.expiresAt) return { status: "not_granted" };
@@ -141,7 +142,7 @@ export async function issueAccountKey(
   const id = crypto.randomUUID();
   const now = Date.now();
   const next = accountKeyColumns(newKey);
-  const live = sql`user_id = ${input.userId} AND email = ${input.email}
+  const live = sql`user_id = ${input.userId} AND ${isEmail(sql`email`, input.email)}
     AND status = 'granted' AND expires_at IS NULL`;
   const liveCount = sql`(SELECT count(*) FROM account_keys WHERE ${live})`;
   const recentCount = sql`(SELECT count(*) FROM account_keys
@@ -187,7 +188,7 @@ export async function deleteAccountKey(
   const deletable = sql`EXISTS (SELECT 1 FROM account_keys
       WHERE ${ownedLiveKey(input, row.key)})
     AND EXISTS (SELECT 1 FROM account_keys
-      WHERE user_id = ${input.userId} AND email = ${input.email}
+      WHERE user_id = ${input.userId} AND ${isEmail(sql`email`, input.email)}
         AND status = 'granted' AND id <> ${input.id})`;
   const [devices, , updated] = await runBatch([
     clearDevices(input.id, deletable),

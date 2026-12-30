@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Di halaman ini"
+  },
+  "switchAccount": {
+    "title": "Akaun manakah yang ingin anda tambah nilai?",
+    "otherAccount": "Pautan ini adalah untuk akaun lain, bukan akaun yang anda log masuk sekarang.",
+    "unconfirmed": "Kami tidak dapat mengesahkan bahawa pautan ini adalah untuk akaun yang anda log masuk sekarang.",
+    "linkAccount": "Akaun dalam pautan",
+    "currentAccount": "Anda log masuk sebagai",
+    "switch": "Tukar akaun",
+    "switching": "Sedang log keluar…",
+    "stay": "Kekal dengan akaun ini",
+    "switchHelp": "Apabila bertukar, anda akan dilog keluar di sini. Kemudian anda log masuk melalui e-mel.",
+    "switchFailed": "Log keluar gagal. Sila cuba lagi."
   }
 }

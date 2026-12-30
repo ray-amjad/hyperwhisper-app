@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "På den här sidan"
+  },
+  "switchAccount": {
+    "title": "Vilket konto vill du fylla på?",
+    "otherAccount": "Den här länken gäller ett annat konto än det du är inloggad på.",
+    "unconfirmed": "Vi kunde inte bekräfta att den här länken gäller kontot du är inloggad på.",
+    "linkAccount": "Kontot i länken",
+    "currentAccount": "Du är inloggad som",
+    "switch": "Byt konto",
+    "switching": "Loggar ut…",
+    "stay": "Stanna på det här kontot",
+    "switchHelp": "När du byter loggas du ut här. Sedan loggar du in via e-post.",
+    "switchFailed": "Det gick inte att logga ut. Försök igen."
   }
 }

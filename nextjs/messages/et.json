@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Sellel lehel"
+  },
+  "switchAccount": {
+    "title": "Millist kontot soovid laadida?",
+    "otherAccount": "See link kuulub teisele kontole kui see, kuhu oled sisse logitud.",
+    "unconfirmed": "Me ei saanud kinnitada, et see link kuulub kontole, kuhu oled sisse logitud.",
+    "linkAccount": "Lingi konto",
+    "currentAccount": "Oled sisse logitud kui",
+    "switch": "Vaheta kontot",
+    "switching": "Väljalogimine…",
+    "stay": "Jää selle konto juurde",
+    "switchHelp": "Vahetamisel logitakse sind siin välja. Seejärel logid sisse e-postiga.",
+    "switchFailed": "Väljalogimine ebaõnnestus. Proovi uuesti."
   }
 }

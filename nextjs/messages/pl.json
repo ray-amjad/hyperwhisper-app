@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Na tej stronie"
+  },
+  "switchAccount": {
+    "title": "Które konto chcesz doładować?",
+    "otherAccount": "Ten link dotyczy innego konta niż to, na którym jesteś zalogowany.",
+    "unconfirmed": "Nie udało się potwierdzić, że ten link dotyczy konta, na którym jesteś zalogowany.",
+    "linkAccount": "Konto z linku",
+    "currentAccount": "Jesteś zalogowany jako",
+    "switch": "Zmień konto",
+    "switching": "Wylogowywanie…",
+    "stay": "Zostań na tym koncie",
+    "switchHelp": "Zmiana konta wyloguje Cię tutaj. Następnie zalogujesz się przez e-mail.",
+    "switchFailed": "Nie udało się wylogować. Spróbuj ponownie."
   }
 }

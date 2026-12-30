@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Á þessari síðu"
+  },
+  "switchAccount": {
+    "title": "Hvaða aðgang viltu fylla á?",
+    "otherAccount": "Þessi tengill er fyrir annan aðgang en þann sem þú ert skráð(ur) inn á.",
+    "unconfirmed": "Við gátum ekki staðfest að þessi tengill sé fyrir aðganginn sem þú ert skráð(ur) inn á.",
+    "linkAccount": "Aðgangurinn í tenglinum",
+    "currentAccount": "Þú ert skráð(ur) inn sem",
+    "switch": "Skipta um aðgang",
+    "switching": "Skrái út…",
+    "stay": "Vera áfram á þessum aðgangi",
+    "switchHelp": "Þegar þú skiptir skráist þú út hér. Síðan skráir þú þig inn með tölvupósti.",
+    "switchFailed": "Útskráning mistókst. Reyndu aftur."
   }
 }

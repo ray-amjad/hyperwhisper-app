@@ -141,7 +141,10 @@ export async function openRequestGate(
           };
         }
         const auth = authResult.value;
-        const verdict = await admission?.verdictFor(auth, authResult.diagnostics.source === 'api');
+        // Typed in lower case (#2938): the script counts and holds under the
+        // spelling it was given, so the stored key goes through the separate calls.
+        const admitted = auth.licenseKey === key ? admission : undefined;
+        const verdict = await admitted?.verdictFor(auth, authResult.diagnostics.source === 'api');
         if (verdict) {
           const refused = keyVerdictResponse(options.endpoint, verdict);
           if (refused) return { ok: false, reason: 'rate_limited', response: refused };
@@ -149,7 +152,7 @@ export async function openRequestGate(
           const limited = await rateLimit(auth.licenseKey);
           if (limited) return limited;
         }
-        admission?.adoptHold(auth);
+        admitted?.adoptHold(auth);
         return { ok: true, auth, authDiagnostics: authResult.diagnostics };
       } finally {
         admission?.discard();

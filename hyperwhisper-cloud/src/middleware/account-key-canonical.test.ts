@@ -24,16 +24,23 @@ const REAL_KEY = 'HW-REPRO-KEY-0001';
 const BALANCE = 10;
 const originalFetch = globalThis.fetch;
 let siteCalls: string[] = [];
+let siteRevoked = false;
 
 beforeEach(() => {
   cache.clear();
   siteCalls = [];
+  siteRevoked = false;
   setCreditHoldStoreForTests(createMemoryCreditHoldStore());
-  // The site: trims the key (nextjs/app/api/license/validate/route.ts), one account, 10 credits.
+  // The site: trims the key, then tries it in upper case and says so
+  // (nextjs/app/api/license/validate/route.ts). One account, 10 credits.
   globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body)) as { license_key: string };
     siteCalls.push(body.license_key);
+    if (siteRevoked) return Response.json({ valid: false, reason: 'not_entitled' }, { status: 400 });
     if (body.license_key.trim() === REAL_KEY) return Response.json({ valid: true, credits: BALANCE });
+    if (body.license_key.trim().toUpperCase() === REAL_KEY) {
+      return Response.json({ valid: true, credits: BALANCE, matched_upper_case: true });
+    }
     return Response.json({ valid: false }, { status: 400 });
   }) as typeof fetch;
 });
@@ -120,5 +127,73 @@ describe('a padded account key is the same account (#2461)', () => {
       expect(result.diagnostics.outcome).toBe('missing_key');
     }
     expect(siteCalls).toEqual([]);
+  });
+});
+
+describe('a key typed in lower case is the same account (#2938)', () => {
+  const TYPED = REAL_KEY.toLowerCase();
+
+  test('it shares the one hold budget, whichever spelling comes first', async () => {
+    expect(await concurrentFullBalance(REAL_KEY, TYPED)).toEqual({ a: true, b: false });
+    cache.clear();
+    setCreditHoldStoreForTests(createMemoryCreditHoldStore());
+    expect(await concurrentFullBalance(TYPED, REAL_KEY)).toEqual({ a: true, b: false });
+  });
+
+  test('it is cached under the stored key only, and the site is asked each time', async () => {
+    const first = await validateAuth({ licenseKey: TYPED });
+    if (!first.ok) throw new Error('auth failed');
+    expect(first.value.licenseKey).toBe(REAL_KEY);
+    expect(first.value.identifier).toBe(REAL_KEY);
+    expect([...cache.keys()]).toEqual([`license:${REAL_KEY}`]);
+
+    const mixed = await validateAuth({ licenseKey: `Hw-${REAL_KEY.slice(3).toLowerCase()}` });
+    expect(mixed.ok && mixed.value.licenseKey).toBe(REAL_KEY);
+    expect(mixed.diagnostics.cacheHit).toBe(false);
+    expect(siteCalls).toHaveLength(2);
+    expect([...cache.keys()]).toEqual([`license:${REAL_KEY}`]);
+
+    // The stored spelling is answered from the entry the typed one wrote.
+    const stored = await validateAuth({ licenseKey: REAL_KEY });
+    expect(stored.diagnostics.cacheHit).toBe(true);
+    expect(siteCalls).toHaveLength(2);
+  });
+
+  test('after a revoke, the refusal written for the stored key stops every spelling', async () => {
+    expect((await validateAuth({ licenseKey: TYPED })).ok).toBe(true);
+    // What `POST /internal/license-cache/invalidate` writes.
+    cache.set(`license:${REAL_KEY}`, { isValid: false, credits: 0, cachedAt: new Date().toISOString() });
+    siteRevoked = true;
+
+    for (const licenseKey of [TYPED, REAL_KEY]) {
+      const result = await validateAuth({ licenseKey });
+      expect(!result.ok && result.response.status).toBe(401);
+    }
+  });
+
+  test('a cached upper-case key never answers for another account whose key differs only in case', async () => {
+    const accounts: Record<string, number> = { 'Legacy-ab12': 3, 'LEGACY-AB12': 700 };
+    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { license_key } = JSON.parse(String(init?.body)) as { license_key: string };
+      return Response.json({ valid: true, credits: accounts[license_key] });
+    }) as typeof fetch;
+
+    // Twice: the second round has both keys cached.
+    for (let round = 0; round < 2; round += 1) {
+      for (const [licenseKey, credits] of Object.entries(accounts).reverse()) {
+        const result = await validateAuth({ licenseKey });
+        expect(result.ok && result.value).toEqual({ identifier: licenseKey, licenseKey, credits });
+      }
+    }
+  });
+
+  test('a refused upper-case spelling does not refuse a real key with lower-case letters', async () => {
+    cache.set('license:LEGACY-ABC', { isValid: false, credits: 0, cachedAt: new Date().toISOString() });
+    globalThis.fetch = (async () => Response.json({ valid: true, credits: 3 })) as unknown as typeof fetch;
+
+    const result = await validateAuth({ licenseKey: 'LEGACY-abc' });
+
+    expect(result.ok && result.value.licenseKey).toBe('LEGACY-abc');
+    expect((cache.get('license:LEGACY-abc') as { isValid: boolean }).isValid).toBe(true);
   });
 });

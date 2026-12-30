@@ -58,6 +58,10 @@ test("only a key parameter redacts any hw- value; others need the full key shape
       "https://hyperwhisper.com/en#LICENSE_KEY=Hw-Old1&x=1",
       "https://hyperwhisper.com/en#LICENSE_KEY=[redacted]&x=1",
     ],
+    ...["%20", "+", " ", "%09%C2%A0"].map((space) => [
+      `https://hyperwhisper.com/en/credits?license_key=${space}hw-old1-x&x=1`,
+      "https://hyperwhisper.com/en/credits?license_key=[redacted]&x=1",
+    ]),
     [
       `https://hyperwhisper.com/en?utm_campaign=hw-launch&ref=${KEY.toLowerCase()}`,
       "https://hyperwhisper.com/en?utm_campaign=hw-launch&ref=[redacted]",

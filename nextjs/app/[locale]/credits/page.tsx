@@ -6,8 +6,15 @@ import { redirect } from "next/navigation";
 import { firstParam } from "./first-param";
 
 import CreditsPurchase from "@/components/credits/CreditsPurchase";
+import { SwitchAccount } from "@/components/credits/SwitchAccount";
 import { DuskPage } from "@/components/landing/DuskPage";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+import {
+  describeLinkedAccount,
+  findLinkedAccount,
+} from "@/src/lib/account-link";
+import { startsLikeAccountKey } from "@/src/lib/account-key-redaction";
+import { getPortalSession } from "@/src/lib/auth";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -37,8 +44,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * amount, and check out. The webhook mints a license key (the wallet) and emails
  * it. See components/credits/CreditsPurchase.tsx.
  *
- * Native-app deep links still carry a key. It is dropped here, and the user goes
- * to the email sign-in, then their dashboard, to top up an existing wallet:
+ * Native-app deep links still carry a key. No page is rendered with it: every
+ * such link is redirected to a URL without it. A signed-out visitor goes to the
+ * email sign-in, then their dashboard, to top up an existing wallet; so does the
+ * key's own signed-in owner, whom the sign-in page passes on. Anyone else who is
+ * signed in comes back here with `?account=` and is asked which account they
+ * mean, or they would top up the wrong one (#2936):
  *   - ?license_key=HW-XXXX-XXXX-XXXX-XXXX (macOS, Windows)
  *   - ?id=HW-XXXX-XXXX-XXXX-XXXX          (legacy macOS — kept for older app versions)
  */
@@ -50,11 +61,39 @@ export default async function CreditsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
-  const { id, license_key } = await searchParams;
-  const raw = firstParam(id) ?? firstParam(license_key) ?? "";
+  const { id, license_key, account } = await searchParams;
+  // Every value counts: one left unread would stay in the page's address.
+  const key = [id, license_key]
+    .flat()
+    .find((value) => value !== undefined && startsLikeAccountKey(value));
 
-  if (raw.startsWith("HW-")) {
-    redirect(`/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`);
+  const linkedId = firstParam(account);
+  const toDashboard = `/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`;
+
+  if (key) {
+    const visitor = (await getPortalSession())?.user;
+    const other = visitor ? await findLinkedAccount(key, visitor) : null;
+
+    redirect(other ? `/${locale}/credits?account=${other}` : toDashboard);
+  }
+
+  if (linkedId) {
+    const visitor = (await getPortalSession())?.user;
+
+    if (!visitor) redirect(toDashboard);
+    const linked = await describeLinkedAccount(linkedId, visitor);
+
+    if (linked.kind === "own") redirect(toDashboard);
+
+    return (
+      <DuskPage>
+        <SwitchAccount
+          currentEmail={visitor.email}
+          linked={linked}
+          locale={locale}
+        />
+      </DuskPage>
+    );
   }
 
   return (

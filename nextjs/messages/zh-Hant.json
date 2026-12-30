@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "本頁內容"
+  },
+  "switchAccount": {
+    "title": "你想為哪個帳戶儲值？",
+    "otherAccount": "此連結對應的帳戶與你目前登入的帳戶不同。",
+    "unconfirmed": "我們無法確認此連結是否對應你目前登入的帳戶。",
+    "linkAccount": "連結中的帳戶",
+    "currentAccount": "目前登入的帳戶",
+    "switch": "切換帳戶",
+    "switching": "正在登出…",
+    "stay": "繼續使用此帳戶",
+    "switchHelp": "切換後，你會在此處登出，然後透過電子郵件重新登入。",
+    "switchFailed": "登出失敗，請再試一次。"
   }
 }

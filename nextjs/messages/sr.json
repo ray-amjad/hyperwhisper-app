@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Na ovoj stranici"
+  },
+  "switchAccount": {
+    "title": "Koji nalog želite da dopunite?",
+    "otherAccount": "Ovaj link pripada drugom nalogu, a ne onom na koji ste prijavljeni.",
+    "unconfirmed": "Nismo mogli da potvrdimo da ovaj link pripada nalogu na koji ste prijavljeni.",
+    "linkAccount": "Nalog iz linka",
+    "currentAccount": "Prijavljeni ste kao",
+    "switch": "Promeni nalog",
+    "switching": "Odjavljivanje…",
+    "stay": "Ostani na ovom nalogu",
+    "switchHelp": "Promenom se ovde odjavljujete. Zatim se prijavljujete putem e-pošte.",
+    "switchFailed": "Odjavljivanje nije uspelo. Pokušajte ponovo."
   }
 }

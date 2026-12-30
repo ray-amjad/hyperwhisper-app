@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Auf dieser Seite"
+  },
+  "switchAccount": {
+    "title": "Welches Konto möchtest du aufladen?",
+    "otherAccount": "Dieser Link gehört zu einem anderen Konto als dem, mit dem du angemeldet bist.",
+    "unconfirmed": "Wir konnten nicht bestätigen, dass dieser Link zu dem Konto gehört, mit dem du angemeldet bist.",
+    "linkAccount": "Konto im Link",
+    "currentAccount": "Du bist angemeldet als",
+    "switch": "Konto wechseln",
+    "switching": "Abmeldung läuft…",
+    "stay": "Bei diesem Konto bleiben",
+    "switchHelp": "Beim Wechseln wirst du hier abgemeldet. Danach meldest du dich per E-Mail an.",
+    "switchFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
   }
 }

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Ezen az oldalon"
+  },
+  "switchAccount": {
+    "title": "Melyik fiókot szeretné feltölteni?",
+    "otherAccount": "Ez a hivatkozás nem ahhoz a fiókhoz tartozik, amelybe be van jelentkezve.",
+    "unconfirmed": "Nem tudtuk megerősíteni, hogy ez a hivatkozás ahhoz a fiókhoz tartozik, amelybe be van jelentkezve.",
+    "linkAccount": "A hivatkozásban szereplő fiók",
+    "currentAccount": "Bejelentkezve mint",
+    "switch": "Fiókváltás",
+    "switching": "Kijelentkezés…",
+    "stay": "Maradok ennél a fióknál",
+    "switchHelp": "A váltással itt kijelentkezik. Ezután e-mailben jelentkezik be.",
+    "switchFailed": "A kijelentkezés nem sikerült. Próbálja újra."
   }
 }
