@@ -19,8 +19,8 @@ export const ANTHROPIC_MODEL = defaultModelFor('anthropic');
  * explicit limit, so every anthropic row in
  * llm-models.ts sets maxOutputTokens (pinned by llm-dispatch.test.ts).
  */
-function anthropicMaxTokens(model: string, transcriptChars: number): number {
-  const cap = correctionOutputLimit('anthropic', model, transcriptChars);
+function anthropicMaxTokens(model: string, transcript: string): number {
+  const cap = correctionOutputLimit('anthropic', model, transcript);
   if (cap === undefined) throw new Error(`llm-models: anthropic/${model} has no maxOutputTokens`);
   return cap;
 }
@@ -111,7 +111,7 @@ export async function requestAnthropicChat(
       },
       body: JSON.stringify(withThinking(model, {
         model,
-        max_tokens: anthropicMaxTokens(model, userContent.length),
+        max_tokens: anthropicMaxTokens(model, userContent),
         system: systemContent,
         messages: [{ role: 'user', content: userContent }],
         stream: false,

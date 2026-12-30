@@ -7,8 +7,9 @@ import { LLMRequestError } from '../providers/llm-errors';
 import { readClientInfo } from '../lib/client-info';
 import { generateRequestId } from '../lib/request-id';
 import { buildTranscriptUserContent, extractCorrectedText, stripCleanMarkers } from '../lib/text-processing';
-import { creditsForCost, estimateUsageFromChars, formatUsd } from '../lib/cost-calculator';
-import { computeLLMChatCost } from '../lib/llm-models';
+import { creditsForCost, formatUsd } from '../lib/cost-calculator';
+import { computeAnthropicCost, computeLLMChatCost, estimateCorrectionTokens } from '../lib/llm-models';
+import { ANTHROPIC_WRAPPER_INSTRUCTION } from '../providers/anthropic';
 import { LLM_REQUEST_TIMEOUT_CEILING_MS } from '../providers/llm-fetch';
 import { MAX_POST_PROCESS_BODY_BYTES } from '../lib/constants';
 import { validateContentLength } from '../lib/request-limits';
@@ -164,9 +165,20 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   // An oversized prompt still gets the usual 402 on a short balance, but
   // never ties up a hold or reaches an upstream even on a funded account.
   const userContent = buildTranscriptUserContent(text);
-  const estimatedUsage = estimateUsageFromChars(prompt.length + userContent.length, text.length);
-  const estimatedUsd = computeLLMChatCost(provider, model, estimatedUsage);
-  const estimatedCredits = Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimatedUsd));
+  const input = estimateCorrectionTokens(prompt) + estimateCorrectionTokens(userContent);
+  const output = Math.ceil(estimateCorrectionTokens(text));
+  function estimateCallUsd(provider: LLMProvider, model: string) {
+    if (provider === 'anthropic') {
+      // The wrapper also counts towards Anthropic's long-prompt tier.
+      const wrapped = input + estimateCorrectionTokens(`\n\n${ANTHROPIC_WRAPPER_INSTRUCTION}`);
+      return computeAnthropicCost(model, Math.ceil(wrapped), output);
+    }
+    const promptTokens = Math.ceil(input);
+    return computeLLMChatCost(provider, model, {
+      prompt_tokens: promptTokens, completion_tokens: output, total_tokens: promptTokens + output,
+    });
+  }
+  const estimatedCredits = Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimateCallUsd(provider, model)));
   const oversizedPrompt = prompt.length > MAX_PROMPT_LENGTH;
 
   // Auth, then the per-key rate limit before the credit hold (#2010).
@@ -197,6 +209,17 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   if (expired()) return cancelled();
   logEvent(requestId, startTime, 'post_process.credits_done');
 
+  // A failed attempt adds no cost. A successful but leaked reply is already
+  // billable, so reserve its actual cost plus the next call before retrying.
+  let heldCredits = estimatedCredits;
+  const coverAttempt = async (next: LLMProvider, nextModel: string, spentUsd = 0) => {
+    const required = creditsForCost(spentUsd + estimateCallUsd(next, nextModel));
+    if (required <= heldCredits) return;
+    const check = await validateCredits(admission.auth, required);
+    if (!check.ok) return check.response;
+    heldCredits = required;
+  };
+
   let providerUsed: LLMProvider = provider;
   // The model actually served, tracked alongside providerUsed. Starts as the
   // resolved request model; every fallback/leakage retry routes to the new
@@ -224,6 +247,9 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
     if (shouldFallback(error)) {
       providerUsed = fallbackProviderFor(provider);
       modelUsed = defaultModelFor(providerUsed);
+      const refused = await coverAttempt(providerUsed, modelUsed);
+      if (expired()) return cancelled();
+      if (refused) return refused;
 
       logEvent(requestId, startTime, 'post_process.llm_fallback_start', { requestedProvider: provider, provider: providerUsed });
 
@@ -298,48 +324,55 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
       // failover that hop would go straight back to the failed primary.
       const next = fallbackProviderFor(providerUsed);
       const alternateProvider = next === provider ? 'anthropic' : next;
+      const alternateModel = defaultModelFor(alternateProvider);
+      if (expired()) return cancelled();
+      const refused = await coverAttempt(alternateProvider, alternateModel, costUsd);
       if (expired()) return cancelled();
 
-      logEvent(requestId, startTime, 'post_process.llm_leakage_retry_start', { requestedProvider: providerUsed, provider: alternateProvider });
+      if (refused) {
+        // As with a failed retry, keep the original and settle only the first reply.
+        correctedText = text;
+      } else {
+        logEvent(requestId, startTime, 'post_process.llm_leakage_retry_start', { requestedProvider: providerUsed, provider: alternateProvider });
 
-      try {
-        const alternateModel = defaultModelFor(alternateProvider);
-        const retryResponse = await callWithRetry(alternateProvider, payload, requestId, alternateModel, { signal });
+        try {
+          const retryResponse = await callWithRetry(alternateProvider, payload, requestId, alternateModel, { signal });
 
-        // Bill the retry the moment it succeeds, before any evaluation step
-        // below can throw — otherwise a successful (and billed-by-the-provider)
-        // retry's cost would be silently dropped if extraction failed.
-        providerUsed = alternateProvider;
-        modelUsed = alternateModel;
-        costUsd += retryResponse.costUsd;
+          // Bill the retry the moment it succeeds, before any evaluation step
+          // below can throw — otherwise a successful (and billed-by-the-provider)
+          // retry's cost would be silently dropped if extraction failed.
+          providerUsed = alternateProvider;
+          modelUsed = alternateModel;
+          costUsd += retryResponse.costUsd;
 
-        const retryEvaluation = evaluateCompletionResponse(retryResponse.raw, text);
+          const retryEvaluation = evaluateCompletionResponse(retryResponse.raw, text);
 
-        if (retryEvaluation.accepted) {
-          correctedText = retryEvaluation.text;
-        } else if (retryEvaluation.failure === 'prompt_leakage') {
-          logEvent(requestId, startTime, 'post_process.prompt_leakage_persisted', {
+          if (retryEvaluation.accepted) {
+            correctedText = retryEvaluation.text;
+          } else if (retryEvaluation.failure === 'prompt_leakage') {
+            logEvent(requestId, startTime, 'post_process.prompt_leakage_persisted', {
+              provider: alternateProvider,
+              fallbackToRaw: true,
+            });
+            correctedText = text;
+          } else {
+            logEvent(requestId, startTime, 'post_process.llm_incomplete', {
+              provider: alternateProvider,
+              state: retryEvaluation.state,
+              reason: retryEvaluation.failure === 'empty_cleaned_text' ? 'empty_cleaned_text' : retryEvaluation.reason,
+              fallbackToRaw: true,
+            });
+            correctedText = text;
+          }
+        } catch (retryError) {
+          logEvent(requestId, startTime, 'post_process.llm_leakage_retry_fail', {
             provider: alternateProvider,
-            fallbackToRaw: true,
-          });
-          correctedText = text;
-        } else {
-          logEvent(requestId, startTime, 'post_process.llm_incomplete', {
-            provider: alternateProvider,
-            state: retryEvaluation.state,
-            reason: retryEvaluation.failure === 'empty_cleaned_text' ? 'empty_cleaned_text' : retryEvaluation.reason,
+            error: retryError instanceof Error ? retryError.message : String(retryError),
+            ...quotaExhaustedField(retryError),
             fallbackToRaw: true,
           });
           correctedText = text;
         }
-      } catch (retryError) {
-        logEvent(requestId, startTime, 'post_process.llm_leakage_retry_fail', {
-          provider: alternateProvider,
-          error: retryError instanceof Error ? retryError.message : String(retryError),
-          ...quotaExhaustedField(retryError),
-          fallbackToRaw: true,
-        });
-        correctedText = text;
       }
     } else {
       // output_limit, incomplete_response, or empty_cleaned_text: keep the

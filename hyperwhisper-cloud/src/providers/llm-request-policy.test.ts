@@ -48,6 +48,12 @@ describe('hosted LLM output-limit policy', () => {
     expect(body.max_completion_tokens as number).toBeGreaterThan(Math.ceil(length / 4));
   });
 
+  test('Groq leaves room for reasoning on a 20,000-character CJK correction', () => {
+    const payload = buildCorrectionRequest('fix grammar', '日本語文'.repeat(5000));
+    const body = buildOpenAICompatBody('groq', payload, 'openai/gpt-oss-120b');
+    expect(body.max_completion_tokens).toBe(25_000);
+  });
+
   test('keeps the short-request Groq cap under the free-tier TPM ceiling', () => {
     expect(GROQ_MAX_COMPLETION_TOKENS).toBe(4096);
     expect(GROQ_MAX_COMPLETION_TOKENS).toBeLessThan(8000);

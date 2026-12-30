@@ -334,6 +334,51 @@ describe('Redis unavailable fails open (#2008)', () => {
 });
 
 describe('concurrent /post-process shares the same hold rule (#2008)', () => {
+  test.each<[string, number, number, number, number]>([
+    // A failed Groq call costs nothing. A leaked reply already cost 7.5 credits.
+    ['fallback', 8, 402, 0, 0],
+    ['fallback', 12, 200, 11_100, 11],
+    ['leakage', 12, 200, 0, 7.5],
+    ['leakage', 20, 200, 18_600, 18.5],
+  ])('%s with %i credits covers the full cost before calling Cerebras', async (reason, credits, status, held, charged) => {
+    process.env.GROQ_API_KEY = 'test-groq-key';
+    const restore = stubEnv('CEREBRAS_API_KEY', 'test-cerebras-key');
+    cachedCredits = credits;
+    const baseFetch = globalThis.fetch;
+    const holds: number[] = [];
+    const reply = (content: string) => Response.json({
+      choices: [{ message: { content }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 10_000, completion_tokens: 10_000, total_tokens: 20_000 },
+    });
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('api.groq.com')) {
+        return reason === 'fallback' ? new Response('busy', { status: 429 }) : reply('--TRANSCRIPT--');
+      }
+      if (String(input).includes('api.cerebras.ai')) {
+        holds.push(store.outstandingMilli(ACCOUNT));
+        return reply('Cleaned.');
+      }
+      return baseFetch(input, init);
+    }) as unknown as typeof fetch;
+    try {
+      const text = 'a'.repeat(40_000);
+      const body = JSON.stringify({ account_key: ACCOUNT, text, prompt: 'Clean it up.' });
+      const response = await buildApp().request('/post-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(body.length), 'X-LLM-Provider': 'groq' },
+        body,
+      });
+      await settle();
+      expect(response.status).toBe(status);
+      expect(holds).toEqual(held ? [held] : []);
+      expect(charges.map((charge) => charge.amount)).toEqual(charged ? [charged] : []);
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+      if (status === 200) expect(await response.json()).toMatchObject({ corrected: held ? 'Cleaned.' : text });
+    } finally {
+      restore();
+    }
+  });
+
   test.each<[string, number]>([
     ['raw text', 1.5], // The 1-credit floor still applies to small requests.
     ['a'.repeat(40_000), 10], // About 7.5 credits at Groq's input and output rates.

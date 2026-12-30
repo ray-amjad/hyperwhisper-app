@@ -132,7 +132,8 @@ export function buildOpenAICompatBody(
     ? adapter.omitTemperature(model)
     : adapter.omitTemperature === true;
   const shared = omit ? withoutTemperature : payload;
-  const maxOutputTokens = correctionOutputLimit(provider, model, transcriptCharCount(payload.messages));
+  const transcript = payload.messages.filter((message) => message.role === 'user').map((message) => message.content).join('');
+  const maxOutputTokens = correctionOutputLimit(provider, model, transcript);
   const cap = maxOutputTokens === undefined ? {} : { max_completion_tokens: maxOutputTokens };
   const extra = adapter.extraBody?.(model);
   return adapter.extraBodyFirst

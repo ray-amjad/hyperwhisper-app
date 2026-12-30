@@ -220,6 +220,32 @@ describe('postProcessRoute validation', () => {
     }
   });
 
+  test.each<[string, string, number]>([
+    ['gemini', 'prompt', 60], // 100k input tokens cost 75 credits.
+    ['gemini', 'text', 60], // 20k input + 20k output cost 90 credits.
+    ['anthropic', 'prompt', 30], // The transcript pushes the input above the 100k tier boundary.
+  ])('refuses an unaffordable %s CJK %s before calling upstream', async (provider, field, credits) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
+    const text = field === 'text' ? '文'.repeat(20_000) : 'hello';
+    const prompt = field === 'prompt' ? '文'.repeat(100_000) : 'fix';
+    const restore = stubEnv(`${provider.toUpperCase()}_API_KEY`, 'test-key');
+    withProviders({
+      'generativelanguage': () => Response.json(chatCompletion('Hello.')),
+      'api.anthropic.com': () => Response.json({
+        content: [{ type: 'text', text: 'Hello.' }], usage: { input_tokens: 100_010, output_tokens: 2 },
+      }),
+    });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text, prompt, account_key: 'lk' }, { 'X-LLM-Provider': provider },
+      ));
+      expect(response.status).toBe(402);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
   test('reserves the correction as well as the transcript at the selected model rate', async () => {
     cachedLicense = { isValid: true, credits: 1.5, cachedAt: 'cached' };
     const restore = stubEnv('GEMINI_API_KEY', 'test-key');

@@ -9,7 +9,7 @@
 // isDefault row, base-tier prices): src/providers/llm-dispatch.test.ts and the
 // parity block in src/lib/cost-calculator.test.ts check it.
 
-import { CHARS_PER_TOKEN_ESTIMATE, roundUsd, type GroqUsage } from './cost-calculator';
+import { CHARS_PER_TOKEN_ESTIMATE, countCjkChars, roundUsd, type GroqUsage } from './cost-calculator';
 import {
   GEMINI_2_5_FLASH_LITE_PRICE,
   GEMINI_3_8_FLASH_PRICE,
@@ -165,11 +165,17 @@ export function servedLLMName(provider: LLMProvider, model: string): string {
   return llmModelRow(provider, model).servedName;
 }
 
+/** Budget one token per CJK character for holds and output limits only. */
+export function estimateCorrectionTokens(text: string): number {
+  const cjk = countCjkChars(text);
+  return cjk + (text.length - cjk) / CHARS_PER_TOKEN_ESTIMATE;
+}
+
 /** Leave 25% above the estimated correction for reasoning, markers and edits. */
-export function correctionOutputLimit(provider: LLMProvider, model: string, transcriptChars: number): number | undefined {
+export function correctionOutputLimit(provider: LLMProvider, model: string, transcript: string): number | undefined {
   const cap = llmModelRow(provider, model).maxOutputTokens;
   if (cap === undefined) return undefined;
-  return Math.max(cap, Math.ceil(1.25 * transcriptChars / CHARS_PER_TOKEN_ESTIMATE));
+  return Math.max(cap, Math.ceil(1.25 * estimateCorrectionTokens(transcript)));
 }
 
 /** USD for one OpenAI-compatible chat call, at the (provider, model) row's rate. */
