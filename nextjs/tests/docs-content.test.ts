@@ -131,6 +131,15 @@ test("every MDX component a page uses exists", () => {
   }
 });
 
+test("shortcut chords use inline code with platform separators", () => {
+  const invalidShortcut =
+    /\*\*(?:⌘|⌥|⌃|⇧|Ctrl\+)[^*]*\*\*|`(?:⌘|⌥|⌃|⇧) [^`]+`|`Ctrl [A-Za-z]`/;
+
+  for (const [slug, raw] of Array.from(sources)) {
+    assert.doesNotMatch(raw, invalidShortcut, slug);
+  }
+});
+
 function headingIds(raw: string): Set<string> {
   const slugger = new GithubSlugger();
   const ids = new Set<string>();
