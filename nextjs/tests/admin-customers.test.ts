@@ -236,6 +236,20 @@ describe("addCredits", () => {
     assert.match(String(grant.sourceId), /^[0-9a-f-]{36}$/);
   });
 
+  test("refuses a temporary test key and grants nothing", async () => {
+    behaviour.accountsById.set(
+      LICENSE_ID,
+      accountKeyRow({ id: LICENSE_ID, expiresAt: new Date(Date.now() + 60_000) }),
+    );
+
+    await rejects(
+      callCustomers("addCredits", "mutation", { licenseKeyId: LICENSE_ID, amount: 10 }),
+      "BAD_REQUEST",
+      "This is a temporary test key. It cannot get more credits.",
+    );
+    assert.deepEqual(calls.grantCreditLot, []);
+  });
+
   test("gives every manual grant its own source id, so two grants never dedupe into one", async () => {
     const input = { licenseKeyId: LICENSE_ID, amount: 10 };
     await callCustomers("addCredits", "mutation", input);

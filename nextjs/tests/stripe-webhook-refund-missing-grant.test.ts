@@ -8,7 +8,8 @@
  * the late mint lands. A grant that will NEVER exist must not: Stripe would
  * retry it for 3 days. Ray's rule (only facts the code can check, no time
  * window): the miss is permanent, answered 200 and logged, when
- *   (a) it is a top-up and its licence row is missing or not granted;
+ *   (a) it is a top-up from before such payments were held for review (#3020)
+ *       and its licence row is missing or not granted;
  *   (b) the session was created before the credit ledger (a legacy_unknown
  *       pack: nothing is taken back from that grant);
  *   (c) stripe_processed_events already has the session but no grant exists.
