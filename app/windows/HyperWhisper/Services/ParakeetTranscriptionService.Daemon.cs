@@ -93,6 +93,8 @@ public partial class ParakeetTranscriptionService
         // dies writes its cause last. One capture per daemon start, so it starts empty.
         private readonly Queue<string> _tail = new();
         private int _lineCount;
+        // Followed line by line, so noise after a step cannot push it out of the tail (#3284).
+        private string _startStage = StartStageNoOutput;
         private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Add(string line)
@@ -103,15 +105,16 @@ public partial class ParakeetTranscriptionService
                 _tail.Enqueue(line);
                 if (_tail.Count > StartFailureTailLines) _tail.Dequeue();
                 _lineCount++;
+                _startStage = NextStartStage(_startStage, line);
             }
         }
 
-        /// <summary>Every stderr line the daemon wrote so far, and its last ones.</summary>
-        public (int LineCount, IReadOnlyList<string> Tail) TailSnapshot()
+        /// <summary>The start-up step reached, how many stderr lines the daemon wrote so far, and its last ones.</summary>
+        public (string StartStage, int LineCount, IReadOnlyList<string> Tail) TailSnapshot()
         {
             lock (_lines)
             {
-                return (_lineCount, _tail.ToArray());
+                return (_startStage, _lineCount, _tail.ToArray());
             }
         }
 

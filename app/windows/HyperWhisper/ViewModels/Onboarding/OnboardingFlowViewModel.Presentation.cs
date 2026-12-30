@@ -650,7 +650,7 @@ public sealed partial class OnboardingFlowViewModel
     {
         get
         {
-            var words = TranscriptBody.Split(
+            var words = Transcript.Split(
                 new[] { ' ', '\n', '\r', '\t' },
                 StringSplitOptions.RemoveEmptyEntries).Length;
 
@@ -875,6 +875,10 @@ public sealed partial class OnboardingFlowViewModel
                 nameof(ShowsRecordAgain), nameof(ShowsTestRecordingTranscribing)
             },
             [nameof(TranscriptWarning)] = new[] { nameof(ShowsTranscriptWarning) },
+            [nameof(TranscriptIsError)] = new[]
+            {
+                nameof(TranscriptHeading), nameof(ShowsTranscriptMeta), nameof(ShowsTranscriptWarning)
+            },
             [nameof(Transcript)] = new[]
             {
                 nameof(TranscriptHeading), nameof(TranscriptMeta), nameof(ShowsTranscriptMeta),

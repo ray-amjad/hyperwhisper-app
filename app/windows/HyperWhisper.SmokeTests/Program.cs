@@ -7944,8 +7944,10 @@ internal static class Program
                     await DatabaseInitializer.InitializeAsync();
 
                     var recorder = PrimeRecorderForTest(wav, bytes: 0);
+                    // The gateway does not own it, and Windows calls into a collected one.
+                    using var devices = new AudioDeviceService();
                     using var gateway = new LiveOnboardingAudioGateway(
-                        new AudioDeviceService(),
+                        devices,
                         recorder,
                         SettingsService.Instance,
                         ModeService.Instance,
@@ -7956,8 +7958,8 @@ internal static class Program
 
                     await gateway.StopAndTranscribeAsync(CancellationToken.None);
 
-                    var expected = $"Error: {MainViewModel.EmptyCaptureMessage}";
-                    Assert(gateway.Transcript == expected,
+                    var expected = MainViewModel.EmptyCaptureMessage;
+                    Assert(gateway.Transcript == expected && gateway.TranscriptIsError,
                         $"expected '{expected}', got '{gateway.Transcript}' - the empty file went on to transcription");
                     Assert(!File.Exists(wav), "the header-only recording was left on disk");
                     recorder.Dispose();
@@ -8908,6 +8910,7 @@ internal static class Program
                     null,
                     30,
                     1234,
+                    "directml_attempt",
                     2,
                     new[] { @"[INFO] Model directory: C:\Users\percy.tester\Models\parakeet-tdt-0.6b-v2", "[ERROR] boom" },
                     Redact);
@@ -8916,7 +8919,7 @@ internal static class Program
                 {
                     "parakeet_failure", "parakeet_exit_code", "parakeet_engine", "parakeet_model_id",
                     "parakeet_language_hint", "parakeet_ready_timeout_s", "parakeet_elapsed_ms",
-                    "parakeet_stderr_line_count", "parakeet_stderr_tail",
+                    "parakeet_start_stage", "parakeet_stderr_line_count", "parakeet_stderr_tail",
                 };
                 Assert(fields.Select(f => f.Key).SequenceEqual(expectedKeys),
                     $"the field names must be the issue's, got {string.Join(",", fields.Select(f => f.Key))}");
@@ -8936,13 +8939,14 @@ internal static class Program
                 Assert(byKey["parakeet_language_hint"] is "none", "no language hint reads as none");
                 Assert(byKey["parakeet_ready_timeout_s"] is 30, "the ready timeout");
                 Assert(byKey["parakeet_elapsed_ms"] is 1234L, "elapsed ms");
+                Assert(byKey["parakeet_start_stage"] is "directml_attempt", "the start stage");
                 Assert(byKey["parakeet_stderr_line_count"] is 2, "the stderr line count");
                 Assert(byKey["parakeet_stderr_tail"] is string t && !t.Contains("percy.tester", StringComparison.OrdinalIgnoreCase)
                         && t.Contains("%USERPROFILE%", StringComparison.Ordinal),
                     "the tail field must already be scrubbed");
 
                 var stillRunning = ParakeetTranscriptionService.BuildStartFailureFields(
-                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, 0,
+                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, ParakeetTranscriptionService.StartStageNoOutput, 0,
                     Array.Empty<string>(), Redact).ToDictionary(f => f.Key, f => f.Value);
                 Assert(stillRunning["parakeet_exit_code"] is -1, "a daemon that had not exited reports -1");
                 Assert(stillRunning["parakeet_language_hint"] is "en", "a language hint is kept");
@@ -17249,16 +17253,27 @@ internal static class Program
 
             // ----- Try it step -------------------------------------------------
 
-            Run("onboarding: transcript errors are detected by their sentinel", () =>
+            Run("onboarding: a failure is told from a transcript by its flag, not by the words (#3016)", () =>
             {
                 var h = new OnboardingHarness();
-                h.Audio.PublishTranscript("Error: no speech detected");
-                Assert(h.Flow.TranscriptIsError, "the sentinel must be recognised");
-                Assert(h.Flow.TranscriptBody == "no speech detected", "the sentinel must be stripped");
+                const string spoken = "Error: the build failed on line ten";
+                h.Audio.PublishTranscript(spoken);
+                Assert(!h.Flow.TranscriptIsError, "a transcript that starts with \"Error:\" was taken for a failure");
+                Assert(h.Flow.Transcript == spoken, $"the user's words were changed to '{h.Flow.Transcript}'");
+
+                // The same text as a failure must still flip the view.
+                var raised = new List<string?>();
+                h.Flow.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+                h.Audio.PublishTranscript(spoken, isError: true);
+                Assert(h.Flow.TranscriptIsError, "a failure was not recognised");
+                Assert(raised.Contains(nameof(h.Flow.TranscriptIsError)), "the view was not told the text is a failure now");
+
+                h.Audio.PublishTranscript("no speech detected", isError: true);
+                Assert(h.Flow.TranscriptIsError && h.Flow.Transcript == "no speech detected", "a failure's text was changed");
 
                 h.Audio.PublishTranscript("Hello there");
                 Assert(!h.Flow.TranscriptIsError, "a transcript is not an error");
-                Assert(h.Flow.TranscriptBody == "Hello there", "a transcript passes through unchanged");
+                Assert(h.Flow.Transcript == "Hello there", "a transcript passes through unchanged");
             });
 
             Run("onboarding: leaving the try it step stops recording and clears the transcript", () =>
@@ -20090,7 +20105,7 @@ internal static class Program
 
                 // An error transcript already reads as a failure; two failure
                 // surfaces at once is worse than one.
-                h.Audio.PublishTranscript("Error: something broke");
+                h.Audio.PublishTranscript("something broke", isError: true);
                 Assert(!h.Flow.ShowsTranscriptWarning, "no warning on top of an error transcript");
 
                 // A new attempt does not inherit the last one's warning.
@@ -27378,6 +27393,9 @@ internal static class Program
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
+            RecordingModelLoadChecks.RunAll(Run);
+            ParakeetStartStageChecks.RunAll(Run);
+            ImportedAudioTypeChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
             RecordingIdChecks.RunAll(Run);

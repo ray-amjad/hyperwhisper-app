@@ -160,7 +160,7 @@ internal static class ParakeetGuiLoadReloadChecks
     /// only when that line is "go" (the service's quit command makes it exit instead, so a
     /// teardown closes its stdout as a killed daemon would), then waits for the quit.
     /// </summary>
-    private sealed class StandInDaemon : IDisposable
+    internal sealed class StandInDaemon : IDisposable
     {
         private readonly string _root;
         private Process? _process;
@@ -196,6 +196,8 @@ internal static class ParakeetGuiLoadReloadChecks
                 return started;
             },
         };
+
+        public bool Started => Volatile.Read(ref _process) != null;
 
         /// <summary>The stand-in's process id, once the load has started it.</summary>
         public async Task<int> WaitStartedAsync()
@@ -239,7 +241,7 @@ internal static class ParakeetGuiLoadReloadChecks
     /// A fake ready daemon, as Program.cs's #1608 checks attach one: a sacrificial child
     /// process so IsAvailable holds and a teardown has something to stop, and null stdio.
     /// </summary>
-    private static Process AttachFakeWarmDaemon(ParakeetTranscriptionService service, string loadedModelId)
+    internal static Process AttachFakeWarmDaemon(ParakeetTranscriptionService service, string loadedModelId)
     {
         var process = Process.Start(new ProcessStartInfo
         {
@@ -266,7 +268,7 @@ internal static class ParakeetGuiLoadReloadChecks
     private static void SetField(ParakeetTranscriptionService service, string name, object? value) =>
         Field(name).SetValue(service, value);
 
-    private static int PendingRequests(ParakeetTranscriptionService service) =>
+    internal static int PendingRequests(ParakeetTranscriptionService service) =>
         (int)Field("_pendingRequests").GetValue(service)!;
 
     private static string NewScratchFolder(string name)
@@ -277,7 +279,7 @@ internal static class ParakeetGuiLoadReloadChecks
     }
 
     /// <summary>By id: the service disposes the Process objects it tears down.</summary>
-    private static bool IsRunning(int pid)
+    internal static bool IsRunning(int pid)
     {
         try
         {

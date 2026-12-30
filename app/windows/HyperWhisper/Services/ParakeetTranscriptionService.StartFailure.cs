@@ -111,6 +111,79 @@ public partial class ParakeetTranscriptionService
     internal const string StartFailureInvalidJson = "invalid_json";
     internal const string StartFailureDaemonError = "daemon_error";
 
+    /// <summary>
+    /// The <c>parakeet_start_stage</c> slugs (#3284): the last start-up step the engine
+    /// logged. These two stand for no line at all and for unknown lines only.
+    /// </summary>
+    internal const string StartStageNoOutput = "no_output";
+    internal const string StartStageOther = "other";
+
+    /// <summary>
+    /// The engine's constant start-up log lines after their "[LEVEL] " prefix, each matched
+    /// from its start, and the slug each one reports (tools/parakeet-engine/main.cpp for
+    /// x64, tools/parakeet-engine-dotnet/Program.cs for ARM64). Only the slug leaves this
+    /// table: the line itself can carry a path. A line missing here is not an error, it
+    /// only leaves the stage at the last known step.
+    /// </summary>
+    private static readonly (string LinePrefix, string Stage)[] StartStageLines =
+    {
+        ("Ignoring an invalid --dml-adapter-luid value", "args_invalid"),
+        ("Missing required argument", "args_invalid"),
+        ("Unknown --engine value:", "args_invalid"),
+        ("Unknown --provider value:", "args_invalid"),
+        ("Unknown --segment-join value:", "args_invalid"),
+        ("Engine nemotron_ml requires sherpa-onnx", "engine_incompatible"),
+        ("Engine: ", "args_parsed"),
+        ("Model directory: ", "args_parsed"),
+        ("Language: ", "args_parsed"),
+        ("Nemotron model validation failed", "model_invalid"),
+        ("DirectML adapter: ", "directml_adapter"),
+        ("No DXGI adapter has", "directml_adapter"),
+        ("Could not redirect the DirectML adapter", "directml_adapter"),
+        ("Attempting DirectML provider", "directml_attempt"),
+        ("DirectML provider initialized", "directml_ok"),
+        ("DirectML failed, falling back to CPU", "cpu_fallback"),
+        ("Parakeet provider directml failed", "cpu_fallback"),
+        ("Parakeet: CPU provider requested", "cpu_attempt"),
+        ("Qwen3: forcing CPU provider", "cpu_attempt"),
+        ("CPU provider initialized", "cpu_ok"),
+        ("Online Nemotron recognizer initialized", "cpu_ok"),
+        ("Failed to create online (Nemotron) recognizer", "recognizer_failed"),
+        ("Failed to create Qwen3 offline recognizer", "recognizer_failed"),
+        ("Failed to create offline recognizer", "recognizer_failed"),
+        ("Parakeet provider cpu failed", "recognizer_failed"),
+        ("Failed to initialize daemon", "recognizer_failed"),
+        ("VAD model loaded", "vad_loaded"),
+        ("Failed to load VAD model", "vad_failed"),
+        ("Daemon is ready", "ready"),
+    };
+
+    /// <summary>
+    /// The stage after one more stderr line: the line's own slug, else the stage so far,
+    /// else <see cref="StartStageOther"/> when only unknown text has arrived.
+    /// </summary>
+    internal static string NextStartStage(string stage, string line)
+    {
+        var text = line.AsSpan();
+        if (text.StartsWith("[") && text.IndexOf("] ") is var end and > 0) text = text[(end + 2)..];
+
+        foreach (var (prefix, slug) in StartStageLines)
+        {
+            if (text.StartsWith(prefix, StringComparison.Ordinal)) return slug;
+        }
+
+        return stage == StartStageNoOutput ? StartStageOther : stage;
+    }
+
+    /// <summary>
+    /// The Sentry group of a start failure. A daemon that died is grouped by its exit code
+    /// too (#3284): an access violation, a bad DLL and a kill are different faults.
+    /// </summary>
+    internal static string[] StartFailureFingerprint(string failure, object exitCode) =>
+        failure == StartFailureStdoutClosed
+            ? ["parakeet-daemon-start-failed", failure, Convert.ToString(exitCode, System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"]
+            : ["parakeet-daemon-start-failed", failure];
+
     /// <summary>How long a failure branch waits for the daemon's exit code, then for
     /// its stderr to end, before it reports. Only the failure path waits.</summary>
     private const int StartFailureDiagnosticWaitMilliseconds = 500;
@@ -162,6 +235,7 @@ public partial class ParakeetTranscriptionService
         string? languageHint,
         int readyTimeoutSeconds,
         long elapsedMilliseconds,
+        string startStage,
         int stderrLineCount,
         IReadOnlyList<string>? stderrTail,
         Func<string?, string> redact)
@@ -175,6 +249,7 @@ public partial class ParakeetTranscriptionService
             new("parakeet_language_hint", string.IsNullOrWhiteSpace(languageHint) ? "none" : languageHint),
             new("parakeet_ready_timeout_s", readyTimeoutSeconds),
             new("parakeet_elapsed_ms", elapsedMilliseconds),
+            new("parakeet_start_stage", startStage),
             new("parakeet_stderr_line_count", stderrLineCount),
             new("parakeet_stderr_tail", BuildStderrTail(stderrTail, redact)),
         };
@@ -228,7 +303,7 @@ public partial class ParakeetTranscriptionService
                     ["diagnostic_name"] = "parakeet_daemon_start_failed",
                     ["parakeet_failure"] = failure,
                 },
-                fingerprint: new[] { "parakeet-daemon-start-failed", failure },
+                fingerprint: StartFailureFingerprint(failure, extras["parakeet_exit_code"]),
                 // One report per cause per session: a recording retries a failed load,
                 // and the same dead model must not send an event every time.
                 dedupeKey: $"parakeet-daemon-start-failed:{failure}:{extras["parakeet_model_id"]}:{extras["parakeet_exit_code"]}");
