@@ -773,7 +773,7 @@
     <value>Ekki tókst að stöðva upptöku</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Ekki tókst að finna hljóðtæki</value>
+    <value>Ekki tókst að sækja lista yfir hljóðtæki</value>
   </data>
 
   <!-- Settings - Models -->
@@ -781,7 +781,7 @@
     <value>Sækja</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Hætt var við niðurhal</value>
+    <value>Notandinn hætti við niðurhalið</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
     <value>Niðurhal mistókst: {0}</value>
@@ -800,7 +800,7 @@
     <value>Tilbúið - ýttu á {0} til að taka upp</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Ekki tókst að finna hljóðtæki</value>
+    <value>Ekki tókst að sækja lista yfir hljóðtæki</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
     <value>Hleður {0}...</value>
@@ -1653,7 +1653,7 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Staðbundið mállíkan</value>
+    <value>Staðbundið tungumálalíkan</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
     <value>Keyrir í tækinu og þarf engan API-lykil.</value>
@@ -1800,7 +1800,7 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
     <value>Laga hástafi að textanum við bendilinn þegar texti er settur inn</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Sum forrit, svo sem vafrar og Electron-forrit, veita ekki aðgang að textareitnum sem er virkur. Þá verður textinn límdur inn óbreyttur. Eiginleikinn virkar samt í flestum innbyggðum ritlum og Office-forritum.</value>
+    <value>Sum forrit, svo sem vafrar og Electron-forrit, veita stundum ekki aðgang að textareitnum sem er virkur. Þá verður textinn límdur inn óbreyttur. Eiginleikinn virkar samt í flestum ritlum sem eru skrifaðir fyrir Windows og í Office-forritum.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Fela í klippispjaldssögu</value>
@@ -1959,7 +1959,7 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
     <value>Slökkt</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Þagga niður hljóð</value>
+    <value>Slökkva á hljóði</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Deyfa hljóð</value>
@@ -2028,7 +2028,7 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
     <value>API-lykill</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Geymt á öruggan hátt í Windows Credential Manager.</value>
+    <value>Geymt á öruggan hátt í Windows-innskráningarstjóranum.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
     <value>Staðbundið API</value>
