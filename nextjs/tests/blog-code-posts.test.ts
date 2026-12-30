@@ -10,6 +10,11 @@ import { before, test } from "node:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
+import {
+  CREDIT_FEE_RATE,
+  MIN_CREDIT_DOLLARS,
+  computeCreditPurchase,
+} from "../src/server/http/api/checkout/credits/validation";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 // The list is select().from().where(locale).orderBy(); one post is
@@ -138,11 +143,70 @@ const stored = (slug: string, date: string, html = "<p>Stored</p>") => ({
   updatedAt: new Date(date),
 });
 
+const comparisons = [
+  "hyperwhisper-vs-aqua-voice",
+  "hyperwhisper-vs-macwhisper",
+  "hyperwhisper-vs-speechify",
+  "hyperwhisper-vs-typeless",
+  "hyperwhisper-vs-voibe",
+  "hyperwhisper-vs-willow-voice",
+];
+const pricingPosts = [
+  ...comparisons,
+  "best-ai-writing-assistant",
+  "cloud-productivity-apps",
+  "speech-to-text-real-time-streaming-comparison",
+];
+
+test("replacement posts describe free local use and the actual Cloud checkout", async () => {
+  rows = pricingPosts.map((slug) =>
+    stored(slug, "2026-01-01", "<p>$39 Pro license. 5 min/day.</p>"),
+  );
+  const { creditAmount, creditCents, feeCents } = computeCreditPurchase(MIN_CREDIT_DOLLARS);
+  const total = ((creditCents + feeCents) / 100).toFixed(2);
+  const summaries = await blog.getBlogPosts();
+  for (const slug of pricingPosts) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    const listed = summaries.filter((item) => item.slug === slug);
+    assert.deepEqual(listed.map((item) => item.frontMatter), [post.frontMatter]);
+    const text = [post.frontMatter.title, post.frontMatter.description, post.html].join(" ");
+    assert.doesNotMatch(
+      text,
+      /\$39|lifetime pro|pro licen[cs]e|5\s*min(?:utes)?\s*(?:\/|per |a )day/i,
+      slug,
+    );
+    assert.match(post.html, /free and open source/i, slug);
+    assert.match(post.html, /unlimited local transcription/i, slug);
+    assert.ok(post.html.includes(`pay-as-you-go credits from $${MIN_CREDIT_DOLLARS}`), slug);
+    assert.ok(post.html.includes(`${CREDIT_FEE_RATE * 100}% processing fee`), slug);
+    assert.ok(post.html.includes(`${creditAmount.toLocaleString("en-US")} credits cost $${total}`), slug);
+    assert.match(post.html, /role="region"[^>]*>\s*<table/, slug);
+  }
+});
+
+test("desktop comparisons and file transcription cover all three platforms", async () => {
+  const slugs = [...comparisons, "audio-file-transcription"];
+  rows = slugs.map((slug) =>
+    stored(slug, "2026-01-01", "<p>macOS and Windows (beta), native C++</p>"),
+  );
+  for (const slug of slugs) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    const text = [post.frontMatter.description, post.html].join(" ");
+    assert.match(post.html, /macOS, Windows, and Linux/, slug);
+    assert.doesNotMatch(text, /C\+\+|Windows \(beta\)|macOS and Windows/i, slug);
+    if (comparisons.includes(slug)) assert.match(post.html, /\.NET 10.*WPF/, slug);
+  }
+});
+
 test("the code comparisons are listed by date among stored posts", async () => {
   rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      ...pricingPosts,
+      "audio-file-transcription",
       VIDEO_TRANSCRIPTION_SLUG,
       VIDEO_AUDIO_SLUG,
       MOST_ACCURATE_SLUG,

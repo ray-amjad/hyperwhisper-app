@@ -65,6 +65,16 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "hyperwhisper-vs-aqua-voice",
+  "hyperwhisper-vs-macwhisper",
+  "hyperwhisper-vs-speechify",
+  "hyperwhisper-vs-typeless",
+  "hyperwhisper-vs-voibe",
+  "hyperwhisper-vs-willow-voice",
+  "best-ai-writing-assistant",
+  "cloud-productivity-apps",
+  "speech-to-text-real-time-streaming-comparison",
+  "audio-file-transcription",
   "video-transcription-software",
   "video-audio-transcription",
   "most-accurate-dictation-software",

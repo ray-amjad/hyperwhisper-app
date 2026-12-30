@@ -367,16 +367,15 @@ describe('usageRoute cached path (no force_refresh)', () => {
 
 describe('usageRoute balance reporting', () => {
   test('rounds the balance to a tenth BEFORE deriving minutes_remaining', async () => {
-    // 1.66 credits is under one minute at 1.67 credits/min, but the route rounds
-    // first (to 1.7) — so the user is told they have 1 minute, not 0.
-    cachedLicense = { isValid: true, credits: 1.66, cachedAt: 'cached' };
+    // 9.84 covers one minute until the displayed balance rounds down to 9.8.
+    cachedLicense = { isValid: true, credits: 9.84, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { credits_remaining: number; minutes_remaining: number };
 
-    expect(body.credits_remaining).toBe(1.7);
-    expect(body.minutes_remaining).toBe(1);
+    expect(body.credits_remaining).toBe(9.8);
+    expect(body.minutes_remaining).toBe(0);
   });
 
   test('reports the full balance payload for a licensed account', async () => {
@@ -388,7 +387,7 @@ describe('usageRoute balance reporting', () => {
 
     expect(body).toEqual({
       credits_remaining: 63,
-      minutes_remaining: 37, // floor(63 / 1.67)
+      minutes_remaining: 6, // floor(63 / 9.83)
       credits_per_minute: CREDITS_PER_MINUTE,
       is_licensed: true,
       is_trial: false,
@@ -397,15 +396,14 @@ describe('usageRoute balance reporting', () => {
   });
 
   test('a partial minute is floored away, never rounded up', async () => {
-    // 20 credits is 11.98 minutes at 1.67 credits/min — promising 12 would let a
-    // client start a request it cannot pay for.
-    cachedLicense = { isValid: true, credits: 20, cachedAt: 'cached' };
+    // 29 credits covers 2.95 minutes at the default rate.
+    cachedLicense = { isValid: true, credits: 29, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { minutes_remaining: number };
 
-    expect(body.minutes_remaining).toBe(11);
+    expect(body.minutes_remaining).toBe(2);
   });
 
   test('a valid licence with an exhausted balance still reports 200 and zero minutes', async () => {

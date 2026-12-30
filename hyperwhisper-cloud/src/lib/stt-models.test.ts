@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { computeOpenAITranscriptionCost, usdToCredits } from './cost-calculator';
 import {
   ALL_STT_PROVIDER_IDS,
   estimatedUsdPerMinute,
@@ -501,7 +502,6 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
   // authors a preflight reservation. Each one is listed by name so a NEW token
   // row (or a flat row turning into one) must be classified here on purpose.
   const TOKEN_BILLED_SKIPS: Record<string, string> = {
-    'openai/gpt-4o-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
     'openai/gpt-4o-mini-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
     'openai/gpt-4o-mini-transcribe-2025-12-15': 'token-billed at the gpt-4o-mini-transcribe rates (same reservation)',
     'gemini/gemini-3.8-flash': 'token-billed (input + output tokens); priced per usage, not per minute',
@@ -512,9 +512,9 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
   };
 
   function flatUsdPerMinute(provider: SttProviderId, modelId: string): number | undefined {
-    const row = getProviderDef(provider).models.find((m) => m.id === modelId);
-    if (!row) throw new Error(`registry ${provider} has no model ${modelId}`);
-    const { billing } = row;
+    const resolved = resolveModel(provider, modelId);
+    if (!resolved.ok) throw new Error(resolved.reason);
+    const { billing } = resolved.model;
     if (billing.kind === 'perMinute') return billing.usdPerMinute;
     if (billing.kind === 'perHour') return billing.usdPerHour / 60;
     return undefined;
@@ -556,6 +556,14 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
   test('#1019: the gemini catalog default is gemini-3.8-flash', async () => {
     const gemini = (await loadCatalog()).find((p) => p.sttProvider === 'gemini')!;
     expect(gemini.models.find((m) => m.isDefault)!.id).toBe('gemini-3.8-flash');
+  });
+
+  test.each(['whisper-1', 'gpt-4o-transcribe'])('OpenAI %s shows the cost of the minute Cloud serves', async (id) => {
+    const openai = (await loadCatalog()).find((p) => p.sttProvider === 'openai')!;
+    const resolved = resolveModel('openai', id);
+    if (!resolved.ok) throw new Error(resolved.reason);
+    const cost = computeOpenAITranscriptionCost(resolved.model.id, { durationSeconds: 60 });
+    expect(openai.models.find((m) => m.id === id)?.creditsPerMinute).toBeCloseTo(usdToCredits(cost), 2);
   });
 
   test('every flat-rate row bills the catalog creditsPerMinute (USD/min × 1000)', async () => {
