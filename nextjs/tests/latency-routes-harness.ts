@@ -1,7 +1,7 @@
 /**
  * Test harness for the two internal latency routes:
- * `app/api/internal/latency` (the edge transcription service writes one
- * anonymous row per provider attempt) and `app/api/internal/latency/prune`
+ * `src/server/http/api/internal/latency` (the edge transcription service writes one
+ * anonymous row per provider attempt) and `src/server/http/api/internal/latency/prune`
  * (the daily Worker cron deletes rows past the 1-year retention the public
  * privacy page promises).
  *
@@ -23,7 +23,6 @@
 import "./postgres-only";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -150,8 +149,8 @@ export function postRequest(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`${BASE}${path}`, {
+): Request {
+  return new Request(`${BASE}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -162,8 +161,8 @@ export function postRequest(
 export function getRequest(
   path: string,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`${BASE}${path}`, { method: "GET", headers });
+): Request {
+  return new Request(`${BASE}${path}`, { method: "GET", headers });
 }
 
 /**
@@ -171,12 +170,12 @@ export function getRequest(
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadLatencyIngestRoute = () =>
-  import("@/app/api/internal/latency/route");
+  import("@/src/server/http/api/internal/latency/route");
 export const loadLatencyPruneRoute = () =>
-  import("@/app/api/internal/latency/prune/route");
+  import("@/src/server/http/api/internal/latency/prune/route");
 export const loadLatencySchema = () =>
   import("@/src/db/schema/stt-latency-samples");
 export const loadKnownProviders = () => import("@/lib/latency/providers");
 export const loadSessionPruneRoute = () =>
-  import("@/app/api/internal/sessions/prune/route");
+  import("@/src/server/http/api/internal/sessions/prune/route");
 export const loadAuthSchema = () => import("@/src/db/schema/auth");

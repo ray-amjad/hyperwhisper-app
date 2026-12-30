@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const MODULE_PATH = "../server/api/routers/customer-credit-history.ts";
+const MODULE_PATH = "../src/lib/portal/customer-credit-history.ts";
 const load = () => import(MODULE_PATH);
 
 test("an injected clock controls the exact credit expiry boundary", async () => {

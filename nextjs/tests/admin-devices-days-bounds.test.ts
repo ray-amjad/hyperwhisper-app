@@ -6,13 +6,13 @@
  * out-of-range or fractional window is now a 400 input error that never
  * reaches the database, on both procedures that take one.
  *
- * Drives the real tRPC route over HTTP; see `trpc-http-harness.ts` for what is
+ * Drives the real screen API route over HTTP; see `screen-http-harness.ts` for what is
  * mocked (the db-layer among it, so `calls` shows whether the query ran).
  */
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { behaviour, calls, httpQuery, resetHarness } from "./trpc-http-harness";
+import { behaviour, calls, httpQuery, resetHarness } from "./screen-http-harness";
 
 const LICENSE_ID = "33333333-3333-4333-8333-333333333333";
 const REFUSED = [1e9, 3651, 1.5];
@@ -40,7 +40,7 @@ describe("admin.devices.list days bounds", () => {
       const result = await httpQuery("admin.devices.list", { days });
 
       assert.equal(result.status, 400, `days=${days} answered ${result.status}: ${result.error?.message}`);
-      assert.equal(result.error?.data.code, "BAD_REQUEST");
+      assert.equal(result.error?.code, "BAD_REQUEST");
       assert.deepEqual(calls.deviceCounts, []);
     });
   }
@@ -61,7 +61,7 @@ describe("admin.devices.forLicense days bounds", () => {
       const result = await httpQuery("admin.devices.forLicense", { licenseKeyId: LICENSE_ID, days });
 
       assert.equal(result.status, 400, `days=${days} answered ${result.status}: ${result.error?.message}`);
-      assert.equal(result.error?.data.code, "BAD_REQUEST");
+      assert.equal(result.error?.code, "BAD_REQUEST");
       assert.deepEqual(calls.devicesForLicense, []);
     });
   }

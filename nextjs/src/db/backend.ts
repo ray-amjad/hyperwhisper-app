@@ -4,7 +4,7 @@
  *  - "d1": Cloudflare D1, through the `DB` binding. Production
  *    (`docs/d1-cutover.md`).
  *  - "d1-readonly": D1 with every write refused.
- *  - unset or "postgres": a local Postgres, for `next dev` and the tests.
+ *  - unset or "postgres": a local Postgres, for local development and the tests.
  *  - "postgres-readonly": the same, with every write refused.
  *
  * The tables in `./schema` resolve to one dialect for the life of the process,

@@ -1,8 +1,8 @@
 /**
  * Shared Open Graph pieces for the root layout and for the English-only
- * `force-static` pages (#1312).
+ * cached pages (#1312).
  *
- * Next.js merges metadata SHALLOWLY per top-level key: a page that returns
+ * The metadata builder merges metadata SHALLOWLY per top-level key: a page that returns
  * `openGraph: { url }` replaces the layout's whole `openGraph` object, so the
  * page must send the image list, site name, type and locale itself. Both the
  * layout and those pages read them from here, so the list lives in one place.
@@ -51,7 +51,7 @@ export function localeOpenGraphBase(locale: string) {
 }
 
 /**
- * The [locale] layout's Open Graph object, without a `url`. A layout cannot
+ * The locale layout's Open Graph object, without a `url`. A layout cannot
  * know the child path without reading the request (#843), so each page sends
  * its own `url` through `localizedPageMetadata`, on top of
  * `localeOpenGraphBase`.
@@ -76,7 +76,7 @@ type EnglishStaticPageMetadataInput = {
 };
 
 /**
- * Metadata for an English-only `force-static` page. The layout sets no
+ * Metadata for an English-only cached page. The layout sets no
  * canonical or `og:url` (#843), so the page has to state its own. No hreflang
  * `languages`: these pages 404 in every other locale.
  */
@@ -87,7 +87,7 @@ export function englishStaticPageMetadata({
 }: EnglishStaticPageMetadataInput) {
   const url = `${SITE_URL}/en${path}`;
   // The layout's "%s - HyperWhisper" template does not reach openGraph.title
-  // or twitter.title (Next only templates them from a parent openGraph/twitter
+  // or twitter.title (the title template only affects them from a parent openGraph/twitter
   // title template), so spell out the same text the <title> shows.
   const fullTitle = `${title} - ${SITE_NAME}`;
 

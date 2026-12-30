@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
-import Link from "next/link";
+import { Link } from "react-router";
 import {
   AlertTriangle,
   BookOpen,
@@ -90,7 +90,7 @@ function DocLink({
     !/\.[a-z]+($|#)/.test(href)
   ) {
     return (
-      <Link href={href} {...rest}>
+      <Link to={href} {...rest}>
         {children}
       </Link>
     );
@@ -140,7 +140,7 @@ function Card({
 
   if (href) {
     return isInternal(href) ? (
-      <Link className={`${className} docs-card-link`} href={href}>
+      <Link className={`${className} docs-card-link`} to={href}>
         {body}
       </Link>
     ) : (
@@ -229,7 +229,6 @@ function CodeGroup({ children }: { children?: ReactNode }) {
 export const docsMdxComponents = {
   a: DocLink,
   img: ({ alt = "", ...props }: ComponentPropsWithoutRef<"img">) => (
-    // eslint-disable-next-line @next/next/no-img-element -- static docs screenshots; images.unoptimized is on
     <img alt={alt} decoding="async" loading="lazy" {...props} />
   ),
   table: (props: ComponentPropsWithoutRef<"table">) => (

@@ -5,7 +5,7 @@
 > - Internal-only material stays **out**: `.claude/`, `.codex/`, `app/ios/`, `tasks/`, `notes/`, `plans/` are gitignored — keep them that way. **Exception:** `.claude/skills/` **is** tracked (repo-shareable skills ship with the project). Since it's public, treat everything under `.claude/skills/` like any other committed file: **no secrets, API keys, tokens, or personal paths** in a skill's `SKILL.md` or scripts. `.env` files inside skills stay gitignored — put secrets there (or in Infisical), never inline.
 > - HyperWhisper Cloud is the paid moat: entitlement is **enforced server-side**. Never add a client-side bypass, fake/test license key, or debug backdoor.
 
-HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, Next.js marketing site, which also serves the docs at /docs.
+HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, React Router and Hono marketing site, which also serves the docs at /docs.
 
 ## Project map
 
@@ -13,7 +13,7 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 - `app/windows` — Windows app (C# / WPF / .NET 10)
 - `app/ios` — iOS app
 - `hyperwhisper-cloud` — Fly.io edge transcription service
-- `nextjs` — Next.js marketing & license website
+- `nextjs` — React Router pages and Hono APIs on one Worker. Run npm ci in this directory. See the [switch and rollback procedure](nextjs/DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).
 - `nextjs/src/content/docs` — documentation pages (MDX), served by `nextjs` at /docs
 - `shared-types` — TypeScript types shared across projects (Drizzle types)
 - `shared-backup` — Cross-platform backup schema (JSON Schema + CLAUDE.md)

@@ -1,5 +1,5 @@
 /**
- * The latency table on D1: the two queries of `app/api/internal/latency` and
+ * The latency table on D1: the two queries of `src/server/http/api/internal/latency` and
  * `src/content/latency.ts` that the query builder cannot share.
  */
 import { sql } from "drizzle-orm";

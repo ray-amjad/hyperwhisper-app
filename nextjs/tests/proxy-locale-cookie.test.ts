@@ -1,28 +1,9 @@
-/**
- * #1135: opening an English-only page switched a visitor's saved language.
- *
- * `/en/latency`, `/en/choosing-a-model`, `/en/blog` and `/en/blog/<slug>` call
- * `notFound()` for every locale but `en`, so every locale links to them with a
- * raw `/en/...` href. next-intl's middleware synced NEXT_LOCALE to the path
- * locale on that visit, so a German visitor's next bare `/` went to `/en`.
- *
- * The proxy runs those paths through a next-intl middleware built with
- * `localeCookie: false`, so the cookie is never written: not in `Set-Cookie`,
- * not in NextResponse's cookie map, and not in `x-middleware-set-cookie` (which
- * the page render's `cookies()` reads).
- *
- * This file runs the REAL proxy default export with real NextRequest objects.
- * Controls: `/en/download` still syncs the cookie to `en`, and `/` with
- * NEXT_LOCALE=de still redirects to `/de`.
- */
+// Visiting English-only pages must leave the preferred language alone.
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import createMiddleware from "next-intl/middleware";
-import { NextRequest, type NextResponse } from "next/server";
-
-import proxy from "../proxy";
-import { routing } from "../src/i18n/routing";
+import { localeResponse } from "./locale-response";
+import { locales } from "../src/i18n/locales";
 
 const ORIGIN = "https://www.hyperwhisper.com";
 const ENGLISH_ONLY_PATHS = [
@@ -34,7 +15,7 @@ const ENGLISH_ONLY_PATHS = [
 ];
 
 function request(path: string, cookie = "NEXT_LOCALE=de") {
-  return new NextRequest(new URL(path, ORIGIN), {
+  return new Request(new URL(path, ORIGIN), {
     headers: { cookie, "sec-fetch-dest": "document" },
   });
 }
@@ -45,44 +26,22 @@ function localeCookies(response: Response) {
     .filter((cookie) => cookie.startsWith("NEXT_LOCALE="));
 }
 
-function assertNoLocaleCookieAnywhere(response: NextResponse) {
-  assert.deepEqual(localeCookies(response), [], "Set-Cookie header");
-  assert.deepEqual(
-    response.cookies.getAll().filter((c) => c.name === "NEXT_LOCALE"),
-    [],
-    "ResponseCookies map",
-  );
-  assert.doesNotMatch(
-    response.headers.get("x-middleware-set-cookie") ?? "",
-    /NEXT_LOCALE=/,
-    "x-middleware-set-cookie",
-  );
-}
-
-// Every header except the cookie ones.
-function comparableHeaders(response: Response) {
-  const skip = new Set(["set-cookie", "x-middleware-set-cookie"]);
-
-  const kept: [string, string][] = [];
-
-  response.headers.forEach((value, name) => {
-    if (!skip.has(name)) kept.push([name, value]);
-  });
-
-  return kept;
+function assertNoLocaleCookieAnywhere(response: Response) {
+  assert.deepEqual(localeCookies(response), []);
+  assert.doesNotMatch(response.headers.get("set-cookie") ?? "", /NEXT_LOCALE=/);
 }
 
 for (const path of ENGLISH_ONLY_PATHS) {
   test(`${path} never writes NEXT_LOCALE`, async () => {
-    const response = await proxy(request(path));
+    const response = await localeResponse(request(path));
 
     assertNoLocaleCookieAnywhere(response);
   });
 
   test(`${path}: a later cookies.set does not bring NEXT_LOCALE back`, async () => {
-    const response = await proxy(request(path));
+    const response = await localeResponse(request(path));
 
-    response.cookies.set("other", "1");
+    response.headers.append("Set-Cookie", "other=1");
 
     assertNoLocaleCookieAnywhere(response);
     assert.ok(
@@ -90,32 +49,58 @@ for (const path of ENGLISH_ONLY_PATHS) {
     );
   });
 
-  test(`${path}: routing matches the stock next-intl middleware`, async () => {
-    const stock = createMiddleware(routing)(request(path));
-    const response = await proxy(request(path));
+  test(`${path}: keeps the complete alternate language header`, () => {
+    const response = localeResponse(request(path));
+    assert.equal(response.status, 200);
+    const suffix = path.slice(3);
+    const links = [...locales, "x-default"].map(lang =>
+      `<${ORIGIN}${lang === "x-default" ? "" : "/" + lang}${suffix}>; rel="alternate"; hreflang="${lang}"`);
+    assert.equal(response.headers.get("link"), links.join(", "));
+  });
 
-    assert.equal(response.status, stock.status);
-    assert.deepEqual(comparableHeaders(response), comparableHeaders(stock));
+  test(`${path}: client data requests also preserve the language`, () => {
+    assertNoLocaleCookieAnywhere(localeResponse(request(path + ".data")));
   });
 }
 
+test("a translated page and its data URL set the same site-wide cookie", () => {
+  for (const suffix of ["", ".data?_routes=routes/marketing/download"]) {
+    assert.deepEqual(localeCookies(localeResponse(request("/en/download" + suffix))),
+      ["NEXT_LOCALE=en; Path=/; SameSite=lax"]);
+  }
+});
+
 test("control: /en/download still syncs NEXT_LOCALE to en", async () => {
-  const response = await proxy(request("/en/download"));
+  const response = await localeResponse(request("/en/download"));
 
   assert.equal(localeCookies(response).length, 1);
   assert.match(localeCookies(response)[0], /^NEXT_LOCALE=en;/);
-  assert.equal(response.cookies.get("NEXT_LOCALE")?.value, "en");
+  assert.equal(response.headers.get("set-cookie"), "NEXT_LOCALE=en; Path=/; SameSite=lax");
 });
 
 test("control: a path that only starts like one is not treated as English-only", async () => {
-  const response = await proxy(request("/en/latency-report"));
+  const response = await localeResponse(request("/en/latency-report"));
 
   assert.match(localeCookies(response)[0] ?? "", /^NEXT_LOCALE=en;/);
 });
 
 test("control: / with NEXT_LOCALE=de still redirects to /de", async () => {
-  const response = await proxy(request("/"));
+  const response = await localeResponse(request("/"));
 
   assert.equal(response.status, 307);
-  assert.equal(new URL(response.headers.get("location")!).pathname, "/de");
+  assert.equal(new URL(response.headers.get("location")!, ORIGIN).pathname, "/de");
+});
+
+test("data redirects use the page URL without router parameters", () => {
+  for (const [path, location] of [
+    ["/_.data", "/de"],
+    ["/EN/support.data?a=1", "/en/support?a=1"],
+    ["/blog.data", "/en/blog"],
+    ["/en/user.data", "/en/user/sign-in?returnTo=%2Fen%2Fuser"],
+    ["/de/user/devices.data", "/de/user/sign-in?returnTo=%2Fde%2Fuser%2Fdevices"],
+  ]) {
+    const url = new URL(path, ORIGIN);
+    url.searchParams.set("_routes", "routes/locale");
+    assert.equal(localeResponse(request(url.pathname + url.search)).headers.get("location"), location);
+  }
 });

@@ -11,9 +11,8 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/cloudflare";
 import { eq } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
   db,
@@ -73,7 +72,7 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
   },
 });
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
-let POST: (request: NextRequest) => Promise<Response>;
+let POST: (request: Request) => Promise<Response>;
 let keyId = "";
 const logLines: string[] = [];
 const logging = consoleSilencer(["log", "warn", "error"], logLines);
@@ -92,7 +91,7 @@ before(async () => {
       }),
   });
   L = await loadDbLayer();
-  ({ POST } = await import("../app/api/webhooks/stripe/route"));
+  ({ POST } = await import("../src/server/http/api/webhooks/stripe/route"));
 });
 
 beforeEach(async () => {
@@ -148,7 +147,7 @@ function send(next: Record<string, unknown>): Promise<Response> {
   event = next;
 
   return POST(
-    new NextRequest("https://hyperwhisper.test/api/webhooks/stripe", {
+    new Request("https://hyperwhisper.test/api/webhooks/stripe", {
       method: "POST",
       headers: { "stripe-signature": "t=1" },
       body: "{}",

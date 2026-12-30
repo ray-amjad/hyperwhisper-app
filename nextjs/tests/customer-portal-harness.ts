@@ -1,12 +1,7 @@
 /**
- * Test harness for the authenticated customer portal seam:
- * `server/api/trpc.ts` (the tRPC context and the two authorization
- * middlewares) and `server/api/routers/customer.ts` (the credit arithmetic
- * the dashboard shows and the Stripe billing-portal link).
- *
- * Both files are money and entitlement code. `trpc.ts` decides who may call a
- * procedure at all; `customer.ts` turns pooled credit grants into the balance
- * and the minutes a customer reads.
+ * Exercise the portal through its screen middleware and customer actions.
+ * The middleware decides who may call each action. The actions turn pooled
+ * credit grants into the balance and minutes shown on the dashboard.
  *
  * Four collaborators are replaced here with `mock.module`: Better Auth
  * (`src/lib/auth.ts`), the database layer (`src/lib/db-layer.ts`), the
@@ -23,10 +18,10 @@
  *
  * The mocks are installed when this module is evaluated, and the `load*`
  * helpers are the only way the tests reach the source. A test file that
- * imports `server/api/trpc.ts` itself would bind to the real collaborators,
+ * imports the screen router before this module would bind to the real collaborators,
  * so do not.
  */
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callScreen } from "./screen-request";
 
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 
@@ -130,7 +125,10 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
         },
       },
     },
-    getPortalSession: async () => null,
+    getPortalSession: async ({ headers }: Request) => {
+      calls.getSession.push(headers);
+      return behaviour.session;
+    },
   },
 });
 
@@ -190,40 +188,26 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
-/**
- * Loads the tRPC configuration AFTER the mocks above are installed, so it
- * binds to them. Tests call these, never `import` the source paths directly.
- */
-export const loadTRPC = () => import("@/server/api/trpc");
-export const loadCustomerRouter = () => import("@/server/api/routers/customer");
+export const loadCustomerActions = () => import("@/src/lib/portal/customer");
 
-/**
- * Invokes one procedure of the customer router through tRPC itself, so the
- * real `protectedProcedure` middleware chain runs first. This is how the HTTP
- * handler reaches a procedure; the harness only supplies the context.
- */
 export async function callCustomer(
   path: string,
   ctx: unknown,
   type: "query" | "mutation" = "query",
   input: unknown = undefined,
 ): Promise<unknown> {
-  const { customerRouter } = await loadCustomerRouter();
-  return callTRPCProcedure({
-    router: customerRouter as unknown as AnyRouter,
+  const { customer } = await import("@/src/server/http/app/customer");
+  return callScreen(
+    customer,
     path,
-    getRawInput: async () => input,
-    ctx,
     type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+    input,
+    (ctx as { headers: Headers }).headers,
+  );
 }
 
-/** Builds request headers the way the App Router handler passes them in. */
-export function requestHeaders(
-  entries: Record<string, string> = {},
-): Headers {
+/** Builds request headers the way the screen handler passes them in. */
+export function requestHeaders(entries: Record<string, string> = {}): Headers {
   return new Headers({ cookie: "hw-session=opaque", ...entries });
 }
 

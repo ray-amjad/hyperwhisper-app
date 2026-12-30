@@ -33,7 +33,7 @@ const PANEL_PATH = "../components/customer/dashboard/NewAccountKeyPanel.tsx";
 const text = en.licenseKeysCard;
 const FAILURE = "Couldn&#x27;t copy it.";
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations: () => (key: keyof typeof text) => text[key],
   },
@@ -310,16 +310,9 @@ interface Grant {
 
 let history: { grants: Grant[] } = { grants: [] };
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      customer: {
-        creditHistory: {
-          useQuery: () => ({ data: history, isLoading: false, error: null }),
-        },
-      },
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"customer.creditHistory": () => ({ data: history, isLoading: false, error: null })
 });
 
 /** Newest-first, as the server sends it; every third grant is expired. */

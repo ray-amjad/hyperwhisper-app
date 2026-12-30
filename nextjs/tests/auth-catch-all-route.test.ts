@@ -1,7 +1,7 @@
 /**
- * `app/api/auth/[...all]/route.ts`, driven as HTTP.
+ * `src/server/http/api/auth/route.ts`, driven as HTTP.
  *
- * The route is one line: `toNextJsHandler(auth)`. It is still the only door
+ * The route is one line: `auth.handler(request)`. It is still the only door
  * the browser has into Better Auth — sign-in, the session read and the daily
  * session refresh all arrive here — so these cases pin what that door lets
  * through, not how Better Auth works inside:
@@ -57,7 +57,7 @@ let POST: Handler;
 // A VARIABLE specifier, and deferred: a static import would bind before the
 // `mock.module` call above, and a literal `.ts` specifier is a TS5097 error
 // under this tsconfig.
-const ROUTE_PATH = "../app/api/auth/[...all]/route.ts";
+const ROUTE_PATH = "../src/server/http/api/auth/route.ts";
 
 before(async () => {
   const route = await import(ROUTE_PATH);

@@ -15,7 +15,6 @@ import { createHash } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
 import { eq } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
   db,
@@ -32,11 +31,11 @@ const SECRET = ["fingerprint", "test", "internal", "secret"].join("-");
 process.env.SKIP_ENV_VALIDATION = "1";
 process.env.HYPERWHISPER_INTERNAL_SECRET = SECRET;
 
-const ROUTE = "../app/api/internal/account-keys/fingerprints/route.ts";
+const ROUTE = "../src/server/http/api/internal/account-keys/fingerprints/route.ts";
 const PATH = "/api/internal/account-keys/fingerprints";
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
-let GET: (request: NextRequest) => Promise<Response>;
+let GET: (request: Request) => Promise<Response>;
 let newKey: () => string;
 
 const logLines: string[] = [];
@@ -95,7 +94,7 @@ const missingLines = () =>
   logLines.filter((line) => line.includes("account_key.fingerprint_missing"));
 
 const run = async (headers: Record<string, string> = { "x-internal-secret": SECRET }) => {
-  const response = await GET(new NextRequest(`http://localhost${PATH}`, { headers }));
+  const response = await GET(new Request(`http://localhost${PATH}`, { headers }));
 
   return { status: response.status, body: await response.json() };
 };

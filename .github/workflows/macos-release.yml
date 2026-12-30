@@ -609,8 +609,7 @@ jobs:
         working-directory: nextjs
         run: |
           # Install only the validator's one dependency, in its own directory.
-          # `npm install` inside nextjs/ resolved the whole pnpm-managed tree,
-          # and with stderr hidden it failed silently (run 39774525971).
+          # The standalone XML validator does not need the website build.
           VALIDATOR_DEPS="$RUNNER_TEMP/appcast-validator"
           npm install --prefix "$VALIDATOR_DEPS" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund xml2js@^0.6.2
           NODE_PATH="$VALIDATOR_DEPS/node_modules" node scripts/validate-appcast.js

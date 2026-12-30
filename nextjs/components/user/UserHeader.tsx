@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import UserHeaderView from "@/components/user/UserHeaderView";

@@ -10,7 +10,7 @@ import { moduleMock, moduleUrl } from "./module-mock";
 // on disk, so a hand-written path with no page (#735: /pricing, /about,
 // /legal/privacy …) or a locale-gated page in the 40-locale loop goes red here.
 
-// The blog loader imports "server-only" and the database; the posts are not
+// The blog loader imports the database; the posts are not
 // under test here, only the page list.
 moduleMock.module(moduleUrl("../src/content/blog.ts"), {
   namedExports: { getAllBlogPosts: async () => [] },
@@ -18,7 +18,7 @@ moduleMock.module(moduleUrl("../src/content/blog.ts"), {
 
 const BASE = "https://www.hyperwhisper.com";
 const appDir = new URL("../app/", import.meta.url);
-const pageFile = (path: string) => new URL(`[locale]${path}/page.tsx`, appDir);
+const pageFile = (path: string) => new URL(`routes/marketing${path || "/home"}.tsx`, appDir);
 // The gate blog, choosing-a-model and latency use to 404 off English.
 const englishGate = /locale\s*!==\s*["']en["']/;
 
@@ -45,7 +45,7 @@ test("every localized path is a page that renders on every locale", async () => 
   assert.ok(localized.length > 0);
   for (const path of localized) {
     const file = pageFile(path);
-    assert.ok(existsSync(file), `no app/[locale]${path}/page.tsx`);
+    assert.ok(existsSync(file), `no marketing route for ${path}`);
     assert.doesNotMatch(
       readFileSync(file, "utf8"),
       englishGate,
@@ -69,7 +69,7 @@ test("every English-only entry is /en and a page gated to English", async () => 
   ]);
   for (const path of englishOnly.map((p) => p.slice(3))) {
     const file = pageFile(path);
-    assert.ok(existsSync(file), `no app/[locale]${path}/page.tsx`);
+    assert.ok(existsSync(file), `no marketing route for ${path}`);
     assert.match(
       readFileSync(file, "utf8"),
       englishGate,
@@ -165,8 +165,8 @@ test("no app or lib file hard-codes the redirecting apex as a site URL", () => {
   for (const file of [
     "../app/sitemap.ts",
     "../app/robots.ts",
-    "../app/[locale]/layout.tsx",
-    "../app/[locale]/blog/[slug]/page.tsx",
+    "../app/lib/meta.ts",
+    "../app/routes/marketing/post.tsx",
     "../lib/localized-page-metadata.ts",
     "../lib/home-json-ld.ts",
     "../components/landing/FooterSection.tsx",

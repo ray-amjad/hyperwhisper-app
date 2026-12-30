@@ -92,7 +92,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
 });
 
 /** `t` echoes `namespace.key`, so no asserted string can come from a label. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>
@@ -106,7 +106,7 @@ moduleMock.module(moduleUrl("../src/lib/posthog-client.ts"), {
 });
 
 // DELIBERATELY NOT MOCKED: the View. It is the whole point of this file, and it
-// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `next-intl`,
+// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `use-intl`,
 // the PostHog loader, the credits validation helpers and the seam, so there is
 // no HeroUI and no locale-aware `Link` needing a stub of its own.
 

@@ -1,6 +1,6 @@
 /**
- * The cron triggers (wrangler.jsonc) and the routes worker.ts calls for them
- * (config/cron-jobs.mjs) must agree, or a trigger fires with no job (worker.ts
+ * The cron triggers (wrangler.jsonc) and the routes workers/scheduled.ts calls for them
+ * (config/cron-jobs.mjs) must agree, or a trigger fires with no job (workers/scheduled.ts
  * throws) or a job never runs. Replaces the vercel.json `crons` check.
  */
 import assert from "node:assert/strict";

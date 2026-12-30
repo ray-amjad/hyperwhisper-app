@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 /**
  * What a route gate needs from a limiter (`lib/rate-limit.ts`). Typed
@@ -71,12 +70,12 @@ export async function rateLimitGate(
   limiter: RequestLimiter,
   identifier: string,
   label: string,
-): Promise<NextResponse | null> {
+): Promise<Response | null> {
   const outcome = await countFailOpen(() => limiter.limit(identifier), label);
 
   if (!outcome.limited) return null;
 
-  return NextResponse.json(
+  return Response.json(
     { error: "Too many requests. Please try again later.", code: "rate_limited" },
     {
       status: 429,

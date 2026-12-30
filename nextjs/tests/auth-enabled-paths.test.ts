@@ -40,7 +40,7 @@ type Handler = (request: Request) => Promise<Response>;
 let GET: Handler;
 let POST: Handler;
 
-const ROUTE_PATH = "../app/api/auth/[...all]/route.ts";
+const ROUTE_PATH = "../src/server/http/api/auth/route.ts";
 
 before(async () => {
   const route = await import(ROUTE_PATH);
@@ -148,13 +148,13 @@ test("the allow-list is the four routes the website calls, and nothing else", as
   );
 
   // The denylist is what Better Auth unmounts; the plugin is the default
-  // deny. `nextCookies()` has to stay the last plugin.
+  // deny. Cookie forwarding now belongs to the sign-out route.
   const { auth } = await import("../src/lib/auth");
   const plugins = auth.options.plugins?.map((plugin) => plugin.id) ?? [];
 
   assert.deepEqual(auth.options.disabledPaths, [...DISABLED_AUTH_PATHS]);
   assert.equal(plugins[0], "auth-path-allow-list");
-  assert.equal(plugins.at(-1), "next-cookies");
+  assert.deepEqual(plugins, ["auth-path-allow-list", "magic-link"]);
 });
 
 test("disabled built-in routes 404 even with a session cookie", async () => {

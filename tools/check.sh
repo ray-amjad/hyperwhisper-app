@@ -99,13 +99,14 @@ if wants '^(hyperwhisper-cloud|shared-app-classification|shared-models|shared-co
     { step "cloud: typecheck" at hyperwhisper-cloud bun run typecheck; step "cloud: tests" at hyperwhisper-cloud bun test src; }
 fi
 if wants '^(nextjs|shared-app-classification|shared-models|shared-types)/|^hyperwhisper-cloud/src/lib/constants\.ts$|^app/macos/hyperwhisper/Managers/(ModelLibraryManager\.swift|Transcription/Models/)|StreamingProviderStrategy\.swift$|ModeLanguageSettings\.swift$|^app/windows/HyperWhisper/(Models/(WhisperModelInfo|ParakeetModelInfo|StreamingTranscriptionProvider)|Services/ModelLibraryManager)\.cs$'; then
-  # nextjs/ commits no lockfile, so the install resolves one, as the deploy does.
-  if step "website: install" at nextjs pnpm install --no-frozen-lockfile; then
+  if step "website: install" at nextjs npm ci; then
     step "website: typecheck" at nextjs npm run typecheck
+    step "website: lint" at nextjs npm run lint
     step "website: tests" at nextjs npm test
     step "website: D1 tests" at nextjs npm run test:d1
-    step "website: appcasts" at nextjs pnpm run validate-appcasts
-    step "website: Worker build" at nextjs env NODE_OPTIONS=--max-old-space-size=8192 pnpm run cf:build
+    step "website: appcasts" at nextjs npm run validate-appcasts
+    step "website: Worker build" at nextjs env NODE_OPTIONS=--max-old-space-size=8192 npm run cf:build
+    step "website: startup" at nextjs node scripts/check-startup.mjs
   fi
 fi
 if wants '^(shared-core-rs|shared-conformance|shared-app-classification|shared-models)/'; then
@@ -113,7 +114,7 @@ if wants '^(shared-core-rs|shared-conformance|shared-app-classification|shared-m
   step "shared core: clippy" at shared-core-rs cargo clippy --locked --all-targets -- -D warnings
 fi
 # What deps-audit.yml fails on once a week, for the two server surfaces.
-if wants '^nextjs/(package\.json|\.npmrc)$'; then step "website: advisories" at nextjs pnpm audit --prod --audit-level high; fi
+if wants '^nextjs/(package(-lock)?\.json|\.npmrc)$'; then step "website: advisories" at nextjs npm audit --omit=dev --audit-level high; fi
 if wants '^hyperwhisper-cloud/(package\.json|bun\.lock)$'; then step "cloud: advisories" at hyperwhisper-cloud bun audit --audit-level=high; fi
 if wants '^nextjs/scripts/check-appcast-enclosures\.js$'; then step "download links" at nextjs node scripts/check-appcast-enclosures.js; fi
 if wants '^shared-backup/'; then step "backup fixtures" backup_fixtures; fi
