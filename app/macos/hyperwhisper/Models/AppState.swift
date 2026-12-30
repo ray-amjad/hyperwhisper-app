@@ -498,6 +498,16 @@ class AppState: ObservableObject {
     /// Fixes Sentry HYPERWHISPER-KP (DB on Main Thread during Recording Start).
     @Published var selectedModeSnapshot: ModeSnapshot?
 
+    // A shortcut can beat the first draw or the windowless launch fallback.
+    // Consume this once so it never records or cycles from the seeded mode.
+    var pendingLaunchModeRestoration: (@MainActor () -> Void)?
+
+    func restoreLaunchModeIfNeeded() {
+        guard let restore = pendingLaunchModeRestoration else { return }
+        pendingLaunchModeRestoration = nil
+        restore()
+    }
+
     /// The publisher the ASR-preparation sink is keyed on (#318).
     ///
     /// Stored so there is exactly one *definition* of this chain, named once and
@@ -680,6 +690,7 @@ class AppState: ObservableObject {
     /// recording dialog, and returns that flow's generation.
     @discardableResult
     func beginTranscriptionSession() -> UInt64 {
+        restoreLaunchModeIfNeeded()
         transcriptionSessionGeneration &+= 1
         return transcriptionSessionGeneration
     }
@@ -1349,6 +1360,8 @@ class AppState: ObservableObject {
     /// This method fetches available modes (filtered by network status), finds the current one, and selects the next
     /// If at the end of the list, it wraps around to the first mode
     func cycleToNextMode() {
+        restoreLaunchModeIfNeeded()
+
         // STEP 1: Get only available modes (filtered by network status)
         let modes = getAvailableModes()
 

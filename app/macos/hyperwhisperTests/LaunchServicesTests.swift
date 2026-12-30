@@ -19,14 +19,19 @@ struct LaunchServicesTests {
         }
     }
 
-    @Test func onlyDeferredLaunchWorkScansAllProviders() throws {
+    @Test func launchDefersModeRestorationAndProviderScans() throws {
         let app = "app/macos/hyperwhisper/hyperwhisperApp.swift"
         let source = try ProductionSource.code(of: app)
         #expect(source.contains("startDeferredServices(on: .firstDraw)"))
         #expect(source.contains("if Self.deferredServices.hasStarted {"))
         let bootstrap = try ProductionSource.slice(
-            of: app, from: "private func bootstrapAppServices() {", to: "struct DeferredServices {"
+            of: app, from: "private func bootstrapAppServices() {", to: "private func migrateAndRestoreLaunchMode()"
         )
+        #expect(bootstrap.contains("appState.pendingLaunchModeRestoration = migrateAndRestoreLaunchMode"))
+        for call in ["fetchAllModes()", "context.fetch(", "migrateAndRestoreLaunchMode()",
+                     "initializeSelectedModeLightweight()"] {
+            #expect(!bootstrap.contains(call))
+        }
         #expect(bootstrap.contains("setupGlobalHotkeys()"))
         #expect(bootstrap.contains("cloudProviderHealthManager.configure("))
         #expect(bootstrap.contains("startDeferredServices(on: .bootstrap)"))
@@ -35,11 +40,43 @@ struct LaunchServicesTests {
             of: app, from: "guard Self.deferredServices.shouldStart(on: event) else { return }",
             to: "private func handleMainWindowAppear()"
         )
-        for call in ["modelLibraryManager.configure(", "cloudProviderHealthManager.refreshAll()",
-                     "cloudProviderHealthManager.refreshAllPostProcessing()"] {
+        for call in ["appState.restoreLaunchModeIfNeeded()", "modelLibraryManager.configure(",
+                     "cloudProviderHealthManager.refreshAll()", "cloudProviderHealthManager.refreshAllPostProcessing()"] {
             #expect(!bootstrap.contains(call))
             #expect(deferred.contains(call))
         }
+    }
+
+    @Test func migrationsPrecedeModeRestorationAndFileImports() throws {
+        let app = "app/macos/hyperwhisper/hyperwhisperApp.swift"
+        let restore = try ProductionSource.slice(
+            of: app, from: "private func migrateAndRestoreLaunchMode()", to: "struct DeferredServices {"
+        )
+        var remaining = restore[...]
+        for step in ["if !didShowGemmaMigrationAlert", "if !didMigrateQwenToLocalLLM",
+                     "context.fetch(fetchRequest)", "if !didMigrateGemma12bIdCasing",
+                     "initializeSelectedModeLightweight()", "OpenedFileRouter.shared.configure("] {
+            let match = try #require(remaining.range(of: step))
+            remaining = remaining[match.upperBound...]
+        }
+
+        // The menu bar may have already bootstrapped when the window first appears.
+        let appearance = try ProductionSource.slice(
+            of: app, from: "private func handleMainWindowAppear()", to: "private static var didResolveLaunchMinimizedHide"
+        )
+        #expect(appearance.contains("let isLaterAppearance = Self.deferredServices.hasStarted"))
+        #expect(appearance.contains("if isLaterAppearance {"))
+    }
+
+    @Test func earlyDictationAndDeferredLaunchShareOneModeRestoration() {
+        let state = AppState()
+        var restores = 0
+        state.pendingLaunchModeRestoration = { restores += 1 }
+        #expect(restores == 0)
+        state.beginTranscriptionSession()
+        #expect(restores == 1)
+        state.restoreLaunchModeIfNeeded()
+        #expect(restores == 1)
     }
 
     private final class Store: APIKeyStoring {

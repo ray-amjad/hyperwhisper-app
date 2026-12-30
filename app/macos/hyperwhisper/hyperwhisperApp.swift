@@ -798,6 +798,16 @@ struct MenuBarIconView: View {
         // depend on Accessibility permission, not on activation.
         setupGlobalHotkeys()
 
+        // A login-item shortcut can need the saved mode before the windowless fallback.
+        appState.pendingLaunchModeRestoration = migrateAndRestoreLaunchMode
+        startDeferredServices(on: .bootstrap)
+        // Login items can launch without ever creating a main window.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            startDeferredServices(on: .windowlessFallback)
+        }
+    }
+
+    private func migrateAndRestoreLaunchMode() {
         // GEMMA MIGRATION: Show one-time alert if user had Gemma selected or has leftover files
         if !didShowGemmaMigrationAlert {
             let gemmaDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -898,37 +908,17 @@ struct MenuBarIconView: View {
             }
         }
 
-        // Restore the selected mode. Deferred one turn so this appear pass isn't
-        // mutating AppState from inside it — that hop is all the removed
-        // `bootstrapModelsOnce()` await was buying, since its body was empty and
-        // only flipped a `@State` flag nothing else read.
-        //
-        // This covers the windowless login-item launch. `handleMainWindowAppear()`
-        // re-runs it on every LATER window appearance, because it is also the only
-        // repair for a dangling `currentModeId` — see the note there.
-        Task { @MainActor in
-            initializeSelectedModeLightweight()
+        initializeSelectedModeLightweight()
 
-            // OPENED FILES (issue #656): files from Finder "Open With" or
-            // `open -a HyperWhisper <file>` queue in OpenedFileRouter until now.
-            // Configured here, after the selected Mode is restored in this same
-            // turn, so a cold-launch file uses the user's Mode and not the
-            // seeded default AppState starts with.
-            OpenedFileRouter.shared.configure(
-                processor: OpenedFileRouter.makeFileImportProcessor(
-                    transcriptionPipeline: transcriptionPipeline,
-                    settingsManager: settingsManager,
-                    appState: appState,
-                    licenseManager: licenseManager
-                )
+        // Drain cold-launch Finder imports only after restoring the user's mode (#656).
+        OpenedFileRouter.shared.configure(
+            processor: OpenedFileRouter.makeFileImportProcessor(
+                transcriptionPipeline: transcriptionPipeline,
+                settingsManager: settingsManager,
+                appState: appState,
+                licenseManager: licenseManager
             )
-        }
-
-        startDeferredServices(on: .bootstrap)
-        // Login items can launch without ever creating a main window.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            startDeferredServices(on: .windowlessFallback)
-        }
+        )
     }
 
     // The first draw can precede the launch notification or its backstop.
@@ -954,6 +944,8 @@ struct MenuBarIconView: View {
 
     private func startDeferredServices(on event: DeferredServices.Event) {
         guard Self.deferredServices.shouldStart(on: event) else { return }
+
+        appState.restoreLaunchModeIfNeeded()
 
         // Configuring the library builds its first rows and reads key presence
         // for every provider. Populate it before the Local API serves /models.
@@ -1008,9 +1000,8 @@ struct MenuBarIconView: View {
     /// `bootstrapAppServices()`, which this calls first so a normal launch keeps
     /// the original ordering.
     private func handleMainWindowAppear() {
-        // Whether the bootstrap had already run before this appear pass. Used at
-        // the end to avoid restoring the selected mode twice on a normal launch.
-        let wasAlreadyBootstrapped = Self.didBootstrapAppServices
+        // The menu bar can bootstrap before this window has drawn or migrated its modes.
+        let isLaterAppearance = Self.deferredServices.hasStarted
         bootstrapAppServices()
 
         // Is this the window appearance that belongs to app launch?
@@ -1109,12 +1100,9 @@ struct MenuBarIconView: View {
         // longer exists — restoring a backup with `.replace` recreates every mode
         // under new UUIDs, after which recording fails with
         // `recording.error.modeMissing`. The `$selectedModeId` sinks in AppState
-        // react to changes but never repair a stale value, so this must not sit
-        // behind the bootstrap once-guard the way it did when it moved out of this
-        // `.onAppear`. `bootstrapAppServices()` runs it for the windowless
-        // login-item launch; this covers every later appearance, as origin/main's
-        // `.onAppear` did.
-        if wasAlreadyBootstrapped {
+        // react to changes but never repair a stale value. The initial restoration
+        // must wait for the migrations, including on a windowless login-item launch.
+        if isLaterAppearance {
             Task { @MainActor in
                 initializeSelectedModeLightweight()
             }
