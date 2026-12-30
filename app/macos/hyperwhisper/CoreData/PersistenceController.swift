@@ -1079,8 +1079,10 @@ class PersistenceController: ObservableObject {
                 context.delete(transcript)
             }
 
+            // The derived-file check above doesn't protect recorded paths.
+            // A newer row may still need the very same recording.
             return AutoDeleteTransactionSnapshot(
-                audioPaths: paths,
+                audioPaths: Self.audioPathsNoTranscriptOwns(paths, in: context),
                 transcriptsDeleted: batch.count,
                 hasMore: transcripts.count > batch.count,
                 transcriptIDs: batch.compactMap(\.id),
@@ -1254,10 +1256,10 @@ class PersistenceController: ObservableObject {
 
             // In this same save: a rollback brings the id back with the row.
             Self.retireRecordingID(of: transcript, in: context)
-            Self.collapseTransientTwins(
-                of: transcript, in: context, transcribedText: transcribedText,
-                preserveProcessingRows: isRetryFallback
-            )
+            // History may still discard this fallback. It must own only its new row.
+            if !isRetryFallback {
+                Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
+            }
             return true
         }
         return result.value && result.saved
@@ -1397,8 +1399,7 @@ class PersistenceController: ObservableObject {
     static func collapseTransientTwins(
         of transcript: Transcript,
         in context: NSManagedObjectContext,
-        transcribedText: String,
-        preserveProcessingRows: Bool = false
+        transcribedText: String
     ) {
         guard let rawPath = transcript.audioFilePath else { return }
         let audioPath = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1414,7 +1415,7 @@ class PersistenceController: ObservableObject {
 
         for candidate in candidates {
             let status = candidate.value(forKey: "status") as? String ?? ""
-            guard status == "completed" || (status == "processing" && !preserveProcessingRows) else { continue }
+            guard status == "completed" || status == "processing" else { continue }
 
             let candidateDate = candidate.date ?? .distantPast
             let isNearInTime = abs(candidateDate.timeIntervalSince(anchorDate)) <= transientTwinDateWindow

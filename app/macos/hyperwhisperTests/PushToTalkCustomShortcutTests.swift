@@ -170,18 +170,21 @@ struct PushToTalkCustomShortcutTests {
 
     /// The switch brings back the key it turned off (#3307).
     @Test func turningPushToTalkOffAndOnKeepsTheChosenKey() {
-        let settings = SettingsManager.shared
         let defaults = UserDefaults.standard
-        let mode = settings.pushToTalkMode
         let lastModeKey = "pushToTalkLastMode"
         let lastMode = defaults.object(forKey: lastModeKey)
+
+        // Create the @AppStorage wrapper with no saved key. The singleton
+        // can still hold the previous test's selection after a defaults edit.
+        defaults.removeObject(forKey: lastModeKey)
+        let settings = SettingsManager()
+        let mode = settings.pushToTalkMode
         defer {
             settings.pushToTalkMode = mode
             defaults.set(lastMode, forKey: lastModeKey)
         }
 
         // Never chosen: FN, as before.
-        defaults.removeObject(forKey: lastModeKey)
         settings.pushToTalkMode = .disabled
         settings.setPushToTalkEnabled(true)
         #expect(settings.pushToTalkMode == .fn)

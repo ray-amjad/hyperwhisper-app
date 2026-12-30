@@ -50,6 +50,12 @@ final class ParakeetProvider: TranscriptionProvider {
         static let unknownModelPrefix = "Unknown Parakeet model '"
     }
 
+    // Keep the state from before the runtime removes the failed load task.
+    private struct LoadFailure: Error {
+        let underlying: Error
+        let residency: FailureDiagnostics.Residency
+    }
+
     // RUNTIME ACTOR:
     // Manages the AsrManager singleton with version tracking
     // Reloads the manager when switching between V2 and V3 models
@@ -88,7 +94,11 @@ final class ParakeetProvider: TranscriptionProvider {
 
             // STEP 2: Wait for an existing load task for THIS version.
             if let inFlight = loadTasks[version] {
-                return try await inFlight.value
+                do {
+                    return try await inFlight.value
+                } catch {
+                    throw LoadFailure(underlying: error, residency: residency(for: version))
+                }
             }
 
             // STEP 2.5: If ANOTHER version is already loading, drain it before
@@ -261,7 +271,7 @@ final class ParakeetProvider: TranscriptionProvider {
                         )
                     }
                 }
-                throw error
+                throw LoadFailure(underlying: error, residency: state)
             }
         }
 
@@ -488,6 +498,14 @@ final class ParakeetProvider: TranscriptionProvider {
     // Loads the specified Parakeet version into memory
     // If no modelId provided, defaults to V3 for backward compatibility
     func prepareIfNeeded(language: String?, modelId: String? = nil) async throws {
+        do {
+            try await prepareForSelection(language: language, modelId: modelId)
+        } catch let failure as TranscriptionAttemptFailure {
+            throw failure.underlying
+        }
+    }
+
+    func prepareForSelection(language: String?, modelId: String?) async throws {
         try capability.requireNativeSpeechRuntime(provider: name)
         let targetVersion: AsrModelVersion
         if let modelId {
@@ -512,21 +530,41 @@ final class ParakeetProvider: TranscriptionProvider {
             throw TranscriptionError.modelNotDownloaded(model: Self.modelDisplayName(for: targetVersion))
         }
 
-        // Load the runtime for this version
-        do {
+        try await prepareRuntime(for: targetVersion) {
             _ = try await runtime.currentManager(for: targetVersion, reason: .initializeRuntime)
+        }
+    }
+
+    func prepareRuntime(for targetVersion: AsrModelVersion, load: () async throws -> Void) async throws {
+        do {
+            try await load()
             logger.info("Parakeet \(String(describing: targetVersion)) runtime ready")
             await clearBrokenFlag(for: targetVersion)
-        } catch {
+        } catch let caught {
+            let (error, failure) = await loadDiagnostics(caught, reason: .initializeRuntime, version: targetVersion)
             let nsError = error as NSError
             logger.error("Failed to initialize Parakeet \(String(describing: targetVersion)); errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
             await runtime.reset()
             await flagBrokenIfLoadFailed(error, version: targetVersion)
-            throw TranscriptionError.providerNotAvailable(
+            throw failure.wrapping(.providerNotAvailable(
                 provider: "Parakeet",
                 reason: Self.ReportedFailureReason.initializeRuntime
-            )
+            ))
         }
+    }
+
+    private func loadDiagnostics(
+        _ error: Error, reason: FailureDiagnostics.Reason, version: AsrModelVersion
+    ) async -> (Error, FailureDiagnostics) {
+        let failure = error as? LoadFailure
+        let state: FailureDiagnostics.Residency
+        if let failure {
+            state = failure.residency
+        } else {
+            state = await runtime.residency(for: version)
+        }
+        let filesPresent = AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version))
+        return (failure?.underlying ?? error, FailureDiagnostics(reason: reason, residency: state, filesPresent: filesPresent))
     }
 
     // VERSION-AWARE TRANSCRIPTION:
@@ -615,15 +653,16 @@ final class ParakeetProvider: TranscriptionProvider {
         let manager: AsrManager
         do {
             manager = try await runtime.currentManager(for: targetVersion, reason: .loadRuntime)
-        } catch {
+        } catch let caught {
+            let (error, failure) = await loadDiagnostics(caught, reason: .loadRuntime, version: targetVersion)
             let nsError = error as NSError
             logger.error("Failed to initialize Parakeet \(String(describing: targetVersion)) runtime; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
             await runtime.reset()
             await flagBrokenIfLoadFailed(error, version: targetVersion)
-            throw TranscriptionError.providerNotAvailable(
+            throw failure.wrapping(.providerNotAvailable(
                 provider: "Parakeet",
                 reason: Self.ReportedFailureReason.loadRuntime
-            )
+            ))
         }
 
         // Mark busy so a memory-pressure event can't evict the runtime mid-pass.

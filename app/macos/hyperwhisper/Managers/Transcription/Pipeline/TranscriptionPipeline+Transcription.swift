@@ -713,7 +713,14 @@ extension TranscriptionPipeline {
             }
 
             return result
-        } catch {
+        } catch let caught {
+            // Selection can fail before transcribeDetailed gets a chance to run.
+            let failure = caught as? TranscriptionAttemptFailure
+            let error = failure?.underlying ?? caught
+            if let snapshot = failure?.parakeet {
+                parakeetFailure = snapshot
+                capturedProviderName = ParakeetProvider.engineName
+            }
             // A cancelled run is not a failure, whatever the engine threw on the
             // way out: local Whisper reports its abort as `streamingInterrupted`
             // (#1743), which must not reach Sentry or the error state.
@@ -796,7 +803,7 @@ extension TranscriptionPipeline {
                         extras["model_files_present"] = parakeetFailure.filesPresent
                     }
 
-                    if shouldCaptureTranscriptionErrorInSentry(error) {
+                    if shouldCaptureTranscriptionErrorInSentry(error, parakeetFailure: parakeetFailure) {
                         SentryService.capture(
                             error: Self.sentrySafeTranscriptionError(error),
                             message: "TranscriptionPipeline.transcribeWithDetails failed",

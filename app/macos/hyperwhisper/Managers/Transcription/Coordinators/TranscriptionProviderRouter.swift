@@ -924,12 +924,12 @@ class TranscriptionProviderRouter {
                 }
             }
 
-            // Keep explicit local selection local. `prepareIfNeeded` resolves
+            // Keep explicit local selection local. `prepareForSelection` resolves
             // legacy Parakeet aliases by version and throws
             // `.modelNotDownloaded` if the corresponding weights are absent.
             // That avoids silently uploading audio or starting a download
             // without user consent.
-            try await parakeetProvider.prepareIfNeeded(language: language, modelId: modelId)
+            try await parakeetProvider.prepareForSelection(language: language, modelId: modelId)
             AppLogger.transcription.info("✅ Parakeet provider selected for model: \(modelId)")
             return ProviderSelection(provider: parakeetProvider, cloudProviderType: nil)
         }

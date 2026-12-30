@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 @testable import HyperWhisper
@@ -30,7 +31,12 @@ struct ModelDownloadPathTests {
 
     @Test func qwenRejectsADirectorySwappedDuringTransfer() async throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+        // Foundation can shorten /private/var back to /var, itself a link.
+        // Start the no-follow walk at a physical path before swapping f32.
+        let physical = try #require(realpath(fm.temporaryDirectory.path, nil))
+        defer { free(physical) }
+        let root = URL(fileURLWithPath: String(cString: physical), isDirectory: true)
+            .appendingPathComponent(UUID().uuidString)
         let repo = root.appendingPathComponent("repo")
         let folder = repo.appendingPathComponent("f32")
         let outside = root.appendingPathComponent("outside")

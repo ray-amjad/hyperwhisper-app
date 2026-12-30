@@ -13,6 +13,37 @@ import Testing
 
 struct TranscriptionErrorClassificationTests {
 
+    @MainActor
+    @Test func parakeetPreparationFailureReachesThePipelineWithDiagnostics() async throws {
+        let provider = ParakeetProvider()
+        let pipeline = TranscriptionPipeline()
+        var preparationFailure: TranscriptionAttemptFailure?
+        pipeline.providerCoordinator.engineOverrideForTesting = provider
+        pipeline.providerCoordinator.selectionOverrideForTesting = { _ in
+            do {
+                try await provider.prepareRuntime(for: .v3) { throw CocoaError(.fileReadCorruptFile) }
+                return provider
+            } catch let failure as TranscriptionAttemptFailure {
+                preparationFailure = failure
+                throw failure
+            }
+        }
+        do {
+            _ = try await pipeline.transcribeWithDetails(
+                audioURL: URL(fileURLWithPath: "/unused.wav"), mode: nil, audioDurationSeconds: 1
+            )
+            Issue.record("Preparation unexpectedly succeeded")
+        } catch TranscriptionError.providerNotAvailable(let name, let reason) {
+            #expect(name == "Parakeet")
+            #expect(reason == ParakeetProvider.ReportedFailureReason.initializeRuntime)
+        }
+        let failure = try #require(preparationFailure)
+        let snapshot = try #require(failure.parakeet)
+        #expect(snapshot.tags == ["provider_reason": "init_runtime", "model_residency": "evicted"])
+        #expect(snapshot.filesPresent == provider.isAvailable(for: ParakeetModelManager.Constants.v3ModelId))
+        #expect(pipeline.shouldCaptureTranscriptionErrorInSentry(failure.underlying, parakeetFailure: snapshot))
+    }
+
     @Test func parakeetFailureKeepsTheOriginalErrorAndOnlyReportsTypedDiagnostics() throws {
         typealias Diagnostics = ParakeetProvider.FailureDiagnostics
         #expect(Diagnostics.Reason.allCases.map(\.rawValue) == [

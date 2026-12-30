@@ -163,7 +163,9 @@ extension TranscriptionPipeline {
         .dataNotAllowed, .internationalRoamingOff
     ]
 
-    func shouldCaptureTranscriptionErrorInSentry(_ error: Error) -> Bool {
+    func shouldCaptureTranscriptionErrorInSentry(
+        _ error: Error, parakeetFailure: ParakeetProvider.FailureDiagnostics? = nil
+    ) -> Bool {
         if let urlError = error as? URLError,
            Self.transientURLErrorCodes.contains(urlError.code) {
             return false
@@ -220,10 +222,9 @@ extension TranscriptionPipeline {
             if AppleSiliconSpeechEngine.isUnsupported(transcriptionError) {
                 return false
             }
-            // Parakeet reports these failures at the runtime boundary, where
-            // the original domain, code, model version and load stage exist.
-            // Do not create a second issue from the mapped user-facing error.
-            if provider == "Parakeet",
+            // Keep the runtime's detailed report. Only emit the pipeline
+            // event for a mapped load failure when it carries attempt tags.
+            if provider == "Parakeet", parakeetFailure == nil,
                Self.isParakeetFailureReportedAtSource(reason) {
                 return false
             }

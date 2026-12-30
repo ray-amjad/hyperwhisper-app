@@ -64,7 +64,8 @@ enum TranscribeEndpoint {
         do {
             resolution = try await resolve(req: req, pipeline: pipeline)
         } catch {
-            let (code, message, hint) = LocalAPIResponder.mapTranscriptionError(error)
+            let underlying = (error as? TranscriptionAttemptFailure)?.underlying ?? error
+            let (code, message, hint) = LocalAPIResponder.mapTranscriptionError(underlying)
             return LocalAPIResponder.failure(code: code, message: message, hint: hint)
         }
         // Every return below ends the per-request Mode, success or failure

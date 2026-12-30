@@ -194,6 +194,7 @@ const PUSH_TO_TALK_MODE: &[Spelling] = &[
     sp("control", Some("control"), None, None),
     sp("leftOption", Some("leftOption"), None, None),
     sp("rightOption", Some("rightOption"), None, None),
+    sp("rightCommand", Some("rightCommand"), None, None),
     sp("fnControl", Some("fnControl"), None, None),
     sp("fnOption", Some("fnOption"), None, None),
 ];

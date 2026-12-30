@@ -233,7 +233,7 @@ struct PendingRetrySavesTranscriptTests {
     }
 
     enum FallbackSave: CaseIterable, Sendable {
-        case success, failure, sharedPathInsert, sharedPathCompletion
+        case success, failure, sharedPathInsert, sharedPathCompletion, completedSharedPath
     }
 
     @MainActor
@@ -244,14 +244,19 @@ struct PendingRetrySavesTranscriptTests {
         let failedID = try await makeFailedRow(in: persistence, path: url.path)
         let context = persistence.container.viewContext
         let row = try #require(try context.existingObject(with: failedID) as? Transcript)
-        let sharedPath = save == .sharedPathInsert || save == .sharedPathCompletion
+        let sharedPath = save == .sharedPathInsert || save == .sharedPathCompletion || save == .completedSharedPath
         if sharedPath {
             // Same duration as the missing file, so completion would also consider it a twin.
             let other = persistence.createProcessingTranscript(duration: 0, mode: "Other", audioFilePath: url.path)
-            other.text = "Still processing"
+            if save == .completedSharedPath {
+                other.status = "completed"
+                other.text = "Already completed"
+            } else {
+                other.text = "Still processing"
+            }
             try context.save()
         }
-        let before = await rows(in: persistence).filter { $0.status == "processing" }
+        let before = await rows(in: persistence).filter { $0.status != "failed" }
         try #require(before.count == (sharedPath ? 1 : 0))
         let state = AppState()
         state.pendingRetryAudioPath = url.path
@@ -259,7 +264,7 @@ struct PendingRetrySavesTranscriptTests {
 
         // No ID reached the retry. Pause after the guard, just before Core Data saves.
         let gate = AutoDeleteWriterGate()
-        persistence.pauseOnCompletion = save == .sharedPathCompletion
+        persistence.pauseOnCompletion = save == .sharedPathCompletion || save == .completedSharedPath
         persistence.pauseNextSave = gate
         defer { gate.release() }
         let retry = Task { @MainActor in

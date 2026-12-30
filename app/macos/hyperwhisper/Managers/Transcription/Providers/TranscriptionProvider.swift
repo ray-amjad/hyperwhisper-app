@@ -94,8 +94,8 @@ struct TranscriptionOutcome: Sendable {
 /// response, and its metadata is what the no-speech diagnostic sends.
 ///
 /// A returned `TranscriptionOutcome` cannot carry anything on a throw, so the
-/// diagnostics ride on the error. Only `transcribeDetailed` throws this, and
-/// only when it has diagnostics. Every caller unwraps it AT THE CALL SITE and
+/// diagnostics ride on the error. Provider selection can also throw this
+/// when preparing a local runtime. Every caller unwraps it and
 /// rethrows `underlying` unchanged, so nothing that switches on
 /// `TranscriptionError` (cancellation, licence repair, health feedback, the
 /// Local API error table) ever sees the wrapper. The plain `transcribe(...)`

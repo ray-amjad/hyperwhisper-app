@@ -199,6 +199,7 @@ extension RecordingTranscriptionFlow {
         wasDeleted: () -> Bool = { false }
     ) async -> NSManagedObjectID? {
         let failedTranscriptID = await failedRowWrite?.value
+        guard !wasDeleted() else { return nil }
         if let failedTranscriptID,
            await saveBatchTranscript(
                transcriptionResult,
@@ -278,7 +279,9 @@ extension RecordingTranscriptionFlow {
             duration = await audioDurationSeconds(of: audioURL)
         }
         let failure = TranscriptionRetryController.failedRow(after: error, audioDuration: duration ?? 0)
-        if let failedTranscriptID = await failedRowWrite?.value,
+        let failedTranscriptID = await failedRowWrite?.value
+        guard !wasDeleted() else { return nil }
+        if let failedTranscriptID,
            await persistence.markTranscriptFailedInBackground(
                transcriptID: failedTranscriptID,
                failedReason: failure.failedReason,
