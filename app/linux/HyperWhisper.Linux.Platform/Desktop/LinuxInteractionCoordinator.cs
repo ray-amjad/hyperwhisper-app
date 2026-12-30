@@ -583,9 +583,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         {
             lock (session)
             {
+                if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
                 session.ApiCancelRequested = true;
                 if (session.ApiStopStarted) return null;
             }
+            // Once marked, the session must finish cancelling even if the caller disconnects.
+            cancellationToken = CancellationToken.None;
         }
         return _dispatcher.InvokeAsync(async () =>
         {

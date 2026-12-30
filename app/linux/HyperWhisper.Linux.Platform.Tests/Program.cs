@@ -257,6 +257,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("clipboard restore delay applies when a new configuration is rejected", RestoreDelayAfterRejectedConfiguration),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
+    ("queued API cancel survives caller cancellation", QueuedApiCancelSurvivesCallerCancellation),
     ("a late second Stop leaves the import that started after the dictation", LateInteractionTests.LateStopLeavesTheNextJob),
     ("a second Escape leaves the import that started after the dictation", LateInteractionTests.SecondEscapeLeavesTheNextJob),
     ("a second cancel shortcut leaves the import that started after the dictation", LateInteractionTests.SecondCancelShortcutLeavesTheNextJob),
@@ -4988,6 +4989,28 @@ static async Task SessionCancelConfirmationPreservesSession()
     Assert.True(!recording.IsActive);
     Assert.Equal(1, injection.EndSessionCalls);
     Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
+}
+
+static async Task QueuedApiCancelSurvivesCallerCancellation()
+{
+    var context = new PumpSynchronizationContext();
+    var recording = new FakeInteractionRecordingSession();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
+        new SynchronizationContextUiDispatcher(context));
+    await coordinator.StartRecordingAsync();
+
+    using var caller = new CancellationTokenSource();
+    var cancel = coordinator.TryCancelDictationAsync(caller.Token)!;
+    Assert.True(!cancel.IsCompleted && recording.IsActive && coordinator.ApiCancelRequested);
+    caller.Cancel();
+    context.RunOne();
+    await cancel;
+
+    Assert.Equal(1, recording.CancelCalls);
+    Assert.True(!recording.IsActive && !coordinator.ApiCancelRequested);
+    Assert.Equal(1, injection.EndSessionCalls);
 }
 
 static async Task SessionCancelRegistrationRollback()
