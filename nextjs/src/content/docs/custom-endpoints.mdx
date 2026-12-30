@@ -104,7 +104,7 @@ HyperWhisper stores API keys securely. It never stores them in plain text:
 - **macOS** — HyperWhisper stores the key in the system **Keychain**.
 - **Windows** — HyperWhisper stores the key in **Windows Credential Manager**.
 
-To change or delete a key, edit the endpoint and change the API Key field. If you make the field blank, HyperWhisper deletes the stored key.
+To change a key, edit the endpoint and change the API Key field. On Windows, if you make the field blank, HyperWhisper deletes the stored key. On macOS and Linux, a blank field keeps the stored key. To remove the key there, delete the endpoint and add it again without a key.
 
 ## Testing an endpoint
 
