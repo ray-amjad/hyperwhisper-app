@@ -582,7 +582,7 @@ static async Task RecordingsQueryRunsInSql()
     ];
     for (var i = 0; i < texts.Length; i++)
         await history.AddAsync(new() { Text = texts[i], Date = day.AddHours(i), Status = HyperWhisper.Data.Entities.TranscriptStatus.Completed });
-    await history.AddAsync(new() { Text = "raw only", TranscribedText = "raw ABC", Date = day.AddHours(30) });
+    await history.AddAsync(new() { Text = "raw only", TranscribedText = "raw ABC", Date = day.AddHours(30), RecordingId = Guid.NewGuid() });
     await history.AddAsync(new() { Text = "post only", PostProcessedText = "abc is not searched here", Date = day.AddHours(31) });
 
     async Task<(int Total, string[] Texts)> Get(string url)
@@ -643,6 +643,8 @@ static async Task RecordingsQueryRunsInSql()
 
     var newest = await Get("/recordings?q=ABC&limit=1");
     Assert(newest.Texts is ["raw only"], "the page is not the newest match first");
+    Assert(!(await fixture.Client.GetStringAsync("/recordings?q=ABC&limit=1")).Contains("recordingId", StringComparison.OrdinalIgnoreCase),
+        "a recording answer holds the internal recording id");
 }
 
 // Issue #1196. History dates are stored in UTC, so `since`/`until` must be read

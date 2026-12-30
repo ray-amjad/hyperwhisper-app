@@ -35,9 +35,9 @@ export default defineConfig([globalIgnores([
     "**/.DS_Store",
     "**/node_modules",
     "**/coverage",
-    "**/.next",
-    "**/.open-next",
     "**/.wrangler",
+    "**/.react-router",
+    "worker-configuration.d.ts",
     "**/build",
     "!**/.commitlintrc.cjs",
     "!**/.lintstagedrc.cjs",
@@ -51,7 +51,6 @@ export default defineConfig([globalIgnores([
         "plugin:prettier/recommended",
         "plugin:react-hooks/recommended",
         "plugin:jsx-a11y/recommended",
-        "plugin:@next/next/recommended-legacy",
     )),
 
     plugins: {
@@ -191,24 +190,5 @@ export default defineConfig([globalIgnores([
                 prev: ["const", "let", "var"],
                 next: ["const", "let", "var"],
             }],
-    },
-}, {
-    // tsconfig excludes the Worker entry (it imports the generated
-    // `.open-next/worker.js`) and the `npm run cf-typegen` output, so the
-    // project service has no types for either.
-    files: ["worker.ts", "worker-configuration.d.ts"],
-
-    languageOptions: {
-        parserOptions: {
-            projectService: false,
-        },
-    },
-
-    rules: {
-        "@typescript-eslint/no-unsafe-argument": "off",
-        "@typescript-eslint/no-unsafe-member-access": "off",
-        "@typescript-eslint/no-unsafe-assignment": "off",
-        "@typescript-eslint/no-unsafe-call": "off",
-        "@typescript-eslint/no-floating-promises": "off",
     },
 }]);

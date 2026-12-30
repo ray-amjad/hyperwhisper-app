@@ -399,7 +399,21 @@ mod tests {
             outcome.error_message.as_deref(),
             Some("Server error (HTTP 503)")
         );
-        assert!(outcome.is_verdict);
+        assert!(!outcome.is_verdict);
+    }
+
+    #[test]
+    fn http_error_outcome_carries_the_not_entitled_verdict_across_the_ffi() {
+        let refused = license_http_error_outcome(
+            400,
+            body(r#"{"valid":false,"error":"License is revoked","reason":"not_entitled"}"#),
+        );
+        assert!(refused.is_verdict);
+        let malformed = license_http_error_outcome(
+            400,
+            body(r#"{"valid":false,"error":"Invalid request body","reason":"bad_request"}"#),
+        );
+        assert!(!malformed.is_verdict);
     }
 
     #[test]

@@ -33,10 +33,12 @@ try
     await RunTranscriptionWorkflowTestsAsync(root);
     MicrophoneSelectionTests.Run();
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
+    await CompletionSignalTests.RunAsync(Path.Combine(root, "completion-signal"));
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
+    await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
@@ -45,6 +47,8 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    await CompletedAudioRetentionTests.RunAsync(Path.Combine(root, "completed-audio"));
+    await FullDiskTests.RunAsync(Path.Combine(root, "full-disk"));
     RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
@@ -68,7 +72,7 @@ try
     await using (var context = database.CreateContext())
     {
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        Assert(applied.Count() == 17, $"expected all 17 EF migrations, got {applied.Count()}");
+        Assert(applied.Count() == 18, $"expected all 18 EF migrations, got {applied.Count()}");
         Assert(await context.Database.CanConnectAsync(), "SQLite database is not connectable");
     }
 
@@ -4204,6 +4208,36 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             $"a mode edited mid-request relabelled the row: {row.TranscriptionRoute}/{row.TranscriptionModelId}");
     }
 
+    // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
+    // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
+    foreach (var (served, isFallback) in new[]
+    {
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
+        ("elevenlabs/scribe_v2", false),
+    })
+    {
+        var servedStore = await CreateStoreAsync(root, $"workflow-served-{isFallback}");
+        var servedAudio = Path.Combine(root, "served.wav");
+        await File.WriteAllBytesAsync(servedAudio, [1]);
+        var servedMode = new Mode
+        {
+            Name = "Served", ProviderType = "cloud", Model = "cloud", CloudProvider = "hyperwhisper",
+            CloudAccuracyTier = "elevenLabs", CloudTranscriptionModel = "scribe_v2", PostProcessingMode = 0,
+        };
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            new CloudTranscript("answered", null, null, served), null, 1)));
+        using var recorder = new FakeRecorder(servedAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, servedStore.History);
+        var result = await workflow.TranscribeFileAsync(servedAudio, new TranscriptionWorkflowRequest("en", SelectedMode: servedMode));
+        var row = (await servedStore.History.ListAsync()).Single();
+        Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
+            $"the row lost the provider that answered: {row.TranscriptionProvider}");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+            $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
+    }
+
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");
     var outputAudio = Path.Combine(root, "speech-output.wav");
     await File.WriteAllBytesAsync(outputAudio, [1]);
@@ -4482,11 +4516,37 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         await workflow.StartRecordingAsync();
         var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest());
         Assert(!result.IsSuccess && result.InjectionOutcome is null
-            && workflow.Snapshot.ErrorCode == "workflow.no_speech",
-            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+            && workflow.Snapshot.ErrorCode == "workflow.no_speech"
+            // The result carries it too: a waiting import can replace the snapshot at once.
+            && result.WorkflowErrorCode == "workflow.no_speech",
+            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}/{result.WorkflowErrorCode}");
         var failed = (await silentStore.History.ListAsync()).Single();
         Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected.",
             "an empty transcript did not leave a no-speech history row");
+    }
+
+    // The cloud client reports the same silence as a NoSpeech failure. Its row and its code must match.
+    var cloudSilentStore = await CreateStoreAsync(root, "workflow-cloud-no-speech");
+    var cloudSilentAudio = Path.Combine(root, "cloud-silent.wav");
+    await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
+    {
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            null, new CloudTranscriptionFailure(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.",
+                CloudTranscriptionProvider.HyperWhisperCloud), 1)));
+        using var recorder = new FakeRecorder(cloudSilentAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, cloudSilentStore.History);
+        workflow.RefreshDevices();
+        await workflow.StartRecordingAsync();
+        var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest(
+            SelectedMode: new Mode { Name = "Cloud", ProviderType = "cloud", CloudProvider = "hyperwhisper" }));
+        Assert(!result.IsSuccess && workflow.Snapshot.ErrorCode == "workflow.no_speech",
+            $"a silent cloud dictation was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+        var failed = (await cloudSilentStore.History.ListAsync()).Single();
+        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected."
+            && failed.TranscriptionProvider == "HyperWhisper Cloud" && File.Exists(cloudSilentAudio),
+            "a silent cloud dictation did not leave a retryable no-speech history row");
     }
 
     var exceptionStore = await CreateStoreAsync(root, "workflow-exception");
@@ -5510,6 +5570,12 @@ file sealed class SwitchableDevices : IAudioInputDeviceService
     public PlatformResult<IReadOnlyList<AudioInputDevice>> GetAvailableDevices() =>
         PlatformResult<IReadOnlyList<AudioInputDevice>>.Success(Available);
     public void Dispose() { }
+}
+
+file sealed class FixedCloud(CloudTranscriptionResult answer) : IBatchCloudTranscriptionClient
+{
+    public Task<CloudTranscriptionResult> TranscribeAsync(
+        CloudTranscriptionRequest request, CancellationToken cancellationToken = default) => Task.FromResult(answer);
 }
 
 file sealed class LanguageRecordingCloud : IBatchCloudTranscriptionClient

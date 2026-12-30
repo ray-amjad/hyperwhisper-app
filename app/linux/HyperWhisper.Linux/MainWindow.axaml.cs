@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -62,6 +63,8 @@ public partial class MainWindow : Window
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
+    // Every recording of this run is newer.
+    private readonly DateTime _createdUtc = DateTime.UtcNow;
     private readonly LinuxInteractionRecordingSession _recordingSession;
     /// <summary>Home's record row shows Stop + Cancel while the recorder can stop (#1187).</summary>
     public static readonly StyledProperty<bool> IsHomeRecordingActiveProperty =
@@ -200,6 +203,8 @@ public partial class MainWindow : Window
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
             DismissCancelFromOverlay);
+        if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
+            pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
         _interaction = new LinuxInteractionCoordinator(
@@ -207,7 +212,8 @@ public partial class MainWindow : Window
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            () => _viewModel.Recording?.IsImporting == true,
+            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
+            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             TranscribeFileFromTrayAsync,
@@ -238,6 +244,9 @@ public partial class MainWindow : Window
         UpdateShortcutHint();
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
+        // A user told to open History may find it open already, so no page change follows.
+        Opened += (_, _) => ReopenHistoryIfShown();
+        Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -294,7 +303,8 @@ public partial class MainWindow : Window
             var recovery = await new CrashAudioRecoveryService(
                 _platformServices.Paths,
                 new HistoryRepository(_database, _platformServices.Paths),
-                () => _platformServices.AudioRecorder.IsRecording ? "active" : null)
+                () => _platformServices.AudioRecorder.RecordingPath,
+                recordedBeforeUtc: _createdUtc)
                 .RecoverAsync(_lifetime.Token);
             // A crash while muffling leaves its null sink loaded: put those streams back on a real sink and remove it.
             if (_platformServices.AudioEnvironment is LinuxAudioEnvironmentService muffledAudio)
@@ -366,6 +376,8 @@ public partial class MainWindow : Window
         _closing = true;
         CommitPendingSettingsEdits();
         _lifetime.Cancel();
+        // Before the open session is cancelled below: an import waiting for it would start then.
+        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
@@ -1241,6 +1253,9 @@ public partial class MainWindow : Window
                 ? LF("linux.desktop.context_gnome", capability.Detail)
                 : LF("linux.desktop.context", capability.Detail);
         }
+        // Before the shortcuts are read: one that cannot be parsed returns early below (#3340).
+        var clipboardRestoreDelay = TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds);
+        _interaction.SetClipboardRestoreDelay(clipboardRestoreDelay);
         var toggle = ParseShortcut(settings.ToggleShortcutModifiers, settings.ToggleShortcutKey);
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
@@ -1266,7 +1281,7 @@ public partial class MainWindow : Window
         var result = _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
             toggle.Value,
             new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
-            TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds),
+            clipboardRestoreDelay,
             ChangeModeShortcut: changeMode.Value)
         {
             SessionCancelShortcut = cancel.Value,
@@ -1587,9 +1602,13 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private void ShowFromTray()
+    /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
+    internal void ShowFromTray()
     {
+        var wasVisible = IsVisible;
         Show(); WindowState = WindowState.Normal; Activate();
+        // Showing a hidden window raises Opened, which does this already.
+        if (wasVisible) ReopenHistoryIfShown();
     }
 
     private void HideFromTray()
@@ -2623,6 +2642,21 @@ public partial class MainWindow : Window
         if (Navigation.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
     }
 
+    /// <summary>
+    /// A click on the page that is already open changes no selection, so <see cref="GoTo"/> never runs.
+    /// This runs before the list selects, so a click that does open History is left to the page.
+    /// </summary>
+    private void OnNavigationPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { Tag: "history" })
+            ReopenHistoryIfShown();
+    }
+
+    private void ReopenHistoryIfShown()
+    {
+        if (ReferenceEquals(_viewModel.CurrentPage, _viewModel.History)) _ = _viewModel.History.ReopenAsync();
+    }
+
     private void OnSettingsNavigationChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (SettingsNav.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
@@ -2959,7 +2993,8 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message));
-        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress))
+        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
+            or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -2994,6 +3029,7 @@ public partial class MainWindow : Window
                     ? name
                     : recording.FilePath);
             _fileProgress.SetProgress(recording.ImportProgress);
+            if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
@@ -3242,7 +3278,9 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        if (_viewModel.Recording is { CanTranscribeFile: true } recording)
+        // A dictation can have started while the picker was open. The import then waits for it; it
+        // used to be dropped here without a word.
+        if (_viewModel.Recording is { } recording)
             await recording.TranscribeFileAsync(cancellationToken);
     }
 

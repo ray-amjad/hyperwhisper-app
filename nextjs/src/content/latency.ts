@@ -1,8 +1,9 @@
-import "server-only";
 
 import { and, eq, gte, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { aggregateLatency } from "@/src/lib/d1/latency";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 import {
   DEFAULT_BUCKET,
@@ -27,19 +28,6 @@ function toNumber(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 }
-
-/**
- * True while `next build` is prerendering, false in the server that serves and
- * revalidates the built page. Next sets NEXT_PHASE for the build and its render
- * workers inherit it; the runtime never has it set to this value.
- *
- * The two moments need opposite behaviour on a database failure (see
- * getLatencyMatrix), and this is the only thing that tells them apart from
- * inside a `force-static` page — there is no request, no headers and no cache
- * entry to consult. Read once at module load, which is already inside the
- * worker that will do the rendering.
- */
-const IS_BUILD_PRERENDER = process.env.NEXT_PHASE === "phase-production-build";
 
 /**
  * `provider` mapped to its catalog vendor, in SQL, so Postgres can group at the
@@ -69,11 +57,6 @@ const VENDOR_EXPR = sql<string>`${sql.join(
   sql` `,
 )}`;
 
-/** The shape a bucket with no rows has. Also what a build-time failure renders. */
-function emptyMatrix(): LatencyMatrixData {
-  return { vendors: [], regions: [], totalSamples: 0, windowDays: WINDOW_DAYS };
-}
-
 /**
  * Aggregates the trailing window for one clip-length bucket, at both levels the
  * table shows: one set of cells per vendor, and one per (provider, model) inside
@@ -93,42 +76,13 @@ function emptyMatrix(): LatencyMatrixData {
  * user actually waited, so excluding it would flatter the slowest providers. The
  * error-rate metric gives the other view.
  *
- * A database failure means two different things depending on when it happens,
- * so it is handled two different ways:
- *
- *  - During `next build`, /en/latency is prerendered like every other static
- *    page. Throwing there fails `next build` outright — "Export encountered an
- *    error, exiting the build" — and takes every unrelated page of the deploy
- *    with it, for a page whose entire content is a 90-day average. A deploy must
- *    not depend on Postgres being reachable from the builder, so at build time
- *    the failure is logged and the page ships in its empty state; the first
- *    revalidation an hour later fills it in.
- *  - At runtime the error propagates. Next treats a returned value — empty data
- *    included — as a successful render, so swallowing it during a background
- *    revalidation would REPLACE a good page with "0 provider attempts over the
- *    last 90 days" and cache that for an hour. Throwing leaves the last good
- *    page in the ISR cache, which is both correct and fresher than anything this
- *    function could invent, and Next retries on the next request.
- *
- * An empty TABLE is not a failure on either path: no rows means no cells, and
- * the page renders its "no measurements yet" state.
+ * Propagate failures so the edge cache keeps the last good page. A successful
+ * query with no samples still renders the empty state.
  */
 export async function getLatencyMatrix(
   bucket: DurationBucket = DEFAULT_BUCKET,
 ): Promise<LatencyMatrixData> {
-  try {
-    return await queryLatencyMatrix(bucket);
-  } catch (error) {
-    if (!IS_BUILD_PRERENDER) {
-      throw error;
-    }
-    console.error(
-      `[latency] database unreachable while prerendering bucket "${bucket}"; ` +
-        "shipping the empty state and letting the hourly revalidate fill it in:",
-      error,
-    );
-    return emptyMatrix();
-  }
+  return queryLatencyMatrix(bucket);
 }
 
 export type AggregateRow = {
@@ -167,6 +121,22 @@ function toCell(row: AggregateRow): LatencyCell {
 
 async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrixData> {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+  if (USE_D1) {
+    return buildMatrix(
+      await aggregateLatency({
+        bucket,
+        since,
+        recentSince: new Date(
+          Date.now() - RETIRED_REGION_AFTER_DAYS * 24 * 60 * 60 * 1000,
+        ),
+        vendors: Object.fromEntries(
+          STT_CATALOG.map((entry) => [entry.sttProvider, entry.vendor]),
+        ),
+        retired: [...RETIRED_PROVIDERS],
+      }),
+    );
+  }
 
   // The window's attempts with their vendor named. Filtering here keeps the
   // whole scan on the (duration_bucket, created_at, …) index, and naming the

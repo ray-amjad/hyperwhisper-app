@@ -1,19 +1,7 @@
-// #1377: 7 blog posts link to /<locale>/legal/privacy, /<locale>/docs and
-// /<locale>/pricing, which do not exist. These tests read the real
-// next.config.mjs (through the next-intl wrapper), run its redirects() output
-// through Next's own loader, and match paths with the regex Next writes into
-// routes-manifest.json (what Vercel serves from), the same way
-// security-headers.test.ts does for #842.
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { NextConfig } from "next";
-
-import loadCustomRoutes from "next/dist/lib/load-custom-routes";
-import { buildCustomRoute as buildManifestRoute } from "next/dist/lib/build-custom-route";
-import { buildCustomRoute as buildServerRoute } from "next/dist/server/lib/router-utils/filesystem";
-import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
-
+import { configuredRedirect } from "../workers/middleware/redirects";
 import {
   blogLinkRedirects,
   blogPostRedirects,
@@ -22,73 +10,25 @@ import {
 import { localeCodes } from "../src/i18n/locale-codes.mjs";
 import { locales } from "../src/i18n/locales";
 
-type Redirect = Awaited<ReturnType<typeof loadCustomRoutes>>["redirects"][number];
-
-const loadConfig = async () => {
-  // The config imports the env validator unless this is set.
-  process.env.SKIP_ENV_VALIDATION = "1";
-  // A non-literal specifier keeps tsc out of next.config.mjs: its top-level
-  // await fails the es5 target, and `next build` never type-checks it.
-  const specifier = "../next.config.mjs";
-  const mod = (await import(specifier)) as { default: NextConfig };
-  return mod.default;
-};
-
-const loadRedirects = async () => {
-  const config = await loadConfig();
-  assert.equal(typeof config.redirects, "function", "redirects() is wired");
-  // Next's own loader validates the entries and drops any it rejects.
-  const { redirects } = await loadCustomRoutes(config);
-  return redirects;
-};
-
-/**
- * Follows a request for `path` through the redirects the way `next dev` and
- * `next start` do: the first rule whose matcher accepts the path wins, its
- * params fill the destination through Next's prepareDestination, and the
- * result is fed back in until nothing matches. Each hop is also checked
- * against the regex Next writes into routes-manifest.json (what Vercel
- * matches with), so the two cannot disagree. Returns every hop.
- */
-const follow = (redirects: Redirect[], path: string) => {
-  const hops: Array<{ to: string; statusCode: number | undefined; internal: boolean }> = [];
-  let current = path;
+function follow(path: string) {
+  const hops: Array<{ to: string; statusCode: number }> = [];
+  let url = new URL(path, "https://example.test");
   for (let i = 0; i < 5; i++) {
-    let next: (typeof hops)[number] | null = null;
-    for (const r of redirects) {
-      const params = buildServerRoute("redirect", r).match(current);
-      // `next build` passes the same restricted paths when it writes the manifest.
-      const manifest = buildManifestRoute("redirect", r, ["/_next"]);
-      const manifestHit = new RegExp(manifest.regex).test(current);
-      assert.equal(manifestHit, params !== false, `${r.source} manifest regex agrees on ${current}`);
-      if (params === false) continue;
-      const { newUrl } = prepareDestination({
-        destination: r.destination,
-        params,
-        query: {},
-        appendParamsToQuery: false,
-      });
-      next = {
-        to: newUrl,
-        statusCode: manifest.statusCode,
-        internal: Boolean((r as { internal?: boolean }).internal),
-      };
-      break;
-    }
-    if (!next) return hops;
-    hops.push(next);
-    // A #fragment never reaches the server, so the next request is the path.
-    current = next.to.split("#")[0];
+    const response = configuredRedirect(url);
+    if (!response) return hops;
+    const to = response.headers.get("location");
+    assert.ok(to);
+    hops.push({ to, statusCode: response.status });
+    url = new URL(to, url);
   }
   assert.fail(`${path} redirects more than 5 times (loop)`);
-};
+}
 
-/** The one non-internal hop a path takes, or null when none. */
-const resolve = (redirects: Redirect[], path: string) => {
-  const own = follow(redirects, path).filter((h) => !h.internal);
-  assert.ok(own.length <= 1, `${path} takes at most one blog-link hop`);
-  return own[0] ?? null;
-};
+function resolve(path: string) {
+  const hops = follow(path);
+  assert.ok(hops.length <= 1, `${path} takes at most one blog-link hop`);
+  return hops[0] ?? null;
+}
 
 // Every link the issue found, plus the same families on other locales and the
 // docs sub-path case.
@@ -126,6 +66,11 @@ const UNTOUCHED = [
   "/en/blog/best-voice-to-text-app",
   "/en/blog/dictation-not-working-on-mac",
   "/en/blog/medical-voice-recognition",
+  "/en/blog/most-accurate-dictation-software",
+  "/en/blog/deposition-transcription",
+  "/en/blog/coding-by-voice",
+  "/en/blog/video-transcription-software",
+  "/en/blog/video-audio-transcription",
 ];
 
 test("the 3 rules are exactly the ones the issue proposes, all permanent", () => {
@@ -151,20 +96,19 @@ test(":locale is built from the one locale list, every code and nothing else", (
   assert.deepEqual(inner?.split("|"), [...locales]);
 });
 
-test("next.config.mjs (through withNextIntl) serves the 3 rules as 308s", async () => {
-  const redirects = await loadRedirects();
-  for (const rule of blogLinkRedirects) {
-    const served = redirects.filter((r) => r.source === rule.source);
-    assert.equal(served.length, 1, `${rule.source} is served once`);
-    assert.equal(served[0].destination, rule.destination);
-    assert.equal(served[0].permanent, true);
+test("the Worker serves all three rules for every locale and preserves queries", () => {
+  for (const locale of locales) {
+    for (const [from, to] of [["legal/privacy", "/" + locale + "/legal/privacy-policy"], ["docs", "/docs"], ["pricing", "/" + locale + "#cloud"]]) {
+      assert.deepEqual(follow("/" + locale + "/" + from + "?a=1&a=2"), [
+        { to: to.replace(/(?=#|$)/, "?a=1&a=2"), statusCode: 308 },
+      ]);
+    }
   }
 });
 
 test("each blog link family redirects to the real page", async () => {
-  const redirects = await loadRedirects();
   for (const [from, to] of EXPECTED) {
-    const hit = resolve(redirects, from);
+    const hit = resolve(from);
     assert.ok(hit, `${from} should redirect`);
     assert.equal(hit.to, to, `${from} -> ${to}`);
     assert.equal(hit.statusCode, 308, `${from} is a 308`);
@@ -172,31 +116,28 @@ test("each blog link family redirects to the real page", async () => {
 });
 
 test("a trailing slash still reaches the same target", async () => {
-  const redirects = await loadRedirects();
-  // With trailingSlash off, Next's own rule first 308s /x/ to /x, then the
+  // The trailing slash rule first 308s /x/ to /x, then the
   // blog-link rule applies.
   for (const [from, to] of [
     ["/en/legal/privacy/", "/en/legal/privacy-policy"],
     ["/en/docs/", "/docs"],
     ["/en/pricing/", "/en#cloud"],
   ]) {
-    const hops = follow(redirects, from);
+    const hops = follow(from);
     assert.equal(hops.at(-1)?.to, to, `${from} ends at ${to}`);
   }
 });
 
 test("/docs, the real targets and other paths are never redirected", async () => {
-  const redirects = await loadRedirects();
   for (const path of UNTOUCHED) {
-    assert.equal(resolve(redirects, path), null, `${path} must not redirect`);
+    assert.equal(resolve(path), null, `${path} must not redirect`);
   }
 });
 
 test("no target is itself a redirect source (no loop)", async () => {
-  const redirects = await loadRedirects();
   for (const [, to] of EXPECTED) {
     const pathOnly = to.split("#")[0];
-    assert.deepEqual(follow(redirects, pathOnly), [], `${pathOnly} must not redirect again`);
+    assert.deepEqual(follow(pathOnly), [], `${pathOnly} must not redirect again`);
   }
 });
 
@@ -225,58 +166,94 @@ test("good-dictation-software 308s onto the umbrella post", async () => {
       ],
     ],
   );
-  const redirects = await loadRedirects();
-  const hit = resolve(redirects, "/en/blog/good-dictation-software");
+  const hit = resolve("/en/blog/good-dictation-software");
   assert.ok(hit);
   assert.equal(hit.to, "/en/blog/best-dictation-software");
   assert.equal(hit.statusCode, 308);
-  const hops = follow(redirects, "/en/blog/good-dictation-software/");
+  const hops = follow("/en/blog/good-dictation-software/");
   assert.equal(hops.at(-1)?.to, "/en/blog/best-dictation-software");
   assert.deepEqual(
-    follow(redirects, "/en/blog/best-dictation-software"),
+    follow("/en/blog/best-dictation-software"),
     [],
     "canonical umbrella must not redirect again",
   );
 });
 
 test("dictation-mac-not-working 308s onto the troubleshooting post", async () => {
-  const redirects = await loadRedirects();
-  const hit = resolve(redirects, "/en/blog/dictation-mac-not-working");
+  const hit = resolve("/en/blog/dictation-mac-not-working");
   assert.ok(hit);
   assert.equal(hit.to, "/en/blog/dictation-not-working-on-mac");
   assert.equal(hit.statusCode, 308);
-  const hops = follow(redirects, "/en/blog/dictation-mac-not-working/");
+  const hops = follow("/en/blog/dictation-mac-not-working/");
   assert.equal(hops.at(-1)?.to, "/en/blog/dictation-not-working-on-mac");
   assert.deepEqual(
-    follow(redirects, "/en/blog/dictation-not-working-on-mac"),
+    follow("/en/blog/dictation-not-working-on-mac"),
     [],
     "canonical troubleshooting post must not redirect again",
   );
 });
 
 test("medical-voice-recognition-software 308s onto the medical voice recognition post", async () => {
-  const redirects = await loadRedirects();
-  const hit = resolve(redirects, "/en/blog/medical-voice-recognition-software");
+  const hit = resolve("/en/blog/medical-voice-recognition-software");
   assert.ok(hit);
   assert.equal(hit.to, "/en/blog/medical-voice-recognition");
   assert.equal(hit.statusCode, 308);
-  const hops = follow(redirects, "/en/blog/medical-voice-recognition-software/");
+  const hops = follow("/en/blog/medical-voice-recognition-software/");
   assert.equal(hops.at(-1)?.to, "/en/blog/medical-voice-recognition");
   assert.deepEqual(
-    follow(redirects, "/en/blog/medical-voice-recognition"),
+    follow("/en/blog/medical-voice-recognition"),
     [],
     "canonical medical voice recognition post must not redirect again",
   );
 });
 
+test("batch 16 slugs are live URLs, not 308s", async () => {
+  for (const slug of [
+    "most-accurate-dictation-software",
+    "deposition-transcription",
+    "coding-by-voice",
+  ]) {
+    const path = `/en/blog/${slug}`;
+    assert.equal(
+      resolve(path),
+      null,
+      `${path} must not 308 onto another post`,
+    );
+    const hops = follow(`${path}/`);
+    assert.ok(
+      hops.length === 0 || hops.at(-1)?.to === path,
+      `${path} trailing slash may strip, but must not hop onto another post`,
+    );
+  }
+});
+
+test("batch 17 slugs are live URLs, not 308s", async () => {
+  for (const slug of [
+    "video-transcription-software",
+    "video-audio-transcription",
+    "dictation-not-working-on-mac",
+  ]) {
+    const path = `/en/blog/${slug}`;
+    assert.equal(
+      resolve(path),
+      null,
+      `${path} must not 308 onto another post`,
+    );
+    const hops = follow(`${path}/`);
+    assert.ok(
+      hops.length === 0 || hops.at(-1)?.to === path,
+      `${path} trailing slash may strip, but must not hop onto another post`,
+    );
+  }
+});
+
 test("best-voice-to-text-app is a live URL, not a 308", async () => {
-  const redirects = await loadRedirects();
   assert.equal(
-    resolve(redirects, "/en/blog/best-voice-to-text-app"),
+    resolve("/en/blog/best-voice-to-text-app"),
     null,
     "restored voice-to-text-app must not 308 onto another post",
   );
-  const hops = follow(redirects, "/en/blog/best-voice-to-text-app/");
+  const hops = follow("/en/blog/best-voice-to-text-app/");
   assert.ok(
     hops.length === 0 || hops.at(-1)?.to === "/en/blog/best-voice-to-text-app",
     "trailing slash may strip, but must not hop onto another post",
@@ -286,8 +263,25 @@ test("best-voice-to-text-app is a live URL, not a 308", async () => {
     "must not 308 onto the voice recognition post",
   );
   assert.deepEqual(
-    follow(redirects, "/en/blog/best-voice-recognition-software"),
+    follow("/en/blog/best-voice-recognition-software"),
     [],
     "voice recognition page must not redirect",
   );
+});
+
+test("redirects match exact case and group repeated query fields before the fragment", () => {
+  for (const path of ["/en/PRICING", "/EN/pricing", "/docs/Windows"])
+    assert.equal(configuredRedirect(new URL(path, "https://example.test")), undefined);
+  for (const [path, target] of [
+    ["/en/pricing", "/en"],
+    ["/docs/windows", "/docs/windows/faq"],
+    ["/en/support/", "/en/support"],
+    ["/en//support", "/en/support"],
+  ]) {
+    const url = new URL(path + "?a=1&b=a+b&a=%2b&empty&x=%c3%a9", "https://example.test");
+    assert.equal(
+      configuredRedirect(url)?.headers.get("location"),
+      target + "?a=1&a=%2B&b=a%20b&empty=&x=%C3%A9" + (path === "/en/pricing" ? "#cloud" : ""),
+    );
+  }
 });

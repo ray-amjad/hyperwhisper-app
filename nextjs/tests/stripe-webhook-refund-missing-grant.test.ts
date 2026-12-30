@@ -18,9 +18,9 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { sql } from "drizzle-orm";
-import { NextRequest } from "next/server";
 
 import {
+  afterNextAtomicWrite,
   cachedBalance,
   db,
   grantsBySource,
@@ -67,7 +67,7 @@ moduleMock.module(moduleUrl("../lib/services/license-key.ts"), {
   namedExports: { generateLicenseKey: () => "HW-TEST-0000-0000" },
 });
 
-type PostHandler = (request: NextRequest) => Promise<Response>;
+type PostHandler = (request: Request) => Promise<Response>;
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 let POST: PostHandler;
@@ -81,7 +81,7 @@ const AFTER_LEDGER_S = LEDGER_STARTED_S + 86_400;
 
 before(async () => {
   L = await loadDbLayer();
-  ({ POST } = (await import("@/app/api/webhooks/stripe/route")) as unknown as {
+  ({ POST } = (await import("@/src/server/http/api/webhooks/stripe/route")) as unknown as {
     POST: PostHandler;
   });
   consoleCapture = captureConsole(["log", "warn", "error"], logLines);
@@ -129,7 +129,7 @@ function postRefund(intent: string): Promise<Response> {
     },
   };
   return POST(
-    new NextRequest("https://hyperwhisper.test/api/webhooks/stripe", {
+    new Request("https://hyperwhisper.test/api/webhooks/stripe", {
       method: "POST",
       headers: { "content-type": "application/json", "stripe-signature": "t=1,v1=deadbeef" },
       body: JSON.stringify(verifiedEvent),
@@ -240,33 +240,26 @@ describe("charge.refunded with no grant: permanent cases answer 200 and log why 
   test("(c) a mint that commits after the first lookup is refunded, not called permanent", async () => {
     await seedOtherPack();
     const intent = checkoutSession({ session: "cs_race" });
-    // The refund path's only transaction is refundCreditGrant. Run it (it
+    // The refund path's only atomic write is refundCreditGrant. Run it (it
     // finds no grant), then let checkout.session.completed commit the grant
     // and its processed-event row, before the processed-event check runs.
-    const ledgerDb = db as unknown as { transaction: (...args: unknown[]) => Promise<unknown> };
-    const realTransaction = ledgerDb.transaction.bind(db);
     let minted = false;
-    const hook = mock.method(ledgerDb, "transaction", async (...args: unknown[]) => {
-      const out = await realTransaction(...args);
-      if (!minted) {
-        minted = true;
-        hook.mock.restore();
-        await L.grantCreditsForStripeEvent({
-          eventId: "evt_cs_race",
-          eventType: "checkout.session.completed",
-          stripeObjectId: "cs_race",
-          userId: "u1",
-          creditAmount: 5000,
-        });
-      }
-      return out;
+    const hook = afterNextAtomicWrite(async () => {
+      minted = true;
+      await L.grantCreditsForStripeEvent({
+        eventId: "evt_cs_race",
+        eventType: "checkout.session.completed",
+        stripeObjectId: "cs_race",
+        userId: "u1",
+        creditAmount: 5000,
+      });
     });
 
     let response: Response;
     try {
       response = await postRefund(intent);
     } finally {
-      hook.mock.restore();
+      hook.restore();
     }
 
     assert.ok(minted, "the mint never ran between the lookup and the check");

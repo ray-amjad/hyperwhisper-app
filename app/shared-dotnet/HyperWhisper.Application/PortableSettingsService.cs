@@ -150,6 +150,29 @@ public sealed class PortableSettingsService
         return written;
     }
 
+    /// <summary>
+    /// What settings.json on disk holds for <paramref name="key"/> right now, whatever is in
+    /// memory. After a failed <see cref="Save"/> this tells which text the file was left with.
+    /// A failure means that is not known (no file, or one that cannot be read).
+    /// </summary>
+    internal PlatformResult<T?> ReadSaved<T>(string key)
+    {
+        ValidateKey(key);
+        var text = _files.ReadAllText(_path);
+        if (text.IsFailure) return PlatformResult<T?>.Failure(text.Error!.Code, text.Error.Message);
+        try
+        {
+            return text.Value is not null
+                && JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(text.Value, SerializerOptions) is { } saved
+                ? PlatformResult<T?>.Success(saved.TryGetValue(key, out var value) ? value.Deserialize<T>(SerializerOptions) : default)
+                : PlatformResult<T?>.Failure("settings.not_saved", "There is no saved settings file.");
+        }
+        catch (JsonException)
+        {
+            return PlatformResult<T?>.Failure("settings.invalid_json", "The settings file is not valid JSON.");
+        }
+    }
+
     private static void ValidateKey(string key)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A settings key is required.", nameof(key));

@@ -7,7 +7,7 @@
  * stays for the mouse.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the component loads (the
+ * the screen API client mocked by the file the component loads (the
  * `devices-range-aria-pressed.test.ts` pattern). The list query answers with
  * 2 licence rows so `DeviceRow` renders; the per-licence query answers with
  * an idle query.
@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 const LICENCE_ROWS = [
   {
@@ -38,13 +38,9 @@ const LICENCE_ROWS = [
 
 const forLicenseCalls: Array<{ enabled?: boolean }> = [];
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: {
                 pages: [
                   {
@@ -58,24 +54,17 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
               error: null,
               refetch: () => undefined,
             }),
-          },
-          forLicense: {
-            useInfiniteQuery: (_input: unknown, opts: { enabled?: boolean }) => {
+"admin.devices.forLicense": (_input: unknown, opts: { enabled?: boolean }) => {
               forLicenseCalls.push(opts);
 
               return { data: undefined, isLoading: false };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 // Variable specifier, and deferred: a static import would bind before the
 // mock above, and a literal `.tsx` specifier is a TS5097 error here.
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

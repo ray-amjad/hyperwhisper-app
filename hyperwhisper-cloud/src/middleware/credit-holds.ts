@@ -355,6 +355,15 @@ export function adoptAdmittedHold(auth: AuthContext, reservation: AdmissionReser
   return true;
 }
 
+/**
+ * Give this request's hold back early, before it waits for something. Its next
+ * `validateCredits` takes a new one.
+ */
+export async function releaseRequestHold(auth: AuthContext): Promise<void> {
+  const hold = holdsByAuth.get(auth);
+  if (hold?.active) await hold.release();
+}
+
 /** Free a hold the admission script took, or may have taken, that no request owns. */
 export function releaseAdmittedHold(account: string, holdId: string, licenseKey: string): void {
   void inFlightReleases.track((async () => {

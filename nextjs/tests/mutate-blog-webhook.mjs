@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/blog-webhook.test.ts";
-const ROUTE = "app/api/webhooks/add-blog-post/route.ts";
+const ROUTE = "src/server/http/api/webhooks/add-blog-post/route.ts";
 
 const READ_LOG = `    console.error("[add-blog-post] could not read request body", {
       contentType: req.headers.get("content-type"),
@@ -23,7 +23,7 @@ const READ_LOG = `    console.error("[add-blog-post] could not read request body
 `;
 const PARSE_LOG = `    console.error("[add-blog-post] request body is not valid JSON", {
       contentType: req.headers.get("content-type"),
-      bodyBytes: Buffer.byteLength(rawBody, "utf8"),
+      bodyBytes: new TextEncoder().encode(rawBody).byteLength,
       errorName: err instanceof Error ? err.name : typeof err,
     });
 `;
@@ -33,8 +33,8 @@ const MUTANTS = [
   { name: "drop the JSON-parse log line", from: PARSE_LOG, to: "" },
   {
     name: "log the read error as its message only",
-    from: `      contentType: req.headers.get("content-type"),\n      err,\n    });\n    return NextResponse.json({ error: "Invalid body" }`,
-    to: `      contentType: req.headers.get("content-type"),\n      err: String(err),\n    });\n    return NextResponse.json({ error: "Invalid body" }`,
+    from: `      contentType: req.headers.get("content-type"),\n      err,\n    });\n    return Response.json({ error: "Invalid body" }`,
+    to: `      contentType: req.headers.get("content-type"),\n      err: String(err),\n    });\n    return Response.json({ error: "Invalid body" }`,
   },
   {
     name: "drop the content type from the read log",
@@ -48,13 +48,13 @@ const MUTANTS = [
   },
   {
     name: "count UTF-16 units instead of UTF-8 bytes",
-    from: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),`,
+    from: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,`,
     to: `bodyBytes: rawBody.length,`,
   },
   {
     name: "log the body itself on the parse path",
-    from: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),`,
-    to: `bodyBytes: Buffer.byteLength(rawBody, "utf8"),\n      rawBody,`,
+    from: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,`,
+    to: `bodyBytes: new TextEncoder().encode(rawBody).byteLength,\n      rawBody,`,
   },
   {
     name: "log the parse error whole on the parse path",

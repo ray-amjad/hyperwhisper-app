@@ -69,9 +69,15 @@ public class TranscriptionOrchestrator : IDisposable
     // =========================================================================
 
     public TranscriptionOrchestrator()
+        : this(new TranscriptionProviderFactory(), new PostProcessingService())
     {
-        _providerFactory = new TranscriptionProviderFactory();
-        _postProcessingService = new PostProcessingService();
+    }
+
+    /// <summary>Test seam: both services over fakes. The orchestrator disposes them.</summary>
+    internal TranscriptionOrchestrator(TranscriptionProviderFactory providerFactory, PostProcessingService postProcessingService)
+    {
+        _providerFactory = providerFactory;
+        _postProcessingService = postProcessingService;
         _vocabularyProcessor = new VocabularyProcessor();
 
         // Forward post-processing warnings to callers
@@ -189,6 +195,10 @@ public class TranscriptionOrchestrator : IDisposable
     /// it instead of re-probing the same file (currently AssemblyAI's
     /// sync-eligibility gate). Null means "unknown" — the provider probes itself.
     /// </param>
+    /// <param name="recordingId">
+    /// The History row's recording ID, sent to HyperWhisper Cloud only. A caller with no
+    /// row (the Local API, the onboarding try-it) leaves it null and gets one for this call.
+    /// </param>
     /// <returns>TranscriptionResult with raw text, final text, and provider info.</returns>
     /// <exception cref="TranscriptionException">On transcription failure.</exception>
     /// <exception cref="InvalidOperationException">If local mode but service not initialized.</exception>
@@ -201,7 +211,8 @@ public class TranscriptionOrchestrator : IDisposable
         CancellationToken cancellationToken = default,
         TranscriptionCallSite callSite = TranscriptionCallSite.Gui,
         bool applyAiPostProcessing = true,
-        double? knownDurationSeconds = null)
+        double? knownDurationSeconds = null,
+        Guid? recordingId = null)
     {
         // Guard clauses
         if (string.IsNullOrEmpty(audioPath))
@@ -212,6 +223,7 @@ public class TranscriptionOrchestrator : IDisposable
         // Stamp the call site on the async flow so the bridged
         // post-processing warning carries it to the GUI subscriber.
         _currentCallSite.Value = callSite;
+        recordingId ??= Guid.NewGuid();
 
         LoggingService.Info(
             "TranscriptionOrchestrator: Starting transcription " +
@@ -227,7 +239,7 @@ public class TranscriptionOrchestrator : IDisposable
 
         if (mode.ProviderType == "cloud")
         {
-            (rawText, transcriptionProvider, diagnostics) = await TranscribeCloudAsync(audioPath, mode, language, vocabulary, cancellationToken, knownDurationSeconds);
+            (rawText, transcriptionProvider, diagnostics) = await TranscribeCloudAsync(audioPath, mode, language, vocabulary, cancellationToken, knownDurationSeconds, recordingId);
         }
         else
         {
@@ -296,7 +308,7 @@ public class TranscriptionOrchestrator : IDisposable
         if (applyAiPostProcessing && mode.PostProcessingMode != 0)
         {
             LoggingService.Info("TranscriptionOrchestrator: Starting post-processing");
-            var postProcessingResult = await _postProcessingService.ProcessPreservingBreaksAsync(correctedText, mode, applicationContext, cancellationToken);
+            var postProcessingResult = await _postProcessingService.ProcessPreservingBreaksAsync(correctedText, mode, applicationContext, cancellationToken, recordingId);
             // Apply vocabulary replacements whether or not AI post-processing succeeded.
             // Matches macOS + v1.6: when post-processing fails/skips, ProcessAsync returns the
             // original transcription, and the user's vocabulary corrections must still be applied.
@@ -369,7 +381,8 @@ public class TranscriptionOrchestrator : IDisposable
         string? language,
         IReadOnlyList<string>? vocabulary,
         CancellationToken cancellationToken,
-        double? knownDurationSeconds = null)
+        double? knownDurationSeconds = null,
+        Guid? recordingId = null)
     {
         var providerType = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
 
@@ -396,7 +409,8 @@ public class TranscriptionOrchestrator : IDisposable
             Vocabulary: effectiveVocabulary,
             ModelId: TranscriptionProviderFactory.ResolveModelId(providerType, mode.CloudTranscriptionModel),
             // Only Gemini reads a custom prompt, as before.
-            CustomPrompt: providerType == CloudTranscriptionProvider.Gemini ? mode.GeminiCustomPrompt : null);
+            CustomPrompt: providerType == CloudTranscriptionProvider.Gemini ? mode.GeminiCustomPrompt : null,
+            RecordingId: recordingId);
 
         // Measured around the provider call, and around every provider, because only
         // HyperWhisper Cloud implements ITranscriptionDiagnosticsSource. A no-speech
@@ -417,7 +431,7 @@ public class TranscriptionOrchestrator : IDisposable
             {
                 // HyperWhisper Cloud supports accuracy tier + per-provider model + domain selection
                 result = await hwCloud.TranscribeAsync(audioPath, language, effectiveVocabulary,
-                    mode.CloudAccuracyTier, mode.CloudTranscriptionModel, mode.CloudTranscriptionDomain, cancellationToken);
+                    mode.CloudAccuracyTier, mode.CloudTranscriptionModel, mode.CloudTranscriptionDomain, cancellationToken, recordingId);
             }
             else if (providerType == CloudTranscriptionProvider.AssemblyAI && provider is AssemblyAIService assemblyAIService)
             {

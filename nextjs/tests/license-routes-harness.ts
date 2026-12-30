@@ -1,7 +1,7 @@
 /**
  * Test harness for the three public license endpoints:
- * `app/api/license/validate`, `app/api/license/activate` and
- * `app/api/license/deactivate`.
+ * `src/server/http/api/license/validate`, `src/server/http/api/license/activate` and
+ * `src/server/http/api/license/deactivate`.
  *
  * Those routes reach two collaborators at import time: the database layer
  * (`src/lib/db-layer.ts`) and the Cloudflare rate limiter
@@ -20,7 +20,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
@@ -35,6 +34,8 @@ export interface DeviceValidationCall {
 /** Everything the routes asked their collaborators to do, in call order. */
 export const calls = {
   rateLimit: [] as string[],
+  /** Checks on the allowance for calls that carry the internal secret. */
+  cloudRateLimit: [] as string[],
   findAccountByKey: [] as string[],
   upsertDeviceValidation: [] as DeviceValidationCall[],
   getCreditBalance: [] as string[],
@@ -55,10 +56,17 @@ export const behaviour = {
   creditBalance: 4_200,
 };
 
+/** The secret the fake env holds. A test may unset it. */
+export const INTERNAL_SECRET = "harness-internal-secret";
+export const fakeEnv: { HYPERWHISPER_INTERNAL_SECRET?: string } = {
+  HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET,
+};
+
 export { accountKeyRow } from "./account-key-fixture";
 
 export function resetHarness(): void {
   calls.rateLimit.length = 0;
+  calls.cloudRateLimit.length = 0;
   calls.findAccountByKey.length = 0;
   calls.upsertDeviceValidation.length = 0;
   calls.getCreditBalance.length = 0;
@@ -66,6 +74,7 @@ export function resetHarness(): void {
 
   behaviour.rateLimitSuccess = true;
   behaviour.rateLimitError = null;
+  fakeEnv.HYPERWHISPER_INTERNAL_SECRET = INTERNAL_SECRET;
   behaviour.rows = new Map();
   behaviour.lookupError = null;
   behaviour.deviceTrackingError = null;
@@ -122,8 +131,18 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   },
 });
 
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: { env: fakeEnv },
+});
+
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
+    licenseValidateCloudRateLimiter: {
+      limit: async (identifier: string) => {
+        calls.cloudRateLimit.push(identifier);
+        return { success: true };
+      },
+    },
     licenseValidateRateLimiter: {
       limit: async (identifier: string) => {
         calls.rateLimit.push(identifier);
@@ -139,8 +158,8 @@ export function postRequest(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -152,14 +171,14 @@ export function postRequest(
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadValidateRoute = () =>
-  import("@/app/api/license/validate/route");
+  import("@/src/server/http/api/license/validate/route");
 export const loadActivateRoute = () =>
-  import("@/app/api/license/activate/route");
+  import("@/src/server/http/api/license/activate/route");
 export const loadDeactivateRoute = () =>
-  import("@/app/api/license/deactivate/route");
+  import("@/src/server/http/api/license/deactivate/route");
 export const loadAccountValidateRoute = () =>
-  import("@/app/api/account/validate/route");
+  import("@/src/server/http/api/account/validate/route");
 export const loadAccountActivateRoute = () =>
-  import("@/app/api/account/activate/route");
+  import("@/src/server/http/api/account/activate/route");
 export const loadAccountDeactivateRoute = () =>
-  import("@/app/api/account/deactivate/route");
+  import("@/src/server/http/api/account/deactivate/route");

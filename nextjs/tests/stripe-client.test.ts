@@ -125,7 +125,7 @@ describe("lib/clients/stripe — the shared Stripe client", () => {
     seen.length = 0;
 
     // The same two calls, with the same arguments, the admin refund flow
-    // makes in server/api/routers/admin/customers.ts.
+    // makes in src/lib/portal/admin/customers.ts.
     const session = await stripeRefundApi.checkout.sessions.retrieve("cs_fixture");
     await stripeRefundApi.refunds.create(
       { payment_intent: "pi_fixture" },

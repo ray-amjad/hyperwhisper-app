@@ -1,6 +1,6 @@
 /**
  * Test harness for the admin Customers router
- * (`server/api/routers/admin/customers.ts`).
+ * (`src/lib/portal/admin/customers.ts`).
  *
  * The router is money and entitlement code. An admin uses it to mint a
  * granted license key, to add credits to an account, to refund a license
@@ -16,7 +16,7 @@
  * stay REAL, so the tests run the router the way production does.
  *
  * Mocking at the module boundary is what the repo's CLAUDE.md asks for: the
- * `adminProcedure` middleware still decides who may call a procedure, and no
+ * `requireAdmin` middleware still decides who may call a procedure, and no
  * bypass and no test license key ever reaches the source. Every identifier in
  * the fixtures is a made-up string.
  *
@@ -24,7 +24,7 @@
  * helpers are the only way the tests reach the source. A test file that
  * imports the router itself would bind to the real collaborators, so do not.
  */
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callScreen } from "./screen-request";
 
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 
@@ -74,7 +74,10 @@ export const calls = {
 
 /** What the collaborators answer. Each test sets only what it cares about. */
 export const behaviour = {
-  session: null as { user: Record<string, unknown> } | null,
+  session: null as {
+    user: Record<string, unknown>;
+    session: { signInMethod: string };
+  } | null,
   customerPage: { userIds: [] as string[], totalCustomers: 0, page: 1 },
   licenses: [] as LicenseWithCredits[],
   users: new Map<string, { id: string; email: string }>(),
@@ -159,7 +162,7 @@ export function resetHarness(): void {
 moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   namedExports: {
     auth: { api: { getSession: async () => behaviour.session } },
-    getPortalSession: async () => null,
+    getPortalSession: async () => behaviour.session,
   },
 });
 
@@ -329,10 +332,6 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
   },
 });
 
-export const loadTRPC = () => import("@/server/api/trpc");
-export const loadCustomersRouter = () =>
-  import("@/server/api/routers/admin/customers");
-
 export function adminUser(overrides: Record<string, unknown> = {}) {
   return {
     id: "admin_1",
@@ -346,35 +345,13 @@ export function adminUser(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/**
- * Builds the context with the REAL `createTRPCContext`, so `isAdmin` comes
- * from the role the fake session reports, exactly as in production.
- */
-export async function contextFor(user: Record<string, unknown> | null) {
-  behaviour.session = user ? { user } : null;
-  const { createTRPCContext } = await loadTRPC();
-  return createTRPCContext({ headers: new Headers({ cookie: "hw-session=x" }) });
-}
-
-/**
- * Invokes one procedure of the customers router through tRPC itself, so the
- * real `adminProcedure` middleware and the zod input parser run first.
- */
 export async function callCustomers(
   path: string,
   type: "query" | "mutation",
   input: unknown,
   user: Record<string, unknown> | null = adminUser(),
 ): Promise<unknown> {
-  const ctx = await contextFor(user);
-  const { customersRouter } = await loadCustomersRouter();
-  return callTRPCProcedure({
-    router: customersRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx,
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  behaviour.session = user ? { user, session: {signInMethod:"email"} } : null;
+  const { admin } = await import("@/src/server/http/app/admin");
+  return callScreen(admin, "customers/" + path, type, input);
 }

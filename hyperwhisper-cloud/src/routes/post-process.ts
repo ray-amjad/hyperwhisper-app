@@ -3,6 +3,7 @@
 
 import type { Context } from 'hono';
 import { buildCorrectionRequest, defaultModelFor, extractLLMProvider, fallbackProviderFor, servedLLMName, callWithRetry, resolveLLMModel, shouldFallback, type LLMProvider } from '../providers/llm-provider';
+import { LLMRequestError } from '../providers/llm-errors';
 import { readClientInfo } from '../lib/client-info';
 import { generateRequestId } from '../lib/request-id';
 import { buildTranscriptUserContent, extractCorrectedText, stripCleanMarkers } from '../lib/text-processing';
@@ -19,6 +20,7 @@ import { isRecord } from '../lib/utils';
 import { readAccountKey } from '../lib/account-key';
 import { evaluateCompletionResponse } from '../lib/llm-completion';
 import { machineLabels } from '../lib/fly-machine';
+import { countRepeat, readRecordingId, watchCharge } from '../lib/recording-repeat';
 
 const MAX_TEXT_LENGTH = 100000;
 const ESTIMATED_POST_PROCESS_CREDITS = 1.0;
@@ -26,6 +28,11 @@ const ESTIMATED_POST_PROCESS_CREDITS = 1.0;
 // upstream provider's error body or a server env-var name (#2066), so it goes
 // to the logs only; the client keeps the requestId to find that log line.
 const LLM_FAILURE_MESSAGE = 'The language model request failed. Please try again.';
+
+/** For a failure's log line: why the provider's account cannot pay, when that was the cause. */
+function quotaExhaustedField(error: unknown): { quotaExhausted?: string } {
+  return error instanceof LLMRequestError && error.quotaExhausted ? { quotaExhausted: error.quotaExhausted } : {};
+}
 
 interface PostProcessBody {
   text?: string;
@@ -181,6 +188,7 @@ async function handlePostProcess(c: Context) {
       provider,
       attempt: 1,
       error: error instanceof Error ? error.message : String(error),
+      ...quotaExhaustedField(error),
     });
 
     if (shouldFallback(error)) {
@@ -196,6 +204,7 @@ async function handlePostProcess(c: Context) {
           reason: 'llm_fallback_failed',
           provider: providerUsed,
           error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+          ...quotaExhaustedField(fallbackError),
         });
         return errorResponse(500, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
       }
@@ -213,6 +222,24 @@ async function handlePostProcess(c: Context) {
     provider: providerUsed,
     outputChars: rawResponseLength(llmResponse.raw),
     costUsd: llmResponse.costUsd,
+  });
+
+  const charge = watchCharge(logDeductionFailure(requestId, startTime, '/post-process'));
+  // Counts a repeated charge after it lands; changes nothing about it.
+  const countCharge = (recorded: Promise<number>) => countRepeat({ recorded, failed: charge.failed }, {
+    requestId,
+    startTime,
+    accountKey: admission.auth.identifier,
+    recordingId: readRecordingId(c),
+    operation: 'post_process',
+    content: { text },
+    requestedProvider: provider,
+    requestedModel: model,
+    answeringProvider: providerUsed,
+    answeringModel: modelUsed,
+    costUsd,
+    clientPlatform,
+    clientVersion,
   });
 
   let correctedText: string;
@@ -273,6 +300,7 @@ async function handlePostProcess(c: Context) {
         logEvent(requestId, startTime, 'post_process.llm_leakage_retry_fail', {
           provider: alternateProvider,
           error: retryError instanceof Error ? retryError.message : String(retryError),
+          ...quotaExhaustedField(retryError),
           fallbackToRaw: true,
         });
         correctedText = text;
@@ -291,7 +319,7 @@ async function handlePostProcess(c: Context) {
   } catch (extractError) {
     // The LLM call already succeeded (and cost us money) — bill the user
     // even though we can't return usable text.
-    deductCredits(
+    const failedDeduction = deductCredits(
       admission.auth,
       costUsd,
       {
@@ -301,8 +329,10 @@ async function handlePostProcess(c: Context) {
         endpoint: '/post-process',
         llm_provider: providerUsed,
       },
-      { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
-    ).recorded.catch(console.error);
+      { onFailure: charge.onFailure }
+    );
+    failedDeduction.recorded.catch(console.error);
+    countCharge(failedDeduction.recorded);
 
     logEvent(requestId, startTime, 'post_process.request_fail', {
       reason: 'extract_failed',
@@ -323,9 +353,10 @@ async function handlePostProcess(c: Context) {
       endpoint: '/post-process',
       llm_provider: providerUsed,
     },
-    { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
+    { onFailure: charge.onFailure }
   );
   deduction.recorded.catch(console.error);
+  countCharge(deduction.recorded);
   // What was charged, capped at the hold, never this route's own pricing.
   const creditsUsed = await deduction.credits;
 

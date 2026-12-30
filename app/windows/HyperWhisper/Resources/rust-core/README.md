@@ -46,7 +46,7 @@ uniffi-bindgen-cs --library target/release/libhyperwhisper_core.dylib --out-dir 
 ```
 
 Do not copy the result anywhere. `bindings/csharp/hyperwhisper_core.cs` is the
-only C# copy, and `tools/check-binding-drift.sh` fails CI if a second one
+only C# copy, and `tools/check-binding-drift.sh` fails if a second one
 appears. Commit the regenerated file and the Swift copies together — run
 `tools/check-binding-drift.sh --fix` to refresh the Swift copies.
 

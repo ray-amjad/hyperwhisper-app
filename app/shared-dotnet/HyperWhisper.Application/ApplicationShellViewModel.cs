@@ -89,7 +89,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 OutputOptions: BuildOutputOptions(retryMode),
                 PasteResultText: Settings.PasteResultText,
                 StoreWordTimestamps: Settings.StoreWordTimestamps), token);
-        }, retryModes: Modes.Items, textInjection: historyTextInjection);
+        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow);
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);
         CustomEndpoints = credentials is null ? null : new CustomEndpointStore(settings, credentials);

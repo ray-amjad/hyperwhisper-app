@@ -2,10 +2,9 @@
  * Posts written in the repo (src/content/code-posts) list, render and enter the
  * sitemap like a stored Outrank post, and a code post with the same slug
  * replaces a stored row. Drives the real blog loader and the real sitemap();
- * the database and "server-only" are mocked, as in blog-db-error.test.ts.
+ * the database is mocked, as in blog-db-error.test.ts.
  */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { before, test } from "node:test";
 
 import type { SQL } from "drizzle-orm";
@@ -40,14 +39,6 @@ moduleMock.module(moduleUrl("../src/db/index.ts"), {
   },
 });
 
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const load = nodeModule._load;
-nodeModule._load = function (request, ...rest) {
-  if (request === "server-only") return {};
-  return load.call(this, request, ...rest);
-};
 
 const SLUG = "hyperwhisper-vs-spokenly";
 const URL_ = `https://www.hyperwhisper.com/en/blog/${SLUG}`;
@@ -111,6 +102,16 @@ const GMAIL_SLUG = "dictate-in-gmail";
 const GMAIL_URL = `https://www.hyperwhisper.com/en/blog/${GMAIL_SLUG}`;
 const MEDICAL_EXAMPLES_SLUG = "medical-dictation-examples";
 const MEDICAL_EXAMPLES_URL = `https://www.hyperwhisper.com/en/blog/${MEDICAL_EXAMPLES_SLUG}`;
+const MOST_ACCURATE_SLUG = "most-accurate-dictation-software";
+const MOST_ACCURATE_URL = `https://www.hyperwhisper.com/en/blog/${MOST_ACCURATE_SLUG}`;
+const DEPOSITION_SLUG = "deposition-transcription";
+const DEPOSITION_URL = `https://www.hyperwhisper.com/en/blog/${DEPOSITION_SLUG}`;
+const CODING_VOICE_SLUG = "coding-by-voice";
+const CODING_VOICE_URL = `https://www.hyperwhisper.com/en/blog/${CODING_VOICE_SLUG}`;
+const VIDEO_TRANSCRIPTION_SLUG = "video-transcription-software";
+const VIDEO_TRANSCRIPTION_URL = `https://www.hyperwhisper.com/en/blog/${VIDEO_TRANSCRIPTION_SLUG}`;
+const VIDEO_AUDIO_SLUG = "video-audio-transcription";
+const VIDEO_AUDIO_URL = `https://www.hyperwhisper.com/en/blog/${VIDEO_AUDIO_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -142,6 +143,11 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      VIDEO_TRANSCRIPTION_SLUG,
+      VIDEO_AUDIO_SLUG,
+      MOST_ACCURATE_SLUG,
+      DEPOSITION_SLUG,
+      CODING_VOICE_SLUG,
       MEDICAL_VOICE_SLUG,
       MEDICAL_EXAMPLES_SLUG,
       GMAIL_SLUG,
@@ -916,7 +922,7 @@ test("the Mac dictation-not-working post is a troubleshooting guide and stays in
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "Dictation Not Working on Mac? Fixes (2026)",
+    "Dictation Not Working on Mac? Checklist (2026)",
   );
   assert.match(post.frontMatter.title, /Dictation Not Working on Mac/i);
   assert.match(post.frontMatter.description, /dictation not working on Mac/i);
@@ -930,11 +936,15 @@ test("the Mac dictation-not-working post is a troubleshooting guide and stays in
   assert.match(post.html, /killall corespeechd/);
   assert.match(post.html, /Voice Control/);
   assert.match(post.html, /30 seconds of silence/);
+  assert.match(post.html, /Network and Apple server dictation/);
   assert.match(post.html, /Whisper/);
   assert.match(post.html, /Parakeet/);
   assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
   assert.match(post.html, /href="\/en\/blog\/how-to-use-dictation-on-a-mac"/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
   assert.match(
     post.html,
     /href="https:\/\/support\.apple\.com\/guide\/mac-help\/use-dictation-mh40584\/mac"/,
@@ -1154,6 +1164,189 @@ test("the medical dictation examples post leads with fictional templates", async
   const entries = await sitemap();
   assert.equal(
     entries.filter((entry) => entry.url === MEDICAL_EXAMPLES_URL).length,
+    1,
+  );
+});
+
+test("the most accurate dictation software post is a 2026 accuracy guide without fake WER", async () => {
+  rows = [stored(MOST_ACCURATE_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(MOST_ACCURATE_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Most Accurate Dictation Software (2026)",
+  );
+  assert.match(post.frontMatter.title, /Most Accurate Dictation Software/i);
+  assert.match(post.frontMatter.description, /most accurate dictation software/i);
+  assert.match(post.frontMatter.description, /custom vocabulary/i);
+  assertSeoPost(post);
+  assert.match(post.html, /accurate dictation software/i);
+  assert.match(post.html, /technical vocabulary/i);
+  assert.match(post.html, /custom vocabulary and names/i);
+  assert.match(post.html, /What actually determines dictation accuracy/);
+  assert.match(post.html, /Model selection: on-device local vs cloud/);
+  assert.match(post.html, /ElevenLabs Scribe v2/);
+  assert.match(post.html, /Whisper Large v3/);
+  assert.match(post.html, /Parakeet/);
+  assert.match(post.html, /Nemotron 3\.5/);
+  assert.match(post.html, /Text replacements/);
+  assert.match(post.html, /Post-processing modes/);
+  assert.match(post.html, /Microphone and VAD/);
+  assert.match(post.html, /6–12 inches/);
+  assert.match(post.html, /does not publish a product Word Error Rate/);
+  assert.match(post.html, /Dragon Professional v16/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(post.html, /href="\/en\/choosing-a-model"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === MOST_ACCURATE_URL).length,
+    1,
+  );
+});
+
+test("the deposition transcription post distinguishes certified transcripts from private drafts", async () => {
+  rows = [stored(DEPOSITION_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(DEPOSITION_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Deposition Transcription: Private Drafts (2026)",
+  );
+  assert.match(post.frontMatter.title, /Deposition Transcription/i);
+  assert.match(post.frontMatter.description, /deposition transcription/i);
+  assert.match(post.frontMatter.description, /on-device/i);
+  assertSeoPost(post);
+  assert.match(post.html, /speech to text for legal deposition/i);
+  assert.match(post.html, /secure way to transcribe sensitive legal depositions/i);
+  assert.match(post.html, /transcript of video for legal deposition review/i);
+  assert.match(post.html, /Certified court-reporter transcripts vs on-device drafts/);
+  assert.match(post.html, /not a court reporter/i);
+  assert.match(post.html, /not a certified transcript/i);
+  assert.match(post.html, /Keep privileged audio off third-party clouds/);
+  assert.match(post.html, /Local audio and video file transcription/);
+  assert.match(post.html, /Not yet\. Extract the audio track first/);
+  assert.match(post.html, /does <strong>not<\/strong> label speakers/);
+  assert.match(post.html, /Custom legal vocabulary/);
+  assert.match(post.html, /Proofreading workflow/);
+  assert.match(post.html, /not offered as HIPAA-compliant/i);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/legal-transcription-software"/);
+  assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(post.html, /href="\/docs\/file-transcription"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === DEPOSITION_URL).length, 1);
+});
+
+test("the coding by voice post is a 2026 prompt-dictation guide", async () => {
+  rows = [stored(CODING_VOICE_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(CODING_VOICE_SLUG);
+  assert.ok(post);
+  assert.equal(post.frontMatter.title, "Coding by Voice: Dictate Prompts (2026)");
+  assert.match(post.frontMatter.title, /Coding by Voice/i);
+  assert.match(post.frontMatter.description, /coding by voice/i);
+  assert.match(post.frontMatter.description, /Cursor/i);
+  assertSeoPost(post);
+  assert.match(post.html, /voice coding/i);
+  assert.match(post.html, /speech to code/i);
+  assert.match(post.html, /voice to code/i);
+  assert.match(post.html, /how developers work by voice/i);
+  assert.match(post.html, /Claude Code/);
+  assert.match(post.html, /VS Code/);
+  assert.match(post.html, /Natural-language prompts/);
+  assert.match(post.html, /Global push-to-talk/);
+  assert.match(post.html, /custom vocabulary for repo/i);
+  assert.match(post.html, /Code<\/strong> preset/);
+  assert.match(post.html, /Local offline models/);
+  assert.match(post.html, /proprietary code and prompts stay on the device/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === CODING_VOICE_URL).length,
+    1,
+  );
+});
+
+test("the video transcription software post is a 2026 desktop file guide", async () => {
+  rows = [stored(VIDEO_TRANSCRIPTION_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(VIDEO_TRANSCRIPTION_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Video Transcription Software: Local Files (2026)",
+  );
+  assert.match(post.frontMatter.title, /Video Transcription Software/i);
+  assert.match(post.frontMatter.description, /video transcription software/i);
+  assert.match(post.frontMatter.description, /Transcribe video to text/i);
+  assertSeoPost(post);
+  assert.match(post.html, /transcribe video to text/i);
+  assert.match(post.html, /best video transcription software/i);
+  assert.match(post.html, /transcribe video offline/i);
+  assert.match(post.html, /What “transcribe video to text” actually does/);
+  assert.match(post.html, /Supported video and audio formats, per platform/);
+  assert.match(post.html, /Local on-device models vs cloud models/);
+  assert.match(post.html, /ElevenLabs Scribe v2/);
+  assert.match(post.html, /Whisper Large v3/);
+  assert.match(post.html, /Parakeet/);
+  assert.match(post.html, /Not yet\. Extract the audio track first/);
+  assert.match(post.html, /does <strong>not<\/strong> attach speaker labels/);
+  assert.match(post.html, /Honest comparison with cloud SaaS/);
+  assert.match(post.html, /does not write SRT, VTT, PDF, or DOCX/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.match(post.html, /href="\/en\/blog\/video-audio-transcription"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  assert.doesNotMatch(post.html, /4\.5 billion|15\.6%/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === VIDEO_TRANSCRIPTION_URL).length,
+    1,
+  );
+});
+
+test("the video audio transcription post is a workflow guide distinct from the software page", async () => {
+  rows = [stored(VIDEO_AUDIO_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(VIDEO_AUDIO_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Video Audio Transcription: Meetings to Text (2026)",
+  );
+  assert.match(post.frontMatter.title, /Video Audio Transcription/i);
+  assert.match(post.frontMatter.description, /Transcribe audio from video/i);
+  assert.match(post.frontMatter.description, /Audio and video transcription/i);
+  assertSeoPost(post);
+  assert.match(post.html, /video audio transcription/i);
+  assert.match(post.html, /transcribe audio from video/i);
+  assert.match(post.html, /audio and video transcription/i);
+  assert.match(post.html, /The job: speech out of a recording, into clean text/);
+  assert.match(post.html, /Custom vocabulary for names, products, and jargon/);
+  assert.match(post.html, /Post-processing modes for a readable draft/);
+  assert.match(post.html, /Meeting<\/strong> preset/);
+  assert.match(post.html, /does <strong>not<\/strong> attach speaker labels/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.match(post.html, /href="\/docs\/transcription-modes"/);
+  assert.match(post.html, /href="\/en\/blog\/video-transcription-software"/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  assert.doesNotMatch(post.html, /\$0\.10|\$1\.50/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === VIDEO_AUDIO_URL).length,
     1,
   );
 });

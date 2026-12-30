@@ -41,6 +41,11 @@ import {
   keyDeletedEmailText,
   type KeyDeletedEmailData,
 } from "@/lib/templates/key-deleted-email";
+import {
+  paymentReviewEmailHtml,
+  paymentReviewEmailText,
+  type PaymentReviewEmailData,
+} from "@/lib/templates/payment-review-email";
 import { logSentEmail } from "@/src/lib/db-layer";
 
 interface EmailResult {
@@ -227,6 +232,23 @@ export class EmailService {
   }
 
   /**
+   * Tell an admin about a paid top-up that could not be credited (#3020). It
+   * carries only the start of the key.
+   */
+  async sendPaymentReview(data: PaymentReviewEmailData): Promise<EmailResult> {
+    const subject = "A paid HyperWhisper top-up needs your decision";
+    return this.sendWithRetry("payment-review", data.adminEmail, subject, () =>
+      this.deps.send({
+        from: DEFAULT_FROM_EMAIL,
+        to: data.adminEmail,
+        subject,
+        html: paymentReviewEmailHtml(data),
+        text: paymentReviewEmailText(data),
+      }),
+    );
+  }
+
+  /**
    * Shared send-with-retry loop.
    *
    * Treats a resolved `{ error }` from `sendEmail` as a failure (it never
@@ -242,7 +264,8 @@ export class EmailService {
       | "credit-topup"
       | "key-rotated"
       | "key-issued"
-      | "key-deleted",
+      | "key-deleted"
+      | "payment-review",
     customerEmail: string,
     subject: string,
     send: () => Promise<EmailSendOutcome>,

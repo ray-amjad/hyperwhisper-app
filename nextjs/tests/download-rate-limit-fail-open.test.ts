@@ -3,15 +3,16 @@
  * unreachable `recordDownload` still hands the visitor the download link; when
  * the limiter refuses, the TOO_MANY_REQUESTS reply is unchanged.
  *
- * The REAL `server/api/routers/download.ts` and `lib/rate-limit-gate.ts` run,
- * driven through tRPC's own `callTRPCProcedure`. Only the collaborators are
+ * The REAL `src/server/http/app/download.ts` and `lib/rate-limit-gate.ts` run,
+ * driven through Hono's request helper. Only the collaborators are
  * replaced (`mock.module`): the rate limiter, the database layer, the email
- * service and Better Auth (which `server/api/trpc.ts` imports).
+ * service and Better Auth (which `src/server/http/app/shared.ts` imports).
  */
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
 
-import { TRPCError, callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { ApiError } from "../src/lib/api/errors";
+import { callDownload } from "./download-screen";
 
 import { captureConsole, moduleMock, moduleUrl, type ConsoleCapture } from "./module-mock";
 
@@ -64,8 +65,6 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: {} },
 });
 
-// A variable specifier, loaded after the mocks above so it binds to them.
-const DOWNLOAD_PATH = "../server/api/routers/download.ts";
 const CLIENT_IP = "203.0.113.7";
 
 let warnings: string[] = [];
@@ -90,16 +89,7 @@ afterEach(() => {
 });
 
 async function recordDownload(): Promise<unknown> {
-  const { downloadRouter } = await import(DOWNLOAD_PATH);
-  return callTRPCProcedure({
-    router: downloadRouter as unknown as AnyRouter,
-    path: "recordDownload",
-    getRawInput: async () => ({ email: "visitor@example.org" }),
-    ctx: { headers: new Headers({ "x-real-ip": CLIENT_IP }), user: null, isAdmin: false },
-    type: "mutation",
-    signal: undefined,
-    batchIndex: 0,
-  });
+  return callDownload("recordDownload","mutation",{email:"visitor@example.org"},CLIENT_IP);
 }
 
 test("download: an unreachable limiter still records the download and returns the link (#2136)", async () => {
@@ -123,7 +113,7 @@ test("download: a refusing limiter still answers TOO_MANY_REQUESTS and records n
   behaviour.limitSuccess = false;
 
   await assert.rejects(recordDownload(), (error: unknown) => {
-    assert.ok(error instanceof TRPCError);
+    assert.ok(error instanceof ApiError);
     assert.equal(error.code, "TOO_MANY_REQUESTS");
     assert.equal(error.message, "Too many requests. Please try again later.");
     return true;
