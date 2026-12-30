@@ -1,5 +1,3 @@
-"use client";
-
 import { m, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 
 /**

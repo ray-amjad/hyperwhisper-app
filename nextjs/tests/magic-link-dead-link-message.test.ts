@@ -5,7 +5,7 @@
  *
  * Before the fix `SignInClient.tsx` sent `authClient.signIn.magicLink()` no
  * `errorCallbackURL`, so Better Auth sent the failure to the `callbackURL`
- * (`/en/user/dashboard?error=INVALID_TOKEN`). `proxy.ts` bounced the
+ * (`/en/user/dashboard?error=INVALID_TOKEN`). the locale middleware bounced the
  * signed-out visitor to `/en/user/sign-in?returnTo=%2Fen%2Fuser%2Fdashboard`,
  * dropping the query, and the sign-in form never read `?error` anyway.
  *
@@ -20,10 +20,10 @@
  * 3. the emailed link is opened once (it signs in), then again, and a second
  *    link is opened after it expired; each dead link's redirect must keep the
  *    error code AND the `returnTo`;
- * 4. that redirect target goes through the REAL `proxy.ts` as a signed-out
+ * 4. that redirect target goes through the REAL the locale middleware as a signed-out
  *    request, which must not bounce it (bouncing is what dropped the query);
  * 5. the REAL `SignInClient` is rendered at that URL, in `en` and `de`, and
- *    must show the translated message on the Email tab.
+ *    must show the translated message above the form.
  *
  * WHAT IT DOES NOT PROVE: the browser hop between steps (cookies, the client
  * commit after the redirect) and the real Postgres adapter. The verify round
@@ -34,8 +34,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { NextIntlClientProvider } from "next-intl";
-import { NextRequest } from "next/server";
+import { IntlProvider } from "use-intl";
 import { createElement, type ReactElement } from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -74,21 +73,17 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
 
 // ---------------------------------------------------------------------------
 // The client side: the same no-DOM render-phase technique as
-// `sign-in-error-announced.test.ts`. When `submitEmailForm` is set, the Email
-// tab button's own `onClick` and then the email form's own `onSubmit` are
-// fired while the component builds them.
+// `sign-in-error-announced.test.ts`. When `submitEmailForm` is set, the form's
+// own `onSubmit` is fired while the component builds it.
 // ---------------------------------------------------------------------------
 
 let searchParams = new URLSearchParams();
 let submitEmailForm = false;
-let switchedTab = false;
 let submitted = false;
 let lastInputId: string | undefined;
 
 interface Props {
   id?: string;
-  children?: unknown;
-  onClick?: () => void;
   onSubmit?: () => void;
 }
 
@@ -97,13 +92,6 @@ function fireSubmit(type: unknown, rawProps: unknown): void {
   const props = rawProps as Props;
 
   if (type === "input") lastInputId = props.id;
-
-  if (!switchedTab && type === "button" && props.children === "Email") {
-    switchedTab = true;
-    props.onClick?.();
-
-    return;
-  }
 
   if (!submitted && type === "form" && lastInputId === "email") {
     submitted = true;
@@ -131,10 +119,12 @@ moduleMock.module("react/jsx-runtime", {
   },
 });
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: () => {} }),
-    useSearchParams: () => searchParams,
+    useNavigate: () => () => {},
+    useSearchParams: () => [searchParams],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -163,7 +153,7 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
   },
 });
 
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 function messages(locale: string): Record<string, Record<string, string>> {
   return JSON.parse(
@@ -176,7 +166,6 @@ function messages(locale: string): Record<string, Record<string, string>> {
 
 async function renderSignIn(locale: string, query: URLSearchParams) {
   searchParams = query;
-  switchedTab = false;
   submitted = false;
   lastInputId = undefined;
   const { default: SignInClient } = (await import(COMPONENT_PATH)) as {
@@ -184,7 +173,7 @@ async function renderSignIn(locale: string, query: URLSearchParams) {
   };
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale,
       messages: messages(locale),
       timeZone: "UTC",
@@ -250,10 +239,10 @@ async function open(
 }
 
 async function signedOutThroughProxy(target: URL) {
-  const { default: proxy } = await import("../proxy");
+  const { localeResponse } = await import("./locale-response");
 
-  return proxy(
-    new NextRequest(target, { headers: { "sec-fetch-dest": "document" } }),
+  return localeResponse(
+    new Request(target, { headers: { "sec-fetch-dest": "document" } }),
   );
 }
 
@@ -278,8 +267,7 @@ function assertShowsMessage(html: string, message: string) {
     html,
     /<div [^>]*role="alert"[^>]*><p [^>]*id="magic-link-error"[^>]*>/,
   );
-  // On the Email tab, with its form there to ask for a new link.
-  assert.match(html, /<button aria-pressed="true"[^>]*>Email<\/button>/);
+  // The form is there, to ask for a new link.
   assert.match(
     html,
     /id="email"[^>]*aria-describedby="magic-link-error"|aria-describedby="magic-link-error"[^>]*id="email"/,
@@ -354,14 +342,13 @@ test("#2070: any other verify failure gets the generic link message", async () =
   assertShowsMessage(html, messages("en").signIn.magicLinkFailed);
 });
 
-test("#2070: no ?error, no message, and the Account Key tab is first", async () => {
+test("#2070: no ?error, no message", async () => {
   const html = await renderSignIn(
     "en",
     new URLSearchParams({ returnTo: RETURN_TO }),
   );
 
   assert.doesNotMatch(html, /magic-link-error/);
-  assert.match(html, /<button aria-pressed="true"[^>]*>Account Key<\/button>/);
 });
 
 test("#2070: every locale carries both messages, translated", () => {

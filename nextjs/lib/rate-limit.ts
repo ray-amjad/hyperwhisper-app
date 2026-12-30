@@ -35,6 +35,20 @@ export const licenseValidateRateLimiter = cloudflareLimiter(
 );
 
 /**
+ * License validate, for calls that carry the shared internal secret, i.e.
+ * HyperWhisper Cloud's own lookups. Per IP too, but one Fly region's lookups
+ * for every user arrive from one address, so they get their own budget: public
+ * callers cannot use it, and the cloud limits what each of its callers may
+ * forward (`license_lookup` in hyperwhisper-cloud/src/middleware/rate-limit.ts).
+ *
+ * 1200 per minute.
+ */
+export const licenseValidateCloudRateLimiter = cloudflareLimiter(
+  "RATE_LIMIT_LICENSE_VALIDATE_CLOUD",
+  60,
+);
+
+/**
  * `GET /api/license/credits` (and its `/api/account/credits` alias), per IP:
  * a key -> balance lookup open to anyone, so the same key-guessing exposure
  * as validate/activate (#2010).
@@ -112,5 +126,19 @@ export const accountKeyRotateRateLimiter = cloudflareLimiter(
  */
 export const accountKeyManageRateLimiter = cloudflareLimiter(
   "RATE_LIMIT_ACCOUNT_KEY_MANAGE",
+  60,
+);
+
+/**
+ * Looking up whose key an app's `/credits` link carries, for a signed-in
+ * visitor (`src/lib/account-link.ts`). The page then names that account, so
+ * this is a key-guessing surface like validate. Counted twice, by user id and
+ * by IP: a new account must not buy a fresh budget. Past it, the page still
+ * asks which account to use, without naming the link's.
+ *
+ * 10 per minute. A person opens such a link once.
+ */
+export const accountLinkRateLimiter = cloudflareLimiter(
+  "RATE_LIMIT_ACCOUNT_LINK",
   60,
 );

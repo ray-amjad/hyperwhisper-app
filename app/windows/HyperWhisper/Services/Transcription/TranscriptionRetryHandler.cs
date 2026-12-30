@@ -34,7 +34,7 @@ public class TranscriptionRetryHandler : IDisposable
 
     /// <summary>
     /// The orchestrator's <c>TranscribeAsync</c>, as the retry calls it: audio path,
-    /// mode, vocabulary, local provider, application context, token.
+    /// mode, vocabulary, local provider, application context, token, recording ID.
     /// </summary>
     internal delegate Task<TranscriptionResult> TranscribeAudio(
         string audioPath,
@@ -42,7 +42,8 @@ public class TranscriptionRetryHandler : IDisposable
         IReadOnlyList<string>? vocabulary,
         ITranscriptionProvider? localTranscriptionProvider,
         ApplicationContext? applicationContext,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? recordingId);
 
     private readonly TranscribeAudio _transcribe;
     private readonly TranscriptionService _localTranscriptionService;
@@ -50,6 +51,7 @@ public class TranscriptionRetryHandler : IDisposable
     private readonly ParakeetTranscriptionService _parakeetTranscriptionService;
     private readonly ParakeetModelService _parakeetModelService;
     private readonly Action<Transcript> _saveTranscript;
+    private readonly Action<Guid, Guid>? _saveRecordingId;
     private bool _disposed;
 
     // =========================================================================
@@ -57,16 +59,21 @@ public class TranscriptionRetryHandler : IDisposable
     // =========================================================================
 
     public TranscriptionRetryHandler()
-        : this(TranscribeWith(TranscriptionRuntime.Orchestrator), SaveTo(HistoryService.Instance))
+        : this(TranscribeWith(TranscriptionRuntime.Orchestrator), SaveTo(HistoryService.Instance),
+            HistoryService.Instance.SaveRecordingId)
     {
     }
 
     /// <summary>
-    /// Test seam (#1037): the two I/O edges of a retry, the transcription and the
-    /// History save, as plain delegates. The local providers stay the shared ones.
+    /// Test seam (#1037): the I/O edges of a retry, the transcription and the History
+    /// saves (the row, a new recording ID), as plain delegates. The local providers stay the shared ones.
     /// </summary>
-    internal TranscriptionRetryHandler(TranscribeAudio transcribe, Action<Transcript> saveTranscript)
+    internal TranscriptionRetryHandler(
+        TranscribeAudio transcribe,
+        Action<Transcript> saveTranscript,
+        Action<Guid, Guid>? saveRecordingId = null)
     {
+        _saveRecordingId = saveRecordingId;
         _transcribe = transcribe ?? throw new ArgumentNullException(nameof(transcribe));
         _saveTranscript = saveTranscript ?? throw new ArgumentNullException(nameof(saveTranscript));
 
@@ -82,15 +89,16 @@ public class TranscriptionRetryHandler : IDisposable
         LoggingService.Info("TranscriptionRetryHandler: Initialized");
     }
 
-    private static TranscribeAudio TranscribeWith(TranscriptionOrchestrator orchestrator) =>
-        (audioPath, mode, vocabulary, localProvider, applicationContext, cancellationToken) =>
+    internal static TranscribeAudio TranscribeWith(TranscriptionOrchestrator orchestrator) =>
+        (audioPath, mode, vocabulary, localProvider, applicationContext, cancellationToken, recordingId) =>
             orchestrator.TranscribeAsync(
                 audioPath,
                 mode,
                 vocabulary: vocabulary,
                 localTranscriptionProvider: localProvider,
                 applicationContext: applicationContext,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken,
+                recordingId: recordingId);
 
     private static Action<Transcript> SaveTo(HistoryService historyService) =>
         transcript => historyService.UpdateTranscript(transcript);
@@ -173,13 +181,15 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
             var result = await _transcribe(
                 transcript.AudioFilePath!,
                 mode,
                 vocabulary,
                 localProvider,
                 null,
-                cancellationToken);
+                cancellationToken,
+                recordingId);
 
             // Update transcript entity with success
             UpdateTranscriptSuccess(transcript, mode, result, modelLabel);
@@ -205,6 +215,36 @@ public class TranscriptionRetryHandler : IDisposable
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    /// <summary>
+    /// The row's recording ID. A row from before the column gets one, saved before the
+    /// send. A refused save must not stop the retry: the ID then lives on the row in memory.
+    /// </summary>
+    private async Task<Guid> EnsureRecordingIdAsync(TranscriptViewModel transcript, CancellationToken cancellationToken)
+    {
+        var entity = transcript.ToEntity();
+        if (entity.RecordingId is { } stored)
+            return stored;
+
+        var recordingId = Guid.NewGuid();
+        entity.RecordingId = recordingId;
+        if (_saveRecordingId is { } save)
+        {
+            // Off the UI thread: a locked database makes the write wait.
+            await Task.Run(() =>
+            {
+                try
+                {
+                    save(entity.Id, recordingId);
+                }
+                catch (Exception ex)
+                {
+                    LoggingService.Warn($"TranscriptionRetryHandler: Could not save the recording ID of transcript {entity.Id}: {ex.GetType().Name}");
+                }
+            }, CancellationToken.None).WaitAsync(cancellationToken);
+        }
+        return recordingId;
+    }
 
     /// <returns>The Parakeet model lease (#1608), or null for Whisper.</returns>
     private async Task<IDisposable?> EnsureLocalModelLoadedAsync(Mode mode, CancellationToken cancellationToken)

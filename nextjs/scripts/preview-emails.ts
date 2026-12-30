@@ -72,14 +72,10 @@ const previews: Preview[] = [
     html: welcomeEmailHtml({
       ...sample,
       downloadUrl: "https://hyperwhisper.com/download",
-      loomVideoUrl: "https://www.loom.com/share/sample",
-      loomThumbnailUrl: "https://hyperwhisper.com/email-assets/welcome-email-thumbnail.png",
     }),
     text: welcomeEmailText({
       ...sample,
       downloadUrl: "https://hyperwhisper.com/download",
-      loomVideoUrl: "https://www.loom.com/share/sample",
-      loomThumbnailUrl: "https://hyperwhisper.com/email-assets/welcome-email-thumbnail.png",
     }),
   },
   {

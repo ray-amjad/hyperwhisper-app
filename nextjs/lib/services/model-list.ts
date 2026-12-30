@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { requestScope } from "@/lib/platform/request-scope";
 
 const USER_AGENT = "HyperWhisper-ModelSync/1.0";
 
@@ -397,18 +397,9 @@ export type ModelListDeps = {
   colo: () => string | undefined;
 };
 
-/**
- * `request.cf.colo` of the Worker request in progress. `getCloudflareContext()`
- * throws outside a Worker request (node tests, `next dev`), which reads as
- * unknown.
- */
 function workerColo(): string | undefined {
-  try {
-    const cf = getCloudflareContext().cf as Record<string, unknown> | undefined;
-    return typeof cf?.colo === "string" ? cf.colo : undefined;
-  } catch {
-    return undefined;
-  }
+  const colo = requestScope()?.cf?.colo;
+  return typeof colo === "string" ? colo : undefined;
 }
 
 /** Strip an API key from text, raw and URL-encoded (fetchGemini encodes it). */

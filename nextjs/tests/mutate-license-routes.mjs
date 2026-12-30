@@ -17,10 +17,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 const TEST = "tests/license-routes.test.ts";
 const CREDIT_TEST = "tests/credit-routes.test.ts";
 
-const VALIDATE = "app/api/license/validate/route.ts";
-const ACTIVATE = "app/api/license/activate/route.ts";
-const CHECKOUT = "app/api/checkout/credits/route.ts";
-const CREDITS = "app/api/license/credits/route.ts";
+const VALIDATE = "src/server/http/api/license/validate/route.ts";
+const ACTIVATE = "src/server/http/api/license/activate/route.ts";
+const CHECKOUT = "src/server/http/api/checkout/credits/route.ts";
+const CREDITS = "src/server/http/api/license/credits/route.ts";
 
 const MUTANTS = [
   {

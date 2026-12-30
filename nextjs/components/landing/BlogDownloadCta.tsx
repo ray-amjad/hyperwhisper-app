@@ -1,5 +1,3 @@
-"use client";
-
 import { DownloadCta, downloadPath } from "@/components/landing/DownloadCta";
 import { BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import { GLASS } from "@/components/landing/dusk-pages";

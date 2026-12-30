@@ -61,7 +61,7 @@ moduleMock.module("react", {
 });
 
 /** `t` reads the real English `faq` messages, so the answers carry real links. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useLocale: () => "en",
     useTranslations: () => (key: string) =>

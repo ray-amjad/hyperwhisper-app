@@ -2,10 +2,10 @@
  * #760: a failed sign-in on `/[locale]/user/sign-in` is announced to a screen
  * reader, and the field at fault says so.
  *
- * `app/[locale]/user/sign-in/SignInClient.tsx` used to paint "Invalid or
- * inactive license key." into a plain `<div>`: no `role="alert"`, no
- * `aria-invalid` on `#license-key`, nothing joining the two. A screen reader
- * user pressed Sign In and heard nothing. This file renders the REAL component
+ * `app/routes/portal/SignInClient.tsx` used to paint the
+ * failure into a plain `<div>`: no `role="alert"`, no `aria-invalid` on the
+ * field, nothing joining the two. A screen reader user pressed the button and
+ * heard nothing. This file renders the REAL component
  * in its failed state and reads those attributes off the served markup.
  *
  * HOW, with no DOM and no click. The render-phase update rule that
@@ -13,12 +13,10 @@
  * called synchronously DURING the component's own render is applied inside one
  * `renderToStaticMarkup`. `react/jsx-runtime` is wrapped (delegating to the
  * real one) so that, when the component builds a `<form>`, that form's own
- * `onSubmit` is called. The submit handlers are `async`, but they run
- * synchronously up to their first `await`; `fetch` (Account Key) and
- * `authClient.signIn.magicLink` (Email) are stubbed to THROW synchronously, so
- * the handler's own `catch` calls the real `setLicenseError` / `setEmailError`
- * inside that same render. The tab switch to Email is the Email tab button's
- * own `onClick`, fired the same way.
+ * `onSubmit` is called. The submit handler is `async`, but it runs
+ * synchronously up to its first `await`; `authClient.signIn.magicLink` is
+ * stubbed to THROW synchronously, so the handler's own `catch` calls the real
+ * `setEmailError` inside that same render.
  *
  * WHAT IT DOES NOT PROVE. Production sets the error after an awaited network
  * answer, from a real submit event, and the repaint is a client commit. That
@@ -31,7 +29,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
-import { NextIntlClientProvider } from "next-intl";
+import { IntlProvider } from "use-intl";
 import { createElement, type ReactElement } from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -42,51 +40,17 @@ const enMessages = JSON.parse(
   readFileSync(new URL("../messages/en.json", import.meta.url), "utf8"),
 ) as Record<string, unknown>;
 
-/**
- * Which failure the next render drives. `null` renders the untouched form;
- * `"email-tab"` (#1311) only fires the Email tab button's `onClick`.
- */
-let scenario: "license-key" | "email" | "email-tab" | null = null;
-/** Steps already fired in this render, so the settle re-render is inert. */
-let switchedTab = false;
+/** Whether the next render submits the form. */
+let submitting = false;
+/** Set once fired in this render, so the settle re-render is inert. */
 let submitted = false;
-/** The id of the last `<input>` built: a form's children are built before it. */
-let lastInputId: string | undefined;
 /** The page's query string for the next render (#2070 reads `?error=`). */
 let searchParams = new URLSearchParams();
 
-interface Props {
-  id?: string;
-  type?: string;
-  children?: unknown;
-  onClick?: () => void;
-  onSubmit?: () => void;
-}
-
-function fireScenario(type: unknown, rawProps: unknown): void {
-  if (scenario === null) return;
-  const props = rawProps as Props;
-
-  if (type === "input") lastInputId = props.id;
-
-  if (
-    (scenario === "email" || scenario === "email-tab") &&
-    !switchedTab &&
-    type === "button" &&
-    props.children === "Email"
-  ) {
-    switchedTab = true;
-    props.onClick?.();
-
-    return;
-  }
-
-  // Only the form that wraps the scenario's own field: on the first render the
-  // Account Key form is built even when the Email tab is about to be selected.
-  if (!submitted && type === "form" && lastInputId === scenario) {
-    submitted = true;
-    props.onSubmit?.();
-  }
+function fireSubmit(type: unknown, props: unknown): void {
+  if (!submitting || submitted || type !== "form") return;
+  submitted = true;
+  (props as { onSubmit?: () => void }).onSubmit?.();
 }
 
 type JsxFn = (type: unknown, props: unknown, key?: unknown) => unknown;
@@ -97,22 +61,24 @@ moduleMock.module("react/jsx-runtime", {
   namedExports: {
     Fragment: realJsxRuntime.Fragment,
     jsx: (type: unknown, props: unknown, key?: unknown) => {
-      fireScenario(type, props);
+      fireSubmit(type, props);
 
       return realJsx(type, props, key);
     },
     jsxs: (type: unknown, props: unknown, key?: unknown) => {
-      fireScenario(type, props);
+      fireSubmit(type, props);
 
       return realJsxs(type, props, key);
     },
   },
 });
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: () => {} }),
-    useSearchParams: () => searchParams,
+    useNavigate: () => () => {},
+    useSearchParams: () => [searchParams],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -136,21 +102,21 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
 
 // A VARIABLE specifier, and deferred: a static import would bind before the
 // `mock.module` calls above, and a literal `.tsx` specifier is a TS5097 error.
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 const UNEXPECTED = "An unexpected error occurred. Please try again.";
 
-async function render(next: typeof scenario): Promise<string> {
-  scenario = next;
+async function render(next: boolean): Promise<string> {
+  submitting = next;
   const { default: SignInClient } = (await import(COMPONENT_PATH)) as {
     default: () => ReactElement;
   };
 
-  // #2070: the component reads its one translated string through next-intl,
-  // so it renders inside the provider `app/[locale]/layout.tsx` gives it.
+  // #2070: the component reads its one translated string through use-intl,
+  // so it renders inside the provider `app/routes/locale.tsx` gives it.
   return renderToStaticMarkup(
     createElement(
-      NextIntlClientProvider,
+      IntlProvider,
       {
         locale: "en",
         messages: enMessages,
@@ -170,53 +136,24 @@ function tagWithId(html: string, id: string): string {
   return match[0];
 }
 
-const realFetch = globalThis.fetch;
-
 beforeEach(() => {
-  scenario = null;
-  switchedTab = false;
+  submitting = false;
   submitted = false;
-  lastInputId = undefined;
   searchParams = new URLSearchParams();
-  globalThis.fetch = (() => {
-    throw new Error("offline");
-  }) as typeof fetch;
-});
-
-test.after(() => {
-  globalThis.fetch = realFetch;
 });
 
 test("an untouched form marks nothing invalid and announces nothing", async () => {
-  const html = await render(null);
-  const input = tagWithId(html, "license-key");
+  const html = await render(false);
+  const input = tagWithId(html, "email");
 
   assert.doesNotMatch(input, /aria-invalid/);
   assert.doesNotMatch(input, /aria-describedby/);
   assert.doesNotMatch(html, /role="alert"/);
-  assert.doesNotMatch(html, /id="license-key-error"/);
-});
-
-test("a failed Account Key sign-in is announced as an alert", async () => {
-  const html = await render("license-key");
-
-  assert.ok(html.includes(UNEXPECTED), "the failure never reached the markup");
-  assert.match(
-    html,
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="license-key-error"[^>]*>An unexpected error/,
-  );
-});
-
-test("a failed Account Key sign-in marks #license-key invalid and described", async () => {
-  const html = await render("license-key");
-  const input = tagWithId(html, "license-key");
-
-  assert.match(input, /aria-invalid="true"/);
-  assert.match(input, /aria-describedby="license-key-error"/);
+  assert.doesNotMatch(html, /id="email-error"/);
 });
 
 test("a failed magic-link send is announced as an alert", async () => {
-  const html = await render("email");
+  const html = await render(true);
 
   assert.ok(html.includes(UNEXPECTED), "the failure never reached the markup");
   assert.match(
@@ -226,79 +163,17 @@ test("a failed magic-link send is announced as an alert", async () => {
 });
 
 test("a failed magic-link send marks #email invalid and described", async () => {
-  const html = await render("email");
+  const html = await render(true);
   const input = tagWithId(html, "email");
 
   assert.match(input, /aria-invalid="true"/);
   assert.match(input, /aria-describedby="email-error"/);
 });
 
-/**
- * #1311 ADDS the sign-in method switcher pins. The Account Key / Email buttons
- * showed the active method by background colour only. Each button now carries
- * `aria-pressed`, and the wrapper is a `role="group"` named "Sign-in method"
- * (`aria-label`: the page is English-only, hard-coded copy). The buttons stay
- * toggle buttons, not `role="tab"` (that needs arrow-key roving focus and
- * `aria-controls` panels). Whether Chromium computes the group name and the
- * [pressed] state is the verify round's job.
- */
+test("the page asks for an email and nothing else", async () => {
+  const html = await render(false);
 
-/** The opening tag of the switcher, the one `role="group"` element. */
-function switcherTag(html: string): string {
-  const tag = /<div[^>]*\srole="group"[^>]*>/.exec(html)?.[0];
-
-  assert.ok(tag, "no role=group element in the markup");
-
-  return tag;
-}
-
-/** Each switcher button's text and `aria-pressed` value, in document order. */
-function switcherButtons(
-  html: string,
-): Array<{ text: string; pressed: string | null }> {
-  const start = html.indexOf(switcherTag(html));
-  const end = html.indexOf("</div>", start);
-  const buttons = Array.from(
-    html.slice(start, end).matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g),
-  );
-
-  return buttons.map((m) => ({
-    text: m[2].replace(/<[^>]+>/g, ""),
-    pressed: /\saria-pressed="([^"]+)"/.exec(m[1])?.[1] ?? null,
-  }));
-}
-
-test("#1311: the method switcher is a group named Sign-in method", async () => {
-  const html = await render(null);
-  const tag = switcherTag(html);
-
-  assert.equal(/\saria-label="([^"]+)"/.exec(tag)?.[1], "Sign-in method");
-  assert.equal(
-    Array.from(html.matchAll(/\srole="group"/g)).length,
-    1,
-    "expected exactly one group",
-  );
-});
-
-test("#1311: on load only Account Key is pressed", async () => {
-  const buttons = switcherButtons(await render(null));
-
-  assert.deepEqual(buttons, [
-    { text: "Account Key", pressed: "true" },
-    { text: "Email", pressed: "false" },
-  ]);
-});
-
-test("#1311: after a click on Email only Email is pressed", async () => {
-  const html = await render("email-tab");
-  const buttons = switcherButtons(html);
-
-  assert.deepEqual(buttons, [
-    { text: "Account Key", pressed: "false" },
-    { text: "Email", pressed: "true" },
-  ]);
-  // The click really switched the panel, and drove no submit.
-  assert.match(html, /id="email"/);
-  assert.doesNotMatch(html, /id="license-key"/);
-  assert.doesNotMatch(html, /role="alert"/);
+  assert.equal(Array.from(html.matchAll(/<input\b/g)).length, 1);
+  assert.match(tagWithId(html, "email"), /type="email"/);
+  assert.doesNotMatch(html, /Account Key/);
 });

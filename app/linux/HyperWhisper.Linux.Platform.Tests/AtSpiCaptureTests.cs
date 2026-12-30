@@ -194,6 +194,43 @@ static class AtSpiCaptureTests
     }
 
     /// <summary>
+    /// #3349: on Hyprland a click on the overlay's Stop button gives the overlay the focus, so no field is
+    /// focused at paste time. The overlay gives it up first, and the paste waits for a field to report it.
+    /// Where it may paste is unchanged: only the captured field, never another one or a password field.
+    /// </summary>
+    public static async Task PasteWaitsForReleasedFocus()
+    {
+        var cases = new (string Name, bool Released, AtSpiFocusInfo? Back, TextInjectionOutcome Expected)[]
+        {
+            ("the captured field", true, Clear("42:0.1"), TextInjectionOutcome.Pasted),
+            ("another field of the same app", true, Clear("42:0.2"), TextInjectionOutcome.CopiedToClipboard),
+            ("another app", true, Clear("77:0.1"), TextInjectionOutcome.CopiedToClipboard),
+            ("a password field", true, Secure("42:0.1"), TextInjectionOutcome.SecureFieldSkipped),
+            ("no field", true, null, TextInjectionOutcome.CopiedToClipboard),
+            // Nothing of ours had the focus: one walk decides, as before.
+            ("the captured field, but nothing was released", false, Clear("42:0.1"), TextInjectionOutcome.CopiedToClipboard),
+        };
+        foreach (var (name, released, back, expected) in cases)
+        {
+            var releases = 0;
+            // The capture, then two walks with nothing focused, then the field that gets the focus back.
+            var query = new ScriptedAtSpiQuery(call => Answer(call switch { 1 => Clear("42:0.1"), 2 or 3 => null, _ => back }));
+            var uinput = new FakeUInput(true);
+            using var service = NewWayland(new FakeClipboard("old"), uinput, query);
+            service.FocusReturnLimit = TimeSpan.FromMilliseconds(back is null ? 300 : 5_000);
+            service.ReleaseOwnFocus = () => { releases++; return ValueTask.FromResult(released); };
+            service.CaptureTarget();
+            service.StartSession();
+            await WaitForCallsAsync(query, 1);
+            var outcome = await service.InjectTranscriptAsync("transcript");
+            Assert.True(outcome == expected, $"focus back on {name}: {outcome}, expected {expected}");
+            Assert.Equal(expected == TextInjectionOutcome.Pasted ? 1 : 0, uinput.PasteCalls);
+            Assert.Equal(1, releases);
+            if (!released) Assert.Equal(2, query.Calls);
+        }
+    }
+
+    /// <summary>
     /// A paste into a verified target costs one walk at the hotkey and two at paste time (focus plus
     /// secure state from one walk, then the re-check after the clipboard write). It was three at paste time.
     /// </summary>

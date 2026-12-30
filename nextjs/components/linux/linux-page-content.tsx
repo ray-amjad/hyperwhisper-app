@@ -11,7 +11,7 @@ import {
   Plus,
   Terminal,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { BTN_GLASS, BTN_LG, BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import {
@@ -25,8 +25,8 @@ import { DuskPage, PageHero, delay } from "@/components/landing/DuskPage";
 import linuxLatest from "@/public/linux-latest.json";
 
 // The /linux landing page body. It reads the `linuxPage` namespace with
-// useTranslations, which works in a server component and under a
-// NextIntlClientProvider alike, so a test can render it in every locale.
+// useTranslations, which works during server rendering and under a
+// IntlProvider alike, so a test can render it in every locale.
 //
 // It is a Dusk sub-page (DuskPage + PageHero, the tokens in landing/dusk*.ts)
 // built from plain markup and a native <details> FAQ, so it ships no client

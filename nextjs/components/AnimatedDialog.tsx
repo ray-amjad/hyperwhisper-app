@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { m, useIsPresent } from "framer-motion";
 

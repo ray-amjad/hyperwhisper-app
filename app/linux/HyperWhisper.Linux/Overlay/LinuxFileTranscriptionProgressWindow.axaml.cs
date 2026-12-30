@@ -36,6 +36,7 @@ internal sealed partial class LinuxFileTranscriptionProgressWindow : Window
         _track = this.FindControl<Border>("ProgressTrack");
         _fill = this.FindControl<Border>("ProgressFill");
 
+        LinuxOverlayWindowPolicy.TryApply(this);
         Opened += (_, _) =>
         {
             LinuxOverlayWindowPolicy.TryApply(this);

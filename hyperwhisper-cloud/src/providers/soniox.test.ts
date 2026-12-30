@@ -109,6 +109,73 @@ function readErrorResponse(status: number): Response {
   }), { status, headers: { 'content-type': 'application/json' } });
 }
 
+describe('transcribeWithSoniox — reading a finished transcript', () => {
+  /** Answers the transcript GETs in order; the last answer repeats. */
+  function mockTranscriptReads(...answers: Array<() => Response>) {
+    const calls = mockSonioxFlow({ pollBodies: [completedPoll()] });
+    const routed = globalThis.fetch;
+    let reads = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await routed(input as never, init as never);
+      if (String(input) !== `${JOB_URL}/transcript`) return response;
+      reads += 1;
+      return answers[Math.min(reads, answers.length) - 1]!();
+    }) as typeof fetch;
+    return { calls, reads: () => reads };
+  }
+
+  test.each([
+    ['a 429', () => jsonResponse({}, 429)],
+    ['a 500', () => jsonResponse({}, 500)],
+    ['a cut body', () => readErrorResponse(200)],
+  ])('%s is retried, and the job is created once', async (_label, bad) => {
+    const { calls, reads } = mockTranscriptReads(bad, () => jsonResponse({ text: 'hola' }));
+
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    expect(result.text).toBe('hola');
+    expect(result.durationSeconds).toBe(120);
+    expect(reads()).toBe(2);
+    expect(calls.filter((c) => c.url === CREATE_URL).length).toBe(1);
+    // Never deleted before it was read.
+    const order = calls.map((c) => `${c.method} ${c.url}`);
+    expect(order.indexOf(`DELETE ${JOB_URL}`)).toBeGreaterThan(order.lastIndexOf(`GET ${JOB_URL}/transcript`));
+  }, 10_000);
+
+  test('a transcript that never reads gives up after three tries', async () => {
+    const { reads } = mockTranscriptReads(() => jsonResponse({}, 500));
+    await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow(ProviderUnavailableError);
+    expect(reads()).toBe(3);
+  }, 10_000);
+
+  test('no new try starts once the retry window has passed', async () => {
+    const realNow = performance.now;
+    let skippedMs = 0;
+    performance.now = () => realNow.call(performance) + skippedMs;
+    try {
+      const { reads } = mockTranscriptReads(() => {
+        skippedMs += 21_000;
+        return jsonResponse({}, 500);
+      });
+      await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow(ProviderUnavailableError);
+      expect(reads()).toBe(1);
+    } finally {
+      performance.now = realNow;
+    }
+  }, 10_000);
+
+  test.each([
+    [401, {}],
+    [402, {}],
+    [403, {}],
+    [404, {}],
+    [429, { error: { code: 'insufficient_quota' } }],
+  ])('a %i %j is not retried', async (status, body) => {
+    const { reads } = mockTranscriptReads(() => jsonResponse(body, status));
+    await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow();
+    expect(reads()).toBe(1);
+  }, 10_000);
+});
+
 describe('transcribeWithSoniox — configuration', () => {
   test('a missing SONIOX_API_KEY throws before any upstream call', async () => {
     delete process.env.SONIOX_API_KEY;

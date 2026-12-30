@@ -24,7 +24,9 @@ public sealed record PortableTranscriptionResult(
     string? PostProcessedText = null,
     string? PostProcessingProvider = null,
     TextInjectionOutcome? InjectionOutcome = null,
-    TranscriptionTimestamps? Timestamps = null)
+    TranscriptionTimestamps? Timestamps = null,
+    // Another provider answered than the one the mode asks for.
+    bool ServedByFallback = false)
 {
     public bool IsSuccess => Failure is null && !string.IsNullOrWhiteSpace(Text);
 

@@ -2,11 +2,6 @@
 // dangerouslySetInnerHTML on www.hyperwhisper.com, so it passes this
 // allow-list before it is stored (the webhook) and again before it is rendered
 // (getBlogPost), which also covers rows stored before the sanitiser (#2009).
-//
-// Server-only by use: the webhook route and src/content/blog.ts (which imports
-// "server-only") are its only callers. It does not import "server-only"
-// itself, because the webhook tests load the real route under node --test,
-// where that package does not resolve.
 import sanitizeHtml from "sanitize-html";
 
 /** An iframe survives only when its src starts with one of these (Ray, #2009). */

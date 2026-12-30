@@ -1,9 +1,7 @@
 /**
  * Which Better Auth HTTP routes the website leaves mounted.
  *
- * A license-key sign-in (`./auth-license-key-plugin.ts`) mints an ordinary
- * session cookie, the same shape as a magic-link session. Better Auth then
- * serves its whole built-in surface to that cookie: list and revoke sessions,
+ * Better Auth serves its whole built-in surface to any session cookie: list and revoke sessions,
  * update the user, change the email, delete the user, rewrite the session.
  * The portal never calls those routes. Desktop, Linux and iOS clients never
  * call `/api/auth/*` at all — they use `/api/license/*` — so the only callers
@@ -11,7 +9,6 @@
  *
  * - `POST /sign-in/magic-link` and `GET /magic-link/verify` — email sign-in
  *   (`SignInClient`, the account-key rotation card)
- * - `POST /sign-in/license-key` — account-key sign-in (`SignInClient`)
  * - `GET` and `POST /get-session` — `authClient.useSession()` and the deferred
  *   rolling refresh (`SessionRefresher`, `src/lib/auth.ts`)
  * - `POST /sign-out` — `authClient.signOut()` in the portal header
@@ -34,7 +31,6 @@
 export const ENABLED_AUTH_PATHS = [
   "/get-session",
   "/magic-link/verify",
-  "/sign-in/license-key",
   "/sign-in/magic-link",
   "/sign-out",
 ] as const;

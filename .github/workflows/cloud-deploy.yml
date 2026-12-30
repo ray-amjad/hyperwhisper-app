@@ -48,13 +48,9 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
-      # Gate the deploy on typecheck + unit tests — previously nothing ran
-      # before `fly deploy`.
-      - name: Typecheck + unit tests
-        run: |
-          bun install --frozen-lockfile
-          bun run typecheck
-          bun test src
+      # For the smoke test below. Types and unit tests run before the merge
+      # (tools/check.sh), not here.
+      - run: bun install --frozen-lockfile
 
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
 

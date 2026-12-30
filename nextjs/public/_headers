@@ -26,3 +26,6 @@
 # can be cached forever. Vercel sent the same header for these files.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

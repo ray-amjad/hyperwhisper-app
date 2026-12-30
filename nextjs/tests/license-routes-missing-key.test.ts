@@ -60,6 +60,8 @@ const ROUTES: {
     required: {
       valid: false,
       error: "License key is required",
+      code: "license_key_required",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required",
       reason: "bad_request",
     },
   },
@@ -70,6 +72,8 @@ const ROUTES: {
     required: {
       valid: false,
       error: "License key is required",
+      code: "license_key_required",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required",
       reason: "bad_request",
     },
   },
@@ -77,7 +81,7 @@ const ROUTES: {
     name: "deactivate",
     path: "/api/license/deactivate",
     load: loadDeactivateRoute as unknown as Load,
-    required: { success: false, error: "License key is required" },
+    required: { success: false, error: "License key is required", code: "license_key_required", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required" },
   },
 ];
 

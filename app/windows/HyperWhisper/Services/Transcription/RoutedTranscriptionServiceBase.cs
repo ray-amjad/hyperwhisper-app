@@ -96,6 +96,13 @@ public abstract class RoutedTranscriptionServiceBase : ITranscriptionProvider, I
         string? language = null,
         IReadOnlyList<string>? vocabulary = null,
         CancellationToken cancellationToken = default)
+        => TranscribeAsync(
+            new TranscriptionRequest(audioPath, language, vocabulary, RequestedModelId ?? "", CustomPrompt: null),
+            cancellationToken);
+
+    public Task<string> TranscribeAsync(
+        TranscriptionRequest request,
+        CancellationToken cancellationToken = default)
     {
         // Uses the shared HttpClient so all HW-Cloud-routed providers
         // (HW Cloud, Azure-MAI, Google-Chirp) coalesce HTTP/2 connections
@@ -104,11 +111,12 @@ public abstract class RoutedTranscriptionServiceBase : ITranscriptionProvider, I
             HyperWhisperRoutedTranscriptionClient.SharedClient,
             SttProviderHeader,
             Name,
-            audioPath,
-            language,
-            vocabulary,
+            request.AudioPath,
+            request.Language,
+            request.Vocabulary,
             cancellationToken,
-            model: ResolveRoutedModel());
+            model: ResolveRoutedModel(),
+            recordingId: request.RecordingId);
     }
 
     // Nothing to release: the HttpClient is process-wide shared and must not be

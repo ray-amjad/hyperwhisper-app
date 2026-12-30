@@ -11,7 +11,7 @@
  * never touched, or was abandoned near the cap rather than drained.
  *
  * Mocks: the Stripe route harness installs the Stripe client, service and env
- * mocks. The blog route also needs the database and `next/cache` stand-ins
+ * mocks. The blog route also needs the database and cache stand-ins
  * that `blog-webhook-harness.ts` installs, but that harness mocks the env
  * module too, and one process cannot mock a module twice, so the two blog
  * stand-ins are registered here and the blog token lives on the Stripe
@@ -19,7 +19,6 @@
  */
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { NextRequest, NextResponse } from "next/server";
 
 import {
   behaviour,
@@ -54,13 +53,13 @@ moduleMock.module(moduleUrl("../src/db/index.ts"), {
   },
 });
 
-moduleMock.module("next/cache", {
-  namedExports: { revalidatePath: () => undefined },
+moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
+  namedExports: { expirePage: async () => true },
 });
 
-const loadBlogRoute = () => import("@/app/api/webhooks/add-blog-post/route");
+const loadBlogRoute = () => import("@/src/server/http/api/webhooks/add-blog-post/route");
 const loadDeactivateRoute = () =>
-  import("@/app/api/license/deactivate/route");
+  import("@/src/server/http/api/license/deactivate/route");
 
 const MB = 1024 * 1024;
 const BLOG_TOKEN = ["blog", "bearer", "for", "bounded", "body"].join("-");
@@ -146,13 +145,13 @@ function streamRequest(
   url: string,
   body: ReadableStream<Uint8Array>,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(url, {
+): Request {
+  return new Request(url, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
     duplex: "half",
-  } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
+  } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
 const STRIPE_URL = "https://hyperwhisper.test/api/webhooks/stripe";
@@ -174,9 +173,9 @@ describe("readBoundedText", () => {
     const req = plainRequest(probe.stream, { "content-length": "101" });
     const result = await readBoundedText(req, 100);
 
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
-    assert.deepEqual(await result.json(), { error: "Payload too large" });
+    assert.deepEqual(await result.json(), { error: "Payload too large", code: "payload_too_large" });
     assert.equal(probe.pulls, 0);
   });
 
@@ -194,7 +193,7 @@ describe("readBoundedText", () => {
   it("refuses one streamed byte over the cap", async () => {
     const probe = countingStream(101, 7);
     const result = await readBoundedText(plainRequest(probe.stream), 100);
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
   });
 
@@ -203,7 +202,7 @@ describe("readBoundedText", () => {
     const text = "€".repeat(40);
     const req = plainRequest(chunkStream([new TextEncoder().encode(text)]));
     const result = await readBoundedText(req, 100);
-    assert.ok(result instanceof NextResponse, "120 bytes must not pass a 100-byte cap");
+    assert.ok(result instanceof Response, "120 bytes must not pass a 100-byte cap");
     assert.equal(result.status, 413);
   });
 
@@ -220,7 +219,7 @@ describe("readBoundedText", () => {
     const probe = countingStream(Infinity, 1024);
     const result = await readBoundedText(plainRequest(probe.stream), 10 * 1024);
 
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
     assert.equal(probe.cancelled, true);
     assert.ok(probe.bytesSent <= 11 * 1024, `pulled ${probe.bytesSent} bytes`);
@@ -240,7 +239,7 @@ describe("readBoundedText", () => {
     const lying = plainRequest(countingStream(1000, 100).stream, {});
     lying.headers.set("content-length", "-1");
     const result = await readBoundedText(lying, 100);
-    assert.ok(result instanceof NextResponse);
+    assert.ok(result instanceof Response);
     assert.equal(result.status, 413);
   });
 
@@ -350,7 +349,7 @@ describe("POST /api/webhooks/add-blog-post body bounds", () => {
     const res = await POST(req);
 
     assert.equal(res.status, 413);
-    assert.deepEqual(await res.json(), { error: "Payload too large" });
+    assert.deepEqual(await res.json(), { error: "Payload too large", code: "payload_too_large" });
     assert.ok(probe.bytesSent <= 5 * MB + 64 * 1024, `pulled ${probe.bytesSent} bytes`);
     assert.equal(probe.cancelled, true);
     assert.deepEqual(blogDbCalls, []);
@@ -417,7 +416,7 @@ describe("POST /api/license/deactivate body bounds", () => {
     const body = new TextEncoder().encode(deactivateBody(16 * 1024));
     const res = await POST(streamRequest(DEACTIVATE_URL, chunkStream([body])));
     assert.equal(res.status, 200);
-    assert.equal((await res.json()).success, true);
+    assert.equal((await res.json() as {success:boolean}).success, true);
   });
 
   it("keeps the 400 for a body that is not JSON", async () => {
@@ -428,6 +427,8 @@ describe("POST /api/license/deactivate body bounds", () => {
     assert.deepEqual(await res.json(), {
       success: false,
       error: "Invalid request body",
+      code: "invalid_json",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
     });
   });
 });

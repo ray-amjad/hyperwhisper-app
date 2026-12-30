@@ -4,11 +4,12 @@
  *
  * The helper is tested on the issue's cases and on the live chip vocabulary;
  * then both real pages are rendered to static markup, with the blog loader
- * and the next-intl Link mocked (neither resolves under node --test).
+ * and the localized Link mocked (neither resolves under node --test).
  */
 import assert from "node:assert/strict";
+import {loaderArgs} from "./loader-args";
 import { before, describe, test } from "node:test";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { formatTagLabel } from "../src/content/blog-tags";
@@ -107,16 +108,12 @@ moduleMock.module(moduleUrl("../src/i18n/navigation.ts"), {
 });
 
 // The post page ends with BlogDownloadCta, which opens the site-wide download
-// modal; the provider is mounted in app/[locale]/providers.tsx, not here.
+// modal; the provider is mounted in app/providers.tsx, not here.
 moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
   namedExports: {
     useDownloadModal: () => ({ openModal() {}, openModalFor() {} }),
   },
 });
-
-type Page = (props: {
-  params: Promise<{ locale: string; slug?: string }>;
-}) => Promise<ReactElement>;
 
 function chips(html: string): string[] {
   return Array.from(
@@ -126,23 +123,19 @@ function chips(html: string): string[] {
 }
 
 describe("the chips on both pages", () => {
-  let index: Page;
-  let postPage: Page;
+  let index: typeof import("../app/routes/marketing/blog");
+  let postPage: typeof import("../app/routes/marketing/post");
 
   before(async () => {
-    ({ default: index } = (await import("../app/[locale]/blog/page")) as {
-      default: Page;
-    });
-    ({ default: postPage } = (await import(
-      "../app/[locale]/blog/[slug]/page"
-    )) as { default: Page });
+    index = await import("../app/routes/marketing/blog");
+    postPage = await import("../app/routes/marketing/post");
   });
 
   const expected = ["best AI writing assistant", "HyperWhisper", "Wispr Flow"];
 
   test("/en/blog cards", async () => {
     const html = renderToStaticMarkup(
-      await index({ params: Promise.resolve({ locale: "en" }) }),
+      createElement(index.default,{loaderData:await index.loader(loaderArgs({locale:"en"}))}),
     );
 
     assert.deepEqual(chips(html), expected);
@@ -152,9 +145,7 @@ describe("the chips on both pages", () => {
 
   test("a post's header", async () => {
     const html = renderToStaticMarkup(
-      await postPage({
-        params: Promise.resolve({ locale: "en", slug: post.slug }),
-      }),
+      createElement(postPage.default,{loaderData:await postPage.loader(loaderArgs({locale:"en",slug:post.slug}))}),
     );
 
     assert.deepEqual(chips(html), expected);

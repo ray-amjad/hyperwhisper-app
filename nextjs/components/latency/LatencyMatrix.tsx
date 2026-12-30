@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, MapPin, Pin } from "lucide-react";
 
@@ -161,7 +159,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
   // metric on screen rather than being one number for the whole page.
   const minSamples = minSamplesForMetric(metric);
   // The region list as a value, not an identity: each bucket's matrix builds its
-  // own array, and the props re-cross the RSC boundary, so keying the effect
+  // own array, and the props re-cross the loader boundary, so keying the effect
   // below on `regions` itself would re-run it on every bucket toggle.
   const regionsKey = regions.join(",");
 
@@ -824,7 +822,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                               }`}
                               title={
                                 cell
-                                  ? `${cell.samples.toLocaleString()} attempts — fewer than the ${minSamples.toLocaleString()} this metric needs`
+                                  ? `${cell.samples.toLocaleString("en-US")} attempts — fewer than the ${minSamples.toLocaleString("en-US")} this metric needs`
                                   : "No attempts recorded"
                               }
                               onMouseEnter={() =>
@@ -844,7 +842,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                               isHome ? "ring-1 ring-inset ring-white/50" : ""
                             }`}
                             style={cellStyle(cell.value)}
-                            title={`${row.label} in ${regionCity(region)} — ${cell.samples.toLocaleString()} attempts`}
+                            title={`${row.label} in ${regionCity(region)} — ${cell.samples.toLocaleString("en-US")} attempts`}
                             onMouseEnter={() =>
                               setHover({ vendor: row.vendor, region })
                             }
@@ -872,7 +870,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
             {metric === "errorRate"
               ? "Share of attempts that failed, including ones a fallback provider rescued."
               : "Milliseconds, provider call only."}{" "}
-            A cell needs at least {minSamples.toLocaleString()} attempts to show
+            A cell needs at least {minSamples.toLocaleString("en-US")} attempts to show
             a number
             {metric === "p99"
               ? " — p99 asks for more of them than the other metrics, because a 99th percentile drawn from a small sample is really just its slowest call"

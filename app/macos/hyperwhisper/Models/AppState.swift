@@ -32,6 +32,18 @@ enum NavigationItem: String, CaseIterable, Identifiable {
     /// Identifiable conformance allows this to be used in SwiftUI ForEach
     var id: String { self.rawValue }
 
+    /// Stable, locale-free id for UI tests: "sidebar.<id>" and "page.<id>".
+    var accessibilityID: String {
+        switch self {
+        case .home: return "home"
+        case .modes: return "modes"
+        case .vocabulary: return "vocabulary"
+        case .modelLibrary: return "modelLibrary"
+        case .history: return "history"
+        case .settings: return "settings"
+        }
+    }
+
     /// SF Symbol icon for each navigation item
     /// These are Apple's built-in scalable icons that look great at any size
     var icon: String {
@@ -586,6 +598,7 @@ class AppState: ObservableObject {
             if pendingRetryAudioPath != oldValue {
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
+                pendingRetryRecordingID = nil
             }
         }
     }
@@ -601,6 +614,10 @@ class AppState: ObservableObject {
     /// pending file changes or is cleared (see its `didSet`).
     /// Not `@Published`: no view reads it.
     var pendingRetryFailedRowWrite: Task<NSManagedObjectID?, Never>?
+
+    /// The pending file's recording id (`RecordingID`), for a retry whose
+    /// History row could not be saved.
+    var pendingRetryRecordingID: String?
 
     /// Set when a pending-file retry found that the mode which made the
     /// recording was deleted (#1617). No request was sent; the recording dialog

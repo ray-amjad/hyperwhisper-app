@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Sikkerhedskopien indeholder ingen API-nøgler.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Den gemte API-nøgle blev fjernet for hvert brugerdefineret slutpunkt, hvis adresse er ændret. Indtast den igen.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Nogle brugerdefinerede slutpunkter blev ikke importeret, fordi deres gemte API-nøgle ikke kunne fjernes.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Indstillingerne kunne ikke gendannes.</value>
   </data>

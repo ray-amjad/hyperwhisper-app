@@ -82,15 +82,14 @@ test("a stubbed captureException that throws is swallowed", async () => {
   await assert.doesNotReject(reportClientError("credits.checkout", new Error("x")));
 });
 
-// The six catches #739 names on main. Each must report, under its own stable
+// The catches #739 names. Each must report, under its own stable
 // operation name, before it shows its message.
 const SITES: Array<[string, string]> = [
-  ["app/[locale]/user/sign-in/SignInClient.tsx", "sign_in.license_key"],
-  ["app/[locale]/user/sign-in/SignInClient.tsx", "sign_in.magic_link"],
+  ["app/routes/portal/SignInClient.tsx", "sign_in.magic_link"],
   ["components/credits/CreditsPurchase.tsx", "credits.checkout"],
-  ["app/[locale]/download/page.tsx", "download.linux_latest"],
-  ["app/[locale]/older-versions/page.tsx", "older_versions.fetch"],
-  ["app/[locale]/older-versions/page.tsx", "older_versions.format_date"],
+  ["app/routes/marketing/download.tsx", "download.linux_latest"],
+  ["app/routes/marketing/older-versions.tsx", "older_versions.fetch"],
+  ["app/routes/marketing/older-versions.tsx", "older_versions.format_date"],
 ];
 
 for (const [file, operation] of SITES) {
@@ -106,7 +105,7 @@ for (const [file, operation] of SITES) {
 
 test("the sign-in and checkout reports carry no email or Account Key", () => {
   for (const file of [
-    "app/[locale]/user/sign-in/SignInClient.tsx",
+    "app/routes/portal/SignInClient.tsx",
     "components/credits/CreditsPurchase.tsx",
   ]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");

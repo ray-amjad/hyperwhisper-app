@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const ADMIN_PAGE =
-  "app/[locale]/user/(authenticated)/customers/CustomersClient.tsx";
+  "app/routes/portal/authenticated/customers/CustomersClient.tsx";
 
 const text = readFileSync(ADMIN_PAGE, "utf8").replace(/\r\n/g, "\n");
 

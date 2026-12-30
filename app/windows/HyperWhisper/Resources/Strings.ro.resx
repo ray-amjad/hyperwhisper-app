@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Backup-ul nu conține chei API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Cheia API salvată a fost eliminată pentru fiecare endpoint personalizat a cărui adresă s-a schimbat. Introduceți-o din nou.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Unele endpointuri personalizate nu au fost importate deoarece cheia lor API salvată nu a putut fi eliminată.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Setările nu au putut fi restaurate.</value>
   </data>

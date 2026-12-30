@@ -1,6 +1,6 @@
 /**
  * The shared auth log helpers (#2955): the outcome → console level mapping and
- * the hashed client IP that `logSignIn`, `logMagicLinkVerify` and `logRotate`
+ * the hashed client IP that `logMagicLinkVerify` and `logRotate`
  * all write through.
  */
 import assert from "node:assert/strict";

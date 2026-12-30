@@ -1,5 +1,3 @@
-"use client";
-
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -66,8 +64,8 @@ export interface CloudCreditsCardLabels {
 
 export interface CloudCreditsCardViewProps {
   totalCredits: number;
-  /** Null hides the whole buy block — and with it the error region. */
-  activeLicenseKey: string | null;
+  /** False hides the whole buy block — and with it the error region. */
+  canTopUp: boolean;
   tiers: readonly CloudCreditsTierView[];
   labels: CloudCreditsCardLabels;
   /** Which tier is spinning, or `null`. Any non-null value disarms them all. */
@@ -115,7 +113,7 @@ export interface CloudCreditsCardViewProps {
  */
 export default function CloudCreditsCardView({
   totalCredits,
-  activeLicenseKey,
+  canTopUp,
   tiers,
   labels,
   loadingTier,
@@ -134,7 +132,7 @@ export default function CloudCreditsCardView({
       <div className="mb-5">
         <p className={`${LABEL} mb-2`}>{labels.title}</p>
         <p className="text-[34px] sm:text-[40px] font-semibold leading-none tracking-[-0.035em] text-white tabular-nums">
-          {totalCredits.toLocaleString()}
+          {totalCredits.toLocaleString("en-US")}
         </p>
         {/* No `> 0` test here. The wrapper already made that call and a null
             string IS the answer — same shape as `tier.minutesLabel` below. */}
@@ -145,7 +143,7 @@ export default function CloudCreditsCardView({
         )}
       </div>
 
-      {activeLicenseKey && (
+      {canTopUp && (
         <>
           <div className="grid grid-cols-3 gap-2.5">
             {tiers.map((tier) => {
@@ -233,7 +231,7 @@ export default function CloudCreditsCardView({
 
           {/* #737: the whole point. A refused checkout used to leave the
               customer with a spinner that stopped and nothing else. The region
-              sits UNDER the tier buttons, inside the `activeLicenseKey` guard
+              sits UNDER the tier buttons, inside the `canTopUp` guard
               — there is no buy button to fail without a key. #2286: it
               reveals instead of arriving in one frame; the mt-2 stays inside
               the clip, so a closed wrapper takes no space. */}

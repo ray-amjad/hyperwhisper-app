@@ -1,6 +1,6 @@
 import { isSupportedLocale } from "./locales";
 
-// #1135: pages whose page.tsx calls notFound() for every locale but "en".
+// #1135: pages whose loader returns 404 for every locale but "en".
 // Every locale links to them with a raw /en/... href, so a visit there says
 // nothing about the visitor's language.
 export const ENGLISH_ONLY_REGEX =
@@ -11,17 +11,17 @@ export function isEnglishOnlyPath(pathname: string): boolean {
 }
 
 // #2056: the same pages with no locale prefix (/latency, /blog/<slug>).
-// next-intl would pick the prefix from Accept-Language or NEXT_LOCALE and
+// use-intl would pick the prefix from Accept-Language or NEXT_LOCALE and
 // send a German visitor to /de/latency, a 404.
 const BARE_ENGLISH_ONLY_REGEX = /^\/(latency|choosing-a-model|blog)(\/|$)/;
 
-// The docs (app/docs) are English only and have no locale form at all, so a
+// The docs (app/routes/docs) are English only and have no locale form at all, so a
 // language switch from one goes to the new locale's homepage too. Not part of
 // BARE_ENGLISH_ONLY_REGEX: /docs is never redirected to /en/docs.
 const DOCS_REGEX = /^\/docs(\/|$)/;
 
 /**
- * True for an English-only page's path as next-intl's usePathname() gives it,
+ * True for an English-only page's path as the locale router's usePathname() gives it,
  * with the locale prefix already stripped (`/latency`, `/blog/<slug>`), and
  * for the docs (`/docs/models`).
  */
@@ -31,7 +31,7 @@ export function isEnglishOnlyRoute(pathname: string): boolean {
 
 /**
  * The `/en/...` path for a bare English-only path, else null. A trailing slash
- * is dropped, as next-intl does, so the visit takes one redirect, not two.
+ * is dropped, as use-intl does, so the visit takes one redirect, not two.
  */
 export function englishOnlyRedirectPath(pathname: string): string | null {
   if (!BARE_ENGLISH_ONLY_REGEX.test(pathname)) return null;

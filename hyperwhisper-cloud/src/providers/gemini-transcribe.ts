@@ -47,11 +47,11 @@ import { GEMINI_API_KEY_ENV, readApiKey } from './vendor-api-keys';
 import { AudioTooLargeError, ProviderInputError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
+  classifyProviderHttpError,
   estimateAudioSeconds,
   fetchWithTimeout,
   isExplicitLanguage,
   logProviderEvent,
-  providerHttpError,
   readJson200,
   splitVocabularyTerms,
 } from './utils';
@@ -259,18 +259,16 @@ export async function transcribeWithGeminiTranscribe(
   }, context, INTERACTIONS_TIMEOUT_MS);
 
   if (!response.ok) {
-    if (response.status === 400) {
-      // Peek at a clone so providerHttpError below still owns the body it logs.
-      // `classifierText` is for the auth test only; never logged (#2163).
-      const { fields, classifierText } = await readUpstreamError(response.clone());
-      if (looksLikeAuthFailure(classifierText)) {
-        logProviderEvent(provider, 'http_error', {
-          model, ...upstreamErrorLogFields(fields), kind: 'auth',
-        }, context);
-        throw new Error('Gemini API key is invalid or unauthorized');
-      }
+    // Read once, never a clone: a clone's body read is not bounded.
+    // `classifierText` is for the auth test only; never logged (#2163).
+    const upstreamError = await readUpstreamError(response);
+    if (response.status === 400 && looksLikeAuthFailure(upstreamError.classifierText)) {
+      logProviderEvent(provider, 'http_error', {
+        model, ...upstreamErrorLogFields(upstreamError.fields), kind: 'auth',
+      }, context);
+      throw new Error('Gemini API key is invalid or unauthorized');
     }
-    throw await providerHttpError(provider, response, startedAt, context, {
+    throw classifyProviderHttpError(provider, upstreamError, startedAt, context, {
       label: 'Gemini 3.5 Transcribe',
       authStatuses: [401, 403],
       authMessage: 'Gemini API key is invalid or unauthorized',

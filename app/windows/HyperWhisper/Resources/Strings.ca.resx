@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>La còpia de seguretat no conté cap clau d'API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>S'ha eliminat la clau d'API desada de cada punt final personalitzat amb una adreça nova. Torna-la a introduir.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Alguns punts finals personalitzats no s'han importat perquè no s'ha pogut eliminar la seva clau d'API desada.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>No s'ha pogut restaurar la configuració.</value>
   </data>

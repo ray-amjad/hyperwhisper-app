@@ -1,6 +1,6 @@
 import { retryWithBackoff } from '../lib/utils';
 import { buildCorrectionRequest, type CorrectionRequestPayload } from './llm-contract';
-import { LLMMissingKeyError, LLMRequestError, LLMTimeoutError } from './llm-errors';
+import { LLMMissingKeyError, LLMRequestError, LLMTimeoutError, isOutOfCreditsError } from './llm-errors';
 import { requestAnthropicChat } from './anthropic';
 import { requestOpenAICompatibleChat, type OpenAICompatChatResult, type OpenAICompatProvider } from './openai-compat-chat';
 import { defaultModelFor, isAllowedLLMModel, LLM_PROVIDERS, type LLMProvider } from '../lib/llm-models';
@@ -88,7 +88,8 @@ export function resolveLLMModel(provider: LLMProvider, request: Request): string
  * retry would only make the caller wait that long again before the fallback
  * provider gets its turn. An upstream-returned 504, any other non-2xx and a
  * network error are still retried. A missing API key (LLMMissingKeyError) is
- * not retried either: the env does not change between attempts.
+ * not retried either: the env does not change between attempts. Nor is an
+ * out-of-credits refusal: our account is still empty a second later.
  *
  * `retryRateLimit: false` also refuses a 429 (#1568). The caller sets it when a
  * fallback provider is next: the vendor has just said no, and the fallback has
@@ -97,6 +98,7 @@ export function resolveLLMModel(provider: LLMProvider, request: Request): string
  */
 function isRetryableLLMError(error: Error, retryRateLimit = true): boolean {
   if (error instanceof LLMTimeoutError || error instanceof LLMMissingKeyError) return false;
+  if (isOutOfCreditsError(error)) return false;
   if (!retryRateLimit && error instanceof LLMRequestError && error.status === 429) return false;
   return true;
 }
@@ -135,12 +137,14 @@ export async function callWithRetry(
  * Check if an error should trigger provider fallback: an LLMRequestError with a
  * 5xx or a 429 status (#1565). A 429 is the provider rate-limiting us, and the
  * fallback vendor has its own, separate rate limit, so a different vendor does
- * fix it. Every other 4xx is our own bad request and stays excluded: a
- * different vendor would reject it too.
+ * fix it. So does a refusal because our account is out of credits, whatever its
+ * status: the fallback vendor bills another account. Every other 4xx is our own
+ * bad request, key or spend limit and stays excluded. The privacy policy lists
+ * these cases, so a new one needs a policy change first.
  */
 export function shouldFallback(error: unknown): boolean {
   if (!(error instanceof LLMRequestError)) return false;
-  return error.status === 429 || (error.status >= 500 && error.status <= 599);
+  return error.status === 429 || (error.status >= 500 && error.status <= 599) || isOutOfCreditsError(error);
 }
 
 export { buildCorrectionRequest };

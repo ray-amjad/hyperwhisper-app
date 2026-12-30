@@ -1,12 +1,12 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import RotateAccountKeyView, { issueRefusal } from "./RotateAccountKeyView";
 import { useKeyAction } from "./use-key-action";
 
 import { MAX_LIVE_ACCOUNT_KEYS } from "@/lib/account-key-limits";
-import { api } from "@/lib/trpc/client";
+import { ApiError } from "@/src/lib/api/errors";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 interface IssueAccountKeyControlProps {
   /**
@@ -23,6 +23,8 @@ interface IssueAccountKeyControlProps {
    * disabled with the reason.
    */
   liveKeyCount: number;
+  /** Hands over the new key, for the one time it is shown. */
+  onIssued: (made: { id: string; key: string }) => void;
   /**
    * The card's one success line, if this control posted it (see
    * `key-card-notice.ts`), and how to post or clear it.
@@ -36,9 +38,9 @@ interface IssueAccountKeyControlProps {
  * confirmation, the `customer.issueAccountKey` mutation, the email step-up
  * and the translated copy. The markup is `RotateAccountKeyView`.
  *
- * After an issue the new row is added to the `licensesWithCredits` cache at
- * once (it shares the account balance of the rows already there), then the
- * list is refetched.
+ * After an issue the full new key goes to the dashboard (`onIssued`), which
+ * shows it once, and the list, which holds only the start of each key, is
+ * refetched.
  *
  * What each refusal leaves on screen is `issueRefusal` in the view.
  */
@@ -46,11 +48,12 @@ export default function IssueAccountKeyControl({
   emailProven,
   email,
   liveKeyCount,
+  onIssued,
   notice,
   onNotice,
 }: IssueAccountKeyControlProps) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const utils = useQueryClient();
   const { phase, setPhase, error, onRefusal, viewHandlers } = useKeyAction({
     email,
     emailProven,
@@ -58,32 +61,16 @@ export default function IssueAccountKeyControl({
     linkSentKey: "issueLinkSent",
   });
 
-  const issue = api.customer.issueAccountKey.useMutation({
+  const issue = useMutation({
+    mutationFn: customer.issueAccountKey,
     onSuccess: (data) => {
-      utils.customer.licensesWithCredits.setData(undefined, (prev) => {
-        if (!prev || prev.licenses.length === 0) return prev;
-        const [sibling] = prev.licenses;
-
-        return {
-          ...prev,
-          licenses: [
-            {
-              ...sibling,
-              id: data.id,
-              key: data.key,
-              status: data.status,
-              createdAt: data.createdAt,
-            },
-            ...prev.licenses,
-          ],
-        };
-      });
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
       setPhase("idle");
       onNotice(t("issued"));
+      onIssued({ id: data.id, key: data.key });
     },
     onError: (err) => {
-      onRefusal(issueRefusal(err.data?.code), { max: MAX_LIVE_ACCOUNT_KEYS });
+      onRefusal(issueRefusal(err instanceof ApiError ? err.code : undefined), { max: MAX_LIVE_ACCOUNT_KEYS });
     },
   });
 

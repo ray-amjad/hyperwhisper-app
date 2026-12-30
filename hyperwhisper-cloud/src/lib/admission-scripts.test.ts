@@ -14,6 +14,7 @@ import {
   type RateLimitStore,
 } from '../middleware/rate-limit';
 import { createUpstashCreditHoldStore, holdKeys, toMilliCredits } from './credit-hold-store';
+import { licenseCacheKey } from './license-cache-key';
 import { roundToTenth } from './utils';
 
 const MINUTE = 60_000;
@@ -36,7 +37,7 @@ function random(seed: number): () => number {
 }
 
 async function cacheEntry(entry: unknown, key: string = KEY): Promise<void> {
-  await redis.send('SET', `license:${key}`, typeof entry === 'string' ? entry : JSON.stringify(entry));
+  await redis.send('SET', licenseCacheKey(key), typeof entry === 'string' ? entry : JSON.stringify(entry));
 }
 
 const valid = (extra: Record<string, unknown> = {}) => ({ isValid: true, credits: 100, cachedAt: 'x', ...extra });

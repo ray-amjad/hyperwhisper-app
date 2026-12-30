@@ -235,6 +235,9 @@ var tests = new (string Name, Func<Task> Run)[]
     }),
     ("inline base64 audio bodies assemble prefix + base64(file) + suffix", TestInlineBase64BodyAsync),
     ("a Cloud upload asks for HTTP/2, falling back to HTTP/1.1", TestCloudUploadPrefersHttp2Async),
+    ("the account key goes to HyperWhisper Cloud in a header, never in a URL or to another provider", TestAccountKeyHeaderAsync),
+    ("an account key that is not a legal header value is Unauthorized without a request", TestIllegalAccountKeyAsync),
+    ("a followed redirect does not carry the account key", TestRedirectDropsAccountKeyAsync),
     ("typed multipart files survive the C# binding and keep audio file-backed", TestTypedMultipartFileAsync),
     // The no-speech diagnostic (issue #291). Windows and macOS both delegate
     // measurement, classification and Sentry grouping here, and neither head's
@@ -615,6 +618,109 @@ static async Task TestCloudUploadPrefersHttp2Async()
     {
         File.Delete(audio);
     }
+}
+
+static async Task TestAccountKeyHeaderAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var provider in new[]
+        {
+            CloudTranscriptionProvider.HyperWhisperCloud, CloudTranscriptionProvider.AzureMai,
+            CloudTranscriptionProvider.GoogleChirp, CloudTranscriptionProvider.OpenAi,
+            CloudTranscriptionProvider.Deepgram, CloudTranscriptionProvider.ElevenLabs,
+        })
+        {
+            var usesAccount = provider is CloudTranscriptionProvider.HyperWhisperCloud
+                or CloudTranscriptionProvider.AzureMai or CloudTranscriptionProvider.GoogleChirp;
+            var handler = new RecordingHandler((_, _) => Json("{\"text\":\"hello\"}"));
+            using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing);
+            await service.TranscribeAsync(new CloudTranscriptionRequest(
+                provider, audio, "", Language: "en", BaseUrl: usesAccount ? "https://routing.test" : null));
+
+            var sent = handler.LastRequest!;
+            Assert.False(sent.RequestUri!.AbsoluteUri.Contains("test-license-key"));
+            var carriesKey = sent.Headers.Any(header => header.Value.Any(value => value.Contains("test-license-key")));
+            Assert.Equal(usesAccount, carriesKey);
+            if (usesAccount)
+                Assert.Equal("Bearer test-license-key", sent.Headers.Authorization!.ToString());
+        }
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+static async Task TestIllegalAccountKeyAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var key in new[] { "two words", "key\r\nX-Evil: 1", "key\0", "clé" })
+        {
+            var handler = new RecordingHandler((_, _) => Json("{\"text\":\"never\"}"));
+            using var service = new CloudTranscriptionService(
+                handler, new FixedCredentials(new CloudCredential(null, key, "test-device")), Sharing);
+            var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+                CloudTranscriptionProvider.HyperWhisperCloud, audio, "", BaseUrl: "https://routing.test"));
+            Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, result.Failure!.Code);
+            Assert.True(handler.LastRequest is null);
+        }
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+/// <summary>
+/// Over real loopback sockets with the handler the Linux head uses: the first host
+/// gets the key on the wire, the host it redirects to does not.
+/// </summary>
+static async Task TestRedirectDropsAccountKeyAsync()
+{
+    var audio = TempWaveAudio();
+    using var first = StartLoopback(out var firstUrl);
+    using var second = StartLoopback(out var secondUrl);
+    try
+    {
+        using var service = new CloudTranscriptionService(new HttpClientHandler(), new StaticCredentials(), Sharing);
+        var transcription = service.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.HyperWhisperCloud, audio, "", BaseUrl: firstUrl));
+
+        var original = await first.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        var originalKey = original.Request.Headers["Authorization"];
+        original.Response.StatusCode = 302;
+        original.Response.RedirectLocation = secondUrl + "elsewhere";
+        original.Response.Close();
+
+        var followed = await second.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        var followedKey = followed.Request.Headers["Authorization"];
+        followed.Response.Close("{\"text\":\"done\"}"u8.ToArray(), willBlock: false);
+        await transcription;
+
+        Assert.Equal("Bearer test-license-key", originalKey!);
+        Assert.True(followedKey is null);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+static HttpListener StartLoopback(out string url)
+{
+    using (var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0))
+    {
+        probe.Start();
+        url = $"http://127.0.0.1:{((IPEndPoint)probe.LocalEndpoint).Port}/";
+    }
+    var listener = new HttpListener();
+    listener.Prefixes.Add(url);
+    listener.Start();
+    return listener;
 }
 
 /// <summary>

@@ -5,7 +5,6 @@
  * replaced; with no PostHog key set, nothing leaves the process.
  */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import test from "node:test";
 
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -19,18 +18,6 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env },
 });
 
-// "server-only" resolves only inside a Next build; load it as an empty module
-// here, the way blog-db-error.test.ts does (installed after mock.module).
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const originalLoad = nodeModule._load;
-
-nodeModule._load = function (request, ...rest) {
-  if (request === "server-only") return {};
-
-  return originalLoad.call(this, request, ...rest);
-};
 
 // No top-level await here: tsx compiles tests as CommonJS.
 async function load() {

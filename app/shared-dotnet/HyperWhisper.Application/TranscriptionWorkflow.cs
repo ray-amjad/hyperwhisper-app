@@ -579,6 +579,9 @@ public sealed class TranscriptionWorkflow : IDisposable
         RetryCancellationSnapshot? retryCancellation = null)
     {
         var transcript = existingTranscript ?? NewTranscript(audioPath, duration, request);
+        // One id for every send of this recording; a retried row brings its own.
+        var recordingId = transcript.RecordingId ??= Guid.NewGuid();
+        request = request with { RecordingId = recordingId };
         try
         {
             if (existingTranscript is null)
@@ -776,6 +779,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 && !string.Equals(transformed.Value, audioPath, StringComparison.Ordinal)
                     ? transformed.Value
                     : null;
+            transcript.RecordingId = null; // retired by the save that stores the final text
             await SaveCompletedTranscriptAsync(transcript, replacement, operation.Token).ConfigureAwait(false);
             await SaveUnsavedRowsAsync().ConfigureAwait(false);
             lock (_sync)
@@ -799,12 +803,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
         {
+            transcript.RecordingId = recordingId;
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
         }
         catch (Exception)
         {
+            // The final text is not saved, so the next retry is still this recording.
+            transcript.RecordingId = recordingId;
             return await CompleteTerminalFailureAsync(
                 transcript,
                 PersistenceErrorCode,
@@ -876,6 +883,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 rawText,
                 request.SelectedMode!,
                 request.ApplicationContext,
+                request.RecordingId,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -924,7 +932,10 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
-        TranscriptionLabels.Stamp(transcript, modelLabel);
+        // The label names the mode's model. When a fallback answered, that is the model that
+        // failed; the provider text above names both, so History shows that instead.
+        if (result.ServedByFallback) TranscriptionLabels.Clear(transcript);
+        else TranscriptionLabels.Stamp(transcript, modelLabel);
     }
 
     /// <summary>
