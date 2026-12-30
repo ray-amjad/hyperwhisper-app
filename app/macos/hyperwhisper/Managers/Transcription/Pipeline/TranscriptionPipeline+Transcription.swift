@@ -27,6 +27,7 @@ extension TranscriptionPipeline {
     ///
     /// - Parameters:
     ///   - audioURL: URL of the audio file to transcribe
+    ///   - vadTrimmed: True only when the file is VAD's accepted output.
     ///   - mode: Transcription mode with settings
     ///   - recordingSession: Optional recording session for tracking
     ///   - applicationContext: Optional app context captured at recording start
@@ -35,6 +36,7 @@ extension TranscriptionPipeline {
     /// - Returns: Full transcription result with both raw and processed text
     func transcribeWithDetails(
         audioURL: URL,
+        vadTrimmed: Bool = false,
         mode: Mode?,
         recordingSession: RecordingSession? = nil,
         applicationContext: ApplicationContext? = nil,
@@ -318,6 +320,7 @@ extension TranscriptionPipeline {
                 do {
                     outcome = try await provider.transcribeDetailed(
                         audioURL: audioURL,
+                        vadTrimmed: vadTrimmed,
                         language: languageArg,
                         mode: mode,
                         vocabulary: vocabulary,

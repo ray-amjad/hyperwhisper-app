@@ -131,6 +131,21 @@ actor WhisperContext {
         sampleCount > carryOverSampleLimit ? 0 : defaultValue
     }
 
+    /// Match LocalWhisperService's measured margin and buckets (#1006). Turbo
+    /// repeats or invents sentences on shortened non-English clips (#3200).
+    static func audioContext(samples: [Float], encoderLayers: Int32, decoderLayers: Int32) -> Int32 {
+        guard !samples.isEmpty, !(encoderLayers == 32 && decoderLayers == 4) else { return 0 }
+        let frames = (samples.count + 319) / 320  // 50 frames/s at 16 kHz
+        let context = (frames + 256 + 127) / 128 * 128
+        // A shortened window can turn digital silence into speech.
+        guard context < 1500, samples.contains(where: { abs($0) >= 1e-4 }) else { return 0 }
+        return Int32(context)
+    }
+
+    static func looksRunaway(characters: Int, sampleCount: Int) -> Bool {
+        Double(characters) > 50 + 25 * Double(sampleCount) / 16_000
+    }
+
     // MARK: - Factory Method
     
     /// Create a new WhisperContext by loading a model from disk
@@ -267,6 +282,13 @@ actor WhisperContext {
         // (#1559). The vocabulary prompt rides the same carry-over, so it is kept
         // only for a recording that fits in one window.
         params.n_max_text_ctx = Self.maxTextContext(sampleCount: samples.count, default: params.n_max_text_ctx)
+        if !params.detect_language {
+            params.audio_ctx = Self.audioContext(
+                samples: samples,
+                encoderLayers: whisper_model_n_audio_layer(context),
+                decoderLayers: whisper_model_n_text_layer(context)
+            )
+        }
         params.single_segment = false   // Allow multiple segments
         params.temperature = temperature // Use provided temperature (default 0.0)
 
@@ -314,7 +336,7 @@ actor WhisperContext {
         // the pointers and using them afterwards is undefined behavior (the backing
         // storage may move). We bind language and prompt (when present) and then run
         // the transcription at the innermost level.
-        func runTranscription() -> Bool {
+        func runOnce() -> Bool {
             var ok = true
             withExtendedLifetime(abortSignal) {
                 samples.withUnsafeBufferPointer { samplesBuffer in
@@ -329,6 +351,22 @@ actor WhisperContext {
                 }
             }
             return ok
+        }
+
+        func runTranscription() -> Bool {
+            guard runOnce() else { return false }
+            guard params.audio_ctx > 0, abortSignal?.isTriggered != true else { return true }
+            // A shortened window can loop. Retry once before reading the kept
+            // text and timestamps, while both C strings are still bound.
+            var characters = 0
+            for i in 0..<whisper_full_n_segments(context) {
+                if let text = whisper_full_get_segment_text(context, i) {
+                    characters += String(cString: text).utf16.count
+                }
+            }
+            guard Self.looksRunaway(characters: characters, sampleCount: samples.count) else { return true }
+            params.audio_ctx = 0
+            return runOnce()
         }
 
         func withPrompt(_ body: () -> Bool) -> Bool {

@@ -1565,6 +1565,8 @@ static async Task LocalWhisperTimestampsRoute()
         "portable timestamp preference did not reach local Whisper");
     Assert(fixture.Service.LastRequest?.MaxLastTextTokensZero == true,
         "local Whisper still primes each window with the text before it (#1559)");
+    Assert(fixture.Service.LastRequest?.TrimTrailingSilence == true,
+        "timed local Whisper requests must trim trailing silence");
     Assert(result.Timestamps is { Segments.Count: 1, Words.Count: 2 }
         && result.Timestamps.RawText == "Ray GPU route"
         && result.Timestamps.Words![0].Word == "Ray",
@@ -1577,6 +1579,8 @@ static async Task LocalWhisperNoCarryOverWithoutTimestamps()
     var result = await fixture.Transcriber.TranscribeAsync(fixture.AudioPath, "en");
     Assert(result.IsSuccess && fixture.Service.LastRequest is { MaxLastTextTokensZero: true, IncludeWordTimestamps: false },
         "local Whisper still primes each window with the text before it (#1559)");
+    Assert(fixture.Service.LastRequest?.TrimTrailingSilence == true,
+        "local Whisper requests must trim trailing silence");
 }
 
 static async Task WhisperCpuFallbackPolicyIsEnforced()
