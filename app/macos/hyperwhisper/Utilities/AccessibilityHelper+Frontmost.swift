@@ -150,6 +150,9 @@ extension AccessibilityHelper {
     /// remote text fields through the local Accessibility API. They also use clipboard
     /// forwarding that may skip concealed pasteboard items.
     func isRemoteDesktopBundleId(_ bundleId: String) -> Bool {
+        #if DEBUG
+        if bundleId == remoteDesktopBundleIDForTesting { return true }
+        #endif
         let remoteDesktopApps: Set<String> = [
             "com.apple.ScreenSharing",
             "com.apple.RemoteDesktop",

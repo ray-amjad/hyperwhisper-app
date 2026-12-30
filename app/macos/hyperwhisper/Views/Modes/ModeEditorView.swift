@@ -259,12 +259,17 @@ struct ModeEditorView: View {
     /// True while the On-device selection is the mode's missing model.
     private var isShowingMissingLocalModel: Bool {
         provider == .local && missingLocalModelId != nil && model == missingLocalModelId
+            && ModeEditorDefaults.canSelectLocalModel(model, capability: .current)
     }
 
     /// Picker row label: the missing model is marked as not installed.
     private func localPickerLabel(for id: String) -> String {
         let name = displayName(for: id)
         guard id == missingLocalModelId else { return name }
+        // Keep a stored selection without offering a download that cannot help.
+        if !ModeEditorDefaults.canSelectLocalModel(id, capability: .current) {
+            return "\(name) (\("modelLibrary.local.requiresAppleSilicon".localized))"
+        }
         return "modes.model.notInstalledFormat".localized(arguments: name)
     }
 
@@ -623,6 +628,7 @@ struct ModeEditorView: View {
                     Picker("", selection: $model) {
                         ForEach(localPickerModelIds(), id: \.self) { mid in
                             Text(localPickerLabel(for: mid)).tag(mid)
+                                .disabled(!ModeEditorDefaults.canSelectLocalModel(mid, capability: .current))
                         }
                     }
                     .pickerStyle(.menu)

@@ -83,7 +83,7 @@ struct ModesView: View {
             }
         }
         #endif
-        return ids
+        return ids.filter { ModeEditorDefaults.canSelectLocalModel($0, capability: .current) }
     }
 
     /// Every mode's id and name, for the editor's taken-name check (issue #1435).

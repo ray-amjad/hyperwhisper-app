@@ -388,6 +388,12 @@ final class LlamaServerController: ObservableObject {
             throw Error.healthCheckFailed
         }
         guard ready else {
+            // Readiness can observe exit before the termination handler runs.
+            // Drain stderr before failStart invalidates this launch's diagnostics.
+            if !launched.isRunning, let stderrReader {
+                await Self.drainOutput([stderrReader])
+                guard generation == launchGeneration else { throw Error.healthCheckFailed }
+            }
             // Keep the real reason. The termination handler ("Exit code N") or
             // the stderr reader ("Missing runtime dependency") may have set it
             // already; if the process has exited but its handler has not run
@@ -432,6 +438,14 @@ final class LlamaServerController: ObservableObject {
     private func failStart(_ reason: String) {
         stop(reason: .modeChanged)
         state = .failed(reason)
+    }
+
+    /// A grandchild can inherit the pipes, so EOF must never hold up a failed start indefinitely.
+    private static func drainOutput(_ readers: [RuntimeOutputReader]) async {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(1))
+        while readers.contains(where: { !$0.isFinished }), ContinuousClock.now < deadline {
+            do { try await Task.sleep(nanoseconds: 50_000_000) } catch { return }
+        }
     }
 
     private func evictForMemoryPressure(generation: UInt64) {
@@ -711,18 +725,8 @@ final class LlamaServerController: ObservableObject {
                     return
                 }
 
-                // Give the readers a bounded moment to reach EOF, so
-                // llama-server's last lines (and a missing-library hint) are
-                // seen before the crash is recorded. Bounded, because a
-                // grandchild that inherited a pipe keeps it open past this
-                // exit, and then EOF never comes.
                 let readers = [self.stdoutReader, self.stderrReader].compactMap { $0 }
-                let deadline = Date().addingTimeInterval(1)
-                while readers.contains(where: { !$0.isFinished }), Date() < deadline {
-                    try? await Task.sleep(nanoseconds: 50_000_000)
-                }
-                // Let the line deliveries the readers queued run first.
-                await Task.yield()
+                await Self.drainOutput(readers)
                 // The awaits are suspension points: stop() or a new launch may
                 // have run meanwhile, and then this exit is no longer current.
                 guard self.process === proc else { return }
@@ -784,14 +788,10 @@ final class LlamaServerController: ObservableObject {
         savePIDFile()
 
         stdoutReader = RuntimeOutputReader(pipe: stdoutPipe, label: "stdout") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
         }
         stderrReader = RuntimeOutputReader(pipe: stderrPipe, label: "stderr") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
         }
         return process
     }
@@ -1213,11 +1213,12 @@ private final class RuntimeOutputReader: @unchecked Sendable {
     private var source: DispatchSourceRead?
     /// Guarded by `lock`.
     private var finished = false
+    private var pendingDeliveries = 0
     /// Bytes after the last newline. Touched only on the source's queue.
     private var partialLine: [UInt8] = []
-    private let onLines: @Sendable ([String]) -> Void
+    private let onLines: @MainActor @Sendable ([String]) -> Void
 
-    init(pipe: Pipe, label: String, onLines: @escaping @Sendable ([String]) -> Void) {
+    init(pipe: Pipe, label: String, onLines: @escaping @MainActor @Sendable ([String]) -> Void) {
         self.onLines = onLines
         let queue = DispatchQueue(label: "com.hyperwhisper.llama-server.\(label)")
         let descriptor = pipe.fileHandleForReading.fileDescriptor
@@ -1237,11 +1238,19 @@ private final class RuntimeOutputReader: @unchecked Sendable {
         source?.cancel()
     }
 
-    /// True once EOF was read or `cancel()` ran.
+    /// EOF alone is insufficient while the main actor still has lines to process.
     var isFinished: Bool {
         lock.lock()
         defer { lock.unlock() }
-        return finished
+        return finished && pendingDeliveries == 0
+    }
+
+    private func deliver(_ lines: [String]) {
+        lock.withLock { pendingDeliveries += 1 }
+        Task { @MainActor in
+            self.onLines(lines)
+            self.lock.withLock { self.pendingDeliveries -= 1 }
+        }
     }
 
     /// Stops reading. Safe from any thread, at any time, more than once.
@@ -1283,7 +1292,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
         }
         lines.removeAll { $0.isEmpty }
         if !lines.isEmpty {
-            onLines(lines)
+            deliver(lines)
         }
     }
 
@@ -1292,7 +1301,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
             let tail = Self.decode(partialLine)
             partialLine.removeAll()
             if !tail.isEmpty {
-                onLines([tail])
+                deliver([tail])
             }
         }
         cancel()

@@ -187,13 +187,14 @@ struct TruncatedLocalModelTests {
         }
     }
 
-    @Test func rosettaModePreparationExplainsHowToRelaunch() async throws {
+    @Test(arguments: [SystemCapability.needsNativeRelaunch, .unsupported])
+    func modePreparationExplainsUnsupportedHardware(capability: SystemCapability) async throws {
         let persistence = PersistenceController(inMemory: true)
         let mode = Mode(context: persistence.container.viewContext)
         let parakeetModels = ParakeetModelManager()
         let nemotronModels = NemotronModelManager()
-        let parakeet = ParakeetProvider(capability: .needsNativeRelaunch)
-        let nemotron = NemotronProvider(capability: .needsNativeRelaunch)
+        let parakeet = ParakeetProvider(capability: capability)
+        let nemotron = NemotronProvider(capability: capability)
         let coordinator = TranscriptionModelManager(parakeetIsInstalled: { _, _ in true })
         coordinator.setDependencies(
             localProvider: nil, parakeetModelManager: parakeetModels, parakeetProvider: parakeet,
@@ -203,15 +204,22 @@ struct TruncatedLocalModelTests {
         )
         defer { withExtendedLifetime((parakeet, parakeetModels, nemotronModels)) {} }
 
-        for id in [ParakeetModelManager.Constants.v3ModelId, NemotronModelManager.Constants.latinModelId] {
+        var ids = [ParakeetModelManager.Constants.v3ModelId]
+        if capability == .needsNativeRelaunch { ids.append(NemotronModelManager.Constants.latinModelId) }
+        for id in ids {
             mode.model = id
             var message: String?
             coordinator.onStateChange = { if case .error(let text) = $0 { message = text } }
             await coordinator.prepareModel(for: mode, currentState: .idle, cancelTranscription: {})
             let guidance = try #require(message)
-            #expect(guidance.contains("Rosetta"))
-            #expect(guidance.contains("Apple Silicon"))
-            #expect(coordinator.modelReadyState == .needsNativeRelaunch)
+            if capability == .unsupported {
+                #expect(guidance.contains("modelLibrary.local.requiresAppleSilicon".localized))
+                #expect(coordinator.modelReadyState == .none)
+            } else {
+                #expect(guidance.contains("Rosetta"))
+                #expect(guidance.contains("Apple Silicon"))
+                #expect(coordinator.modelReadyState == .needsNativeRelaunch)
+            }
         }
     }
 

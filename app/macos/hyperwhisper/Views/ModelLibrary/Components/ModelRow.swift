@@ -26,6 +26,14 @@ struct ModelRow: View {
         self.onRemoveDamaged = onRemoveDamaged
     }
 
+    // The action cell stays available for removing installed weights.
+    var installedSpeechError: String? {
+        guard model.providerKey == .parakeet || model.providerKey == .nemotron,
+              case .offline(_, true, _) = model.location,
+              case .error(let message) = model.status else { return nil }
+        return message
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             HStack(spacing: 10) {
@@ -58,6 +66,11 @@ struct ModelRow: View {
                     Text(model.providerKey.displayName)
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
+                    if let message = installedSpeechError {
+                        Text(message)
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
                 }
                 Spacer(minLength: 0)
             }

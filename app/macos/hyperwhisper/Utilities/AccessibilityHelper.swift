@@ -111,6 +111,9 @@ public class AccessibilityHelper {
     /// whether the paste target came forward (#2716).
     var frontmostAppOverrideForTesting: (@MainActor () -> (pid: pid_t?, bundleID: String?))?
 
+    /// Treat the test host as a remote desktop client without activating a real one.
+    var remoteDesktopBundleIDForTesting: String?
+
     /// TEST SEAM, Debug builds only. Always nil in the app. When set,
     /// `startRecordingSession()` awaits it in place of
     /// `ClipboardSnapshotReader.shared.snapshot(caller:)`, so a test can hold the

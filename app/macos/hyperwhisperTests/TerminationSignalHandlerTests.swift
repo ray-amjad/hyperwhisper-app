@@ -34,9 +34,9 @@ struct TerminationSignalHandlerTests {
     @Test func theFirstSignalQuitsOnceAndTheDefaultActionComesBack() async throws {
         let quits = Counter()
         let handler = TerminationSignalHandler(signalNumber: SIGUSR2) { quits.increment() }
-        // Never send the signal before it is caught: it would end the test host.
-        let caught = try await Self.waitUntil { Self.isCaught(SIGUSR2) }
-        try #require(caught)
+        // Check synchronously. Waiting here hides a window where SIGUSR2
+        // would still kill the host before the registration callback runs.
+        try #require(Self.isCaught(SIGUSR2))
 
         kill(getpid(), SIGUSR2)
 

@@ -221,14 +221,16 @@ struct LlamaServerControllerLaunchFailureTests {
         .enabled(if: SystemCapability.current == .supported, "the controller only launches on native Apple Silicon"),
         .enabled("Sentry reporting is live on this Mac; a missing library would send a real event", {
             await MainActor.run { SentryService.isReportingEnabled == false }
-        })
+        }),
+        arguments: [false, true]
     )
-    func missingLibraryStaysTheReasonAfterTheExit() async throws {
-        let script = try Self.makeFakeRuntime(body: """
-        echo 'dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib' >&2
-        /bin/sleep 0.5
-        exit 134
-        """)
+    func missingLibraryStaysTheReasonAfterTheExit(delayedEOF: Bool) async throws {
+        // Both runtimes exit immediately. In the second case the last line
+        // has no newline and a grandchild holds the pipe past the first poll.
+        let line = "dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib"
+        let script = try Self.makeFakeRuntime(body: delayedEOF
+            ? "/bin/sleep 0.5 &\nprintf '\(line)' >&2\nexit 134"
+            : "echo '\(line)' >&2\nexit 134")
         defer { try? FileManager.default.removeItem(at: script.deletingLastPathComponent()) }
         let controller = Self.makeController(beside: script)
 
@@ -236,7 +238,7 @@ struct LlamaServerControllerLaunchFailureTests {
             try await controller.ensureRunning(
                 modelId: "fake", modelURL: script, configuration: Self.configuration(executable: script))
         }
-        try await Task.sleep(nanoseconds: 1_000_000_000)
+        #expect(controller.state == .failed("Missing runtime dependency"))
         await Self.mainQueueDrains()
         #expect(controller.state == .failed("Missing runtime dependency"))
         controller.stop()

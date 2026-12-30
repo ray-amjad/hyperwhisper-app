@@ -45,6 +45,37 @@ struct AppleSiliconSpeechEngineTests {
             == .downloadable(progress: 0.4))
     }
 
+    @Test func modePickerExcludesDownloadedAppleSiliconEnginesOnlyOnIntel() {
+        let other = ["base", Qwen3AsrModelManager.Constants.modelId, CohereTranscribeModels.nanoModelId]
+        let downloaded = other + [ParakeetModelManager.Constants.v2ModelId, ParakeetModelManager.Constants.v3ModelId,
+                                  NemotronModelManager.Constants.latinModelId, NemotronModelManager.Constants.multilingualModelId]
+        let intel = downloaded.filter { ModeEditorDefaults.canSelectLocalModel($0, capability: .unsupported) }
+        #expect(intel == other)
+        for capability in [SystemCapability.supported, .needsNativeRelaunch] {
+            #expect(downloaded.allSatisfy { ModeEditorDefaults.canSelectLocalModel($0, capability: capability) })
+        }
+        let stored = ParakeetModelManager.Constants.v3ModelId
+        let edit = ModeEditorDefaults.editModelSelection(storedModel: stored, availableModelIds: intel)
+        #expect(edit.model == stored)
+        #expect(edit.missingLocalModelId == stored)
+        #expect(!ModeEditorDefaults.canSelectLocalModel(edit.model, capability: .unsupported))
+    }
+
+    @Test(arguments: [LibraryProviderKey.parakeet, .nemotron])
+    func installedIntelRowExplainsTheGateAndStillAllowsRemoval(provider: LibraryProviderKey) {
+        let model = LibraryModel(
+            id: "installed", displayName: "Installed", providerKey: provider, kind: .voice,
+            location: .offline(sizeDescription: "1 GB", installed: true, downloadProgress: nil),
+            speed: 5, accuracy: 3, tag: nil,
+            status: AppleSiliconSpeechEngine.rowStatus(.enabled, capability: .unsupported),
+            supportsCustomVocabulary: false, availableViaHyperWhisperCloud: false
+        )
+        let row = ModelRow(model: model, onLockTap: {}, onCloudTap: {})
+        #expect(row.installedSpeechError == "modelLibrary.local.requiresAppleSilicon".localized)
+        #expect(model.allowsOfflineRemoval)
+        #expect(!model.needsRedownload)
+    }
+
     @Test func onboardingOffersIntelOnlyWhisper() {
         let whisper = WhisperModelManager()
         let parakeet = ParakeetModelManager()

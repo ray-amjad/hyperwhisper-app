@@ -18,12 +18,10 @@ final class TerminationSignalHandler {
     ///   delay putting the default action back.
     init(signalNumber: Int32 = SIGTERM, quit: @escaping @Sendable () -> Void) {
         source = DispatchSource.makeSignalSource(signal: signalNumber, queue: .global(qos: .userInitiated))
-        source.setRegistrationHandler {
-            // The source only observes; this stops the default action. An empty
-            // handler, not SIG_IGN: child processes (llama-server) would inherit
-            // an ignored signal, and a caught one goes back to default in them.
-            signal(signalNumber) { _ in }
-        }
+        // Install before resume. Waiting for the registration callback leaves
+        // the default exit action live. A caught signal resets on exec, so
+        // children such as llama-server still get the default action.
+        signal(signalNumber) { _ in }
         source.setEventHandler {
             signal(signalNumber, SIG_DFL)
             quit()

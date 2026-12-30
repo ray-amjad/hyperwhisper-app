@@ -18,8 +18,9 @@ extension AccessibilityHelper {
     /// - Parameter allowBlindPaste: When true, skip AX focus validation and post the paste
     ///   shortcut directly. This uses a simpler clipboard paste strategy and is
     ///   more reliable in terminal hosts that do not expose a standard AX text field.
+    /// - Parameter canPost: Revalidate the target after all focus and keyboard layout reads.
     /// - Returns: true if the key events were posted.
-    func sendPasteCommand(allowBlindPaste: Bool = false) -> Bool {
+    func sendPasteCommand(allowBlindPaste: Bool = false, canPost: () -> Bool = { true }) -> Bool {
         logger.info("📋 Attempting to send paste command (⌘V)...")
 
         guard !TextDeliveryGate.isSuppressed else {
@@ -62,6 +63,7 @@ extension AccessibilityHelper {
         vUp.flags = .maskCommand
 
         logger.debug("   Posting Command down / V down / V up / Command up to .cghidEventTap...")
+        guard canPost() else { return false }
         cmdDown.post(tap: .cghidEventTap)
         vDown.post(tap: .cghidEventTap)
         vUp.post(tap: .cghidEventTap)

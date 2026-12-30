@@ -257,7 +257,7 @@ extension AccessibilityHelper {
                 logger.warning("⚠️ Captured paste target is gone or a different app is frontmost — refusing auto-paste. Text left on clipboard.")
                 // No restoration: nothing was pasted, so the timer would only wipe
                 // the transcript the user now needs for a manual Cmd+V (#783).
-                copyToClipboard(text, skipConcealedType: targetBundleID.map { self.isRemoteDesktopBundleId($0) } ?? false)
+                copyToClipboard(text)
                 keepClipboardSnapshotForNextRecording(transcriptChangeCount: NSPasteboard.general.changeCount,
                                                       settings: settings)
                 // Every branch returns `.noFocusedField` to the caller, which
@@ -352,12 +352,24 @@ extension AccessibilityHelper {
                 try? await Task.sleep(nanoseconds: 150 * 1_000_000) // 150ms
             }
 
-            // Try to paste
-            let pasteSucceeded = MainActorHangTrace.shared.withActive(
+            // Focus can change during the retry or remote forwarding delay, and
+            // again during the command's final Accessibility read.
+            let targetIsFrontmost = {
+                guard let pid = previousAppPID else { return true }
+                targetNotFrontmost = self.isAnotherAppFrontmost(targetPID: pid, targetBundleID: targetBundleID)
+                return !targetNotFrontmost
+            }
+            let pasteSucceeded = targetIsFrontmost() && MainActorHangTrace.shared.withActive(
                 flow: .autoPaste,
                 step: .sendPasteCommand,
-                { self.sendPasteCommand() }
+                { self.sendPasteCommand(canPost: targetIsFrontmost) }
             )
+            if targetNotFrontmost {
+                keepClipboardSnapshotForNextRecording(transcriptChangeCount: transcriptChangeCount,
+                                                      settings: settings)
+                self.reportPasteOutcome(.targetNotFrontmost, attempt: attempt)
+                return .noFocusedField
+            }
             if !pasteSucceeded {
                 // `sendPasteCommand` returns false for five different reasons and
                 // reports none of them back. Re-test the three cheap ones so a

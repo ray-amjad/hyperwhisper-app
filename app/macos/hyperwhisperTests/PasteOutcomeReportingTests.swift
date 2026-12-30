@@ -365,6 +365,59 @@ struct PasteOutcomeReportingTests {
         }
     }
 
+    @Test(.restoreClipboardIsOn, .sentryIsOff,
+          .enabled(if: UserDefaults.standard.bool(forKey: "hideFromClipboardHistory"), "Clipboard concealment is off"))
+    func remoteTargetThatStaysBehindKeepsTheConcealmentMarker() async throws {
+        let helper = AccessibilityHelper.shared
+        try await withSavedPasteState(deliverySuppressed: true, requireAccessibilityUntrusted: false) {
+            helper.remoteDesktopBundleIDForTesting = try #require(NSRunningApplication.current.bundleIdentifier)
+            helper.frontmostAppOverrideForTesting = { (1, "com.example.other") }
+
+            let result = await pasteIntoThisProcess("refused remote transcript")
+            guard case .noFocusedField = result else {
+                Issue.record("Expected refusal, got \(result)")
+                return
+            }
+            let marker = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+            #expect(NSPasteboard.general.types?.contains(marker) == true)
+            #expect(NSPasteboard.general.string(forType: .string) == "refused remote transcript")
+            #expect(helper.activeRestorationWorkItem == nil)
+        }
+    }
+
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func targetLosesFocusAfterComingForwardDuringPolling() async throws {
+        let helper = AccessibilityHelper.shared
+        let reads = CanPasteProbe()
+        let focus = CanPasteProbe()
+        try await withSavedPasteState(deliverySuppressed: true, requireAccessibilityUntrusted: false) {
+            let bundle = try #require(NSRunningApplication.current.bundleIdentifier)
+            helper.remoteDesktopBundleIDForTesting = bundle
+            helper.frontmostAppOverrideForTesting = {
+                reads.calls += 1
+                if reads.calls == 1 || focus.calls > 0 { return (1, "com.example.other") }
+                return (ProcessInfo.processInfo.processIdentifier, bundle)
+            }
+            helper.canPasteOverrideForTesting = {
+                // Both focus checks run synchronously. Switch apps when the
+                // paste yields for remote clipboard forwarding.
+                Task { @MainActor in focus.calls += 1 }
+                return true
+            }
+
+            let result = await pasteIntoThisProcess("focus changed")
+            #expect(focus.calls > 0)
+            #expect(reads.calls >= 3)
+            guard case .noFocusedField = result else {
+                Issue.record("Expected refusal before the suppressed command, got \(result)")
+                return
+            }
+            #expect(helper.activeRestorationWorkItem == nil)
+            #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
+            #expect(NSPasteboard.general.string(forType: .string) == "focus changed")
+        }
+    }
+
     /// A target that comes forward after its settle still gets the paste: the run
     /// goes on to the focus check.
     @Test(.restoreClipboardIsOn, .sentryIsOff)
@@ -1119,6 +1172,7 @@ struct PasteOutcomeReportingTests {
             helper.pastePermissionOverrideForTesting = nil
             helper.canPasteOverrideForTesting = nil
             helper.frontmostAppOverrideForTesting = nil
+            helper.remoteDesktopBundleIDForTesting = nil
             helper.cancelPendingClipboardRestoration()
             helper.currentPasteTask = nil
             helper.originalClipboardData = savedOriginal

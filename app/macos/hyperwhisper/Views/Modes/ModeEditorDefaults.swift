@@ -74,6 +74,14 @@ enum ModeEditorDefaults {
     ]
     private static let whisperOrder: [String] = WhisperModel.allCases.map { $0.rawValue }
 
+    /// Previously downloaded Parakeet and Nemotron weights cannot run on Intel.
+    static func canSelectLocalModel(_ id: String, capability: SystemCapability) -> Bool {
+        capability.isAppleSiliconHardware || (
+            ParakeetModelManager.Constants.canonicalModelId(for: id) == nil
+                && NemotronModelManager.Constants.canonicalModelId(for: id) == nil
+        )
+    }
+
     /// Installed model ids in the order the On-device picker lists them.
     static func sortedLocalModelIds(_ ids: [String]) -> [String] {
         let whisperOffset = nonWhisperOrder.count

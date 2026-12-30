@@ -166,10 +166,7 @@ final class NemotronProvider: TranscriptionProvider {
 
     private let capability: SystemCapability
 
-<<<<<<< HEAD
-=======
     /// - Parameter capability: this Mac's, except in a test.
->>>>>>> origin/percy/fix-3118-macos-small-group
     init(capability: SystemCapability = .current) {
         self.capability = capability
     }
