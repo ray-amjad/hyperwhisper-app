@@ -155,9 +155,8 @@ jobs:
           echo "APT signature explicitly required: $require_apt_signature"
           echo "APT deployment enabled: $deploy_apt"
 
-      # Both probes sit here, directly after the metadata resolve that produces
-      # `publish`/`deploy_apt`, and before the 60-minute build. macOS and
-      # Windows do the same thing at the same point for their R2 credentials.
+      # Check credentials after resolving the release metadata and before the
+      # 60-minute build. macOS and Windows do the same for R2 credentials.
       - name: Verify Cloudflare R2 credentials
         if: steps.release.outputs.publish == 'true'
         shell: bash
@@ -210,24 +209,15 @@ jobs:
           fi
 
           ssh_dir="${RUNNER_TEMP}/apt-ssh-preflight"
-          key_file="${RUNNER_TEMP}/apt-signing-key-preflight.asc"
-          # The import check below runs in a private, throwaway GnuPG home, so
-          # the signing key never lands in the runner's default ~/.gnupg.
-          gnupg_home="$(mktemp -d "${RUNNER_TEMP}/apt-gnupg-preflight.XXXXXXXX")"
-          chmod 0700 "$gnupg_home"
-          export GNUPGHOME="$gnupg_home"
           cleanup() {
-            rm -f -- "$key_file" "$ssh_dir/id" "$ssh_dir/known_hosts"
-            gpgconf --homedir "$gnupg_home" --kill all >/dev/null 2>&1 || true
-            rm -rf -- "$gnupg_home"
+            rm -f -- "$ssh_dir/id" "$ssh_dir/known_hosts"
           }
           trap cleanup EXIT
           install -d -m 0700 "$ssh_dir"
           umask 077
           printf '%s' "$APT_SSH_PRIVATE_KEY" > "$ssh_dir/id"
           printf '%s\n' "$APT_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          printf '%s' "$APT_SIGNING_KEY" > "$key_file"
-          chmod 0600 "$ssh_dir/id" "$ssh_dir/known_hosts" "$key_file"
+          chmod 0600 "$ssh_dir/id" "$ssh_dir/known_hosts"
 
           # Same pinned, non-interactive settings the deploy step uses, so a
           # host-key or BatchMode mismatch surfaces here rather than there.
@@ -243,8 +233,30 @@ jobs:
             exit 1
           fi
 
-          # Prove the signing key actually imports. A truncated or wrong-armour
-          # key passes the non-empty check above and then fails at signing time.
+      - name: Verify APT signing key
+        if: steps.release.outputs.require_apt_signature == 'true'
+        shell: bash
+        env:
+          APT_SIGNING_KEY: ${{ secrets.LINUX_APT_SIGNING_KEY }}
+          DEPLOY_APT: ${{ steps.release.outputs.deploy_apt }}
+        run: |
+          set -euo pipefail
+          key_file="${RUNNER_TEMP}/apt-signing-key-preflight.asc"
+          # The import check below runs in a private, throwaway GnuPG home, so
+          # the signing key never lands in the runner's default ~/.gnupg.
+          gnupg_home="$(mktemp -d "${RUNNER_TEMP}/apt-gnupg-preflight.XXXXXXXX")"
+          chmod 0700 "$gnupg_home"
+          export GNUPGHOME="$gnupg_home"
+          cleanup() {
+            rm -f -- "$key_file"
+            gpgconf --homedir "$gnupg_home" --kill all >/dev/null 2>&1 || true
+            rm -rf -- "$gnupg_home"
+          }
+          trap cleanup EXIT
+          umask 077
+          printf '%s' "$APT_SIGNING_KEY" > "$key_file"
+          chmod 0600 "$key_file"
+
           if ! gpg --batch --homedir "$gnupg_home" --import "$key_file" >/dev/null 2>&1; then
             echo "::error::LINUX_APT_SIGNING_KEY is not an importable GPG key. Re-author it in Infisical (--env=prod)."
             exit 1
@@ -261,7 +273,9 @@ jobs:
             echo "::error::LINUX_APT_SIGNING_KEY must contain a private key that can sign without prompting. Update it in Infisical (--env=prod)."
             exit 1
           fi
-          echo "APT SSH and signing credentials accepted."
+          if [[ "$DEPLOY_APT" == "true" ]]; then
+            echo "APT SSH and signing credentials accepted."
+          fi
 
       - name: Confirm required gates tested this exact commit
         shell: bash

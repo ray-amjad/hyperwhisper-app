@@ -59,12 +59,38 @@ class LinuxWorkflowTests(unittest.TestCase):
             self.assertIn("RUN shared-dotnet.Tests.dll", result.stdout)
             self.assertIn("COVERAGE PASS", result.stdout)
 
-    def test_apt_preflight_requires_a_secret_signing_key(self):
+    def test_apt_signing_without_deployment_checks_only_the_signing_key(self):
+        release = yaml.safe_load((ROOT / ".github/workflows/linux-release.yml").read_text())
+        steps = release["jobs"]["build-package-release"]["steps"]
+        signing = next(s for s in steps if "--list-secret-keys" in s.get("run", ""))
+        ssh = next(s for s in steps if s["name"] == "Verify APT deployment credentials")
+        self.assertEqual(signing["if"], "steps.release.outputs.require_apt_signature == 'true'")
+        self.assertEqual(ssh["if"], "steps.release.outputs.deploy_apt == 'true'")
+        build = next(s for s in steps if s["name"] == "Build release Rust core")
+        self.assertLess(steps.index(signing), steps.index(build))
+        self.assertLess(steps.index(ssh), steps.index(build))
+
+    def test_apt_deployment_probes_ssh(self):
         preflight = step(
             "linux-release.yml", "build-package-release", "Verify APT deployment credentials"
         )
+        with tempfile.TemporaryDirectory() as directory:
+            env = dict(
+                RUNNER_TEMP=directory, APT_SIGNING_KEY="signing",
+                APT_SSH_PRIVATE_KEY="stub", APT_SSH_KNOWN_HOSTS="stub",
+                APT_DEPLOY_USER="test", APT_DEPLOY_HOST="localhost", APT_DEPLOY_PATH=directory,
+            )
+            result = subprocess.run(
+                ["bash", "-c", "ssh() { echo 'SSH probe'; }\n" + preflight],
+                env=env, text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("SSH probe", result.stdout)
+
+    def test_apt_preflight_requires_a_secret_signing_key(self):
+        preflight = step("linux-release.yml", "build-package-release", "Verify APT signing key")
         stub = r"""
-            ssh() { return 0; }
+            ssh() { exit 1; }
             gpgconf() { return 0; }
             gpg() {
                 case " $* " in
@@ -81,11 +107,7 @@ class LinuxWorkflowTests(unittest.TestCase):
         """
         for key in ("invalid", "public", "encryption-only", "signing"):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
-                env = dict(
-                    RUNNER_TEMP=directory, APT_SIGNING_KEY=key,
-                    APT_SSH_PRIVATE_KEY="stub", APT_SSH_KNOWN_HOSTS="stub",
-                    APT_DEPLOY_USER="test", APT_DEPLOY_HOST="localhost", APT_DEPLOY_PATH=directory,
-                )
+                env = dict(RUNNER_TEMP=directory, APT_SIGNING_KEY=key, DEPLOY_APT="false")
                 result = subprocess.run(
                     ["bash", "-c", stub + preflight], env=env, text=True, capture_output=True
                 )
