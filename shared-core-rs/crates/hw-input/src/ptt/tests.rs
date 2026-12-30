@@ -221,6 +221,60 @@ fn push_to_talk_double_lock() {
     assert_eq!(d.state.state, PttState::Idle);
 }
 
+#[test]
+fn fast_double_tap_locks_inside_the_release_debounce() {
+    // The second tap can start or finish after the original 250 ms deadline.
+    for tap_ms in [60, 100, 200] {
+        for mut d in [Driver::linux(true), Driver::macos(true)] {
+            d.press();
+            d.advance(tap_ms);
+            d.release();
+            d.advance(60);
+            d.press();
+            d.advance(tap_ms);
+            d.release();
+            d.advance(5000);
+            assert_eq!(d.state.state, PttState::LatchActive);
+            assert_eq!((d.pressed, d.released), (1, 0));
+        }
+    }
+}
+
+#[test]
+fn spurious_release_keeps_the_original_activation_deadline() {
+    for lock in [false, true] {
+        let mut d = Driver::linux(lock);
+        d.press();
+        d.advance(200);
+        d.release();
+        d.advance(30);
+        d.press();
+        d.advance(19);
+        assert_eq!(d.pressed, 0);
+        d.advance(1);
+        assert_eq!(d.state.state, PttState::PttActive);
+        d.advance(500);
+        assert!(d.state.entered_via_hold);
+        d.release();
+        d.advance(100);
+        assert_eq!((d.pressed, d.released), (1, 1));
+    }
+}
+
+#[test]
+fn lock_window_runs_from_the_first_release() {
+    let mut d = Driver::linux(true);
+    d.press();
+    d.advance(100);
+    d.release();
+    d.advance(1500);
+    assert_eq!(d.reason(), PttReason::LatchTimeoutStopped);
+    d.press();
+    d.advance(90);
+    d.release();
+    assert_ne!(d.state.state, PttState::LatchActive);
+}
+
 /// `PushToTalkHoldDebounce` — a hold activates, a spurious mid-hold release is
 /// swallowed by the debounce, the real release stops, and a quick tap with the
 /// lock turned off does nothing at all.
@@ -638,8 +692,7 @@ fn zero_debounce_commits_the_release_in_one_step() {
 
 /// Windows resolves a debounced release against `GetAsyncKeyState`. When the
 /// hardware says the key is still held, the release is discarded and the
-/// activation delay restarts — including repairing `key_down`, or the restarted
-/// activation timeout would find the key up and refuse to start.
+/// original activation deadline still applies.
 #[test]
 fn hardware_held_key_discards_a_spurious_release_during_activation() {
     let mut d = Driver::linux(false);
@@ -657,7 +710,19 @@ fn hardware_held_key_discards_a_spurious_release_during_activation() {
     assert_eq!(d.state.state, PttState::WaitingForActivation);
 
     d.physically_held = false;
-    d.advance(250);
+    d.advance(150);
+    assert_eq!(d.pressed, 1);
+    assert!(d.state.entered_via_hold);
+}
+
+#[test]
+fn hardware_held_after_the_activation_deadline_starts_immediately() {
+    let mut d = Driver::linux(true);
+    d.press();
+    d.advance(200);
+    d.release();
+    d.physically_held = true;
+    d.advance(100);
     assert_eq!(d.pressed, 1);
     assert!(d.state.entered_via_hold);
 }
@@ -765,9 +830,9 @@ fn every_stop_disarms_interference() {
     d.press();
     d.release();
     d.advance(100);
-    d.advance(1400);
+    d.advance(1300);
     d.press();
-    d.advance(200); // 1600 ms since the first tap: past the window
+    d.advance(190); // 1590 ms since the first release: past the window
     d.release();
     assert_eq!(d.released, 1);
     assert!(!d.interference_armed);

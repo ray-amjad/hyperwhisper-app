@@ -239,13 +239,11 @@ fn cases() -> Vec<Case> {
             transcripts: vec![completed(0, 200, 150.0)],
         },
         Case {
-            name: "a words-without-duration row is clamped to one week of minutes",
-            decision: DOTNET,
-            was: "HomeStatsBarViewModel.cs:30 and HomeStatistics.cs:67 clamp to 7*24*60 \
-                  and the Windows comment says why; macOS had no ceiling, so one such row \
-                  put a five-figure number in the home strip.",
+            name: "untimed imports count towards words and typing time only",
+            decision: NEITHER,
+            was: "Words from an untimed import inflated both average WPM and time saved.",
             typing_speed: 40,
-            transcripts: vec![completed(0, 4_000_000, 0.0)],
+            transcripts: vec![completed(0, 1_000, 600.0), completed(0, 9_000, 0.0)],
         },
         Case {
             name: "a non-finite duration contributes zero seconds instead of poisoning the sum",
@@ -321,7 +319,7 @@ fn cases() -> Vec<Case> {
                   The ceiling is a display rule for the home strip; the statistics page's \
                   per-period estimate keeps the raw figure.",
             typing_speed: 40,
-            transcripts: vec![completed(0, 500_000, 0.0)],
+            transcripts: vec![completed(0, 500_000, 60.0)],
         },
         Case {
             name: "a row dated in the future is bucketed by its own date, not dropped",

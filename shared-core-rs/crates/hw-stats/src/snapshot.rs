@@ -134,11 +134,7 @@ pub fn calculate(
     }
 
     let this_week = week.finish(typing_speed_words_per_minute);
-    let saved_this_week_minutes = displayed_saved_minutes(
-        this_week.word_count,
-        this_week.duration_seconds,
-        typing_speed_words_per_minute,
-    );
+    let saved_this_week_minutes = displayed_saved_minutes(this_week.estimated_time_saved_minutes);
 
     HomeStatsSnapshot {
         this_week,
@@ -153,26 +149,35 @@ pub fn calculate(
 #[derive(Default)]
 struct Accumulator {
     words: u32,
+    // Untimed imports still count towards total words and typing time. Only
+    // compare words with spoken time when both came from the same rows.
+    timed_words: u32,
     duration_seconds: f64,
 }
 
 impl Accumulator {
     fn add(&mut self, words: u32, duration_seconds: f64) {
         self.words = self.words.saturating_add(words);
-        self.duration_seconds += duration_seconds;
+        if duration_seconds > 0.0 {
+            self.timed_words = self.timed_words.saturating_add(words);
+            self.duration_seconds += duration_seconds;
+        }
     }
 
     fn finish(&self, typing_speed_words_per_minute: i32) -> PeriodStats {
         PeriodStats {
             word_count: self.words,
             duration_seconds: self.duration_seconds,
-            average_words_per_minute: average_words_per_minute(self.words, self.duration_seconds),
+            average_words_per_minute: average_words_per_minute(
+                self.timed_words,
+                self.duration_seconds,
+            ),
             estimated_typing_minutes: estimated_typing_minutes(
                 self.words,
                 typing_speed_words_per_minute,
             ),
             estimated_time_saved_minutes: estimated_time_saved_minutes(
-                self.words,
+                self.timed_words,
                 self.duration_seconds,
                 typing_speed_words_per_minute,
             ),
@@ -266,16 +271,34 @@ mod tests {
         let snapshot = calculate(&rows, 40, SATURDAY);
         assert_eq!(snapshot.this_week.duration_seconds, 60.0);
         assert_eq!(snapshot.this_week.word_count, 160);
-        assert!(snapshot.this_week.estimated_time_saved_minutes.is_finite());
-        assert_eq!(snapshot.average_words_per_minute(), 160);
+        assert_eq!(snapshot.this_week.estimated_time_saved_minutes, 0.25);
+        assert_eq!(snapshot.average_words_per_minute(), 50);
     }
 
     #[test]
-    fn a_words_without_duration_row_is_clamped_not_absurd() {
+    fn a_words_without_duration_row_has_no_measurable_saving() {
         let snapshot = calculate(&[row(0, 4_000_000, 0.0)], 40, SATURDAY);
-        assert_eq!(snapshot.saved_this_week_minutes, SAVED_MINUTES_CEILING);
-        // The per-period figure keeps the raw estimate.
-        assert_eq!(snapshot.this_week.estimated_time_saved_minutes, 100_000.0);
+        assert_eq!(snapshot.saved_this_week_minutes, 0);
+        assert_eq!(snapshot.this_week.estimated_time_saved_minutes, 0.0);
+    }
+
+    #[test]
+    fn avg_wpm_ignores_words_with_no_spoken_time() {
+        let rows = [row(0, 1_000, 600.0), row(0, 9_000, 0.0)];
+        let snapshot = calculate(&rows, 40, SATURDAY);
+        assert_eq!(snapshot.average_words_per_minute(), 100);
+        assert_eq!(snapshot.saved_this_week_minutes, 15);
+        for period in [
+            snapshot.this_week,
+            snapshot.this_month,
+            snapshot.this_year,
+            snapshot.all_time,
+        ] {
+            assert_eq!(period.word_count, 10_000);
+            assert_eq!(period.estimated_typing_minutes, 250.0);
+            assert_eq!(period.average_words_per_minute, 100);
+            assert_eq!(period.estimated_time_saved_minutes, 15.0);
+        }
     }
 
     #[test]

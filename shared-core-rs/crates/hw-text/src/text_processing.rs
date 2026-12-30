@@ -157,13 +157,10 @@ fn filler_re() -> &'static Regex {
     //   g4 = following boundary (whitespace run or end "")
     // g1 takes the whole run (not one `\s`) so a line break before the filler
     // is seen whole — a lone `\n` of a `\r\n` pair can't be split off (#2941).
+    // At least one letter must be lowercase. Matching an acronym like ER
+    // would also consume the whitespace needed to remove an adjacent filler.
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?i)(^\s*|\s+)(uh|um|er)(,?)(\s+|$)").unwrap())
-}
-
-fn leading_filler_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?i)^\s*\b(uh|um|er)\b").unwrap())
+    RE.get_or_init(|| Regex::new(r"(^\s*|\s+)([Uu][hm]|[Ee]r|u[HM]|eR)(,?)(\s+|$)").unwrap())
 }
 
 /// What a removed filler (with its boundaries) is replaced by.
@@ -228,10 +225,13 @@ pub fn remove_filler_words(text: &str, language: Option<&str>) -> String {
     // would leave the second once the shared whitespace is consumed.
     let re = filler_re();
     let mut current = text.to_string();
+    let mut stripped_opener = false;
     loop {
         let next = re
             .replace_all(&current, |caps: &regex::Captures| {
-                filler_replacement(&caps[1], &caps[4], caps.get(0).unwrap().start() == 0)
+                let at_start = caps.get(0).unwrap().start() == 0;
+                stripped_opener |= at_start;
+                filler_replacement(&caps[1], &caps[4], at_start)
             })
             .into_owned();
         if next == current {
@@ -241,10 +241,11 @@ pub fn remove_filler_words(text: &str, language: Option<&str>) -> String {
     }
 
     // If a sentence-opening filler was stripped, the next word may now be
-    // lowercase (STT had capitalized the filler as the opener) — restore it.
-    if leading_filler_re().is_match(text) {
+    // lowercase. Restore its capital unless it has its own casing (iPhone).
+    if stripped_opener {
         if let Some(first) = current.chars().next() {
-            if first.is_lowercase() {
+            let mut word = current.chars().take_while(|c| c.is_alphanumeric());
+            if first.is_lowercase() && !word.any(char::is_uppercase) {
                 let upper: String = first.to_uppercase().collect();
                 current = upper + &current[first.len_utf8()..];
             }
