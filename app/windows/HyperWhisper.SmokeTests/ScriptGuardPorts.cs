@@ -733,7 +733,7 @@ internal static class ScriptGuardPorts
             Assert(hiddenBeforeEscape && cancelled, "the first Escape did not reach the transcription");
         });
 
-        run("dictation: file picks and opened files stay blocked through recording startup", () =>
+        run("dictation: a background load or context capture alone does not open the picker", () =>
         {
             var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
             var mode = new Mode { ProviderType = "local" };
@@ -762,7 +762,10 @@ internal static class ScriptGuardPorts
             Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a background load without a recording lost its busy toast");
         });
 
-        run("dictation: a file picked during model loading waits for dictation and keeps the requested mode", () =>
+        run("dictation: a file pick waits and keeps its mode when loading starts during the dialog", () => CheckPick(false));
+        run("dictation: a file pick waits and keeps its mode when loading started before the dialog", () => CheckPick(true));
+
+        static void CheckPick(bool alreadyLoading)
         {
             var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
             var queue = new HyperWhisper.Services.OpenedFiles.OpenedFileQueue(TimeSpan.FromMilliseconds(5));
@@ -779,16 +782,28 @@ internal static class ScriptGuardPorts
             {
                 // A missing model identifies the mode without starting an engine.
                 File.WriteAllBytes(path, new byte[] { 1 });
+                void StartLoading()
+                {
+                    SetField(vm, "_activeRecordingMode", recording);
+                    vm.IsModelLoading = true;
+                }
+                if (alreadyLoading) StartLoading();
+                Assert(vm.CanOfferTrayFileTranscription, "the tray refused the file picker");
                 vm.ShowFileDialogOverride = dialog =>
                 {
                     dialog.FileName = path;
-                    SetField(vm, "_activeRecordingMode", recording);
-                    vm.IsModelLoading = true;
+                    if (!alreadyLoading) StartLoading();
+                    else
+                    {
+                        vm.IsModelLoading = false;
+                        SetField(vm, "_isRecording", true); // Startup finished inside the dialog.
+                    }
                     return true;
                 };
                 vm.TranscribeFileWithModeAsync(pick).GetAwaiter().GetResult();
                 Assert(queue.PendingCount == 1 && toasts.Count == 0, "the pick was lost or ran during startup");
 
+                SetField(vm, "_isRecording", false);
                 SetField(vm, "_selectedMode", recording);
                 vm.IsModelLoading = false;
                 Assert(!vm.CanStartOpenedFile, "the gap after loading released the pick");
@@ -806,7 +821,7 @@ internal static class ScriptGuardPorts
                 queue.Stop();
                 TryDeleteFile(path);
             }
-        });
+        }
 
         run("dictation: a context capture exception releases the file transcription gate", () =>
         {
@@ -1363,7 +1378,7 @@ internal static class ScriptGuardPorts
     /// limit's stop is posted to the UI dispatcher from the timer thread, and the harness
     /// has no message loop of its own.
     /// </summary>
-    private static bool PumpUntil(Func<bool> done, int timeoutMs)
+    internal static bool PumpUntil(Func<bool> done, int timeoutMs)
     {
         var clock = Stopwatch.StartNew();
         var frame = new System.Windows.Threading.DispatcherFrame();

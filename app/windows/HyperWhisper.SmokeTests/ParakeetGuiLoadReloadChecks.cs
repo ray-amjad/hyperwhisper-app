@@ -32,7 +32,7 @@ internal static class ParakeetGuiLoadReloadChecks
             () => OffContext(TimedUnloadAsync));
         run("Parakeet: a preload decodes speech after READY before a queued dictation (#2859)",
             () => OffContext(() => PreloadWarmUpAsync(teardown: false)));
-        run("Parakeet: an empty VAD result or daemon error does not count as a decode (#2859)",
+        run("Parakeet: retry empty VAD once without segmentation, never count a daemon error as a decode (#2859)",
             () => OffContext(async () =>
             {
                 await PreloadWarmUpAsync(false, """{"text":"","duration_ms":15}""");
@@ -50,6 +50,35 @@ internal static class ParakeetGuiLoadReloadChecks
             () => OffContext(LoadAndReloadReportLoadMsAsync));
         run("Parakeet: a requested quit logs Info, an unrequested exit still warns with its code (#3040)",
             () => OffContext(DaemonExitLogLevelAsync));
+        run("Parakeet: a crash after accepting quit still warns (#3040)",
+            () => OffContext(async () =>
+            {
+                using var standIn = new StandInDaemon("crash-on-quit");
+                using var service = standIn.CreateService();
+                await CheckDaemonLoadAsync(standIn, service, null);
+                var daemon = standIn.CurrentProcess!;
+                var logged = new TaskCompletionSource<(bool Warn, string Message)>(TaskCreationOptions.RunContinuationsAsynchronously);
+                service.LogDaemonExit = (warn, message) => logged.TrySetResult((warn, message));
+                service.DisposeModel();
+                service.OnDaemonExited(daemon, EventArgs.Empty);
+                var result = await logged.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert(result.Warn && result.Message.Contains("exit code: 7"), "quit hid a nonzero exit");
+            }));
+        run("Parakeet: a failed kill does not excuse a later exit (#3040)",
+            () => OffContext(async () =>
+            {
+                using var standIn = new StandInDaemon("failed-kill");
+                using var service = standIn.CreateService();
+                await CheckDaemonLoadAsync(standIn, service, null);
+                var daemon = standIn.CurrentProcess!;
+                var logged = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                service.LogDaemonExit = (warn, _) => logged.TrySetResult(warn);
+                ParakeetTranscriptionService.KillDaemonProcess(daemon, _ => throw new InvalidOperationException());
+                Assert(!daemon.HasExited, "failed kill stopped the stand-in");
+                daemon.StandardInput.WriteLine("exit");
+                daemon.StandardInput.Flush();
+                Assert(await logged.Task.WaitAsync(TimeSpan.FromSeconds(5)), "failed kill hid an unrequested exit");
+            }));
         run("Parakeet: an exit during a failed quit write still warns (#3040)",
             () => OffContext(FailedQuitStillWarnsAsync));
     }
@@ -124,8 +153,15 @@ internal static class ParakeetGuiLoadReloadChecks
                 $"the sample got {budget} instead of the normal response budget");
         }
         standIn.SendReady(); // Allow the stand-in to answer the first request.
-        Assert(await preload.WaitAsync(TimeSpan.FromSeconds(10)), "the preload failed");
-        Assert(service.LastWarmUpDecoded == (rejectedReply == null), "wrong warm-up decode outcome");
+        bool decoded = rejectedReply?.Contains("error") != true;
+        Assert(await preload.WaitAsync(TimeSpan.FromSeconds(10)) == decoded && service.LastWarmUpDecoded == decoded,
+            "preload must complete a decode even if VAD first returns empty");
+        if (rejectedReply != null && decoded)
+        {
+            using var retry = System.Text.Json.JsonDocument.Parse(File.ReadAllText(standIn.RetryRequest));
+            Assert(retry.RootElement.GetProperty("command").GetString() == "warmup"
+                && retry.RootElement.GetProperty("audio_path").GetString() == clip, "retry did not bypass VAD for the sample");
+        }
         Assert(await dictation.WaitAsync(TimeSpan.FromSeconds(10)) == "hello", "dictation received the warm-up reply");
         Assert(!File.Exists(clip), "the extracted warm-up clip survived the request");
     }
@@ -169,7 +205,12 @@ internal static class ParakeetGuiLoadReloadChecks
         using var standIn = new StandInDaemon("timed-unload");
         using var service = standIn.CreateService();
         var unloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        service.IdleUnloaded = () => unloaded.TrySetResult();
+        var offsets = Program.SnapshotLogOffsets();
+        service.IdleUnloaded = () =>
+        {
+            unloaded.TrySetResult();
+            throw new IOException(@"private-leaf.wav at D:older\private-leaf.wav");
+        };
         var load = service.InitializeAsync(standIn.ModelDirectory, null);
         var pid = await standIn.WaitStartedAsync();
         standIn.SendReady();
@@ -188,6 +229,12 @@ internal static class ParakeetGuiLoadReloadChecks
             Assert(service.IsAvailable && IsRunning(pid), "idle timer stopped a leased daemon");
         }
         await unloaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var deadline = Stopwatch.StartNew();
+        string log;
+        while (!(log = Program.ReadLogSince(offsets)).Contains("Idle unload failed") && deadline.Elapsed < TimeSpan.FromSeconds(3))
+            await Task.Delay(20);
+        Assert(log.Contains("Idle unload failed") && log.Contains("Exception: IOException") && !log.Contains("private-leaf.wav"),
+            "idle unload logged private exception text or lost the exception type");
         Assert(HasExited(pid) && service.NeedsReload("stand-in-parakeet", null), "the idle daemon stayed warm");
 
         var previous = standIn.CurrentProcess;
@@ -431,6 +478,7 @@ internal static class ParakeetGuiLoadReloadChecks
             _root = NewScratchFolder(name);
             ModelDirectory = Path.Combine(_root, "stand-in-parakeet");
             Directory.CreateDirectory(ModelDirectory);
+            if (name == "crash-on-quit") File.WriteAllText(Path.Combine(_root, "crash"), "");
             if (name == "warm-up")
                 File.WriteAllText(Path.Combine(_root, "hold"), (warmUpReply ?? """{"text":"discard","duration_ms":1}""") + Environment.NewLine);
             File.WriteAllText(Path.Combine(_root, "daemon.cmd"), """
@@ -439,7 +487,8 @@ internal static class ParakeetGuiLoadReloadChecks
                 echo {"status":"ready","provider":"cpu"}
                 :read
                 set /p "line=" || exit /b
-                if not "!line:~2,10!"=="audio_path" exit /b
+                if exist crash exit /b 7
+                if not "!line:~2,10!"=="audio_path" exit /b 0
                 if exist hold (
                     echo !line!>request.tmp
                     move /y request.tmp warm-up.txt >nul
@@ -449,11 +498,17 @@ internal static class ParakeetGuiLoadReloadChecks
                     del hold
                     goto read
                 )
+                if "!line:~-8,6!"=="warmup" (
+                    echo !line!>retry.txt
+                    echo {"text":"discard","duration_ms":1}
+                    goto read
+                )
                 echo {"text":"hello","duration_ms":1}
                 goto read
                 """);
         }
 
+        public string RetryRequest => Path.Combine(_root, "retry.txt");
         public string WarmUpRequest => Path.Combine(_root, "warm-up.txt");
 
         public string ModelDirectory { get; }

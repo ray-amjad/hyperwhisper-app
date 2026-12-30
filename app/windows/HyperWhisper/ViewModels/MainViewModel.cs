@@ -1063,7 +1063,12 @@ public partial class MainViewModel : ViewModelBase
 
         // A failed preload must not abort startup, so the error is reported and
         // dropped here. StartRecordingAsync retries the load and shows the toast.
-        try { await LoadModelAsync(isPreload: true); }
+        try
+        {
+            await LoadModelAsync(isPreload: true);
+            if (mode.LocalEngine != "parakeet" && IsLocalProviderReady(mode))
+                _transcriptionService.PrewarmSelectedModel();
+        }
         catch (Exception ex) { ReportBackgroundModelLoadFailure("startup", mode, ex); }
     }
 
@@ -1812,8 +1817,7 @@ public partial class MainViewModel : ViewModelBase
             }
             else if (!await _parakeetTranscriptionService.TryLoadIfIdleAsync(modelDirectory, language))
             {
-                // A job came in on the daemon after the check above.
-                LoggingService.Info("LoadParakeetModelAsync: A job took the Parakeet daemon first; skipped the preload");
+                LoggingService.Info("LoadParakeetModelAsync: Parakeet preload did not complete");
                 if (unloaded) return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
                 UpdateModelStatus();
                 if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
@@ -2289,6 +2293,12 @@ public partial class MainViewModel : ViewModelBase
 
             // Reserve before checking readiness so an idle reload cannot replace the model.
             UpdateParakeetLease(recordingMode);
+
+            // After idle shutdown, overlap native loading with context capture
+            // and microphone setup as well as the recording itself.
+            if (recordingMode.ProviderType != "cloud" && recordingMode.LocalEngine != "parakeet"
+                && IsLocalProviderReady(recordingMode))
+                _transcriptionService.PrewarmSelectedModel();
 
             // Capture application context BEFORE showing overlay (overlay steals focus).
             // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).

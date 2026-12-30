@@ -95,7 +95,7 @@ public partial class ParakeetTranscriptionService
     internal bool LastWarmUpDecoded { get; private set; }
 
     // The preload owns the transcription lock. A dictation arriving after
-    // READY queues behind this one exchange. Silence would be dropped by VAD.
+    // READY queues behind the warm-up. Silence would be dropped by VAD.
     private async Task WarmUpParakeetAsync(CancellationToken teardown)
     {
         LastWarmUpDecoded = false;
@@ -109,24 +109,32 @@ public partial class ParakeetTranscriptionService
             teardown.ThrowIfCancellationRequested();
             var timeout = ComputeResponseTimeout(
                 ResponseFloorSeconds(_isQwen3, _isOnline), TryGetAudioDurationSeconds(clip));
-            await WriteRequestAsync(clip).ConfigureAwait(false);
-            read = _stdoutReader!.ReadLineAsync();
-            var line = await read.WaitAsync(timeout, WarmUpClock, teardown).ConfigureAwait(false);
-            if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
-
-            LoggingService.Debug($"ParakeetTranscriptionService: Warm-up reply: {DescribeDaemonResponse(line)}");
-            // VAD can return empty text without ever running the encoder. Reject
-            // that sample, but leave the aligned pipe available for real audio.
-            try
+            // Retry an empty VAD result once, decoding the entire sample.
+            // The command applies only to this request, never to dictation.
+            for (var attempt = 0; attempt < 2; attempt++)
             {
+                teardown.ThrowIfCancellationRequested();
+                await WriteRequestAsync(clip, warmUp: attempt == 1).ConfigureAwait(false);
+                read = _stdoutReader!.ReadLineAsync();
+                var line = await read.WaitAsync(timeout, WarmUpClock, teardown).ConfigureAwait(false);
+                if (line == null) throw new IOException("The daemon closed stdout during warm-up.");
+
+                LoggingService.Debug($"ParakeetTranscriptionService: Warm-up reply: {DescribeDaemonResponse(line)}");
                 using var reply = JsonDocument.Parse(line);
                 var root = reply.RootElement;
-                LastWarmUpDecoded = root.ValueKind == JsonValueKind.Object
-                    && !root.TryGetProperty("error", out _)
-                    && root.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(text.GetString());
+                if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _)
+                    || !root.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String)
+                    return;
+                if (!string.IsNullOrWhiteSpace(text.GetString()))
+                {
+                    LastWarmUpDecoded = true;
+                    return;
+                }
             }
-            catch (JsonException) { /* A malformed line also fails the warm-up. */ }
+        }
+        catch (JsonException)
+        {
+            // A malformed reply is not a successful decode.
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException)
         {

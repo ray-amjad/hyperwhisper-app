@@ -679,16 +679,15 @@ public class BackupService
         // Snapshot existing words once, keyed by trimmed lowercase Word.
         // Last-writer-wins if the DB already contains case-variant duplicates.
         var existingByWord = new Dictionary<string, VocabularyItem>();
+        int nextOrder = 0;
         foreach (var existing in context.VocabularyItems)
         {
+            nextOrder = Math.Max(nextOrder, existing.SortOrder + 1);
             var key = (existing.Word ?? string.Empty).Trim().ToLowerInvariant();
             if (key.Length == 0)
                 continue;
             existingByWord[key] = existing;
         }
-
-        // Number each imported word once, even if a later line replaces it.
-        var importedWords = new HashSet<string>();
 
         foreach (var (trimmedWord, incoming) in VocabularyWordLines(items))
         {
@@ -704,8 +703,6 @@ public class BackupService
                     match.Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                         ? null
                         : incoming.Replacement.Trim();
-                    if (importedWords.Add(key))
-                        match.SortOrder = importedWords.Count - 1;
                     match.Source = incoming.Source;
                     // Keep existing Id and CreatedDate.
                 }
@@ -721,13 +718,12 @@ public class BackupService
                 Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                     ? null
                     : incoming.Replacement.Trim(),
-                SortOrder = importedWords.Count,
+                SortOrder = nextOrder++,
                 Source = incoming.Source,
                 CreatedDate = DateTime.UtcNow
             };
             context.VocabularyItems.Add(item);
             existingByWord[key] = item;
-            importedWords.Add(key);
             added++;
         }
 

@@ -106,8 +106,11 @@ internal sealed class LowLevelKeyboardHook : IDisposable
     /// <summary>Forgets one tracked key, for a key-up the hook never saw.</summary>
     internal void ForgetKey(int vk) => _pressedKeys.Remove(vk);
 
-    /// <summary>Forgets every tracked key, to resynchronize after a reset.</summary>
-    internal void ClearPressedKeys() => _pressedKeys.Clear();
+    internal void ClearPressedKeys(int? keep = null)
+    {
+        _pressedKeys.Clear();
+        if (keep is int vk) _pressedKeys.Add(vk);
+    }
 
     /// <summary>True if GetAsyncKeyState says <paramref name="vk"/> is physically down right now.</summary>
     internal static bool IsKeyPhysicallyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;

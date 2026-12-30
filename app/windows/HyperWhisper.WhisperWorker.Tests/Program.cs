@@ -252,6 +252,38 @@ await CheckAsync("client: prefetch the file at selection and after idle without 
     Assert(!next.StillNeeded(), "clearing the model left prefetch running");
 });
 
+await CheckAsync("client: immediate recording cannot overtake file loading at selection or idle exit (#3127)", async () =>
+{
+    var launcher = new FakeLauncher();
+    var reads = Channel.CreateUnbounded<TaskCompletionSource>();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast)
+    {
+        Prefetch = (_, _) =>
+        {
+            var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            reads.Writer.TryWrite(finish);
+            finish.Task.Wait(TimeSpan.FromSeconds(5));
+        }
+    };
+    await client.SelectModelAsync(model);
+    for (int take = 0; take < 2; take++)
+    {
+        var finish = await reads.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        using var recording = client.HoldWarm();
+        var warm = client.WarmUpAsync();
+        try
+        {
+            Assert(!warm.IsCompleted && client.StartCount == take, "worker cancelled an unfinished cache read");
+        }
+        finally { finish.TrySetResult(); }
+        await warm.WaitAsync(TimeSpan.FromSeconds(3));
+        var result = await client.TranscribeAsync("/short.wav", null, options);
+        Assert(result.StartAndLoad == TimeSpan.Zero && client.StartCount == take + 1,
+            "a short recording paid another load after stop");
+    }
+    Assert(client.IdleShutdownCount == 1 && launcher[0].HasExited, "Vulkan stayed alive across idle");
+});
+
 await CheckAsync("client: a transcribe starts the worker, loads once, then reuses it", async () =>
 {
     var launcher = new FakeLauncher();

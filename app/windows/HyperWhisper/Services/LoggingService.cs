@@ -353,6 +353,11 @@ public static class LoggingService
     // CORE LOG WRITING
     // =========================================================================
 
+    // Remove web addresses first. Both "s:/" and "//" look like file
+    // paths, but a URL can be followed by a useful exception code.
+    private static readonly Regex WebUrl = new(
+        @"https?://[^\s'""<>]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     // A path may contain spaces and punctuation. Drop the remainder of that
     // physical line, including the leaf, even on a different drive or share.
     private static readonly Regex PathTail = new(
@@ -360,7 +365,7 @@ public static class LoggingService
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static string SanitizeLogText(string text) =>
-        SentryService.RedactLogIdentifiers(PathTail.Replace(text, "[path]"));
+        SentryService.RedactLogIdentifiers(PathTail.Replace(WebUrl.Replace(text, "[url]"), "[path]"));
 
     /// <summary>
     /// Formats a log entry and queues it for the background writer.

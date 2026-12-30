@@ -152,7 +152,6 @@ public partial class ParakeetTranscriptionService
         ("Failed to create Qwen3 offline recognizer", "recognizer_failed"),
         ("Failed to create offline recognizer", "recognizer_failed"),
         ("Parakeet provider cpu failed", "recognizer_failed"),
-        ("Failed to initialize daemon", "recognizer_failed"),
         ("VAD model loaded", "vad_loaded"),
         ("Failed to load VAD model", "vad_failed"),
         ("Daemon is ready", "ready"),

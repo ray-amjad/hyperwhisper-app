@@ -31,7 +31,7 @@ namespace HyperWhisper.Services;
 ///
 /// MODEL STATE:
 /// <see cref="InitializeAsync"/> selects a model; it does not start the worker
-/// (D5), so a launch-time load leaves the GPU idle. <see cref="IsInitialized"/>
+/// (D5). The desktop then prewarms its startup selection. <see cref="IsInitialized"/>
 /// means "a model is selected and can serve", and stays true across the worker's
 /// idle exits. A Whisper recording warms the worker up
 /// (<see cref="NotifyWhisperRecordingStarted"/>); any transcription starts it on
@@ -272,7 +272,7 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     ///
     /// Checks that the file exists, detects the GPU and records the choice. It
     /// hints the file into the Windows cache without starting the worker (#1194).
-    /// The worker loads it when recording starts or a transcription needs it. A
+    /// The worker loads it on prewarm or when a transcription needs it. A
     /// broken model file is therefore found at that first load, and marked
     /// through <see cref="LocalModelHealth"/> then (#1598).
     ///
@@ -481,6 +481,14 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     // =========================================================================
     // KEEP-WARM (D5)
     // =========================================================================
+
+    // Start native loading before the microphone opens. No hold here:
+    // startup without a recording and abandoned starts must still idle out.
+    internal void PrewarmSelectedModel()
+    {
+        if (IsSupported && IsLoadedAndStaying() && !_worker.IsRunning)
+            _ = WarmUpInBackgroundAsync();
+    }
 
     /// <summary>
     /// A Whisper-mode recording started. If the worker is down, start it and load

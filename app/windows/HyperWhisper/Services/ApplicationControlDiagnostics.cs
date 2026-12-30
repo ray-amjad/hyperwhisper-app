@@ -156,7 +156,7 @@ internal static class ApplicationControlDiagnostics
         new(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", RegexOptions.CultureInvariant);
 
     private static readonly Regex QuotedExecutableName =
-        new(@"[\\/]([^\\/']{1,128}\.exe)'", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        new(@"'([^\r\n]{1,1024}?[\\/][^\\/']{1,128}\.exe)'", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly Regex QuotedLibraryName =
         new(@"'([^']{1,260})'", RegexOptions.CultureInvariant);
@@ -195,12 +195,15 @@ internal static class ApplicationControlDiagnostics
     /// the Windows account name. Returns <see cref="UnknownBlockedFile"/> when no
     /// name passes a strict file-name check.
     /// </summary>
-    internal static string DescribeBlockedAssembly(Exception exception)
+    internal static string DescribeBlockedAssembly(Exception exception) =>
+        SanitizeFileName(BlockedFileReference(exception));
+
+    private static string? BlockedFileReference(Exception exception)
     {
         var blocked = FindApplicationControlBlock(exception) ?? exception;
         try
         {
-            var raw = blocked switch
+            return blocked switch
             {
                 FileLoadException fileLoad => fileLoad.FileName,
                 FileNotFoundException fileNotFound => fileNotFound.FileName,
@@ -210,38 +213,84 @@ internal static class ApplicationControlDiagnostics
                 // after the colon is.
                 DllNotFoundException dllNotFound => ReadQuotedLibraryName(dllNotFound.Message),
                 // "An error occurred trying to start process '<path>' with working
-                // directory '<dir>'. ..." Only the .exe's own name, read back from its
-                // closing quote: a directory can hold an apostrophe (O'Brien).
+                // directory '<dir>'. ..." Match through an apostrophe in the directory.
                 Win32Exception win32 => ReadQuotedExecutableName(win32.Message),
                 _ => null,
             };
-
-            return SanitizeFileName(raw);
         }
         catch
         {
-            return UnknownBlockedFile;
+            return null;
         }
     }
 
-    // A plausible DLL name parsed from an exception can still be a user's file.
-    // Only name known shipped binaries in diagnostics. Leave the local notice alone.
-    private static readonly string[] ReportableFiles =
-    [
-        "HyperWhisper.exe", "HyperWhisper.dll", "hyperwhisper_core.dll", ClassifierAssemblyName,
-        "HyperWhisper.SharedCore.dll", "HyperWhisper.Platform.Abstractions.dll",
-        "HyperWhisper.Application.dll", "HyperWhisper.LocalApi.dll",
-        "HyperWhisper.WhisperWorker.exe", "HyperWhisper.WhisperWorker.Client.dll", "parakeet-engine.exe",
-        "Microsoft.Data.Sqlite.dll", "Microsoft.EntityFrameworkCore.dll",
-        "Microsoft.EntityFrameworkCore.Abstractions.dll", "Microsoft.EntityFrameworkCore.Relational.dll",
-        "Microsoft.EntityFrameworkCore.Sqlite.dll",
-    ];
+    // Never open a path from an exception. Resolve a validated leaf only in
+    // the installation, including the two workers' private directories.
+    private static string? InstalledBinary(Exception exception)
+    {
+        var raw = BlockedFileReference(exception);
+        var name = SanitizeFileName(raw);
+        if (name == UnknownBlockedFile || raw == null) return null;
+        try
+        {
+            var folder = name.ToLowerInvariant() switch
+            {
+                "parakeet-engine.exe" => "parakeet-engine",
+                "hyperwhisper.whisperworker.exe" => "whisper-worker",
+                _ => "",
+            };
+            var path = Path.Combine(AppContext.BaseDirectory, folder, name);
+            if (raw.IndexOfAny(['\\', '/']) >= 0 &&
+                (!Path.IsPathFullyQualified(raw) || !Path.GetFullPath(raw).Equals(path, StringComparison.OrdinalIgnoreCase)))
+                return null;
+            if (folder.Length > 0 && File.GetAttributes(Path.GetDirectoryName(path)!).HasFlag(FileAttributes.ReparsePoint))
+                return null;
+            return (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0 ? path : null;
+        }
+        catch { return null; }
+    }
+
+    private static string SmartAppControlState()
+    {
+        try
+        {
+            return Microsoft.Win32.Registry.GetValue(
+                @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy",
+                "VerifiedAndReputablePolicyState", null) switch
+            {
+                0 => "off", 1 => "enforce", 2 => "evaluation", _ => "unreadable",
+            };
+        }
+        catch { return "unreadable"; }
+    }
+
+    private static (int? Trust, string Zone) InspectBlockedFile(string path)
+    {
+        int? trust = null;
+        // VerifyTrust uses cached revocation data only. Zone.Identifier can
+        // include private URLs, so keep only the validated zone code.
+        try { trust = VerifyTrust(path); }
+        catch { /* The zone may still be readable. */ }
+        try
+        {
+            var (status, id) = ReadZoneId(path, bounded: true);
+            return (trust, id?.ToString(CultureInfo.InvariantCulture) ?? status);
+        }
+        catch { return (trust, "unreadable"); }
+    }
 
     internal static BlockReport BuildBlockReport(Exception exception, string stage)
     {
-        var name = DescribeBlockedAssembly(exception);
-        var fileName = Array.Find(ReportableFiles, file => file.Equals(name, StringComparison.OrdinalIgnoreCase))
-            ?? UnknownBlockedFile;
+        var path = InstalledBinary(exception);
+        var fileName = Path.GetFileName(path) ?? UnknownBlockedFile;
+        int? trust = null;
+        var zone = "not_checked";
+        if (path != null)
+        {
+            // A slow trust provider must not hold up the startup error dialog.
+            var probe = Task.Run(() => InspectBlockedFile(path));
+            if (probe.Wait(TimeSpan.FromSeconds(2))) (trust, zone) = probe.Result;
+        }
         stage = stage switch
         {
             "ui_startup" or "ui_running" or "database_init" or "non_ui_unhandled" or
@@ -257,6 +306,12 @@ internal static class ApplicationControlDiagnostics
             {
                 ["component"] = "application_control",
                 ["diagnostic_name"] = "application_control_blocked",
+                ["blocked_authenticode_status"] = path == null ? "not_checked" : DescribeTrustStatus(trust),
+                ["blocked_winverifytrust_hresult"] = HResult(trust),
+                ["blocked_zone_id"] = zone,
+                ["smart_app_control_state"] = SmartAppControlState(),
+                // Windows ships Inno installers and unpacked builds.
+                ["install_kind"] = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.dat")) ? "inno" : "portable",
                 ["blocked_file_name"] = fileName,
                 ["capture_stage"] = stage,
             },
@@ -695,11 +750,12 @@ internal static class ApplicationControlDiagnostics
             dedupeKey: "application-control:classifier-load-failed");
     }
 
-    private static (string Status, int? ZoneId) ReadZoneId(string path)
+    private static (string Status, int? ZoneId) ReadZoneId(string path, bool bounded = false)
     {
         try
         {
             using var reader = new StreamReader(File.OpenRead(path + ":Zone.Identifier"));
+            if (bounded && reader.BaseStream.Length > 4096) return ("invalid", null);
             return ParseZoneId(reader);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)

@@ -80,7 +80,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     private readonly Dictionary<string, ModifierChordGate> _chordGates = new();
 
     /// <summary>
-    /// Keys whose key-down this hook swallowed (the Win key of a matched Ctrl+Win)
+    /// Keys whose key-down this hook swallowed (bare cancel or the Win key of a matched Ctrl+Win)
     /// and that have not come up yet. Windows never saw them go down, so
     /// GetAsyncKeyState reads them as up; DropKeysNoLongerDown must not take
     /// that for a lost key-up.
@@ -404,8 +404,12 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     /// </summary>
     public void ResetKeyboardState()
     {
-        _hook.ClearPressedKeys();
+        // Windows never saw the swallowed down. Only its matching up can
+        // tell us when it stops interfering with modifier-only shortcuts.
+        int? cancel = _heldBareCancel is { Swallow: true } held ? held.Key : null;
+        _hook.ClearPressedKeys(cancel);
         _suppressedKeyDowns.Clear();
+        if (cancel is int vk) _suppressedKeyDowns.Add(vk);
         _activeShortcuts.Clear();
         foreach (var gate in _chordGates.Values) gate.Reset();
     }
@@ -504,7 +508,11 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             if (_heldBareCancel is { } held && held.Key == vkCode) return held.Swallow;
             DropKeysNoLongerDown(exceptVk: vkCode);
             EvaluateShortcuts(justPressedVk: vkCode);
-            if (_heldBareCancel == (vkCode, true)) return true;
+            if (_heldBareCancel == (vkCode, true))
+            {
+                _suppressedKeyDowns.Add(vkCode);
+                return true;
+            }
             if (ShouldSuppressMatchedWinShortcutKeyDown(vkCode))
             {
                 _suppressedKeyDowns.Add(vkCode);
@@ -687,7 +695,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // returns "not pressed" for the key that is actively being pressed.
             if (vk != justPressedVk && !IsDown(vk))
             {
-                _hook.ForgetKey(vk);
+                if (!_suppressedKeyDowns.Contains(vk)) _hook.ForgetKey(vk);
                 return false;
             }
         }

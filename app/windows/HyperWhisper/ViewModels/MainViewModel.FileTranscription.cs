@@ -47,7 +47,10 @@ public partial class MainViewModel
     /// Whether the tray's Transcribe File items are enabled (onboarding aside).
     /// </summary>
     internal bool CanOfferTrayFileTranscription =>
-        !HasDictationInFlight && !IsFileDialogOpen;
+        !IsFileDialogOpen && (!HasDictationInFlight || CanQueueRecordingPick);
+
+    private bool CanQueueRecordingPick =>
+        ActiveRecordingMode != null && IsModelLoading && !IsRecording && !IsTranscribing;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -84,7 +87,8 @@ public partial class MainViewModel
             return;
         }
 
-        if (!CanStartFileTranscription())
+        var queuePick = CanQueueRecordingPick;
+        if (!queuePick && !CanStartFileTranscription())
         {
             return;
         }
@@ -115,7 +119,7 @@ public partial class MainViewModel
 
         // The shortcut can start dictation inside the dialog. During startup
         // keep the pick on its requested mode until the whole dictation ends.
-        if (ActiveRecordingMode != null && !IsRecording && !IsTranscribing)
+        if (queuePick || (ActiveRecordingMode != null && !IsRecording && !IsTranscribing))
         {
             _openedFiles.EnqueuePick(dialog.FileName, path => TranscribeFileAsync(path, mode));
             return;
@@ -177,7 +181,7 @@ public partial class MainViewModel
     /// or run beside it counts as busy.
     /// </summary>
     internal bool CanStartOpenedFile =>
-        CanOfferTrayFileTranscription
+        !HasDictationInFlight && !IsFileDialogOpen
         && _activeTranscriptionCts == null
         && !OnboardingSession.IsActive;
 

@@ -90,7 +90,8 @@ public partial class ParakeetTranscriptionService
     /// job cannot slip in between the two.
     /// </summary>
     /// <param name="language">The init form: null for auto-detect, as for InitializeAsync.</param>
-    /// <returns>False when the daemon is in use; nothing was touched.</returns>
+    /// <returns>False if busy or if the sample never decoded. An aligned
+    /// daemon is still usable for the next real request.</returns>
     public async Task<bool> TryLoadIfIdleAsync(string modelDirectory, string? language)
     {
         if (!_transcriptionLock.Wait(0))
@@ -106,7 +107,7 @@ public partial class ParakeetTranscriptionService
             }
 
             using var lease = await RunIdleReloadAsync(modelDirectory, language, reloadTeardownCts, preload: true).ConfigureAwait(false);
-            return true;
+            return _isQwen3 || _isOnline || LastWarmUpDecoded;
         }
         finally
         {
@@ -327,7 +328,7 @@ public partial class ParakeetTranscriptionService
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            LoggingService.Warn($"ParakeetTranscriptionService: Idle unload failed: {ex.Message}");
+            LoggingService.Warn("ParakeetTranscriptionService: Idle unload failed", ex);
         }
     }
 

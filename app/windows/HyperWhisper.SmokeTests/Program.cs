@@ -79,6 +79,40 @@ internal static class Program
 {
     private static int _failures;
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, SyntheticKeyboard.INPUT[] inputs, int size);
+
+    private static void TestMouseHook()
+    {
+        EnsureSmokeApplication();
+        var key = SingleInstanceGuard.GlobalInputOverrideEnvironmentVariable;
+        var previous = Environment.GetEnvironmentVariable(key);
+        try
+        {
+            Environment.SetEnvironmentVariable(key, "1");
+            using var shortcuts = new KeyboardShortcutService();
+            var events = new List<string>();
+            shortcuts.ShortcutPressed += (_, e) => events.Add("+" + e.Name);
+            shortcuts.ShortcutReleased += (_, e) => events.Add("-" + e.Name);
+            Assert(shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Mouse4")).IsSuccess,
+                "failed to install the mouse hook");
+            static SyntheticKeyboard.INPUT Mouse4(uint flags) => new()
+            {
+                type = 0, // INPUT_MOUSE
+                u = new() { mi = new() { mouseData = 1, dwFlags = flags } }
+            };
+            var sent = SendInput(2, [Mouse4(0x0080), Mouse4(0x0100)], // XDOWN, XUP
+                System.Runtime.InteropServices.Marshal.SizeOf<SyntheticKeyboard.INPUT>());
+            Assert(sent == 2, "SendInput did not deliver the XBUTTON pair");
+            Assert(ScriptGuardPorts.PumpUntil(() => events.Count >= 2, 3000)
+                && events.SequenceEqual(["+toggle", "-toggle"]), "the installed hook missed the mouse shortcut");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(key, previous);
+        }
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -101,10 +135,7 @@ internal static class Program
 
         // A scratch profile has no settings.json, so ApplyDefaults seeds
         // OnboardingPending = true — which is exactly how the dev-box end-to-end
-        // test makes the first-run flow appear. Today's suite never constructs
-        // HyperWhisper.App or MainWindow (it builds its own bare Application), so
-        // nothing here can trip the modal; this is set so that a future harness
-        // which DOES boot the real App stays safe.
+        // test makes the first-run flow appear. Keep it out of the smoke suite.
         Environment.SetEnvironmentVariable(OnboardingLaunchPolicy.SkipEnvironmentVariable, "1");
 
         try
@@ -636,8 +667,7 @@ internal static class Program
             Run("ApplicationControlDiagnostics recognises a block on a mandatory binary", () =>
             {
                 const int blockedHResult = unchecked((int)0x800711C7);
-                const string installedPath =
-                    @"C:\Users\testaccount\AppData\Local\Programs\HyperWhisper\HyperWhisper.SharedCore.dll";
+                var installedPath = Path.Combine(AppContext.BaseDirectory, "HyperWhisper.SharedCore.dll");
                 var managed = new FileLoadException(
                     @"Could not load file or assembly 'C:\Users\testaccount\AppData\Local\Programs\HyperWhisper\HyperWhisper.SharedCore.dll'. " +
                     "Политика управления приложениями заблокировала этот файл. (0x800711C7)",
@@ -758,8 +788,24 @@ internal static class Program
                     @"D:\folder\private");
                 Assert(foreign.Tags["blocked_file_name"] == "unknown" && foreign.Tags["capture_stage"] == "unknown",
                     "a user-controlled file name or stage entered the report");
-                Assert(russian.Extras.Count == 3 && russian.Tags.Count == 4,
-                    "only the Windows code, shipped file name and fixed grouping fields belong in a block report");
+                var audio = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", "NAudio, Version=2.2.1.0") { HResult = blockedHResult }, "ui_startup");
+                Assert(audio.Tags["blocked_file_name"] == "NAudio.dll", "a shipped dependency was not identified");
+                var outside = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", @"D:\elsewhere\NAudio.dll") { HResult = blockedHResult }, "ui_startup");
+                Assert(outside.Tags["blocked_file_name"] == "unknown"
+                    && outside.Tags["blocked_authenticode_status"] == "not_checked"
+                    && outside.Tags["blocked_zone_id"] == "not_checked", "an outside file was probed or reported");
+                var tags = russian.Tags;
+                var code = tags["blocked_winverifytrust_hresult"];
+                Assert(code.Length == 10 && code.StartsWith("0x", StringComparison.Ordinal)
+                    && int.TryParse(code.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var trust)
+                    && tags["blocked_authenticode_status"] == ApplicationControlDiagnostics.DescribeTrustStatus(trust),
+                    "the verified assembly lacks its Authenticode result");
+                Assert(tags["blocked_zone_id"] is "0" or "1" or "2" or "3" or "4" or "absent" or "invalid" or "unreadable"
+                    && tags["smart_app_control_state"] is "off" or "enforce" or "evaluation" or "unreadable"
+                    && tags["install_kind"] is "inno" or "portable", "unexpected Windows probe value");
+                Assert(russian.Extras.Count == 3 && russian.Tags.Count == 9, "unexpected data in a block report");
                 var reportValues = russian.Tags.Values
                     .Concat(russian.Extras.Values.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty))
                     .Concat(russian.Fingerprint)
@@ -1698,6 +1744,11 @@ internal static class Program
                 Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "mouse PTT stuck");
             });
 
+            // This injects real desktop input. Run on an interactive Windows
+            // desktop with other HyperWhisper instances closed.
+            if (Environment.GetEnvironmentVariable("HW_TEST_MOUSE_HOOK") == "1")
+                Run("Mouse 4 reaches the registered action through WH_MOUSE_LL (#3233)", TestMouseHook);
+
             Run("bare cancel swallows only an active cancellation, through reset and release (#3247)", () =>
             {
                 var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
@@ -1725,6 +1776,45 @@ internal static class Program
                 Assert(Down(esc) && Up(esc), "Esc during transcription reached the focused app");
                 EnsureSmokeApplication().Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
                 Assert(cancels == 2, $"expected one event per cancellation, got {cancels}");
+            });
+
+            Run("held Esc blocks Ctrl+Alt while cancel confirmation is open, including after reset", () =>
+            {
+                const int esc = 0x1B;
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+                ScriptGuardPorts.SetField(vm, "_isRecording", true);
+                vm.RecordingDuration = TimeSpan.FromSeconds(20);
+                using var shortcuts = new KeyboardShortcutService { CanCancel = vm.CanCancelShortcut, IsDown = vk => vk != esc };
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Ctrl+Alt"));
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                int toggles = 0;
+                shortcuts.ShortcutPressed += (_, e) =>
+                {
+                    if (e.Name == "cancel") vm.HandleCancelRequest().GetAwaiter().GetResult();
+                    if (e.Name == "toggle") toggles++;
+                };
+                bool Down(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, vk, 0, IntPtr.Zero);
+                bool Up(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, vk, 0, IntPtr.Zero);
+                void Pump() => EnsureSmokeApplication().Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                void Toggle()
+                {
+                    Down(VkLControl);
+                    Down(VkLMenu);
+                    Up(VkLMenu);
+                    Up(VkLControl);
+                    Pump();
+                }
+                Assert(Down(esc), "active Esc was not swallowed");
+                Pump();
+                Assert(vm.ShowingCancelConfirmation, "long recording did not ask for confirmation");
+                Toggle();
+                shortcuts.ResetKeyboardState();
+                Toggle();
+                Assert(toggles == 0 && Up(esc), "Ctrl+Alt escaped a held cancel");
+                Toggle();
+                Assert(toggles == 1, "Esc release left the toggle blocked");
             });
 
             // Issue #1497: the default toggle Ctrl+Alt fired the moment Ctrl and Alt
@@ -2939,6 +3029,9 @@ internal static class Program
                 var loadedAndStaying = typeof(TranscriptionService).GetMethod("IsLoadedAndStaying", all)
                     ?? throw new InvalidOperationException("TranscriptionService.IsLoadedAndStaying is gone; update this test");
                 var cancelUnload = Vm("CancelWhisperUnloadIfNoLongerWanted");
+                var prewarm = typeof(TranscriptionService).GetMethod("PrewarmSelectedModel", all)!;
+                Assert(AsyncBodyCalls(Vm("AutoLoadModelAsync"), prewarm) && AsyncBodyCalls(Vm("StartRecordingAsync"), prewarm),
+                    "Whisper native loading was deferred to microphone start again (#3127)");
 
                 Assert(AsyncBodyCalls(Vm("OnSelectedModeChanged"), cancelUnload),
                     "a mode switch no longer cancels the Whisper unload it made unnecessary");
@@ -14397,6 +14490,8 @@ internal static class Program
                 }, UniversalCaptureOptions));
                 try
                 {
+                    Assert(vocabulary.TryAdd($"existing-{token}-row", null, out var error), $"seed failed: {error}");
+                    var next = vocabulary.GetAll().Max(v => v.SortOrder) + 1;
                     var preview = BackupService.Instance.PreviewVocabularyMerge(backupPath);
                     Assert(preview.IsSuccess && preview.Value!.NewCount == 2 && preview.Value.ConflictCount == 0,
                         $"the preview counted {preview.Value?.NewCount} new words, not one per line");
@@ -14411,14 +14506,14 @@ internal static class Program
                     var rows = vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal)).ToList();
                     Assert(rows.Select(v => v.Word).OrderBy(w => w, StringComparer.Ordinal).SequenceEqual([$"x{token}", $"y{token}"]),
                         $"the import saved [{string.Join(" | ", rows.Select(v => v.Word))}], not one word per line");
-                    Assert(rows.Select(v => v.SortOrder).SequenceEqual([0, 1]),
+                    Assert(rows.Select(v => v.SortOrder).SequenceEqual([next, next + 1]),
                         "the selective import did not number split words in backup order");
                     var replaced = BackupService.Instance.ImportSelective(backupPath, new ImportSelection
                     {
                         IncludeVocabulary = true, VocabularyConflict = VocabConflict.Replace
                     });
                     Assert(replaced.IsSuccess && vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal))
-                        .Select(v => v.SortOrder).SequenceEqual([0, 1]), "replacing split words lost their order");
+                        .Select(v => v.SortOrder).SequenceEqual([next, next + 1]), "replacing split words lost their order");
                     Assert(rows.All(v => v.Replacement == "Best,\nRay"),
                         "a split word lost the snippet replacement and its line break");
                 }
@@ -15879,6 +15974,7 @@ internal static class Program
                 Directory.CreateDirectory(root);
                 var oversizedPath = Path.Combine(root, $"oversized-{Guid.NewGuid():N}.wav");
                 var atCapPath = Path.Combine(root, $"at-cap-{Guid.NewGuid():N}.wav");
+                Assert(LocalApiServer.Instance.TranscriptionOrchestrator == null, "desktop startup configured the smoke API");
                 var (app, port, token) = await StartRealLocalApiAsync();
                 using var client = new HttpClient
                 {
@@ -22073,7 +22169,9 @@ internal static class Program
                 // A detached card never receives Loaded automatically. Exercise the
                 // disk check with a catalog model absent from this scratch profile.
                 var models = new WhisperModelService();
-                rows[0].Mode.ModelType = WhisperModelInfo.AllModels.First(m => !models.IsModelDownloaded(m)).Type;
+                var download = WhisperModelInfo.AllModels.OrderBy(m => m.SizeInBytes)
+                    .First(m => !File.Exists(models.GetModelPath(m)) && !LocalModelHealth.IsBroken(models.GetModelPath(m)));
+                rows[0].Mode.ModelType = download.Type;
                 var card = DescendantsOf<System.Windows.Controls.Border>(offlineContainer)
                     .Single(b => b.Name == "ModeCard");
                 card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
@@ -22082,6 +22180,22 @@ internal static class Program
                 Assert(offlineBadge.Visibility == Visibility.Collapsed && missing.Visibility == Visibility.Visible
                     && missing.Child is System.Windows.Controls.TextBlock { Text.Length: > 0 },
                     "a missing transcription model must replace the Offline badge with a warning (#2303)");
+
+                var path = models.GetModelPath(download);
+                try
+                {
+                    WriteGgmlFile(path, download.SizeInBytes);
+                    var notify = typeof(ModelDownloadService).GetMethod("RaiseChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    Task.Run(() => notify.Invoke(ModelDownloadService.Instance,
+                        [$"whisper-{download.Type}", 100d, true, true, false, null, null])).GetAwaiter().GetResult();
+                    Assert(ScriptGuardPorts.PumpUntil(() => missing.Visibility == Visibility.Collapsed, 2000),
+                        "the visible card still says Not Downloaded after completion");
+                }
+                finally
+                {
+                    card.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                    File.Delete(path);
+                }
             });
 
             Run("modes: 10,000 modes build only the cards on screen, in two columns — issue #1593", () =>
@@ -22450,9 +22564,23 @@ internal static class Program
                 var items = menu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
                 var retry = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("common.retry")));
                 var retryWith = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("history.context.retryWith")));
-                Assert(!retry.IsEnabled && !retryWith.IsEnabled, "a running retry still has an enabled retry action");
-                row.IsRetrying = false;
-                Assert(retry.IsEnabled && retryWith.IsEnabled, "retry actions stayed disabled after the retry finished");
+                // Detached menu items have no inherited DataContext until WPF
+                // generates their containers. Open the popup as a right-click does.
+                menu.PlacementTarget = page.TranscriptList;
+                try
+                {
+                    menu.IsOpen = true;
+                    menu.UpdateLayout();
+                    Assert(ScriptGuardPorts.PumpUntil(() => !retry.IsEnabled && !retryWith.IsEnabled, 2000),
+                        "a running retry still has an enabled retry action");
+                    row.IsRetrying = false;
+                    Assert(ScriptGuardPorts.PumpUntil(() => retry.IsEnabled && retryWith.IsEnabled, 2000),
+                        "retry actions stayed disabled after the retry finished");
+                }
+                finally
+                {
+                    menu.IsOpen = false;
+                }
             });
 
             Run("history: a 300-character mode name stays inside the transcript detail pane — issue #525", () =>
@@ -27895,10 +28023,14 @@ internal static class Program
                 var marker = Guid.NewGuid().ToString("N");
                 var leaf = $"{marker}-private.wav";
                 LoggingService.Info($"{marker} account=[{Environment.UserName}]");
+                LoggingService.Warn($"Failed to open URL 'https://example.test/{leaf}?q=1': IOException 0x80070002");
+                LoggingService.Debug($"{marker} share2=//server/share/{leaf}");
                 LoggingService.Debug($@"{marker} drive=D:\other folder\{leaf}");
                 LoggingService.Warn($@"{marker} share=\\server\share\{leaf}", new IOException(leaf));
                 LoggingService.Error($"{marker} failure", new IOException(leaf, new IOException(leaf)));
                 var logged = ReadLogSince(offsets);
+                Assert(logged.Contains("Failed to open URL '[url]': IOException 0x80070002")
+                    && logged.Contains($"{marker} share2=[path]"), "URL swallowed the failure or broke share redaction");
                 Assert(logged.Contains($"{marker} account=[%USER%]")
                     && logged.Contains($"{marker} drive=[path]") && logged.Contains($"{marker} share=[path]")
                     && logged.Contains($"{marker} failure") && !logged.Contains(leaf),
@@ -30286,7 +30418,7 @@ internal static class Program
     /// run crossing local midnight produces (LoggingService derives its path
     /// from <c>DateTime.Now</c> on every single write).
     /// </summary>
-    private static Dictionary<string, long> SnapshotLogOffsets()
+    internal static Dictionary<string, long> SnapshotLogOffsets()
     {
         // The log writer is buffered (#985): write out queued lines first, so
         // they count as before the act step and not inside its window.
@@ -30314,7 +30446,7 @@ internal static class Program
     /// caller's assertion — which prints what WAS captured — reports the
     /// problem instead of this helper.
     /// </summary>
-    private static string ReadLogSince(Dictionary<string, long> offsets)
+    internal static string ReadLogSince(Dictionary<string, long> offsets)
     {
         // The log writer is buffered (#985): write out the act step's queued
         // lines before reading them back.
@@ -31316,9 +31448,9 @@ internal static class Program
     /// XamlParseException in whichever case first touches the new key. Loading
     /// App.xaml means the harness cannot drift from the app.
     ///
-    /// Only InitializeComponent runs. OnStartup, StartupUri and therefore
-    /// SingleInstanceGuard and MainWindow are all Run()'s doing, and this process
-    /// never calls Run().
+    /// Application queues startup in its constructor. Pumping a dispatcher frame
+    /// can run it even without Run(). Keep the real resources, but never start
+    /// the desktop services or configure the Local API in this process.
     /// </summary>
     private static System.Windows.Application EnsureSmokeApplication()
     {
@@ -31326,9 +31458,14 @@ internal static class Program
         if (System.Windows.Application.Current is { } existing)
             return existing;
 
-        var application = new App();
+        var application = new SmokeApplication();
         application.InitializeComponent();
         return application;
+    }
+
+    private sealed class SmokeApplication : App
+    {
+        protected override void OnStartup(StartupEventArgs e) => CancelStartupUriNavigation();
     }
 
     /// <summary>

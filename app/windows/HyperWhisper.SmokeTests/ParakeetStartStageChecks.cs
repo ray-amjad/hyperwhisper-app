@@ -47,7 +47,7 @@ internal static class ParakeetStartStageChecks
                 // tools/parakeet-engine-dotnet/Program.cs
                 ("[WARN] Parakeet provider directml failed: x", "cpu_fallback"),
                 ("[WARN] Parakeet provider cpu failed: x", "recognizer_failed"),
-                ("[ERROR] Failed to initialize daemon: x", "recognizer_failed"),
+                ("[ERROR] Failed to initialize daemon: x", "other"),
                 // Not the engine's own words
                 (@"C:\Users\example\m\encoder.onnx does not exist", "other"),
                 ("[WARN] Failed to create a temporary file", "other"),
@@ -74,6 +74,7 @@ internal static class ParakeetStartStageChecks
         {
             foreach (var (name, lines, expected) in new[]
             {
+                ("tokens", new[] { "[INFO] Engine: nemotron_ml", "[ERROR] Failed to initialize daemon: tokens.txt has 1025 lines" }, "args_parsed"),
                 ("silent", Array.Empty<string>(), "no_output"),
                 ("directml", new[] { "[INFO] Engine: nemo_transducer", "[INFO] Attempting DirectML provider...", "a driver's own line" }, "directml_attempt"),
                 // The step must survive more than the 20 lines the tail keeps.

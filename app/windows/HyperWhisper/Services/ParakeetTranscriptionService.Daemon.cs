@@ -19,7 +19,8 @@ public partial class ParakeetTranscriptionService
 
     // A delayed exit event must still find its own quit/kill request after a reload.
     // Weak keys let disposed processes go once no event can reference them (#3040).
-    private static readonly ConditionalWeakTable<Process, string> s_requestedExits = new();
+    private sealed record RequestedExit(string Reason, int? Code = null);
+    private static readonly ConditionalWeakTable<Process, RequestedExit> s_requestedExits = new();
 
     private readonly object _quitSync = new();
 
@@ -30,7 +31,7 @@ public partial class ParakeetTranscriptionService
             return;
         }
 
-        var exitCode = -1;
+        int? exitCode = null;
         try
         {
             exitCode = process.ExitCode;
@@ -45,15 +46,16 @@ public partial class ParakeetTranscriptionService
             _isReady = false;
         }
 
-        string? requestedBy;
+        RequestedExit? request;
         lock (_quitSync)
         {
-            s_requestedExits.TryGetValue(process, out requestedBy);
+            s_requestedExits.TryGetValue(process, out request);
         }
 
-        if (requestedBy != null)
+        exitCode ??= request?.Code ?? -1;
+        if (request != null && (request.Reason == "kill" || exitCode == 0))
         {
-            LogDaemonExit(false, $"ParakeetTranscriptionService: Daemon process exited after {requestedBy} (exit code: {exitCode})");
+            LogDaemonExit(false, $"ParakeetTranscriptionService: Daemon process exited after {request.Reason} (exit code: {exitCode})");
         }
         else
         {
@@ -245,19 +247,21 @@ public partial class ParakeetTranscriptionService
             "Parakeet");
     }
 
-    private static void KillDaemonProcess(Process? process)
+    internal static void KillDaemonProcess(Process? process, Action<Process>? kill = null)
     {
         try
         {
             if (process != null && !process.HasExited)
             {
                 LoggingService.Debug($"ParakeetTranscriptionService: Killing daemon process (PID: {process.Id})");
-                s_requestedExits.AddOrUpdate(process, "kill");
-                process.Kill(entireProcessTree: true);
+                s_requestedExits.AddOrUpdate(process, new("kill"));
+                if (kill == null) process.Kill(entireProcessTree: true);
+                else kill(process);
             }
         }
         catch (Exception ex)
         {
+            if (process != null) s_requestedExits.Remove(process);
             LoggingService.Warn($"ParakeetTranscriptionService: Failed to kill daemon process: {ex.Message}");
         }
     }
@@ -398,7 +402,7 @@ public partial class ParakeetTranscriptionService
                     {
                         _stdinWriter.WriteLine(quitCommand);
                         _stdinWriter.Flush();
-                        s_requestedExits.AddOrUpdate(daemon, "quit");
+                        s_requestedExits.AddOrUpdate(daemon, new("quit"));
                     }
                 }
                 catch (Exception ex)
@@ -421,7 +425,7 @@ public partial class ParakeetTranscriptionService
                 }
                 else
                 {
-                    LoggingService.Debug("ParakeetTranscriptionService: Daemon exited gracefully");
+                    LoggingService.Debug("ParakeetTranscriptionService: Daemon exited before the timeout");
                 }
             }
 
@@ -443,6 +447,9 @@ public partial class ParakeetTranscriptionService
                 try
                 {
                     _daemonProcess.Exited -= OnDaemonExited;
+                    // A queued callback can run after Dispose makes ExitCode unreadable.
+                    if (s_requestedExits.TryGetValue(_daemonProcess, out var request) && request.Reason == "quit")
+                        s_requestedExits.AddOrUpdate(_daemonProcess, request with { Code = TryGetEarlyExitCode(_daemonProcess, 0) });
                     _daemonProcess.Dispose();
                 }
                 catch (Exception ex)

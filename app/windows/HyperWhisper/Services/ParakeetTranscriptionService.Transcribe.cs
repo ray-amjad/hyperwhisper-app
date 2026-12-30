@@ -415,9 +415,11 @@ public partial class ParakeetTranscriptionService
     }
 
     /// <summary>STEP 1: writes the <c>audio_path</c> request line to the daemon's stdin.</summary>
-    private async Task WriteRequestAsync(string audioPath)
+    private async Task WriteRequestAsync(string audioPath, bool warmUp = false)
     {
-        var request = JsonSerializer.Serialize(new { audio_path = audioPath }, s_requestJsonOptions);
+        var request = warmUp
+            ? JsonSerializer.Serialize(new { audio_path = audioPath, command = "warmup" }, s_requestJsonOptions)
+            : JsonSerializer.Serialize(new { audio_path = audioPath }, s_requestJsonOptions);
         LoggingService.Debug($"ParakeetTranscriptionService: Sending request: audio_path={LoggingService.DescribePath(audioPath)}");
 
         await _stdinWriter!.WriteLineAsync(request).ConfigureAwait(false);
