@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "A apărut o eroare necunoscută";
 "app.microphone.permission.message" = "HyperWhisper necesită acces la microfonul dvs. pentru a transcrie audio.\n\nVă rugăm să accesați Setări de sistem > Confidențialitate și securitate > Microfon și activați accesul pentru HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper salvează înregistrări într-un folder din Documente pentru a le găsi ușor: Documents/hyperwhisper/recordings. macOS poate solicita permisiune prima dată când încercăm să salvez acolo. Dacă preferați să nu acordați acces, putem stoca înregistrări într-un folder privat al aplicației.";
+"app.recordings.location.message" = "Înregistrările ajung în Documents/hyperwhisper/recordings, ca să le găsești ușor. macOS poate cere permisiunea prima dată.\n\nPoți folosi în schimb un folder privat al aplicației.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 "modes.postProcessing.sectionTitle" = "Post-procesare";
 "modes.postProcessing.modeLabel" = "Mod";
 "modes.postProcessing.modeTitle" = "Post-procesare";
-"modes.postProcessing.modeDescription" = "Alegeți cum sunt procesate transcrierea:\n\n• Oprit: Nicio post-procesare, transcriere brută\n• Cloud (AI): Îmbunătățire cu putere AI (necesită internet)\n• Local: Utilizează un LLM pe dispozitiv precum Gemma via llama.cpp\n\nProcesarea cloud trimite text furnizorului AI selectat. Modul local rămâne pe mașina dvs. dar necesită serverul local care rulează.";
+"modes.postProcessing.modeDescription" = "Oprit: transcrierea brută.\n\nCloud (AI): AI îmbunătățește textul. Necesită internet și trimite textul furnizorului AI selectat.\n\nLocal: un model de pe Mac, precum Gemma, îmbunătățește textul. Rămâne pe dispozitiv, dar necesită ca serverul local să ruleze.";
 "modes.postProcessing.providerLabel" = "Furnizor";
 "modes.postProcessing.apiKeyMissing" = "Cheia API %@ nu este configurată. Adăugați-o în Setări pentru a activa post-procesare.";
 "modes.postProcessing.configure" = "Configurați în Setări";

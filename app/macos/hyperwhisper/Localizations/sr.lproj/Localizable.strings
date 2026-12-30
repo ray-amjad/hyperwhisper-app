@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Дошло је до непознате грешке";
 "app.microphone.permission.message" = "HyperWhisper треба да приступи твом микрофону да би прави транскрипцију звука.\n\nМолимо иди на Системске Поставке > Приватност и безбедност > Микрофон и омогући приступ за HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper чува снимке у фолдер у твим Документима како би били лако пронађени: Documents/hyperwhisper/recordings. macOS може да тражи дозволу први пут када покушамо да сачувамо тамо. Ако не желиш да дозволиш приступ, можемо да чувамо снимке у приватном фолдеру апликације уместо тога.";
+"app.recordings.location.message" = "Snimci se čuvaju u Documents/hyperwhisper/recordings kako biste ih lako pronašli. macOS može prvi put da zatraži dozvolu.\n\nUmesto toga možete koristiti privatni folder aplikacije.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "Постпроцесирање";
 "modes.postProcessing.modeLabel" = "Режим";
 "modes.postProcessing.modeTitle" = "Постпроцесирање";
-"modes.postProcessing.modeDescription" = "Изабери како се транскрипције обрађују:\n\n• Исключено: Нема постпроцесирања, сира транскрипција\n• Облак (AI): AI-напоље побољшање (захтева интернет)\n• Локално: Користи LLM на уређају као што је Gemma преко llama.cpp\n\nОблачна обрада шаље текст твом изабраном AI добављачу. Локални режим остаје на твој машини али захтева да локални сервер буде покренут.";
+"modes.postProcessing.modeDescription" = "Isključeno: sirova transkripcija.\n\nCloud (AI): AI poboljšava tekst. Potreban je internet, a tekst se šalje izabranom AI provajderu.\n\nLokalno: model na vašem Macu, kao što je Gemma, poboljšava tekst. Ostaje na vašem uređaju, ali lokalni server mora biti pokrenut.";
 "modes.postProcessing.providerLabel" = "Добављач";
 "modes.postProcessing.apiKeyMissing" = "%@ API кључ није конфигурисан. Додај га у Поставке да омогућиш постпроцесирање.";
 "modes.postProcessing.configure" = "Конфигуриши у Поставкама";

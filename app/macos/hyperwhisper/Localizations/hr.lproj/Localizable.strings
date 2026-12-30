@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Došlo je do nepoznate greške";
 "app.microphone.permission.message" = "HyperWhisper treba pristup vašem mikrofonu kako bi transkribirao audio.\n\nMolimo idite na Sistemske postavke > Privatnost i sigurnost > Mikrofon i omogućite pristup za HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper sprema snimke u mapu u vašim Dokumentima kako bi bile lako dostupne: Dokumenti/hyperwhisper/recordings. macOS može zatražiti dozvolu prvi put kada pokušamo spremiti tamo. Ako ne želite dati pristup, možemo spremati snimke u privatnu mapu aplikacije.";
+"app.recordings.location.message" = "Snimke se spremaju u Documents/hyperwhisper/recordings kako biste ih lako pronašli. macOS prvi put može zatražiti dopuštenje.\n\nUmjesto toga možete koristiti privatnu mapu aplikacije.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Uredi te načine rada kako bi odabrao drugi model prije uklanjanja.";
 "modes.postProcessing.sectionTitle" = "Naknadna obrada";
 "modes.postProcessing.modeLabel" = "Način";
 "modes.postProcessing.modeTitle" = "Naknadna obrada";
-"modes.postProcessing.modeDescription" = "Odaberite kako se obrađuju transkripcije:\n\n• Isključeno: Bez naknadne obrade, sirova transkripcija\n• Oblak (AI): Poboljšanje pokretano AI-jem (potreban internet)\n• Lokalno: Koristi LLM na uređaju poput Gemma putem llama.cpp\n\nObrada u oblaku šalje tekst odabranom AI pružatelju. Lokalni način ostaje na vašem računalu, ali zahtijeva pokretanje lokalnog poslužitelja.";
+"modes.postProcessing.modeDescription" = "Isključeno: sirova transkripcija.\n\nOblak (AI): AI poboljšava tekst. Potreban je internet, a tekst se šalje odabranom pružatelju AI usluge.\n\nLokalno: model na vašem Macu, primjerice Gemma, poboljšava tekst. Ostaje na vašem računalu, ali lokalni poslužitelj mora biti pokrenut.";
 "modes.postProcessing.providerLabel" = "Pružatelj usluga";
 "modes.postProcessing.apiKeyMissing" = "%@ API ključ nije konfiguriran. Dodajte ga u Postavke za omogućavanje naknadne obrade.";
 "modes.postProcessing.configure" = "Konfiguriraj u Postavkama";

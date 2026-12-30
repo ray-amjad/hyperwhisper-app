@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "حدث خطأ غير معروف";
 "app.microphone.permission.message" = "يحتاج HyperWhisper إلى الوصول إلى ميكروفونك لنسخ الصوت.\n\nيُرجى الانتقال إلى إعدادات النظام > الخصوصية والأمان > الميكروفون وتفعيل الوصول لـ HyperWhisper.";
-"app.recordings.location.message" = "يحفظ HyperWhisper التسجيلات في مجلد في مستنداتك ليسهل العثور عليها: المستندات/hyperwhisper/recordings. قد يطلب macOS إذناً في المرة الأولى التي نحاول فيها الحفظ هناك. إذا كنت تفضل عدم منح الوصول، يمكننا تخزين التسجيلات في مجلد تطبيق خاص بدلاً من ذلك.";
+"app.recordings.location.message" = "تُحفظ التسجيلات في Documents/hyperwhisper/recordings ليسهل العثور عليها. قد يطلب macOS إذنًا في المرة الأولى.\n\nيمكنك استخدام مجلد تطبيق خاص بدلًا من ذلك.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "المعالجة اللاحقة";
 "modes.postProcessing.modeLabel" = "الوضع";
 "modes.postProcessing.modeTitle" = "المعالجة اللاحقة";
-"modes.postProcessing.modeDescription" = "اختر كيفية معالجة النسخ:\n\n• إيقاف: لا معالجة لاحقة، نسخ خام\n• السحابة (AI): تحسين قوي AI (يتطلب الإنترنت)\n• محلي: يستخدم LLM على الجهاز مثل Gemma عبر llama.cpp\n\nتُرسل معالجة السحابة النص إلى مزود AI المحدد. يبقى الوضع المحلي على جهازك لكنه يحتاج إلى تشغيل الخادم المحلي.";
+"modes.postProcessing.modeDescription" = "إيقاف: التحويل الخام.\n\nالسحابة (AI): يحسّن AI النص. يتطلب الإنترنت ويرسل النص إلى مزوّد AI الذي اخترته.\n\nمحلي: يحسّن نموذج على Mac، مثل Gemma، النص. يبقى على جهازك لكنه يتطلب تشغيل الخادم المحلي.";
 "modes.postProcessing.providerLabel" = "مزود";
 "modes.postProcessing.apiKeyMissing" = "لم يتم تكوين مفتاح API %@. أضفه في الإعدادات لتفعيل المعالجة اللاحقة.";
 "modes.postProcessing.configure" = "تكوين في الإعدادات";

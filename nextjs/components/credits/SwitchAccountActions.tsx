@@ -1,5 +1,3 @@
-"use client";
-
 import { Link } from "react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";

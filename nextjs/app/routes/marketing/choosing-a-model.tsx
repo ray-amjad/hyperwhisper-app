@@ -194,26 +194,31 @@ export default function ChoosingAModelPage() {
             </div>
             <div className="p-6 md:px-[26px]">
               <dt className="font-semibold text-white">Speed</dt>
-              <dd className="mt-1">
-                Two numbers, and the difference matters.{" "}
-                <span className="text-white">Per audio minute</span> is how long
-                a minute of speech takes to come back, from the
-                leaderboard&apos;s published speed factor; on-device rows
-                estimate it from the app&apos;s own speed rating, so read those
-                as an ordering, not a promise. That is the number the ranking
-                uses, because it is the only one we hold for every model.{" "}
-                <span className="text-white">Measured clip</span> is our own
-                median from the last 90 days — the same measurements behind{" "}
-                <a className={PROSE_LINK} href="/en/latency">
-                  the latency page
-                </a>
-                , taken from clips under ten seconds because that is what
-                dictation is. It is a round trip for one clip, not a throughput:
-                most of it is the network and the provider&apos;s fixed overhead
-                rather than decoding, and we do not store the clip&apos;s
-                length, so it cannot be scaled up to a minute. Feeding it into
-                the ranking anyway would punish the providers we happen to know
-                most about, so it sits in its own column instead.
+              <dd className="mt-1 space-y-2">
+                <p>There are two speed numbers.</p>
+                <p>
+                  <span className="text-white">Per audio minute</span> is how
+                  long one minute of speech takes to come back, from the
+                  leaderboard. For on-device models we estimate it, so trust the
+                  order, not the exact time.
+                </p>
+                <p>
+                  The ranking uses this number, because we have it for every
+                  model.
+                </p>
+                <p>
+                  <span className="text-white">Measured clip</span> is our own
+                  median from the last 90 days, for clips under ten seconds. It
+                  comes from{" "}
+                  <a className={PROSE_LINK} href="/en/latency">
+                    the latency page
+                  </a>
+                  .
+                </p>
+                <p>
+                  Most of it is network time and provider overhead, so you
+                  cannot scale it up to a minute.
+                </p>
               </dd>
             </div>
             <div className="p-6 md:px-[26px]">

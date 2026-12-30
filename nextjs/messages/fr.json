@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Dois-je payer pour l'accès API ?",
-        "answer": "Vous apportez votre propre clé API pour les fournisseurs suivants : Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox et Google Gemini. Certains fournisseurs offrent des crédits gratuits aux nouveaux utilisateurs ; Deepgram offre 200 $, AssemblyAI offre 50 $. À long terme, c'est nettement moins cher que n'importe quel abonnement. \n\nVous pouvez aussi utiliser HyperWhisper Cloud (intégré), qui ne nécessite aucune clé API et fonctionne en paiement à l'usage.\n\nEt rappelez-vous : le mode local hors ligne fonctionne sans aucune clé API et est entièrement gratuit."
+        "answer": "Vous pouvez utiliser votre propre clé auprès de Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox et Google Gemini.\n\nCertains offrent des crédits gratuits aux nouveaux utilisateurs : Deepgram $200, AssemblyAI $50. À long terme, votre propre clé revient nettement moins cher que n'importe quel abonnement.\n\nPas de clé ? Utilisez HyperWhisper Cloud et payez à l'usage. Ou utilisez le mode local hors ligne, entièrement gratuit."
       },
       "languages": {
         "question": "Quelles langues sont prises en charge ?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Qu'est-ce que HyperWhisper Cloud ?",
-        "answer": "HyperWhisper Cloud est une transcription cloud intégrée destinée aux utilisateurs moins techniques qui veulent démarrer rapidement.\n\nIl s'agit de crédits à l'usage. Vous rechargez à partir de seulement 5 $ (1 000 crédits par 1 $) et ne les dépensez qu'au fur et à mesure de vos transcriptions. Votre premier achat de crédits crée automatiquement votre Account Key, il n'y a donc rien d'autre à acheter.\n    \nHyperWhisper Cloud vous donne accès à 12 fournisseurs de transcription, de Groq Whisper à ElevenLabs Scribe v2 (voir [la liste complète et les tarifs](https://hyperwhisper.com/docs/cloud-credits)). Les nouvelles installations démarrent avec ElevenLabs Scribe v2. Le post-traitement est automatique et les nouvelles installations démarrent avec Claude Haiku 5.5. Nous ne stockons rien d'autre que le nombre de crédits que vous avez consommés, et nous vous avons désinscrit de l'entraînement des modèles chez chaque fournisseur en amont que nous utilisons. Consultez notre [guide de confidentialité des données](https://hyperwhisper.com/docs/data-privacy) pour plus de détails.\n\nLes crédits sont dépensés au coût de traitement propre des fournisseurs — aucune marge sur la transcription. Le paiement ajoute des frais de traitement forfaitaires de 6 %, affichés comme une ligne distincte. Les crédits inutilisés expirent après 12 mois (voir ci-dessous).\n\nPour votre tranquillité d'esprit, l'application entière est open source sous licence Apache-2.0 — y compris le backend Cloud. Vous pouvez lire chaque ligne de code qui s'exécute entre votre application et les fournisseurs auxquels nous servons de proxy [sur GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transcription cloud intégrée pour démarrer rapidement.\n\n**Prix :** paiement à l'usage, à partir de $5 (1 000 crédits par $1), sans marge sur la transcription. Le paiement ajoute des frais fixes de traitement de 6 %, affichés séparément. Les crédits inutilisés expirent après 12 mois.\n\n**Démarrage :** votre premier achat crée votre Account Key.\n\n**Modèles :** 12 fournisseurs de transcription (voir [la liste complète et les tarifs](https://hyperwhisper.com/docs/cloud-credits)). Les nouvelles installations démarrent avec ElevenLabs Scribe v2, et Claude Haiku 5.5 améliore automatiquement le texte.\n\n**Confidentialité :** nous ne stockons rien d'autre que le nombre de crédits que vous avez consommés. Nous vous avons désinscrit de l'entraînement des modèles chez chaque fournisseur que nous utilisons. Consultez notre [guide de confidentialité des données](https://hyperwhisper.com/docs/data-privacy).\n\n**Open source :** les applications et le backend Cloud, sous Apache-2.0. Lisez le code [sur GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Mes données vocales seront-elles utilisées pour entraîner des modèles d'IA ?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Y a-t-il un abonnement ?",
-        "answer": "Non — jamais. HyperWhisper est une application open source qui vous appartient, pas un abonnement que vous louez. Téléchargez-la gratuitement et utilisez la transcription locale et hors ligne sans frais pour toujours. Lorsque vous voulez une transcription cloud sans configuration, HyperWhisper Cloud propose de simples crédits à l'usage — rechargez seulement quand vous en avez besoin, sans frais mensuels et sans rien à résilier."
+        "answer": "Non, jamais. Téléchargez l'application et utilisez la transcription hors ligne gratuitement, pour toujours.\n\nVous voulez une transcription cloud sans configuration ? Achetez des crédits HyperWhisper Cloud quand vous en avez besoin. Il n'y a pas de frais mensuels ni de résiliation à effectuer."
       },
       "deviceLimit": {
         "question": "Sur combien d'appareils puis-je utiliser ma clé de compte ?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Mes crédits Cloud expirent-ils ?",
-        "answer": "Oui — les crédits expirent 12 mois après l'achat. Il s'agit d'une garantie comptable et de responsabilité standard, et c'est la même politique de 12 mois utilisée par des fournisseurs comme OpenAI, Google, Anthropic et OpenRouter. Lorsque vous transcrivez, vos crédits les plus anciens sont toujours dépensés en premier, de sorte que ceux qui sont les plus proches de l'expiration sont utilisés avant toute nouvelle recharge."
+        "answer": "Oui, 12 mois après l'achat.\n\nNous dépensons toujours vos crédits les plus anciens en premier."
       },
       "dataStorage": {
         "question": "Stockez-vous mon audio ou mes transcriptions ?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Commande d'installation Debian",
     "linuxInputGroupNote": "Sous X11, les raccourcis globaux fonctionnent sans lui. Sous GNOME et KDE Plasma avec Wayland, les raccourcis globaux nécessitent le groupe input, et le collage automatique le nécessite sur tous les bureaux. Déconnectez-vous puis reconnectez-vous après l'avoir rejoint.",
     "aptTitle": "Auto-héberger un dépôt APT",
-    "aptBody": "Les versions Linux incluent aussi une archive de dépôt APT statique. HyperWhisper n'exploite actuellement aucun point de terminaison APT public ; consultez le guide d'installation Linux pour une configuration signée et auto-hébergée, les composants de bureau complémentaires, les informations de confidentialité et la désinstallation.",
+    "aptBody": "HyperWhisper n'exploite actuellement aucun point de terminaison APT public ; consultez le guide d'installation Linux pour une configuration signée et auto-hébergée, les composants de bureau complémentaires, les informations de confidentialité et la désinstallation.",
     "linuxGuideCta": "Lire le guide d'installation Linux",
     "learnMoreLinux": "En savoir plus sur HyperWhisper pour Linux",
     "heroLead": "Gratuit et open source. Choisissez votre plateforme.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Crédits Cloud",
-    "minutesRemaining": "~{minutes} minutes restantes",
+    "minutesRemaining": "~{minutes, number} minutes restantes",
     "creditsCount": "{count, number} crédits",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Personnalisé",
     "customSub": "votre montant",
     "topUp": "Recharger"
@@ -447,6 +447,33 @@
     "newKeyDone": "Je l'ai enregistrée",
     "topUpNeedsEmail": "Pour acheter des crédits ici, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail.",
     "billingNeedsEmail": "Pour ouvrir le portail de facturation Stripe, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail."
+  },
+  "accountDashboard": {
+    "title": "Tableau de bord",
+    "loading": "Chargement des clés de compte...",
+    "noKeys": "Aucune clé de compte trouvée",
+    "getKey": "Obtenir une clé de compte",
+    "needHelp": "Besoin d'aide ?",
+    "accountKeys": "Clés de compte",
+    "showKey": "Afficher la clé de compte",
+    "hideKey": "Masquer la clé de compte",
+    "copyKey": "Copier dans le presse-papiers",
+    "active": "Active",
+    "inactive": "Inactive",
+    "copyFailed": "Échec de la copie. Affichez la clé et copiez-la à la main",
+    "purchases": "Achats de crédits",
+    "credits": "{count, plural, one {# crédit} other {# crédits}}",
+    "expired": "expirés le {date}",
+    "expires": "expirent le {date}",
+    "creditsLeft": "{count, number} restants",
+    "showFewer": "Afficher moins",
+    "showAll": "Tout afficher ({count, number})",
+    "billing": "Facturation et factures",
+    "opening": "Ouverture",
+    "portal": "Portail {provider}",
+    "signOut": "Se déconnecter",
+    "signingOut": "Déconnexion...",
+    "signOutFailed": "Échec de la déconnexion. Veuillez réessayer."
   },
   "openSource": {
     "heading": "Open source. Rien à cacher.",

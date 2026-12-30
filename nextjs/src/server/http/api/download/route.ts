@@ -13,7 +13,7 @@ function getAppcastFilename(platform: Platform) {
 /**
  * Validate an untrusted `arch` query value against the allow-list of
  * supported Windows architectures. Returns `null` for any other value so
- * it can never reach the dynamically-constructed appcast RegExp (ReDoS).
+ * it can never reach the appcast lookup.
  */
 function parseWindowsArch(input: string | null): WindowsArch | null {
   return z.enum(["x64","arm64"]).safeParse(input).data ?? null;
@@ -51,27 +51,26 @@ async function getLatestDownloadUrl(
 
     const xml = await res.text();
 
-    let match: RegExpMatchArray | null;
+    // Read one <item> at a time, so a tag can only match its own item's
+    // enclosure, whatever order the tags are in (#2943).
+    let items: string[] = xml.match(/<item>[\s\S]*?<\/item>/gi) ?? [];
 
     if (platform === "windows") {
       // For Windows, use explicit arch if provided, otherwise detect from User-Agent
       const arch = explicitArch || detectWindowsArch(userAgent);
-      const osValue = `windows-${arch}`;
-      // Match item with sparkle:os matching the architecture
-      const itemRegex = new RegExp(
-        `<item>[\\s\\S]*?<sparkle:os>${osValue}</sparkle:os>[\\s\\S]*?<enclosure[^>]*url="([^"]+)"`,
-        "i",
-      );
+      const osTag = `<sparkle:os>windows-${arch}</sparkle:os>`;
 
-      match = xml.match(itemRegex);
-    } else {
-      // For macOS, just get the first item
-      match = xml.match(/<item>[\s\S]*?<enclosure[^>]*url="([^"]+)"/i);
+      items = items.filter((item) => item.toLowerCase().includes(osTag));
     }
 
-    if (!match || !match[1]) return null;
+    // The feed lists the newest item first.
+    const [latest] = items.flatMap(
+      (item) => item.match(/<enclosure[^>]*url="([^"]+)"/i)?.[1] ?? [],
+    );
 
-    const latestUrl = new URL(match[1]);
+    if (!latest) return null;
+
+    const latestUrl = new URL(latest);
 
     return latestUrl.toString();
   } catch (error) {

@@ -107,7 +107,11 @@ if wants '^(nextjs|shared-app-classification|shared-models|shared-types)/|^hyper
     step "website: appcasts" at nextjs npm run validate-appcasts
     step "website: Worker build" at nextjs env NODE_OPTIONS=--max-old-space-size=8192 npm run cf:build
     step "website: startup" at nextjs node scripts/check-startup.mjs
+    step "short customer texts: the check itself" node tools/check-copy-length.mjs --self-test
   fi
+fi
+if wants '^nextjs/|^app/macos/hyperwhisper/Localizations/Base\.lproj/'; then
+  step "short customer texts" node tools/check-copy-length.mjs --base "$BASE"
 fi
 if wants '^(shared-core-rs|shared-conformance|shared-app-classification|shared-models)/'; then
   step "shared core: tests" at shared-core-rs cargo test --locked

@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Wystąpił nieznany błąd";
 "app.microphone.permission.message" = "HyperWhisper potrzebuje dostępu do mikrofonu, aby transkrybować audio.\n\nPrzejdź do Ustawienia systemowe > Prywatność i bezpieczeństwo > Mikrofon i włącz dostęp dla HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper zapisuje nagrania w folderze w Dokumentach, aby były łatwe do znalezienia: Dokumenty/hyperwhisper/nagrania. macOS może poprosić o uprawnienie podczas pierwszej próby zapisania. Jeśli wolisz nie udzielać dostępu, możemy przechowywać nagrania w prywatnym folderze aplikacji.";
+"app.recordings.location.message" = "Nagrania trafiają do Documents/hyperwhisper/recordings, dzięki czemu łatwo je znaleźć. macOS może za pierwszym razem poprosić o pozwolenie.\n\nMożesz zamiast tego użyć prywatnego folderu aplikacji.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edytuj te tryby, aby wybrać inny model przed jego usunięciem.";
 "modes.postProcessing.sectionTitle" = "Przetwarzanie końcowe";
 "modes.postProcessing.modeLabel" = "Tryb";
 "modes.postProcessing.modeTitle" = "Przetwarzanie końcowe";
-"modes.postProcessing.modeDescription" = "Wybierz sposób przetwarzania transkrypcji:\n\n• Wyłączone: Brak przetwarzania, surowa transkrypcja\n• Chmura (AI): Wzbogacanie oparte na sztucznej inteligencji (wymaga Internetu)\n• Lokalne: Używa lokalnego LLM, takiego jak Gemma za pośrednictwem llama.cpp\n\nPrzetwarzanie chmurowe wysyła tekst do wybranego dostawcy AI. Tryb lokalny pozostaje na Twojej maszynie, ale wymaga uruchomienia serwera lokalnego.";
+"modes.postProcessing.modeDescription" = "Wyłączone: surowa transkrypcja.\n\nChmura (AI): AI ulepsza tekst. Wymaga internetu i wysyła tekst do wybranego dostawcy AI.\n\nLokalnie: model na Twoim Macu, taki jak Gemma, ulepsza tekst. Pozostaje na Twoim urządzeniu, ale lokalny serwer musi być uruchomiony.";
 "modes.postProcessing.providerLabel" = "Dostawca";
 "modes.postProcessing.apiKeyMissing" = "Klucz API %@ nie został skonfigurowany. Dodaj go w Ustawieniach, aby włączyć przetwarzanie końcowe.";
 "modes.postProcessing.configure" = "Skonfiguruj w Ustawieniach";

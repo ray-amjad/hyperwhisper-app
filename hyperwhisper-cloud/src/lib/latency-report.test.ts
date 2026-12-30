@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { BUCKET_LABELS, bucketForSeconds } from '../../../nextjs/lib/latency/types';
 import { DEFAULT_API_BASE_URL } from './constants';
 import { drainPendingLatencyReports, reportLatencySamples, type LatencySample } from './latency-report';
 
@@ -210,6 +211,20 @@ describe('the payload the sender shapes', () => {
     await drainPendingLatencyReports(1_000);
 
     expect(sentPayload().samples.map((sample) => sample.audioSeconds)).toEqual([5, 0, 0]);
+  });
+
+  test('rounding to whole seconds preserves the speed page buckets at 10 and 30 seconds', async () => {
+    const lengths = [9.6, 9.99, 10, 30, 30.01, 30.4];
+    reportLatencySamples(lengths.map((audioSeconds) => ({ ...SAMPLE, audioSeconds })));
+    await drainPendingLatencyReports(1_000);
+
+    const seconds = sentPayload().samples.map((sample) => sample.audioSeconds as number);
+    expect(seconds.every(Number.isInteger)).toBe(true);
+    expect(seconds.map((value) => BUCKET_LABELS[bucketForSeconds(value)])).toEqual([
+      'Under 10 seconds', 'Under 10 seconds',
+      '10 to 30 seconds', '10 to 30 seconds',
+      'Over 30 seconds', 'Over 30 seconds',
+    ]);
   });
 
   test('omits model entirely for a provider that takes no model, rather than sending an empty string', async () => {

@@ -71,6 +71,13 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         return await context.Transcripts.CountAsync(cancellationToken);
     }
 
+    /// <summary>Whether any transcription has ever finished and is still stored (#638).</summary>
+    public async Task<bool> AnyCompletedAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = _database.CreateContext();
+        return await context.Transcripts.AnyAsync(item => item.Status == TranscriptStatus.Completed, cancellationToken);
+    }
+
     /// <summary>
     /// One Local API <c>/recordings</c> page, filtered, counted and limited in
     /// SQL rather than over the whole table (issue #1087). The match rule is

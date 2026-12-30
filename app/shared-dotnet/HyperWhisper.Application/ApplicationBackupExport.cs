@@ -132,6 +132,12 @@ public sealed partial class ApplicationBackupService(
         if (source[key] is not null) _settings.Set(key, source[key]!.GetValue<T>());
     }
 
+    // By value (#2945): GetValue<int> throws on `14.0`, and that rejects the whole restore.
+    private void CopyIntegerSetting(JsonObject source, string key)
+    {
+        if (source[key] is not null) _settings.Set(key, Int(source, key));
+    }
+
     /// <summary>
     /// Builds the universal-v2 shared <c>settings</c> block from the live settings
     /// store, through the shared core's Linux settings adapter

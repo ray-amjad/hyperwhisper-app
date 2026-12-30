@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+} from "react";
 import { ChevronRight, MapPin, Pin } from "lucide-react";
 
 import {
@@ -100,6 +107,21 @@ function cellMap(cells: LatencyCell[], metric: MetricKey, minSamples: number) {
 const STICKY_COVER = "shadow-[0_0_0_6px_#0b0c17]";
 /** The spread of STICKY_COVER, in px: how far the column covers past its edge. */
 const STICKY_COVER_PX = 6;
+
+/**
+ * Scrolls a region header that takes keyboard focus clear of the sticky
+ * Provider column (#3053). The browser's own focus scroll skips an element that
+ * is already partly in view, so a header partly under the column stayed there.
+ * "nearest" stops at the region's scroll padding, which is the column's width.
+ * A mouse press focuses the button too; scrolling then would move it from under
+ * the pointer before the click.
+ */
+export function scrollHeaderClear({
+  currentTarget,
+}: FocusEvent<HTMLButtonElement>) {
+  if (!currentTarget.matches(":focus-visible")) return;
+  currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
 
 /** The metric and bucket toggles, and the "Sorted by … — reset" chip. */
 const PILL =
@@ -724,6 +746,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                             current === region ? null : region,
                           );
                         }}
+                        onFocus={scrollHeaderClear}
                       >
                         {regionCity(region)}
                         <span className="block text-[11px] tracking-wider text-[var(--dusk-dim)]">
@@ -780,6 +803,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                           </span>
                         ) : (
                           <button
+                            aria-pressed={pinned}
                             className="flex items-center gap-2 rounded transition-colors hover:text-[var(--dusk-lav)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]"
                             title="Pin this provider"
                             type="button"

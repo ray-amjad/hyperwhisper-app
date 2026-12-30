@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Musím platit za API přístup?",
-        "answer": "Používáte vlastní API klíč pro tyto poskytovatele: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox a Google Gemini. Někteří poskytovatelé nabízejí novým uživatelům kredit zdarma; Deepgram nabízí $200, AssemblyAI nabízí $50. Z dlouhodobého hlediska to vychází výrazně levněji než jakékoli předplatné. \n\nMůžete také použít HyperWhisper Cloud (vestavěné), které nevyžaduje API klíč a funguje v režimu pay-as-you-go.\n\nPamatujte ale, že lokální offline režim funguje bez jakéhokoli API klíče a je zcela zdarma."
+        "answer": "Můžete použít vlastní klíč od Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox a Google Gemini.\n\nNěkteří dávají novým uživatelům kredity zdarma: Deepgram $200, AssemblyAI $50. Vlastní klíč vás z dlouhodobého hlediska vyjde výrazně levněji než jakékoli předplatné.\n\nNemáte klíč? Použijte HyperWhisper Cloud a plaťte podle spotřeby. Nebo použijte lokální offline režim, který je zcela zdarma."
       },
       "languages": {
         "question": "Jaké jazyky to podporuje?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Co je HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud je vestavěná cloudová transkripce zaměřená na méně technické uživatele, kteří chtějí rychle začít.\n\nFunguje na kreditech s platbou podle spotřeby. Dobíjíte už od $5 (1 000 kreditů za $1) a utrácíte je jen při přepisu. Váš první nákup kreditů automaticky vytvoří váš Account Key, takže není nic dalšího ke koupi.\n    \nHyperWhisper Cloud vám nabízí 12 poskytovatelů přepisu, od Groq Whisper po ElevenLabs Scribe v2 (viz [úplný seznam a ceny](https://hyperwhisper.com/docs/cloud-credits)). Nové instalace začínají s ElevenLabs Scribe v2. Následné zpracování je automatické a nové instalace začínají s Claude Haiku 5.5. Neukládáme nic kromě toho, kolik kreditů jste spotřebovali, a u každého poskytovatele, kterého využíváme, jsme vás odhlásili z trénování modelů. Podrobnosti najdete v našem [průvodci ochranou soukromí dat](https://hyperwhisper.com/docs/data-privacy).\n\nKredity se utrácejí za vlastní cenu zpracování poskytovatelů — bez jakékoli přirážky na transkripci. Při platbě se přidává pevný poplatek 6% za zpracování platby, zobrazený jako samostatná položka. Nevyužité kredity vyprší po 12 měsících (viz níže).\n\nPro klid v duši je celá aplikace open source pod licencí Apache-2.0 — včetně Cloud backendu. Můžete si přečíst každý řádek kódu, který běží mezi vaší aplikací a poskytovateli, na které směrujeme [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Vestavěná cloudová transkripce, se kterou můžete rychle začít.\n\n**Cena:** plaťte podle spotřeby, od $5 (1 000 kreditů za $1), bez přirážky za transkripci. Při platbě se přidá pevný poplatek 6 % za zpracování platby, zobrazený samostatně. Nevyužité kredity vyprší po 12 měsících.\n\n**Začátek:** prvním nákupem se vytvoří váš Account Key.\n\n**Modely:** 12 poskytovatelů transkripce (viz [úplný seznam a sazby](https://hyperwhisper.com/docs/cloud-credits)). Nové instalace začínají s ElevenLabs Scribe v2 a Claude Haiku 5.5 automaticky upravuje text.\n\n**Soukromí:** neukládáme nic kromě počtu kreditů, které jste spotřebovali. U všech poskytovatelů, které používáme, jsme vás odhlásili z trénování modelů. Viz [průvodce ochranou osobních údajů](https://hyperwhisper.com/docs/data-privacy).\n\n**Open source:** aplikace i cloudový backend pod licencí Apache-2.0. Přečtěte si kód [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Budou má hlasová data použita k trénování modelů AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Existuje předplatné?",
-        "answer": "Ne — nikdy. HyperWhisper je open source aplikace, kterou vlastníte, ne předplatné, které si pronajímáte. Stáhněte si ji zdarma a používejte lokální offline přepis bez jakýchkoli nákladů navždy. Když budete chtít cloudový přepis bez jakéhokoli nastavení, HyperWhisper Cloud jsou jednoduché kredity s platbou podle spotřeby — dobíjíte jen tehdy, když potřebujete, bez měsíčních poplatků a bez čehokoli, co byste museli rušit."
+        "answer": "Ne, nikdy. Stáhněte si aplikaci a používejte offline transkripci navždy zdarma.\n\nChcete cloudovou transkripci bez nastavování? Kupte si kredity HyperWhisper Cloud, kdykoli je potřebujete. Žádné měsíční poplatky ani nic ke zrušení."
       },
       "deviceLimit": {
         "question": "Na kolika zařízeních mohu svůj klíč k účtu používat?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Vyprší moje Cloud kredity?",
-        "answer": "Ano — kredity vyprší 12 měsíců po nákupu. Jde o standardní účetní a právní pojistku a je to stejná dvanáctiměsíční politika, jakou používají poskytovatelé jako OpenAI, Google, Anthropic a OpenRouter. Při přepisu se vždy nejdříve utratí vaše nejstarší kredity, takže ty nejblíže vypršení se použijí dříve než jakákoli novější dobití."
+        "answer": "Ano, 12 měsíců po nákupu.\n\nVždy nejdřív spotřebujeme vaše nejstarší kredity."
       },
       "dataStorage": {
         "question": "Ukládáte můj zvuk nebo přepisy?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Instalační příkaz pro Debian",
     "linuxInputGroupNote": "Na X11 fungují globální zkratky i bez ní. V GNOME a KDE Plasma na Waylandu vyžadují globální zkratky skupinu input a automatické vkládání ji vyžaduje v každém desktopovém prostředí. Po přidání do skupiny se odhlaste a znovu přihlaste.",
     "aptTitle": "Vlastní repozitář APT",
-    "aptBody": "Vydání pro Linux obsahují také archiv statického repozitáře APT. HyperWhisper v současnosti neprovozuje veřejný server APT; nastavení podepsaného vlastního repozitáře, desktopové doplňky, informace o soukromí a odinstalaci najdete v průvodci instalací pro Linux.",
+    "aptBody": "HyperWhisper v současnosti neprovozuje veřejný server APT; nastavení podepsaného vlastního repozitáře, desktopové doplňky, informace o soukromí a odinstalaci najdete v průvodci instalací pro Linux.",
     "linuxGuideCta": "Přečíst průvodce instalací pro Linux",
     "learnMoreLinux": "Další informace o HyperWhisperu na Linuxu",
     "heroLead": "Zdarma a open source. Vyberte svou platformu.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloudové kredity",
-    "minutesRemaining": "~{minutes} minut zbývá",
+    "minutesRemaining": "~{minutes, number} minut zbývá",
     "creditsCount": "{count, number} kreditů",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Vlastní",
     "customSub": "vaše částka",
     "topUp": "Dobít"
@@ -447,6 +447,33 @@
     "newKeyDone": "Mám ho uložený",
     "topUpNeedsEmail": "Chcete-li zde koupit kredity, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
     "billingNeedsEmail": "Chcete-li otevřít fakturační portál Stripe, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail."
+  },
+  "accountDashboard": {
+    "title": "Přehled",
+    "loading": "Načítání klíčů k účtu...",
+    "noKeys": "Nenalezeny žádné klíče k účtu",
+    "getKey": "Získat klíč k účtu",
+    "needHelp": "Potřebujete pomoc?",
+    "accountKeys": "Klíče k účtu",
+    "showKey": "Zobrazit klíč k účtu",
+    "hideKey": "Skrýt klíč k účtu",
+    "copyKey": "Zkopírovat do schránky",
+    "active": "Aktivní",
+    "inactive": "Neaktivní",
+    "copyFailed": "Kopírování se nezdařilo. Zobrazte klíč a zkopírujte ho ručně",
+    "purchases": "Nákupy kreditů",
+    "credits": "{count, plural, one {# kredit} few {# kredity} many {# kreditu} other {# kreditů}}",
+    "expired": "platnost skončila {date}",
+    "expires": "platí do {date}",
+    "creditsLeft": "Zbývá: {count, number}",
+    "showFewer": "Zobrazit méně",
+    "showAll": "Zobrazit vše ({count, number})",
+    "billing": "Fakturace a faktury",
+    "opening": "Otevírání",
+    "portal": "Portál {provider}",
+    "signOut": "Odhlásit se",
+    "signingOut": "Odhlašování...",
+    "signOutFailed": "Odhlášení se nezdařilo. Zkuste to prosím znovu."
   },
   "openSource": {
     "heading": "Otevřený zdroj. Nic ke skrývání.",

@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Adakah saya perlu bayar untuk akses API?",
-        "answer": "Anda gunakan kunci API anda sendiri untuk penyedia berikut: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox dan Google Gemini. Sesetengah penyedia menawarkan kredit percuma kepada pengguna baharu; Deepgram menawarkan $200, AssemblyAI menawarkan $50. Dalam jangka panjang, ini jauh lebih murah berbanding mana-mana langganan. \n\nAnda juga boleh menggunakan HyperWhisper Cloud (terbina dalam) yang tidak memerlukan kunci API dan berfungsi secara pay-as-you-go.\n\nNamun ingat, mod luar talian setempat berfungsi tanpa sebarang kunci API dan sepenuhnya percuma."
+        "answer": "Anda boleh menggunakan kunci sendiri daripada Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox dan Google Gemini.\n\nSesetengahnya memberikan kredit percuma kepada pengguna baharu: Deepgram $200, AssemblyAI $50. Dalam jangka panjang, kunci sendiri jauh lebih murah berbanding mana-mana langganan.\n\nTiada kunci? Gunakan HyperWhisper Cloud dan bayar sambil guna. Atau gunakan mod luar talian setempat yang percuma sepenuhnya."
       },
       "languages": {
         "question": "Bahasa apa yang disokong?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Apa itu HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud ialah transkripsi awan terbina dalam yang disasarkan kepada pengguna kurang teknikal yang mahu bermula dengan cepat.\n\nIa kredit bayar sambil guna. Anda menambah nilai serendah $5 (1,000 kredit setiap $1) dan membelanjakannya hanya semasa anda membuat transkripsi. Pembelian kredit pertama anda secara automatik mencipta Account Key anda, jadi tiada apa-apa lagi untuk dibeli.\n    \nHyperWhisper Cloud memberi anda 12 penyedia transkripsi, daripada Groq Whisper hingga ElevenLabs Scribe v2 (lihat [senarai penuh dan kadar](https://hyperwhisper.com/docs/cloud-credits)). Pemasangan baharu bermula dengan ElevenLabs Scribe v2. Pemprosesan pasca adalah automatik dan pemasangan baharu bermula dengan Claude Haiku 5.5. Kami tidak menyimpan apa-apa selain berapa banyak kredit yang anda gunakan, dan kami telah menarik anda keluar daripada latihan model pada setiap penyedia huluan yang kami guna. Lihat [panduan Privasi Data](https://hyperwhisper.com/docs/data-privacy) kami untuk butiran.\n\nKredit dibelanjakan pada kos pemprosesan penyedia sendiri — tiada tokokan pada transkripsi. Pembayaran menambah yuran pemprosesan pembayaran tetap 6%, ditunjukkan sebagai item baris berasingan. Kredit yang tidak digunakan tamat tempoh selepas 12 bulan (lihat di bawah).\n\nUntuk ketenangan fikiran, keseluruhan aplikasi adalah sumber terbuka di bawah Apache-2.0 — termasuk backend Cloud. Anda boleh membaca setiap baris kod yang berjalan antara aplikasi anda dan penyedia yang kami proksi [di GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transkripsi awan terbina dalam supaya anda boleh bermula dengan cepat.\n\n**Harga:** bayar sambil guna, bermula daripada $5 (1,000 kredit bagi setiap $1), tanpa tokokan pada transkripsi. Pembayaran menambah yuran pemprosesan pembayaran tetap 6%, yang dipaparkan berasingan. Kredit yang tidak digunakan tamat tempoh selepas 12 bulan.\n\n**Mula:** pembelian pertama anda mencipta Account Key anda.\n\n**Model:** 12 penyedia transkripsi (lihat [senarai penuh dan kadar](https://hyperwhisper.com/docs/cloud-credits)). Pemasangan baharu bermula dengan ElevenLabs Scribe v2, dan Claude Haiku 5.5 membersihkan teks secara automatik.\n\n**Privasi:** kami tidak menyimpan apa-apa selain jumlah kredit yang anda gunakan. Anda telah dikecualikan daripada latihan model pada setiap penyedia yang kami gunakan. Lihat [panduan Privasi Data](https://hyperwhisper.com/docs/data-privacy) kami.\n\n**Sumber terbuka:** aplikasi dan backend Cloud, di bawah Apache-2.0. Baca kodnya [di GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Adakah data suara saya akan digunakan untuk melatih model AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Adakah terdapat langganan?",
-        "answer": "Tidak — tidak sekali-kali. HyperWhisper ialah aplikasi sumber terbuka yang anda miliki, bukan langganan yang anda sewa. Muat turun secara percuma dan gunakan transkripsi luar talian setempat tanpa kos selamanya. Apabila anda mahukan transkripsi awan tanpa persediaan, HyperWhisper Cloud ialah kredit bayar sambil guna yang mudah — tambah nilai hanya apabila anda perlu, tanpa yuran bulanan dan tiada apa-apa untuk dibatalkan."
+        "answer": "Tidak, selama-lamanya. Muat turun aplikasi dan gunakan transkripsi luar talian tanpa kos, selamanya.\n\nMahukan transkripsi awan tanpa persediaan? Beli kredit HyperWhisper Cloud apabila anda memerlukannya. Tiada yuran bulanan dan tiada apa-apa untuk dibatalkan."
       },
       "deviceLimit": {
         "question": "Berapa banyak peranti boleh guna kunci akaun saya?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Adakah kredit Cloud saya tamat tempoh?",
-        "answer": "Ya — kredit tamat tempoh 12 bulan selepas pembelian. Ini ialah langkah perlindungan perakaunan dan liabiliti yang standard, dan ia dasar 12 bulan yang sama digunakan oleh penyedia seperti OpenAI, Google, Anthropic dan OpenRouter. Apabila anda membuat transkripsi, kredit anda yang paling lama sentiasa dibelanjakan dahulu, jadi yang paling hampir tamat tempoh digunakan sebelum sebarang tambah nilai yang lebih baharu."
+        "answer": "Ya, 12 bulan selepas pembelian.\n\nKami sentiasa membelanjakan kredit anda yang paling lama dahulu."
       },
       "dataStorage": {
         "question": "Adakah anda menyimpan audio atau transkrip saya?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Arahan pemasangan Debian",
     "linuxInputGroupNote": "Pada X11, pintasan global berfungsi tanpanya. Pada GNOME dan KDE Plasma Wayland, pintasan global memerlukan kumpulan input, dan tampal automatik memerlukannya pada setiap desktop. Log keluar dan log masuk semula selepas menyertainya.",
     "aptTitle": "Hos sendiri repositori APT",
-    "aptBody": "Keluaran Linux juga disertakan dengan arkib repositori APT statik. HyperWhisper buat masa ini tidak mengendalikan endpoint APT awam; lihat panduan pemasangan Linux untuk persediaan hos sendiri yang ditandatangani, komponen pendamping desktop, butiran privasi dan cara menyahpasang.",
+    "aptBody": "HyperWhisper buat masa ini tidak mengendalikan endpoint APT awam; lihat panduan pemasangan Linux untuk persediaan hos sendiri yang ditandatangani, komponen pendamping desktop, butiran privasi dan cara menyahpasang.",
     "linuxGuideCta": "Baca panduan pemasangan Linux",
     "learnMoreLinux": "Ketahui lebih lanjut tentang HyperWhisper di Linux",
     "heroLead": "Percuma dan sumber terbuka. Pilih platform anda.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minit berbaki",
+    "minutesRemaining": "~{minutes, number} minit berbaki",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Tersuai",
     "customSub": "jumlah anda",
     "topUp": "Tambah nilai"
@@ -447,6 +447,33 @@
     "newKeyDone": "Saya sudah menyimpannya",
     "topUpNeedsEmail": "Untuk membeli kredit di sini, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
     "billingNeedsEmail": "Untuk membuka portal pengebilan Stripe, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda."
+  },
+  "accountDashboard": {
+    "title": "Papan pemuka",
+    "loading": "Memuatkan kunci akaun...",
+    "noKeys": "Tiada kunci akaun ditemui",
+    "getKey": "Dapatkan kunci akaun",
+    "needHelp": "Perlukan bantuan?",
+    "accountKeys": "Kunci akaun",
+    "showKey": "Tunjukkan kunci akaun",
+    "hideKey": "Sembunyikan kunci akaun",
+    "copyKey": "Salin ke papan klip",
+    "active": "Aktif",
+    "inactive": "Tidak aktif",
+    "copyFailed": "Gagal menyalin. Tunjukkan kunci dan salin secara manual",
+    "purchases": "Pembelian kredit",
+    "credits": "{count, plural, other {# kredit}}",
+    "expired": "tamat tempoh pada {date}",
+    "expires": "sah hingga {date}",
+    "creditsLeft": "Baki {count, number}",
+    "showFewer": "Tunjukkan kurang",
+    "showAll": "Tunjukkan semua ({count, number})",
+    "billing": "Pengebilan dan invois",
+    "opening": "Membuka",
+    "portal": "Portal {provider}",
+    "signOut": "Log keluar",
+    "signingOut": "Sedang log keluar...",
+    "signOutFailed": "Gagal log keluar. Sila cuba lagi."
   },
   "openSource": {
     "heading": "Sumber terbuka. Tiada apa-apa untuk disembunyikan.",

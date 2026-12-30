@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Um erro desconhecido ocorreu";
 "app.microphone.permission.message" = "O HyperWhisper precisa acessar seu microfone para transcrever áudio.\n\nVá para Configurações do Sistema > Privacidade e Segurança > Microfone e ative o acesso para HyperWhisper.";
-"app.recordings.location.message" = "O HyperWhisper salva as gravações em uma pasta em seus Documentos para que sejam fáceis de encontrar: Documentos/hyperwhisper/gravações. o macOS pode pedir permissão na primeira vez que tentamos salvar lá. Se você preferir não conceder acesso, podemos armazenar gravações em uma pasta privada do aplicativo.";
+"app.recordings.location.message" = "As gravações vão para Documents/hyperwhisper/recordings, para que sejam fáceis de encontrar. O macOS pode pedir permissão na primeira vez.\n\nVocê pode usar uma pasta privada do aplicativo.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edite esses modos para selecionar um modelo diferente antes de removê-lo.";
 "modes.postProcessing.sectionTitle" = "Pós-Processamento";
 "modes.postProcessing.modeLabel" = "Modo";
 "modes.postProcessing.modeTitle" = "Pós-Processamento";
-"modes.postProcessing.modeDescription" = "Escolha como as transcrições são processadas:\n\n• Desligado: Sem pós-processamento, transcrição bruta\n• Nuvem (IA): Aprimoramento alimentado por IA (requer internet)\n• Local: Usa um LLM no dispositivo, como Gemma via llama.cpp\n\nO processamento em nuvem envia texto para seu provedor de IA selecionado. O modo local fica em sua máquina, mas precisa que o servidor local esteja funcionando.";
+"modes.postProcessing.modeDescription" = "Desligado: a transcrição bruta.\n\nNuvem (IA): a IA melhora o texto. Precisa de internet e envia o texto ao provedor de IA selecionado.\n\nLocal: um modelo no seu Mac, como o Gemma, melhora o texto. Ele fica na sua máquina, mas o servidor local precisa estar em execução.";
 "modes.postProcessing.providerLabel" = "Provedor";
 "modes.postProcessing.apiKeyMissing" = "Chave de API %@ não configurada. Adicione-a em Configurações para ativar o pós-processamento.";
 "modes.postProcessing.configure" = "Configurar em Configurações";

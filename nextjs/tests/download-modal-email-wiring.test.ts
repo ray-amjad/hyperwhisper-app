@@ -35,6 +35,7 @@ function resolvedUrl(specifier: string): string {
 }
 
 interface InputProps {
+  classNames?: { inputWrapper?: string };
   type?: string;
   placeholder?: string;
   "aria-label"?: string;
@@ -239,4 +240,14 @@ test("an error with an empty message falls back to the generic sentence", async 
 
   assert.match(target, />downloadModal\.errorGeneric</);
   assert.doesNotMatch(html, /downloadModal\.errorEmail/);
+});
+
+/** #2969: the modal drew its own 2px lavender border and a darker well. */
+test("the email field uses the shared field recipe", async () => {
+  const { INPUT_CLASS_NAMES } = await import("@/components/landing/dusk-pages");
+  const { input } = await render();
+
+  assert.ok(INPUT_CLASS_NAMES, "no shared recipe");
+  assert.match(INPUT_CLASS_NAMES.inputWrapper, / border bg-\[#090b18\] border-\[#2a2e4a\] /);
+  assert.equal(input.classNames?.inputWrapper, INPUT_CLASS_NAMES.inputWrapper);
 });

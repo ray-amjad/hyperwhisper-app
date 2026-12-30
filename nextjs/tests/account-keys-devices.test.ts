@@ -582,6 +582,20 @@ describe("getDeviceCountsPerLicense", () => {
     assert.equal(typeof rows[0].deviceCount, "number");
   });
 
+  test("the email is lower case, as on the Customers page (#1660)", async () => {
+    await seedUser("u1");
+    const key = await seedKey("HW-CASE", "u1", {
+      email: "First.Last+Invoices@Example.test",
+    });
+    await seedDevice(key, "d1", daysAgo(1));
+
+    const { rows } = await L.getDeviceCountsPerLicense(30);
+
+    assert.deepEqual(rows.map((r) => r.email), [
+      "first.last+invoices@example.test",
+    ]);
+  });
+
   test("sinceDays counts only devices validated inside the window", async () => {
     await seedUser("u1");
     const a = await seedKey("HW-W1", "u1");

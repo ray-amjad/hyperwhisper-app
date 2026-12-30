@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Une erreur inconnue est survenue";
 "app.microphone.permission.message" = "HyperWhisper a besoin d’accéder à votre microphone pour transcrire l’audio.\n\nAllez dans Réglages Système > Confidentialité et sécurité > Microphone et activez l’accès pour HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper enregistre les fichiers dans un dossier de vos Documents pour qu’ils soient faciles à trouver : Documents/hyperwhisper/recordings. macOS peut demander une autorisation la première fois que nous essayons d’y enregistrer. Si vous préférez ne pas l’accorder, nous pouvons stocker les enregistrements dans un dossier privé de l’app.";
+"app.recordings.location.message" = "Les enregistrements sont placés dans Documents/hyperwhisper/recordings pour être faciles à trouver. macOS peut demander une autorisation la première fois.\n\nVous pouvez utiliser un dossier privé de l'app à la place.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Modifiez ces modes pour sélectionner un modèle différent avant de le supprime
 "modes.postProcessing.sectionTitle" = "Post-traitement";
 "modes.postProcessing.modeLabel" = "Mode";
 "modes.postProcessing.modeTitle" = "Post-traitement";
-"modes.postProcessing.modeDescription" = "Choisissez comment les transcriptions sont traitées :\n\n• Désactivé : aucun post-traitement, transcription brute\n• Cloud (IA) : amélioration par IA (connexion Internet requise)\n• Local : utilise un LLM local comme Gemma via llama.cpp\n\nLe traitement cloud envoie le texte à votre fournisseur IA sélectionné. Le mode local reste sur votre machine, mais nécessite le serveur local en cours d'exécution.";
+"modes.postProcessing.modeDescription" = "Désactivé : la transcription brute.\n\nCloud (IA) : l'IA améliore le texte. Internet est nécessaire et le texte est envoyé au fournisseur d'IA que vous avez choisi.\n\nLocal : un modèle sur votre Mac, comme Gemma, améliore le texte. Il reste sur votre machine, mais le serveur local doit être en cours d'exécution.";
 "modes.postProcessing.providerLabel" = "Fournisseur";
 "modes.postProcessing.apiKeyMissing" = "Clé API %@ non configurée. Ajoutez-la dans Réglages pour activer le post-traitement.";
 "modes.postProcessing.configure" = "Configurer dans Réglages";

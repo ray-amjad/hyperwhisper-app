@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Moram li plaćati API pristup?",
-        "answer": "Koristite vlastiti API ključ za sljedeće pružatelje: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini. Neki pružatelji nude besplatne kredite novim korisnicima; Deepgram nudi $200, AssemblyAI nudi $50. Dugoročno, ovo je znatno jeftinije od bilo koje pretplate. \n\nMožete koristiti i HyperWhisper Cloud (ugrađen), koji ne zahtijeva API ključ i radi po modelu plaćanja prema korištenju.\n\nAli zapamtite, lokalni offline način radi bez ikakvog API ključa i potpuno je besplatan."
+        "answer": "Možete koristiti vlastiti ključ za Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini.\n\nNeki novim korisnicima daju besplatne kredite: Deepgram $200, AssemblyAI $50. Vlastiti ključ dugoročno je znatno jeftiniji od bilo koje pretplate.\n\nNemate ključ? Koristite HyperWhisper Cloud i plaćajte prema potrošnji. Ili koristite lokalni izvanmrežni način rada, koji je potpuno besplatan."
       },
       "languages": {
         "question": "Koje jezike podržava?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Što je HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud je ugradena transkripcija u oblaku namijenjena manje tehnickim korisnicima koji zele brzo zapoceti.\n\nRijec je o kreditima koji se placaju prema koristenju. Nadoplacujete od samo $5 (1.000 kredita po $1) i trosite ih samo dok transkribirate. Vasa prva kupnja kredita automatski stvara vas Account Key, pa nema niceg drugog za kupiti.\n    \nHyperWhisper Cloud nudi vam 12 pruzatelja transkripcije, od Groq Whisper do ElevenLabs Scribe v2 (pogledajte [cijeli popis i cijene](https://hyperwhisper.com/docs/cloud-credits)). Nove instalacije zapocinju s ElevenLabs Scribe v2. Naknadna obrada je automatska, a nove instalacije zapocinju s Claude Haiku 5.5. Ne pohranjujemo nista osim koliko ste kredita potrosili, a iskljucili smo vas iz treniranja modela kod svakog uzvodnog pruzatelja kojeg koristimo. Pogledajte nas [vodic o privatnosti podataka](https://hyperwhisper.com/docs/data-privacy) za pojedinosti.\n\nKrediti se trose po vlastitom trosku obrade pruzatelja — bez marze na transkripciju. Naplata dodaje fiksnu naknadu za obradu placanja od 6%, prikazanu kao zasebnu stavku. Neiskoristeni krediti istjecu nakon 12 mjeseci (vidi dolje).\n\nZa vas mir, cijela je aplikacija otvorenog koda pod Apache-2.0 — ukljucujuci Cloud pozadinu. Mozete procitati svaki redak koda koji se izvrsava izmedu vase aplikacije i pruzatelja prema kojima posredujemo [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Ugrađena transkripcija u oblaku omogućuje vam brz početak.\n\n**Cijena:** plaćanje prema potrošnji, od $5 (1.000 kredita za $1), bez nadoplate za transkripciju. Pri plaćanju se dodaje fiksna naknada od 6% za obradu plaćanja, prikazana zasebno. Neiskorišteni krediti istječu nakon 12 mjeseci.\n\n**Početak:** prva kupnja stvara vaš Account Key.\n\n**Modeli:** 12 pružatelja transkripcije (pogledajte [cijeli popis i cijene](https://hyperwhisper.com/docs/cloud-credits)). Nove instalacije počinju s ElevenLabs Scribe v2, a Claude Haiku 5.5 automatski dotjeruje tekst.\n\n**Privatnost:** ne pohranjujemo ništa osim broja kredita koje ste potrošili. Isključili smo vas iz treniranja modela kod svakog uzvodnog pružatelja kojeg koristimo. Pogledajte naš [vodič o privatnosti podataka](https://hyperwhisper.com/docs/data-privacy).\n\n**Otvoreni kod:** aplikacije i Cloud pozadinski sustav dostupni su pod licencom Apache-2.0. Pročitajte kod [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Hoće li se moji glasovni podaci koristiti za treniranje AI modela?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Postoji li pretplata?",
-        "answer": "Ne — nikada. HyperWhisper je aplikacija otvorenog koda koju posjedujete, a ne pretplata koju iznajmljujete. Preuzmite je besplatno i koristite lokalnu, izvanmreznu transkripciju bez naknade zauvijek. Kada zelite transkripciju u oblaku bez ikakvog postavljanja, HyperWhisper Cloud su jednostavni krediti prema koristenju — nadoplacujte samo kada trebate, bez mjesecnih naknada i bez icega za otkazati."
+        "answer": "Ne, nikad. Preuzmite aplikaciju i zauvijek koristite izvanmrežnu transkripciju bez naknade.\n\nŽelite transkripciju u oblaku bez postavljanja? Kupite kredite za HyperWhisper Cloud kad vam zatrebaju. Nema mjesečnih naknada ni otkazivanja."
       },
       "deviceLimit": {
         "question": "Na koliko uređaja mogu koristiti svoj ključ računa?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Istjecu li moji Cloud krediti?",
-        "answer": "Da — krediti istjecu 12 mjeseci nakon kupnje. To je standardna racunovodstvena i pravna zastita, i to je ista politika od 12 mjeseci koju koriste pruzatelji poput OpenAI, Google, Anthropic i OpenRouter. Kada transkribirate, vasi najstariji krediti uvijek se trose prvi, tako da se oni najblizi isteku koriste prije bilo kakvih novijih nadoplata."
+        "answer": "Da, 12 mjeseci nakon kupnje.\n\nUvijek prvo trošimo vaše najstarije kredite."
       },
       "dataStorage": {
         "question": "Pohranjujete li moj zvuk ili transkripte?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Naredba za instalaciju na Debianu",
     "linuxInputGroupNote": "Na X11 globalni prečaci rade i bez nje. Na GNOME-u i KDE Plasmi s Waylandom globalni prečaci trebaju grupu input, a automatsko lijepljenje treba je na svakom radnom okruženju. Nakon pridruživanja grupi odjavite se i ponovno prijavite.",
     "aptTitle": "Vlastiti APT repozitorij",
-    "aptBody": "Linux izdanja uključuju i arhivu statičnog APT repozitorija. HyperWhisper trenutačno ne održava javni APT poslužitelj; za potpisano, samostalno hostano postavljanje, desktop dodatke, pojedinosti o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
+    "aptBody": "HyperWhisper trenutačno ne održava javni APT poslužitelj; za potpisano, samostalno hostano postavljanje, desktop dodatke, pojedinosti o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
     "linuxGuideCta": "Pročitajte vodič za instalaciju na Linuxu",
     "learnMoreLinux": "Saznajte više o HyperWhisperu na Linuxu",
     "heroLead": "Besplatno i otvorenog koda. Odaberite svoju platformu.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud krediti",
-    "minutesRemaining": "~{minutes} minuta preostalo",
+    "minutesRemaining": "~{minutes, number} minuta preostalo",
     "creditsCount": "{count, number} kredita",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Prilagođeno",
     "customSub": "vaš iznos",
     "topUp": "Nadoplati"
@@ -447,6 +447,33 @@
     "newKeyDone": "Spremljen je",
     "topUpNeedsEmail": "Da biste ovdje kupili kredite, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu.",
     "billingNeedsEmail": "Da biste otvorili Stripeov portal za naplatu, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu."
+  },
+  "accountDashboard": {
+    "title": "Nadzorna ploča",
+    "loading": "Učitavanje ključeva računa...",
+    "noKeys": "Nije pronađen nijedan ključ računa",
+    "getKey": "Nabavite ključ računa",
+    "needHelp": "Trebate pomoć?",
+    "accountKeys": "Ključevi računa",
+    "showKey": "Prikaži ključ računa",
+    "hideKey": "Sakrij ključ računa",
+    "copyKey": "Kopiraj u međuspremnik",
+    "active": "Aktivan",
+    "inactive": "Neaktivan",
+    "copyFailed": "Kopiranje nije uspjelo. Prikažite ključ i kopirajte ga ručno",
+    "purchases": "Kupnje kredita",
+    "credits": "{count, plural, one {# kredit} few {# kredita} other {# kredita}}",
+    "expired": "isteklo {date}",
+    "expires": "istječe {date}",
+    "creditsLeft": "Preostalo: {count, number}",
+    "showFewer": "Prikaži manje",
+    "showAll": "Prikaži sve ({count, number})",
+    "billing": "Naplata i računi",
+    "opening": "Otvaranje",
+    "portal": "Portal {provider}",
+    "signOut": "Odjava",
+    "signingOut": "Odjavljivanje...",
+    "signOutFailed": "Odjava nije uspjela. Pokušajte ponovno."
   },
   "openSource": {
     "heading": "Otvoreni kod. Nista za skrivati.",

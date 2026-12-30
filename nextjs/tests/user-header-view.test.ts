@@ -57,6 +57,7 @@ interface ViewProps {
   isAdmin: boolean;
   signingOut: boolean;
   signOutError: string | null;
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -77,6 +78,7 @@ function propsFor(overrides: Partial<ViewProps> = {}): ViewProps {
     isAdmin: false,
     signingOut: false,
     signOutError: null,
+    labels: { signOut: "Sign Out", signingOut: "Signing Out..." },
     onSignOut: () => {},
     ...overrides,
   };

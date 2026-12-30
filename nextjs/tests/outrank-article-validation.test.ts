@@ -312,7 +312,9 @@ describe("POST /api/webhooks/add-blog-post per-article validation", () => {
     // Only the valid article reached the database.
     assert.equal(insertedValues.length, 1);
     assert.equal(insertedValues[0].externalId, "good");
-    assert.deepEqual(dbCalls, ["select", "select", "insert"]);
+    // Three reads: the slug for revalidation, the row's stored slug, and the
+    // ownership check for the resolved slug.
+    assert.deepEqual(dbCalls, ["select", "select", "select", "insert"]);
     assertNothingLeaked();
   });
 

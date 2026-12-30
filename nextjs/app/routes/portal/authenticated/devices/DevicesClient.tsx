@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import * as admin from "@/src/lib/api/admin";
@@ -428,6 +428,57 @@ export default function DevicesClient() {
   );
 }
 
+/** Both ends of a device id, enough to tell two apart: "a59c97…ffde4". */
+export function shortDeviceId(id: string): string {
+  return id.length <= 12 ? id : `${id.slice(0, 6)}…${id.slice(-5)}`;
+}
+
+/**
+ * A device id, shortened, that copies the whole id when pressed (#1660). A
+ * full 64-character id sat inline with the name and pushed the dates into
+ * narrow stacks. If the browser refuses the copy, the whole id is shown so it
+ * can be selected by hand.
+ */
+function DeviceId({ id }: { id: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function copy() {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    try {
+      await navigator.clipboard.writeText(id);
+      setState("copied");
+      timerRef.current = setTimeout(() => setState("idle"), 2000);
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <button
+      aria-label={`Copy device id ${id}`}
+      className={`rounded text-left font-mono text-xs text-[var(--dusk-dim)] transition-colors [overflow-wrap:anywhere] hover:text-white ${FOCUS_RING}`}
+      dir="ltr"
+      title={id}
+      type="button"
+      onClick={() => {
+        void copy();
+      }}
+    >
+      {state === "failed" ? id : shortDeviceId(id)}
+      <span aria-live="polite" className="ms-1.5 font-sans empty:hidden">
+        {state === "copied" ? "Copied" : null}
+      </span>
+    </button>
+  );
+}
+
 export function DeviceRow({
   row,
   days,
@@ -604,7 +655,7 @@ export function DeviceRow({
                             key={device.deviceId}
                             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 px-3.5 rounded-xl border border-[var(--dusk-line)] bg-white/[.03]"
                           >
-                            <div className="flex items-center gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
                               <svg
                                 className="w-4 h-4 shrink-0 text-[var(--dusk-dim)]"
                                 fill="none"
@@ -623,17 +674,15 @@ export function DeviceRow({
                                   The gap sits on the parent: a margin on the <bdi> follows the
                                   id's own LTR direction and lands on the wrong side in RTL. */}
                               <div className="flex flex-wrap items-baseline gap-x-2">
-                                <bdi className="text-white text-sm">
-                                  {device.deviceName || device.deviceId}
-                                </bdi>
                                 {device.deviceName && (
-                                  <bdi className="text-[var(--dusk-dim)] text-xs font-mono">
-                                    {device.deviceId}
+                                  <bdi className="text-white text-sm [overflow-wrap:anywhere]">
+                                    {device.deviceName}
                                   </bdi>
                                 )}
+                                <DeviceId id={device.deviceId} />
                               </div>
                             </div>
-                            <div className="text-right text-xs text-[var(--dusk-mute)] tabular-nums">
+                            <div className="shrink-0 whitespace-nowrap text-right text-xs text-[var(--dusk-mute)] tabular-nums">
                               <div>First seen: {formatDate(device.createdAt, "en-US")}</div>
                               <div>
                                 Last active: {formatDateTime(device.lastValidatedAt, "en-US")}

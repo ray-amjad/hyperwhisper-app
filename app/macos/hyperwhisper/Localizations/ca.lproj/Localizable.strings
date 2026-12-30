@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "S'ha produït un error desconegut";
 "app.microphone.permission.message" = "HyperWhisper necessita accés al vostre micròfon per transcriure àudio.\n\nAneu a Configuració del sistema > Privacitat i seguretat > Micròfon i activeu l'accés per a HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper desa les gravacions en una carpeta als vostres Documents perquè siguin fàcils de trobar: Documents/hyperwhisper/recordings. macOS pot demanar permís la primera vegada que intentem desar-hi. Si preferiu no concedir accés, podem emmagatzemar les gravacions en una carpeta privada de l'aplicació.";
+"app.recordings.location.message" = "Les gravacions es desen a Documents/hyperwhisper/recordings, perquè siguin fàcils de trobar. macOS pot demanar permís la primera vegada.\n\nEn lloc d'això, pots fer servir una carpeta privada de l'aplicació.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "modes.postProcessing.sectionTitle" = "Post-processament";
 "modes.postProcessing.modeLabel" = "Mode";
 "modes.postProcessing.modeTitle" = "Post-processament";
-"modes.postProcessing.modeDescription" = "Trieu com es processen les transcripcions:\n\n• Desactivat: Sense post-processament, transcripció en brut\n• Núvol (IA): Millora amb IA (requereix Internet)\n• Local: Utilitza un LLM local com Gemma via llama.cpp\n\nEl processament al núvol envia el text al vostre proveïdor d'IA seleccionat. El mode local es queda al vostre equip però necessita el servidor local en funcionament.";
+"modes.postProcessing.modeDescription" = "Desactivat: la transcripció en brut.\n\nNúvol (IA): la IA millora el text. Necessita Internet i envia el text al proveïdor d'IA que has seleccionat.\n\nLocal: un model al teu Mac, com Gemma, millora el text. Es queda al teu ordinador, però cal que el servidor local estigui en funcionament.";
 "modes.postProcessing.providerLabel" = "Proveïdor";
 "modes.postProcessing.apiKeyMissing" = "La clau API de %@ no està configurada. Afegiu-la a la Configuració per activar el post-processament.";
 "modes.postProcessing.configure" = "Configurar a la Configuració";
