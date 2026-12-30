@@ -195,7 +195,7 @@ public partial class ModelsSettingsPage : Page
         {
             // On the thread pool: each RefreshAsync reads the provider's key from
             // Credential Manager before its first await (#2385). The status
-            // events it raises are marshalled back with Dispatcher.Invoke.
+            // events it raises are marshalled back to the dispatcher.
             await Task.Run(() => Task.WhenAll(
                 cloudProviders.Select(p => CloudProviderHealthService.Instance.RefreshAsync(p))
                     .Concat(postProviders.Select(p => CloudProviderHealthService.Instance.RefreshAsync(p)))));
@@ -984,7 +984,11 @@ public partial class ModelsSettingsPage : Page
     }
 
     private void OnTranscriptionProviderHealthChanged(object? sender, CloudTranscriptionProvider e)
-        => Dispatcher.Invoke(RebuildLibrary);
+    {
+        // A successful transcription can clear a rejected key on a worker thread.
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(RebuildLibrary));
+    }
 
     private void OnPostProcessingProviderHealthChanged(object? sender, PostProcessingProvider e)
         => Dispatcher.Invoke(RebuildLibrary);

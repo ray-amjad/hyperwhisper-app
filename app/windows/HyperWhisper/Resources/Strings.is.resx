@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Ófullnægjandi einingar. Bættu við fleiri einingum í stillingum.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>No speech detected in the recording.</value>
   </data>

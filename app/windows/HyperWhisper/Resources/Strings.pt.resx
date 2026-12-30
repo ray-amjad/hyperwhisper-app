@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Créditos insuficientes. Adicione mais créditos em Configurações.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Não foi detetada fala na gravação.</value>
   </data>

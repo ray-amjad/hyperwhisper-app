@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Nicht genügend Credits. Fügen Sie in den Einstellungen weitere Credits hinzu.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>In der Aufnahme wurde keine Sprache erkannt.</value>
   </data>

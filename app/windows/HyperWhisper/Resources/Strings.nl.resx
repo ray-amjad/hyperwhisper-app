@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Onvoldoende tegoed. Voeg meer tegoed toe in Instellingen.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Geen spraak gevonden in de opname.</value>
   </data>

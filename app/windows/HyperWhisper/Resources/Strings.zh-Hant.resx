@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>額度不足。請在設定中新增更多額度。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>錄音中未偵測到語音。</value>
   </data>

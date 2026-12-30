@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Недостаточно кредитов. Добавьте больше кредитов в Параметрах.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>В записи не обнаружена речь.</value>
   </data>

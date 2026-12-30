@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>クレジットが不足しています。設定でクレジットを追加してください。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>録音内に音声が検出されませんでした。</value>
   </data>

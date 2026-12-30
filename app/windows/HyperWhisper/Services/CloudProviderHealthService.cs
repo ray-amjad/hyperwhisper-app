@@ -109,6 +109,11 @@ public class CloudProviderHealthService : IDisposable
     // =========================================================================
 
     private readonly HttpClient _httpClient;
+    private readonly ApiKeyService? _apiKeys;
+    // Serialize credential changes with generation checks and publication.
+    // Never hold this lock while reading the vault, probing or notifying the UI.
+    private readonly object _transcriptionLock = new();
+    private readonly Dictionary<CloudTranscriptionProvider, ProviderHealth> _credentialVerdicts = new();
     private readonly ConcurrentDictionary<string, (ProviderHealth Status, DateTime CachedAt)> _cache = new();
     private readonly ConcurrentDictionary<string, System.Timers.Timer> _debounceTimers = new();
 
@@ -143,7 +148,7 @@ public class CloudProviderHealthService : IDisposable
     // =========================================================================
 
     /// <summary>
-    /// Fired when a transcription provider's health status changes.
+    /// Fired on key edits, probe start and completion, and recovery from a rejected key.
     /// </summary>
     public event EventHandler<CloudTranscriptionProvider>? TranscriptionProviderStatusChanged;
 
@@ -162,14 +167,15 @@ public class CloudProviderHealthService : IDisposable
 
     /// <summary>
     /// Test seams: builds a NON-singleton instance with a clock the caller drives
-    /// by hand and an optional HTTP client. Tests can cross the 60 s cache windows
-    /// without waiting and script provider replies without real network I/O. Visible to
+    /// by hand and optional HTTP client and key store. Tests can cross the 60 s cache
+    /// windows without waiting or using the network or Windows vault. Visible to
     /// HyperWhisper.SmokeTests via InternalsVisibleTo (see HyperWhisper.csproj).
     /// Production always goes through <see cref="Instance"/>.
     /// </summary>
-    internal CloudProviderHealthService(Func<DateTime> now, HttpClient? httpClient = null)
+    internal CloudProviderHealthService(Func<DateTime> now, HttpClient? httpClient = null, ApiKeyService? apiKeys = null)
     {
         _now = now;
+        _apiKeys = apiKeys;
         _httpClient = httpClient ?? new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(RequestTimeoutSeconds)
@@ -196,6 +202,16 @@ public class CloudProviderHealthService : IDisposable
             }
         }
         return status;
+    }
+
+    // A timeout, an expired cache or a pending probe says nothing about
+    // whether the provider accepted this key. Only an edit retires its verdict.
+    internal ProviderHealth GetLastCredentialVerdict(CloudTranscriptionProvider provider)
+    {
+        lock (_transcriptionLock)
+        {
+            return _credentialVerdicts.GetValueOrDefault(provider, ProviderHealth.Unknown);
+        }
     }
 
     /// <summary>
@@ -226,30 +242,47 @@ public class CloudProviderHealthService : IDisposable
             }
         }
 
-        // Get API key
+        var generation = CaptureTranscriptionCredentialGeneration(provider);
         string? apiKey = GetTranscriptionApiKey(provider);
         if (string.IsNullOrEmpty(apiKey))
         {
-            UpdateCache(key, ProviderHealth.Unknown);
+            TryUpdateProbeStatus(provider, generation, ProviderHealth.Unknown);
             return ProviderHealth.Unknown;
         }
 
-        // Update to checking status
-        var previousStatus = GetStatus(provider);
-        UpdateCache(key, ProviderHealth.Checking);
-        TranscriptionProviderStatusChanged?.Invoke(this, provider);
+        if (!TryUpdateProbeStatus(provider, generation, ProviderHealth.Checking)) return ProviderHealth.Unknown;
+        RaiseTranscriptionStatusChanged(provider);
 
-        // Perform health check
         var status = await PerformTranscriptionHealthCheckAsync(provider, apiKey);
-        UpdateCache(key, status);
+        if (!TryUpdateProbeStatus(provider, generation, status)) return ProviderHealth.Unknown;
 
-        // Notify if changed
-        if (status != previousStatus)
-        {
-            TranscriptionProviderStatusChanged?.Invoke(this, provider);
-        }
-
+        // Even a repeated verdict replaces Checking in the model library.
+        RaiseTranscriptionStatusChanged(provider);
         return status;
+    }
+
+    private bool TryUpdateProbeStatus(CloudTranscriptionProvider provider, long generation, ProviderHealth status)
+    {
+        lock (_transcriptionLock)
+        {
+            if (generation != CaptureTranscriptionCredentialGeneration(provider)) return false;
+            UpdateCache($"transcription:{provider}", status);
+            if (status is ProviderHealth.Healthy or ProviderHealth.Unauthorized)
+                _credentialVerdicts[provider] = status;
+            return true;
+        }
+    }
+
+    private void RaiseTranscriptionStatusChanged(CloudTranscriptionProvider provider)
+    {
+        var handlers = TranscriptionProviderStatusChanged;
+        if (handlers == null) return;
+
+        foreach (EventHandler<CloudTranscriptionProvider> handler in handlers.GetInvocationList())
+        {
+            try { handler(this, provider); }
+            catch (Exception ex) { LoggingService.Error("Transcription health listener failed", ex); }
+        }
     }
 
     /// <summary>
@@ -294,13 +327,13 @@ public class CloudProviderHealthService : IDisposable
     {
         var key = $"transcription:{provider}";
 
-        _transcriptionCredentialGenerations.AddOrUpdate(provider, 1, (_, generation) => generation + 1);
-
-        // A key edit invalidates the transcription-failure override too (issue
-        // #379). Without this, a user who reacts to an outage by re-pasting their
-        // key would see Unreachable for the rest of the 60 s window and read it as
-        // "the new key is bad".
-        _recentFailures.TryRemove(provider, out _);
+        lock (_transcriptionLock)
+        {
+            _transcriptionCredentialGenerations.AddOrUpdate(provider, 1, (_, generation) => generation + 1);
+            _credentialVerdicts.Remove(provider);
+            _recentFailures.TryRemove(provider, out _);
+            UpdateCache(key, ProviderHealth.Unknown);
+        }
 
         // Cancel existing debounce timer
         if (_debounceTimers.TryRemove(key, out var existingTimer))
@@ -309,13 +342,8 @@ public class CloudProviderHealthService : IDisposable
             existingTimer.Dispose();
         }
 
-        // If empty, set to unknown immediately
-        if (string.IsNullOrEmpty(newValue))
-        {
-            UpdateCache(key, ProviderHealth.Unknown);
-            TranscriptionProviderStatusChanged?.Invoke(this, provider);
-            return;
-        }
+        RaiseTranscriptionStatusChanged(provider);
+        if (string.IsNullOrEmpty(newValue)) return;
 
         // Create debounce timer
         var timer = new System.Timers.Timer(DebounceDelayMs);
@@ -600,7 +628,7 @@ public class CloudProviderHealthService : IDisposable
         // The shared map (issue #1220): the post-processing key for OpenAI /
         // Groq / Gemini / Grok, the provider's own slot for the rest, and null
         // for HyperWhisper Cloud, the HW-Cloud-routed providers and None.
-        return ApiKeyService.Instance.GetApiKey(provider);
+        return (_apiKeys ?? ApiKeyService.Instance).GetApiKey(provider);
     }
 
     private void UpdateCache(string key, ProviderHealth status)
@@ -623,6 +651,11 @@ public class CloudProviderHealthService : IDisposable
     // =========================================================================
     // TRANSCRIPTION OUTCOME FEEDBACK (issue #379)
     // =========================================================================
+
+    public long CaptureTranscriptionCredentialGeneration(CloudTranscriptionProvider provider)
+    {
+        return _transcriptionCredentialGenerations.GetOrAdd(provider, 0);
+    }
 
     /// <summary>
     /// Records the outcome of a real cloud transcription attempt so the health
@@ -654,45 +687,43 @@ public class CloudProviderHealthService : IDisposable
     /// keeps its normal cache age and still probes when that raw cache expires.
     /// Do not "tidy" the override into the cache or RefreshAsync's return value.
     ///
-    /// This deliberately does NOT raise <see cref="TranscriptionProviderStatusChanged"/>.
-    /// The Settings page answers it with a blocking <c>Dispatcher.Invoke</c> (the
-    /// status bar's <c>MainViewModel</c> only queues a <c>BeginInvoke</c>), and
-    /// this method runs on the transcription thread — raising it here would put a
-    /// synchronous UI-thread rendezvous on the hot path, and deadlock outright if
-    /// the UI thread were ever waiting on the transcription. The Local API
-    /// <c>/health</c> reads <see cref="GetHealthStatus(CloudTranscriptionProvider)"/>
-    /// directly, so the surface the issue was filed about is unaffected; the
-    /// Settings badges pick the change up on their next rebuild.
+    /// A success that clears a rejection notifies the status bar. UI listeners
+    /// queue background notifications so transcription never waits on the UI.
     /// </remarks>
     /// <param name="provider">The provider the attempt actually ran against.</param>
+    /// <param name="credentialGeneration">Captured before resolving the key.</param>
     /// <param name="error">Null on success, otherwise the exception thrown.</param>
-    public long CaptureTranscriptionCredentialGeneration(CloudTranscriptionProvider provider)
-    {
-        return _transcriptionCredentialGenerations.GetOrAdd(provider, 0);
-    }
-
     public void RecordTranscriptionOutcome(
         CloudTranscriptionProvider provider,
         long credentialGeneration,
         Exception? error)
     {
         if (provider == CloudTranscriptionProvider.None) return;
-        if (credentialGeneration != CaptureTranscriptionCredentialGeneration(provider)) return;
+        if (error != null && !IsDefinitiveProviderDownVerdict(error)) return;
 
-        if (error == null)
+        lock (_transcriptionLock)
         {
-            _recentFailures.TryRemove(provider, out _);
-            // Always re-stamp. A healthy probe at t=0 followed by a successful
-            // transcription at t=59 is fresh evidence at t=59, not at t=0.
-            UpdateCache($"transcription:{provider}", ProviderHealth.Healthy);
-            return;
+            if (credentialGeneration != CaptureTranscriptionCredentialGeneration(provider)) return;
+            if (error != null)
+            {
+                _recentFailures[provider] = _now();
+            }
+            else
+            {
+                _recentFailures.TryRemove(provider, out _);
+                // A real success starts a fresh TTL even if the probe was healthy.
+                UpdateCache($"transcription:{provider}", ProviderHealth.Healthy);
+                var rejected = _credentialVerdicts.GetValueOrDefault(provider) == ProviderHealth.Unauthorized;
+                _credentialVerdicts[provider] = ProviderHealth.Healthy;
+                if (!rejected) return;
+            }
         }
 
-        if (!IsDefinitiveProviderDownVerdict(error)) return;
-
-        _recentFailures[provider] = _now();
-        LoggingService.Warn(
-            $"{provider} transcription reported the provider down; marking /health unreachable for {FailureOverrideTtlSeconds}s: {error.Message}");
+        if (error == null)
+            RaiseTranscriptionStatusChanged(provider);
+        else
+            LoggingService.Warn(
+                $"{provider} transcription reported the provider down; marking /health unreachable for {FailureOverrideTtlSeconds}s: {error.Message}");
     }
 
     /// <summary>
@@ -745,7 +776,7 @@ public class CloudProviderHealthService : IDisposable
     /// </summary>
     internal void SetCachedTranscriptionStatusForTests(CloudTranscriptionProvider provider, ProviderHealth status)
     {
-        UpdateCache($"transcription:{provider}", status);
+        TryUpdateProbeStatus(provider, CaptureTranscriptionCredentialGeneration(provider), status);
     }
 
     /// <summary>

@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>额度不足。请在设置中添加更多额度。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>录音中未检测到语音。</value>
   </data>

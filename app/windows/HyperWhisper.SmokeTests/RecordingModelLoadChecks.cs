@@ -115,7 +115,9 @@ internal static class RecordingModelLoadChecks
                     var start = rig.PressShortcutAsync("toggle");
                     await rig.Daemon.WaitStartedAsync();
                     rig.ForgetToggleDebounce();
+                    Assert(rig.Vm.CanCancelShortcut(), "Esc must cancel a pending recording start");
                     var second = rig.PressShortcutAsync(shortcut);
+                    Assert(!rig.Vm.CanCancelShortcut(), "an abandoned start must let Esc through");
                     rig.Daemon.SendReady();
                     await Task.WhenAll(start, second).WaitAsync(TimeSpan.FromSeconds(20));
                     await Task.Delay(Settle);

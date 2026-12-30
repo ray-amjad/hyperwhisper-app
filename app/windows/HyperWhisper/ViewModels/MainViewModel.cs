@@ -282,7 +282,7 @@ public partial class MainViewModel : ViewModelBase
         _vocabularyService = VocabularyService.Instance;
         _settingsService = SettingsService.Instance;
         _storageService = StorageService.Instance;
-        _shortcutService = new KeyboardShortcutService();
+        _shortcutService = new KeyboardShortcutService { CanCancel = CanCancelShortcut };
         _pushToTalkMonitor = new PushToTalkMonitor();
 
         // Initialize handler delegates for proper unsubscription
@@ -416,8 +416,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// A provider's cached health changed, e.g. the probe after a key save found the
     /// key rejected (#2547). Same UI-thread hop as a licence or key change. Only the
-    /// selected mode's provider can change the bar, and a re-probe's interim Checking
-    /// is skipped so the last verdict stays on screen instead of flashing Ready.
+    /// selected mode's provider can change the bar. The last credential verdict
+    /// stays available while a re-probe runs.
     /// </summary>
     private void OnTranscriptionProviderHealthChanged(object? sender, CloudTranscriptionProvider provider)
         => RunModelStatusRefreshOnUiThread(() =>
@@ -427,7 +427,6 @@ public partial class MainViewModel : ViewModelBase
             {
                 var mode = SelectedMode;
                 if (mode == null || CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider) != provider) return;
-                if (ModelStatusProviderHealth.GetStatus(provider) == ProviderHealth.Checking) return;
             }
             catch (Exception ex)
             {
@@ -781,8 +780,8 @@ public partial class MainViewModel : ViewModelBase
     /// The error toast for a failed transcription (issue #1842). Dictation and
     /// Transcribe File all build their toast here, so a credential error routes to Settings
     /// the same way on every path: ApiKeyMissing/Unauthorized open the API-keys manager,
-    /// CloudAccountRequired opens the HW Cloud page (account key entry, NOT the BYOK
-    /// manager). Any other failure shows its message with no button.
+    /// a missing Cloud account or insufficient credits open the Cloud page.
+    /// Any other failure shows its message with no button.
     /// </summary>
     internal static ErrorToastEventArgs TranscriptionFailureToast(Exception ex)
     {
@@ -794,7 +793,8 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var isCredentialError = txEx.Code is TranscriptionErrorCode.ApiKeyMissing or TranscriptionErrorCode.Unauthorized;
-        var isCloudAccountError = txEx.Code == TranscriptionErrorCode.CloudAccountRequired;
+        var isCloudAccountError = txEx.Code == TranscriptionErrorCode.CloudAccountRequired
+            || (txEx.Code == TranscriptionErrorCode.QuotaExceeded && txEx.IsInsufficientCredits);
         return new ErrorToastEventArgs(
             txEx.GetUserMessage(),
             showSettingsButton: isCredentialError || isCloudAccountError,
@@ -1934,8 +1934,8 @@ public partial class MainViewModel : ViewModelBase
                 hasApiKey: !usesAccountKey
                     && provider != CloudTranscriptionProvider.None
                     && ModelStatusApiKeys.HasApiKey(provider),
-                // The cached probe verdict only; the status bar never probes.
-                health: ModelStatusProviderHealth.GetStatus(provider));
+                // A re-probe or TTL expiry must not hide a rejected key.
+                health: ModelStatusProviderHealth.GetLastCredentialVerdict(provider));
             // Option A: when it is Ready, name the MODEL (the logo and route badge beside it say
             // who made it and where it runs). While a credential is missing or rejected, name what
             // holds that credential instead: "HyperWhisper Cloud (Not activated)", not
@@ -2042,6 +2042,9 @@ public partial class MainViewModel : ViewModelBase
                 showSettingsButton: false));
         }
     }
+
+    internal bool CanCancelShortcut() =>
+        IsRecording || IsTranscribing || _pendingRecordingStart is { Abandoned: false };
 
     private async Task HandleShortcutPressedAsync(KeyboardShortcutService.ShortcutEventArgs e)
     {

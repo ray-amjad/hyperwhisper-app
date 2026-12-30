@@ -87,6 +87,13 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     /// </summary>
     private readonly HashSet<int> _suppressedKeyDowns = new();
 
+    // Keep the original decision for repeats and release, even if cancellation
+    // resets keyboard state or the user releases the modifiers of Ctrl+Shift+Esc.
+    private (int Key, bool Swallow)? _heldBareCancel;
+    internal Func<bool>? CanCancel { get; init; }
+    // Smoke tests replay held modifiers without touching the physical keyboard.
+    internal Func<int, bool> IsDown { get; init; } = IsKeyPhysicallyDown;
+
     private readonly LowLevelKeyboardHook _hook;
 
     private HwndSource? _hwndSource;
@@ -363,6 +370,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         _activeShortcuts.Clear();
         _hook.ClearPressedKeys();
         _suppressedKeyDowns.Clear();
+        _heldBareCancel = null;
         _lastRegistrationResults.Clear();
     }
 
@@ -414,8 +422,10 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     {
         if (isKeyDown)
         {
+            if (_heldBareCancel is { } held && held.Key == vkCode) return held.Swallow;
             DropKeysNoLongerDown(exceptVk: vkCode);
             EvaluateShortcuts(justPressedVk: vkCode);
+            if (_heldBareCancel == (vkCode, true)) return true;
             if (ShouldSuppressMatchedWinShortcutKeyDown(vkCode))
             {
                 _suppressedKeyDowns.Add(vkCode);
@@ -425,9 +435,12 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         }
         else
         {
+            bool swallowed = _heldBareCancel == (vkCode, true);
+            if (_heldBareCancel?.Key == vkCode) _heldBareCancel = null;
             _suppressedKeyDowns.Remove(vkCode);
             DropKeysNoLongerDown(exceptVk: -1);
             EvaluateShortcuts(justReleasedVk: vkCode);
+            return swallowed;
         }
         return false;
     }
@@ -447,7 +460,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         if (_hook.PressedKeys.Count == 0) return;
 
         foreach (var vk in KeysNoLongerDown(
-                     _hook.PressedKeys, exceptVk, _suppressedKeyDowns, IsKeyPhysicallyDown))
+                     _hook.PressedKeys, exceptVk, _suppressedKeyDowns, IsDown))
         {
             _hook.ForgetKey(vk);
         }
@@ -474,6 +487,20 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             {
                 EvaluateModifierOnlyChord(name, shortcut, gate, justPressedVk, justReleasedVk);
                 continue;
+            }
+
+            // Only a lone key-down can cancel. Releasing Ctrl or Shift while
+            // holding Ctrl+Shift+Esc must not turn it into a bare Esc.
+            if (name == "cancel" && CanCancel != null && shortcut.Key is { } key && !HasAnyModifier(shortcut))
+            {
+                int vk = KeyInterop.VirtualKeyFromKey(key);
+                if (justPressedVk == vk)
+                {
+                    bool swallow = _hook.PressedKeys.Count == 1 && CanCancel();
+                    _heldBareCancel = (vk, swallow);
+                    if (!swallow) continue;
+                }
+                else if (justReleasedVk != vk) continue;
             }
 
             bool shouldBeActive = IsShortcutPressed(shortcut, justPressedVk);
@@ -578,7 +605,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // is not updated until after the hook chain completes (see PushToTalkMonitor docs).
             // Without this skip, bare-key shortcuts like Esc fail because GetAsyncKeyState
             // returns "not pressed" for the key that is actively being pressed.
-            if (vk != justPressedVk && !IsKeyPhysicallyDown(vk))
+            if (vk != justPressedVk && !IsDown(vk))
             {
                 _hook.ForgetKey(vk);
                 return false;

@@ -1617,6 +1617,35 @@ internal static class Program
                 Assert(shortcutHook.PressedKeys.Contains(0x11), "named shortcuts must still track SmartPaste's Ctrl");
             });
 
+            Run("bare cancel swallows only an active cancellation, through reset and release (#3247)", () =>
+            {
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+                using var shortcuts = new KeyboardShortcutService { CanCancel = vm.CanCancelShortcut, IsDown = _ => true };
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                const int esc = 0x1B;
+                bool Down(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, vk, 0, IntPtr.Zero);
+                bool Up(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, vk, 0, IntPtr.Zero);
+                int cancels = 0;
+                shortcuts.ShortcutPressed += (_, e) => { if (e.Name == "cancel") cancels++; };
+
+                Assert(!Down(esc) && !Up(esc), "idle Esc must pass through");
+                ScriptGuardPorts.SetField(vm, "_isRecording", true);
+                Assert(!Down(VkLControl) && !Down(VkLShift) && !Down(esc), "Ctrl+Shift+Esc must pass through");
+                Assert(!Up(VkLShift) && !Up(VkLControl) && !Down(esc) && !Up(esc),
+                    "releasing the modifiers must not turn a held chord into a cancel");
+                Assert(Down(esc) && Down(esc), "cancel and its repeat reached the focused app");
+                ScriptGuardPorts.SetField(vm, "_isRecording", false);
+                shortcuts.ResetKeyboardState();
+                Assert(Down(esc) && Up(esc), "reset leaked a held cancel key to the focused app");
+                Assert(!Down(esc) && !Up(esc), "the next idle press was swallowed");
+                ScriptGuardPorts.SetField(vm, "_isTranscribing", true);
+                Assert(Down(esc) && Up(esc), "Esc during transcription reached the focused app");
+                EnsureSmokeApplication().Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert(cancels == 2, $"expected one event per cancellation, got {cancels}");
+            });
+
             // Issue #1497: the default toggle Ctrl+Alt fired the moment Ctrl and Alt
             // were both down, so Ctrl+Alt+Left started a hidden recording. A
             // modifier-only chord now triggers on a clean release. The sequences
@@ -15891,6 +15920,32 @@ internal static class Program
                 Assert(handler.LastAuthorizationScheme is null, "Gemini sent an authorization header");
             });
 
+            RunAsync("credential health: repeated verdicts notify and a replaced key discards in-flight probes (#2556)", async () =>
+            {
+                const CloudTranscriptionProvider provider = CloudTranscriptionProvider.Groq;
+                var vault = new InMemoryCredentialBackend();
+                vault.Write("groq", "groq", "placeholder");
+                var handler = new CapturingHandler { Next = () => Respond(HttpStatusCode.Unauthorized, "{}") };
+                using var health = new CloudProviderHealthService(() => DateTime.UtcNow, new HttpClient(handler), new ApiKeyService(vault));
+                health.SetCachedTranscriptionStatusForTests(provider, ProviderHealth.Unauthorized);
+                var events = new List<ProviderHealth>();
+                health.TranscriptionProviderStatusChanged += (_, p) => events.Add(health.GetStatus(p));
+
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.SequenceEqual(new[] { ProviderHealth.Checking, ProviderHealth.Unauthorized }),
+                    "an unchanged rejection did not notify after Checking");
+
+                handler.Next = () =>
+                {
+                    health.RegisterApiKeyChange(provider, "replacement");
+                    return Respond(HttpStatusCode.Unauthorized, "{}");
+                };
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.Last() == ProviderHealth.Unknown && health.GetStatus(provider) == ProviderHealth.Unknown
+                       && health.GetLastCredentialVerdict(provider) == ProviderHealth.Unknown,
+                    "the replacement key inherited the retired key's rejection");
+            });
+
             const CloudTranscriptionProvider healthProvider = CloudTranscriptionProvider.GoogleSpeech;
 
             static TranscriptionException ProviderDown() => new(
@@ -16447,7 +16502,7 @@ internal static class Program
                     "status.model.keyInvalid is missing from Strings.resx or lost its {0}");
 
                 // Then the real status bar on a Groq mode, with the key saved and a
-                // private health cache on a frozen clock (no network, no 60 s expiry).
+                // private health cache on a clock we can advance past expiry.
                 var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers
                     .GetUninitializedObject(typeof(MainViewModel));
                 foreach (var (name, value) in new (string, object)[]
@@ -16468,8 +16523,8 @@ internal static class Program
                 var updateModelStatus = typeof(MainViewModel).GetMethod("UpdateModelStatus", all, Type.EmptyTypes)
                     ?? throw new InvalidOperationException("MainViewModel.UpdateModelStatus() is gone; update this test");
 
-                var frozen = DateTime.UtcNow;
-                var health = new CloudProviderHealthService(() => frozen);
+                var now = DateTime.UtcNow;
+                using var health = new CloudProviderHealthService(() => now);
                 // The key goes straight into the fake vault: a SetApiKey would start a
                 // debounced re-probe that could overwrite the health this test sets.
                 var vault = new InMemoryCredentialBackend();
@@ -16504,9 +16559,14 @@ internal static class Program
                            && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                         $"the provider rejected the key, yet the status bar says '{vm.ModelStatus}'");
 
-                    // A re-probe's interim Checking keeps the verdict on screen, and another
-                    // provider's verdict does not touch a Groq mode's bar.
+                    // Unrelated status refreshes must survive both expiry and re-probing (#2556).
+                    now = now.AddSeconds(61);
+                    Assert(health.GetStatus(groq) == ProviderHealth.Unknown, "the raw cache should expire");
+                    updateModelStatus.Invoke(vm, null);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
+                        $"cache expiry lost the rejection: '{vm.ModelStatus}'");
                     Probe(ProviderHealth.Checking);
+                    updateModelStatus.Invoke(vm, null);
                     Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
                         $"a re-probe flashed the rejected key back to '{vm.ModelStatus}'");
                     health.SetCachedTranscriptionStatusForTests(groq, ProviderHealth.Unauthorized);
@@ -16515,6 +16575,11 @@ internal static class Program
                     Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
                         $"a Deepgram verdict changed a Groq mode's bar to '{vm.ModelStatus}'");
 
+                    health.RecordTranscriptionOutcome(groq, health.CaptureTranscriptionCredentialGeneration(groq), null);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
+                        $"a successful transcription did not clear the rejection: '{vm.ModelStatus}'");
+
+                    Probe(ProviderHealth.Unauthorized);
                     Probe(ProviderHealth.Healthy);
                     Assert(vm.ModelStatus.EndsWith(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                         $"a healthy probe did not bring the status bar back to Ready: '{vm.ModelStatus}'");
@@ -20904,6 +20969,21 @@ internal static class Program
                 // No fit yet (NaN) means the design.
                 Assert(WindowWorkAreaFit.WantedLength(760, 600, double.NaN, userCanResize: true) == 760,
                     "before the first fit a refit must start from the design");
+            });
+
+            Run("overlay: default and saved positions use the work area origin (#2362)", () =>
+            {
+                var area = new Rect(200, 60, 1720, 1000);
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, -1, -1) == new Point(960, 1000),
+                    "the overlay must be centered and sit 20 DIP above the bottom");
+                var nearEdge = new Point(217, 70);
+                var ratios = RecordingOverlayWindow.OverlayRatios(area, nearEdge);
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, ratios.X, ratios.Y) == nearEdge,
+                    "a saved position near the top left did not round-trip");
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, 0, 0) == area.TopLeft,
+                    "zero ratios should restore to the work area's top left");
+                Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(0, 0, 1920, 1040), 200, 40, .25, .75)
+                       == new Point(480, 780), "a bottom taskbar must preserve existing saved positions");
             });
 
             Run("per-monitor DPI: work areas convert per monitor, and the overlay lands on screen at 150% (#1501)", () =>

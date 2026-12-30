@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Créditos insuficientes. Añade más créditos en Ajustes.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>No se detectó voz en la grabación.</value>
   </data>

@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Kredit tidak mencukupi. Tambahkan lebih banyak kredit di Pengaturan.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Tidak ada ucapan yang terdeteksi dalam rekaman.</value>
   </data>
