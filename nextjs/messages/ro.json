@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Trebuie să plătesc pentru acces API?",
-        "answer": "Folosești propriul API key pentru următorii furnizori: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox și Google Gemini. Unii furnizori oferă credite gratuite utilizatorilor noi; Deepgram oferă $200, iar AssemblyAI oferă $50. Pe termen lung, asta este semnificativ mai ieftin decât orice abonament. \n\nPoți folosi și HyperWhisper Cloud (integrat), care nu necesită API key și funcționează pay-as-you-go.\n\nDar ține minte, modul local offline funcționează fără niciun API key și este complet gratuit."
+        "answer": "Poți folosi propria cheie de la Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox și Google Gemini.\n\nUnii oferă credite gratuite utilizatorilor noi: Deepgram $200, AssemblyAI $50. Pe termen lung, propria cheie este mult mai ieftină decât orice abonament.\n\nNu ai cheie? Folosește HyperWhisper Cloud și plătește în funcție de utilizare. Sau folosește modul local offline, complet gratuit."
       },
       "languages": {
         "question": "Ce limbi suportă?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Ce este HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud este o transcriere în cloud integrată, destinată utilizatorilor mai puțin tehnici care vor să înceapă rapid.\n\nEste pay-as-you-go, cu credite. Adaugi fonduri începând de la doar $5 (1.000 de credite pentru $1) și le cheltuiești doar pe măsură ce transcrii. Prima ta achiziție de credite îți creează automat Account Key-ul, așa că nu mai ai nimic altceva de cumpărat.\n    \nHyperWhisper Cloud îți oferă 12 furnizori de transcriere, de la Groq Whisper la ElevenLabs Scribe v2 (vezi [lista completă și tarifele](https://hyperwhisper.com/docs/cloud-credits)). Instalările noi pornesc cu ElevenLabs Scribe v2. Post-procesarea este automată, iar instalările noi pornesc cu Claude Haiku 5.5. Nu stocăm nimic în afară de câte credite ai consumat și te-am exclus din antrenarea modelelor la fiecare furnizor upstream pe care îl folosim. Vezi [ghidul nostru de Confidențialitate a datelor](https://hyperwhisper.com/docs/data-privacy) pentru detalii.\n\nCreditele se cheltuiesc la costul propriu de procesare al furnizorilor — fără adaos la transcriere. La finalizarea plății se adaugă o taxă fixă de procesare a plății de 6%, afișată ca o linie separată. Creditele neutilizate expiră după 12 luni (vezi mai jos).\n\nPentru liniștea ta, întreaga aplicație este open-source sub Apache-2.0 — inclusiv backendul Cloud. Poți citi fiecare linie de cod care rulează între aplicația ta și furnizorii către care facem proxy [pe GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transcriere în cloud integrată, ca să începi rapid.\n\n**Preț:** plătești în funcție de utilizare, de la $5 (1.000 de credite pentru $1), fără adaos la transcriere. La plată se adaugă o taxă fixă de procesare a plății de 6%, afișată separat. Creditele neutilizate expiră după 12 luni.\n\n**Început:** prima achiziție îți creează Account Key-ul.\n\n**Modele:** 12 furnizori de transcriere (vezi [lista completă și tarifele](https://hyperwhisper.com/docs/cloud-credits)). Instalările noi pornesc cu ElevenLabs Scribe v2, iar Claude Haiku 5.5 curăță automat textul.\n\n**Confidențialitate:** nu stocăm nimic în afară de câte credite ai consumat. Te-am exclus de la antrenarea modelelor la toți furnizorii pe care îi folosim. Vezi [ghidul nostru de confidențialitate a datelor](https://hyperwhisper.com/docs/data-privacy).\n\n**Open-source:** aplicațiile și backendul Cloud, sub Apache-2.0. Citește codul [pe GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Datele mele vocale vor fi folosite pentru antrenarea modelelor AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Există vreun abonament?",
-        "answer": "Nu — niciodată. HyperWhisper este o aplicație open-source pe care o deții, nu un abonament pe care îl închiriezi. Descarc-o gratuit și folosește transcrierea locală, offline, fără niciun cost, pentru totdeauna. Când vrei transcriere în cloud fără configurare, HyperWhisper Cloud înseamnă credite simple, pay-as-you-go — adaugi fonduri doar când ai nevoie, fără taxe lunare și fără nimic de anulat."
+        "answer": "Nu, niciodată. Descarcă aplicația și folosește transcrierea offline gratuit, pentru totdeauna.\n\nVrei transcriere în cloud fără configurare? Cumpără credite HyperWhisper Cloud când ai nevoie. Nu există taxe lunare și nimic de anulat."
       },
       "deviceLimit": {
         "question": "Pe câte dispozitive îmi pot folosi cheia de cont?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Creditele mele Cloud expiră?",
-        "answer": "Da — creditele expiră la 12 luni de la achiziție. Este o măsură de protecție contabilă și de răspundere standard și este aceeași politică de 12 luni folosită de furnizori precum OpenAI, Google, Anthropic și OpenRouter. Când transcrii, cele mai vechi credite ale tale sunt mereu cheltuite primele, astfel încât cele mai apropiate de expirare sunt folosite înaintea oricăror realimentări mai noi."
+        "answer": "Da, la 12 luni după achiziție.\n\nFolosim întotdeauna mai întâi cele mai vechi credite ale tale."
       },
       "dataStorage": {
         "question": "Stocați audio-ul sau transcrierile mele?",

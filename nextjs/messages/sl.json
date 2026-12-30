@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Ali moram plačati za API dostop?",
-        "answer": "Uporabljate lasten API ključ za naslednje ponudnike: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox in Google Gemini. Nekateri ponudniki novim uporabnikom ponujajo brezplačno dobroimetje; Deepgram ponuja $200, AssemblyAI ponuja $50. Dolgoročno je to občutno ceneje kot katerakoli naročnina. \n\nUporabite lahko tudi HyperWhisper Cloud (vgrajen), ki ne zahteva API ključa in deluje po modelu plačila glede na uporabo.\n\nNe pozabite, lokalni način brez povezave deluje brez API ključa in je popolnoma brezplačen."
+        "answer": "Uporabite lahko svoj ključ pri ponudnikih Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox in Google Gemini.\n\nNekateri novim uporabnikom ponudijo brezplačne kredite: Deepgram $200, AssemblyAI $50. Dolgoročno je lastni ključ občutno cenejši od katere koli naročnine.\n\nNimate ključa? Uporabite HyperWhisper Cloud in plačujte sproti. Ali pa uporabite lokalni način brez povezave, ki je povsem brezplačen."
       },
       "languages": {
         "question": "Katere jezike podpira?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Kaj je HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud je vgrajeno cloud prepisovanje, namenjeno manj tehnicnim uporabnikom, ki zelijo hitro zaceti.\n\nGre za kredite po nacelu placaj sproti. Napolnite ze od $5 (1.000 kreditov na $1) in jih porabljate sele med prepisovanjem. Vas prvi nakup kreditov samodejno ustvari vas Account Key, tako da ni treba kupiti nicesar drugega.\n    \nHyperWhisper Cloud vam ponuja 12 ponudnikov prepisovanja, od Groq Whisper do ElevenLabs Scribe v2 (glejte [celoten seznam in cene](https://hyperwhisper.com/docs/cloud-credits)). Nove namestitve zacnejo z ElevenLabs Scribe v2. Naknadna obdelava je samodejna, nove namestitve pa zacnejo s Claude Haiku 5.5. Ne hranimo nicesar razen tega, koliko kreditov ste porabili, in pri vsakem ponudniku, ki ga uporabljamo, smo vas izkljucili iz ucenja modelov. Za podrobnosti si oglejte nas [vodnik o zasebnosti podatkov](https://hyperwhisper.com/docs/data-privacy).\n\nKrediti se porabljajo po lastni obdelovalni ceni ponudnikov — brez pribitka na prepisovanje. Ob placilu se doda fiksna 6 % provizija za obdelavo placila, prikazana kot locena postavka. Neporabljeni krediti potecejo po 12 mesecih (glejte spodaj).\n\nZa mirno vest je celotna aplikacija odprtokodna pod Apache-2.0 — vkljucno s Cloud zaledjem. Vsako vrstico kode, ki tece med vaso aplikacijo in ponudniki, do katerih posredujemo, lahko preberete [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Vgrajeno prepisovanje v oblaku, da lahko hitro začnete.\n\n**Cena:** plačilo sproti, od $5 (1.000 kreditov na $1), brez pribitka pri prepisovanju. Ob plačilu se doda fiksna 6 % provizija za obdelavo plačila, prikazana ločeno. Neporabljeni krediti potečejo po 12 mesecih.\n\n**Začetek:** prvi nakup ustvari vaš Account Key.\n\n**Modeli:** 12 ponudnikov prepisovanja (glejte [celoten seznam in cene](https://hyperwhisper.com/docs/cloud-credits)). Nove namestitve začnejo z ElevenLabs Scribe v2, Claude Haiku 5.5 pa samodejno izboljša besedilo.\n\n**Zasebnost:** ne hranimo ničesar razen podatka, koliko kreditov ste porabili. Pri vsakem ponudniku, ki ga uporabljamo, smo vas izključili iz učenja modelov. Oglejte si naš [vodnik o zasebnosti podatkov](https://hyperwhisper.com/docs/data-privacy).\n\n**Odprtokodno:** aplikacije in zaledje Cloud pod licenco Apache-2.0. Preberite kodo [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Ali bodo moji glasovni podatki uporabljeni za učenje modelov UI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Ali obstaja narocnina?",
-        "answer": "Ne — nikoli. HyperWhisper je odprtokodna aplikacija, ki jo imate v lasti, ne narocnina, ki jo najemate. Brezplacno jo prenesite in za vedno brezplacno uporabljajte lokalno prepisovanje brez povezave. Ko zelite cloud prepisovanje brez nastavitev, je HyperWhisper Cloud preprosto placilo sproti s krediti — napolnite le, ko potrebujete, brez mesecnih stroskov in brez cesarkoli za preklic."
+        "answer": "Ne, nikoli. Prenesite aplikacijo in za vedno brezplačno uporabljajte prepisovanje brez povezave.\n\nŽelite prepisovanje v oblaku brez nastavitev? Kupite kredite HyperWhisper Cloud, ko jih potrebujete. Ni mesečnih stroškov in ničesar ni treba preklicati."
       },
       "deviceLimit": {
         "question": "Na koliko napravah lahko uporabljam ključ računa?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Ali moji Cloud krediti potecejo?",
-        "answer": "Da — krediti potecejo 12 mesecev po nakupu. To je standardno racunovodsko in pravno varovalo ter enaka 12-mesecna politika, kakrsno uporabljajo ponudniki, kot so OpenAI, Google, Anthropic in OpenRouter. Ko prepisujete, se vedno najprej porabijo vasi najstarejsi krediti, tako da se tisti, ki so najblizje poteku, uporabijo pred morebitnimi novejsimi dopolnitvami."
+        "answer": "Da, 12 mesecev po nakupu.\n\nVedno najprej porabimo vaše najstarejše kredite."
       },
       "dataStorage": {
         "question": "Ali shranjujete moj zvok ali prepise?",

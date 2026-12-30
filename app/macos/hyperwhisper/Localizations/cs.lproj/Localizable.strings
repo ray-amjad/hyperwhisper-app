@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Doslo k nezname chybe";
 "app.microphone.permission.message" = "HyperWhisper potrebuje pristup k vasemu mikrofonu pro prepis zvuku.\n\nPrejdete do Nastaveni systemu > Soukromi a zabezpeceni > Mikrofon a povolte pristup pro HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper uklada nahravky do slozky v Dokumentech, aby byly snadno k nalezeni: Dokumenty/hyperwhisper/recordings. macOS muze pri prvnim ukladani pozadat o povoleni. Pokud nechcete udelit pristup, muzeme nahravky ulozit do soukrome slozky aplikace.";
+"app.recordings.location.message" = "Nahrávky se ukládají do Documents/hyperwhisper/recordings, abyste je snadno našli. macOS může při prvním použití požádat o povolení.\n\nMísto toho můžete použít soukromou složku aplikace.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "modes.postProcessing.sectionTitle" = "Nasledne zpracovani";
 "modes.postProcessing.modeLabel" = "Rezim";
 "modes.postProcessing.modeTitle" = "Nasledne zpracovani";
-"modes.postProcessing.modeDescription" = "Zvolte, jak se prepisy zpracovavaji:\n\n• Vyp: Bez nasledneho zpracovani, surovy prepis\n• Cloud (AI): AI vylepseni (vyzaduje internet)\n• Lokalni: Pouziva lokalni LLM jako Gemma pres llama.cpp\n\nCloudove zpracovani odesila text vasemu vybranemu AI poskytovateli. Lokalni rezim zustava na vasem pocitaci, ale vyzaduje bezici lokalni server.";
+"modes.postProcessing.modeDescription" = "Vypnuto: surový přepis.\n\nCloud (AI): AI vylepšuje text. Vyžaduje internet a odesílá text vybranému poskytovateli AI.\n\nLokální: model na Macu, například Gemma, vylepšuje text. Zůstává ve vašem zařízení, ale musí běžet lokální server.";
 "modes.postProcessing.providerLabel" = "Poskytovatel";
 "modes.postProcessing.apiKeyMissing" = "API klic %@ neni nastaven. Pridejte ho v Nastaveni pro povoleni nasledneho zpracovani.";
 "modes.postProcessing.configure" = "Nastavit v Nastaveni";

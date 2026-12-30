@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Tekkis tundmatu viga";
 "app.microphone.permission.message" = "HyperWhisper vajab juurdepääsu teie mikrofonile heli transkribeerimiseks.\n\nPalun minge Süsteemiseaded > Privaatsus ja turvalisus > Mikrofon ja lubage juurdepääs rakendusele HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper salvestab salvestused kausta teie dokumentides, et neid oleks lihtne leida: Dokumendid/hyperwhisper/recordings. macOS võib esimesel korral küsida luba. Kui te ei soovi juurdepääsu anda, saame salvestused hoida privaatses rakenduse kaustas.";
+"app.recordings.location.message" = "Salvestised lähevad kausta Documents/hyperwhisper/recordings, et neid oleks lihtne leida. macOS võib esimesel korral luba küsida.\n\nSelle asemel saad kasutada privaatset rakenduse kausta.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "modes.postProcessing.sectionTitle" = "Järeltöötlus";
 "modes.postProcessing.modeLabel" = "Režiim";
 "modes.postProcessing.modeTitle" = "Järeltöötlus";
-"modes.postProcessing.modeDescription" = "Valige, kuidas transkriptsioone töödeldakse:\n\n• Väljas: järeltöötlust pole, toores transkriptsioon\n• Pilv (AI): AI-põhine täiustamine (nõuab internetti)\n• Kohalik: kasutab seadmes asuvat LLM-i, nagu Gemma llama.cpp kaudu\n\nPilve töötlemine saadab teksti teie valitud AI pakkujale. Kohalik režiim jääb teie masina peale, kuid vajab kohaliku serveri töötamist.";
+"modes.postProcessing.modeDescription" = "Väljas: toores transkriptsioon.\n\nPilv (AI): AI täiustab teksti. Vajab internetti ja saadab teksti sinu valitud AI pakkujale.\n\nKohalik: sinu Macis olev mudel, näiteks Gemma, täiustab teksti. See jääb sinu masinasse, kuid kohalik server peab töötama.";
 "modes.postProcessing.providerLabel" = "Pakkuja";
 "modes.postProcessing.apiKeyMissing" = "%@ API võti pole konfigureeritud. Lisage see seadetes, et lubada järeltöötlus.";
 "modes.postProcessing.configure" = "Konfigureeri seadetes";

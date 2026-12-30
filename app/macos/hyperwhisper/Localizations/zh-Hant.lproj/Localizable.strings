@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "發生未知錯誤";
 "app.microphone.permission.message" = "HyperWhisper 需要存取您的麥克風以轉錄音頻。\n\n請前往系統設定 > 隱私與安全 > 麥克風，並為 HyperWhisper 啟用存取權限。";
-"app.recordings.location.message" = "HyperWhisper 將錄音儲存在您文件資料夾中的一個資料夾中，使其易於找到：Documents/hyperwhisper/recordings。第一次嘗試儲存時，macOS 可能會要求許可。如果您不想授予存取權限，我們可以將錄音儲存在私密應用資料夾中。";
+"app.recordings.location.message" = "錄音會儲存在 Documents/hyperwhisper/recordings，方便你尋找。macOS 第一次可能會要求許可。\n\n你也可以改用應用程式的私密資料夾。";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "後處理";
 "modes.postProcessing.modeLabel" = "模式";
 "modes.postProcessing.modeTitle" = "後處理";
-"modes.postProcessing.modeDescription" = "選擇如何處理轉錄：\n\n• 關閉：無後處理，原始轉錄\n• 雲端 (AI)：AI 驅動增強（需要網際網路）\n• 本地：使用裝置上的 LLM，如透過 llama.cpp 的 Gemma\n\n雲端處理會將文字傳送到您選定的 AI 提供商。本地模式保留在您的機器上，但需要本地伺服器執行。";
+"modes.postProcessing.modeDescription" = "關閉：原始轉錄內容。\n\n雲端 (AI)：AI 會改善文字。需要網際網路，並會將文字傳送至你選擇的 AI 供應商。\n\n本機：Mac 上的模型（例如 Gemma）會改善文字。文字會留在你的裝置上，但必須啟動本機伺服器。";
 "modes.postProcessing.providerLabel" = "提供商";
 "modes.postProcessing.apiKeyMissing" = "%@ API 金鑰未設定。請在設定中新增它以啟用後處理。";
 "modes.postProcessing.configure" = "在設定中設定";

@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Es ist ein unbekannter Fehler aufgetreten";
 "app.microphone.permission.message" = "HyperWhisper benötigt Zugriff auf Ihr Mikrofon, um Audio zu transkribieren.\n\nBitte gehen Sie zu Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon und aktivieren Sie den Zugriff für HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper speichert Aufnahmen in einem Ordner in Ihren Dokumenten, damit sie leicht zu finden sind: Dokumente/Hyperwhisper/Aufnahmen. macOS fragt möglicherweise beim ersten Versuch, dort zu speichern, um Erlaubnis. Wenn Sie den Zugriff lieber nicht gewähren möchten, können wir Aufzeichnungen stattdessen in einem privaten App-Ordner speichern.";
+"app.recordings.location.message" = "Aufnahmen werden unter Documents/hyperwhisper/recordings gespeichert, damit sie leicht zu finden sind. macOS fragt möglicherweise beim ersten Mal um Erlaubnis.\n\nSie können stattdessen einen privaten App-Ordner verwenden.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Bearbeite diese Modi, um ein anderes Modell auszuwählen, bevor du es entfernst.
 "modes.postProcessing.sectionTitle" = "Nachbearbeitung";
 "modes.postProcessing.modeLabel" = "Modus";
 "modes.postProcessing.modeTitle" = "Nachbearbeitung";
-"modes.postProcessing.modeDescription" = "Wählen Sie aus, wie Transkriptionen verarbeitet werden:\n\n• Aus: Keine Nachbearbeitung, Rohtranskription\n• Cloud (KI): KI-gestützte Verbesserung (Internet erforderlich)\n• Lokal: Verwendet ein LLM auf dem Gerät wie Gemma über llama.cpp\n\nDie Cloud-Verarbeitung sendet Text an den von Ihnen ausgewählten KI-Anbieter. Der lokale Modus bleibt auf Ihrem Computer, erfordert jedoch die Ausführung des lokalen Servers.";
+"modes.postProcessing.modeDescription" = "Aus: die Rohtranskription.\n\nCloud (KI): KI verbessert den Text. Dafür ist Internet erforderlich, und der Text wird an den von Ihnen ausgewählten KI-Anbieter gesendet.\n\nLokal: Ein Modell auf Ihrem Mac, etwa Gemma, verbessert den Text. Es bleibt auf Ihrem Gerät, aber der lokale Server muss laufen.";
 "modes.postProcessing.providerLabel" = "Anbieter";
 "modes.postProcessing.apiKeyMissing" = "%@ API-Schlüssel nicht konfiguriert. Fügen Sie es in den Einstellungen hinzu, um die Nachbearbeitung zu aktivieren.";
 "modes.postProcessing.configure" = "Konfigurieren Sie in den Einstellungen";

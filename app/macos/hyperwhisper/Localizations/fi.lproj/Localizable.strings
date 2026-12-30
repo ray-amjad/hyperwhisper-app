@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Tapahtui tuntematon virhe";
 "app.microphone.permission.message" = "HyperWhisper tarvitsee pääsyn mikrofoniisi transkriboidakseen ääntä.\n\nMene kohtaan Järjestelmäasetukset > Tietosuoja ja turvallisuus > Mikrofoni ja ota käyttöön pääsy HyperWhisperille.";
-"app.recordings.location.message" = "HyperWhisper tallentaa nauhoitukset kansioon Documents-kansiosi sisällä, jotta ne ovat helposti löydettävissä: Documents/hyperwhisper/recordings. macOS saattaa kysyä lupaa ensimmäisellä kerralla. Jos et halua myöntää lupaa, voimme tallentaa nauhoitukset yksityiseen sovelluskansioon sen sijaan.";
+"app.recordings.location.message" = "Nauhoitukset tallentuvat kansioon Documents/hyperwhisper/recordings, jotta ne löytyvät helposti. macOS saattaa pyytää lupaa ensimmäisellä kerralla.\n\nVoit käyttää sen sijaan yksityistä sovelluskansiota.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "modes.postProcessing.sectionTitle" = "Jälkikäsittely";
 "modes.postProcessing.modeLabel" = "Tila";
 "modes.postProcessing.modeTitle" = "Jälkikäsittely";
-"modes.postProcessing.modeDescription" = "Valitse, miten transkriptiot käsitellään:\n\n• Pois: Ei jälkikäsittelyä, raaka transkriptio\n• Pilvi (AI): AI-pohjainen parantaminen (vaatii internetin)\n• Paikallinen: Käyttää laitteeseen asennettua kielimallia, kuten Gemma llama.cpp:n kautta\n\nPilvikäsittely lähettää tekstin valitsemalles AI-palveluntarjoajalle. Paikallinen tila pysyy koneessasi, mutta vaatii paikallisen palvelimen ajamisen.";
+"modes.postProcessing.modeDescription" = "Pois: raakatranskriptio.\n\nPilvi (AI): AI parantaa tekstiä. Tämä vaatii internetyhteyden ja lähettää tekstin valitsemallesi AI-palveluntarjoajalle.\n\nPaikallinen: Macissasi oleva malli, kuten Gemma, parantaa tekstiä. Teksti pysyy koneellasi, mutta paikallisen palvelimen on oltava käynnissä.";
 "modes.postProcessing.providerLabel" = "Palveluntarjoaja";
 "modes.postProcessing.apiKeyMissing" = "%@ API-avainta ei ole määritetty. Lisää se asetuksissa ottaaksesi jälkikäsittelyn käyttöön.";
 "modes.postProcessing.configure" = "Määritä asetuksissa";

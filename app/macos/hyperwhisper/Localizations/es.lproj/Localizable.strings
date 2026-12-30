@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Ocurrió un error desconocido";
 "app.microphone.permission.message" = "HyperWhisper necesita acceso a tu micrófono para transcribir audio.\n\nVe a Ajustes del Sistema > Privacidad y seguridad > Micrófono y habilita el acceso para HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper guarda las grabaciones en una carpeta dentro de Documentos para que sea fácil encontrarlas: Documents/hyperwhisper/recordings. macOS puede pedir permiso la primera vez que intentemos guardar allí. Si prefieres no conceder acceso, podemos almacenar las grabaciones en una carpeta privada de la app.";
+"app.recordings.location.message" = "Las grabaciones se guardan en Documents/hyperwhisper/recordings para que sean fáciles de encontrar. macOS puede pedir permiso la primera vez.\n\nPuedes usar una carpeta privada de la aplicación en su lugar.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 "modes.postProcessing.sectionTitle" = "Posprocesamiento";
 "modes.postProcessing.modeLabel" = "Modo";
 "modes.postProcessing.modeTitle" = "Posprocesamiento";
-"modes.postProcessing.modeDescription" = "Elige cómo se procesan las transcripciones:\n\n• Desactivado: sin posprocesamiento, transcripción en bruto\n• Nube (IA): mejora con IA (requiere Internet)\n• Local: usa un LLM en el dispositivo como Gemma vía llama.cpp\n\nEl procesamiento en la nube envía el texto a tu proveedor de IA seleccionado. El modo local se queda en tu máquina pero necesita el servidor local en ejecución.";
+"modes.postProcessing.modeDescription" = "Desactivado: la transcripción sin procesar.\n\nCloud (IA): la IA mejora el texto. Necesita internet y envía el texto al proveedor de IA que hayas seleccionado.\n\nLocal: un modelo en tu Mac, como Gemma, mejora el texto. Se queda en tu equipo, pero necesita que el servidor local esté en ejecución.";
 "modes.postProcessing.providerLabel" = "Proveedor";
 "modes.postProcessing.apiKeyMissing" = "La clave de API de %@ no está configurada. Añádela en Ajustes para habilitar el posprocesamiento.";
 "modes.postProcessing.configure" = "Configurar en Ajustes";

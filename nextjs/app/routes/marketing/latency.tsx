@@ -81,31 +81,32 @@ export default function LatencyPage() {
               <dt className="font-semibold text-white">
                 Failed attempts count
               </dt>
-              <dd className="mt-1">
-                A provider that times out still spent your time, so its attempt
-                is in the latency numbers. When one provider fails we fall back
-                to another, and both attempts are recorded separately. The
-                error-rate metric shows how often that happens. What is never
-                counted is a request we turn away ourselves before calling
-                anyone — audio past a provider&apos;s size cap, or in a format
-                it does not accept: that provider never received the call, so it
-                is not charged for it here.
+              <dd className="mt-1 space-y-2">
+                <p>
+                  A timeout still costs you time, so it counts. If one provider
+                  fails we try another, and we record both attempts. The
+                  error-rate metric shows how often that happens.
+                </p>
+                <p>
+                  We do not count audio we refuse ourselves, because it is too
+                  big or in the wrong format. The provider never received it.
+                </p>
               </dd>
             </div>
             <div className="p-6 md:px-[26px]">
               <dt className="font-semibold text-white">
                 A row is a provider, until you open it
               </dt>
-              <dd className="mt-1">
-                Most of these providers offer several models, and HyperWhisper
-                lets you pin the one you want. A provider row covers whichever
-                model of that provider actually ran — its default for most
-                people, plus whatever anyone else picked — so read it as
-                &ldquo;how fast this provider answers us&rdquo;.{" "}
-                <span className="text-white">Break down by model</span> splits
-                each one into its models. Those rows count only the attempts
-                that ran on that model, so they fill in more slowly and a young
-                model may show nothing but dashes for a while.
+              <dd className="mt-1 space-y-2">
+                <p>
+                  A row shows how fast that provider answers us, across every
+                  model people picked.
+                </p>
+                <p>
+                  <span className="text-white">Break down by model</span> shows
+                  each model alone. Newer models fill in slowly and may show
+                  only dashes for a while.
+                </p>
               </dd>
             </div>
             <div className="p-6 md:px-[26px]">

@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Notika nezināma kļūda";
 "app.microphone.permission.message" = "HyperWhisper prasa piekļuvi jūsu mikrofonam, lai transkribētu audio.\n\nLūdzu dodieties uz Sistēmas iestatījumi > Privātums un drošība > Mikrofons un iespējojiet piekļuvi HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper saglabā ierakstus mapē jūsu Dokumentos, lai tos varētu viegli atrast: Documents/hyperwhisper/recordings. macOS var lūgt atļauju pirmo reizi, kad mēs cenšamies tur saglabāt. Ja vēlaties nepiešķirt piekļuvi, mēs varam saglabāt ierakstus privātā programmas mapē.";
+"app.recordings.location.message" = "Ieraksti tiek saglabāti Documents/hyperwhisper/recordings, lai tos būtu viegli atrast. macOS pirmajā reizē var lūgt atļauju.\n\nTā vietā varat izmantot privātu lietotnes mapi.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "modes.postProcessing.sectionTitle" = "Pēcapstrāde";
 "modes.postProcessing.modeLabel" = "Režīms";
 "modes.postProcessing.modeTitle" = "Pēcapstrāde";
-"modes.postProcessing.modeDescription" = "Izvēlieties, kā transkripciijas tiek apstrādātas:\n\n• Izslēgts: Nav pēcapstrādes, tīra transkripcija\n• Mākoņa (AI): AI-spēcīgs uzlabojums (nepieciešams internets)\n• Lokāls: Izmanto ierīcē esošu LLM, piemēram, Gemma caur llama.cpp\n\nMākoņa apstrāde sūta tekstu jūsu atlasītajam AI sniedzējam. Lokālais režīms paliek jūsu datorā, bet nepieciešams lokālā servera darbība.";
+"modes.postProcessing.modeDescription" = "Izslēgts: neapstrādātā transkripcija.\n\nMākonis (AI): AI uzlabo tekstu. Nepieciešams internets, un teksts tiek nosūtīts jūsu izvēlētajam AI pakalpojumu sniedzējam.\n\nLokāli: jūsu Mac modelis, piemēram, Gemma, uzlabo tekstu. Tas paliek jūsu ierīcē, taču jādarbojas lokālajam serverim.";
 "modes.postProcessing.providerLabel" = "Sniedzējs";
 "modes.postProcessing.apiKeyMissing" = "%@ API atslēga nav konfigurēta. Pievienojiet to sadaļā Iestatījumi, lai iespējotu pēcapstrādi.";
 "modes.postProcessing.configure" = "Konfigurēt iestatījumos";

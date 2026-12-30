@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "אירעה שגיאה לא ידועה";
 "app.microphone.permission.message" = "HyperWhisper זקוק לגישה למיקרופון כדי לתמלל אודיו.\n\nאנא עבור להגדרות מערכת > פרטיות ואבטחה > מיקרופון והפעל גישה עבור HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper שומר הקלטות בתיקייה במסמכים שלך כך שקל למצוא אותן: מסמכים/hyperwhisper/recordings. macOS עשוי לבקש הרשאה בפעם הראשונה שננסה לשמור שם. אם אינך רוצה להעניק גישה, נוכל לאחסן הקלטות בתיקיית אפליקציה פרטית במקום זאת.";
+"app.recordings.location.message" = "ההקלטות נשמרות ב-Documents/hyperwhisper/recordings כדי שיהיה קל למצוא אותן. macOS עשוי לבקש הרשאה בפעם הראשונה.\n\nאפשר להשתמש במקום זאת בתיקיית אפליקציה פרטית.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@
 "modes.postProcessing.sectionTitle" = "עיבוד לאחר";
 "modes.postProcessing.modeLabel" = "מצב";
 "modes.postProcessing.modeTitle" = "עיבוד לאחר";
-"modes.postProcessing.modeDescription" = "בחר כיצד תמלולים מעובדים:\n\n• כבוי: ללא עיבוד לאחר, תמלול גולמי\n• ענן (AI): שיפור מופעל על ידי AI (דורש אינטרנט)\n• מקומי: משתמש ב-LLM במכשיר כגון Gemma דרך llama.cpp\n\nעיבוד ענן שולח טקסט לספק ה-AI שנבחר. מצב מקומי נשאר במכשיר שלך אך דורש שהשרת המקומי יפעל.";
+"modes.postProcessing.modeDescription" = "כבוי: התמלול הגולמי.\n\nענן (AI): AI משפר את הטקסט. נדרש אינטרנט והטקסט נשלח לספק ה-AI שבחרתם.\n\nמקומי: מודל ב-Mac שלכם, כגון Gemma, משפר את הטקסט. הוא נשאר במכשיר, אך השרת המקומי צריך לפעול.";
 "modes.postProcessing.providerLabel" = "ספק";
 "modes.postProcessing.apiKeyMissing" = "מפתח API של %@ לא מוגדר. הוסף אותו בהגדרות כדי לאפשר עיבוד לאחר.";
 "modes.postProcessing.configure" = "הגדר בהגדרות";
