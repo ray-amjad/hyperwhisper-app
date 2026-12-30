@@ -35,8 +35,8 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  * - POST: Deduct credits (record usage)
  *
  * SECURITY:
- * - The license key itself acts as authentication
  * - Only valid license keys can query/deduct credits
+ * - Charges with an idempotency_key also require the verified Cloud secret.
  * - GET answers "is this key real, and what is it worth" to anyone, so it is
  *   rate limited per IP before any DB lookup (`licenseCreditsRateLimiter`,
  *   300/min on its own budget, #2010). POST is not limited here;
@@ -148,7 +148,8 @@ const MAX_BODY_BYTES = 16 * 1024;
  * POST /api/license/credits
  *
  * Deduct credits from a license (record usage). On D1 an idempotency_key
- * replays the original amounts. Changing the amount or account returns 409.
+ * replays the original amounts for seven days. Changing the amount or
+ * account within that window returns 409.
  * Cloud can also settle a rotated key with its signed admission reference.
  */
 export async function POST(req: Request) {
@@ -249,6 +250,9 @@ export async function POST(req: Request) {
         return creditsError("Invalid settlement reference", 403);
       }
     } else {
+      if (idempotencyKey !== undefined && !cloud) {
+        return creditsError("Unauthorized", 403);
+      }
       license = await findAccountByKey(license_key);
     }
 

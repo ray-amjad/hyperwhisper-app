@@ -23,6 +23,8 @@ import { toHundredths } from "@/src/db/d1/hundredths";
 
 const CREDIT_GRANT_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
+export const CREDIT_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const credits = (row: Row | undefined, column: string): number =>
   Number(row?.[column] ?? 0) / 100;
 
@@ -230,7 +232,8 @@ export async function findCreditReceipt(
   const [[receipt]] = await runBatch([
     sql`SELECT deducted, remaining FROM credit_deductions
       WHERE key_hash = ${receiptHash(idempotencyKey)} AND account_key_id = ${accountKeyId}
-        AND amount = ${toHundredths(amount)} AND remaining IS NOT NULL`,
+        AND amount = ${toHundredths(amount)} AND remaining IS NOT NULL
+        AND created_at > ${Date.now() - CREDIT_RECEIPT_TTL_MS}`,
   ]);
 
   if (!receipt) return null;
@@ -261,7 +264,11 @@ export async function deductOnce(
   const hash = receiptHash(idempotencyKey);
   const pending = sql`key_hash = ${hash} AND remaining IS NULL`;
   const claimed = sql`EXISTS (SELECT 1 FROM credit_deductions WHERE ${pending})`;
-  const [inserted, , , , receipts] = await runBatch([
+  // Cloud retries within seconds, so a key reused after seven days is a new
+  // charge. Expire this key atomically even if the daily prune hasn't run yet.
+  const [, inserted, , , , receipts] = await runBatch([
+    sql`DELETE FROM credit_deductions
+      WHERE key_hash = ${hash} AND created_at <= ${now - CREDIT_RECEIPT_TTL_MS}`,
     sql`INSERT INTO credit_deductions
         (key_hash, account_key_id, amount, deducted, created_at)
       SELECT ${hash}, id, ${wanted}, min(${wanted}, (${activeTotal(userId, now)})), ${now}

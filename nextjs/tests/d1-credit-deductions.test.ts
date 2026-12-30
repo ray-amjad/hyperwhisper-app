@@ -38,6 +38,7 @@ before(async () => {
 
 beforeEach(async () => {
   await resetDatabase();
+  await db.execute(sql`DELETE FROM credit_deductions`);
   await seedUser(owner.userId);
   await db.insert(accountKeys).values({ ...owner, key, id });
 });
@@ -87,7 +88,9 @@ test("a rotated key settles only its admitted Cloud charge and stays invalid", a
   assert.equal(await ledger.getCreditBalance(owner.userId), 75);
 });
 
-test("after revocation only a matching signed Cloud retry gets the original receipt", async () => {
+test("after revocation only a matching signed Cloud retry gets the original receipt", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
   await fund(100);
   const charge = {
     admitted_key: key,
@@ -109,7 +112,9 @@ test("after revocation only a matching signed Cloud retry gets the original rece
   assert.equal((await post(charge)).status, 403);
   assert.equal((await post({ ...charge, amount: 10 }, headers)).status, 400);
   assert.equal((await post({ ...charge, idempotency_key: crypto.randomUUID() }, headers)).status, 400);
-  assert.equal((await post({ license_key: key, amount: 25, idempotency_key: charge.idempotency_key })).status, 400);
+  assert.equal((await post({ license_key: key, amount: 25, idempotency_key: charge.idempotency_key }, headers)).status, 400);
+  now += 7 * 24 * 60 * 60 * 1000;
+  assert.equal((await post(charge, headers)).status, 400);
   assert.equal((await reply(await admit())).valid, false);
   assert.equal(await ledger.getCreditBalance(owner.userId), 75);
 });
@@ -140,20 +145,59 @@ test("a legacy Cloud charge gets a reference for the next request, a public one 
   assert.equal(await ledger.getCreditBalance(owner.userId), 50);
 });
 
+test("a license key alone cannot create a receipt, even with no credits", async () => {
+  const body = { license_key: key, amount: 25, idempotency_key: crypto.randomUUID() };
+  assert.equal((await post(body)).status, 403);
+  assert.equal((await post(body, { "x-internal-secret": "wrong" })).status, 403);
+  await fund(100);
+  assert.equal((await reply(await post(body, headers))).credits_remaining, 75);
+});
+
+test("a key expires at seven days even before the daily prune", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  await fund(100);
+  const body = { license_key: key, amount: 25, idempotency_key: crypto.randomUUID() };
+  assert.equal((await reply(await post(body, headers))).credits_remaining, 75);
+  now += 7 * 24 * 60 * 60 * 1000 - 1;
+  assert.equal((await post(body, headers)).headers.get("Idempotency-Replayed"), "true");
+  now += 1;
+  const fresh = await post(body, headers);
+  assert.equal(fresh.headers.has("Idempotency-Replayed"), false);
+  assert.equal((await reply(fresh)).credits_remaining, 50);
+  assert.equal((await post(body, headers)).headers.get("Idempotency-Replayed"), "true");
+  assert.equal(await ledger.getCreditBalance(owner.userId), 50);
+});
+
+test("the daily prune removes only expired receipts", async (t) => {
+  const { GET } = await import("../src/server/http/api/internal/sessions/prune/route");
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const body = { license_key: key, amount: 25, idempotency_key: crypto.randomUUID() };
+  assert.equal((await post(body, headers)).status, 200);
+  now += 7 * 24 * 60 * 60 * 1000;
+  const fresh = { ...body, idempotency_key: crypto.randomUUID() };
+  assert.equal((await post(fresh, headers)).status, 200);
+  const res = await GET(new Request("https://example.test/api/internal/sessions/prune", { headers }));
+  assert.equal(res.status, 200);
+  const receipts = await db.execute(sql`SELECT created_at FROM credit_deductions`);
+  assert.deepEqual(receipts.rows, [{ created_at: now }]);
+});
+
 test("concurrent retries share a receipt, including after a later spend", async () => {
   await fund(100);
   const body = { license_key: key, amount: 25.25, idempotency_key: crypto.randomUUID() };
-  const responses = await Promise.all([post(body), post(body)]);
+  const responses = await Promise.all([post(body, headers), post(body, headers)]);
   assert.equal(responses.filter((r) => r.headers.has("Idempotency-Replayed")).length, 1);
   const first = await reply(responses[0]);
   assert.equal(first.credits_remaining, 74.75);
   assert.deepEqual(await responses[1].json(), first);
   await post({ license_key: key, amount: 10 });
-  assert.deepEqual(await (await post(body)).json(), first);
-  assert.equal((await post({ ...body, amount: 5 })).status, 409);
+  assert.deepEqual(await (await post(body, headers)).json(), first);
+  assert.equal((await post({ ...body, amount: 5 }, headers)).status, 409);
   await db.insert(accountKeys).values({ ...owner, key: "sibling" });
-  assert.equal((await post({ ...body, license_key: "sibling" })).status, 409);
-  assert.equal((await post({ ...body, idempotency_key: "" })).status, 400);
+  assert.equal((await post({ ...body, license_key: "sibling" }, headers)).status, 409);
+  assert.equal((await post({ ...body, idempotency_key: "" }, headers)).status, 400);
   assert.equal(await ledger.getCreditBalance(owner.userId), 64.75);
 });
 
@@ -163,24 +207,24 @@ test("a failed batch rolls back the spend and its claim together", async () => {
   await db.execute(sql`CREATE TRIGGER fail_receipt BEFORE UPDATE ON credit_deductions
     BEGIN SELECT RAISE(ABORT, 'receipt refused'); END`);
   try {
-    assert.equal((await post(body)).status, 409);
+    assert.equal((await post(body, headers)).status, 409);
     assert.equal(await ledger.getCreditBalance(owner.userId), 100);
   } finally {
     await db.execute(sql`DROP TRIGGER fail_receipt`);
   }
-  assert.equal((await reply(await post(body))).credits_remaining, 75);
+  assert.equal((await reply(await post(body, headers))).credits_remaining, 75);
 });
 
 test("a partial deduction reports five, then zero, and repeats the original five on replay", async () => {
   await fund(5);
   const body = { license_key: key, amount: 100 };
   const keyed = { ...body, idempotency_key: crypto.randomUUID() };
-  const first = await reply(await post(keyed));
+  const first = await reply(await post(keyed, headers));
   assert.equal(first.credits_deducted, 5);
   assert.equal(first.credits_remaining, 0);
   assert.equal((await reply(await post(body))).credits_deducted, 0);
   await fund(5);
-  assert.deepEqual(await (await post(keyed)).json(), first);
+  assert.deepEqual(await (await post(keyed, headers)).json(), first);
   assert.equal((await reply(await post(body))).credits_deducted, 5);
   assert.equal(await ledger.getCreditBalance(owner.userId), 0);
 });
