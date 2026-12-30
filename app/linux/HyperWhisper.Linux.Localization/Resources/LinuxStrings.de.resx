@@ -54,4 +54,7 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Gespeichert</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+  </data>
 </root>

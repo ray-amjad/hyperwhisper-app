@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private readonly PrivacySafeRotatingLogger _diagnosticLogger;
     private readonly LinuxLifecycleDiagnostics _lifecycleDiagnostics;
     private readonly LinuxPackageUpdateProbe _packageUpdateProbe = new();
+    private readonly LinuxFileRevealService _fileReveal = new();
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
@@ -3116,6 +3117,26 @@ public partial class MainWindow : Window
     {
         if (_viewModel.History is not { } history) return;
         history.ShowRawTranscript = !history.ShowRawTranscript;
+    }
+
+    /// <summary>
+    /// The Mac's Show in Finder. Off the UI thread, because the call may first start a file manager.
+    /// </summary>
+    private async void OnHistoryShowInFolder(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel.History.Selected?.AudioFilePath is not { } path) return;
+        try
+        {
+            var token = _lifetime.Token;
+            var result = await Task.Run(() => _fileReveal.RevealAsync(path, token), token);
+            if (result.IsSuccess) return;
+            var code = result.Error!.Code;
+            var message = code == LinuxFileRevealService.MissingFileCode
+                ? L("history.audio.notAvailable")
+                : LF("settings.storage.error.openFolder", Path.GetDirectoryName(path) ?? path);
+            QueueErrorToast(() => (code, message));
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
     }
 
     /// <summary>

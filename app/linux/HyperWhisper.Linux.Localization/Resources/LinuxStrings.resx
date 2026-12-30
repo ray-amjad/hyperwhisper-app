@@ -616,6 +616,9 @@
   <data name="linux.history.delete.confirm" xml:space="preserve">
     <value>Permanently delete the selected transcripts?</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Show in Folder</value>
+  </data>
   <!-- Windows says "Show in Explorer"; the Linux file manager is not Explorer. -->
   <data name="linux.storage.showFolder.button" xml:space="preserve">
     <value>Show in Files</value>
