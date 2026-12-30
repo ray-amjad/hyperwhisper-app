@@ -97,7 +97,7 @@
                                        FontSize="14"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="{loc:Loc settings.about.openLogFolder.description}"
+                            <TextBlock Text="{loc:Loc settings.about.openLogFolder.description}" TextWrapping="Wrap"
                                        FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,2,0,0"/>
@@ -137,7 +137,7 @@
                                        FontSize="14"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="{loc:Loc settings.about.exportDiagnostics.description}"
+                            <TextBlock Text="{loc:Loc settings.about.exportDiagnostics.description}" TextWrapping="Wrap"
                                        FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,2,0,0"/>
@@ -177,7 +177,7 @@
                                        FontSize="14"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="{loc:Loc settings.about.checkUpdates.description}"
+                            <TextBlock Text="{loc:Loc settings.about.checkUpdates.description}" TextWrapping="Wrap"
                                        FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,2,0,0"/>
