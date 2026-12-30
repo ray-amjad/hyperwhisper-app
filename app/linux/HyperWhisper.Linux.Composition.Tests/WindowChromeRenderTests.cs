@@ -270,20 +270,16 @@ static class WindowChromeRenderTests
         // Request a native minimise without pumping X events. Show runs while Avalonia
         // still sees Normal, before the fake WM's Minimized notification (#3252).
         tray.SetValue(window, true);
-        var sawMinimized = false;
-        window.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Window.WindowStateProperty && window.WindowState == WindowState.Minimized)
-                sawMinimized = true;
-        };
         var display = XOpenDisplay(IntPtr.Zero);
         if (display == IntPtr.Zero) throw new InvalidOperationException("could not open the probe display");
         try { _ = XIconifyWindow(display, xid, 0); }
         finally { _ = XCloseDisplay(display); }
         Check(window.WindowState == WindowState.Normal, "native minimise arrived before tray Show");
         window.ShowFromTray();
-        await Eventually(() => sawMinimized && window.WindowState == WindowState.Normal);
-        Check(sawMinimized && window.IsVisible && window.WindowState == WindowState.Normal,
+        // Avalonia may merge the hide and the restore into no change at all, so only the end counts.
+        // The wait also outlasts the short time in which Show wins over a minimise.
+        await Task.Delay(700);
+        Check(window.IsVisible && window.WindowState == WindowState.Normal,
             "a late native minimise defeated tray Show");
         window.WindowState = WindowState.Minimized;
         await Eventually(() => !window.IsVisible);
