@@ -1,11 +1,9 @@
-"use client";
-
 import { Fragment, useId, useMemo, useState } from "react";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { Wallet, ShieldCheck, Layers, LogIn } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import {
   MIN_CREDIT_DOLLARS,
@@ -13,7 +11,7 @@ import {
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
   computeCreditPurchase,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { showEmailError } from "@/src/lib/credits-email";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { createBuyCreditsHandler } from "@/src/lib/buy-credits";
@@ -372,7 +370,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
                     <span>{t("summaryCredits")}</span>
                     <span className="font-medium text-white">
-                      <PopValue text={credits.toLocaleString()} />
+                      <PopValue text={credits.toLocaleString("en-US")} />
                     </span>
                   </div>
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">

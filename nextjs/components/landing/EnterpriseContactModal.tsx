@@ -1,5 +1,3 @@
-"use client";
-
 import { Modal, ModalContent, ModalHeader, ModalBody } from "@heroui/modal";
 import { Mail, Building2 } from "lucide-react";
 

@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Το αντίγραφο ασφαλείας δεν περιέχει κλειδιά API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Το αποθηκευμένο κλειδί API καταργήθηκε για κάθε προσαρμοσμένο τελικό σημείο του οποίου άλλαξε η διεύθυνση. Εισαγάγετέ το ξανά.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Ορισμένα προσαρμοσμένα τελικά σημεία δεν εισήχθησαν, επειδή δεν ήταν δυνατή η κατάργηση του αποθηκευμένου κλειδιού API τους.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Δεν ήταν δυνατή η επαναφορά των ρυθμίσεων.</value>
   </data>

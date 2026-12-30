@@ -19,9 +19,9 @@ const TESTS = [
   "tests/credit-routes.test.ts",
 ];
 
-const CONFIG = "app/api/config/route.ts";
-const CHECKOUT = "app/api/checkout/route.ts";
-const ACCOUNT_CREDITS = "app/api/account/credits/route.ts";
+const CONFIG = "src/server/http/api/config/route.ts";
+const CHECKOUT = "src/server/http/api/checkout/route.ts";
+const ACCOUNT_CREDITS = "src/server/http/api/account/credits/route.ts";
 
 const MUTANTS = [
   {
@@ -93,8 +93,8 @@ const MUTANTS = [
   {
     file: CHECKOUT,
     name: "answer a permanent 308",
-    from: "return NextResponse.redirect(url);",
-    to: "return NextResponse.redirect(url, 308);",
+    from: "return Response.redirect(url,307);",
+    to: "return Response.redirect(url, 308);",
   },
   {
     file: ACCOUNT_CREDITS,

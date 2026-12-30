@@ -3,7 +3,7 @@
  * SERVER-ONLY. The server env schema: the names of every server secret and the
  * format rule for each. Import it from `server.mjs` alone. A client module that
  * imports it publishes this whole list in the browser bundle, and brings the
- * zod runtime with it (#917). The client schema lives in `schema.client.mjs`.
+ * zod runtime with it (#917). The client schema lives in `client-schema.mjs`.
  */
 import { z } from "zod";
 
@@ -15,9 +15,9 @@ export const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
 
   // Postgres connection string for the Drizzle client (src/db/index.ts).
-  // Optional: on Cloudflare Workers the client uses the HYPERDRIVE binding
-  // instead, and the build has no database (#682). It is still read by
-  // db:migrate (GitHub Actions), local dev and tests. Unset, the client throws
+  // Optional: on Cloudflare Workers the client uses the D1 binding
+  // instead, and the build has no database (#682). It is only read by
+  // db:migrate, local dev and tests. Unset, the client throws
   // "PLANETSCALE_DATABASE_URL is not set" on its first query instead.
   PLANETSCALE_DATABASE_URL: z.string().url().optional(),
 
@@ -33,11 +33,11 @@ export const serverSchema = z.object({
   STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
 
-  // Shared secret for internal license endpoints (Agentic Coding School calls
-  // /api/internal/grant-license and /api/internal/licenses-for-email with it)
+  // Shared secret between this site and the transcription service, and for the
+  // /api/internal routes and jobs
   HYPERWHISPER_INTERNAL_SECRET: z.string().optional(),
 
-  // Bearer token for the admin MCP endpoint (app/api/mcp/admin/route.ts), the
+  // Bearer token for the admin MCP endpoint (src/server/http/api/mcp/admin/route.ts), the
   // agent-gateway door to customer lookups and credit grants. Its own secret,
   // never HYPERWHISPER_INTERNAL_SECRET. Optional: unset (or empty, so a blank
   // Infisical entry does not fail validation), the endpoint answers 401 to
@@ -63,7 +63,7 @@ export const serverSchema = z.object({
   // (a blank Infisical entry must not fail validation).
   CREDIT_POOL_ID_SECRET: z.union([z.string().min(32), z.literal("")]).optional(),
 
-  // Cron bearer token. The Worker's scheduled() handler (worker.ts) sends
+  // Cron bearer token. The Worker's scheduled() handler (workers/scheduled.ts) sends
   // `Authorization: Bearer $CRON_SECRET` to the jobs in config/cron-jobs.mjs
   // (/api/internal/latency/prune, /api/internal/sessions/prune), which accept
   // it alongside the internal secret. Required, not optional: unset, the
@@ -105,8 +105,6 @@ export const serverSchema = z.object({
 });
 
 /**
- * You can't destruct `process.env` as a regular object in the Next.js
- * middleware, so you have to do it manually here.
  * @type {{ [k in keyof z.input<typeof serverSchema>]: string | undefined }}
  */
 export const serverEnv = {
@@ -121,8 +119,8 @@ export const serverEnv = {
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
 
-  // Shared secret for internal license endpoints (Agentic Coding School calls
-  // /api/internal/grant-license and /api/internal/licenses-for-email with it)
+  // Shared secret between this site and the transcription service, and for the
+  // /api/internal routes and jobs
   HYPERWHISPER_INTERNAL_SECRET: process.env.HYPERWHISPER_INTERNAL_SECRET,
   HYPERWHISPER_CLOUD_URLS: process.env.HYPERWHISPER_CLOUD_URLS,
 

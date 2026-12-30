@@ -14,14 +14,16 @@ import test from "node:test";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import * as realRouter from "react-router";
+
 import { moduleMock, moduleUrl } from "./module-mock";
 
 let pathname = "/en";
 
-moduleMock.module("next/navigation", {
-  namedExports: { usePathname: () => pathname },
+moduleMock.module("react-router", {
+  namedExports: { ...realRouter, useLocation: () => ({ pathname }) },
 });
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: { useTranslations: () => (key: string) => key },
 });
 moduleMock.module(moduleUrl("../components/navbar.tsx"), {
@@ -65,7 +67,7 @@ const PAGES: [string, string, Record<string, unknown>][] = [
   ],
   [
     "error page",
-    "../app/[locale]/error.tsx",
+    "../app/routes/marketing/error.tsx",
     { error: new Error("boom"), reset: () => {} },
   ],
 ];

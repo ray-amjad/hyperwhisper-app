@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * The full product demo (Bunny Stream). On the homepage it opens from "Watch
  * the full demo" in "How it works", and this player only mounts while that

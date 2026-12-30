@@ -31,10 +31,10 @@ test("the English catalogue's labels are sentence case", () => {
 });
 
 test("the hard-coded labels are sentence case", () => {
-  const signIn = read("app/[locale]/user/sign-in/SignInClient.tsx");
+  const signIn = read("app/routes/portal/SignInClient.tsx");
 
   assert.doesNotMatch(signIn, /"Sign In"|Back to Home/);
-  assert.equal(signIn.match(/^\s+Back to home$/gm)?.length, 2);
+  assert.equal(signIn.match(/^\s+Back to home$/gm)?.length, 1);
   assert.match(
     read("components/landing/EnterpriseContactModal.tsx"),
     /<h3[^>]*>Contact sales<\/h3>/,

@@ -6,7 +6,7 @@ import {
   MAX_CREDIT_DOLLARS,
   validateCreditPurchaseAmount,
   computeCreditPurchase,
-} from "../app/api/checkout/credits/validation";
+} from "../src/server/http/api/checkout/credits/validation";
 
 test("accepts whole-dollar amounts within bounds", () => {
   assert.equal(validateCreditPurchaseAmount(MIN_CREDIT_DOLLARS), null);

@@ -1,4 +1,6 @@
 import { boolean, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 
 /**
  * Append-only, anonymous timing log. One row = one provider attempt made by the
@@ -22,7 +24,7 @@ import { boolean, index, integer, pgTable, text, timestamp, uuid } from "drizzle
  * public /latency page, which aggregates a trailing 30-day window. Rows are
  * pruned at 1 year by /api/internal/latency/prune.
  */
-export const sttLatencySamples = pgTable(
+const pgSttLatencySamples = pgTable(
   "stt_latency_samples",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -108,3 +110,5 @@ export const sttLatencySamples = pgTable(
     index("stt_latency_samples_created_at_idx").on(table.createdAt),
   ],
 );
+
+export const sttLatencySamples = pickTable(pgSttLatencySamples, d1.sttLatencySamples);

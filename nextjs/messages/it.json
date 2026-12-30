@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Configurazione, scorciatoie e modelli.",
     "chooseModelHint": "Ordina i modelli in base a come lavori.",
-    "accountHint": "Accedi con la chiave dell'account.",
+    "accountHint": "Accedi con la tua email.",
     "chooseModelTitle": "Scegli un modello"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Rigenerazione…",
     "rotated": "Chiave rigenerata. Inserisci la nuova chiave in HyperWhisper su ciascuno dei tuoi dispositivi.",
     "errorRateLimited": "Troppe rigenerazioni. Riprova più tardi.",
-    "errorStale": "Questa chiave è già stata rigenerata. La chiave attuale è mostrata sopra.",
+    "errorStale": "Questa chiave è già stata rigenerata. Se non hai la nuova chiave, aggiungine un'altra.",
+    "errorNoReply": "Questa chiave potrebbe essere già stata rigenerata. Se non hai la nuova chiave, aggiungine un'altra.",
     "errorGeneric": "Impossibile rigenerare la chiave. Riprova.",
     "verifyTitle": "Conferma via email che sei tu",
     "verifyBody": "Per rigenerare la chiave, conferma prima via email che sei tu. Invieremo un link di accesso all'indirizzo email del tuo account. Aprilo, poi rigenera la chiave da questa pagina.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Riceverai una chiave in più per questo account. Usa gli stessi crediti delle tue altre chiavi, che continuano a funzionare.",
     "issueConfirm": "Aggiungi chiave",
     "issuing": "Aggiunta…",
-    "issued": "Nuova chiave aggiunta. Usa 'Mostra' per vederla e copiarla.",
+    "issued": "Nuova chiave aggiunta.",
     "issueCap": "Hai {max} chiavi attive, il massimo consentito per un account. Eliminane una per aggiungerne un'altra.",
     "issueVerifyBody": "Per aggiungere una chiave, conferma prima via email che sei tu. Invieremo un link di accesso all'indirizzo email del tuo account. Aprilo, poi aggiungi la chiave da questa pagina.",
     "issueLinkSent": "Link di accesso inviato. Aprilo dalla tua casella di posta, poi aggiungi la chiave.",
@@ -437,7 +438,13 @@
     "manageErrorRateLimited": "Troppe modifiche alle chiavi. Riprova tra un minuto.",
     "cloudPurgePending": "La vecchia chiave potrebbe continuare a funzionare in HyperWhisper Cloud fino a un'ora.",
     "deleteCloudPurgePending": "Questa chiave potrebbe continuare a funzionare in HyperWhisper Cloud fino a un'ora.",
-    "maskedNote": "Alcune chiavi sono parzialmente nascoste. Per vederle per intero, esci e poi accedi con un link inviato alla tua email.",
+    "hiddenNote": "Di ogni chiave è mostrato solo l'inizio. Se ti serve una chiave completa, aggiungine una nuova: le altre chiavi continuano a funzionare.",
+    "newKeyTitle": "Copia ora la tua nuova chiave",
+    "newKeyBody": "È l'unica volta in cui viene mostrata per intero. Salvala in un posto sicuro, poi inseriscila in HyperWhisper.",
+    "newKeyCopy": "Copia chiave",
+    "newKeyCopied": "Copiata",
+    "newKeyCopyFailed": "Copia non riuscita. Seleziona la chiave qui sopra e copiala a mano.",
+    "newKeyDone": "L'ho salvata",
     "topUpNeedsEmail": "Per acquistare crediti qui, esci e poi accedi con un link inviato alla tua email.",
     "billingNeedsEmail": "Per aprire il portale di fatturazione Stripe, esci e poi accedi con un link inviato alla tua email."
   },
@@ -536,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "In questa pagina"
+  },
+  "switchAccount": {
+    "title": "Quale account vuoi ricaricare?",
+    "otherAccount": "Questo link è di un account diverso da quello con cui hai effettuato l'accesso.",
+    "unconfirmed": "Non è stato possibile confermare che questo link sia dell'account con cui hai effettuato l'accesso.",
+    "linkAccount": "Account del link",
+    "currentAccount": "Hai effettuato l'accesso come",
+    "switch": "Cambia account",
+    "switching": "Disconnessione in corso…",
+    "stay": "Resta su questo account",
+    "switchHelp": "Cambiando account verrai disconnesso qui. Poi accederai via email.",
+    "switchFailed": "Disconnessione non riuscita. Riprova."
   }
 }

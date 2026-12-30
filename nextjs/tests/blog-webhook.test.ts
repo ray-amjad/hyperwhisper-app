@@ -262,7 +262,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const fields = await refuse(
       request,
       413,
-      { error: "Payload too large" },
+      { error: "Payload too large", code: "payload_too_large" },
       "declared_too_large",
     );
 
@@ -311,7 +311,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const fields = await refuse(
       request,
       413,
-      { error: "Payload too large" },
+      { error: "Payload too large", code: "payload_too_large" },
       "streamed_too_large",
     );
 
@@ -416,7 +416,7 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     const response = await route.POST(postRaw(publish([article("a1")])));
 
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).processed, 1);
+    assert.equal((await response.json() as {processed:number}).processed, 1);
     assert.deepEqual(warnCalls, []);
     assert.deepEqual(errorCalls, []);
     assert.ok(revalidatedPaths.includes("/en/blog"));

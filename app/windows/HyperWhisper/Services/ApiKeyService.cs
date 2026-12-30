@@ -256,6 +256,26 @@ public class ApiKeyService
         }
     }
 
+    /// <summary>
+    /// Removes a custom endpoint's key for a backup import. Success holds the key that was
+    /// stored and is gone, or null when there was none, so the import can put it back; a
+    /// failure means a key may still be stored, a read fault included.
+    /// </summary>
+    internal PlatformContracts.PlatformResult<string?> RemoveCustomEndpointApiKey(Guid endpointId)
+    {
+        lock (_lock)
+        {
+            var stored = RetrieveFromVault($"CustomEndpoint_{endpointId}");
+            if (stored.IsFailure || stored.Value is null)
+                return stored;
+
+            var removed = SetCustomEndpointApiKey(endpointId, null);
+            return removed.IsFailure
+                ? PlatformContracts.PlatformResult<string?>.Failure(removed.Error!.Code, removed.Error.Message)
+                : stored;
+        }
+    }
+
     // =========================================================================
     // HELPER METHODS
     // =========================================================================

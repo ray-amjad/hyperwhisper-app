@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const MODULE_PATH = "../server/api/routers/admin/customer-refund.ts";
+const MODULE_PATH = "../src/lib/portal/admin/customer-refund.ts";
 const load = () => import(MODULE_PATH);
 
 test("an injected Stripe source controls the license refund request", async () => {
@@ -34,7 +34,7 @@ test("an injected Stripe source controls the license refund request", async () =
       "cs_without_payment",
     ),
     {
-      name: "TRPCError",
+      name: "ApiError",
       message: "No payment intent found for this session",
     },
   );

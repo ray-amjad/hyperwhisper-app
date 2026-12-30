@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useId, useRef } from "react";
 import {
   Modal,
@@ -10,13 +8,13 @@ import {
 } from "@heroui/modal";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "use-intl";
 
 import { useRouter } from "@/src/i18n/navigation";
 import { useDownloadModal } from "@/contexts/DownloadModalContext";
-import { api } from "@/lib/trpc/client";
-import { isInputValidationError } from "@/lib/trpc/input-error";
+import { recordDownload as submitEmail } from "@/src/lib/api/download";
+import { ApiError } from "@/src/lib/api/errors";
 import { ErrorReveal, shake } from "@/components/ErrorReveal";
 import { INPUT_CLASS_NAMES } from "@/components/landing/dusk-pages";
 
@@ -43,13 +41,14 @@ export default function DownloadModal() {
     ? `/download?platform=${platform}`
     : "/download";
 
-  const recordDownload = api.download.recordDownload.useMutation({
+  const recordDownload = useMutation({
+    mutationFn: submitEmail,
     onSuccess: () => {
       router.push(downloadPath);
       closeModal();
     },
     onError: (err) => {
-      if (isInputValidationError(err)) {
+      if (err instanceof ApiError && err.issues) {
         setError(t("errorEmail"));
         shake(field.current);
 
@@ -99,7 +98,7 @@ export default function DownloadModal() {
         <ModalHeader className="flex flex-col gap-1 items-center pt-8 pb-4">
           {/* App icon */}
           <div className="w-24 h-24 mb-6 relative">
-            <Image
+            <img loading="lazy" decoding="async" data-nimg="1" style={{color:"transparent"}}
               alt={t("logoAlt")}
               className="w-24 h-24 rounded-[20%] outline-1 -outline-offset-1 outline-white/10"
               height={96}

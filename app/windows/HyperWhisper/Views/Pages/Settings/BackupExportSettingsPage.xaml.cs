@@ -299,6 +299,10 @@ public partial class BackupExportSettingsPage : Page
             parts.Add(Loc.S("settings.backup.import.summary.settings"));
         else if (selection?.IncludeSettings == true)
             parts.Add(Loc.S("settings.backup.import.summary.settingsFailed"));
+        if (result.CustomEndpointKeysRemoved > 0)
+            parts.Add(Loc.S("settings.backup.import.summary.endpointKeysRemoved"));
+        if (result.CustomEndpointsNotApplied > 0)
+            parts.Add(Loc.S("settings.backup.import.summary.endpointsNotApplied"));
         var apiKeys = selection?.IncludeApiKeys == true
             ? Loc.S(!result.ApiKeysImported
                 ? "settings.backup.import.summary.apiKeysFailed"
@@ -322,7 +326,7 @@ public partial class BackupExportSettingsPage : Page
     /// </summary>
     internal static bool ImportHadFailure(ImportSummary result, ImportSelection? selection) =>
         selection is not null
-        && ((selection.IncludeSettings && !result.SettingsImported)
+        && ((selection.IncludeSettings && (!result.SettingsImported || result.CustomEndpointsNotApplied > 0))
             || (selection.IncludeApiKeys && !result.ApiKeysImported));
 
     private static void ShowStatus(TextBlock textBlock, string message, bool isError)

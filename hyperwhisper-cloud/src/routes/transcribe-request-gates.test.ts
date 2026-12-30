@@ -339,6 +339,26 @@ describe('transcribeRoute request gates', () => {
     expect(providerCalls.some((url) => url.includes('api.deepgram.com'))).toBe(true);
   });
 
+  test('the Authorization header authenticates, wins over the query, and only its use is logged (#2012)', async () => {
+    const logSpy = spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      for (const query of ['?language=en-US', '?language=en-US&account_key=query-account-key']) {
+        cacheReads.length = 0;
+        const { status } = await send(gateRequest({ query, headers: { Authorization: 'Bearer header-account-key' } }));
+        expect(status).toBe(200);
+        expect(cacheReads).toEqual(['header-account-key']);
+      }
+      await send(gateRequest());
+
+      const lines = logSpy.mock.calls.map((call) => String(call[0]));
+      const starts = lines.filter((line) => line.includes('"transcribe.request_start"'));
+      expect(starts.map((line) => JSON.parse(line).accountKeySource)).toEqual(['header', 'header', 'query']);
+      for (const line of lines) expect(line).not.toMatch(/(header|query|test)-account-key/);
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
   test('the legacy license_key alias still authenticates', async () => {
     const { status } = await send(gateRequest({ query: '?license_key=test-account-key&language=en-US' }));
 

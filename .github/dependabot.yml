@@ -19,9 +19,7 @@
 version: 2
 
 updates:
-  # nextjs/ (pnpm via packageManager; nextjs/.gitignore drops every lockfile,
-  # so Dependabot sees package.json only) and the repo root (an empty pnpm
-  # lockfile with no dependencies today).
+  # The website commits package-lock.json and installs with npm ci.
   - package-ecosystem: npm
     directories:
       - /

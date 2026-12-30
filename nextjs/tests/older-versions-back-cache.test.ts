@@ -57,7 +57,7 @@ moduleMock.module("react", {
     },
   },
 });
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations: () => (key: string) => key,
     useLocale: () => "en",
@@ -110,7 +110,7 @@ Object.assign(globalThis, {
   },
 });
 
-const PAGE_PATH = "../app/[locale]/older-versions/page.tsx";
+const PAGE_PATH = "../app/routes/marketing/older-versions.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

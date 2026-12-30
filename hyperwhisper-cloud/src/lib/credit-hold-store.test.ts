@@ -291,7 +291,7 @@ describe.skipIf(!redisServerPath)('credit hold keys on redis-server', () => {
     expect(second.availableMilli).toBe(3000);
 
     expect(await client!.send('HKEYS', [holdKeys(pool).holds])).toEqual(['a']);
-    expect(Number(await client!.send('EXISTS', ['credit_holds:key-a']))).toBe(0);
+    expect(Number(await client!.send('EXISTS', [holdKeys('key-a').holds]))).toBe(0);
     await store.release(pool, 'a');
     expect(Number(await client!.send('EXISTS', [holdKeys(pool).holds]))).toBe(0);
   });

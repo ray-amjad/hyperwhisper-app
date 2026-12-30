@@ -1,60 +1,35 @@
 # Deploying the website on Cloudflare Workers
 
-The site (`nextjs/`) runs as the Cloudflare Worker **`hyperwhisper-web-prod`**, built
-with [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare). GitHub
-Actions (`.github/workflows/nextjs-deploy.yml`) builds, migrates and deploys it
-on every push to `main`. There are no per-PR previews; `nextjs-ci` (typecheck, tests and an
-OpenNext build) is the pre-merge gate.
+React Router renders the website and Hono serves its APIs on the same Worker,
+**`hyperwhisper-web-prod`**. Static files are served first. The production job
+in `.github/workflows/nextjs-deploy.yml` runs on `main` for website and shared
+type changes. Run `bash tools/check.sh` before merging. There are no PR previews.
 
 | File | Role |
 | --- | --- |
-| `wrangler.jsonc` | Worker config: bindings, cron triggers, observability |
-| `open-next.config.ts` | ISR cache: R2 incremental cache, DO queue, DO tag cache |
-| `worker.ts` | Worker entry: wraps `.open-next/worker.js`, adds `scheduled()` and a 400 for a malformed path |
-| `config/cron-jobs.mjs` | cron expression -> internal route |
-| `config/docs.mjs` | the docs at `/docs` (`app/docs`, content in `src/content/docs`): MDX build rules, old-URL redirects, the `.md` twin rewrite |
-| `scripts/cf-build.mjs` | `pnpm run cf:build`: OpenNext build with build-only secret placeholders; drops the database pages' empty build-time renders from the ISR cache |
-| `public/_headers` | security + CORS headers for static files (appcasts), and the one-year `immutable` cache on hashed `/_next/static/*` files |
-| `src/db/index.ts` | per-request Drizzle client over the `HYPERDRIVE` binding |
-| `../.github/workflows/nextjs-deploy.yml` | build, `db:migrate`, deploy on push to `main` |
+| `wrangler.jsonc` | Bindings, observability and cron triggers |
+| `workers/app.ts` | Fetch, scheduled jobs and rollback-compatible Durable Objects |
+| `workers/hono.ts` | Redirects, locale selection, HTTP routes, page fallback and headers |
+| `workers/middleware/edge-cache.ts` | Public HTML and resource caching |
+| `vite.config.mts` | Worker and browser builds, MDX and public environment values |
+| `scripts/cf-build.mjs` | Route collisions, React Router build, output leak check |
+| `public/_headers` | Static asset headers, appcast CORS and immutable hashed assets |
+| `src/db/index.ts` | Per-request Drizzle client for the D1 binding |
 
-## 1. One-time Cloudflare setup (owner)
+## 1. Production setup
 
-Workers **Paid** plan is required (Free allows 10 ms CPU and a 3 MiB bundle;
-this Worker is about 4.5 MiB gzipped).
-
-1. **Hyperdrive**, with caching **off**. Hyperdrive caches `SELECT` results for
-   about 60 s by default, which breaks read-after-write for licences, sessions
-   and credits:
-
-   ```bash
-   cd nextjs
-   npx wrangler hyperdrive create hyperwhisper-web-db \
-     --connection-string="$PLANETSCALE_DATABASE_URL" --caching-disabled
-   ```
-
-   Run it in a shell where the URL comes from Infisical (for example
-   `infisical run --env=prod -- ...`); never paste it into a file. Put the
-   returned id in `wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`
-   **before** this branch merges, or the first deploy fails.
-2. **R2 bucket** `hyperwhisper-web-opennext-cache` (the deploy creates it if
-   its token may, but create it up front):
-   `npx wrangler r2 bucket create hyperwhisper-web-opennext-cache`.
-   Add a lifecycle rule that deletes objects older than 30 days: cache keys
-   include the build id, so every deploy leaves the previous set behind.
-3. **Deploys: GitHub Actions** (`.github/workflows/nextjs-deploy.yml`). On
-   every push to `main` that touches `nextjs/**` or `shared-types/**` (or by
-   hand: Actions -> nextjs-deploy -> Run workflow, branch `main`), one job
-   runs, in order:
-
-   1. `pnpm install`, `pnpm run validate-appcasts`, `pnpm run cf:build`
-   2. `pnpm run db:migrate` (section 2)
-   3. `pnpm exec opennextjs-cloudflare deploy`
-
-   Use `opennextjs-cloudflare deploy`, never plain `wrangler deploy`: it fills
-   the R2 cache with the prerendered pages before uploading the Worker.
-   Workers Builds (Cloudflare's git integration) is **disconnected**; with
-   both on, every push would deploy twice.
+1. Keep the existing D1 database `hyperwhisper-web` bound as `DB`. The two
+   custom domains are `www.hyperwhisper.com` and `hyperwhisper.com`.
+   Keep `workers_dev` and preview URLs disabled.
+2. Keep the existing Durable Object bindings and migration history. The
+   exported classes are empty for this release. Retain the previous cache
+   bucket during the rollback window.
+3. **GitHub Actions** runs `npm ci`, `npm run validate-appcasts` and
+   `npm run cf:build`. The local startup check profiles the dry-run bundle with
+   disposable runtime values. Wrangler follows `.wrangler/deploy/config.json`
+   to the generated `build/server/wrangler.json`. After the secret check,
+   the job runs `npx wrangler d1 migrations apply DB --remote` and then
+   `npx wrangler deploy`. Keep Workers Builds disconnected.
 
    The release workflows (`macos-release`, `windows-release`,
    `linux-release`) merge their appcast PR with `github.token`, and a push
@@ -62,16 +37,12 @@ this Worker is about 4.5 MiB gzipped).
    `gh workflow run nextjs-deploy.yml` after the merge; without that, a
    release would never reach the live appcast.
 
-   The build has no database, so `cf:build` removes the build-time renders
-   of `/en/blog`, `/en/blog/<code post>`, `/en/latency`,
-   `/en/choosing-a-model` and `/sitemap.xml` from the cache it uploads (they
-   would show 0 latency samples and only the 2 code blog posts, and count as
-   fresh for a whole revalidate window after each deploy). The first request
-   for each after a deploy renders it from the database (one blocking render)
-   and stores it; after that they revalidate as usual (blog 60 s, the rest
-   1 h). If the database is down at that moment the request gets a 500 rather
-   than an empty page. A new database-backed static page must be added to
-   `DB_RENDERED_ROUTES` in `scripts/cf-build.mjs`.
+   The build performs no prerender or database reads. Public pages use
+   `caches.default` keyed by path and build ID. Static pages last one year,
+   blog pages and the root sitemap 60 seconds, and latency and model selection
+   one hour. A stale hit starts a background refresh. Failed refreshes leave
+   the last good copy available for up to another day. A blog webhook evicts
+   the local copies immediately. Other locations refresh after 60 seconds.
 
    **Build values** (set in the workflow; `NEXT_PUBLIC_*` are inlined into
    the browser bundle, so they must be public):
@@ -82,19 +53,10 @@ this Worker is about 4.5 MiB gzipped).
    | `NEXT_PUBLIC_POSTHOG_KEY` | the public PostHog project key, from the `Production` environment |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.hyperwhisper.com` |
    | `SENTRY_RELEASE` | the commit SHA |
-   | `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | `postgres://unused:unused@127.0.0.1:5432/unused` (deploy step only; not a secret, see below) |
 
-   `cf:build` sets `SKIP_ENV_VALIDATION=1` and fake values for the server
-   secrets some SDKs need at import time (Stripe, for one). The build
-   step is given no real secret, so none can be inlined; the script also
-   fails the build if a placeholder shows up in `.open-next/`.
+   Runtime credentials are never passed to the build. The build scans all
+   output for placeholder text and local binding files.
 
-   The dummy Hyperdrive string is required: `opennextjs-cloudflare deploy`
-   first starts wrangler's local platform proxy to read the bindings, and that
-   throws `no local hyperdrive connection string` for the `HYPERDRIVE` binding
-   unless this variable is set. Nothing connects to it; the deployed Worker
-   uses the real Hyperdrive config. The same applies to `pnpm run deploy` or
-   `opennextjs-cloudflare populateCache` run from a laptop.
 4. **Runtime secrets** (Infisical -> Cloudflare Workers sync, Worker
    `hyperwhisper-web-prod`). Scope the sync to the website's names only; the
    Production environment also holds large signing blobs
@@ -113,29 +75,24 @@ this Worker is about 4.5 MiB gzipped).
      `HYPERWHISPER_CLOUD_URLS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`,
      `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`,
      `XAI_API_KEY`, `CEREBRAS_API_KEY`.
-   - Not needed on the Worker: `PLANETSCALE_DATABASE_URL` (the Worker uses
-     Hyperdrive; it is only a fallback), `DEV_BYPASS_KEY`.
-   - Plain var in `wrangler.jsonc`, not a secret: `DEPLOY_ENV=production`.
+   - Not needed on the Worker: `DEV_BYPASS_KEY`.
+   - Plain vars in `wrangler.jsonc`, not secrets: `DEPLOY_ENV=production`,
+     `DATABASE_MODE=d1`.
 5. **GitHub `Production` environment**, filled by the Infisical ->
    GitHub sync `prod-github-sync` (prod, path `/`). The deploy reads:
-   - `PLANETSCALE_DATABASE_URL` (migrations)
-   - `CLOUDFLARE_API_TOKEN`: an account API token named
-     "GitHub Actions - hyperwhisper-web deploy", scoped to the Ray Amjad LTD
-     account, with Workers Scripts: Edit, Workers R2 Storage: Edit,
-     Hyperdrive: Edit and Account Settings: Read
+   - `CLOUDFLARE_API_TOKEN` with the existing Worker and D1 permissions
    - `CLOUDFLARE_ACCOUNT_ID`
    - `NEXT_PUBLIC_POSTHOG_KEY`
 
    Its deployment branches are restricted to `main`, so no other branch can
-   read the production database URL or the deploy token.
+   read the deploy token.
 
 ## 2. Migrations
 
-`nextjs-deploy.yml` runs `pnpm run db:migrate` on every deploy, after the
-build and before the Worker is replaced (Drizzle skips migrations that already
-ran, so a deploy with none is a no-op). A failed build never touches the
-database; a failed migration stops the deploy and the old Worker keeps
-serving, as a failed `db:migrate` did on Vercel. To recover, fix it on `main`,
+`nextjs-deploy.yml` applies `drizzle-d1/` on every deploy, after the build and
+before the Worker is replaced (migrations that already ran are skipped, so a
+deploy with none is a no-op). A failed build never touches the database; a
+failed migration stops the deploy and the old Worker keeps serving. To recover, fix it on `main`,
 or re-run the workflow.
 
 Expand-first migrations (schema first, the code that needs it later) are
@@ -144,75 +101,53 @@ requests already in flight on the old Worker see the new schema.
 
 ## 3. Cron
 
-`wrangler.jsonc` `triggers.crons` fires `worker.ts` `scheduled()`, which calls
-the route in `config/cron-jobs.mjs` through the Next handler with
+`wrangler.jsonc` `triggers.crons` fires `workers/scheduled.ts`, which calls
+the route in `config/cron-jobs.mjs` through Hono with
 `Authorization: Bearer $CRON_SECRET` (UTC):
 
 | Cron | Route |
 | --- | --- |
 | `17 4 * * *` | `/api/internal/latency/prune` |
 | `37 4 * * *` | `/api/internal/sessions/prune` |
+| `57 4 * * *` | `/api/internal/account-keys/fingerprints` |
 
 A failed run throws, so it shows as an error in Workers Logs. Test locally with
-`npx wrangler dev --test-scheduled` and
-`curl "http://localhost:8787/__scheduled?cron=17+4+*+*+*"`.
+`npx wrangler dev --local --test-scheduled --port 8791` and
+`curl "http://localhost:8791/__scheduled?cron=17+4+*+*+*"`.
 
 ## 4. Local
 
-- `pnpm dev`: plain `next dev`, no Workers runtime. The DB client falls back to
-  `PLANETSCALE_DATABASE_URL`.
-- `pnpm preview`: builds and runs the real Worker in workerd. Needs a
-  gitignored `.dev.vars` (see `.dev.vars.example`) and, in the shell,
-  `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=<dev postgres url>`.
-- Never deploy from a machine with a populated `nextjs/.env*`: the OpenNext
-  build inlines `.env` files into the Worker.
-- `next build` rewrites `tsconfig.json`'s `jsx`; check `git diff` afterwards.
-  Commit `"jsx": "react-jsx"`: with `"preserve"` the tsx-run test suite fails
-  with `React is not defined`.
+Use Node 22.23+ in `nextjs/`. Supply local values in the ignored `.dev.vars`
+using `.dev.vars.example` as a guide. Use a matching local Better Auth origin.
 
-## 5. Cutover (done 2026-10-29; kept for reference)
+```sh
+npm ci
+npm run cf:build
+npx wrangler d1 migrations apply DB --local
+npx wrangler deploy --dry-run
+node scripts/check-startup.mjs
+node tests/http/run.mjs --app-dir . --port 8791
+npx wrangler dev --local --test-scheduled --port 8791 --var BETTER_AUTH_URL:http://localhost:8791
+```
 
-`workers_dev` is false. The `*.workers.dev` hostname in step 1 was only for
-this cutover; the site is served on the custom domains in step 2.
+## Switching over and going back
 
-1. Before merging: the real Hyperdrive id is in `wrangler.jsonc`;
-   `PLANETSCALE_DATABASE_URL` is in the GitHub `Production` environment
-   (synced from Infisical) and that environment is limited to `main`
-   (section 1, step 5). Merge, watch the `nextjs-deploy` run, then smoke-test
-   `https://hyperwhisper-web.<account>.workers.dev`: `/en`, `/de/zzz` (exactly
-   one `noindex`), `/docs`, `/appcast.xml` (CORS header), `/en/blog`,
-   `/en/latency`, sign-in, `/api/geo/nearest-region?regions=iad,fra`, and
-   `curl -s .../docs/llms.txt | head -1` with no `--compressed`: it must print
-   `# HyperWhisper`.
-2. Attach the custom domains: Worker -> Settings -> Domains & Routes -> add
-   `www.hyperwhisper.com` and `hyperwhisper.com` (or add the commented
-   `routes` block in `wrangler.jsonc`). This replaces the Vercel DNS records.
-3. Recreate Vercel's apex redirect as a Cloudflare Single Redirect:
-   `hyperwhisper.com/*` -> `https://www.hyperwhisper.com/${path}`, status
-   **307 or 308, not 301**: clients POST to `/api/license/validate`.
-4. Enable HSTS for the zone (SSL/TLS -> Edge Certificates); Vercel sent
-   `max-age=63072000`.
-5. No Cache Rule for `/models` and `/api/internal/models`: the Worker runs in
-   front of the edge cache, so a zone Cache Rule never caches its responses
-   (tried 2026-10-29, no `cf-cache-status`). Their in-memory cache bounds the
-   provider calls.
-   Optional: the "Add visitor location headers" managed transform is not
-   needed; `/api/geo/nearest-region` reads `request.cf`.
-6. Verify on the real domain:
-   - appcasts: `node scripts/check-appcast-live.js --platform windows --version <current>`
-   - Stripe: send a test event to the webhook endpoint from the Stripe
-     dashboard and check it answers 2xx.
-   - Auth: magic-link sign-in and licence-key sign-in end to end.
-   - Cron: the next 04:17 / 04:37 UTC runs succeed in Workers Logs.
-   - Sentry: an error reaches Sentry (if `SENTRY_DSN` is set). On workerd the
-     SDK logs `[Sentry] Failed to register diagnostics-channel injection hooks`
-     at startup; the Worker keeps serving and delivery works (2026-10-29: a
-     route that threw under `wrangler dev` reached Sentry). Next's own
-     request errors, such as `failed to decode param`, never reach
-     `onRequestError`, so they show only in Workers Logs.
-7. Update the privacy policy's sub-processor list (Vercel -> Cloudflare) in
-   `app/[locale]/legal/privacy-policy/page.tsx`.
-8. Only then delete the Vercel project, and remove the Infisical -> Vercel sync.
+1. Obtain explicit owner approval for the live switch. Record the previous
+   production version ID with `npx wrangler deployments list --name hyperwhisper-web-prod`.
+   Confirm the local bundle fits the plan and active startup stays under one
+   second. Check the full HTTP suite, page parity and browser flows first.
+2. Merge through the usual production workflow. Watch the build, D1 migration
+   and deploy steps in order. Keep the domains, secrets, cron schedule and
+   bindings unchanged. No schema or Durable Object migration is part of this switch.
+3. Check both domains, locale redirects, a docs article and Markdown twin,
+   blog, latency, geo, appcasts, sign-in, session renewal, dashboard and
+   checkout. Check errors and the three scheduled jobs in Workers Logs.
+4. If a regression affects users, pause further releases and run
+   `npx wrangler rollback <previous-version-id> --name hyperwhisper-web-prod`
+   with the recorded ID. Verify the active version, repeat the smoke tests
+   and check logs. Rollback restores Worker code and assets. It does not undo
+   D1 writes or migrations. Revert the faulty change in source before the
+   next production deploy.
 
 ## 6. Logs and status
 
@@ -228,7 +163,7 @@ Past logs: Workers & Pages -> `hyperwhisper-web-prod` -> Logs (observability is 
 `POST /api/mcp/admin` is a stateless MCP server (Streamable HTTP, JSON replies,
 no SSE) for an agent gateway, so an agent can look a customer up and add
 HyperWhisper Cloud credits instead of an operator using the admin Customers
-page. Code: `app/api/mcp/admin/route.ts` and `server/admin-mcp/`.
+page. Code: `src/server/http/api/mcp/admin/route.ts` and `server/admin-mcp/`.
 
 - Auth: `Authorization: Bearer <HYPERWHISPER_ADMIN_MCP_TOKEN>`, compared
   timing-safe. The token is its own secret (at least 32 characters), set in
@@ -246,6 +181,10 @@ page. Code: `app/api/mcp/admin/route.ts` and `server/admin-mcp/`.
   - `add_credits_large`: the same for 30,001 to 1,000,000 credits. Annotated
     `destructiveHint: true`, so a gateway that holds destructive tools for
     approval puts a person in front of every grant over $30.
+  - `create_temporary_key`: `reason`. A working Account Key for one test of the
+    real product: 1 hour, 500 credits, at most 10 in 24 hours, on its own
+    `@test.hyperwhisper.invalid` account (`src/lib/temporary-keys.ts`).
+  - `revoke_temporary_key`: `id`. Switches such a key off early; refuses any other.
 - Refunded or revoked keys are refused. Every grant attempt writes one
   `admin.mcp.add_credits` JSON line to Workers Logs (ids, amount, source id,
   the reason with emails, keys and long tokens masked plus its length, new
