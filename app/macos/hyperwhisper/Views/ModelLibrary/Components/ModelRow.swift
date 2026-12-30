@@ -94,6 +94,8 @@ struct ModelRow: View {
             Button(action: onLockTap) { icon }
                 .buttonStyle(.plain)
                 .help("Connect to unlock")
+        case .error(let message) where model.providerKey == .parakeet || model.providerKey == .nemotron:
+            icon.help(message)
         case .error:
             Button(action: onLockTap) { icon }
                 .buttonStyle(.plain)

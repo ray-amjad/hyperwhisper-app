@@ -18,6 +18,35 @@ extension AccessibilityHelper {
         return Self.effectivePID(of: NSWorkspace.shared.frontmostApplication)
     }
 
+    /// True when macOS names a frontmost app and it is not the paste target.
+    /// `NSRunningApplication.activate` reports no refusal, so the paste asks this
+    /// after it (#2716).
+    func isAnotherAppFrontmost(targetPID: pid_t, targetBundleID: String?) -> Bool {
+        #if DEBUG
+        if let override = frontmostAppOverrideForTesting {
+            let front = override()
+            return Self.isAnotherApp(targetPID: targetPID, targetBundleID: targetBundleID,
+                                     frontmostPID: front.pid, frontmostBundleID: front.bundleID)
+        }
+        #endif
+        let front = NSWorkspace.shared.frontmostApplication
+        return Self.isAnotherApp(targetPID: targetPID, targetBundleID: targetBundleID,
+                                 frontmostPID: Self.effectivePID(of: front),
+                                 frontmostBundleID: front?.bundleIdentifier)
+    }
+
+    /// Pure core of `isAnotherAppFrontmost`. Only a positive mismatch counts: an
+    /// app with several processes is matched by bundle ID, and a frontmost app
+    /// that macOS cannot name (or none at all) is not "another app".
+    nonisolated static func isAnotherApp(targetPID: pid_t,
+                                         targetBundleID: String?,
+                                         frontmostPID: pid_t?,
+                                         frontmostBundleID: String?) -> Bool {
+        if frontmostPID == targetPID { return false }
+        if let targetBundleID, let frontmostBundleID { return frontmostBundleID != targetBundleID }
+        return frontmostPID != nil
+    }
+
     // MARK: - PID Repair
 
     /// The real PID of `app`, or nil when none can be found.

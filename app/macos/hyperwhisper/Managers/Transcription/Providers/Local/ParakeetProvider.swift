@@ -321,7 +321,7 @@ final class ParakeetProvider: TranscriptionProvider {
     /// `TranscriptionPipeline.setParakeetModelManager(_:)`.
     weak var modelManager: ParakeetModelManager?
 
-    private let capability: SystemCapability
+    let capability: SystemCapability
 
     init(capability: SystemCapability = .current) {
         self.capability = capability
@@ -443,6 +443,7 @@ final class ParakeetProvider: TranscriptionProvider {
             // Default to V3 for backward compatibility
             targetVersion = .v3
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Parakeet", capability: capability)
 
         // Verify model is downloaded
         let directory = AsrModels.defaultCacheDirectory(for: targetVersion)
@@ -482,6 +483,8 @@ final class ParakeetProvider: TranscriptionProvider {
                 reason: Self.ReportedFailureReason.unknownModelPrefix + modelId + "'"
             )
         }
+
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Parakeet", capability: capability)
 
         // STEP 2: Verify model is downloaded
         let directory = AsrModels.defaultCacheDirectory(for: targetVersion)

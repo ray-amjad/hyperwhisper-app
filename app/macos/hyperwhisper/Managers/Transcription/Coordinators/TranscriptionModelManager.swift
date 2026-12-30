@@ -223,7 +223,7 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.models.warning("Parakeet \(pending.modelId, privacy: .public) disappeared during readiness recovery")
         } catch {
             guard pending.generation == preparationGeneration else { return }
-            if !showNativeRelaunchIfNeeded(error) {
+            if !showSpeechCapabilityErrorIfNeeded(error) {
                 modelReadyState = .none
                 onStateChange?(.error(message: "Failed to prepare \(pending.displayName)."))
             }
@@ -237,10 +237,15 @@ class TranscriptionModelManager: ObservableObject {
 
     // MARK: - Model Preparation
 
-    private func showNativeRelaunchIfNeeded(_ error: Error) -> Bool {
-        guard case .providerNotAvailable(_, let reason)? = error as? TranscriptionError,
-              reason == SystemCapability.nativeSpeechRelaunchReason else { return false }
-        modelReadyState = .needsNativeRelaunch
+    private func showSpeechCapabilityErrorIfNeeded(_ error: Error) -> Bool {
+        if AppleSiliconSpeechEngine.isUnsupported(error) {
+            modelReadyState = .none
+        } else if case .providerNotAvailable(_, let reason)? = error as? TranscriptionError,
+                  reason == SystemCapability.nativeSpeechRelaunchReason {
+            modelReadyState = .needsNativeRelaunch
+        } else {
+            return false
+        }
         onStateChange?(.error(message: error.localizedDescription))
         return true
     }
@@ -325,7 +330,10 @@ class TranscriptionModelManager: ObservableObject {
             // Check the provider's version-aware disk state before showing a
             // loading state; this avoids flashing a ready-to-load model and
             // keeps local modes from silently becoming cloud transcriptions.
-            guard parakeetIsInstalled(parakeetProvider, modelId) else {
+            // On Intel let the provider explain the hardware requirement even
+            // when the weights are absent. A download cannot help there.
+            if parakeetProvider.capability.isAppleSiliconHardware,
+               !parakeetIsInstalled(parakeetProvider, modelId) {
                 AppLogger.models.warning("Parakeet \(modelId, privacy: .public) is not downloaded")
                 pendingParakeetPreparation = PendingParakeetPreparation(
                     modeId: mode?.id?.uuidString,
@@ -365,7 +373,7 @@ class TranscriptionModelManager: ObservableObject {
             } catch {
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Parakeet provider; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-                if !showNativeRelaunchIfNeeded(error) {
+                if !showSpeechCapabilityErrorIfNeeded(error) {
                     modelReadyState = .none
                     onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
                 }
@@ -478,7 +486,7 @@ class TranscriptionModelManager: ObservableObject {
                 AppLogger.models.error("Failed to prepare Nemotron: \(error.localizedDescription, privacy: .public)")
                 // A failed load (a broken variant, #1632) must not leave the status
                 // bar on Loading; the Library row offers Re-download.
-                if !showNativeRelaunchIfNeeded(error) {
+                if !showSpeechCapabilityErrorIfNeeded(error) {
                     modelReadyState = .none
                 }
             }

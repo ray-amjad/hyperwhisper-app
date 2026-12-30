@@ -26,7 +26,12 @@ final class ModelLibraryManager: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    init() {}
+    private let capability: SystemCapability
+
+    /// - Parameter capability: this Mac's, except in a test.
+    init(capability: SystemCapability = .current) {
+        self.capability = capability
+    }
 
     func configure(
         cloudHealth: CloudProviderHealthManager,
@@ -118,10 +123,10 @@ final class ModelLibraryManager: ObservableObject {
         if let speechRow = appleSpeechRow() { voiceRows.append(speechRow) }
         voiceRows.append(contentsOf: cloudTranscriptionRows())
         voiceRows.append(contentsOf: whisperRows())
-        voiceRows.append(contentsOf: parakeetRows())
+        if let parakeetManager { voiceRows.append(contentsOf: parakeetRows(from: parakeetManager)) }
         voiceRows.append(contentsOf: qwen3AsrRows())
-        if #available(macOS 14.0, *) {
-            voiceRows.append(contentsOf: nemotronRows())
+        if #available(macOS 14.0, *), let nemotronManager {
+            voiceRows.append(contentsOf: nemotronRows(from: nemotronManager))
         }
         voiceRows.append(contentsOf: cohereRows())
 
@@ -404,8 +409,7 @@ final class ModelLibraryManager: ObservableObject {
         "parakeet-tdt-0.6b-v3": (5, 4),
     ]
 
-    private func parakeetRows() -> [LibraryModel] {
-        guard let manager = parakeetManager else { return [] }
+    func parakeetRows(from manager: ParakeetModelManager) -> [LibraryModel] {
         let vocab = SharedModelsCatalog.supportsCustomVocabulary(provider: "parakeet", kind: .voice, id: "*")
         let cloud = SharedModelsCatalog.availableViaHyperWhisperCloud(provider: "parakeet", kind: .voice, id: "*")
         return manager.availableModels.map { item in
@@ -430,7 +434,7 @@ final class ModelLibraryManager: ObservableObject {
                 speed: rating.speed,
                 accuracy: rating.accuracy,
                 tag: item.isMultilingual ? "Multilingual" : "EN",
-                status: status,
+                status: AppleSiliconSpeechEngine.rowStatus(status, capability: capability),
                 supportsCustomVocabulary: vocab,
                 availableViaHyperWhisperCloud: cloud,
                 supportedLanguages: lang.codes,
@@ -486,8 +490,7 @@ final class ModelLibraryManager: ObservableObject {
     ]
 
     @available(macOS 14.0, *)
-    private func nemotronRows() -> [LibraryModel] {
-        guard let manager = nemotronManager else { return [] }
+    func nemotronRows(from manager: NemotronModelManager) -> [LibraryModel] {
         let vocab = SharedModelsCatalog.supportsCustomVocabulary(provider: "nemotron", kind: .voice, id: "*")
         let cloud = SharedModelsCatalog.availableViaHyperWhisperCloud(provider: "nemotron", kind: .voice, id: "*")
         return manager.availableModels.map { item in
@@ -515,7 +518,7 @@ final class ModelLibraryManager: ObservableObject {
                 speed: rating.speed,
                 accuracy: rating.accuracy,
                 tag: tag,
-                status: status,
+                status: AppleSiliconSpeechEngine.rowStatus(status, capability: capability),
                 supportsCustomVocabulary: vocab,
                 availableViaHyperWhisperCloud: cloud,
                 supportedLanguages: lang.codes,
@@ -703,7 +706,6 @@ final class ModelLibraryManager: ObservableObject {
         // Capability gate: on Intel the local runtime can never run, and under
         // Rosetta the arm64 runtime can't load — so don't offer downloads of models
         // that can't run here. Surface the reason on the row instead.
-        let capability = SystemCapability.current
         return manager.availableModels.map { item in
             let progress = manager.downloadProgress[item.id]
             let isDownloading = manager.downloadingModels.contains(item.id)

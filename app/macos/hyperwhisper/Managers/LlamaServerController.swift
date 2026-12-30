@@ -380,6 +380,14 @@ final class LlamaServerController: ObservableObject {
         }
 
         let ready = await waitForReadiness(host: configuration.host, port: configuration.port)
+        // A dyld failure can exit before the first health probe. Let the
+        // termination handler drain stderr before failStart cancels the readers.
+        if !ready, process === launched, !launched.isRunning {
+            let deadline = Date().addingTimeInterval(1)
+            while process === launched, !Task.isCancelled, Date() < deadline {
+                try? await Task.sleep(nanoseconds: 10_000_000)
+            }
+        }
         // Both branches: a stop() or a newer start that ran during the wait owns
         // the process and the state now. Stopping here would kill the newer
         // launch, and `.ready`/`.failed` would overwrite its state.
@@ -742,11 +750,14 @@ final class LlamaServerController: ObservableObject {
                         )
                         SentryService.capture(
                             error: error,
-                            message: "Local runtime terminated due to missing libmtmd.dylib",
+                            message: "Local runtime terminated due to a missing library",
                             tags: ["component": "LlamaRuntime", "severity": "fatal"]
                         )
                     }
-                    self.state = .failed("Exit code \(proc.terminationStatus)")
+                    // The stderr reader already named the cause; an exit code says less.
+                    self.state = .failed(self.missingDependencyHinted
+                        ? Self.missingDependencyReason
+                        : "Exit code \(proc.terminationStatus)")
                 }
                 self.process = nil
             }
@@ -922,6 +933,16 @@ final class LlamaServerController: ObservableObject {
         return await readinessTask?.value ?? false
     }
 
+    /// The `.failed` reason when dyld could not load one of the runtime's libraries.
+    private static let missingDependencyReason = "Missing runtime dependency"
+
+    /// True for the line dyld prints when it cannot load a library. It names the
+    /// versioned file (`@rpath/libmtmd.0.dylib`), and any of the llama.cpp
+    /// libraries can be the missing one. Keep the older diagnostics too (#1555).
+    nonisolated static func isMissingLibraryLine(_ line: String) -> Bool {
+        line.contains("Library not loaded") || line.contains("libmtmd.dylib") || line.contains("image not found")
+    }
+
     /// Handles lines a `RuntimeOutputReader` read from the launch that owned
     /// `generation`. A launch that `stop()` has since replaced still has its
     /// lines logged, but they no longer feed the diagnostics buffer or the
@@ -933,11 +954,10 @@ final class LlamaServerController: ObservableObject {
             logger.log(level: level, "[llama] \(message, privacy: .public)")
             guard generation == launchGeneration else { continue }
             captureRuntimeLine("[\(source)] \(message)")
-            if isStderr,
-               message.contains("libmtmd.dylib") || message.contains("image not found") {
+            if isStderr, Self.isMissingLibraryLine(message) {
                 if !missingDependencyHinted {
                     missingDependencyHinted = true
-                    logger.fault("Detected missing runtime dependency libmtmd.dylib")
+                    logger.fault("Detected missing runtime dependency")
                     let error = NSError(
                         domain: "com.hyperwhisper.app.runtime",
                         code: -1,
@@ -945,10 +965,10 @@ final class LlamaServerController: ObservableObject {
                     )
                     SentryService.capture(
                         error: error,
-                        message: "Local runtime reported missing libmtmd.dylib",
+                        message: "Local runtime reported a missing library",
                         tags: ["component": "LlamaRuntime", "severity": "fatal"]
                     )
-                    state = .failed("Missing runtime dependency")
+                    state = .failed(Self.missingDependencyReason)
                 }
             }
 

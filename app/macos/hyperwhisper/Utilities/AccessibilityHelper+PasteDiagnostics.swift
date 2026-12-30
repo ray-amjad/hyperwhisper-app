@@ -41,6 +41,10 @@ extension AccessibilityHelper {
         /// No target was captured and an unrelated app is frontmost, so the
         /// confidentiality guard refuses to paste.
         case targetUnknown = "target_unknown"
+        /// The captured target is running but did not come forward: macOS refuses
+        /// `activate` from an app that is not active, for example when the user
+        /// moved to a third app. The confidentiality guard refuses to paste (#2716).
+        case targetNotFrontmost = "target_not_frontmost"
         /// A password field is focused. A deliberate refusal, not a fault.
         case secureField = "secure_field"
         /// No editable element is focused. The text stays on the clipboard.
@@ -57,15 +61,16 @@ extension AccessibilityHelper {
         /// True when the transcript did not reach the target app AND the cause is
         /// a defect or a broken environment, rather than a deliberate refusal.
         ///
-        /// `noFocusedField` and `secureField` stay out on purpose: both are
-        /// normal (the user clicked away, or is typing a password), both leave
-        /// the text on the clipboard, and both are frequent enough to flood the
-        /// issue stream. They are still counted through the scope extras below.
+        /// `noFocusedField`, `secureField` and `targetNotFrontmost` stay out on
+        /// purpose: all are normal (the user clicked away, is typing a password,
+        /// or moved to another app), all leave the text on the clipboard, and
+        /// all are frequent enough to flood the issue stream. They are still
+        /// counted through the scope extras below.
         var isReportable: Bool {
             switch self {
             case .commandFailed, .targetLost, .targetUnknown, .noAccessibilityPermission:
                 return true
-            case .success, .secureField, .noFocusedField, .cancelled, .suppressed:
+            case .success, .secureField, .noFocusedField, .targetNotFrontmost, .cancelled, .suppressed:
                 return false
             }
         }
@@ -87,7 +92,7 @@ extension AccessibilityHelper {
             case .secureField, .suppressed:
                 return true
             case .success, .noAccessibilityPermission, .targetLost, .targetUnknown,
-                 .noFocusedField, .cancelled, .commandFailed:
+                 .targetNotFrontmost, .noFocusedField, .cancelled, .commandFailed:
                 return false
             }
         }

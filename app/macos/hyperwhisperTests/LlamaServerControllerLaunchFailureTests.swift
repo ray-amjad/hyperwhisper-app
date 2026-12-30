@@ -197,6 +197,55 @@ struct LlamaServerControllerLaunchFailureTests {
         controller.stop()
     }
 
+    // MARK: - #1555: a library dyld cannot load
+
+    /// dyld names the versioned file, and any llama.cpp library can be missing.
+    @Test(arguments: [
+        "dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib",
+        "dyld[4242]: Library not loaded: @rpath/libllama.0.dylib",
+        "dyld[4242]: Library not loaded: @rpath/libggml-metal.0.dylib",
+    ])
+    func dyldLineNamingAVersionedLibraryIsRecognised(line: String) {
+        #expect(LlamaServerController.isMissingLibraryLine(line))
+    }
+
+    @Test func olderMissingLibraryDiagnosticsStillMatch() {
+        #expect(LlamaServerController.isMissingLibraryLine("dyld: image not found"))
+        #expect(LlamaServerController.isMissingLibraryLine("dlopen: libmtmd.dylib"))
+    }
+
+    @Test func ordinaryRuntimeOutputIsNotAMissingLibrary() {
+        #expect(!LlamaServerController.isMissingLibraryLine("llama_model_load: error loading model: unknown model architecture"))
+        #expect(!LlamaServerController.isMissingLibraryLine("main: server is listening on http://127.0.0.1:37219"))
+    }
+
+    /// The reason must survive the exit that follows it: the termination handler
+    /// used to write "Exit code N" over it. Skipped where Sentry is live, because
+    /// a missing library sends an event.
+    @Test(
+        .enabled(if: SystemCapability.current == .supported, "the controller only launches on native Apple Silicon"),
+        .enabled("Sentry reporting is live on this Mac; a missing library would send a real event", {
+            await MainActor.run { SentryService.isReportingEnabled == false }
+        })
+    )
+    func missingLibraryStaysTheReasonAfterTheExit() async throws {
+        let script = try Self.makeFakeRuntime(body: """
+        echo 'dyld[4242]: Library not loaded: @rpath/libmtmd.0.dylib' >&2
+        exit 134
+        """)
+        defer { try? FileManager.default.removeItem(at: script.deletingLastPathComponent()) }
+        let controller = Self.makeController(beside: script)
+
+        await #expect(throws: LlamaServerController.Error.self) {
+            try await controller.ensureRunning(
+                modelId: "fake", modelURL: script, configuration: Self.configuration(executable: script))
+        }
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        await Self.mainQueueDrains()
+        #expect(controller.state == .failed("Missing runtime dependency"))
+        controller.stop()
+    }
+
     // MARK: - Wiring that cannot be called from a test
 
     fileprivate static let controllerPath = "app/macos/hyperwhisper/Managers/LlamaServerController.swift"

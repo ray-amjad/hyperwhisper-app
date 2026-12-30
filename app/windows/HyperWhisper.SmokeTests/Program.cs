@@ -11105,6 +11105,20 @@ internal static class Program
                         == "Hello",
                     "start-of-sentence must be a pass-through");
 
+                // #3118: a line break is whitespace, so it used to be skipped and the
+                // last character of the previous line decided.
+                foreach (var newLine in new[] { "Hi Sam,\n", "Hi Sam,\r\n\r\n", "Groceries\r", "Groceries\v", "Groceries\u2028", "- milk\r\n  " })
+                {
+                    Assert(TextFieldContextHelper.ClassifyPreceding(newLine) == TextFieldContext.StartOfSentence,
+                        $"a caret on a new line must be a sentence start ({newLine.Length} characters before it)");
+                }
+                Assert(TextFieldContextHelper.ClassifyPreceding("hello ") == TextFieldContext.MidSentence
+                        && TextFieldContextHelper.ClassifyPreceding("Hi Sam,\r\nthanks for ") == TextFieldContext.MidSentence,
+                    "a caret after a word on the same line must stay mid-sentence");
+                Assert(TextFieldContextHelper.ClassifyPreceding("Done. ") == TextFieldContext.StartOfSentence
+                        && TextFieldContextHelper.ClassifyPreceding("") == TextFieldContext.StartOfSentence,
+                    "a sentence end and an empty field must stay sentence starts");
+
                 // Drift 3: the language table is case-insensitive, and a missing
                 // language means auto-detect. Both are hw-text fixes this change
                 // depends on; assert Windows really gets them.

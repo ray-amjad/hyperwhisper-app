@@ -187,6 +187,7 @@ final class NemotronProvider: TranscriptionProvider {
             logger.error("prepareIfNeeded called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Missing Nemotron model id")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
         guard isAvailable(for: modelId) else {
             logger.error("Nemotron \(variant.rawValue, privacy: .public) not downloaded")
             throw TranscriptionError.modelNotDownloaded(model: Self.modelDisplayName(for: variant))
@@ -269,6 +270,7 @@ final class NemotronProvider: TranscriptionProvider {
     /// the ~1–3 s CoreML compile+load.
     func sharedModels(for variant: NemotronModelManager.Variant) async throws -> SharedNemotronMultilingualModels {
         try capability.requireNativeSpeechRuntime(provider: name)
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
         return try await runtime.currentShared(for: variant)
     }
 
@@ -299,6 +301,7 @@ final class NemotronProvider: TranscriptionProvider {
             logger.error("transcribe called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Mode is missing a Nemotron model")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
 
         // PRE-FLIGHT FILE VALIDATION (matches Parakeet path):
         let fm = FileManager.default
