@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LIMIT = 40;
-const READ = /^nextjs\/(app|components)\/.*(\.tsx|(copy|faq|email|notice|template|message|label|content|meta)[^.]*\.ts)$|^nextjs\/messages\/en\.json$|^app\/macos\/hyperwhisper\/Localizations\/Base\.lproj\/Localizable\.strings$/i;
+const READ = /^nextjs\/(app|components)\/.*(\.tsx|(copy|faq|email|notice|template|message|label|content|meta).*\.ts)$|^nextjs\/messages\/en\.json$|^app\/macos\/hyperwhisper\/Localizations\/Base\.lproj\/Localizable\.strings$/i;
 // Not covered: legal pages, blog posts, guides, comparison pages, lessons and staff pages.
 const SKIP = /\.(test|spec|stories)\.|\/(admin|staff|docs|blog|legal|terms|privacy|refund|changelog|alternatives|compare)/i;
 const REASONS = {}; // "path/file.json:key.of.text": "why it must be longer"
@@ -32,11 +32,13 @@ const clean = (text) => text.replace(/\s+/g, " ").trim();
 // A string can hold several blocks: blank lines, list items, HTML paragraphs.
 // One new line alone does not start a block: templates wrap their lines.
 const blocks = (text) => text.split(/\n\s*\n|\n(?=\s*(?:[•*-]|\d+[.)])\s)|<\/?(?:p|li|ul|ol|div|h\d|td|tr|br)\b[^>]*>/i).map((b) => clean(b.replace(/<[^>]+>/g, "")));
-// Not class names, style sheets, SVG paths or markup: most of it is plain words.
+// Not class names, style sheets, SVG paths or markup: most of it is plain words
+// and numbers. Text with sentences may hold more names, codes and hyphens.
 const isProse = (text) => {
   const all = text.split(" ");
-  const plain = all.filter((w) => /^[("'“‘*[]*[\p{L}\p{M}’']+[)"'”’*\].,:;?!…]*$/u.test(w)).length;
-  return plain >= all.length * 0.6 && (text.match(/[\w-]+:\s*[^;:]{1,60};/g) ?? []).length < 2;
+  const plain = all.filter((w) => /^[("'“‘*[$€£+-]*(?:[\p{L}\p{M}’']+|\d[\d.,:]*\p{L}{0,2}%?)[)"'”’*\].,:;?!…]*$/u.test(w)).length;
+  const sentences = /[\p{L}\p{N}%)][.?!](\s|$)/u.test(text);
+  return plain >= all.length * (sentences ? 0.3 : 0.6) && (text.match(/(?:^|[;{])\s*[a-z-]+:\s*[^;:]{1,60}(?=;)/g) ?? []).length < 3;
 };
 
 function fromCode(file, source) {
@@ -142,6 +144,8 @@ function selfTest() {
     ["a line break starts a block", `<p>${short}<br />${short}</p>`, 0],
     ["a string in an attribute", `<Card description="${long}" />`, 1],
     ["blank lines in a string", `<Card description={"${short}\\n\\n${short}"} />`, 0],
+    ["numbers are words", `<p>${"3 jobs, ".repeat(21)}</p>`, 1],
+    ["hyphens and labels", `<p>Price: $5; Fee: 6%. ${"up-to-date word ".repeat(20)}.</p>`, 1],
     ["no punctuation", `<p>${"word ".repeat(41)}</p>`, 1],
     ["a paragraph of inline tags only", `<p><b>${"word ".repeat(25)}</b><i>${"word ".repeat(25)}</i></p>`, 1],
     ["lines that only wrap are one block", "<Mail html={`<p>" + "word ".repeat(21) + "\n" + "word ".repeat(21) + "</p>`} />", 1],
