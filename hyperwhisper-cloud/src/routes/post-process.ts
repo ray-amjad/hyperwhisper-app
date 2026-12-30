@@ -186,12 +186,24 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
       prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens,
     });
   }
-  const estimatedCredits = Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimateCallUsd(provider, model)));
+
+  // Reserve only for a model that can fit the estimated visible correction.
+  function fits(provider: LLMProvider, model: string) {
+    const limit = correctionOutputLimit(provider, model, userContent);
+    return limit === undefined || output <= limit;
+  }
+  const skipPrimary = !oversizedPrompt && !fits(provider, model);
+  let providerUsed = skipPrimary ? fallbackProviderFor(provider) : provider;
+  let modelUsed = skipPrimary ? defaultModelFor(providerUsed) : model;
+  const noFit = skipPrimary && !fits(providerUsed, modelUsed);
+  const estimatedCredits = noFit ? 0 : Math.max(MIN_POST_PROCESS_HOLD, creditsForCost(estimateCallUsd(providerUsed, modelUsed)));
+  let llmResponse: Awaited<ReturnType<typeof callWithRetry>> | undefined;
+  let hadLeakage = false;
 
   // Auth, then the per-key rate limit before the credit hold (#2010).
   const admission = await gate.admitKey(
     readAccountKey((field) => parsed[field]),
-    oversizedPrompt ? undefined : { credits: estimatedCredits, provisional: false },
+    oversizedPrompt || noFit ? undefined : { credits: estimatedCredits, provisional: false },
   );
   if (!admission.ok) {
     logEvent(requestId, startTime, 'post_process.request_rejected', admission.reason === 'auth_failed'
@@ -201,6 +213,7 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   }
   logEvent(requestId, startTime, 'post_process.auth_done', authDiagnosticsForLog(admission.authDiagnostics));
 
+  if (noFit) return unchargedOriginal('estimated_output_too_long');
   const creditCheck = await validateCredits(admission.auth, estimatedCredits, { hold: !oversizedPrompt });
   if (!creditCheck.ok) {
     logEvent(requestId, startTime, 'post_process.request_rejected', { reason: 'insufficient_credits' });
@@ -227,20 +240,28 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
     heldCredits = required;
   };
 
-  let providerUsed: LLMProvider = provider;
-  // The model actually served, tracked alongside providerUsed. Starts as the
-  // resolved request model; every fallback/leakage retry routes to the new
-  // provider's default, so we update it in lockstep.
-  let modelUsed: string = model;
+  function fallbackFailed(error: unknown) {
+    if (expired()) return cancelled();
+    logEvent(requestId, startTime, 'post_process.request_fail', {
+      reason: 'llm_fallback_failed',
+      provider: providerUsed,
+      error: error instanceof Error ? error.message : String(error),
+      ...quotaExhaustedField(error),
+    });
+    return errorResponse(500, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
+  }
 
-  let llmResponse: Awaited<ReturnType<typeof callWithRetry>>;
-
-  logEvent(requestId, startTime, 'post_process.llm_attempt_start', { provider, attempt: 1 });
+  if (skipPrimary) {
+    logEvent(requestId, startTime, 'post_process.llm_fallback_start', { requestedProvider: provider, provider: providerUsed });
+  } else {
+    logEvent(requestId, startTime, 'post_process.llm_attempt_start', { provider, attempt: 1 });
+  }
 
   try {
-    // A 429 goes straight to the fallback below, with no same-provider retry (#1568).
-    llmResponse = await callWithRetry(provider, payload, requestId, model, { retryRateLimit: false, signal });
+    // Only the fallback retries a 429 (#1568), even when it is the first call.
+    llmResponse = await callWithRetry(providerUsed, payload, requestId, modelUsed, { retryRateLimit: skipPrimary, signal });
   } catch (error) {
+    if (skipPrimary) return fallbackFailed(error);
     logEvent(requestId, startTime, 'post_process.llm_attempt_fail', {
       provider,
       attempt: 1,
@@ -252,6 +273,7 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
     if (shouldFallback(error)) {
       providerUsed = fallbackProviderFor(provider);
       modelUsed = defaultModelFor(providerUsed);
+      if (!fits(providerUsed, modelUsed)) return unchargedOriginal('estimated_output_too_long');
       const refused = await coverAttempt(providerUsed, modelUsed);
       if (expired()) return cancelled();
       if (refused) return refused;
@@ -261,14 +283,7 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
       try {
         llmResponse = await callWithRetry(providerUsed, payload, requestId, modelUsed, { signal });
       } catch (fallbackError) {
-        if (expired()) return cancelled();
-        logEvent(requestId, startTime, 'post_process.request_fail', {
-          reason: 'llm_fallback_failed',
-          provider: providerUsed,
-          error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
-          ...quotaExhaustedField(fallbackError),
-        });
-        return errorResponse(500, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
+        return fallbackFailed(fallbackError);
       }
     } else {
       logEvent(requestId, startTime, 'post_process.request_fail', {
@@ -307,13 +322,14 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
 
   let correctedText: string;
   let costUsd = llmResponse.costUsd;
-  let hadLeakage = false;
 
   try {
     const evaluation = evaluateCompletionResponse(llmResponse.raw, text);
 
     if (evaluation.accepted) {
       correctedText = evaluation.text;
+    } else if (evaluation.failure === 'output_limit') {
+      return unchargedOriginal(evaluation.reason);
     } else if (evaluation.failure === 'prompt_leakage') {
       hadLeakage = true;
       // Recomputed only for the outputChars metric below — evaluateCompletionResponse
@@ -331,6 +347,7 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
       const alternateProvider = next === provider ? 'anthropic' : next;
       const alternateModel = defaultModelFor(alternateProvider);
       if (expired()) return cancelled();
+      if (!fits(alternateProvider, alternateModel)) return unchargedOriginal('estimated_output_too_long');
       const refused = await coverAttempt(alternateProvider, alternateModel, costUsd);
       if (expired()) return cancelled();
 
@@ -354,6 +371,8 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
 
           if (retryEvaluation.accepted) {
             correctedText = retryEvaluation.text;
+          } else if (retryEvaluation.failure === 'output_limit') {
+            return unchargedOriginal(retryEvaluation.reason);
           } else if (retryEvaluation.failure === 'prompt_leakage') {
             logEvent(requestId, startTime, 'post_process.prompt_leakage_persisted', {
               provider: alternateProvider,
@@ -380,7 +399,7 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
         }
       }
     } else {
-      // output_limit, incomplete_response, or empty_cleaned_text: keep the
+      // incomplete_response or empty_cleaned_text: keep the
       // raw transcript without spending on an alternate-provider retry.
       logEvent(requestId, startTime, 'post_process.llm_incomplete', {
         provider: providerUsed,
@@ -436,27 +455,34 @@ async function handlePostProcess(c: Context, startTime: number, signal: AbortSig
   // What was charged, capped at the hold, never this route's own pricing.
   const creditsUsed = await deduction.credits;
 
-  logEvent(requestId, startTime, 'post_process.request_done', {
-    finalProvider: servedLLMName(providerUsed, modelUsed),
-    inputChars: text.length,
-    outputChars: correctedText.length,
-    costUsd,
-    creditsUsed,
-    hadLeakage,
-  });
+  return finish(correctedText, costUsd, creditsUsed);
 
-  const response = {
-    corrected: correctedText,
-    cost: {
-      usd: costUsd,
-      credits: creditsUsed,
-    },
-  };
+  function unchargedOriginal(reason: string) {
+    if (expired()) return cancelled();
+    logEvent(requestId, startTime, 'post_process.llm_incomplete', {
+      provider: providerUsed, state: 'output_limit', reason, fallbackToRaw: true, charged: false,
+    });
+    // A zero-dollar deduction would still charge the minimum. Let the scope
+    // release any hold without settling it.
+    return finish(text, 0, 0);
+  }
 
-  c.header('X-Request-ID', requestId);
-  c.header('X-LLM-Provider', servedLLMName(providerUsed, modelUsed));
-  c.header('X-Total-Cost-Usd', formatUsd(costUsd));
-  c.header('X-Credits-Used', creditsUsed.toFixed(1));
+  function finish(corrected: string, costUsd: number, creditsUsed: number) {
+    const finalProvider = llmResponse ? servedLLMName(providerUsed, modelUsed) : undefined;
+    logEvent(requestId, startTime, 'post_process.request_done', {
+      finalProvider,
+      inputChars: text.length,
+      outputChars: corrected.length,
+      costUsd,
+      creditsUsed,
+      hadLeakage,
+    });
 
-  return c.json(response);
+    c.header('X-Request-ID', requestId);
+    if (finalProvider) c.header('X-LLM-Provider', finalProvider);
+    c.header('X-Total-Cost-Usd', formatUsd(costUsd));
+    c.header('X-Credits-Used', creditsUsed.toFixed(1));
+
+    return c.json({ corrected, cost: { usd: costUsd, credits: creditsUsed } });
+  }
 }

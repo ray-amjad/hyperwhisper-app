@@ -65,8 +65,7 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // is not a usable ceiling: when the request omits a cap it applies a low
   // default (its reasoning docs cite 1,024), and openai/gpt-oss-120b spends
   // reasoning tokens from that same budget. Long dictations therefore came back
-  // finish_reason=length, which the completion policy rejects — the caller falls
-  // back to the raw transcript and the user is still billed for the call.
+  // finish_reason=length. We return the raw transcript at no charge in that case.
   // Keep short requests at 4,096 because Groq counts the requested cap for TPM.
   { provider: 'groq', model: 'openai/gpt-oss-120b', servedName: 'groq-gpt-oss-120b', isDefault: true,
     rate: { promptPerToken: 0.15 / M, completionPerToken: 0.60 / M }, maxOutputTokens: 4096 },
