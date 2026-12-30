@@ -69,4 +69,295 @@
   <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
     <value>बैकअप फ़ाइल पढ़ी नहीं जा सकी।</value>
   </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>HyperWhisper को बैकअप फ़ाइल पढ़ने दें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>बैकअप की कार्रवाई रद्द की गई।</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>बैकअप की जाँच नहीं हो सकी।</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>आयात का पूर्वावलोकन देखने से पहले बैकअप जाँचें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>आयात का पूर्वावलोकन दिखाया नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>निर्यात से पहले बिना एन्क्रिप्शन वाली API कुंजियों की चेतावनी स्वीकार करें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>बैकअप निर्यात किया नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>ऐसा फ़ोल्डर चुनें जहाँ आप बैकअप सहेज सकें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>निर्यात किए गए बैकअप का सत्यापन विफल रहा।</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>पुष्टि से पहले आयात का पूर्वावलोकन देखें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>बैकअप आयात हो गया। कुछ कस्टम एंडपॉइंट अपडेट नहीं हुए। उनकी सेटिंग जाँचें और गुम API कुंजियाँ फिर से दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>आयात विफल</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>बैकअप फ़ाइल चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>बैकअप में Linux की अमान्य सेटिंग हैं।</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper सेटिंग फ़ोल्डर में लिख नहीं सकता। अनुमतियाँ जाँचकर फिर कोशिश करें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>मर्ज करने के लिए मोड चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>सभी मोड बदलने के लिए कम से कम एक मोड वाला बैकअप चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>चुने गए कुछ मोड बैकअप में नहीं हैं।</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>चुने गए एक मोड का नाम मौजूदा मोड जैसा है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>बैकअप मान्य JSON फ़ाइल नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>बैकअप का यह संस्करण समर्थित नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>बैकअप अमान्य है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>बैकअप में अमान्य या दोहराई गई प्रविष्टियाँ हैं।</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>बैकअप में API कुंजियाँ और प्रदाताओं के नाम जाँचें।</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>क्रेडेंशियल का सुरक्षित संग्रह उपलब्ध नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>API कुंजियाँ सुरक्षित रूप से बहाल नहीं हो सकीं।</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>बैकअप की जाँच हो रही है…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>बैकअप की जाँच हो गई।</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>आयात का पूर्वावलोकन तैयार हो रहा है…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>आयात का पूर्वावलोकन तैयार है।</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>निर्यात हो रहा है...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>बैकअप सफलतापूर्वक निर्यात हुआ।</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>आयात हो रहा है...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>बैकअप सफलतापूर्वक आयात हुआ।</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>प्रदाता चुनें और उसकी API कुंजी दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>प्रदाता चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>क्रेडेंशियल सुरक्षित रूप से सहेजा गया</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>क्रेडेंशियल हटाया गया</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>API कुंजी सुरक्षित रूप से नहीं सहेजी जा सकी।</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>API कुंजी नहीं हटाई जा सकी।</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>मोड लोड नहीं हो सके।</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>मोड या एंडपॉइंट का सुरक्षित कॉन्फ़िगरेशन सहेजा नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>समर्थित डिक्टेशन भाषा चुनें और चिकित्सा क्षेत्र बंद करें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>मोड का नाम दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>स्थानीय LLM मॉडल फ़ोल्डर से GGUF फ़ाइल का नाम दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>सिस्टम प्रॉम्प्ट की सीमा 8000 अक्षर है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>कस्टम निर्देशों की सीमा 4000 अक्षर है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>समर्थित पोस्ट-प्रोसेसिंग प्रदाता चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Gemini प्रॉम्प्ट की सीमा 2000 अक्षर है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>समर्थित क्लाउड प्रदाता चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>स्थानीय कैटलॉग से मॉडल चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>हटाने के लिए मोड चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>मोड हटाया नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>यह मोड अब मौजूद नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>कम से कम एक मोड रखें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>इस नाम का मोड पहले से मौजूद है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>यह डिफ़ॉल्ट मोड है, इसलिए इसका नाम नहीं बदला जा सकता। आप किसी भी अन्य मोड का नाम बदल सकते हैं।</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>कम से कम एक डिफ़ॉल्ट मोड रखें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>नाम, बिना क्रेडेंशियल वाला HTTP(S) URL और मॉडल दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>एंडपॉइंट का सुरक्षित संग्रह उपलब्ध नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>मोड सहेजा गया</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>मोड हटाया गया</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>सेटिंग लोड हुईं</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>सेटिंग सहेजी गईं</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>डिफ़ॉल्ट शॉर्टकट लागू करने के लिए सेटिंग सहेजें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>रिकॉर्डिंग के लिए पूर्ण पथ चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>दबाकर बोलने का मोड चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>दबाकर बोलने की मॉडिफ़ायर कुंजी चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>दबाकर बोलने के लिए मान्य शॉर्टकट दर्ज करें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>हर कार्रवाई के लिए अलग शॉर्टकट चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>मॉडिफ़ायर के रूप में केवल Control, Alt, Shift या Meta इस्तेमाल करें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>सिर्फ़ मॉडिफ़ायर इस्तेमाल करने पर कम से कम दो चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>बिना मॉडिफ़ायर के F1–F24 या Escape इस्तेमाल करें।</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>रद्द करने के शॉर्टकट में एक ऐसी कुंजी जोड़ें जो मॉडिफ़ायर न हो।</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>सेटिंग फ़ाइल अमान्य है।</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>फ़ाइल नहीं सहेजी जा सकी। फ़ोल्डर की अनुमतियाँ जाँचें।</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>फ़ाइल नहीं पढ़ी जा सकी।</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>फ़ाइल नहीं हटाई जा सकी।</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>फ़ाइल तक पहुँच सिर्फ़ अपने खाते को दें और फिर कोशिश करें।</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>मान्य फ़ाइल पथ चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>डेस्कटॉप सेटिंग लागू नहीं हो सकीं।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>स्थानीय API की सेटिंग लागू नहीं हो सकीं।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>स्थानीय API शुरू किया नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>स्थानीय API की कार्रवाई रद्द की गई।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>स्थानीय API कुंजी तक सुरक्षित पहुँच नहीं मिली।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>स्थानीय API की खोज फ़ाइल हटने की पुष्टि नहीं हो सकी।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>स्थानीय API की खोज फ़ाइल निजी रूप से नहीं सहेजी जा सकी।</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>स्थानीय API बंद किया नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>फ़ोल्डर चयनकर्ता खोला नहीं जा सका।</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>मान्य रिकॉर्डिंग फ़ोल्डर चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>फ़ाइल सिस्टम की रूट डायरेक्टरी के अलावा कोई रिकॉर्डिंग फ़ोल्डर चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>ऐसा रिकॉर्डिंग फ़ोल्डर चुनें जो सिंबॉलिक लिंक न हो।</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>लिखने की अनुमति वाला निजी रिकॉर्डिंग फ़ोल्डर चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>साइन इन पर शुरू करने के लिए HyperWhisper नहीं मिला।</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>ध्वनि प्रभाव उपलब्ध नहीं हैं।</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>ध्वनि प्रभावों का वॉल्यूम 0 से 100 प्रतिशत के बीच चुनें।</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>क्लिपबोर्ड पर कॉपी किया नहीं जा सका।</value>
+  </data>
 </root>

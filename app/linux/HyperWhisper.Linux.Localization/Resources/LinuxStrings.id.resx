@@ -69,4 +69,295 @@
   <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
     <value>File cadangan tidak dapat dibaca.</value>
   </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Izinkan HyperWhisper membaca file cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Operasi cadangan dibatalkan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Gagal memeriksa cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Periksa cadangan sebelum melihat pratinjau impor.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Gagal menampilkan pratinjau impor.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Konfirmasikan peringatan tentang kunci API yang tidak dienkripsi sebelum mengekspor.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Gagal mengekspor cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Pilih folder untuk menyimpan cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Cadangan yang diekspor gagal divalidasi.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Lihat pratinjau impor sebelum mengonfirmasi.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Cadangan diimpor. Beberapa titik akhir khusus gagal diperbarui. Periksa pengaturannya dan masukkan kembali kunci API yang hilang.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Impor gagal</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Pilih file cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Cadangan berisi pengaturan Linux yang tidak valid.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper tidak dapat menulis ke folder pengaturan. Periksa izin dan coba lagi.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Pilih mode yang akan digabungkan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Untuk mengganti semua mode, pilih cadangan dengan minimal satu mode.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Beberapa mode yang dipilih tidak ada dalam cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Nama mode yang dipilih sama dengan nama mode yang sudah ada.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Cadangan bukan file JSON yang valid.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Versi cadangan tidak didukung.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Cadangan tidak valid.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Cadangan berisi entri tidak valid atau duplikat.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Periksa kunci API dan nama penyedia dalam cadangan.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Penyimpanan kredensial yang aman tidak tersedia.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Gagal memulihkan kunci API dengan aman.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Memeriksa cadangan…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Cadangan diperiksa.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Menyiapkan pratinjau impor…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Pratinjau impor siap.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Mengekspor...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Cadangan berhasil diekspor.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Mengimpor...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Cadangan berhasil diimpor.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Pilih penyedia dan masukkan kunci API-nya.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Pilih penyedia.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Kredensial disimpan dengan aman</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Kredensial dihapus</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Gagal menyimpan kunci API dengan aman.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Gagal menghapus kunci API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Gagal memuat mode.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Gagal menyimpan mode atau konfigurasi aman titik akhir.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Pilih bahasa dikte yang didukung dan nonaktifkan domain medis.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Masukkan nama mode.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Masukkan nama file GGUF dari folder model LLM lokal.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Batasi perintah sistem hingga 8000 karakter.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Batasi instruksi khusus hingga 4000 karakter.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Pilih penyedia pascapemrosesan yang didukung.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Batasi perintah Gemini hingga 2000 karakter.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Pilih penyedia cloud yang didukung.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Pilih model dari katalog lokal.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Pilih mode yang akan dihapus.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Gagal menghapus mode.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Mode sudah tidak ada.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Pertahankan minimal satu mode.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Mode dengan nama itu sudah ada.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Ini adalah mode default, jadi namanya tidak dapat diubah. Anda dapat mengganti nama mode lainnya.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Pertahankan minimal satu mode default.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Masukkan nama, URL HTTP(S) tanpa kredensial tertanam, dan model.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Penyimpanan aman titik akhir tidak tersedia.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Mode disimpan</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Mode dihapus</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Pengaturan dimuat</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Pengaturan disimpan</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Simpan pengaturan untuk menerapkan pintasan default.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Pilih jalur absolut untuk rekaman.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Pilih mode tekan untuk bicara.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Pilih tombol pengubah untuk tekan untuk bicara.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Masukkan pintasan tekan untuk bicara yang valid.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Pilih pintasan berbeda untuk setiap tindakan.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Gunakan hanya Control, Alt, Shift, atau Meta sebagai pengubah.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Jika hanya memakai tombol pengubah, gunakan minimal dua.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Tanpa pengubah, gunakan F1–F24 atau Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Sertakan tombol selain pengubah pada pintasan pembatalan.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>File pengaturan tidak valid.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Gagal menyimpan file. Periksa izin folder.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Gagal membaca file.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Gagal menghapus file.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Batasi akses file ke akun Anda dan coba lagi.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Pilih jalur file yang valid.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Gagal menerapkan pengaturan desktop.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Gagal menerapkan pengaturan API lokal.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Gagal memulai API lokal.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Operasi API lokal dibatalkan.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Gagal mengakses kunci API lokal dengan aman.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Gagal memastikan penghapusan file penemuan API lokal.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Gagal menyimpan file penemuan API lokal secara privat.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Gagal menghentikan API lokal.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Gagal membuka pemilih folder.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Pilih folder rekaman yang valid.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Pilih folder rekaman selain akar sistem file.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Pilih folder rekaman yang bukan tautan simbolis.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Pilih folder rekaman pribadi dengan izin tulis.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>Gagal menemukan HyperWhisper untuk dijalankan saat masuk.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Efek suara tidak tersedia.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Pilih volume efek suara antara 0 dan 100 persen.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Gagal menyalin ke papan klip.</value>
+  </data>
 </root>

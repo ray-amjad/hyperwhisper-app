@@ -77,6 +77,10 @@ if (args is [HistoryRevisitRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryRevisitRenderTests.RunProbe());
 }
+if (args is [EndpointWindowTests.ProbeArgument])
+{
+    Environment.Exit(EndpointWindowTests.RunProbe());
+}
 if (args is [ProviderApiKeySaveFailureRenderTests.ProbeArgument])
 {
     Environment.Exit(ProviderApiKeySaveFailureRenderTests.RunProbe());
@@ -155,6 +159,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("secure completion preserves clipboard", SecureCompletionPreservesClipboard),
     ("push to talk starts stops and cancels", PushToTalkStartsStopsAndCancels),
     ("preset endpoints save and probe sibling routes", EndpointRoutes),
+    ("endpoint buttons save the chat URL and request the models URL", EndpointWindowTests.RunAsync),
     ("custom push-to-talk keeps the other shortcuts live", CustomPushToTalk),
     ("conflicting shortcuts are rejected", ConflictingShortcutsAreRejected),
     ("reconfiguration does not duplicate shortcut readers", ReconfigurationDoesNotDuplicateReaders),
@@ -1301,6 +1306,7 @@ static Task EndpointRoutes()
     {
         ("http://localhost:1234/v1", false, "http://localhost:1234/v1"),
         ("http://localhost:11434/", true, "http://localhost:11434/v1"),
+        ("http://localhost:11434/chat/completions", true, "http://localhost:11434/v1"),
         ("http://localhost:11434/v1", true, "http://localhost:11434/v1"),
     })
     {

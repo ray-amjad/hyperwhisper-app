@@ -69,4 +69,295 @@
   <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
     <value>A biztonsági mentés fájlja nem olvasható.</value>
   </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Engedélyezze a HyperWhisper számára a mentés olvasását.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>A mentési művelet megszakadt.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Nem sikerült ellenőrizni a biztonsági mentést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Az importálás előnézete előtt ellenőrizze a mentést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Nem sikerült megjeleníteni az importálás előnézetét.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Exportálás előtt nyugtázza a titkosítatlan API-kulcsokra vonatkozó figyelmeztetést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Nem sikerült exportálni a biztonsági mentést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Válasszon olyan mappát, ahová írhatja a mentést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Az exportált mentés nem felelt meg az ellenőrzésen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Megerősítés előtt tekintse meg az importálás előnézetét.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>A mentés importálva. Néhány egyéni végpont frissítése sikertelen. Ellenőrizze a beállításokat, és írja be újra a hiányzó API-kulcsokat.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Importálás sikertelen</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Válasszon mentési fájlt.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>A mentés érvénytelen Linux-beállításokat tartalmaz.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>A HyperWhisper nem tud írni a beállítások mappájába. Ellenőrizze a jogosultságokat, és próbálja újra.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Válasszon összevonandó módokat.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Az összes mód lecseréléséhez válasszon legalább egy módot tartalmazó mentést.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Néhány kijelölt mód hiányzik a mentésből.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Az egyik kijelölt mód neve megegyezik egy meglévő módéval.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>A mentés nem érvényes JSON-fájl.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>A mentés verziója nem támogatott.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>A biztonsági mentés érvénytelen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>A mentés hibás vagy ismétlődő bejegyzéseket tartalmaz.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Ellenőrizze a mentésben az API-kulcsokat és a szolgáltatók nevét.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>A biztonságos hitelesítőadat-tároló nem érhető el.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Nem sikerült biztonságosan visszaállítani az API-kulcsokat.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Mentés ellenőrzése…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Mentés ellenőrizve.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Importálási előnézet előkészítése…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Az importálási előnézet elkészült.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Exportálás...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Biztonsági mentés sikeresen exportálva.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Importálás...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Biztonsági mentés sikeresen importálva.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Válasszon szolgáltatót, és adja meg az API-kulcsát.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Válasszon szolgáltatót.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Kulcs biztonságosan mentve</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Kulcs törölve</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Nem sikerült biztonságosan menteni az API-kulcsot.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Nem sikerült törölni az API-kulcsot.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Nem sikerült betölteni a módokat.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Nem sikerült menteni a módot vagy a végpont biztonságos beállításait.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Válasszon támogatott diktálási nyelvet, és kapcsolja ki az orvosi szakterületet.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Adja meg a mód nevét.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Adjon meg egy GGUF-fájlnevet a helyi LLM-modellek mappájából.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>A rendszerutasítás legfeljebb 8000 karakter lehet.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Az egyéni utasítások hossza legfeljebb 4000 karakter lehet.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Válasszon támogatott utófeldolgozási szolgáltatót.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>A Gemini-utasítás legfeljebb 2000 karakter lehet.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Válasszon támogatott felhőszolgáltatót.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Válasszon modellt a helyi katalógusból.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Válasszon törlendő módot.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Nem sikerült törölni a módot.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>A mód már nem létezik.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Tartson meg legalább egy módot.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Már létezik ilyen nevű mód.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Ez az alapértelmezett mód, ezért a neve nem módosítható. Bármelyik másik módot átnevezheti.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Tartson meg legalább egy alapértelmezett módot.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Adjon meg egy nevet, egy hitelesítő adatok nélküli HTTP(S)-címet és egy modellt.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>A végpontok biztonságos tárolója nem érhető el.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Mód mentve</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Mód törölve</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Beállítások betöltve</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Beállítások mentve</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Mentse a beállításokat az alapértelmezett gyorsbillentyűk alkalmazásához.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Válasszon abszolút elérési utat a felvételekhez.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Válasszon módot az adásgombhoz.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Válasszon módosítóbillentyűt az adásgombhoz.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Adjon meg érvényes gyorsbillentyűt az adásgombhoz.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Válasszon minden művelethez más gyorsbillentyűt.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Csak a Control, Alt, Shift vagy Meta használható módosítóként.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Ha csak módosítókat használ, válasszon legalább kettőt.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Módosító nélkül használja az F1–F24 vagy az Escape billentyűt.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>A megszakítás gyorsbillentyűjéhez adjon nem módosító billentyűt is.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>A beállításfájl érvénytelen.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>A fájl mentése sikertelen. Ellenőrizze a mappa jogosultságait.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Nem sikerült olvasni a fájlt.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Nem sikerült törölni a fájlt.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Korlátozza a fájl elérését a saját fiókjára, és próbálja újra.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Válasszon érvényes fájlelérési utat.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Nem sikerült alkalmazni az asztali beállításokat.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Nem sikerült alkalmazni a helyi API beállításait.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Nem sikerült elindítani a helyi API-t.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>A helyi API művelete megszakadt.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Nem sikerült biztonságosan elérni a helyi API kulcsát.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Nem sikerült megerősíteni a helyi API felderítési fájljának törlését.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Nem sikerült privátként menteni a helyi API felderítési fájlját.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Nem sikerült leállítani a helyi API-t.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni a mappaválasztót.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Válasszon érvényes felvételi mappát.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Válasszon a fájlrendszer gyökerétől eltérő felvételi mappát.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Válasszon olyan felvételi mappát, amely nem szimbolikus hivatkozás.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Válasszon írható privát felvételi mappát.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>A HyperWhisper nem található a bejelentkezéskori indításhoz.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>A hangeffektusok nem érhetők el.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Válasszon 0 és 100 százalék közötti hangerőt az effektusokhoz.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Nem sikerült a vágólapra másolni.</value>
+  </data>
 </root>

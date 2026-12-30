@@ -69,4 +69,295 @@
   <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
     <value>Δεν ήταν δυνατή η ανάγνωση του αρχείου αντιγράφου ασφαλείας.</value>
   </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Επιτρέψτε στο HyperWhisper να διαβάσει το αντίγραφο ασφαλείας.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Η λειτουργία αντιγράφου ασφαλείας ακυρώθηκε.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Απέτυχε ο έλεγχος του αντιγράφου.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Ελέγξτε το αντίγραφο πριν από την προεπισκόπηση εισαγωγής.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Απέτυχε η προεπισκόπηση εισαγωγής.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Επιβεβαιώστε την προειδοποίηση για μη κρυπτογραφημένα κλειδιά API πριν από την εξαγωγή.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Απέτυχε η εξαγωγή του αντιγράφου.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Επιλέξτε φάκελο όπου μπορείτε να αποθηκεύσετε το αντίγραφο ασφαλείας.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Το εξαγόμενο αντίγραφο δεν πέρασε τον έλεγχο.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Δείτε την προεπισκόπηση πριν επιβεβαιώσετε την εισαγωγή.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Το αντίγραφο εισήχθη. Ορισμένα προσαρμοσμένα τελικά σημεία δεν ενημερώθηκαν. Ελέγξτε τις ρυθμίσεις τους και εισαγάγετε ξανά τα κλειδιά API που λείπουν.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Αποτυχία εισαγωγής</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Επιλέξτε αρχείο αντιγράφου ασφαλείας.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Το αντίγραφο περιέχει μη έγκυρες ρυθμίσεις Linux.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>Το HyperWhisper δεν μπορεί να γράψει στον φάκελο ρυθμίσεων. Ελέγξτε τα δικαιώματα και δοκιμάστε ξανά.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Επιλέξτε λειτουργίες για συγχώνευση.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Για αντικατάσταση όλων των λειτουργιών επιλέξτε αντίγραφο με τουλάχιστον μία λειτουργία.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Λείπουν επιλεγμένες λειτουργίες από το αντίγραφο.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Μια επιλεγμένη λειτουργία έχει το ίδιο όνομα με μια υπάρχουσα.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Το αντίγραφο δεν είναι έγκυρο αρχείο JSON.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Μη υποστηριζόμενη έκδοση αντιγράφου.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Το αντίγραφο ασφαλείας δεν είναι έγκυρο.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Το αντίγραφο περιέχει άκυρες ή διπλές καταχωρίσεις.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Ελέγξτε τα κλειδιά API και τα ονόματα παρόχων στο αντίγραφο.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Ο ασφαλής χώρος αποθήκευσης διαπιστευτηρίων δεν είναι διαθέσιμος.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Απέτυχε η ασφαλής επαναφορά των κλειδιών API.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Έλεγχος αντιγράφου…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Το αντίγραφο ελέγχθηκε.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Προετοιμασία προεπισκόπησης εισαγωγής…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Η προεπισκόπηση εισαγωγής είναι έτοιμη.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Εξαγωγή...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Το αντίγραφο ασφαλείας εξήχθη επιτυχώς.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Εισαγωγή...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Το αντίγραφο ασφαλείας εισήχθη επιτυχώς.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Επιλέξτε πάροχο και εισαγάγετε το κλειδί API του.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Επιλέξτε πάροχο.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Το διαπιστευτήριο αποθηκεύτηκε με ασφάλεια</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Το διαπιστευτήριο διαγράφηκε</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Απέτυχε η ασφαλής αποθήκευση του κλειδιού API.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Απέτυχε η διαγραφή του κλειδιού API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Απέτυχε η φόρτωση λειτουργιών.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Απέτυχε η αποθήκευση της λειτουργίας ή της ασφαλούς διαμόρφωσης τελικού σημείου.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Επιλέξτε υποστηριζόμενη γλώσσα υπαγόρευσης και απενεργοποιήστε τον ιατρικό τομέα.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Εισαγάγετε όνομα λειτουργίας.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Εισαγάγετε όνομα αρχείου GGUF από τον φάκελο τοπικών μοντέλων LLM.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Περιορίστε την προτροπή συστήματος σε 8000 χαρακτήρες.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Περιορίστε τις προσαρμοσμένες οδηγίες σε 4000 χαρακτήρες.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Επιλέξτε υποστηριζόμενο πάροχο μετεπεξεργασίας.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Περιορίστε την προτροπή Gemini σε 2000 χαρακτήρες.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Επιλέξτε υποστηριζόμενο πάροχο cloud.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Επιλέξτε μοντέλο από τον τοπικό κατάλογο.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Επιλέξτε λειτουργία για διαγραφή.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Απέτυχε η διαγραφή της λειτουργίας.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Η λειτουργία δεν υπάρχει πλέον.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Διατηρήστε τουλάχιστον μία λειτουργία.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Υπάρχει ήδη λειτουργία με αυτό το όνομα.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Αυτή είναι η προεπιλεγμένη λειτουργία, επομένως το όνομά της δεν μπορεί να αλλάξει. Μπορείτε να μετονομάσετε οποιαδήποτε άλλη λειτουργία.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Διατηρήστε τουλάχιστον μία προεπιλεγμένη λειτουργία.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Εισαγάγετε όνομα, διεύθυνση HTTP(S) χωρίς ενσωματωμένα διαπιστευτήρια και μοντέλο.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Η ασφαλής αποθήκευση τελικών σημείων δεν είναι διαθέσιμη.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Η λειτουργία αποθηκεύτηκε</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Η λειτουργία διαγράφηκε</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Οι ρυθμίσεις φορτώθηκαν</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Οι ρυθμίσεις αποθηκεύτηκαν</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Αποθηκεύστε τις ρυθμίσεις για εφαρμογή των προεπιλεγμένων συντομεύσεων.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Επιλέξτε απόλυτη διαδρομή εγγραφών.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Επιλέξτε λειτουργία για το «Πατήστε για ομιλία».</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Επιλέξτε τροποποιητή για το «Πατήστε για ομιλία».</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Εισαγάγετε έγκυρη συντόμευση για το «Πατήστε για ομιλία».</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Επιλέξτε διαφορετική συντόμευση για κάθε ενέργεια.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Χρησιμοποιήστε μόνο Control, Alt, Shift ή Meta ως τροποποιητές.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Αν χρησιμοποιείτε μόνο τροποποιητές, επιλέξτε τουλάχιστον δύο.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Χωρίς τροποποιητές χρησιμοποιήστε F1–F24 ή Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Συμπεριλάβετε στη συντόμευση ακύρωσης πλήκτρο που δεν είναι τροποποιητής.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Μη έγκυρο αρχείο ρυθμίσεων.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Απέτυχε η αποθήκευση του αρχείου. Ελέγξτε τα δικαιώματα του φακέλου.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Απέτυχε η ανάγνωση του αρχείου.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Απέτυχε η διαγραφή του αρχείου.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Περιορίστε την πρόσβαση στο αρχείο στον λογαριασμό σας και δοκιμάστε ξανά.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Επιλέξτε έγκυρη διαδρομή αρχείου.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Απέτυχε η εφαρμογή των ρυθμίσεων επιφάνειας εργασίας.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Απέτυχε η εφαρμογή των ρυθμίσεων του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Απέτυχε η εκκίνηση του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Η λειτουργία του τοπικού API ακυρώθηκε.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Απέτυχε η ασφαλής πρόσβαση στο κλειδί του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Απέτυχε η επιβεβαίωση διαγραφής του αρχείου εντοπισμού του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Απέτυχε η ιδιωτική αποθήκευση του αρχείου εντοπισμού του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Απέτυχε η διακοπή του τοπικού API.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Απέτυχε το άνοιγμα της επιλογής φακέλου.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Επιλέξτε έγκυρο φάκελο εγγραφών.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Επιλέξτε φάκελο εγγραφών διαφορετικό από τη ρίζα του συστήματος αρχείων.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Επιλέξτε φάκελο εγγραφών που δεν είναι συμβολικός σύνδεσμος.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Επιλέξτε ιδιωτικό φάκελο εγγραφών με δικαίωμα εγγραφής.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>Δεν βρέθηκε το HyperWhisper για εκκίνηση κατά τη σύνδεση.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Τα ηχητικά εφέ δεν είναι διαθέσιμα.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Επιλέξτε ένταση εφέ από 0 έως 100 τοις εκατό.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Απέτυχε η αντιγραφή στο πρόχειρο.</value>
+  </data>
 </root>

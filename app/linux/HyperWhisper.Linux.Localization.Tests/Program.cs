@@ -19,7 +19,7 @@ var tests = new (string Name, Action Run)[]
     ("compacting subscriptions raises one notification no binding reads", CompactSubscriptionsRaisesOneUnboundNotification),
     ("UI status codes have translations and keep validation details", StatusTranslations),
     ("every Linux key falls back in every supported locale", LinuxCatalogFallbacks),
-    ("every supported locale has exact reusable Linux translations", LinuxSatelliteCompleteness),
+    ("every supported locale translates all Linux status and reusable keys", LinuxSatelliteCompleteness),
     ("Linux-specific copy remains an explicit invariant fallback", LinuxSpecificFallbackIsExplicit),
     ("production XAML contains no localizable literals", ProductionXamlHasNoLocalizableLiterals),
     ("production code uses catalogued user feedback", ProductionCodeUsesCataloguedFeedback),
@@ -214,14 +214,15 @@ static void LinuxSatelliteCompleteness()
     {
         var keys = AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture);
         True(keys.Count >= 7, $"{culture.Name} Linux satellite is incomplete");
-        // The new status messages have German and Japanese translations. The unreadable
-        // backup message ships in every language, alongside the shared set of reusable keys.
-        var reusable = keys.Except(statuses).ToHashSet();
-        expected ??= reusable;
-        True(expected.SetEquals(reusable), $"{culture.Name} reusable-key set differs");
-        True(keys.Contains("linux.uiStatus.backup.read_failed"), $"{culture.Name} has no unreadable backup message");
-        if (culture.Name is "de" or "ja")
-            True(statuses.IsSubsetOf(keys), $"{culture.Name} is missing status translations");
+        using var bridge = new AvaloniaLocalizationBridge(culture);
+        foreach (var key in statuses)
+        {
+            True(keys.Contains(key), $"{culture.Name} is missing {key}");
+            var code = key["linux.uiStatus.".Length..];
+            NotEqual("fallback", bridge.StatusMessage(code, "fallback"), $"{culture.Name} falls back for {code}");
+        }
+        expected ??= keys;
+        True(expected.SetEquals(keys), $"{culture.Name} translated key set differs");
         // #3236: the window caption's Maximize/Restore pair is hand-translated in every locale.
         foreach (var key in new[] { "linux.window.caption.maximize", "linux.window.caption.restore" })
             True(keys.Contains(key), $"{culture.Name} has no translation for {key}");

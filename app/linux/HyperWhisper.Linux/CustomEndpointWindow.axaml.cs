@@ -132,7 +132,7 @@ public partial class CustomEndpointWindow : Window
         var root = (end < 0 ? url : url[..end]).TrimEnd('/');
         if (root.EndsWith(chat, StringComparison.OrdinalIgnoreCase))
             root = root[..^chat.Length];
-        else if (ollama && !root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+        if (ollama && !root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
             root += "/v1";
         return (custom ? url : root + chat + suffix, root + "/models" + suffix);
     }

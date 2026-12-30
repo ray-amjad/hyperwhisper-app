@@ -17,8 +17,7 @@ microphone picker, `linux.settings.sound.microphone.*`), or whose macOS translat
 only in its placeholder syntax (`linux.modes.provider.needsKey`). The generator merges them
 into every satellite as written.
 
-The status messages (`linux.uiStatus.*`) have German and Japanese translations.
-The unreadable backup message has translations in every supported language.
+The status messages (`linux.uiStatus.*`) have translations in every supported language.
 These translations still await native-speaker review.
 
 Do not treat catalog presence as human translation approval. A release claiming full

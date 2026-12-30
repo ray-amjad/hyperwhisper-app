@@ -69,4 +69,295 @@
   <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
     <value>ไม่สามารถอ่านไฟล์สำรองข้อมูลได้</value>
   </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>อนุญาตให้ HyperWhisper อ่านไฟล์ข้อมูลสำรอง</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>ยกเลิกการดำเนินการกับข้อมูลสำรองแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>ไม่สามารถตรวจสอบข้อมูลสำรองได้</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>ตรวจสอบข้อมูลสำรองก่อนดูตัวอย่างการนำเข้า</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>ไม่สามารถดูตัวอย่างการนำเข้าได้</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>ยืนยันคำเตือนเกี่ยวกับคีย์ API ที่ไม่ได้เข้ารหัสก่อนส่งออก</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>ไม่สามารถส่งออกข้อมูลสำรองได้</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>เลือกโฟลเดอร์ที่บันทึกข้อมูลสำรองได้</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>ข้อมูลสำรองที่ส่งออกไม่ผ่านการตรวจสอบ</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>ดูตัวอย่างก่อนยืนยันการนำเข้า</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>นำเข้าข้อมูลสำรองแล้ว อัปเดตปลายทางที่กำหนดเองบางรายการไม่ได้ ตรวจสอบการตั้งค่าและป้อนคีย์ API ที่ขาดอีกครั้ง</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>นำเข้าล้มเหลว</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>เลือกไฟล์ข้อมูลสำรอง</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>ข้อมูลสำรองมีการตั้งค่า Linux ที่ไม่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper เขียนลงในโฟลเดอร์การตั้งค่าไม่ได้ ตรวจสอบสิทธิ์แล้วลองอีกครั้ง</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>เลือกโหมดที่จะรวม</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>หากต้องการแทนที่ทุกโหมด ให้เลือกข้อมูลสำรองที่มีอย่างน้อยหนึ่งโหมด</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>ข้อมูลสำรองไม่มีบางโหมดที่เลือก</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>ชื่อโหมดที่เลือกซ้ำกับโหมดที่มีอยู่</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>ข้อมูลสำรองไม่ใช่ไฟล์ JSON ที่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>ไม่รองรับข้อมูลสำรองเวอร์ชันนี้</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>ข้อมูลสำรองไม่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>ข้อมูลสำรองมีรายการที่ไม่ถูกต้องหรือซ้ำกัน</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>ตรวจสอบคีย์ API และชื่อผู้ให้บริการในข้อมูลสำรอง</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>ที่เก็บข้อมูลรับรองที่ปลอดภัยไม่พร้อมใช้งาน</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>ไม่สามารถกู้คืนคีย์ API อย่างปลอดภัยได้</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>กำลังตรวจสอบข้อมูลสำรอง…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>ตรวจสอบข้อมูลสำรองแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>กำลังเตรียมตัวอย่างการนำเข้า…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>ตัวอย่างการนำเข้าพร้อมแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>กำลังส่งออก...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>ส่งออกข้อมูลสำรองสำเร็จ</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>กำลังนำเข้า...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>นำเข้าข้อมูลสำรองสำเร็จ</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>เลือกผู้ให้บริการแล้วป้อนคีย์ API ของผู้ให้บริการนั้น</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>เลือกผู้ให้บริการ</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>บันทึกข้อมูลรับรองอย่างปลอดภัยแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>ลบข้อมูลรับรองแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>ไม่สามารถบันทึกคีย์ API อย่างปลอดภัยได้</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>ไม่สามารถลบคีย์ APIได้</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>ไม่สามารถโหลดโหมดได้</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>ไม่สามารถบันทึกโหมดหรือการกำหนดค่าปลายทางที่ปลอดภัยได้</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>เลือกภาษาที่รองรับการป้อนตามคำบอกและปิดหมวดการแพทย์</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>ป้อนชื่อโหมด</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>ป้อนชื่อไฟล์ GGUF จากโฟลเดอร์โมเดล LLM ในเครื่อง</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>พรอมต์ระบบต้องไม่เกิน 8000 ตัวอักษร</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>คำสั่งที่กำหนดเองต้องไม่เกิน 4000 ตัวอักษร</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>เลือกผู้ให้บริการประมวลผลภายหลังที่รองรับ</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>พรอมต์ Geminiต้องไม่เกิน 2000 ตัวอักษร</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>เลือกผู้ให้บริการคลาวด์ที่รองรับ</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>เลือกโมเดลจากแค็ตตาล็อกในเครื่อง</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>เลือกโหมดที่จะลบ</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>ไม่สามารถลบโหมดได้</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>ไม่มีโหมดนี้แล้ว</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>เก็บไว้อย่างน้อยหนึ่งโหมด</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>มีโหมดที่ใช้ชื่อนี้อยู่แล้ว</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>นี่คือโหมดเริ่มต้น จึงไม่สามารถเปลี่ยนชื่อได้ คุณสามารถเปลี่ยนชื่อโหมดอื่นได้</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>เก็บโหมดเริ่มต้นไว้อย่างน้อยหนึ่งโหมด</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>ป้อนชื่อ URL แบบ HTTP(S) ที่ไม่มีข้อมูลรับรองฝังอยู่ และโมเดล</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>ที่เก็บปลายทางที่ปลอดภัยไม่พร้อมใช้งาน</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>บันทึกโหมดแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>ลบโหมดแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>โหลดการตั้งค่าแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>บันทึกการตั้งค่าแล้ว</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>บันทึกการตั้งค่าเพื่อใช้ปุ่มลัดเริ่มต้น</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>เลือกเส้นทางแบบเต็มสำหรับไฟล์บันทึกเสียง</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>เลือกโหมดกดเพื่อพูด</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>เลือกปุ่มปรับเปลี่ยนสำหรับกดเพื่อพูด</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>ป้อนปุ่มลัดกดเพื่อพูดที่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>เลือกปุ่มลัดต่างกันสำหรับแต่ละการกระทำ</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>ใช้เฉพาะ Control, Alt, Shift หรือ Meta เป็นปุ่มปรับเปลี่ยน</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>หากใช้เฉพาะปุ่มปรับเปลี่ยน ให้ใช้อย่างน้อยสองปุ่ม</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>หากไม่มีปุ่มปรับเปลี่ยน ให้ใช้ F1–F24 หรือ Escape</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>เพิ่มปุ่มที่ไม่ใช่ปุ่มปรับเปลี่ยนในปุ่มลัดยกเลิก</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>ไฟล์การตั้งค่าไม่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>บันทึกไฟล์ไม่ได้ ตรวจสอบสิทธิ์ของโฟลเดอร์</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>ไม่สามารถอ่านไฟล์ได้</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>ไม่สามารถลบไฟล์ได้</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>จำกัดการเข้าถึงไฟล์เฉพาะบัญชีของคุณแล้วลองอีกครั้ง</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>เลือกเส้นทางไฟล์ที่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>ไม่สามารถใช้การตั้งค่าเดสก์ท็อปได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>ไม่สามารถใช้การตั้งค่า API ในเครื่องได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>ไม่สามารถเริ่ม API ในเครื่องได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>ยกเลิกการทำงานของ API ในเครื่อง แล้ว</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>ไม่สามารถเข้าถึงคีย์ API ในเครื่อง อย่างปลอดภัยได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>ไม่สามารถยืนยันการลบไฟล์ค้นหา API ในเครื่องได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>ไม่สามารถบันทึกไฟล์ค้นหา API ในเครื่อง แบบส่วนตัวได้</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>ไม่สามารถหยุด API ในเครื่องได้</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>ไม่สามารถเปิดตัวเลือกโฟลเดอร์ได้</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>เลือกโฟลเดอร์บันทึกเสียงที่ถูกต้อง</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>เลือกโฟลเดอร์บันทึกเสียงที่ไม่ใช่รากของระบบไฟล์</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>เลือกโฟลเดอร์บันทึกเสียงที่ไม่ใช่ลิงก์สัญลักษณ์</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>เลือกโฟลเดอร์บันทึกเสียงส่วนตัวที่เขียนได้</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>ไม่พบ HyperWhisper สำหรับเริ่มเมื่อเข้าสู่ระบบ</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>เอฟเฟกต์เสียงไม่พร้อมใช้งาน</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>เลือกระดับเสียงเอฟเฟกต์ระหว่าง 0 ถึง 100 เปอร์เซ็นต์</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้</value>
+  </data>
 </root>
