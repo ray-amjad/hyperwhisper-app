@@ -1095,6 +1095,9 @@ Tindakan ini tidak dapat dibatalkan.</value>
 
 Anda harus memiliki setidaknya satu mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Mode tidak dapat dihapus. Coba lagi.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Alihkan Perekaman</value>

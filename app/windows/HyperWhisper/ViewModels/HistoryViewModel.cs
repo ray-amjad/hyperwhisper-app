@@ -342,12 +342,17 @@ public partial class HistoryViewModel : ViewModelBase
         }
     }
 
+    internal static List<TranscriptViewModel> LoadHistoryRows(Func<List<Transcript>> read)
+    {
+        // Snapshot before reading SQLite. If a retry finishes during the read,
+        // its live row still receives the result even if the query saw Failed.
+        var retries = TranscriptionRetryHandler.SnapshotActiveRetries();
+        return read().Select(row => retries.GetValueOrDefault(row.Id) ?? new TranscriptViewModel(row)).ToList();
+    }
+
     private void LoadTranscripts()
     {
-        var transcripts = _historyService.GetAllTranscripts();
-        var transcriptViewModels = transcripts
-            .Select(transcript => new TranscriptViewModel(transcript))
-            .ToList();
+        var transcriptViewModels = LoadHistoryRows(_historyService.GetAllTranscripts);
 
         WpfApplication.Current.Dispatcher.Invoke(() =>
         {
@@ -361,7 +366,7 @@ public partial class HistoryViewModel : ViewModelBase
             NotifyEmptyStateChanged();
         });
 
-        LoggingService.Info($"HistoryViewModel: Loaded {transcripts.Count} transcripts");
+        LoggingService.Info($"HistoryViewModel: Loaded {transcriptViewModels.Count} transcripts");
     }
 
     // =========================================================================
@@ -771,9 +776,8 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private async Task RetryTranscriptAsync()
     {
-        if (SelectedTranscript == null || !SelectedTranscript.CanRetry) return;
-
         var transcript = SelectedTranscript;
+        if (transcript == null || !_retryHandler.CanRetry(transcript)) return;
 
         // REFUSAL (#1644, the rule Ray set for macOS in #1440 / #1617): no
         // default-mode fallback. When the mode that made the recording is gone,
@@ -799,13 +803,13 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private async Task RetryWithModeAsync(Mode? mode)
     {
-        if (SelectedTranscript == null || mode == null) return;
-        if (!_retryHandler.CanRetry(SelectedTranscript)) return;
+        var transcript = SelectedTranscript;
+        if (transcript == null || mode == null || !_retryHandler.CanRetry(transcript)) return;
 
         try
         {
-            await _retryHandler.RetryTranscriptionAsync(SelectedTranscript, mode);
-            LoggingService.Info($"HistoryViewModel: Retry successful for transcript {SelectedTranscript.Id}");
+            await _retryHandler.RetryTranscriptionAsync(transcript, mode);
+            LoggingService.Info($"HistoryViewModel: Retry successful for transcript {transcript.Id}");
         }
         catch (Exception ex)
         {

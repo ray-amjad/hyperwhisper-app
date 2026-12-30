@@ -1095,6 +1095,9 @@ Tej operacji nie można cofnąć.</value>
 
 Musisz mieć co najmniej jeden tryb.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Nie udało się usunąć trybu. Spróbuj ponownie.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Przełącz nagrywanie</value>

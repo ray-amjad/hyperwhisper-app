@@ -1095,6 +1095,9 @@
 
 Должен остаться хотя бы один режим.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Не удалось удалить режим. Повторите попытку.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Включить/выключить запись</value>

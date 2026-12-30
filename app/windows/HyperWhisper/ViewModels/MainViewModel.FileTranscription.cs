@@ -36,14 +36,15 @@ public partial class MainViewModel
     /// </summary>
     internal static readonly string[] TrayFileTranscriptionInputs =
     {
-        nameof(IsRecording), nameof(IsTranscribing), nameof(IsModelLoading), nameof(IsFileDialogOpen)
+        nameof(ActiveRecordingMode), nameof(IsRecording), nameof(IsTranscribing),
+        nameof(IsModelLoading), nameof(IsFileDialogOpen)
     };
 
     /// <summary>
     /// Whether the tray's Transcribe File items are enabled (onboarding aside).
     /// </summary>
     internal bool CanOfferTrayFileTranscription =>
-        !IsRecording && !IsTranscribing && !IsModelLoading && !IsFileDialogOpen;
+        !HasDictationInFlight && !IsFileDialogOpen;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -591,7 +592,7 @@ public partial class MainViewModel
 
     private bool CanStartFileTranscription()
     {
-        if (IsRecording || IsTranscribing || _activeTranscriptionCts != null)
+        if (HasDictationInFlight || _activeTranscriptionCts != null)
         {
             LoggingService.Warn("File transcription requested while recording or transcribing; ignoring request");
             return false;
@@ -774,7 +775,7 @@ public partial class MainViewModel
         if (SelectedMode?.Id == jobMode.Id)
         {
             ModelStatus = Loc.S("status.model.loadFailed");
-            LoadWhisperHeldOutByParakeetFileJob(keepStatusText: true);
+            LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
         else
         {
@@ -793,7 +794,7 @@ public partial class MainViewModel
     /// </summary>
     private void RestoreSelectedModeModelAfterFileJob(bool keepStatusText)
     {
-        _whisperLoadHeldForParakeetFileJob = false;
+        _whisperLoadHeldForParakeetJob = false;
         UpdateModelStatus();
 
         var mode = SelectedMode;

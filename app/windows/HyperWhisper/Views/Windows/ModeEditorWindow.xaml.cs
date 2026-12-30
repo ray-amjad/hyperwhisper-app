@@ -2015,6 +2015,10 @@ public partial class ModeEditorWindow : Window
         Close();
     }
 
+    internal static string? DeleteMessageKey(Result<ModeDeleteOutcome> result) =>
+        result.IsFailure ? "mode.editor.delete.failed.message" :
+        result.Value == ModeDeleteOutcome.LastMode ? "mode.editor.delete.cannotDelete.message" : null;
+
     private void DeleteModeButton_Click(object sender, RoutedEventArgs e)
     {
         var result = WpfMessageBox.Show(
@@ -2027,13 +2031,13 @@ public partial class ModeEditorWindow : Window
 
         var deleted = ModeService.Instance.DeleteMode(_mode.Id);
 
-        if (!deleted)
+        if (DeleteMessageKey(deleted) is { } messageKey)
         {
             WpfMessageBox.Show(
-                Loc.S("mode.editor.delete.cannotDelete.message"),
+                Loc.S(messageKey),
                 Loc.S("mode.editor.delete.cannotDelete.title"),
                 MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                deleted.IsFailure ? MessageBoxImage.Error : MessageBoxImage.Information);
             return;
         }
 

@@ -8,6 +8,8 @@
 // the sink the view model's own source entity and keeps writing the view model.
 
 using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
@@ -159,6 +161,64 @@ internal static class TranscriptionRetryHandlerChecks
 
                     Assert(duringCall == true, $"{arm}: IsRetrying was {duringCall?.ToString() ?? "never read"} during transcribe");
                     Assert(!vm.IsRetrying, $"{arm}: IsRetrying stuck on after the retry");
+                }
+            }));
+
+        run("history retry: the completed command still names the original row after selection changes", () =>
+            WithAudio(audio =>
+            {
+                var original = FailedTranscript(audio);
+                var other = FailedTranscript(audio);
+                var completion = new TaskCompletionSource<TranscriptionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var rig = new Rig((_, _, _, _, _, _, _) => completion.Task);
+                // Bypass playback, which the selection setter starts on a live page.
+                var history = (HistoryViewModel)RuntimeHelpers.GetUninitializedObject(typeof(HistoryViewModel));
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(HistoryViewModel).GetField("_retryHandler", fields)!.SetValue(history, rig.Handler);
+                var selection = typeof(HistoryViewModel).GetField("_selectedTranscript", fields)!;
+                selection.SetValue(history, original);
+                var retry = history.RetryWithModeCommand.ExecuteAsync(CloudMode());
+                selection.SetValue(history, other);
+                completion.SetResult(new TranscriptionResult("raw", "final", "Provider"));
+                retry.GetAwaiter().GetResult();
+
+                Assert(original.IsCompleted && other.IsFailed, "the retry changed the wrong row");
+                LoggingService.Flush();
+                using var log = new FileStream(LoggingService.CurrentLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var reader = new StreamReader(log);
+                Assert(reader.ReadToEnd().Contains($"HistoryViewModel: Retry successful for transcript {original.Id}"),
+                    "the completion read the new selection instead of the row it retried");
+            }));
+
+        run("history retry: a reopened page shows the running retry and follows its result", () =>
+            WithAudio(audio =>
+            {
+                foreach (var fail in new[] { false, true })
+                {
+                    var original = FailedTranscript(audio);
+                    var completion = new TaskCompletionSource<TranscriptionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var rig = new Rig((_, _, _, _, _, _, _) => completion.Task);
+                    var retry = rig.Handler.RetryTranscriptionAsync(original, CloudMode());
+                    rig.Handler.Dispose(); // History was closed.
+                    var stored = new Transcript { Id = original.Id, AudioFilePath = audio, Status = TranscriptStatus.Failed };
+                    var reopened = HistoryViewModel.LoadHistoryRows(() => [stored]).Single();
+                    var second = new Rig((_, _, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "second", "Provider")));
+                    try
+                    {
+                        Assert(reopened.IsRetrying && reopened.CanRetry, "the visible Retry button lost its busy state");
+                        Assert(!second.Handler.CanRetry(reopened) && !second.Handler.CanRetry(new TranscriptViewModel(stored)),
+                            "another handler can retry the same recording");
+                        Assert(second.Handler.CanRetry(FailedTranscript(audio)), "a different recording was blocked");
+                    }
+                    finally
+                    {
+                        if (fail) completion.SetException(new InvalidOperationException("retry failed"));
+                        else completion.SetResult(new TranscriptionResult("raw", "final", "Provider"));
+                        var error = Catch(() => retry);
+                        Assert((error != null) == fail, "unexpected retry outcome");
+                    }
+                    Assert(!reopened.IsRetrying && reopened.IsFailed == fail && second.Handler.CanRetry(reopened) == fail,
+                        "the reopened row did not leave the busy state with the correct result");
                 }
             }));
 

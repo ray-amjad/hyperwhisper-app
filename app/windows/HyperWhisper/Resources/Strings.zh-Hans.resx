@@ -1186,6 +1186,9 @@
 
 你必须至少保留一个模式。</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>无法删除该模式。请重试。</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>开始/停止录音</value>

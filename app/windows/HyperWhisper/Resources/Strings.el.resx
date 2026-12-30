@@ -1095,6 +1095,9 @@ This action cannot be undone.</value>
 
 You must have at least one mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η διαγραφή της λειτουργίας. Δοκιμάστε ξανά.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Εναλλαγή εγγραφής</value>

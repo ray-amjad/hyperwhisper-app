@@ -1095,6 +1095,9 @@ Bu işlem geri alınamaz.</value>
 
 En az bir modunuz olmalıdır.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Mod silinemedi. Tekrar deneyin.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Kaydı Aç/Kapat</value>

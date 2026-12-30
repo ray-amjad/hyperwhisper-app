@@ -64,7 +64,16 @@ public partial class MainViewModel : ViewModelBase
     private bool _isStoppingRecording;
     private bool _isCancellingRecording;
     private Services.ApplicationContext? _capturedApplicationContext;
+
+    // Set before the first await of a start, including context capture and model
+    // loading. Notify the tray even when a failed start never sets IsRecording.
     private Mode? _activeRecordingMode;
+    private Mode? ActiveRecordingMode
+    {
+        get => _activeRecordingMode;
+        set => SetProperty(ref _activeRecordingMode, value);
+    }
+
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
 
     // DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
@@ -1277,7 +1286,7 @@ public partial class MainViewModel : ViewModelBase
         // loads the model while the user speaks, and cannot idle out mid-recording.
         if (value)
         {
-            var mode = _activeRecordingMode;
+            var mode = ActiveRecordingMode;
             if (mode != null && mode.ProviderType != "cloud" && mode.LocalEngine != "parakeet")
             {
                 _transcriptionService.NotifyWhisperRecordingStarted();
@@ -1291,6 +1300,7 @@ public partial class MainViewModel : ViewModelBase
         if (!value && !IsTranscribing)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
+            LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
     }
 
@@ -1299,6 +1309,8 @@ public partial class MainViewModel : ViewModelBase
         if (!value && !IsRecording)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
+            // File transcription restores its selected model separately.
+            if (!_fileTranscriptionActive) LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
     }
 
@@ -1452,7 +1464,7 @@ public partial class MainViewModel : ViewModelBase
     /// and shows nothing — the transcript survives only in History.
     /// </summary>
     public bool HasDictationInFlight =>
-        IsRecording || IsTranscribing || IsModelLoading;
+        ActiveRecordingMode != null || IsRecording || IsTranscribing || IsModelLoading;
 
     private async Task LoadModelAsync()
     {
@@ -1505,7 +1517,7 @@ public partial class MainViewModel : ViewModelBase
         // Not while an unload is pending (#1609): the model is about to go, so
         // queue on the lock behind the unload and load it again.
         if (_transcriptionService.IsLoadedAndStaying(modelPath)) return;
-        if (ParakeetFileJobKeepsWhisperOut()) return;
+        if (ParakeetJobKeepsWhisperOut()) return;
 
         // Serialize model loads — concurrent WhisperFactory.FromPath calls cause
         // native access violations (0xC0000005) in the whisper.cpp library.
@@ -1514,7 +1526,7 @@ public partial class MainViewModel : ViewModelBase
         {
             // Re-check after acquiring lock (another caller may have loaded it)
             if (_transcriptionService.IsLoadedAndStaying(modelPath)) return;
-            if (ParakeetFileJobKeepsWhisperOut()) return;
+            if (ParakeetJobKeepsWhisperOut()) return;
 
             // Inside the lock (#1534): a Parakeet load can hold the lock while it
             // waits out a running Whisper job, and a Whisper load queued behind it
@@ -1556,35 +1568,33 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private volatile bool _parakeetFileJobOwnsDaemon;
 
-    /// <summary>Set when a Whisper load was held out by that file job, so it runs once the job ends.</summary>
-    private volatile bool _whisperLoadHeldForParakeetFileJob;
+    /// <summary>Run a deferred Whisper preload once the Parakeet job ends.</summary>
+    private volatile bool _whisperLoadHeldForParakeetJob;
 
-    private bool ParakeetFileJobKeepsWhisperOut()
+    private bool ParakeetJobKeepsWhisperOut()
     {
-        if (!_parakeetFileJobOwnsDaemon) return false;
+        // A dictation stays on the mode it started with through transcription.
+        // During startup it can still follow a switch to another mode.
+        var dictating = (IsRecording || IsTranscribing)
+            && ActiveRecordingMode is { } mode && UsesLocalParakeet(mode);
+        if (!_parakeetFileJobOwnsDaemon && !dictating) return false;
 
-        LoggingService.Info("LoadWhisperModelAsync: A Parakeet file transcription owns the engine; not loading Whisper");
-        _whisperLoadHeldForParakeetFileJob = true;
+        LoggingService.Info("LoadWhisperModelAsync: Waiting for the Parakeet job to finish");
+        _whisperLoadHeldForParakeetJob = true;
         UpdateModelStatus();
         return true;
     }
 
-    /// <summary>
-    /// Call once the Parakeet file job no longer needs its daemon (it ended, or
-    /// its load failed). Clear <see cref="_parakeetFileJobOwnsDaemon"/> first, so
-    /// the idle housekeeping can dispose the daemon again. Pass keepStatusText when
-    /// the job left a result on the status bar (#1519): the load must not replace it
-    /// with Loading and then Ready.
-    /// </summary>
-    private void LoadWhisperHeldOutByParakeetFileJob(bool keepStatusText)
+    /// <summary>Recheck the selection when a deferred load can run.</summary>
+    private void LoadWhisperHeldOutByParakeetJob(bool keepStatusText)
     {
-        if (!_whisperLoadHeldForParakeetFileJob) return;
-        _whisperLoadHeldForParakeetFileJob = false;
+        if (!_whisperLoadHeldForParakeetJob) return;
+        _whisperLoadHeldForParakeetJob = false;
 
         var mode = SelectedMode;
         if (mode == null || mode.ProviderType == "cloud" || mode.LocalEngine == "parakeet") return;
 
-        LoggingService.Info("MainViewModel: Parakeet file transcription ended; loading the Whisper model it held out");
+        LoggingService.Info("MainViewModel: Parakeet job ended; loading the Whisper model it held out");
         LoadHeldWhisperModelInBackground(mode, keepStatusText);
     }
 
@@ -2123,10 +2133,9 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        // No local trial gate — local transcription is unlimited (open source).
-
         var recordingMode = SelectedMode;
-        _activeRecordingMode = recordingMode;
+        DismissCancelConfirmation();
+        ActiveRecordingMode = recordingMode;
 
         LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
 
@@ -2157,7 +2166,7 @@ public partial class MainViewModel : ViewModelBase
             }
 
             recordingMode = readyMode;
-            _activeRecordingMode = readyMode;
+            ActiveRecordingMode = readyMode;
         }
 
         AudioEnvironmentService.AudioEnvironmentRestoreClaim? audioRestoreClaim = null;
@@ -2446,7 +2455,7 @@ public partial class MainViewModel : ViewModelBase
         ResumeMicrophoneKeepWarm();
         _pasteService?.EndRecordingSession();
         _capturedApplicationContext = null;
-        _activeRecordingMode = null;
+        ActiveRecordingMode = null;
     }
 
 
@@ -2490,7 +2499,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task StopRecordingAndTranscribeAsync()
     {
         LoggingService.LogPerformanceMarker("TranscriptionFlow", "StopRecordingAndTranscribeAsync invoked");
-        var recordingMode = _activeRecordingMode ?? SelectedMode;
+        var recordingMode = ActiveRecordingMode ?? SelectedMode;
         if (recordingMode == null)
         {
             LoggingService.Warn("StopRecordingAndTranscribeAsync: No active recording mode");
@@ -2507,6 +2516,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _isStoppingRecording = true;
+        DismissCancelConfirmation();
 
         _durationGuard = null;
         _durationTimer?.Stop();
@@ -2851,7 +2861,7 @@ public partial class MainViewModel : ViewModelBase
             // Mark the recording session as complete. This allows the clipboard
             // restoration to clear its saved data after restoration is complete.
             _pasteService?.EndRecordingSession();
-            _activeRecordingMode = null;
+            ActiveRecordingMode = null;
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {
                 _activeTranscriptionCts = null;
@@ -2926,6 +2936,14 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showingCancelConfirmation;
 
+    private void DismissCancelConfirmation()
+    {
+        if (!ShowingCancelConfirmation) return;
+
+        ShowingCancelConfirmation = false;
+        HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// Called when user presses Escape during recording.
     /// Implements the same logic as macOS TranscriptionCoordinator.handleCancelShortcut():
@@ -2941,8 +2959,7 @@ public partial class MainViewModel : ViewModelBase
         // Escape dismisses confirmation and resumes recording
         if (ShowingCancelConfirmation)
         {
-            ShowingCancelConfirmation = false;
-            HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
+            DismissCancelConfirmation();
             LoggingService.Debug("Cancel confirmation dismissed, continuing recording");
             return;
         }
@@ -3005,12 +3022,7 @@ public partial class MainViewModel : ViewModelBase
     /// Stops recording and hides the overlay without transcribing.
     /// </summary>
     [RelayCommand]
-    public async Task ConfirmCancelRecordingAsync()
-    {
-        ShowingCancelConfirmation = false;
-        HideCancelConfirmationRequested?.Invoke(this, EventArgs.Empty);
-        await CancelRecordingAsync();
-    }
+    public Task ConfirmCancelRecordingAsync() => CancelRecordingAsync();
 
     /// <summary>
     /// Actually cancels the recording: stops recorder, cleans up, hides overlay.
@@ -3027,6 +3039,7 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
+            DismissCancelConfirmation();
             LoggingService.Debug($"Cancelling recording (duration: {RecordingDuration.TotalSeconds:F1}s)");
 
             _durationGuard = null;
@@ -3074,6 +3087,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            ActiveRecordingMode = null;
             _isCancellingRecording = false;
         }
 
@@ -3402,7 +3416,7 @@ public partial class MainViewModel : ViewModelBase
             _recorderService.RestoreMicVolume();
             await RestoreAudioEnvironmentImmediatelyAsync();
             ResumeMicrophoneKeepWarm();
-            _activeRecordingMode = null;
+            ActiveRecordingMode = null;
             var shouldFlushPendingClipboardRestore = _pasteService?.HasPendingClipboardRestore == true;
             _pasteService?.EndRecordingSession();
             if (shouldFlushPendingClipboardRestore)

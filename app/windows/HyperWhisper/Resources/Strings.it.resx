@@ -1095,6 +1095,9 @@ Questa azione non può essere annullata.</value>
 
 Deve esserci almeno una modalità.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Impossibile eliminare la modalità. Riprova.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Attiva/disattiva registrazione</value>

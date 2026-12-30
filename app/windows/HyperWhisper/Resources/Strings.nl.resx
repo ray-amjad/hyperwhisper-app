@@ -1095,6 +1095,9 @@ Deze actie kan niet ongedaan worden gemaakt.</value>
 
 Je hebt minstens één modus nodig.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>De modus kon niet worden verwijderd. Probeer het opnieuw.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Opname in-/uitschakelen</value>

@@ -1095,6 +1095,9 @@ Cette action est irréversible.</value>
 
 Vous devez conserver au moins un mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Impossible de supprimer le mode. Réessayez.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Activer/désactiver l'enregistrement</value>

@@ -1186,6 +1186,9 @@ Esta acción no se puede deshacer.</value>
 
 Debe tener al menos un modo.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>No se pudo eliminar el modo. Inténtalo de nuevo.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Iniciar/Detener grabación</value>

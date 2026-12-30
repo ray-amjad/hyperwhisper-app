@@ -1095,6 +1095,9 @@ Esta ação não pode ser anulada.</value>
 
 Tem de ter pelo menos um modo.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Não foi possível eliminar o modo. Tente novamente.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Ativar/desativar gravação</value>

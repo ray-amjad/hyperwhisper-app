@@ -326,7 +326,7 @@ internal static class ScriptGuardPorts
 
         run("modes: a one-row mode delete waits for a reader on another connection, not fail at once (#2782)", () =>
         {
-            // DeleteMode logs a refused write and returns false, so the check reads the
+            // DeleteMode reports a refused write as a failure, so the check reads the
             // return value and the table, not only "no throw".
             DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
             var modes = ModeService.Instance;
@@ -336,11 +336,13 @@ internal static class ScriptGuardPorts
             try
             {
                 Assert(modes.GetMode(fixture.Id) != null, "the fixture mode was not saved");
-                var delete = WriteWhileAReaderHolds(() => deleted = modes.DeleteMode(fixture.Id), "SELECT Id FROM Modes");
+                var delete = WriteWhileAReaderHolds(
+                    () => deleted = modes.DeleteMode(fixture.Id) is { IsSuccess: true, Value: ModeDeleteOutcome.Deleted },
+                    "SELECT Id FROM Modes");
                 Console.WriteLine($"       [measured] mode delete under a reader released after ~1 s: {delete.Elapsed.TotalMilliseconds:F0} ms");
                 Assert(delete.Failure == null, $"the mode delete threw: {DescribeCause(delete.Failure)}");
                 Assert(deleted,
-                    $"DeleteMode returned false after {delete.Elapsed.TotalMilliseconds:F0} ms while a reader held the database (it logs the refused write)");
+                    $"DeleteMode did not delete the mode after {delete.Elapsed.TotalMilliseconds:F0} ms while a reader held the database (it logs the refused write)");
                 Assert(delete.WaitedForReader,
                     $"the mode delete finished in {delete.Elapsed.TotalMilliseconds:F0} ms, while the reader still held the database");
 
@@ -702,6 +704,87 @@ internal static class ScriptGuardPorts
                 Assert(menu.DropDownItems.Count == 1 && menu.DropDownItems[0].Text == Loc.S("menu.mode.none") && !menu.DropDownItems[0].Enabled,
                     $"{method}: no modes did not give one disabled '{Loc.S("menu.mode.none")}' item");
             }
+        });
+
+        run("dictation: stopping with the cancel question open lets the first Escape cancel transcription (#3314)", () =>
+        {
+            using var shortcuts = new KeyboardShortcutService();
+            using var pushToTalk = new PushToTalkMonitor();
+            var vm = NewDictationViewModel(shortcuts, pushToTalk, new FakeDictationRecorder(),
+                new Mode { ProviderType = "cloud" });
+            vm.IsRecording = true;
+            vm.RecordingDuration = TimeSpan.FromMinutes(1);
+            vm.HandleCancelRequest().GetAwaiter().GetResult();
+            Assert(vm.ShowingCancelConfirmation, "the long recording did not ask for confirmation");
+
+            var hidden = false;
+            var hiddenBeforeEscape = false;
+            var cancelled = false;
+            vm.HideCancelConfirmationRequested += (_, _) => hidden = true;
+            vm.ShowTranscribingRequested += (_, _) =>
+            {
+                hiddenBeforeEscape = hidden && !vm.ShowingCancelConfirmation;
+                var cts = (CancellationTokenSource)typeof(MainViewModel)
+                    .GetField("_activeTranscriptionCts", InstanceField)!.GetValue(vm)!;
+                vm.HandleCancelRequest().GetAwaiter().GetResult();
+                cancelled = cts.IsCancellationRequested;
+            };
+            vm.StopRecordingAndTranscribeAsync().GetAwaiter().GetResult();
+            Assert(hiddenBeforeEscape && cancelled, "the first Escape did not reach the transcription");
+        });
+
+        run("dictation: file picks and opened files stay blocked through recording startup", () =>
+        {
+            var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+            var mode = new Mode { ProviderType = "local" };
+            var dialogs = 0;
+            string? toast = null;
+            vm.ShowFileDialogOverride = _ => { dialogs++; return false; };
+            vm.ShowErrorToastRequested += (_, e) => toast = e.Message;
+            void CheckBusy()
+            {
+                vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
+                vm.TranscribeFileAsync("missing.wav").GetAwaiter().GetResult();
+                Assert(dialogs == 0 && toast == null && !vm.CanOfferTrayFileTranscription && !vm.CanStartOpenedFile,
+                    "file transcription passed a busy recording start");
+            }
+
+            vm.IsModelLoading = true;
+            CheckBusy();
+            // The interval before a load starts, or between two loads.
+            SetField(vm, "_activeRecordingMode", mode);
+            vm.IsModelLoading = false;
+            CheckBusy();
+            SetField(vm, "_activeRecordingMode", null);
+            Assert(vm.CanStartOpenedFile && vm.CanOfferTrayFileTranscription, "the file gate stayed closed");
+            vm.ShowFileDialogOverride = _ => { vm.IsModelLoading = true; return true; };
+            vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
+            Assert(toast == Loc.S("errors.fileTranscriptionBusy"), "a recording started inside the dialog did not report the busy pick");
+        });
+
+        run("dictation: a Parakeet recording holds the Whisper preload through transcription or cancellation", () =>
+        {
+            using var shortcuts = new KeyboardShortcutService();
+            using var pushToTalk = new PushToTalkMonitor();
+            var selected = new Mode { ProviderType = "local", LocalEngine = "whisper" };
+            var vm = NewDictationViewModel(shortcuts, pushToTalk, new FakeDictationRecorder(), selected);
+            var active = new Mode { ProviderType = "local", LocalEngine = "parakeet" };
+            SetField(vm, "_activeRecordingMode", active);
+            bool Hold() => (bool)typeof(MainViewModel).GetMethod("ParakeetJobKeepsWhisperOut", InstanceField)!.Invoke(vm, null)!;
+            bool Pending() => (bool)typeof(MainViewModel).GetField("_whisperLoadHeldForParakeetJob", InstanceField)!.GetValue(vm)!;
+
+            vm.IsRecording = true;
+            Assert(Hold() && Pending(), "switching to Whisper could dispose the live daemon");
+            vm.IsTranscribing = true;
+            vm.IsRecording = false;
+            Assert(Pending() && Hold(), "stopping capture released the daemon before transcription finished");
+            vm.IsTranscribing = false;
+            Assert(!Pending() && !Hold(), "the deferred load was not released after transcription");
+
+            vm.IsRecording = true;
+            Assert(Hold(), "the second recording did not hold Whisper out");
+            vm.IsRecording = false;
+            Assert(!Pending(), "cancelling left the preload pending");
         });
 
         RunKeepWarm(run);

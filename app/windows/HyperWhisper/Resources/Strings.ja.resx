@@ -1186,6 +1186,9 @@
 
 少なくとも1つのモードが必要です。</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>モードを削除できませんでした。もう一度お試しください。</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>録音の開始/停止</value>

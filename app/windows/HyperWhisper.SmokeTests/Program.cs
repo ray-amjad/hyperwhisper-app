@@ -2842,20 +2842,20 @@ internal static class Program
 
                 // Transcribe File's Parakeet unload cannot be cancelled: a Whisper
                 // load that sees it pending must not dispose that job's daemon.
-                Assert(AsyncBodyCalls(Vm("LoadWhisperModelAsync"), Vm("ParakeetFileJobKeepsWhisperOut")),
+                Assert(AsyncBodyCalls(Vm("LoadWhisperModelAsync"), Vm("ParakeetJobKeepsWhisperOut")),
                     "LoadWhisperModelAsync can dispose the daemon a Parakeet file transcription started");
                 Assert(typeof(MainViewModel).GetField("_parakeetFileJobOwnsDaemon", all) != null,
                     "MainViewModel._parakeetFileJobOwnsDaemon is gone; update this test");
                 // A mode switch while that job loads (before IsTranscribing) must not
                 // dispose its daemon either, and the Whisper load it held out runs
                 // once the job ends or its load fails (review R2).
-                Assert(typeof(MainViewModel).GetField("_whisperLoadHeldForParakeetFileJob", all) != null,
-                    "MainViewModel._whisperLoadHeldForParakeetFileJob is gone; update this test");
-                var heldWhisperLoad = Vm("LoadWhisperHeldOutByParakeetFileJob");
+                Assert(typeof(MainViewModel).GetField("_whisperLoadHeldForParakeetJob", all) != null,
+                    "MainViewModel._whisperLoadHeldForParakeetJob is gone; update this test");
+                var heldWhisperLoad = Vm("LoadWhisperHeldOutByParakeetJob");
                 var heldWhisperLoadInBackground = Vm("LoadHeldWhisperModelInBackground");
                 Assert(AsyncBodyCalls(heldWhisperLoad, heldWhisperLoadInBackground)
                        && AsyncBodyCalls(heldWhisperLoadInBackground, Vm("LoadWhisperModelAsync")),
-                    "LoadWhisperHeldOutByParakeetFileJob no longer loads the held-out Whisper model");
+                    "LoadWhisperHeldOutByParakeetJob no longer loads the held-out Whisper model");
                 // #1519: that load runs after the job ended, so it must be able to
                 // leave the job's Failed / cancelled line on the status bar.
                 Assert(heldWhisperLoad.GetParameters().Any(p => p.Name == "keepStatusText")
@@ -7870,6 +7870,60 @@ internal static class Program
                 Assert(TranscriptionDiagnosticsService.LocalEmptyCaptureSource != "provider_no_speech",
                     "the local empty-capture diagnostic must stay separable from the provider one in Sentry");
             });
+
+            Run("modes: the last mode keeps its editor and Local API refusals", () =>
+            {
+                SuiteDatabasePath();
+                var modes = ModeService.Instance;
+                var last = modes.GetAllModes().Single();
+                Assert(ModeEditorWindow.DeleteMessageKey(modes.DeleteMode(last.Id)) == "mode.editor.delete.cannotDelete.message",
+                    "the last mode lost its explanation");
+                var backend = new WindowsLocalApiBackend(LocalApiServer.Instance);
+                AssertModeFailure(() => backend.DeleteModeAsync(last.Id.ToString(), default).GetAwaiter().GetResult(),
+                    "INVALID_REQUEST", "Cannot delete the last remaining mode");
+            });
+
+            Run("modes: a refused delete keeps the row and offers a retry in the editor (#1453)", () =>
+                WithRefusedModeWrite("DELETE", (_, mode) =>
+                {
+                    var result = ModeService.Instance.DeleteMode(mode.Id);
+                    Assert(result.IsFailure && ModeEditorWindow.DeleteMessageKey(result) == "mode.editor.delete.failed.message",
+                        "the editor attributed a refused write to the last-mode rule");
+                }));
+
+            Run("Local API: a refused DELETE /modes returns a write failure (#1369)", () =>
+                WithRefusedModeWrite("DELETE", (backend, mode) =>
+                    AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
+                        "TRANSCRIPTION_FAILED", "Could not delete the mode.")));
+
+            Run("modes: a refused replacement default rolls back the delete (#1369)", () =>
+                WithRefusedModeWrite("UPDATE", (backend, mode) =>
+                {
+                    AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
+                        "TRANSCRIPTION_FAILED", "Could not delete the mode.");
+                    Assert(ModeService.Instance.GetMode(mode.Id)?.IsDefault == true, "the default mode was lost");
+                }, makeDefault: true));
+
+            Run("Local API: a refused POST /modes returns an error envelope (#2806)", () =>
+                WithRefusedModeWrite("INSERT", (backend, _) =>
+                {
+                    var body = JsonSerializer.SerializeToElement(new
+                    {
+                        name = "Refused create", preset = "hyper", language = "en", model = "base",
+                        punctuation = true, capitalization = true, profanityFilter = false,
+                    });
+                    AssertModeFailure(() => backend.CreateModeAsync(body, default).GetAwaiter().GetResult(),
+                        "TRANSCRIPTION_FAILED", "Could not save the mode.");
+                    Assert(!ModeService.Instance.GetAllModes().Any(m => m.Name == "Refused create"), "the insert persisted");
+                }));
+
+            Run("Local API: a refused PATCH /modes returns an error envelope (#2806)", () =>
+                WithRefusedModeWrite("UPDATE", (backend, mode) =>
+                {
+                    var body = JsonSerializer.SerializeToElement(new { language = "fr" });
+                    AssertModeFailure(() => backend.PatchModeAsync(mode.Id.ToString(), body, default).GetAwaiter().GetResult(),
+                        "TRANSCRIPTION_FAILED", "Could not save the mode.");
+                }));
 
             RunAsync("LiveOnboardingAudioGateway: a Try It recording with no frames never reaches transcription (#750)", async () =>
             {
@@ -18607,8 +18661,7 @@ internal static class Program
 
             Run("onboarding: a Mode rollback is judged on the row, not on DeleteMode's answer", () =>
             {
-                // Codex P1. DeleteMode returns false for three unrelated reasons and
-                // only one of them is a successful rollback.
+                // An absent row is a successful rollback even if we did not delete it.
                 Assert(LiveOnboardingSourceCommitter.DeleteLeftNothingBehind(true, () => false),
                     "a clean delete is a restored rollback");
 
@@ -27645,6 +27698,47 @@ internal static class Program
         Assert(dbPath.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase),
             $"the database {dbPath} is not under the suite's temp profile; refusing to lock or change it");
         return dbPath;
+    }
+
+    private static void WithRefusedModeWrite(
+        string operation, Action<WindowsLocalApiBackend, Mode> check, bool makeDefault = false)
+    {
+        var path = SuiteDatabasePath();
+        var modes = ModeService.Instance;
+        var mode = new Mode
+        {
+            Name = "Mode write fixture", Language = "en", Model = "base", ModelType = "base", IsDefault = makeDefault
+        };
+        modes.SaveMode(mode);
+        try
+        {
+            ExecSql(path, $"CREATE TRIGGER refuse_mode_write BEFORE {operation} ON Modes " +
+                "BEGIN SELECT RAISE(ABORT, 'refused test write'); END;");
+            check(new WindowsLocalApiBackend(LocalApiServer.Instance), mode);
+            Assert(modes.GetMode(mode.Id)?.Language == "en", "a refused write changed or deleted the mode");
+        }
+        finally
+        {
+            ExecSql(path, "DROP TRIGGER IF EXISTS refuse_mode_write;");
+            modes.DeleteMode(mode.Id);
+        }
+    }
+
+    private static void AssertModeFailure(Action write, string code, string message)
+    {
+        try { write(); }
+        catch (HyperWhisper.LocalApi.LocalApiFailureException failure)
+        {
+            using var response = JsonDocument.Parse(failure.Json);
+            var root = response.RootElement;
+            var error = root.GetProperty("error");
+            Assert(failure.HttpStatus == 200 && !root.GetProperty("ok").GetBoolean()
+                && error.GetProperty("code").GetString() == code && error.GetProperty("message").GetString() == message,
+                $"unexpected mode failure: {failure.Json}");
+            Assert(!failure.Json.Contains("refused test write"), "the response exposed the SQLite error");
+            return;
+        }
+        throw new InvalidOperationException("the refused mode write succeeded");
     }
 
     /// <summary>Runs one SQL statement on its own unpooled connection.</summary>

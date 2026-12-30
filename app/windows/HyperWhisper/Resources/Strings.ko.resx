@@ -1095,6 +1095,9 @@
 
 모드가 하나 이상 있어야 합니다.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>모드를 삭제하지 못했습니다. 다시 시도하세요.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>녹음 전환</value>
