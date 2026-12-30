@@ -133,6 +133,15 @@ export function reportLatencySamples(samples: LatencySample[]): void {
   void inFlightReports.track(sendBatch(samples, secret, flyRegion));
 }
 
+// Ingest accepts whole seconds only. Keep rounding unless it would move a
+// clip into the speed page's inclusive 10–30 second bucket.
+function wholeAudioSeconds(seconds: number): number {
+  const rounded = Math.max(0, Math.round(seconds));
+  if (rounded === 10 && seconds < 10) return 9;
+  if (rounded === 30 && seconds > 30) return 31;
+  return rounded;
+}
+
 async function sendBatch(samples: LatencySample[], secret: string, flyRegion: string): Promise<void> {
   const apiBase = licenseApiBaseUrl();
 
@@ -145,7 +154,7 @@ async function sendBatch(samples: LatencySample[], secret: string, flyRegion: st
       ok: sample.ok,
       failureKind: sample.ok ? undefined : (sample.failureKind || 'unknown'),
       attempt: sample.attempt,
-      audioSeconds: Math.max(0, Math.round(sample.audioSeconds)),
+      audioSeconds: wholeAudioSeconds(sample.audioSeconds),
     })),
   };
 

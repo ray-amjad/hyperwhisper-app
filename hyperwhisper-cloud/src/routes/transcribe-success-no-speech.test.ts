@@ -32,8 +32,8 @@ interface Charge { license_key: string; amount: number }
 let charges: Charge[];
 let upstreamBody: unknown;
 
-function silentRequest(provider: string, model: string): Request {
-  const audio = new Uint8Array(pcm16Wav(60));
+function silentRequest(provider: string, model: string, seconds: number): Request {
+  const audio = new Uint8Array(pcm16Wav(seconds));
   return new Request('http://localhost/transcribe?account_key=test-license&language=en', {
     method: 'POST',
     headers: {
@@ -46,11 +46,11 @@ function silentRequest(provider: string, model: string): Request {
   });
 }
 
-async function send(provider: string, model: string) {
+async function send(provider: string, model: string, seconds = 60) {
   const app = new Hono();
   app.post('/transcribe', transcribeRoute);
-  const res = await app.request(silentRequest(provider, model));
-  const body = await res.json() as { text: string; no_speech_detected?: boolean; cost: { usd: number; credits: number } };
+  const res = await app.request(silentRequest(provider, model, seconds));
+  const body = await res.json() as { text: string; duration: number; no_speech_detected?: boolean; cost: { usd: number; credits: number } };
   await drainPendingDeductions(2000);
   await drainPendingHoldReleases(2000);
   return { status: res.status, body };
@@ -78,6 +78,37 @@ afterEach(() => {
   setCreditHoldStoreForTests(null);
   globalThis.fetch = originalFetch;
   while (restores.length > 0) restores.pop()!();
+});
+
+describe('/transcribe reports WAV duration independently of the OpenAI charge', () => {
+  test('a per-minute model with no upstream duration still charges the byte estimate', async () => {
+    upstreamBody = { text: 'hello' };
+    const { status, body } = await send('openai', 'gpt-transcribe', 5);
+    expect(status).toBe(200);
+    expect(body.cost).toEqual({ usd: 0.0015, credits: 1.5 });
+    expect(charges).toHaveLength(1);
+    expect(charges[0].amount).toBe(1.5);
+  });
+
+  for (const text of ['hello', '']) {
+    const outcome = text ? 'speech' : 'no speech';
+    for (const { usage, usd, credits } of [
+      { usage: { type: 'tokens', input_tokens: 200, output_tokens: 10 }, usd: 0.0003, credits: 0.3 },
+      // Without usage, the existing charge uses all 160,044 bytes at 64 kbps (~20 s).
+      { usage: undefined, usd: 0.001, credits: 1 },
+    ]) {
+      test(`${outcome}, ${usage ? 'token charge' : 'byte fallback'}`, async () => {
+        upstreamBody = { text, usage };
+        const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', 5);
+        expect(status).toBe(200);
+        expect(body.cost).toEqual({ usd, credits });
+        expect(charges).toHaveLength(1);
+        expect(charges[0].amount).toBe(credits);
+        expect(body.duration).toBe(5);
+        expect(charges[0]).toMatchObject({ metadata: { audio_duration_seconds: 5 } });
+      });
+    }
+  }
 });
 
 describe('/transcribe charges a token-billed no_speech (#2634)', () => {
