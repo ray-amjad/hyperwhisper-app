@@ -181,6 +181,9 @@ await withWorker(
             scripts,
             "reference scripts",
           );
+          // The URL changes before the previous client finishes loading the download page.
+          await tab.getByText("Download for ARM64", { exact: true }).waitFor();
+          await tab.unrouteAll({ behavior: "wait" });
           await tab.close();
         }
         assert.deepEqual(errors, []);
