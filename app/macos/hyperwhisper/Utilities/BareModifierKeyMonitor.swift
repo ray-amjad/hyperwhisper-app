@@ -121,11 +121,18 @@ final class BareModifierKeyMonitor {
         }
 
         mutating func cancel() { armed = false }
+
+        /// A Command-click cancels the toggle. Only a held Right Command PTT
+        /// press should also receive interference, even when both share a tap.
+        mutating func mouseDown(pttMode: ModifierKey?, isModifierPressed: Bool) -> Bool {
+            cancel()
+            return pttMode == .rightCommand && isModifierPressed
+        }
     }
 
     // MARK: - Properties
 
-    /// The thread that owns the CGEventTap (flagsChanged + keyDown) and runs
+    /// The thread that owns the CGEventTap and runs
     /// its callback, on its own CFRunLoop — never the main one (issue #904).
     /// Also the identity of the current tap: an event or re-enable hop from a
     /// tap that has since been stopped finds a different (or nil) value here
@@ -234,6 +241,16 @@ final class BareModifierKeyMonitor {
 
     // MARK: - Public Interface
 
+    static func eventMask(mode: ModifierKey?, rightCommandToggle: Bool) -> CGEventMask {
+        var mask: CGEventMask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
+        if mode == .rightCommand || rightCommandToggle {
+            mask |= (1 << CGEventType.leftMouseDown.rawValue)
+                | (1 << CGEventType.rightMouseDown.rawValue)
+                | (1 << CGEventType.otherMouseDown.rawValue)
+        }
+        return mask
+    }
+
     /// Start monitoring for a specific modifier key
     /// - Parameter mode: Which modifier key to monitor
     func start(mode: ModifierKey?) {
@@ -246,15 +263,6 @@ final class BareModifierKeyMonitor {
         isMonitoring = true
         isModifierPressed = false
         machine = pttInitialState()
-
-        // CGEVENTTAP SETUP:
-        // We monitor both flagsChanged (for modifier keys) and keyDown (for interference detection).
-        // Using headInsertEventTap placement ensures we receive events before other event taps.
-        //
-        // Event mask includes:
-        // - flagsChanged: Detects modifier key press/release (FN, Control, Option)
-        // - keyDown: Detects regular key presses for interference detection (e.g., Cmd+C)
-        let eventMask = (1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue)
 
         // The callback is `bareModifierEventTapCallback` (file scope, below):
         // it runs on the tap's own thread, not the main one, and gets the
@@ -270,7 +278,7 @@ final class BareModifierKeyMonitor {
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
-            eventsOfInterest: CGEventMask(eventMask),
+            eventsOfInterest: Self.eventMask(mode: mode, rightCommandToggle: onRightCommandTap != nil),
             callback: bareModifierEventTapCallback,
             userInfo: Unmanaged.passUnretained(tapThread).toOpaque()
         ) else {
@@ -396,6 +404,7 @@ final class BareModifierKeyMonitor {
     fileprivate enum TapEvent {
         case flagsChanged(CGEventFlags, rightCommandEvent: Bool)
         case keyDown
+        case mouseDown
         case reEnabledAfterSystemDisable
     }
 
@@ -415,7 +424,11 @@ final class BareModifierKeyMonitor {
             handleFlagsChangedEvent(flags, rightCommandEvent: rightCommandEvent)
         case .keyDown:
             rightCommandTap.cancel()
-            handleKeyDownEvent()
+            handleShortcutInput()
+        case .mouseDown:
+            if rightCommandTap.mouseDown(pttMode: currentMode, isModifierPressed: isModifierPressed) {
+                handleShortcutInput()
+            }
         case .reEnabledAfterSystemDisable:
             rightCommandTap.cancel()
             reconcileModifierStateAfterTapReEnable()
@@ -522,14 +535,12 @@ final class BareModifierKeyMonitor {
         step(.forceStop)
     }
 
-    /// Handle keyDown events from CGEventTap
-    /// Used for interference detection to cancel activation/recording when the key
-    /// is part of a shortcut (e.g., Cmd+C, Cmd+V).
-    private func handleKeyDownEvent() {
+    /// Cancel activation or recording when the modifier is part of a shortcut.
+    private func handleShortcutInput() {
         if isSuspended { return }
         guard currentMode != nil else { return }
 
-        // Only treat key presses as interference while we're in the activation window
+        // Only treat input as interference while we're in the activation window
         // or actively recording in PTT mode (non-latched).
         switch machine.state {
         case .waitingForActivation, .pttActive:
@@ -949,6 +960,8 @@ func bareModifierEventTapCallback(
         )
     case .keyDown:
         tapEvent = .keyDown
+    case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+        tapEvent = .mouseDown
     default:
         return Unmanaged.passUnretained(event)
     }

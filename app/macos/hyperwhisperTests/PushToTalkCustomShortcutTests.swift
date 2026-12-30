@@ -66,6 +66,10 @@ struct PushToTalkCustomShortcutTests {
         #expect(setup.contains("case .rightCommand: BareModifierKeyMonitor.shared.start(mode: .rightCommand)"))
         #expect(setup.contains("BareModifierKeyMonitor.shared.onRightCommandTap ="))
         #expect(setup.contains("self?.toggleRecordingFromShortcut()"))
+        let monitor = try ProductionSource.code(of: "app/macos/hyperwhisper/Utilities/BareModifierKeyMonitor.swift")
+        #expect(monitor.contains("eventsOfInterest: Self.eventMask(mode: mode, rightCommandToggle: onRightCommandTap != nil)"))
+        #expect(monitor.contains("case .leftMouseDown, .rightMouseDown, .otherMouseDown:"))
+        #expect(monitor.contains("tapEvent = .mouseDown"))
         let view = try ProductionSource.code(of: "app/macos/hyperwhisper/Views/Settings/ShortcutsSettingsSection.swift")
         #expect(view.contains(".disabled(settingsManager.pushToTalkMode == .rightCommand)"))
         #expect(view.contains(".disabled(mode == .rightCommand && toggleUsesRightCommand)"))
@@ -101,6 +105,32 @@ struct PushToTalkCustomShortcutTests {
         #expect(!change([], rightCommandEvent: true))
         #expect(!change(right.union(.maskControl), rightCommandEvent: true))
         #expect(!change([], rightCommandEvent: true))
+    }
+
+    @Test func commandClicksCancelOnlyRightCommandShortcuts() {
+        typealias Monitor = BareModifierKeyMonitor
+        let toggle = Monitor.eventMask(mode: nil, rightCommandToggle: true)
+        let ptt = Monitor.eventMask(mode: .rightCommand, rightCommandToggle: false)
+        let other = Monitor.eventMask(mode: .control, rightCommandToggle: false)
+        for button in [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown] {
+            let bit: CGEventMask = 1 << button.rawValue
+            #expect(toggle & bit != 0)
+            #expect(ptt & bit != 0)
+            #expect(other & bit == 0)
+        }
+
+        var tap = Monitor.RightCommandTap()
+        let right = CGEventFlags.maskCommand.union(CGEventFlags(rawValue: 0x10))
+        _ = tap.flagsChanged(right, rightCommandEvent: true)
+        let interfered = tap.mouseDown(pttMode: .control, isModifierPressed: true)
+        let toggled = tap.flagsChanged([], rightCommandEvent: true)
+        #expect(!interfered)
+        #expect(!toggled)
+
+        let held = tap.mouseDown(pttMode: .rightCommand, isModifierPressed: true)
+        let released = tap.mouseDown(pttMode: .rightCommand, isModifierPressed: false)
+        #expect(held)
+        #expect(!released)
     }
 
     @Test func turningPushToTalkOffFreesTheComboAndCustomModeTakesItBack() {
