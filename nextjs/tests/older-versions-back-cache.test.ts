@@ -14,8 +14,7 @@
  * tags the page asks for. `mount()` drops the state, so only module state
  * survives it; `rerender()` shows the same mount after its updates.
  *
- * WHAT IT DOES NOT PROVE: where the browser lands. The PR's browser
- * measurement does that.
+ * tests/scroll-browser.mjs checks where Chromium actually lands.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -223,12 +222,12 @@ test("the system requirement keeps its + after the number on an RTL page", async
   assert.match(await mount(), /<span class="text-sm" dir="ltr">macOS /);
 });
 
-test("a fast Back cannot race a smooth scroll to the top of the next page", () => {
+test("smooth scrolling is opt-in after route restoration, even before :target matches", () => {
   // ScrollRestoration uses scrollTo(x, y), which follows the root CSS rule.
   const css = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
   const smooth = [...css.matchAll(/^([^{}\n]+)\s*\{[^{}]*scroll-behavior:\s*smooth/gm)];
   assert.deepEqual(
     smooth.map((match) => match[1].trim()),
-    ["html:where(:has(:target))"],
+    ["html:where([data-smooth-scroll])"],
   );
 });

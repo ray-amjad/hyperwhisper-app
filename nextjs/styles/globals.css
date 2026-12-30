@@ -2,9 +2,8 @@
 
 @config "../tailwind.config.js";
 
-/* Animate anchor jumps only. A smooth route reset can still be moving
-   when Back tries to restore the previous page's scroll position. */
-html:where(:has(:target)) {
+/* The route has finished restoring its scroll position (app/root.tsx). */
+html:where([data-smooth-scroll]) {
   scroll-behavior: smooth;
 }
 
