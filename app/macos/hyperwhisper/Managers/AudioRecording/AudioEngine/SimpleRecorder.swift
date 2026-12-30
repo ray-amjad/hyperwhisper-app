@@ -259,7 +259,7 @@ class SimpleRecorder: NSObject, ObservableObject {
             let elapsed = lastTimeout.map { Int((now - $0) / 1_000_000) } ?? -1
             lastTimeout = now
             count += 1
-            pending.append(returned)
+            if !returned() { pending.append(returned) }
             return [
                 "prior_stop_still_pending": previous > 0,
                 "pending_stops": pending.count,

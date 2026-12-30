@@ -197,23 +197,31 @@ struct PushToTalkCustomShortcutTests {
         }
     }
 
-    @Test func disabledCancelDoesNotReserveThePushToTalkCombo() {
+    @Test(arguments: [(false, false), (true, false), (true, true)])
+    func onlyActiveCancelKeepsThePushToTalkCombo(transcribing: Bool, cancelActive: Bool) {
         let saved = KeyboardShortcuts.getShortcut(for: .cancelRecording)
-        let enabled = KeyboardShortcuts.isEnabled(for: .cancelRecording)
+        let active = CancelRecordingShortcut.isActive
         defer {
             KeyboardShortcuts.setShortcut(saved, for: .cancelRecording)
-            if enabled { KeyboardShortcuts.enable(.cancelRecording) }
-            else { KeyboardShortcuts.disable(.cancelRecording) }
+            CancelRecordingShortcut.setActive(active)
         }
         KeyboardShortcuts.setShortcut(Self.comboB, for: .cancelRecording)
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(cancelActive)
         withShortcuts(toggle: Self.comboA, pushToTalk: Self.comboB) { manager, settings in
+            let state = AppState()
+            defer { withExtendedLifetime(state) {} }
+            state.recordingState = transcribing ? .transcribing : .idle
+            manager.appState = state
             settings.pushToTalkMode = .custom
             manager.setupPushToTalk()
             #expect(KeyboardShortcuts.isEnabled(for: .pushToTalk))
             settings.pushToTalkMode = .disabled
             manager.setupPushToTalk()
-            #expect(!KeyboardShortcuts.isEnabled(for: .pushToTalk))
+            if cancelActive {
+                #expect(KeyboardShortcuts.isEnabled(for: .cancelRecording))
+            } else {
+                #expect(!KeyboardShortcuts.isEnabled(for: .pushToTalk))
+            }
         }
     }
 

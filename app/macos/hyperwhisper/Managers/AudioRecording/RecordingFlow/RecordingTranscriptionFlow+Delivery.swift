@@ -164,6 +164,15 @@ extension RecordingTranscriptionFlow {
         )
     }
 
+    /// Undo only this retry's insert. History owns audio cleanup, including shared files.
+    private static func discardRetryFallback(_ id: NSManagedObjectID, in persistence: PersistenceController) async {
+        await persistence.performWrite { context in
+            if let row = try? context.existingObject(with: id) {
+                context.delete(row)
+            }
+        }
+    }
+
     /// Saves a successful pending-file Retry's transcript to History (#1636).
     ///
     /// Completes the failed "Audio file could not be read" row in place, as
@@ -184,7 +193,8 @@ extension RecordingTranscriptionFlow {
         modeName: String?,
         recordingID: String? = nil,
         persistence: PersistenceController = .shared,
-        canCreateFallback: () -> Bool = { true }
+        canCreateFallback: () -> Bool = { true },
+        wasDeleted: () -> Bool = { false }
     ) async -> NSManagedObjectID? {
         let failedTranscriptID = await failedRowWrite?.value
         if let failedTranscriptID,
@@ -198,9 +208,9 @@ extension RecordingTranscriptionFlow {
         }
 
         let duration = await audioDurationSeconds(of: audioURL)
-        guard canCreateFallback() else { return nil }
+        guard canCreateFallback(), !wasDeleted() else { return nil }
         AppLogger.audio.warning("Pending-file retry: no failed History row to complete; saving the transcript as a new row")
-        guard let newID = await persistence.createProcessingTranscriptInBackground(
+        guard let (newID, inserted) = await persistence.createOrReuseProcessingTranscriptInBackground(
             duration: duration,
             mode: modeName,
             audioFilePath: audioURL.path,
@@ -210,7 +220,16 @@ extension RecordingTranscriptionFlow {
             AppLogger.audio.error("Pending-file retry: could not save the transcript to History")
             return nil
         }
-        guard await saveBatchTranscript(transcriptionResult, to: newID, persistence: persistence) else {
+        guard !wasDeleted() else {
+            if inserted { await discardRetryFallback(newID, in: persistence) }
+            return nil
+        }
+        let completed = await saveBatchTranscript(transcriptionResult, to: newID, persistence: persistence)
+        guard !wasDeleted() else {
+            if inserted { await discardRetryFallback(newID, in: persistence) }
+            return nil
+        }
+        guard completed else {
             AppLogger.audio.error("Pending-file retry: could not complete the new History row")
             return nil
         }
@@ -244,7 +263,8 @@ extension RecordingTranscriptionFlow {
         transcriptionProvider: String? = nil,
         recordingID: String? = nil,
         persistence: PersistenceController = .shared,
-        canCreateFallback: () -> Bool = { true }
+        canCreateFallback: () -> Bool = { true },
+        wasDeleted: () -> Bool = { false }
     ) async -> NSManagedObjectID? {
         // Only a too-short file's wording reads the length, so only it opens
         // the file before the row is updated.
@@ -270,25 +290,33 @@ extension RecordingTranscriptionFlow {
         } else {
             rowDuration = await audioDurationSeconds(of: audioURL)
         }
-        guard canCreateFallback() else { return nil }
+        guard canCreateFallback(), !wasDeleted() else { return nil }
         AppLogger.audio.warning("Pending-file retry failed with no failed History row to update; saving a new failed row")
-        let newID = await persistence.createFailedTranscriptInBackground(
+        guard let newID = await persistence.createFailedTranscriptInBackground(
             duration: rowDuration,
             mode: modeName,
             audioFilePath: audioURL.path,
             failedReason: failure.failedReason,
             errorText: failure.text,
             recordingID: recordingID
-        )
+        ) else { return nil }
+        guard !wasDeleted() else {
+            await discardRetryFallback(newID, in: persistence)
+            return nil
+        }
         // The create writer takes no engine, so the new row gets it from the
         // failed-row writer, with the same reason and text (#1518).
-        if let newID, let transcriptionProvider {
+        if let transcriptionProvider {
             await persistence.markTranscriptFailedInBackground(
                 transcriptID: newID,
                 failedReason: failure.failedReason,
                 errorText: failure.text,
                 transcriptionProvider: transcriptionProvider
             )
+            guard !wasDeleted() else {
+                await discardRetryFallback(newID, in: persistence)
+                return nil
+            }
         }
         return newID
     }

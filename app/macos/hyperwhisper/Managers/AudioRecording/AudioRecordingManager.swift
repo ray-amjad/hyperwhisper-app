@@ -498,9 +498,10 @@ class AudioRecordingManager: NSObject, ObservableObject {
     private var pushToTalkComboIsShared: Bool {
         guard let combo = KeyboardShortcuts.getShortcut(for: .pushToTalk) else { return false }
         return KeyboardShortcuts.Name.allCases.contains {
-            // The library can report a shared combo as registered through PTT
-            // itself. Cancel has no active handler while idle.
-            if $0 == .cancelRecording, (appState?.recordingState ?? .idle) == .idle { return false }
+            if $0 == .cancelRecording,
+               !CancelRecordingShortcut.isActive || (appState?.recordingState ?? .idle) == .idle {
+                return false
+            }
             return $0 != .pushToTalk && KeyboardShortcuts.isEnabled(for: $0)
                 && KeyboardShortcuts.getShortcut(for: $0) == combo
         }

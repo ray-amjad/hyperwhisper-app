@@ -7,7 +7,6 @@
 
 import AVFoundation
 import Foundation
-import KeyboardShortcuts
 
 extension RecordingTranscriptionFlow {
 
@@ -115,7 +114,7 @@ extension RecordingTranscriptionFlow {
                 await MainActor.run {
                     appState?.recordingState = .idle
                     appState?.showRecordingDialog = false
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     appState?.showError(AudioError.recorderStopTimedOut.localizedDescription)
                 }
                 clearActiveSessionMode()
@@ -146,7 +145,7 @@ extension RecordingTranscriptionFlow {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
                 appState?.lastTranscription = ""
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
             clearActiveSessionMode()
             powerActivityManager.endPowerActivity()
@@ -207,7 +206,7 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
 
             clearActiveSessionMode()
@@ -293,7 +292,7 @@ extension RecordingTranscriptionFlow {
             }
             await MainActor.run {
                 appState?.recordingState = .idle
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
                 guard stopState != .cancelled else {
                     clearActiveSessionMode()
                     return
@@ -478,7 +477,7 @@ extension RecordingTranscriptionFlow {
 
                 // CRITICAL: Disable cancel shortcut when transcription completes
                 // Without this, the shortcut stays active even when idle
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
                 clearActiveSessionMode()
 
                 powerActivityManager.endPowerActivity()
@@ -598,7 +597,7 @@ extension RecordingTranscriptionFlow {
                 appState?.recordingState = .idle
 
                 // CRITICAL: Disable cancel shortcut when cancelled
-                KeyboardShortcuts.disable(.cancelRecording)
+                CancelRecordingShortcut.setActive(false)
             }
             AppLogger.audio.info("❌ Transcription cancelled (no error shown)")
             clearActiveSessionMode()

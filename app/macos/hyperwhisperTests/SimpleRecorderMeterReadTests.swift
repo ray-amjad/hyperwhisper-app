@@ -434,6 +434,16 @@ struct SimpleRecorderMeterReadTests {
         #expect(await waitOffThePool(for: returned, seconds: hangFailsafe))
     }
 
+    @Test func stopReturnedBeforeTimeoutWasRecordedIsNotPending() {
+        let history = SimpleRecorder.StopTimeoutHistory()
+        let timeout = history.record(returned: { true }, now: 0)
+        #expect(timeout["pending_stops"] as? Int == 0)
+        #expect(timeout["stop_timeouts_this_launch"] as? Int == 1)
+        let next = history.record(returned: { false }, now: 10_000_000)
+        #expect(next["prior_stop_still_pending"] as? Bool == false)
+        #expect(next["ms_since_last_stop_timeout"] as? Int == 10)
+    }
+
     @Test func stopTimeoutHistoryDistinguishesStackedStopsFromRecovery() {
         let history = SimpleRecorder.StopTimeoutHistory()
         var first = false

@@ -51,6 +51,15 @@ struct PublicLogPrivacyTests {
         }
     }
 
+    @Test func micBoostFailureOmitsDeviceNames() throws {
+        let boost = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/Recording/RecordingLifecycle.swift",
+            from: "func startMicBoost(", to: "static func boostedMicVolume("
+        )
+        #expect(boost.contains(#"data: ["deviceType": deviceType]"#))
+        #expect(!boost.contains("deviceName"))
+    }
+
     @Test func runtimeHealthLogsOnlyStatus() throws {
         let code = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/LlamaServerController.swift")
         #expect(!code.contains("lastHealthResponseSnippet"))

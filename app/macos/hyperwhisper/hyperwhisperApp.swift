@@ -802,7 +802,11 @@ struct MenuBarIconView: View {
         appState.pendingLaunchModeRestoration = migrateAndRestoreLaunchMode
         startDeferredServices(on: .bootstrap)
         // A minimized login item may have only the menu bar, with no first draw.
-        if launchMinimized && hasCompletedOnboarding && MainWindowStore.window == nil {
+        if DeferredServices.isWindowlessLaunch(
+            minimized: launchMinimized, hasWindow: MainWindowStore.window != nil,
+            completed: hasCompletedOnboarding, pending: onboardingPending,
+            seededModes: PersistenceController.shared.didSeedDefaultModesOnLaunch
+        ) {
             startDeferredServices(on: .windowlessLaunch)
             return
         }
@@ -932,6 +936,14 @@ struct MenuBarIconView: View {
         private var bootstrapped = false
         private var ready = false
         private(set) var hasStarted = false
+
+        // Older installs defaulted completion to true without storing it.
+        // Match handleMainWindowAppear without changing onboarding preferences here.
+        static func isWindowlessLaunch(
+            minimized: Bool, hasWindow: Bool, completed: Bool, pending: Bool, seededModes: Bool
+        ) -> Bool {
+            minimized && !hasWindow && (completed || (!pending && !seededModes))
+        }
 
         mutating func shouldStart(on event: Event) -> Bool {
             switch event {

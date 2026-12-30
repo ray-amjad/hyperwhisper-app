@@ -41,6 +41,21 @@ extension KeyboardShortcuts.Name {
 
 }
 
+/// Registration belongs to the combo, so it cannot tell us whether Cancel itself is active.
+@MainActor
+enum CancelRecordingShortcut {
+    private(set) static var isActive = false
+
+    static func setActive(_ active: Bool) {
+        isActive = active
+        if active {
+            KeyboardShortcuts.enable(.cancelRecording)
+        } else {
+            KeyboardShortcuts.disable(.cancelRecording)
+        }
+    }
+}
+
 // MARK: - CaseIterable Conformance
 
 extension KeyboardShortcuts.Name: CaseIterable {

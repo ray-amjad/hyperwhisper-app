@@ -7,7 +7,6 @@
 
 import CoreData
 import Foundation
-import KeyboardShortcuts
 
 /// The mode the user picked for a pending-file retry, after the mode that made
 /// the recording was deleted (#1617). Plain values, not the Core Data `Mode`,
@@ -234,7 +233,8 @@ extension RecordingTranscriptionFlow {
                 modeName: transcriptionMode.name,
                 recordingID: recordingID,
                 persistence: persistence,
-                canCreateFallback: { appState.pendingRetryAudioPath == path && !appState.pendingRetryDeleted }
+                canCreateFallback: { appState.pendingRetryAudioPath == path },
+                wasDeleted: { appState.pendingRetryAudioPath == path && appState.pendingRetryDeleted }
             )
 
             // History needs the path throughout the save. A newer retry may own it now.
@@ -282,7 +282,8 @@ extension RecordingTranscriptionFlow {
                     ),
                     recordingID: recordingID,
                     persistence: persistence,
-                    canCreateFallback: { appState.pendingRetryAudioPath == path && !appState.pendingRetryDeleted }
+                    canCreateFallback: { appState.pendingRetryAudioPath == path },
+                    wasDeleted: { appState.pendingRetryAudioPath == path && appState.pendingRetryDeleted }
                 )
 
                 // The save suspends; a newer flow may own the dialog now.
@@ -495,7 +496,7 @@ extension RecordingTranscriptionFlow {
         previousFrontmostBundleID = nil
 
         // STEP 3: Disable cancel shortcut
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         appState?.showCancelConfirmation = false
 
         AppLogger.audio.debug("🧹 Cleaned up failed recording attempt")
@@ -617,7 +618,7 @@ extension RecordingTranscriptionFlow {
                     appState?.recordingState = .idle
 
                     // CRITICAL: Disable cancel shortcut on error
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     clearActiveSessionMode()
 
                     powerActivityManager.endPowerActivity()
@@ -650,7 +651,7 @@ extension RecordingTranscriptionFlow {
                     }
 
                     // CRITICAL: Disable cancel shortcut on error
-                    KeyboardShortcuts.disable(.cancelRecording)
+                    CancelRecordingShortcut.setActive(false)
                     clearActiveSessionMode()
 
                     // Sentry capture handled in TranscriptionPipeline to avoid duplicates.

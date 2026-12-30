@@ -193,18 +193,74 @@ struct PendingRetrySavesTranscriptTests {
         if success {
             savedID = await RecordingTranscriptionFlow.savePendingRetryTranscript(
                 makeResult(postProcessed: false), failedRowWrite: write, audioURL: audioURL,
-                modeName: nil, persistence: persistence, canCreateFallback: { !state.pendingRetryDeleted }
+                modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
             )
         } else {
             savedID = await RecordingTranscriptionFlow.savePendingRetryFailure(
                 TranscriptionError.noSpeechDetected, failedRowWrite: write, audioURL: audioURL,
-                modeName: nil, persistence: persistence, canCreateFallback: { !state.pendingRetryDeleted }
+                modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
             )
         }
         #expect(state.pendingRetryDeleted)
         state.pendingRetriesRunning = 0
         #expect(savedID == nil)
         #expect(await rows(in: persistence).isEmpty)
+    }
+
+    private final class PausedFallbackWriter: PersistenceController {
+        var pauseNextSave: AutoDeleteWriterGate?
+
+        override func saveWriterContext(_ context: NSManagedObjectContext) throws {
+            let gate = pauseNextSave
+            pauseNextSave = nil
+            gate?.block()
+            try super.saveWriterContext(context)
+        }
+    }
+
+    @MainActor
+    @Test(arguments: [(true, false), (false, false), (true, true)])
+    func deletionDuringFallbackSaveRemovesOnlyTheNewRow(success: Bool, reuse: Bool) async throws {
+        let persistence = PausedFallbackWriter(inMemory: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        let failedID = try await makeFailedRow(in: persistence, path: url.path)
+        let context = persistence.container.viewContext
+        let row = try #require(try context.existingObject(with: failedID) as? Transcript)
+        if reuse {
+            _ = persistence.createProcessingTranscript(duration: 1, audioFilePath: url.path)
+        }
+        let state = AppState()
+        state.pendingRetryAudioPath = url.path
+        state.pendingRetriesRunning = 1
+
+        // No ID reached the retry. Pause after the guard, just before Core Data saves.
+        let gate = AutoDeleteWriterGate()
+        persistence.pauseNextSave = gate
+        defer { gate.release() }
+        let retry = Task { @MainActor in
+            if success {
+                return await RecordingTranscriptionFlow.savePendingRetryTranscript(
+                    makeResult(postProcessed: false), failedRowWrite: nil, audioURL: url,
+                    modeName: nil, persistence: persistence, wasDeleted: { state.pendingRetryDeleted }
+                )
+            }
+            return await RecordingTranscriptionFlow.savePendingRetryFailure(
+                TranscriptionError.noSpeechDetected, failedRowWrite: nil, audioURL: url,
+                modeName: nil, transcriptionProvider: "local", persistence: persistence,
+                wasDeleted: { state.pendingRetryDeleted }
+            )
+        }
+        try #require(await gate.waitUntilBlocked())
+        persistence.deleteTranscript(row)
+        #expect(state.pendingRetryDeleted)
+        gate.release()
+        let savedID = await retry.value
+        #expect(gate.releasedByTest)
+        state.pendingRetriesRunning = 0
+        #expect(savedID == nil)
+        let remaining = await rows(in: persistence)
+        #expect(remaining.count == (reuse ? 1 : 0))
+        if reuse { #expect(remaining.first?.status == "processing") }
     }
 
     /// No failed row (no write was handed over): the transcript is still

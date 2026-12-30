@@ -303,7 +303,7 @@ extension RecordingTranscriptionFlow {
             }
             Self.cancelShortcutHandlerRegistered = true
         }
-        KeyboardShortcuts.enable(.cancelRecording)
+        CancelRecordingShortcut.setActive(true)
 
         // PRIVACY (issue #795): the Mode's NAME is not logged, at any level. This
         // line is `.info` and `AppLogger.getRecentLogs` runs `log show` without
@@ -534,7 +534,7 @@ extension RecordingTranscriptionFlow {
         recordingLifecycle.endSilentMicrophoneWatch()
         await MainActor.run {
             appState?.streamingText = ""
-            KeyboardShortcuts.disable(.cancelRecording)
+            CancelRecordingShortcut.setActive(false)
         }
 
         // Stop the recording and capture result for cleanup.
@@ -562,7 +562,7 @@ extension RecordingTranscriptionFlow {
 
         // Cleanup
         powerActivityManager.endPowerActivity()
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         AccessibilityHelper.shared.endRecordingSession()
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown

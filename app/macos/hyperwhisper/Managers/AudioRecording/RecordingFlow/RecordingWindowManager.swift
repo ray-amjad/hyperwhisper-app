@@ -10,7 +10,6 @@
 import SwiftUI
 import AppKit
 import ApplicationServices
-import KeyboardShortcuts
 import os
 
 final class RecordingWindowManager {
@@ -465,7 +464,7 @@ final class RecordingWindowManager {
         // Route keyboard events to our app so the local monitor can see them.
         focusForInteraction()
         cancelOverlayDidFocusForFallback = true
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         cancelOverlayDisabledGlobalShortcut = true
 
         cancelOverlayLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
@@ -518,7 +517,7 @@ final class RecordingWindowManager {
         }
         if cancelOverlayDisabledGlobalShortcut {
             if restoreGlobalCancelShortcut {
-                KeyboardShortcuts.enable(.cancelRecording)
+                CancelRecordingShortcut.setActive(true)
             }
             cancelOverlayDisabledGlobalShortcut = false
         }

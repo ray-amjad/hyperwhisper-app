@@ -178,7 +178,7 @@ private final class FailedWriterFetchPersistenceController: PersistenceControlle
 /// (#2505). A loaded `macos-26` runner can freeze the whole test process for
 /// 20-90 s, so both bounds sit above that. `releasedByTest` makes the ordering
 /// itself the assertion.
-private final class AutoDeleteWriterGate: @unchecked Sendable {
+final class AutoDeleteWriterGate: @unchecked Sendable {
     static let enterSeconds: Double = 120
     static let selfReleaseSeconds: Double = 300
 

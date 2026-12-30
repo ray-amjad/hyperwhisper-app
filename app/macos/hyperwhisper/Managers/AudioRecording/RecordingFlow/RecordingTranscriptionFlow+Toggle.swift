@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import KeyboardShortcuts
 
 extension RecordingTranscriptionFlow {
 
@@ -251,7 +250,7 @@ extension RecordingTranscriptionFlow {
             appState.showRecordingDialog = false
 
             // Clean up cancel shortcut since we're done
-            KeyboardShortcuts.disable(.cancelRecording)
+            CancelRecordingShortcut.setActive(false)
             clearActiveSessionMode()
             return
         }

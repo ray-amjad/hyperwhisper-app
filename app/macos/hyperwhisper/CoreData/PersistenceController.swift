@@ -1125,7 +1125,21 @@ class PersistenceController: ObservableObject {
         trimmedAudioPath: String?,
         recordingID: String? = nil
     ) async -> NSManagedObjectID? {
-        return await performWriteRequiringSave { context -> NSManagedObjectID? in
+        await createOrReuseProcessingTranscriptInBackground(
+            duration: duration, mode: mode, audioFilePath: audioFilePath,
+            trimmedAudioPath: trimmedAudioPath, recordingID: recordingID
+        )?.id
+    }
+
+    /// A retry may undo its own insertion, never a processing row it found.
+    func createOrReuseProcessingTranscriptInBackground(
+        duration: TimeInterval,
+        mode: String?,
+        audioFilePath: String?,
+        trimmedAudioPath: String?,
+        recordingID: String?
+    ) async -> (id: NSManagedObjectID, inserted: Bool)? {
+        return await performWriteRequiringSave { context -> (id: NSManagedObjectID, inserted: Bool)? in
             let reused = Self.reuseProcessingTranscript(
                 in: context,
                 audioFilePath: audioFilePath,
@@ -1152,7 +1166,7 @@ class PersistenceController: ObservableObject {
                 AppLogger.coreData.error("Failed to obtain permanent ID for processing transcript: \(error.localizedDescription)")
                 return nil
             }
-            return transcript.objectID
+            return (transcript.objectID, reused == nil)
         }
     }
 

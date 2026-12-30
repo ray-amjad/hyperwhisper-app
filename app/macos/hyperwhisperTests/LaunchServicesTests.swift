@@ -20,6 +20,26 @@ struct LaunchServicesTests {
         }
     }
 
+    @Test func minimizedLegacyInstallStartsWithoutWaitingForTheFallback() {
+        typealias Services = HyperWhisperApp.DeferredServices
+        var launch = Services()
+        let bootstrapped = launch.shouldStart(on: .bootstrap)
+        #expect(!bootstrapped)
+        func windowless(minimized: Bool = true, hasWindow: Bool = false,
+                        pending: Bool = false, seededModes: Bool = false) -> Bool {
+            Services.isWindowlessLaunch(
+                minimized: minimized, hasWindow: hasWindow, completed: false,
+                pending: pending, seededModes: seededModes
+            )
+        }
+        let immediate = windowless() && launch.shouldStart(on: .windowlessLaunch)
+        #expect(immediate)
+        #expect(!windowless(pending: true))
+        #expect(!windowless(seededModes: true))
+        #expect(!windowless(minimized: false))
+        #expect(!windowless(hasWindow: true))
+    }
+
     @Test func launchDefersModeRestorationAndProviderScans() throws {
         let app = "app/macos/hyperwhisper/hyperwhisperApp.swift"
         let source = try ProductionSource.code(of: app)
@@ -36,7 +56,7 @@ struct LaunchServicesTests {
         #expect(bootstrap.contains("setupGlobalHotkeys()"))
         #expect(bootstrap.contains("cloudProviderHealthManager.configure("))
         #expect(bootstrap.contains("startDeferredServices(on: .bootstrap)"))
-        #expect(bootstrap.contains("if launchMinimized && hasCompletedOnboarding && MainWindowStore.window == nil"))
+        #expect(bootstrap.contains("if DeferredServices.isWindowlessLaunch("))
         let windowless = try #require(bootstrap.range(of: "startDeferredServices(on: .windowlessLaunch)"))
         let fallback = try #require(bootstrap.range(of: "DispatchQueue.main.asyncAfter(deadline: .now() + 2)"))
         #expect(windowless.lowerBound < fallback.lowerBound)

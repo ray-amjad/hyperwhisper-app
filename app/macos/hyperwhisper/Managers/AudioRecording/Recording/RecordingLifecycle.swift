@@ -692,7 +692,7 @@ class RecordingLifecycle {
                 SentryService.addBreadcrumb(
                     message: "Mic auto-boost failed (setInputVolumeScalar)",
                     category: "audio.recording",
-                    data: ["deviceName": deviceName, "deviceType": deviceType]
+                    data: ["deviceType": deviceType]
                 )
                 await MainActor.run { [weak self] in
                     self?.lastMicBoostFailed = true
