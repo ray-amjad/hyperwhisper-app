@@ -62,10 +62,10 @@ const CLEAN_MARKER_PATTERN = /<<\/?CLEANED>>|<<CLEANED>|<CLEANED>>|<CLEANED>|<<\
 const PROMPT_LEAKAGE_MARKERS = [
   '--TRANSCRIPT--',
   '--ENDTRANSCRIPT--',
-  ...[
-    'INSTRUCTIONS', 'USER_SYSTEM_PROMPT', 'SYSTEM_INFO', 'APPLICATION_CONTEXT',
-    'SCREEN_CONTEXT', 'CUSTOM_VOCABULARY', 'LANGUAGE_REQUIREMENTS', 'MODE_FLAGS',
-  ].flatMap(tag => [`<${tag}>`, `</${tag}>`]),
+  '<INSTRUCTIONS>',
+  '<USER_SYSTEM_PROMPT>',
+  '<APPLICATION_CONTEXT>',
+  '<CUSTOM_VOCABULARY>',
 ];
 
 /**
@@ -73,8 +73,7 @@ const PROMPT_LEAKAGE_MARKERS = [
  * Under load, LLMs can return 200 OK with the raw prompt leaked back.
  */
 export function containsPromptLeakage(text: string): boolean {
-  const upper = text.toUpperCase();
-  return PROMPT_LEAKAGE_MARKERS.some(marker => upper.includes(marker));
+  return PROMPT_LEAKAGE_MARKERS.some(marker => text.includes(marker));
 }
 
 /**

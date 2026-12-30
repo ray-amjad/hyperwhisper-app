@@ -17,7 +17,7 @@
 //! The apps then check accepted text with [`cleanup_dropped_content`], since
 //! they know whether the selected preset and instructions allow condensation.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::text_processing::{
@@ -178,9 +178,55 @@ pub fn cleanup_dropped_content(
 
     // Compare runs of words, so added prose elsewhere cannot hide a gap.
     // Unicode word boundaries also cover text written without spaces.
-    fn words(text: &str) -> impl Iterator<Item = &str> {
-        text.unicode_words()
-            .filter(|w| !matches!(*w, "um" | "uh" | "er"))
+    fn words(text: &str) -> Vec<&str> {
+        const DIGITS: [&str; 10] = [
+            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        ];
+        const TEENS: [&str; 10] = [
+            "ten",
+            "eleven",
+            "twelve",
+            "thirteen",
+            "fourteen",
+            "fifteen",
+            "sixteen",
+            "seventeen",
+            "eighteen",
+            "nineteen",
+        ];
+        const TENS: [&str; 8] = [
+            "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+        ];
+        let mut words = Vec::new();
+        let mut tokens = text.split(',').flat_map(str::unicode_words).peekable();
+        while let Some(word) = tokens.next() {
+            if matches!(word, "um" | "uh" | "er") {
+                continue;
+            }
+            // A repair cue can otherwise supply three missing words on its own.
+            if matches!(word, "mean" | "meant") && words.last() == Some(&"i") {
+                words.pop();
+                if words.last() == Some(&"sorry") {
+                    words.pop();
+                }
+                continue;
+            }
+            // Compare individual digits regardless of grouping or separators.
+            if word.bytes().all(|b| b.is_ascii_digit()) {
+                words.extend(word.bytes().map(|b| DIGITS[(b - b'0') as usize]));
+            } else if let Some(i) = TEENS.iter().position(|&n| n == word) {
+                words.extend(["one", DIGITS[i]]);
+            } else if let Some(i) = TENS.iter().position(|&n| n == word) {
+                words.push(DIGITS[i + 2]);
+                if !tokens.peek().is_some_and(|next| DIGITS[1..].contains(next)) {
+                    words.push("zero");
+                }
+            } else if words.last() != Some(&word) || DIGITS.contains(&word) {
+                // Collapse stutters and repeated words, preserving repeated digits.
+                words.push(word);
+            }
+        }
+        words
     }
     let normalize = |text: &str| text.to_lowercase().replace('’', "'");
     let original = normalize(original);
@@ -204,10 +250,23 @@ pub fn cleanup_dropped_content(
     // that a passage survived. Look for three words together, and require
     // three missing words to tolerate small corrections and number formatting.
     let phrases: HashSet<_> = output.windows(3).collect();
-    let retained: HashSet<_> = output.iter().copied().collect();
+    // Record the unique output position and source count. A word repeated
+    // in either text cannot reliably tell us where to resume after an edit.
+    let mut retained = HashMap::new();
+    for (i, &word) in output.iter().enumerate() {
+        retained
+            .entry(word)
+            .and_modify(|(pos, _)| *pos = None)
+            .or_insert((Some(i), 0));
+    }
+    for word in &source {
+        if let Some((_, count)) = retained.get_mut(word) {
+            *count += 1;
+        }
+    }
     let missing = |span: &[&str]| {
         span.windows(3).all(|phrase| !phrases.contains(phrase))
-            && span.iter().filter(|w| !retained.contains(**w)).count() >= 3
+            && span.iter().filter(|w| !retained.contains_key(**w)).count() >= 3
     };
 
     // Recognizers can omit punctuation entirely. Look for a sustained gap
@@ -219,32 +278,102 @@ pub fn cleanup_dropped_content(
         return false;
     }
 
-    // Even a sentence like "Wait." can reuse every word from elsewhere.
-    // Check for a contiguous deletion at a sentence boundary by matching
-    // the unchanged prefix and suffix, including when several sentences go.
-    let prefix = source
+    // A false start or repeated sentence can straddle a punctuation break.
+    sentences.retain(|range| {
+        let span = &source[range.clone()];
+        !source[..range.start].ends_with(span) && !source[range.end..].starts_with(span)
+    });
+    if sentences
         .iter()
-        .zip(&output)
-        .take_while(|(a, b)| a == b)
-        .count();
+        .any(|range| missing(&source[range.clone()]))
+    {
+        return true;
+    }
+
+    // Reserve the matching ending first: "Do not send it. Send it tomorrow."
+    // must not match the first "send it" against the surviving sentence.
     let suffix = source
         .iter()
         .rev()
         .zip(output.iter().rev())
         .take_while(|(a, b)| a == b)
         .count();
-    let removed = source.len().saturating_sub(output.len());
-    sentences.into_iter().any(|range| {
-        let exact_deletion =
-            range.len() <= removed && range.start <= prefix && range.start + suffix >= output.len();
-        exact_deletion || missing(&source[range])
-    })
+    let source = &source[..source.len() - suffix];
+    let output = &output[..output.len() - suffix];
+
+    // Match in order, resuming after each edit. A gap must have lost at
+    // least a whole sentence's worth of words, allowing substitutions on
+    // either side. Treat the end as a match to catch a dropped ending.
+    let mut sentences = sentences.into_iter().peekable();
+    let (mut left, mut right) = (0, 0);
+    for i in 0..=source.len() {
+        let j = if i == source.len() {
+            output.len()
+        } else if output.get(right) == Some(&source[i]) {
+            right
+        } else if let Some(&(Some(pos), 1)) = retained.get(source[i]) {
+            if pos < right || pos >= output.len() {
+                continue;
+            }
+            pos
+        } else {
+            continue;
+        };
+        while let Some(range) = sentences.next_if(|range| range.end <= i) {
+            if range.start >= left && i - left >= j - right + range.len() {
+                return true;
+            }
+        }
+        left = i + 1;
+        right = j + 1;
+    }
+    false
 }
 
 #[cfg(test)]
 mod tests {
-    use super::cleanup_dropped_content;
+    use super::{cleanup_dropped_content, evaluate_completion, CompletionFailure, CompletionState};
     use crate::Preset;
+
+    #[test]
+    fn app_marker_checks() {
+        use CompletionFailure::{MalformedResponse, PromptLeakage};
+        use CompletionState::{Complete, Unspecified};
+
+        for (original, content, state, failure) in [
+            (
+                "hello world",
+                "--TRANSCRIPT--\nhello world\n--ENDTRANSCRIPT--",
+                Unspecified,
+                PromptLeakage,
+            ),
+            ("hello", "Hello --EndTranscript--", Complete, PromptLeakage),
+            (
+                "hello",
+                "<<CLEANED>><screen_context>sample</screen_context><<END>>",
+                Complete,
+                PromptLeakage,
+            ),
+            ("hello world", "<<", Unspecified, MalformedResponse),
+            (
+                "７",
+                "<<CLEANED>> | / > <<END>>",
+                Complete,
+                MalformedResponse,
+            ),
+        ] {
+            let result = evaluate_completion(original, content, state);
+            assert!(!result.accepted, "{content}");
+            assert_eq!(result.failure, failure);
+            assert_eq!(result.text, original);
+        }
+        for (original, content) in [("<<", "<<"), ("question mark", "?"), ("thumbs up", "👍")] {
+            let result = evaluate_completion(original, content, Complete);
+            assert!(result.accepted, "{content}");
+            assert_eq!(result.text, content);
+            assert_eq!(result.failure, CompletionFailure::None);
+        }
+    }
 
     #[test]
     fn catches_a_missing_ending_or_middle_even_with_other_edits() {
@@ -265,6 +394,11 @@ mod tests {
     #[test]
     fn catches_short_sentences_and_unpunctuated_gaps() {
         for (original, cleaned) in [
+            ("We need to talk. Actually wait. Call me tomorrow.", "We should talk. Call me tomorrow."),
+            ("We need to talk. Actually wait.", "We should talk."),
+            ("Wait for approval. Wait. Then send it tomorrow.", "Wait for confirmation. Then send it today."),
+            ("We need to talk. Actually wait. We should wait for them.", "We should talk. We should wait on them."),
+            ("Call me on one two three four five six seven eight nine zero tomorrow.", "Call me tomorrow."),
             ("Check the calendar. Cancel both reservations. Call me.", "Check the calendar. Call me."),
             ("Send the draft. Send the invoice to the accountant. File the receipt.", "Send the draft. File the receipt."),
             ("Finish the review. Stop. Wait.", "Finish the review."),
@@ -281,6 +415,16 @@ mod tests {
     fn allows_reformatting_and_ordinary_corrections() {
         for (original, cleaned) in [
             ("um uh okay", "Okay."),
+            ("Um, uh, er. Send it.", "Send it."),
+            ("I. I think we should go.", "I think we should go."),
+            ("Please s-s-s-send the the draft. Call me.", "Please send the draft. Call me."),
+            ("Let's meet on Monday. Sorry, I mean Tuesday. Bring the agenda.", "Let's meet on Tuesday. Bring the agenda."),
+            ("Let's meet at the office, sorry I meant the cafe, sorry I mean the lobby.", "Let's meet at the lobby."),
+            ("Call me on one two three four five six seven eight nine zero tomorrow.", "Call me on 1234567890 tomorrow."),
+            ("Read one two three four five six seven eight nine zero aloud.", "Read 1,234,567,890 aloud."),
+            ("Call me on one two three four five six seven eight nine zero tomorrow.", "Call me on (123) 456-7890 tomorrow."),
+            ("Read ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen aloud.", "Read 10 11 12 13 14 15 16 17 18 19 aloud."),
+            ("Count twenty one twenty two twenty three twenty four twenty five twenty six twenty seven twenty eight twenty nine thirty.", "Count 21 22 23 24 25 26 27 28 29 30."),
             ("question mark", "?"),
             ("thumbs up", "👍"),
             ("one two three four five six seven eight nine", "123456789"),

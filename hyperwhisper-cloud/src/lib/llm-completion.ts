@@ -50,7 +50,7 @@ export function getLLMCompletionStatus(raw: unknown): LLMCompletionStatus {
   return { state: 'unspecified', reason: 'missing_finish_reason' };
 }
 
-type CompletionFailure = 'none' | 'output_limit' | 'incomplete_response' | 'prompt_leakage' | 'empty_cleaned_text' | 'malformed_response';
+type CompletionFailure = 'none' | 'output_limit' | 'incomplete_response' | 'prompt_leakage' | 'empty_cleaned_text';
 
 /**
  * Composed completion policy — the TS analog of the Rust core's
@@ -79,10 +79,6 @@ export function evaluateCompletionResponse(
 
   if (cleaned.length === 0) {
     return { accepted: false, text: original, failure: 'empty_cleaned_text', state: status.state, reason: status.reason };
-  }
-
-  if (/^[<>/|\p{White_Space}]+$/u.test(cleaned) && /[\p{L}\p{Nd}]/u.test(original)) {
-    return { accepted: false, text: original, failure: 'malformed_response', state: status.state, reason: status.reason };
   }
 
   return { accepted: true, text: cleaned, failure: 'none', state: status.state, reason: status.reason };
