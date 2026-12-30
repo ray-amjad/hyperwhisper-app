@@ -43,6 +43,14 @@
       "migrations_dir": "drizzle-d1"
     }
   ],
+  // Not read by this Worker. Kept with the two classes below until the rollback
+  // window closes, so the previous version finds every binding it had.
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "hyperwhisper-web-opennext-cache"
+    }
+  ],
   // Retain both classes and their migration for rollback.
   "durable_objects": {
     "bindings": [
@@ -79,6 +87,9 @@
   // Cloudflare Email Service (lib/clients/email.ts). hyperwhisper.com is
   // onboarded for Email Sending in the dashboard.
   "send_email": [{ "name": "EMAIL" }],
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "hyperwhisper-web-prod" }
+  ],
   // UTC. Keep in step with config/cron-jobs.mjs (tests/cron-jobs.test.ts).
   "triggers": {
     "crons": ["17 4 * * *", "37 4 * * *", "57 4 * * *"]
