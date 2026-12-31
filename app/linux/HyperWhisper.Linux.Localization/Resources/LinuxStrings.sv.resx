@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Visa i mapp</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till.</value>
+  </data>
 </root>

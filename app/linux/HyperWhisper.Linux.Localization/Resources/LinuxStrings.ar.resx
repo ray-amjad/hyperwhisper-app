@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>عرض في المجلد</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة.</value>
+  </data>
 </root>

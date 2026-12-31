@@ -186,6 +186,8 @@ LAUNCHER
 chmod 0755 "$PACKAGE_ROOT/usr/bin/hyperwhisper"
 install -m 0644 "$DEBIAN_SOURCE/hyperwhisper.desktop" \
     "$PACKAGE_ROOT/usr/share/applications/hyperwhisper.desktop"
+install -m 0644 "$DEBIAN_SOURCE/zz-hyperwhisper-open-with.desktop" \
+    "$PACKAGE_ROOT/usr/share/applications/zz-hyperwhisper-open-with.desktop"
 install -m 0644 "$ICON_PATH" "$PACKAGE_ROOT/usr/share/pixmaps/hyperwhisper.png"
 install -m 0644 "$DEBIAN_SOURCE/70-hyperwhisper-input.rules" \
     "$PACKAGE_ROOT/usr/share/hyperwhisper/packaging/70-hyperwhisper-input.rules"

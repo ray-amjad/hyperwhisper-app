@@ -1004,4 +1004,5 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Show in Folder</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve"><value>HyperWhisper did not transcribe the files below. Open them again. If that does not work, quit HyperWhisper, start it, and try once more.</value></data>
 </root>

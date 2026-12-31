@@ -3,11 +3,23 @@
 hyperwhisper \- private, fast speech-to-text desktop application
 .SH SYNOPSIS
 .B hyperwhisper
+.RI [ FILE ...]
 .SH DESCRIPTION
 .B HyperWhisper
 records speech and turns it into text using local or cloud transcription
 engines. Configuration and recording controls are available through the
 desktop application.
+.PP
+Each
+.I FILE
+is an audio file (WAV, MP3, M4A, FLAC, OGG or WebM), as a path or a
+.B file://
+URI. HyperWhisper transcribes the files one after another with the selected
+mode. If it is already running, the running instance does so and this command
+exits at once.
+.SH EXIT STATUS
+Not zero if HyperWhisper could not start, or if the running instance did not
+take the files.
 .SH INPUT ACCESS
 Global hotkeys and transcript injection require membership in the
 .B hyperwhisper-input

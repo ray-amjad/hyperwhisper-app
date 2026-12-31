@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Tampilkan di Folder</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan kembali, lalu coba sekali lagi.</value>
+  </data>
 </root>

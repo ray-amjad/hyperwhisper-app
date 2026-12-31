@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Mostra a la carpeta</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar.</value>
+  </data>
 </root>

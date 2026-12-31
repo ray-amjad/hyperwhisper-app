@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Εμφάνιση στον φάκελο</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το και δοκιμάστε πάλι.</value>
+  </data>
 </root>

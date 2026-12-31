@@ -363,4 +363,7 @@
   <data name="linux.history.audio.show_in_folder" xml:space="preserve">
     <value>Afișați în folder</value>
   </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l și încercați încă o dată.</value>
+  </data>
 </root>

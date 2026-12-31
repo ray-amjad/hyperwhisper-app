@@ -113,7 +113,8 @@
       "linux.uiStatus.sound_effects.disposed": "المؤثرات الصوتية غير متاحة.",
       "linux.uiStatus.sound_effects.invalid_volume": "اختر مستوى صوت للمؤثرات بين 0 و100 بالمئة.",
       "linux.uiStatus.clipboard.copy_failed": "تعذّر النسخ إلى الحافظة.",
-      "linux.history.audio.show_in_folder": "عرض في المجلد"
+      "linux.history.audio.show_in_folder": "عرض في المجلد",
+      "linux.error.opened_files_not_transcribed": "لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة."
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -227,7 +228,8 @@
       "linux.uiStatus.sound_effects.disposed": "Звуковите ефекти са недостъпни.",
       "linux.uiStatus.sound_effects.invalid_volume": "Изберете сила на ефектите между 0 и 100 процента.",
       "linux.uiStatus.clipboard.copy_failed": "Неуспешно копиране в клипборда.",
-      "linux.history.audio.show_in_folder": "Покажи в папката"
+      "linux.history.audio.show_in_folder": "Покажи в папката",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не транскрибира файловете по-долу. Отворете ги отново. Ако това не помогне, затворете HyperWhisper, стартирайте го и опитайте пак."
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -341,7 +343,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efectes de so no disponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Tria un volum dels efectes entre el 0 % i el 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "No s’ha pogut copiar al porta-retalls.",
-      "linux.history.audio.show_in_folder": "Mostra a la carpeta"
+      "linux.history.audio.show_in_folder": "Mostra a la carpeta",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar."
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -455,7 +458,8 @@
       "linux.uiStatus.sound_effects.disposed": "Zvukové efekty nejsou k dispozici.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitost efektů od 0 do 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Nepodařilo se kopírovat do schránky.",
-      "linux.history.audio.show_in_folder": "Zobrazit ve složce"
+      "linux.history.audio.show_in_folder": "Zobrazit ve složce",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nepřepsal níže uvedené soubory. Otevřete je znovu. Pokud to nepomůže, ukončete HyperWhisper, spusťte ho a zkuste to ještě jednou."
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -569,7 +573,8 @@
       "linux.uiStatus.sound_effects.disposed": "Lydeffekter er ikke tilgængelige.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vælg en lydstyrke for effekter mellem 0 og 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til udklipsholderen.",
-      "linux.history.audio.show_in_folder": "Vis i mappe"
+      "linux.history.audio.show_in_folder": "Vis i mappe",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det og prøve igen."
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -683,7 +688,8 @@
       "linux.uiStatus.sound_effects.disposed": "Soundeffekte sind nicht verfügbar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Wähle eine Effektlautstärke zwischen 0 % und 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen.",
-      "linux.history.audio.show_in_folder": "Im Ordner anzeigen"
+      "linux.history.audio.show_in_folder": "Im Ordner anzeigen",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es und versuche es noch einmal."
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -797,7 +803,8 @@
       "linux.uiStatus.sound_effects.disposed": "Τα ηχητικά εφέ δεν είναι διαθέσιμα.",
       "linux.uiStatus.sound_effects.invalid_volume": "Επιλέξτε ένταση εφέ από 0 έως 100 τοις εκατό.",
       "linux.uiStatus.clipboard.copy_failed": "Απέτυχε η αντιγραφή στο πρόχειρο.",
-      "linux.history.audio.show_in_folder": "Εμφάνιση στον φάκελο"
+      "linux.history.audio.show_in_folder": "Εμφάνιση στον φάκελο",
+      "linux.error.opened_files_not_transcribed": "Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το και δοκιμάστε πάλι."
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -911,7 +918,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efectos de sonido no disponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Elige un volumen de efectos entre el 0 % y el 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "No se pudo copiar al portapapeles.",
-      "linux.history.audio.show_in_folder": "Mostrar en la carpeta"
+      "linux.history.audio.show_in_folder": "Mostrar en la carpeta",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo e inténtalo otra vez."
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1025,7 +1033,8 @@
       "linux.uiStatus.sound_effects.disposed": "Heliefektid pole saadaval.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vali heliefektide tugevus vahemikus 0–100 protsenti.",
       "linux.uiStatus.clipboard.copy_failed": "Lõikelauale kopeerimine nurjus.",
-      "linux.history.audio.show_in_folder": "Kuva kaustas"
+      "linux.history.audio.show_in_folder": "Kuva kaustas",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ja proovige veel kord."
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1139,7 +1148,8 @@
       "linux.uiStatus.sound_effects.disposed": "Äänitehosteet eivät ole käytettävissä.",
       "linux.uiStatus.sound_effects.invalid_volume": "Valitse tehosteiden äänenvoimakkuudeksi 0–100 prosenttia.",
       "linux.uiStatus.clipboard.copy_failed": "Kopiointi leikepöydälle epäonnistui.",
-      "linux.history.audio.show_in_folder": "Näytä kansiossa"
+      "linux.history.audio.show_in_folder": "Näytä kansiossa",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ja yritä vielä kerran."
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1253,7 +1263,8 @@
       "linux.uiStatus.sound_effects.disposed": "Effets sonores indisponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Choisissez un volume entre 0 % et 100 % pour les effets sonores.",
       "linux.uiStatus.clipboard.copy_failed": "Impossible de copier dans le presse-papiers.",
-      "linux.history.audio.show_in_folder": "Afficher dans le dossier"
+      "linux.history.audio.show_in_folder": "Afficher dans le dossier",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le et réessayez."
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1367,7 +1378,8 @@
       "linux.uiStatus.sound_effects.disposed": "אפקטים קוליים אינם זמינים.",
       "linux.uiStatus.sound_effects.invalid_volume": "יש לבחור עוצמה בין 0 ל־100 אחוזים לאפקטים הקוליים.",
       "linux.uiStatus.clipboard.copy_failed": "לא ניתן להעתיק ללוח.",
-      "linux.history.audio.show_in_folder": "הצג בתיקייה"
+      "linux.history.audio.show_in_folder": "הצג בתיקייה",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ונסו פעם נוספת."
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1481,7 +1493,8 @@
       "linux.uiStatus.sound_effects.disposed": "ध्वनि प्रभाव उपलब्ध नहीं हैं।",
       "linux.uiStatus.sound_effects.invalid_volume": "ध्वनि प्रभावों का वॉल्यूम 0 से 100 प्रतिशत के बीच चुनें।",
       "linux.uiStatus.clipboard.copy_failed": "क्लिपबोर्ड पर कॉपी किया नहीं जा सका।",
-      "linux.history.audio.show_in_folder": "फ़ोल्डर में दिखाएं"
+      "linux.history.audio.show_in_folder": "फ़ोल्डर में दिखाएं",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे शुरू करें और एक बार फिर कोशिश करें।"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1595,7 +1608,8 @@
       "linux.uiStatus.sound_effects.disposed": "Zvučni efekti nisu dostupni.",
       "linux.uiStatus.sound_effects.invalid_volume": "Odaberite glasnoću efekata od 0 do 100 posto.",
       "linux.uiStatus.clipboard.copy_failed": "Nije moguće kopirati u međuspremnik.",
-      "linux.history.audio.show_in_folder": "Prikaži u mapi"
+      "linux.history.audio.show_in_folder": "Prikaži u mapi",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga i pokušajte još jednom."
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1709,7 +1723,8 @@
       "linux.uiStatus.sound_effects.disposed": "A hangeffektusok nem érhetők el.",
       "linux.uiStatus.sound_effects.invalid_volume": "Válasszon 0 és 100 százalék közötti hangerőt az effektusokhoz.",
       "linux.uiStatus.clipboard.copy_failed": "Nem sikerült a vágólapra másolni.",
-      "linux.history.audio.show_in_folder": "Megjelenítés mappában"
+      "linux.history.audio.show_in_folder": "Megjelenítés mappában",
+      "linux.error.opened_files_not_transcribed": "A HyperWhisper nem írta át az alábbi fájlokat. Nyissa meg őket újra. Ha ez nem segít, lépjen ki a HyperWhisperből, indítsa el, és próbálja meg még egyszer."
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -1823,7 +1838,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efek suara tidak tersedia.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih volume efek suara antara 0 dan 100 persen.",
       "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
-      "linux.history.audio.show_in_folder": "Tampilkan di Folder"
+      "linux.history.audio.show_in_folder": "Tampilkan di Folder",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan kembali, lalu coba sekali lagi."
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -1937,7 +1953,8 @@
       "linux.uiStatus.sound_effects.disposed": "Hljóðbrellur eru ekki tiltækar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Veldu hljóðstyrk hljóðbrellna á bilinu 0 til 100 prósent.",
       "linux.uiStatus.clipboard.copy_failed": "Ekki tókst að afrita á klippispjaldið.",
-      "linux.history.audio.show_in_folder": "Sýna í möppu"
+      "linux.history.audio.show_in_folder": "Sýna í möppu",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það og reyna einu sinni enn."
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2051,7 +2068,8 @@
       "linux.uiStatus.sound_effects.disposed": "Effetti sonori non disponibili.",
       "linux.uiStatus.sound_effects.invalid_volume": "Scegli un volume degli effetti tra 0% e 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Impossibile copiare negli appunti.",
-      "linux.history.audio.show_in_folder": "Mostra nella cartella"
+      "linux.history.audio.show_in_folder": "Mostra nella cartella",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper non ha trascritto i file seguenti. Aprili di nuovo. Se non funziona, chiudi HyperWhisper, avvialo e riprova."
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2165,7 +2183,8 @@
       "linux.uiStatus.sound_effects.disposed": "効果音を利用できません。",
       "linux.uiStatus.sound_effects.invalid_volume": "効果音の音量を 0%～100% に設定してください。",
       "linux.uiStatus.clipboard.copy_failed": "クリップボードにコピーできませんでした。",
-      "linux.history.audio.show_in_folder": "フォルダで表示"
+      "linux.history.audio.show_in_folder": "フォルダで表示",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper は以下のファイルを文字起こししませんでした。もう一度開いてください。うまくいかない場合は、HyperWhisper を終了し、起動してから、もう一度お試しください。"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2279,7 +2298,8 @@
       "linux.uiStatus.sound_effects.disposed": "효과음을 사용할 수 없습니다.",
       "linux.uiStatus.sound_effects.invalid_volume": "효과음 볼륨을 0퍼센트에서 100퍼센트 사이로 설정하세요.",
       "linux.uiStatus.clipboard.copy_failed": "클립보드에 복사할 수 없습니다.",
-      "linux.history.audio.show_in_folder": "폴더에서 표시"
+      "linux.history.audio.show_in_folder": "폴더에서 표시",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper가 아래 파일을 전사하지 않았습니다. 파일을 다시 여세요. 그래도 안 되면 HyperWhisper를 종료하고 시작한 다음 다시 시도하세요."
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2393,7 +2413,8 @@
       "linux.uiStatus.sound_effects.disposed": "Garso efektai nepasiekiami.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pasirinkite efektų garsumą nuo 0 iki 100 procentų.",
       "linux.uiStatus.clipboard.copy_failed": "Nepavyko nukopijuoti į iškarpinę.",
-      "linux.history.audio.show_in_folder": "Rodyti aplanke"
+      "linux.history.audio.show_in_folder": "Rodyti aplanke",
+      "linux.error.opened_files_not_transcribed": "„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite ir bandykite dar kartą."
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2507,7 +2528,8 @@
       "linux.uiStatus.sound_effects.disposed": "Skaņas efekti nav pieejami.",
       "linux.uiStatus.sound_effects.invalid_volume": "Izvēlieties efektu skaļumu no 0 līdz 100 procentiem.",
       "linux.uiStatus.clipboard.copy_failed": "Neizdevās kopēt starpliktuvē.",
-      "linux.history.audio.show_in_folder": "Rādīt mapē"
+      "linux.history.audio.show_in_folder": "Rādīt mapē",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz."
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -2621,7 +2643,8 @@
       "linux.uiStatus.sound_effects.disposed": "Kesan bunyi tidak tersedia.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih kelantangan kesan bunyi antara 0 hingga 100 peratus.",
       "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
-      "linux.history.audio.show_in_folder": "Tunjuk dalam Folder"
+      "linux.history.audio.show_in_folder": "Tunjuk dalam Folder",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan fail di bawah. Buka fail itu semula. Jika tidak berjaya, tutup HyperWhisper, mulakannya dan cuba sekali lagi."
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -2735,7 +2758,8 @@
       "linux.uiStatus.sound_effects.disposed": "Lydeffekter er utilgjengelige.",
       "linux.uiStatus.sound_effects.invalid_volume": "Velg et effektvolum mellom 0 og 100 prosent.",
       "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til utklippstavlen.",
-      "linux.history.audio.show_in_folder": "Vis i mappe"
+      "linux.history.audio.show_in_folder": "Vis i mappe",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberte ikke filene nedenfor. Åpne dem på nytt. Hvis det ikke hjelper, avslutter du HyperWhisper, starter det og prøver en gang til."
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -2849,7 +2873,8 @@
       "linux.uiStatus.sound_effects.disposed": "Geluidseffecten zijn niet beschikbaar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Kies een effectvolume tussen 0% en 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Kopiëren naar het klembord is mislukt.",
-      "linux.history.audio.show_in_folder": "Toon in map"
+      "linux.history.audio.show_in_folder": "Toon in map",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het en probeer het nog een keer."
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -2963,7 +2988,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efekty dźwiękowe są niedostępne.",
       "linux.uiStatus.sound_effects.invalid_volume": "Wybierz głośność efektów od 0 do 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Nie udało się skopiować do schowka.",
-      "linux.history.audio.show_in_folder": "Pokaż w folderze"
+      "linux.history.audio.show_in_folder": "Pokaż w folderze",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go i spróbuj jeszcze raz."
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3077,7 +3103,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efeitos sonoros indisponíveis.",
       "linux.uiStatus.sound_effects.invalid_volume": "Escolha um volume de efeitos entre 0% e 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Não foi possível copiar para a área de transferência.",
-      "linux.history.audio.show_in_folder": "Mostrar na pasta"
+      "linux.history.audio.show_in_folder": "Mostrar na pasta",
+      "linux.error.opened_files_not_transcribed": "O HyperWhisper não transcreveu os ficheiros abaixo. Abra-os novamente. Se não resultar, feche o HyperWhisper, inicie-o e tente mais uma vez."
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3191,7 +3218,8 @@
       "linux.uiStatus.sound_effects.disposed": "Efectele sonore nu sunt disponibile.",
       "linux.uiStatus.sound_effects.invalid_volume": "Alege un volum al efectelor între 0% și 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Nu s-a putut copia în clipboard.",
-      "linux.history.audio.show_in_folder": "Afișați în folder"
+      "linux.history.audio.show_in_folder": "Afișați în folder",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l și încercați încă o dată."
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3305,7 +3333,8 @@
       "linux.uiStatus.sound_effects.disposed": "Звуковые эффекты недоступны.",
       "linux.uiStatus.sound_effects.invalid_volume": "Выберите громкость эффектов от 0 до 100 процентов.",
       "linux.uiStatus.clipboard.copy_failed": "Не удалось скопировать в буфер обмена.",
-      "linux.history.audio.show_in_folder": "Показать в папке"
+      "linux.history.audio.show_in_folder": "Показать в папке",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его и повторите попытку."
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3419,7 +3448,8 @@
       "linux.uiStatus.sound_effects.disposed": "Zvukové efekty nie sú dostupné.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitosť efektov od 0 do 100 percent.",
       "linux.uiStatus.clipboard.copy_failed": "Nepodarilo sa kopírovať do schránky.",
-      "linux.history.audio.show_in_folder": "Zobraziť v priečinku"
+      "linux.history.audio.show_in_folder": "Zobraziť v priečinku",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho a skúste to ešte raz."
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -3533,7 +3563,8 @@
       "linux.uiStatus.sound_effects.disposed": "Zvočni učinki niso na voljo.",
       "linux.uiStatus.sound_effects.invalid_volume": "Izberite glasnost učinkov med 0 in 100 odstotki.",
       "linux.uiStatus.clipboard.copy_failed": "Ni bilo mogoče kopirati v odložišče.",
-      "linux.history.audio.show_in_folder": "Prikaži v mapi"
+      "linux.history.audio.show_in_folder": "Prikaži v mapi",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ni prepisal spodnjih datotek. Odprite jih znova. Če to ne pomaga, zaprite HyperWhisper, zaženite ga in poskusite še enkrat."
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -3647,7 +3678,8 @@
       "linux.uiStatus.sound_effects.disposed": "Звучни ефекти нису доступни.",
       "linux.uiStatus.sound_effects.invalid_volume": "Изаберите јачину ефеката од 0 до 100 процената.",
       "linux.uiStatus.clipboard.copy_failed": "Није могуће копирати у оставу.",
-      "linux.history.audio.show_in_folder": "Прикажи у фасцикли"
+      "linux.history.audio.show_in_folder": "Прикажи у фасцикли",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper није транскрибовао датотеке наведене испод. Отворите их поново. Ако то не помогне, затворите HyperWhisper, покрените га и покушајте још једном."
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -3761,7 +3793,8 @@
       "linux.uiStatus.sound_effects.disposed": "Ljudeffekter är inte tillgängliga.",
       "linux.uiStatus.sound_effects.invalid_volume": "Välj en effektvolym mellan 0 och 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Det gick inte att kopiera till urklipp.",
-      "linux.history.audio.show_in_folder": "Visa i mapp"
+      "linux.history.audio.show_in_folder": "Visa i mapp",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till."
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -3875,7 +3908,8 @@
       "linux.uiStatus.sound_effects.disposed": "เอฟเฟกต์เสียงไม่พร้อมใช้งาน",
       "linux.uiStatus.sound_effects.invalid_volume": "เลือกระดับเสียงเอฟเฟกต์ระหว่าง 0 ถึง 100 เปอร์เซ็นต์",
       "linux.uiStatus.clipboard.copy_failed": "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้",
-      "linux.history.audio.show_in_folder": "แสดงในโฟลเดอร์"
+      "linux.history.audio.show_in_folder": "แสดงในโฟลเดอร์",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่ แล้วลองอีกครั้ง"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -3989,7 +4023,8 @@
       "linux.uiStatus.sound_effects.disposed": "Ses efektleri kullanılamıyor.",
       "linux.uiStatus.sound_effects.invalid_volume": "Efektler için yüzde 0 ile 100 arasında bir ses düzeyi seçin.",
       "linux.uiStatus.clipboard.copy_failed": "Panoya kopyalanamadı.",
-      "linux.history.audio.show_in_folder": "Klasörde Göster"
+      "linux.history.audio.show_in_folder": "Klasörde Göster",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, başlatın ve bir kez daha deneyin."
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4103,7 +4138,8 @@
       "linux.uiStatus.sound_effects.disposed": "Звукові ефекти недоступні.",
       "linux.uiStatus.sound_effects.invalid_volume": "Виберіть гучність ефектів від 0 до 100 відсотків.",
       "linux.uiStatus.clipboard.copy_failed": "Не вдалося скопіювати до буфера обміну.",
-      "linux.history.audio.show_in_folder": "Показати в папці"
+      "linux.history.audio.show_in_folder": "Показати в папці",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не розшифрував наведені нижче файли. Відкрийте їх ще раз. Якщо це не допоможе, закрийте HyperWhisper, запустіть його й спробуйте знову."
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4217,7 +4253,8 @@
       "linux.uiStatus.sound_effects.disposed": "Hiệu ứng âm thanh không khả dụng.",
       "linux.uiStatus.sound_effects.invalid_volume": "Chọn âm lượng hiệu ứng từ 0 đến 100 phần trăm.",
       "linux.uiStatus.clipboard.copy_failed": "Không thể sao chép vào bảng nhớ tạm.",
-      "linux.history.audio.show_in_folder": "Hiển thị trong thư mục"
+      "linux.history.audio.show_in_folder": "Hiển thị trong thư mục",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại rồi thử lần nữa."
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -4331,7 +4368,8 @@
       "linux.uiStatus.sound_effects.disposed": "音效不可用。",
       "linux.uiStatus.sound_effects.invalid_volume": "请将音效音量设为 0％ 至 100％。",
       "linux.uiStatus.clipboard.copy_failed": "无法复制到剪贴板。",
-      "linux.history.audio.show_in_folder": "在文件夹中显示"
+      "linux.history.audio.show_in_folder": "在文件夹中显示",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未转录以下文件。请重新打开这些文件。如果仍然不行，请退出 HyperWhisper，重新启动，然后再试一次。"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -4445,7 +4483,8 @@
       "linux.uiStatus.sound_effects.disposed": "音效無法使用。",
       "linux.uiStatus.sound_effects.invalid_volume": "請將音效音量設為 0％ 至 100％。",
       "linux.uiStatus.clipboard.copy_failed": "無法複製到剪貼簿。",
-      "linux.history.audio.show_in_folder": "在資料夾中顯示"
+      "linux.history.audio.show_in_folder": "在資料夾中顯示",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，重新啟動，然後再試一次。"
     }
   }
 }
