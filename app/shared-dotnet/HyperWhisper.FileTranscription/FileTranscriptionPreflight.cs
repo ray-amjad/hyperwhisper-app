@@ -66,7 +66,15 @@ public sealed record FileTranscriptionConstraints(
     IReadOnlySet<string> SupportedExtensions,
     bool RequiresMuseWave = false,
     long? MaximumSourceBytes = null,
-    bool RequiresPcm16Wave = false);
+    bool RequiresPcm16Wave = false,
+    IReadOnlySet<string>? UploadExtensions = null)
+{
+    /// <summary>
+    /// True when the import takes this container but the provider behind it does not, so a WAV
+    /// copy is sent. Null <see cref="UploadExtensions"/> means it takes whatever is imported.
+    /// </summary>
+    public bool RequiresConversion(string extension) => UploadExtensions?.Contains(extension) == false;
+}
 
 public enum FileTranscriptionPreflightError
 {
@@ -150,6 +158,11 @@ public sealed class PortableFileTranscriptionPreflight
     private static readonly IReadOnlySet<string> PortableImportExtensions =
         new HashSet<string>(["wav", "mp3", "m4a", "flac", "ogg", "webm"], StringComparer.OrdinalIgnoreCase);
 
+    // MAI-Transcribe reads these and answers anything else with "unsupported format". macOS
+    // converts and sends again after that answer (CloudAudioFormatRecovery); the import knows before.
+    private static readonly IReadOnlySet<string> AzureMaiUploadExtensions =
+        new HashSet<string>(["wav", "mp3", "flac"], StringComparer.OrdinalIgnoreCase);
+
     private readonly IFileAudioMetadataSource _metadata;
     private readonly ILocalFileTranscriptionReadiness _localReadiness;
     private readonly ICloudCredentialSource _credentials;
@@ -207,8 +220,8 @@ public sealed class PortableFileTranscriptionPreflight
                 return Failure(FileTranscriptionPreflightError.FormatUnsupported,
                     "file_preflight.format_unsupported",
                     "AssemblyAI Dictation requires PCM16 WAV audio. Convert the file to WAV or select another model.");
-            var requiresNormalization = resolved.Constraints.RequiresMuseWave
-                && !metadata.IsMuseCompatibleWave;
+            var requiresNormalization = resolved.Constraints.RequiresConversion(extension)
+                || resolved.Constraints.RequiresMuseWave && !metadata.IsMuseCompatibleWave;
             if (requiresNormalization
                 && resolved.Constraints.MaximumSourceBytes is long sourceBytes
                 && metadata.LengthBytes > sourceBytes) return Failure(
@@ -330,6 +343,15 @@ public sealed class PortableFileTranscriptionPreflight
                     descriptor.Constraints.MaximumBytes, TimeSpan.FromSeconds(120),
                     new HashSet<string>(["wav"], StringComparer.OrdinalIgnoreCase),
                     RequiresPcm16Wave: true)
+            };
+        }
+        if (provider == CloudTranscriptionProvider.AzureMai
+            || (provider == CloudTranscriptionProvider.HyperWhisperCloud
+                && SharedCoreBridge.CanonicalCloudSttTier(target.CloudCatalogTier) == "azureMaiTranscribe"))
+        {
+            descriptor = descriptor with
+            {
+                Constraints = descriptor.Constraints with { UploadExtensions = AzureMaiUploadExtensions }
             };
         }
         CloudCredential? credential;

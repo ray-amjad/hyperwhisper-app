@@ -24,6 +24,7 @@ try
         ("Meta Muse reports a stable conversion failure", MetaMuseConversionFailure),
         ("Meta Muse rejects known overlength audio before conversion", MetaMuseRejectsOverlengthBeforeConversion),
         ("local import normalizes to canonical WAV", LocalNormalizes),
+        ("a Microsoft MAI import sends WAV for a container it cannot read", AzureMaiGetsWav),
         ("import snapshots mode before asynchronous preflight", ModeSnapshot),
         ("readiness failure prevents expensive import", EarlyReadinessFailure),
         ("provider cap rejects before copy", CapRejectsBeforeCopy),
@@ -198,6 +199,27 @@ async Task LocalNormalizes()
     Assert(normalizer.Calls == 1 && string.Equals(Path.GetExtension(transcriber.Path), ".wav", StringComparison.OrdinalIgnoreCase),
         "local import did not use canonical WAV normalization");
     Assert(File.Exists(source), "local import deleted the user's original");
+}
+
+// A Microsoft MAI mode sent the M4A as it was, and the server refused it.
+async Task AzureMaiGetsWav()
+{
+    foreach (var name in new[] { "meeting.m4a", "meeting.mp3" })
+    {
+        var source = Source(name, [1, 2, 3]);
+        var normalizer = new FakeNormalizer();
+        var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Success("cloud", "Microsoft"));
+        using var fixture = Fixture(source, new Mode
+        {
+            Name = "MAI", ProviderType = "cloud", CloudProvider = "hyperwhisper",
+            CloudAccuracyTier = "azureMaiTranscribe", CloudTranscriptionModel = "mai-transcribe-2", Language = "en",
+        }, transcriber, normalizer);
+        await fixture.ViewModel.TranscribeFileAsync();
+        var converted = name.EndsWith(".m4a", StringComparison.Ordinal);
+        Assert(normalizer.Calls == (converted ? 1 : 0)
+            && Path.GetExtension(transcriber.Path) == (converted ? ".wav" : ".mp3"),
+            $"{name} reached Microsoft MAI as '{Path.GetExtension(transcriber.Path)}' ({fixture.ViewModel.ErrorCode})");
+    }
 }
 
 async Task ModeSnapshot()

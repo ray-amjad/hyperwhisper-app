@@ -11,6 +11,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("cloud credentials and models fail before metadata", CloudReadinessPrecedesMetadata),
     ("HyperWhisper guest device readiness and model fallback match routing", HyperWhisperGuestReadiness),
     ("Azure MAI file transcription accepts both models", AzureMaiAcceptsBothModels),
+    ("Azure MAI gets a WAV copy of a container it cannot read, on both routes", AzureMaiConvertsOtherContainers),
     ("ElevenLabs file transcription accepts Scribe v2 Medical", ElevenLabsAcceptsScribeV2Medical),
     ("ElevenLabs and Mistral file transcription accept Scribe v3 and Voxtral Small Transcribe 3", AcceptsScribeV3AndVoxtralSmall3),
     ("a retired BYOK model id resolves through the alias table before the check", RetiredModelAliasesBeforeCheck),
@@ -108,6 +109,29 @@ static async Task CloudByteLimits()
 // was added to it, selecting v2 in the Mode editor made file transcription fail
 // with `file_preflight.model_unsupported` while dictation on the same mode
 // worked. Both ids must be accepted, and an id neither model uses must not be.
+static async Task AzureMaiConvertsOtherContainers()
+{
+    foreach (var target in new FileTranscriptionTarget[]
+    {
+        new(FileTranscriptionRoute.Cloud, "mai-transcribe-2", CloudProvider: CloudTranscriptionProvider.AzureMai),
+        new(FileTranscriptionRoute.Cloud, "mai-transcribe-2", CloudProvider: CloudTranscriptionProvider.HyperWhisperCloud,
+            CloudCatalogTier: "azureMaiTranscribe"),
+    })
+        foreach (var (file, converted) in new[]
+        {
+            ("a.m4a", true), ("a.M4A", true), ("a.ogg", true), ("a.webm", true), ("a.wav", false), ("a.mp3", false), ("a.flac", false),
+        })
+        {
+            var result = await Service(new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) }, account: true)
+                .ValidateAsync(file, target);
+            Assert(result.IsSuccess && result.RequiresNormalization == converted,
+                $"{file} on {target.CloudProvider}: conversion is {result.RequiresNormalization}, expected {converted}");
+        }
+    var other = await Service(new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) }, account: true).ValidateAsync(
+        "a.m4a", new(FileTranscriptionRoute.Cloud, "", CloudProvider: CloudTranscriptionProvider.HyperWhisperCloud, CloudCatalogTier: "groqWhisper"));
+    Assert(!other.RequiresNormalization, "another Cloud model lost its original M4A upload");
+}
+
 static async Task AzureMaiAcceptsBothModels()
 {
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
