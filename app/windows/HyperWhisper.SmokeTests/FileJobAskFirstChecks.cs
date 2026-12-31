@@ -76,13 +76,16 @@ internal static class FileJobAskFirstChecks
             Assert(!rig.Gate.IsBusy && !rig.Vm.IsTranscribing && rig.Vm.CanStartOpenedFile, "the gate stayed held");
         }));
 
-        run("file job: the user's own cancel still deletes the row", () => WithRig(rig =>
+        run("file job: the user's own cancel keeps the row and its audio for Retry", () => WithRig(rig =>
         {
             var import = rig.Pick("cancelled.wav");
             var audio = rig.WaitForStart(1);
             rig.Vm.HandleCancelRequest().GetAwaiter().GetResult();
             Wait(import, "the cancelled import");
-            Assert(rig.Rows().Count == 0 && !File.Exists(audio), "the user's cancel kept the row or its audio");
+            var kept = rig.Rows().Single();
+            Assert(kept.Status == TranscriptStatus.Failed && kept.FailedReason == Loc.S("status.fileTranscriptionCancelled")
+                    && File.Exists(audio) && new TranscriptViewModel(kept).CanRetry,
+                $"the cancelled row is {kept.Status}, '{kept.FailedReason}'");
             Assert(!rig.Gate.IsBusy, "the gate stayed held");
         }));
 
@@ -106,7 +109,7 @@ internal static class FileJobAskFirstChecks
             var row = HistoryService.Instance.CreateProcessingTranscript(1.0, rig.Mode.Name, audioFilePath: null);
             row.Text = "finished words";
             row.Status = TranscriptStatus.Completed;
-            MainViewModel.KeepReplacedImport(row);
+            HistoryService.Instance.KeepCancelledFileJob(row);
             var saved = rig.Rows().Single();
             Assert(saved.Status == TranscriptStatus.Completed && saved.Text == "finished words" && saved.FailedReason == null,
                 $"the finished row became {saved.Status}, '{saved.Text}'");

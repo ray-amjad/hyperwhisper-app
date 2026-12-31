@@ -366,10 +366,9 @@ public partial class MainViewModel
         bool isCancelled = false;
         var transcriptionCts = new CancellationTokenSource();
         _activeTranscriptionCts = transcriptionCts;
-        var transcriptDeleted = false;
 
-        // Another file job took this one's place. A cancel the user made first wins, and
-        // deletes the row. Runs at once when it already happened during the model load.
+        // Another file job took this one's place. A cancel the user made first wins. Runs at
+        // once when it already happened during the model load.
         var replaced = false;
         using var replacement = ticket.Token.Register(() =>
         {
@@ -597,24 +596,7 @@ public partial class MainViewModel
                 StatusText = CancelledStatusText(cancelledFileTranscription: true);
             }
 
-            if (transcript != null)
-            {
-                KeepReplacedImport(transcript);
-
-                // The encode cannot be stopped part-way (#1499): point the row at the M4A
-                // when it ends. Never throws.
-                if (compression != null)
-                {
-                    _ = FinishRecordingCompressionAsync(
-                        compression, transcript.Id,
-                        HistoryService.Instance.UpdateAudioFilePath,
-                        HistoryService.Instance.DeleteAudioFile);
-                }
-            }
-            else if (!string.IsNullOrEmpty(permanentPath))
-            {
-                HistoryService.Instance.DeleteAudioFile(permanentPath);
-            }
+            KeepStoppedFileJob(transcript, permanentPath, compression);
         }
         catch (OperationCanceledException) when (transcriptionCts.IsCancellationRequested || isCancelled)
         {
@@ -624,33 +606,7 @@ public partial class MainViewModel
             // "Recording cancelled" would describe something that did not happen (#506).
             StatusText = CancelledStatusText(cancelledFileTranscription: true);
 
-            if (transcript != null)
-            {
-                // A delete SQLite refused (#974) keeps the row, as main did: the failed
-                // Result leaves transcriptDeleted false, so the finally safety net marks the
-                // row terminal. HistoryService already logged it.
-                var deleteResult = HistoryService.Instance.DeleteTranscript(transcript.Id);
-                transcriptDeleted = deleteResult.IsSuccess && deleteResult.Value;
-
-                // Cancelled while the M4A compression ran (#1499). The encode cannot be
-                // stopped part-way and holds the WAV open, so the delete above could not
-                // remove it. Clean up once it ends: both files if the row went, else
-                // point the kept row at the M4A. Both helpers never throw.
-                if (compression != null && permanentPath != null)
-                {
-                    _ = transcriptDeleted
-                        ? DeleteRecordingAfterCompressionAsync(
-                            compression, permanentPath, HistoryService.Instance.DeleteAudioFile)
-                        : FinishRecordingCompressionAsync(
-                            compression, transcript.Id,
-                            HistoryService.Instance.UpdateAudioFilePath,
-                            HistoryService.Instance.DeleteAudioFile);
-                }
-            }
-            else if (!string.IsNullOrEmpty(permanentPath))
-            {
-                HistoryService.Instance.DeleteAudioFile(permanentPath);
-            }
+            KeepStoppedFileJob(transcript, permanentPath, compression);
         }
         catch (Exception ex)
         {
@@ -707,13 +663,9 @@ public partial class MainViewModel
             // The silence-trimmed scratch copy ends with the transcription, however it ended.
             SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
 
-            // SAFETY NET: Ensure the transcript is never left stuck in Processing.
-            // The isCancelled early-returns above bail out without writing a terminal
-            // status, which would leave the History row spinning forever.
-            if (!transcriptDeleted)
-            {
-                EnsureTranscriptTerminalStatus(transcript);
-            }
+            // SAFETY NET: Ensure the transcript is never left stuck in Processing, which
+            // would leave the History row spinning forever.
+            EnsureTranscriptTerminalStatus(transcript);
 
             if (convertedTempPath != null && convertedTempPath != permanentPath && File.Exists(convertedTempPath))
             {
@@ -746,27 +698,28 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// The row of an import another file job replaced stays in History, with its audio for
-    /// Retry: failed as cancelled, or completed when its text had already arrived. The user's
-    /// own Cancel deletes the row instead. Never throws.
+    /// A file job that was cancelled, or replaced by another one, keeps its History row with
+    /// the audio for Retry (<see cref="HistoryService.KeepCancelledFileJob"/>). Without a row
+    /// nothing names the saved audio, so it goes. Never throws.
     /// </summary>
-    internal static void KeepReplacedImport(Transcript transcript)
+    private static void KeepStoppedFileJob(Transcript? transcript, string? savedAudio, Task<string?>? compression)
     {
-        if (transcript.Status != TranscriptStatus.Completed)
+        if (transcript == null)
         {
-            var reason = CancelledStatusText(cancelledFileTranscription: true);
-            transcript.Status = TranscriptStatus.Failed;
-            transcript.FailedReason = reason;
-            transcript.Text = reason;
+            if (!string.IsNullOrEmpty(savedAudio)) HistoryService.Instance.DeleteAudioFile(savedAudio);
+            return;
         }
 
-        try
+        HistoryService.Instance.KeepCancelledFileJob(transcript);
+
+        // The encode cannot be stopped part-way (#1499): point the row at the M4A when it
+        // ends, or delete the M4A when the row went.
+        if (compression != null)
         {
-            HistoryService.Instance.UpdateTranscript(transcript, keepLiveAudioPath: true);
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Warn($"KeepReplacedImport: Failed to save transcript {transcript.Id}: {ex.Message}");
+            _ = FinishRecordingCompressionAsync(
+                compression, transcript.Id,
+                HistoryService.Instance.UpdateAudioFilePath,
+                HistoryService.Instance.DeleteAudioFile);
         }
     }
 

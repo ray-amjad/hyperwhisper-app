@@ -13030,16 +13030,6 @@ internal static class Program
                 await MainViewModel.FinishRecordingCompressionAsync(
                     Task.FromResult<string?>("c.m4a"), id,
                     (_, _) => throw new InvalidOperationException("database is locked"), deleted.Add);
-
-                // Cancelled file job whose row went: both files go once the encode ends.
-                deleted.Clear();
-                await MainViewModel.DeleteRecordingAfterCompressionAsync(
-                    Task.FromResult<string?>("d.m4a"), "d.wav", deleted.Add);
-                Assert(deleted.SequenceEqual(new[] { "d.m4a", "d.wav" }), $"deleted [{string.Join(", ", deleted)}]");
-                deleted.Clear();
-                await MainViewModel.DeleteRecordingAfterCompressionAsync(
-                    Task.FromResult<string?>(null), "e.wav", deleted.Add);
-                Assert(deleted.SequenceEqual(new[] { "e.wav" }), "a failed encode's kept WAV was orphaned");
             });
 
             Run("history: UpdateAudioFilePath re-points only the audio path, and reports a removed row — issue #1499", () =>
