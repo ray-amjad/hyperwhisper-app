@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Greška transkripcije</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Riječi ove godine</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zaboravili ste licencni ključ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Idi na portal za kupce</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Nema dostupnih nedavnih ažuriranja</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Nema dostupnih bilješki o izdanju</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Verzija {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Dodajte svoj {0} API ključ kako biste omogućili odabrani način.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Dodaj API ključ</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Preuzeti lokalne modele?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} vaših vraćenih načina rada koristi AI modele na uređaju koji još nisu preuzeti.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Preuzmi sve</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Odbaci</value>
+  </data>
 </root>

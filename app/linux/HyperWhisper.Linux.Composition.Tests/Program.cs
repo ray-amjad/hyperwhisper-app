@@ -26,6 +26,8 @@ using System.Diagnostics;
 
 // A real Avalonia window needs a real windowing platform, and Avalonia allows one per process, so
 // the #1629 render test re-runs this harness under xvfb-run in this mode.
+// Before any window: no test asks a real server which version is out.
+HyperWhisper.Linux.LinuxDesktopServices.ReleaseTransport = new FakeReleases();
 if (args is [ModeEditorEngineSwitchRenderTests.ProbeArgument])
 {
     Environment.Exit(await ModeEditorEngineSwitchRenderTests.RunProbeAsync());
@@ -149,6 +151,10 @@ if (args is [ShellToastRepeatRenderTests.ProbeArgument])
 if (args is [HistoryStatusRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryStatusRenderTests.RunProbe());
+}
+if (args is [var homeAccountProbe] && homeAccountProbe.StartsWith(HomeAccountRenderTests.ProbePrefix, StringComparison.Ordinal))
+{
+    Environment.Exit(HomeAccountRenderTests.RunProbe(homeAccountProbe));
 }
 if (args is [GettingStartedRenderTests.ProbeArgument])
 {
@@ -288,6 +294,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a repeated shell failure and a failed Copy account key click toast every time (#1272, #1260)", ShellToastRepeatRenderTests.RunAsync),
     ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
     ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
+    ("Home shows what is new in each release, and an error with a Retry when they cannot be read", HomeAccountRenderTests.ReleaseNotesAsync),
+    ("Home names the provider whose key the selected mode is missing", HomeAccountRenderTests.MissingKeyAsync),
+    ("Ctrl+comma opens Settings, and the app opens on the page it was left on", HomeAccountRenderTests.PagesAsync),
+    ("an update check tells, opens nothing by itself, and Skip This Version holds", HomeAccountRenderTests.UpdatesAsync),
+    ("a restore whose modes lack their models offers to download them", HomeAccountRenderTests.RestoredModelsAsync),
+    ("the signed-out Account page leads to a lost key", HomeAccountRenderTests.LostKeyAsync),
     ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
     ("command-line arguments become full paths; options and unsupported items do not (#656)", OpenedFilesTests.ArgumentsBecomeFullPaths),
     ("opened files run one at a time in order, once the app is ready (#656)", OpenedFilesTests.OneAtATimeInOrder),
@@ -886,6 +898,17 @@ static async Task LifecycleDiagnosticsAreContentFree()
         () => false,
         (_, _) => throw new InvalidOperationException("disabled writer was invoked"));
     await disabled.ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Started);
+
+    // The readable log stays on this computer, so the error-reports switch does not empty it.
+    var directory = Directory.CreateTempSubdirectory("hw-lifecycle-log");
+    try
+    {
+        await new LinuxLifecycleDiagnostics(() => false, (_, _) => throw new InvalidOperationException("disabled writer was invoked"),
+            new DiagnosticTextLog(directory.FullName)).ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Failed);
+        Assert(File.ReadAllText(Path.Combine(directory.FullName, DiagnosticTextLog.FileName)).TrimEnd().EndsWith("Error Audio: Failed", StringComparison.Ordinal),
+            "the readable log was empty with error reports off");
+    }
+    finally { directory.Delete(recursive: true); }
 }
 
 static async Task TypedTrayActionsRouteSafely()

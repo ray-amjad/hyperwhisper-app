@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Afritunar villa</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Orð þetta ár</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Gleymdirðu leyfislyklinum þínum?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Fara í viðskiptavinasvæði</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Engar nýlegar uppfærslur tiltækar</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Engar útgáfuupplýsingar tiltækar</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Útgáfa {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Bættu við {0} API lykilnum þínum til að virkja valinn ham.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Bæta við API lykli</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Sækja staðbundin líkön?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} af endurheimtu hömunum þínum nota gervigreindarlíkön í tækinu sem hafa ekki verið sótt.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Hlaða öllu niður</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Loka</value>
+  </data>
 </root>

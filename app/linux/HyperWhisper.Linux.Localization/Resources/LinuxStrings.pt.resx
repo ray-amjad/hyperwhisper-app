@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Erro de Transcrição</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Palavras este ano</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Esqueceu sua chave de licença?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Ir para portal do cliente</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Nenhuma atualização recente disponível</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Nenhuma nota de lançamento disponível</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versão {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Adicione sua chave de API {0} para ativar o modo selecionado.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Adicionar Chave de API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Transferir modelos locais?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dos modos restaurados usam modelos de IA no dispositivo que ainda não foram transferidos.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Transferir tudo</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
 </root>

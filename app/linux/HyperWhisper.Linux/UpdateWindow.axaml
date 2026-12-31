@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:HyperWhisper.Linux"
+        TextOptions.TextRenderingMode="Antialias"
+        x:Class="HyperWhisper.Linux.UpdateWindow"
+        FontFamily="{StaticResource HwUiFont}"
+        FlowDirection="{ReflectionBinding FlowDirection, Source={StaticResource Localization}}"
+        Title="{ReflectionBinding [update.available.title], Source={StaticResource Localization}}"
+        Width="480" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
+  <StackPanel Margin="20" Spacing="4">
+    <TextBlock Text="{ReflectionBinding [update.available.subtitle], Source={StaticResource Localization}}" Classes="rowTitle" TextWrapping="Wrap"/>
+    <TextBlock x:Name="UpdateVersionText" FontSize="13"/>
+    <TextBlock x:Name="UpdateCurrentText" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" TextWrapping="Wrap"/>
+    <StackPanel x:Name="UpdateNotes" IsVisible="False" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{ReflectionBinding [update.available.releaseNotes], Source={StaticResource Localization}}" Classes="rowTitle"/>
+      <Border Classes="card" Padding="12"><ScrollViewer MaxHeight="220"><local:ReleaseNotesView x:Name="UpdateNotesList" Margin="0,0,12,0"/></ScrollViewer></Border>
+    </StackPanel>
+    <!-- A WrapPanel: three translated labels can be wider than the window. -->
+    <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button x:Name="UpdateSkipButton" Margin="4" Click="OnSkip"
+              Content="{ReflectionBinding [update.available.skip], Source={StaticResource Localization}}"/>
+      <Button x:Name="UpdateLaterButton" Margin="4" Click="OnLater" IsCancel="True"
+              Content="{ReflectionBinding [update.available.remindLater], Source={StaticResource Localization}}"/>
+      <Button x:Name="UpdateDownloadButton" Classes="accent" Margin="4" Click="OnDownload" IsDefault="True"
+              Content="{ReflectionBinding [settings.models.download], Source={StaticResource Localization}}"/>
+    </WrapPanel>
+  </StackPanel>
+</Window>

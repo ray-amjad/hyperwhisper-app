@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Грешка Транскрипције</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Речи ове године</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Заборавио си лиценцни кључ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Иди на портал за кориснике</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Нема доступних скорашњих ажурирања</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Нема доступних напомена при издању</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Верзија {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Додај свој {0} API кључ да омогућиш изабрани режим.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Додај API Кључ</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Preuzeti lokalne modele?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} vaših vraćenih režima koristi AI modele na uređaju koji još nisu preuzeti.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Preuzmi sve</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Odbaci</value>
+  </data>
 </root>

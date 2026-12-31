@@ -456,7 +456,7 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
             _allItems.Add(row);
         }
         ApplyView();
-        DownloadCommand = new AsyncCommand(_ => DownloadAsync(), _ => Selected is { Model: not null, Installed: false });
+        DownloadCommand = new AsyncCommand(_ => DownloadAsync(), _ => !_downloadingSeveral && Selected is { Model: not null, Installed: false });
         CancelCommand = new AsyncCommand(_ => { _download?.Cancel(); return Task.CompletedTask; }, _ => _download is not null);
         DeleteCommand = new AsyncCommand(_ => DeleteAsync(), _ => Selected is { Model: not null, Installed: true });
         RefreshReadinessCommand = new AsyncCommand(_ => RefreshSelectedReadinessAsync(), _ => Selected is not null && _readiness is not null);
@@ -623,9 +623,37 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     public ICommand DeleteCommand { get; }
     public ICommand RefreshReadinessCommand { get; }
     public ICommand RefreshVisibleReadinessCommand { get; }
-    public async Task DownloadAsync()
+    public Task DownloadAsync() => DownloadAsync(Selected);
+
+    private bool _downloadingSeveral;
+
+    /// <summary>
+    /// Downloads these models one after the other. The rows show the progress; a cancelled download
+    /// ends the rest, and a failed one does not.
+    /// </summary>
+    public async Task DownloadAsync(IReadOnlyList<ManagedModel> models)
     {
-        var target = Selected;
+        ArgumentNullException.ThrowIfNull(models);
+        if (_downloadingSeveral || _download is not null) return;
+        _downloadingSeveral = true;
+        RaiseCommands();
+        try
+        {
+            foreach (var model in models)
+            {
+                await DownloadAsync(RowsFor(model).FirstOrDefault(row => !row.Installed));
+                if (Status.ErrorCode == "models.cancelled") return;
+            }
+        }
+        finally
+        {
+            _downloadingSeveral = false;
+            RaiseCommands();
+        }
+    }
+
+    private async Task DownloadAsync(ManagedModelViewModel? target)
+    {
         if (target?.Model is not { } model) return;
         _download?.Dispose();
         var download = new CancellationTokenSource();

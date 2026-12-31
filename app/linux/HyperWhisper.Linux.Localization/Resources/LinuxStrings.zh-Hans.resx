@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>转写错误</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年的字数</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>忘记许可证密钥？</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>前往客户门户</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>暂无更新</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>暂无版本说明</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>添加你的 {0} API 密钥以启用所选模式。</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>添加 API 密钥</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>要下载本地模型吗？</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>在已恢复的模式中，有 {0} 个使用了尚未下载的设备端 AI 模型。</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下载</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>忽略</value>
+  </data>
 </root>

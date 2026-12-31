@@ -268,10 +268,10 @@ static void LinuxSpecificFallbackIsExplicit()
     {
         var culture = CultureInfo.GetCultureInfo(cultureName);
         using var bridge = new AvaloniaLocalizationBridge(culture);
-        True(!AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture).Contains("linux.update.instructions"),
+        True(!AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture).Contains("linux.empty.modes.title"),
             $"{cultureName} unreviewed Linux-only key was marked translated");
-        Equal("Updates come from your distribution's package manager, not from HyperWhisper.",
-            bridge.GetRequired("linux.update.instructions"), $"{cultureName} invariant fallback");
+        Equal("No modes yet",
+            bridge.GetRequired("linux.empty.modes.title"), $"{cultureName} invariant fallback");
     }
 
     using var arabic = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("ar"));
@@ -337,9 +337,10 @@ static void SettingsPagesMatchWindowsSurface()
     True(!source.Contains("SettingsLanguageInput", StringComparison.Ordinal),
         "the default-language box is back; Windows picks a language per mode, not per app");
 
-    True(!source.Contains("Settings.AutoUpdateEnabled", StringComparison.Ordinal)
-        && !source.Contains("[settings.general.autoUpdate.", StringComparison.Ordinal),
-        "Linux offers an automatic update check that only its package manager can perform");
+    // The app only reads which version is announced, so the switch is back, with the Windows words.
+    True(source.Contains("Settings.AutoUpdateEnabled", StringComparison.Ordinal)
+        && source.Contains("[settings.general.autoUpdate.title]", StringComparison.Ordinal),
+        "the switch for the automatic update check is missing");
 
     // Copy that names another platform is worse than no copy. The shared
     // settings.output.hideClipboardHistory.subtitle says "Windows clipboard history", so the page

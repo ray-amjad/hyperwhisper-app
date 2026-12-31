@@ -99,6 +99,19 @@
           </Grid>
         </Border>
 
+        <!-- The selected mode transcribes with the user's own provider, and that provider has no key. -->
+        <Border x:Name="HomeKeyPrompt" Classes="warningBanner" DataContext="{Binding KeyPrompt}" x:DataType="vm:ModeKeyPromptViewModel"
+                IsVisible="{Binding IsVisible, FallbackValue=False, TargetNullValue=False}">
+          <StackPanel>
+            <TextBlock Text="{ReflectionBinding [mode.editor.warning.apiKeyRequired], Source={StaticResource Localization}}"
+                       FontWeight="SemiBold" FontSize="13" Margin="0,0,0,4" Foreground="{DynamicResource HwWarningForegroundBrush}"/>
+            <TextBlock Text="{Binding Provider, Converter={StaticResource ModeKeyPromptConverter}}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource HwWarningForegroundBrush}"/>
+            <Button x:Name="HomeAddKeyButton" Content="{ReflectionBinding [linux.home.apiKey.add], Source={StaticResource Localization}}"
+                    HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0" Click="OnAddModeKey"/>
+          </StackPanel>
+        </Border>
+
         <Border Classes="warningBanner" IsVisible="{Binding HasLowMicVolume}">
           <StackPanel>
             <TextBlock Text="{ReflectionBinding [home.microphone.low.title], Source={StaticResource Localization}}"
@@ -116,10 +129,11 @@
         </Border>
 
         <!-- Stat strip. Windows lays four fixed 132px blocks with a 1px rule between them,
-             not an equal-column grid: the rules are what make it read as one instrument. -->
+             not an equal-column grid: the rules are what make it read as one instrument. The Mac's
+             "Words this year" makes five here, so each block is 116px to keep them on one line. -->
         <Border Classes="card" CornerRadius="12" Padding="20,14" Margin="0,0,0,16">
           <WrapPanel Orientation="Horizontal">
-            <StackPanel Width="132" Margin="0,0,0,10" VerticalAlignment="Center">
+            <StackPanel Width="116" Margin="0,0,0,10" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="0">
                 <TextBlock Text="{Binding AllTime.AverageWordsPerMinute}" Classes="statValue"/>
                 <TextBlock Text="{ReflectionBinding [linux.home.stats.wpm], Source={StaticResource Localization}}" Classes="statValue"/>
@@ -129,23 +143,30 @@
 
             <Border Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource HwBorderBrush}"/>
 
-            <StackPanel Width="132" Margin="0,0,0,10" VerticalAlignment="Center">
+            <StackPanel Width="116" Margin="0,0,0,10" VerticalAlignment="Center">
               <TextBlock Text="{Binding ThisWeek.WordCount}" Classes="statValue"/>
               <TextBlock Text="{ReflectionBinding [home.stats.wordsThisWeek], Source={StaticResource Localization}}" Classes="statCaption"/>
             </StackPanel>
 
             <Border Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource HwBorderBrush}"/>
 
-            <StackPanel Width="132" Margin="0,0,0,10" VerticalAlignment="Center">
+            <StackPanel Width="116" Margin="0,0,0,10" VerticalAlignment="Center">
               <TextBlock Text="{Binding ThisMonth.WordCount}" Classes="statValue"/>
               <TextBlock Text="{ReflectionBinding [home.stats.wordsThisMonth], Source={StaticResource Localization}}" Classes="statCaption"/>
             </StackPanel>
 
             <Border Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource HwBorderBrush}"/>
 
+            <StackPanel Width="116" Margin="0,0,0,10" VerticalAlignment="Center">
+              <TextBlock x:Name="HomeWordsThisYear" Text="{Binding ThisYear.WordCount}" Classes="statValue"/>
+              <TextBlock Text="{ReflectionBinding [linux.home.stats.wordsThisYear], Source={StaticResource Localization}}" Classes="statCaption"/>
+            </StackPanel>
+
+            <Border Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource HwBorderBrush}"/>
+
             <!-- The typing speed the saving is calculated from lives behind this gear, as it
                  does on Windows, rather than as a combo box row under the page. -->
-            <StackPanel Width="132" Margin="0,0,0,10" VerticalAlignment="Center">
+            <StackPanel Width="116" Margin="0,0,0,10" VerticalAlignment="Center">
               <TextBlock Text="{Binding SavedThisWeekMinutes, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=home.stats.minutesValue}"
                          Classes="statValue compact"/>
               <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
@@ -271,41 +292,17 @@
           </Button>
         </StackPanel>
 
-        <!-- RECENT UPDATES
-             Windows keeps the heading on screen always and gates the error card on ReleasesError
-             being non-null (HomePage.xaml:217-227); with a working feed it draws release cards and
-             no error at all. Nothing on Linux reads an appcast yet, so ReleasesError is never set
-             and only the heading shows. The card was unconditional here, which meant every Linux
-             user was permanently told the release notes had failed to load, on a page where
-             Windows shows a list. The card is now wired the way Windows wires it, so it starts
-             working as soon as a feed sets ReleasesError. -->
-        <StackPanel Margin="0,0,0,16">
-          <!-- The heading was drawn unconditionally, so a Linux user saw "Recent Updates" with an
-               empty gap under it on every launch: nothing on Linux reads an appcast, so there are
-               neither release cards nor an error to report. Heading and card now share the one
-               condition. Add the release list's own condition here when a feed lands. -->
-          <StackPanel IsVisible="{Binding HasReleasesError}">
-            <TextBlock Text="{ReflectionBinding [home.recentReleases.title], Source={StaticResource Localization}}" Classes="sectionTitle" Margin="0,0,0,16"/>
-            <Border Classes="card" Margin="0,0,0,12">
-              <StackPanel HorizontalAlignment="Center" Margin="0,8">
-                <TextBlock Text="{ReflectionBinding [home.recentReleases.error], Source={StaticResource Localization}}"
-                           Foreground="{DynamicResource HwTextSecondaryBrush}" HorizontalAlignment="Center"/>
-                <Button Classes="accent" Content="{ReflectionBinding [home.recentReleases.retry], Source={StaticResource Localization}}"
-                        Command="{Binding RefreshCommand}" HorizontalAlignment="Center" Margin="0,8,0,0" Padding="16,6"/>
-              </StackPanel>
-            </Border>
-          </StackPanel>
         <!-- RECORD AND TRANSCRIBE
              Linux needs a visible path to record on a desktop where the global shortcut cannot
              register, and file import has no Windows equivalent either, so neither could simply
              be dropped. It used to sit on the Modes page, which Windows ends at the mode grid
              with no scrollbar; putting it there changed the shape of a page both apps have. Home
-             is the page whose lower half is already Linux's own, so it lands here, last, below
-             Recent Updates and off the first screen.
+             is the page whose lower half is already Linux's own, so it lands here, below Getting
+             Started and above the long Recent Updates list.
              Every value belongs to the shell's Recording view model, so the bindings reach past
              this page's own context. -->
         <TextBlock Text="{ReflectionBinding [linux.ui.record.and.transcribe], Source={StaticResource Localization}}" Classes="sectionTitle"/>
-        <Border Classes="card">
+        <Border Classes="card" Margin="0,0,0,16">
           <StackPanel Spacing="12">
             <!-- Warning: do not put a value converter back on the AudioDevices binding here.
                  `Recording.AudioDevices` is a get-only property over one collection instance that
@@ -334,6 +331,39 @@
             <ProgressBar Minimum="0" Maximum="1" Value="{ReflectionBinding $parent[Window].DataContext.Recording.ImportProgress}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.IsImporting}"/>
           </StackPanel>
         </Border>
+
+        <!-- RECENT UPDATES
+             The five newest releases with their notes, as on the Mac: a loading line, an error with a
+             Retry, an empty line, or the cards. The list is null in a head that reads no notes. -->
+        <StackPanel x:Name="HomeReleases" DataContext="{Binding Releases}" x:DataType="vm:RecentReleasesViewModel">
+          <TextBlock Text="{ReflectionBinding [home.recentReleases.title], Source={StaticResource Localization}}" Classes="sectionTitle" Margin="0,0,0,16"/>
+          <ProgressBar IsVisible="{Binding ShowLoading}" IsIndeterminate="{Binding ShowLoading}" MaxWidth="160" Margin="0,8"/>
+          <Border Classes="card" Margin="0,0,0,12" IsVisible="{Binding HasError}">
+            <StackPanel HorizontalAlignment="Center" Margin="0,8">
+              <TextBlock Text="{ReflectionBinding [home.recentReleases.error], Source={StaticResource Localization}}"
+                         Foreground="{DynamicResource HwTextSecondaryBrush}" HorizontalAlignment="Center"/>
+              <Button x:Name="HomeReleasesRetry" Classes="accent" Content="{ReflectionBinding [home.recentReleases.retry], Source={StaticResource Localization}}"
+                      Command="{Binding RetryCommand}" HorizontalAlignment="Center" Margin="0,8,0,0" Padding="16,6"/>
+            </StackPanel>
+          </Border>
+          <TextBlock IsVisible="{Binding IsEmpty}" Text="{ReflectionBinding [linux.home.updates.empty], Source={StaticResource Localization}}"
+                     Foreground="{DynamicResource HwTextSecondaryBrush}" FontSize="13"/>
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ReleaseCard">
+              <Border Classes="card" Margin="0,0,0,12"><StackPanel Spacing="8">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                  <TextBlock Text="{Binding Version, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=linux.home.updates.version}" Classes="rowTitle" VerticalAlignment="Center"/>
+                  <Border Grid.Column="1" Classes="allDonePill" IsVisible="{Binding IsLatest}">
+                    <TextBlock Text="{ReflectionBinding [home.recentReleases.new], Source={StaticResource Localization}}"/>
+                  </Border>
+                  <TextBlock Grid.Column="3" Text="{Binding Date}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+                </Grid>
+                <local:ReleaseNotesView Bullets="{Binding Bullets}"/>
+                <TextBlock IsVisible="{Binding !HasNotes}" Text="{ReflectionBinding [linux.home.updates.noNotes], Source={StaticResource Localization}}"
+                           FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+              </StackPanel></Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </StackPanel>
       </ScrollViewer>
@@ -975,6 +1005,13 @@
               <TextBlock Text="{ReflectionBinding [settings.general.minimizeToTray.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsMinimizeToTray" IsChecked="{Binding Settings.MinimizeToTray}" VerticalAlignment="Center"/>
+          </Grid></Border>
+          <Border Classes="settingRow"><Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
+            </StackPanel>
+            <CheckBox Grid.Column="1" x:Name="SettingsAutoUpdate" IsChecked="{Binding Settings.AutoUpdateEnabled}" VerticalAlignment="Center"/>
           </Grid></Border>
           <Border Classes="settingRow last"><Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
@@ -2334,6 +2371,13 @@
               <TextBlock Text="{ReflectionBinding [settings.cloud.getCredits.subtitle], Source={StaticResource Localization}}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" Margin="0,2,0,12" TextWrapping="Wrap"/>
               <Button x:Name="AccountPurchaseButton" Classes="accent" Content="{ReflectionBinding [settings.cloud.getCredits.button], Source={StaticResource Localization}}" Command="{Binding PurchaseCommand}" HorizontalAlignment="Left"/>
             </StackPanel></Border>
+            <!-- As on the Mac: the customer portal signs in by email and shows the lost key. -->
+            <Border Classes="card" Margin="0,0,0,20"><Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{ReflectionBinding [linux.settings.license.recovery.prompt], Source={StaticResource Localization}}" FontSize="12"
+                         Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              <Button Grid.Column="1" x:Name="AccountRecoverKeyButton" Margin="12,0,0,0" VerticalAlignment="Center"
+                      Content="{ReflectionBinding [linux.settings.license.recovery.button], Source={StaticResource Localization}}" Command="{Binding ManageCommand}"/>
+            </Grid></Border>
           </StackPanel>
 
           <!-- Windows ends both views with its own last card and nothing after it. Provider API
@@ -2400,18 +2444,15 @@
             <TextBlock Margin="0,2,0,0" Classes="rowSubtitle large"
                        Text="{ReflectionBinding [settings.about.checkUpdates.description], Source={StaticResource Localization}}"/>
           </StackPanel>
-          <!-- Linux never self-updates: the button refreshes what the package manager reports.
-               The caveat is the tooltip and the result is a dialog, because Windows reports its
-               own check in a dialog too and draws nothing under this card. -->
-          <Button Grid.Column="2" x:Name="AboutUpdateRefreshButton" Height="43" MinHeight="43" Padding="14,0" VerticalContentAlignment="Center" Content="{ReflectionBinding [linux.update.refresh], Source={StaticResource Localization}}" Click="OnRefreshPackageStatus" VerticalAlignment="Center"
-                  ToolTip.Tip="{ReflectionBinding [linux.update.instructions], Source={StaticResource Localization}}"/>
+          <!-- The app only reads which version is announced. It never installs: the button in the
+               result opens the download page. -->
+          <Button Grid.Column="2" x:Name="AboutUpdateRefreshButton" Height="43" MinHeight="43" Padding="14,0" VerticalContentAlignment="Center" Content="{ReflectionBinding [settings.about.checkUpdates], Source={StaticResource Localization}}" Click="OnCheckForUpdates" VerticalAlignment="Center"/>
         </Grid></Border>
 
         <!-- Windows ends the page at the Check for Updates card, with nothing after it. The
              five-line Linux text dump that used to follow is gone: the version is already on the
              identity card, the diagnostics privacy note is now the Export Diagnostics button's
-             tooltip, and the package-manager caveat and the refresh result are now the Check for
-             Updates button's tooltip and a dialog — which is how Windows reports a check too. -->
+             tooltip, and the result of an update check is a dialog, which is how Windows reports it. -->
       </StackPanel></ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>

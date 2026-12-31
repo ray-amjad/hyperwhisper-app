@@ -94,6 +94,19 @@ public sealed class ProviderNeedsKeyConverter(AvaloniaLocalizationBridge localiz
         => throw new NotSupportedException();
 }
 
+/// <summary>Home's "Add your OpenAI API key to enable the selected mode.", from the provider's id.</summary>
+public sealed class ModeKeyPromptConverter(AvaloniaLocalizationBridge localization, OptionLabelConverter labels)
+    : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string id
+            ? localization.Format("linux.home.apiKey.missing", labels.Convert(id, typeof(string), "provider.", culture))
+            : string.Empty;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 /// <summary>
 /// "en" becomes "English" and an empty code becomes the automatic string, exactly as the Windows
 /// LanguageCodeToDisplayNameConverter does on a mode card. The names come from the shared core,

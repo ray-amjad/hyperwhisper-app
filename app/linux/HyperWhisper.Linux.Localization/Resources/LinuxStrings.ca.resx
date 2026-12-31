@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Error de transcripció</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Paraules enguany</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Heu oblidat la vostra clau de llicència?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Anar al portal del client</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>No hi ha actualitzacions recents disponibles</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>No hi ha notes de la versió disponibles</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versió {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Afegiu la vostra clau API de {0} per activar el mode seleccionat.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Afegir clau API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Vols baixar els models locals?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dels modes restaurats utilitzen models d'IA locals que encara no s'han baixat.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Baixar-ho tot</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
 </root>

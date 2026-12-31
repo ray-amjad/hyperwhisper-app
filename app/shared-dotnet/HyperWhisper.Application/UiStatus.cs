@@ -10,6 +10,8 @@ public sealed class UiStatus : ViewModelBase
     public string Message { get => _message; private set => Set(ref _message, value); }
     public string? ErrorCode { get => _errorCode; private set { if (Set(ref _errorCode, value)) Notify(nameof(HasError)); } }
     public bool HasError => ErrorCode != null;
+    /// <summary>The last failure before translation, for the log: support reads English.</summary>
+    public string? FailureMessage { get; private set; }
 
     /// <summary>
     /// Raised by every <see cref="Failure"/>, once the code and message are both written. PropertyChanged
@@ -25,7 +27,7 @@ public sealed class UiStatus : ViewModelBase
     public void Success(string message, string? code = null) { IsBusy = false; ErrorCode = null; Message = Text(code, message); }
     public void Failure(string code, string message, string? detail = null)
     {
-        IsBusy = false; ErrorCode = code;
+        IsBusy = false; ErrorCode = code; FailureMessage = message;
         Message = Text(code, message) + (detail is null ? "" : " " + detail);
         FailureWritten?.Invoke(this, EventArgs.Empty);
     }

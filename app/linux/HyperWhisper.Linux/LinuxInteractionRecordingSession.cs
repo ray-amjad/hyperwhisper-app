@@ -236,6 +236,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
             }
             reportResult?.Invoke(result);
+            if (result.Failure is { } failure) NoteFailure(failure, result.WorkflowErrorCode);
             if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
@@ -380,6 +381,19 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     // Every other workflow failure keeps the one transcription-failed code.
     internal static string FailureCodeFor(string? workflowErrorCode) =>
         workflowErrorCode == "workflow.no_speech" ? workflowErrorCode : "workflow.transcription_failed";
+
+    // The provider's or the engine's own words. The status bar gets one general line for most of these.
+    private void NoteFailure(PortableTranscriptionFailure failure, string? workflowErrorCode)
+    {
+        if (failure.Code == PortableTranscriptionErrorCode.Cancelled) return;
+        var mode = _viewModel.Modes.Selected;
+        var engine = mode is null ? "no mode"
+            : string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase)
+                ? $"cloud {mode.CloudProvider} {mode.CloudTranscriptionModel}"
+                : $"on-device {mode.LocalEngine} {(string.IsNullOrWhiteSpace(mode.LocalParakeetModel) ? mode.Model : mode.LocalParakeetModel)}";
+        _diagnostics?.Note(DiagnosticSeverity.Error, "Transcription",
+            $"{failure.Code} {workflowErrorCode} ({engine.TrimEnd()}): {failure.Message}");
+    }
 
     private Task ReportAsync(DiagnosticComponent component, DiagnosticOutcome outcome) =>
         _diagnostics?.ReportAsync(component, outcome) ?? Task.CompletedTask;

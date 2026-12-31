@@ -40,6 +40,7 @@ try
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
+    await HomeAccountTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "home-account"));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
@@ -1716,7 +1717,7 @@ try
     using (var archive = ZipFile.OpenRead(diagnosticsArchive))
         Assert(about.Status.Message.Contains("exported", StringComparison.OrdinalIgnoreCase)
             && archive.Entries.Select(entry => entry.FullName).Order().SequenceEqual(
-                new[] { "capabilities.json", "logs/events.jsonl", "system.json" }),
+                new[] { "capabilities.json", "logs/events.jsonl", "logs/hyperwhisper.log", "system.json" }),
             "about diagnostics did not enforce the exact archive allowlist");
 
     // #2391: the shell hands the head's real version (the one About shows) to backup export,
