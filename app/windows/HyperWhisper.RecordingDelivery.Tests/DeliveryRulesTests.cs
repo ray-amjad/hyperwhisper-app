@@ -15,5 +15,13 @@ internal static class DeliveryRulesTests
             Equal(ClipboardAfterDelivery.LeaveAsIs, DeliveryRules.ClipboardAfter(SmartPasteResult.SecureFieldSkipped), "password field");
             Equal(ClipboardAfterDelivery.RestoreUserContent, DeliveryRules.ClipboardAfter(SmartPasteResult.Failed), "nothing written");
         });
+
+        run("recording bar after delivery: it stays only while the text is on the clipboard and nowhere else", () =>
+        {
+            That(DeliveryRules.BarStays(SmartPasteResult.CopiedToClipboard), "it closed on text that was not pasted");
+            That(DeliveryRules.BarStays(SmartPasteResult.SecureFieldSkipped), "it closed on a password field");
+            That(!DeliveryRules.BarStays(SmartPasteResult.Pasted), "it stayed after a paste");
+            That(!DeliveryRules.BarStays(SmartPasteResult.Failed), "it stayed with nothing to copy");
+        });
     }
 }

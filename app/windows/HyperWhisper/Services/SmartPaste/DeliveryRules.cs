@@ -34,4 +34,11 @@ internal static class DeliveryRules
         SmartPasteResult.SecureFieldSkipped => ClipboardAfterDelivery.LeaveAsIs,
         _ => ClipboardAfterDelivery.RestoreUserContent,
     };
+
+    /// <summary>
+    /// Whether the recording bar stays, with Copy and Close, until the user closes it or
+    /// records again: the text is on the clipboard and nowhere else (macOS transcriptionPasteFailed).
+    /// </summary>
+    internal static bool BarStays(SmartPasteResult result) =>
+        result is SmartPasteResult.CopiedToClipboard or SmartPasteResult.SecureFieldSkipped;
 }

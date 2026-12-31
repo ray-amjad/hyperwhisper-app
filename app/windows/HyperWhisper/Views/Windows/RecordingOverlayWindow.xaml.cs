@@ -115,6 +115,12 @@ public partial class RecordingOverlayWindow : Window
     /// </summary>
     public event EventHandler? CancelDismissed;
 
+    /// <summary>Copy was clicked: put the text that was not pasted on the clipboard again.</summary>
+    public event EventHandler? CopyRequested;
+
+    /// <summary>Close was clicked on a bar that stays.</summary>
+    public event EventHandler? CloseRequested;
+
     /// <summary>
     /// Tracks whether the cancel confirmation UI is currently visible.
     /// Used for keyboard event routing.
@@ -133,6 +139,9 @@ public partial class RecordingOverlayWindow : Window
     /// LocationChanged fires per-pixel, so we coalesce writes with a short delay.
     /// </summary>
     private DispatcherTimer? _positionSaveTimer;
+
+    /// <summary>Puts "Copy" back on the Copy button after "Copied!".</summary>
+    private DispatcherTimer? _copiedLabelTimer;
 
     /// <summary>
     /// Event handler for mode selection changes.
@@ -458,8 +467,8 @@ public partial class RecordingOverlayWindow : Window
     }
 
     /// <summary>
-    /// Shows copied state (blue clipboard icon).
-    /// Used when text was copied to clipboard but not pasted (e.g., password field detected).
+    /// The text was not pasted (no text field, a password field, auto-paste off). The bar
+    /// stays with Copy and Close until the user closes it or records again.
     /// </summary>
     public void ShowCopied()
     {
@@ -474,10 +483,34 @@ public partial class RecordingOverlayWindow : Window
             _animationTimer.Stop();
             _spinnerStoryboard?.Stop();
             RefreshMicSilenceWarning();
+            // The text is on the clipboard already: say so first, then offer Copy.
+            ConfirmCopied();
         });
 
         LoggingService.Debug("RecordingOverlayWindow: Showing copied state");
     }
+
+    /// <summary>Shows "Copied!" on the Copy button for 1.5 seconds, as on macOS.</summary>
+    public void ConfirmCopied()
+    {
+        CopyButton.Content = Loc.S("recording.copy.copied");
+        if (_copiedLabelTimer == null)
+        {
+            _copiedLabelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            _copiedLabelTimer.Tick += (_, _) =>
+            {
+                _copiedLabelTimer.Stop();
+                CopyButton.Content = Loc.S("common.copy");
+            };
+        }
+
+        _copiedLabelTimer.Stop();
+        _copiedLabelTimer.Start();
+    }
+
+    private void CopyButton_Click(object sender, RoutedEventArgs e) => CopyRequested?.Invoke(this, EventArgs.Empty);
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Hides the overlay.
@@ -775,6 +808,7 @@ public partial class RecordingOverlayWindow : Window
         _animationTimer.Stop();
         _spinnerStoryboard?.Stop();
         _positionSaveTimer?.Stop();
+        _copiedLabelTimer?.Stop();
         _desktopFollower.Dispose();
 
         // Unsubscribe from mode events to prevent memory leaks

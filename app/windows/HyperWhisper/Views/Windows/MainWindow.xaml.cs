@@ -387,6 +387,13 @@ public partial class MainWindow : Window
         _recordingOverlay.EscapePressed += async (s, e) =>
             await _viewModel.HandleCancelRequestCommand.ExecuteAsync(null);
 
+        // COPY / CLOSE: the bar stays while its text was not pasted
+        _recordingOverlay.CopyRequested += (s, e) =>
+        {
+            if (_viewModel.CopyUndeliveredText()) _recordingOverlay.ConfirmCopied();
+        };
+        _recordingOverlay.CloseRequested += (s, e) => _viewModel.CloseUndeliveredText();
+
         // CANCEL CONFIRMED: User clicked Yes or pressed Enter on confirmation
         _recordingOverlay.CancelConfirmed += async (s, e) =>
             await _viewModel.ConfirmCancelRecordingCommand.ExecuteAsync(null);

@@ -10,6 +10,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.Transcription;
 using HyperWhisper.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,6 +67,24 @@ internal static class RecordingDeliveryChecks
             rig.Dictate();
             Assert(looks == 2 && rig.Transcribed.Count == 1 && rig.Toasts.Count == 0,
                 $"{looks} looks, {rig.Transcribed.Count} transcriptions, {rig.Toasts.Count} messages");
+        }));
+
+        run("dictation: the bar stays with its text when nothing was pasted, and closes by itself after a paste", () => WithRig(rig =>
+        {
+            var (shown, timed, hidden) = (0, 0, 0);
+            rig.Vm.ShowCopiedRequested += (_, _) => shown++;
+            rig.Vm.HideOverlayAfterHoldRequested += (_, _) => timed++;
+            rig.Vm.HideOverlayRequested += (_, _) => hidden++;
+
+            rig.PasteResult = SmartPasteResult.CopiedToClipboard;
+            rig.Dictate();
+            Assert((shown, timed, hidden) == (1, 0, 0), $"not pasted: shown {shown}, timed {timed}, hidden {hidden}");
+            rig.Vm.CloseUndeliveredText();
+            Assert(hidden == 1, "Close did not hide the bar");
+
+            rig.PasteResult = SmartPasteResult.Pasted;
+            rig.Dictate();
+            Assert((shown, timed, hidden) == (1, 1, 1), $"pasted: shown {shown}, timed {timed}, hidden {hidden}");
         }));
     }
 

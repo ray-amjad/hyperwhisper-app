@@ -2461,6 +2461,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _recordingModeChanged = false;
+        _undeliveredText = null;
         IsRecording = true;
         ShowJobStatus("recording.state.recording");
         SoundEffectsService.Instance.PlayStartSound();
@@ -3033,6 +3034,8 @@ public partial class MainViewModel : ViewModelBase
             string spacedText = PrepareInsertText(recordingMode, result);
             var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
+            _undeliveredText = DeliveryRules.BarStays(pasteResult) ? spacedText : null;
+
             // CLIPBOARD PRESERVATION - STEP 2: bring the user's clipboard back, but only
             // after a real paste. Text that was not pasted stays for a manual Ctrl+V.
             switch (DeliveryRules.ClipboardAfter(pasteResult))
@@ -3070,7 +3073,7 @@ public partial class MainViewModel : ViewModelBase
             }
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Paste done, history save attempted");
 
-            // The success/copied state holds for its 400/500 ms on a deferred hide,
+            // The success state holds for its 400 ms on a deferred hide,
             // NOT on an await here: an await kept the hotkey blocked until the
             // animation ended and dropped a quick second dictation (#983). The
             // finally below now runs at once, and the overlay's next show cancels the hide.
@@ -3284,8 +3287,30 @@ public partial class MainViewModel : ViewModelBase
 
         var show = endState.Kind == OverlayEndKind.Success ? ShowSuccessRequested : ShowCopiedRequested;
         show?.Invoke(this, EventArgs.Empty);
-        HideOverlayAfterHoldRequested?.Invoke(this, endState.Hold);
+        if (endState.Hold is { } hold) HideOverlayAfterHoldRequested?.Invoke(this, hold);
         return true;
+    }
+
+    /// <summary>The text the recording bar's Copy button puts on the clipboard; null when it was pasted.</summary>
+    private string? _undeliveredText;
+
+    /// <summary>
+    /// Copy on the recording bar: puts the text that was not pasted on the clipboard again,
+    /// also after the user copied something else. False when Windows refused the copy.
+    /// </summary>
+    public bool CopyUndeliveredText()
+    {
+        if (_undeliveredText is not { } text || _pasteService?.CopyToClipboard(text) != true) return false;
+
+        _pasteService.KeepTranscriptOnClipboard();
+        return true;
+    }
+
+    /// <summary>Close on the recording bar. The text stays on the clipboard and in History.</summary>
+    public void CloseUndeliveredText()
+    {
+        _undeliveredText = null;
+        HideOverlayRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

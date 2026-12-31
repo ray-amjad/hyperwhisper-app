@@ -8035,14 +8035,14 @@ internal static class Program
             // after the paste. The fake delay lets each case decide when the hold
             // ends; the context is detached because an await posted to a leftover
             // WPF context would never run in this console harness.
-            Run("DeferredOverlayHide keeps the success and copied holds main used (#983)", () =>
+            Run("DeferredOverlayHide holds the success tick and keeps text that was not pasted (#983)", () =>
             {
                 Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.Pasted) == new OverlayEndState(OverlayEndKind.Success, TimeSpan.FromMilliseconds(400)),
                     "a paste no longer shows the success tick for 400 ms");
-                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.CopiedToClipboard) == new OverlayEndState(OverlayEndKind.Copied, TimeSpan.FromMilliseconds(500)),
-                    "a clipboard copy no longer shows the copied state for 500 ms");
-                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.SecureFieldSkipped) == new OverlayEndState(OverlayEndKind.Copied, TimeSpan.FromMilliseconds(500)),
-                    "a secure-field skip no longer shows the copied state for 500 ms");
+                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.CopiedToClipboard) == new OverlayEndState(OverlayEndKind.Copied, null),
+                    "text that was not pasted must stay with Copy and Close");
+                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.SecureFieldSkipped) == new OverlayEndState(OverlayEndKind.Copied, null),
+                    "text kept from a password field must stay with Copy and Close");
                 Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.Failed) == null,
                     "a failed delivery shows no end state, so the overlay must hide at once");
             });
@@ -8115,7 +8115,7 @@ internal static class Program
                         runOnUi: a => a());
 
                     var first = scheduler.Schedule(DeferredOverlayHide.SuccessHold, () => hidden.Add("first"));
-                    var second = scheduler.Schedule(DeferredOverlayHide.CopiedHold, () => hidden.Add("second"));
+                    var second = scheduler.Schedule(DeferredOverlayHide.SuccessHold, () => hidden.Add("second"));
                     holds[0].SetResult();
                     Assert(!await first, "the older hide ran after a newer one was scheduled");
                     Assert(hidden.Count == 0, "the older hide cut the newer success state short");
