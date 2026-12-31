@@ -2783,4 +2783,13 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>रद्द करें और शुरू करें</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>पुनः प्रयास नहीं कर सकते: ऑडियो फ़ाइल नहीं मिली</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>पूर्ण</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>ट्रिम किया गया</value>
+  </data>
 </root>

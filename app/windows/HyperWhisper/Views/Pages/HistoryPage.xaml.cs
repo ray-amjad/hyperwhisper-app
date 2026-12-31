@@ -70,6 +70,22 @@ public partial class HistoryPage : Page
         _viewModel.UpdateSelection(selectedItems);
     }
 
+    private void TextEditBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not true) return;
+        TextEditBox.Focus();
+        TextEditBox.CaretIndex = TextEditBox.Text.Length;
+    }
+
+    /// <summary>
+    /// The page deletes the selected recording on the Delete key. In the editor that key only
+    /// ever edits text, also when there is nothing left to delete behind the cursor.
+    /// </summary>
+    private void TextEditBox_KeyDown(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.Delete) e.Handled = true;
+    }
+
     /// <summary>
     /// Handles date filter ComboBox selection changes.
     /// </summary>

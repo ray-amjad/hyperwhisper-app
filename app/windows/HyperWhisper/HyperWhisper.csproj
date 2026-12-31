@@ -63,6 +63,10 @@
   <!-- Existing dependencies -->
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- Ogg Vorbis and Ogg Opus files. Both are managed code, so no DLL per CPU. -->
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
     <!-- Whisper.net is not referenced here. On-device Whisper runs in
          HyperWhisper.WhisperWorker.exe (issue #1194), so no Whisper or ggml-whisper
          DLL loads in this process; the worker ships under whisper-worker\. -->

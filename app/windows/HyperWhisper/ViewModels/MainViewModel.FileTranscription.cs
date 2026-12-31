@@ -59,7 +59,7 @@ public partial class MainViewModel
     internal static readonly string[] TrayFileTranscriptionInputs =
     {
         nameof(ActiveRecordingMode), nameof(IsRecording), nameof(IsTranscribing),
-        nameof(IsModelLoading), nameof(IsFileDialogOpen)
+        nameof(IsFileTranscribing), nameof(IsModelLoading), nameof(IsFileDialogOpen)
     };
 
     /// <summary>
@@ -74,7 +74,7 @@ public partial class MainViewModel
         ActiveRecordingMode != null && IsModelLoading && !IsRecording && !IsTranscribing;
 
     private bool IsOnlyFileJobRunning =>
-        _fileTranscriptionActive && ActiveRecordingMode == null && !IsRecording && !IsModelLoading;
+        IsFileTranscribing && ActiveRecordingMode == null && !IsRecording && !IsTranscribing && !IsModelLoading;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -356,20 +356,25 @@ public partial class MainViewModel
             ? _parakeetTranscriptionService.ReserveForJob()
             : null;
 
+        // Before the load: from here on no other on-device model may take its place.
+        _fileJobMode = mode;
         if (!await EnsureLocalProviderReadyForFileAsync(mode, ticket.Token))
         {
+            _fileJobMode = null;
             return;
         }
+
+        // A daemon that was already up is this job's as well.
+        if (parakeetJobLease != null) _parakeetFileJobOwnsDaemon = true;
 
         // FILE TRANSCRIPTION PROGRESS TRACKING
         var fileName = Path.GetFileName(filePath);
         bool isCancelled = false;
         var transcriptionCts = new CancellationTokenSource();
-        _activeTranscriptionCts = transcriptionCts;
-        var transcriptDeleted = false;
+        _fileTranscriptionCts = transcriptionCts;
 
-        // Another file job took this one's place. A cancel the user made first wins, and
-        // deletes the row. Runs at once when it already happened during the model load.
+        // Another file job took this one's place. A cancel the user made first wins. Runs at
+        // once when it already happened during the model load.
         var replaced = false;
         using var replacement = ticket.Token.Register(() =>
         {
@@ -381,12 +386,8 @@ public partial class MainViewModel
         });
 
         // STEP 3: Show progress window
-        // Before IsTranscribing, whose change makes the tray read both.
-        _fileTranscriptionActive = true;
-        IsTranscribing = true;
-        // The toggle hotkey is ignored while IsTranscribing, so "Ready - Press ... to
-        // record" would be untrue for the whole job (#1519).
-        ShowJobStatus("status.fileTranscribing");
+        IsFileTranscribing = true;
+        ShowFileJobStatus();
         if (!replaced)
         {
             ShowFileProgressRequested?.Invoke(this, new FileTranscriptionProgressEventArgs(
@@ -394,7 +395,7 @@ public partial class MainViewModel
                 onCancel: () =>
                 {
                     isCancelled = true;
-                    CancelActiveTranscription();
+                    CancelFileTranscription();
                 }
             ));
         }
@@ -487,8 +488,8 @@ public partial class MainViewModel
             // FileTranscriptionFlow: imports of 30 s or more are transcribed from a copy with
             // the silence removed. Only 16 kHz mono 16-bit PCM WAV can be trimmed: every
             // local-mode import (converted above) and a cloud-mode import that already is one.
-            // Anything else transcribes the original. The copy is scratch: the finally below
-            // deletes it, and the History row keeps the saved import.
+            // Anything else transcribes the original. The finally below keeps the copy on the
+            // History row, beside the saved import.
             silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
                 permanentPath, duration, "FileImport", transcriptionCts.Token);
             transcriptionCts.Token.ThrowIfCancellationRequested();
@@ -594,27 +595,10 @@ public partial class MainViewModel
             LoggingService.Info($"TranscribeFileAsync: Replaced by another file job ({ex.GetType().Name})");
             if (transcript?.Status != TranscriptStatus.Completed)
             {
-                StatusText = CancelledStatusText(cancelledFileTranscription: true);
+                ShowFileJobResult(CancelledStatusText(cancelledFileTranscription: true));
             }
 
-            if (transcript != null)
-            {
-                KeepReplacedImport(transcript);
-
-                // The encode cannot be stopped part-way (#1499): point the row at the M4A
-                // when it ends. Never throws.
-                if (compression != null)
-                {
-                    _ = FinishRecordingCompressionAsync(
-                        compression, transcript.Id,
-                        HistoryService.Instance.UpdateAudioFilePath,
-                        HistoryService.Instance.DeleteAudioFile);
-                }
-            }
-            else if (!string.IsNullOrEmpty(permanentPath))
-            {
-                HistoryService.Instance.DeleteAudioFile(permanentPath);
-            }
+            KeepStoppedFileJob(transcript, permanentPath, compression);
         }
         catch (OperationCanceledException) when (transcriptionCts.IsCancellationRequested || isCancelled)
         {
@@ -622,35 +606,9 @@ public partial class MainViewModel
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
             // The audio came off disk and the microphone was never opened, so
             // "Recording cancelled" would describe something that did not happen (#506).
-            StatusText = CancelledStatusText(cancelledFileTranscription: true);
+            ShowFileJobResult(CancelledStatusText(cancelledFileTranscription: true));
 
-            if (transcript != null)
-            {
-                // A delete SQLite refused (#974) keeps the row, as main did: the failed
-                // Result leaves transcriptDeleted false, so the finally safety net marks the
-                // row terminal. HistoryService already logged it.
-                var deleteResult = HistoryService.Instance.DeleteTranscript(transcript.Id);
-                transcriptDeleted = deleteResult.IsSuccess && deleteResult.Value;
-
-                // Cancelled while the M4A compression ran (#1499). The encode cannot be
-                // stopped part-way and holds the WAV open, so the delete above could not
-                // remove it. Clean up once it ends: both files if the row went, else
-                // point the kept row at the M4A. Both helpers never throw.
-                if (compression != null && permanentPath != null)
-                {
-                    _ = transcriptDeleted
-                        ? DeleteRecordingAfterCompressionAsync(
-                            compression, permanentPath, HistoryService.Instance.DeleteAudioFile)
-                        : FinishRecordingCompressionAsync(
-                            compression, transcript.Id,
-                            HistoryService.Instance.UpdateAudioFilePath,
-                            HistoryService.Instance.DeleteAudioFile);
-                }
-            }
-            else if (!string.IsNullOrEmpty(permanentPath))
-            {
-                HistoryService.Instance.DeleteAudioFile(permanentPath);
-            }
+            KeepStoppedFileJob(transcript, permanentPath, compression);
         }
         catch (Exception ex)
         {
@@ -680,7 +638,7 @@ public partial class MainViewModel
                             exception: txEx);
 
                         ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(txEx));
-                        StatusText = Loc.S("status.failed", txEx.GetUserMessage());
+                        ShowFileJobResult(Loc.S("status.failed", txEx.GetUserMessage()));
                     }
                 }
                 else
@@ -690,30 +648,26 @@ public partial class MainViewModel
                     {
                         ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
                         // The toast's words, not the raw exception text (#2807).
-                        StatusText = Loc.S("status.failed",
-                            ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message);
+                        ShowFileJobResult(Loc.S("status.failed",
+                            ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message));
                     }
                 }
             }
             else
             {
                 ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
-                StatusText = Loc.S("status.failed",
-                    ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message);
+                ShowFileJobResult(Loc.S("status.failed",
+                    ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message));
             }
         }
         finally
         {
-            // The silence-trimmed scratch copy ends with the transcription, however it ended.
-            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+            // SAFETY NET: Ensure the transcript is never left stuck in Processing, which
+            // would leave the History row spinning forever.
+            EnsureTranscriptTerminalStatus(transcript);
 
-            // SAFETY NET: Ensure the transcript is never left stuck in Processing.
-            // The isCancelled early-returns above bail out without writing a terminal
-            // status, which would leave the History row spinning forever.
-            if (!transcriptDeleted)
-            {
-                EnsureTranscriptTerminalStatus(transcript);
-            }
+            // After the last write to the row.
+            SilenceTrimService.KeepTrimmedCopy(transcript?.Id, silenceTrim);
 
             if (convertedTempPath != null && convertedTempPath != permanentPath && File.Exists(convertedTempPath))
             {
@@ -729,44 +683,45 @@ public partial class MainViewModel
             }
 
             // Before the Whisper reload below, which must not replace a result the job left.
-            var jobLeftResult = EndJobStatus();
+            var jobLeftResult = EndFileJobStatus();
 
-            // Before IsTranscribing: its idle housekeeping may dispose the daemon now.
+            // Before IsFileTranscribing: its idle housekeeping may dispose the daemon now.
             parakeetJobLease?.Dispose();
             _parakeetFileJobOwnsDaemon = false;
-            IsTranscribing = false;
-            _fileTranscriptionActive = false;
+            _fileJobMode = null;
+            IsFileTranscribing = false;
             RestoreSelectedModeModelAfterFileJob(keepStatusText: jobLeftResult);
-            if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
+            if (ReferenceEquals(_fileTranscriptionCts, transcriptionCts))
             {
-                _activeTranscriptionCts = null;
+                _fileTranscriptionCts = null;
             }
             transcriptionCts.Dispose();
         }
     }
 
     /// <summary>
-    /// The row of an import another file job replaced stays in History, with its audio for
-    /// Retry: failed as cancelled, or completed when its text had already arrived. The user's
-    /// own Cancel deletes the row instead. Never throws.
+    /// A file job that was cancelled, or replaced by another one, keeps its History row with
+    /// the audio for Retry (<see cref="HistoryService.KeepCancelledFileJob"/>). Without a row
+    /// nothing names the saved audio, so it goes. Never throws.
     /// </summary>
-    internal static void KeepReplacedImport(Transcript transcript)
+    private static void KeepStoppedFileJob(Transcript? transcript, string? savedAudio, Task<string?>? compression)
     {
-        if (transcript.Status != TranscriptStatus.Completed)
+        if (transcript == null)
         {
-            var reason = CancelledStatusText(cancelledFileTranscription: true);
-            transcript.Status = TranscriptStatus.Failed;
-            transcript.FailedReason = reason;
-            transcript.Text = reason;
+            if (!string.IsNullOrEmpty(savedAudio)) HistoryService.Instance.DeleteAudioFile(savedAudio);
+            return;
         }
 
-        try
+        HistoryService.Instance.KeepCancelledFileJob(transcript);
+
+        // The encode cannot be stopped part-way (#1499): point the row at the M4A when it
+        // ends, or delete the M4A when the row went.
+        if (compression != null)
         {
-            HistoryService.Instance.UpdateTranscript(transcript, keepLiveAudioPath: true);
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Warn($"KeepReplacedImport: Failed to save transcript {transcript.Id}: {ex.Message}");
+            _ = FinishRecordingCompressionAsync(
+                compression, transcript.Id,
+                HistoryService.Instance.UpdateAudioFilePath,
+                HistoryService.Instance.DeleteAudioFile);
         }
     }
 
@@ -820,7 +775,7 @@ public partial class MainViewModel
     {
         // A model load blocks too, unless it can be the running file job's own.
         if (IsRecording || ActiveRecordingMode != null
-            || (!_fileTranscriptionActive && (IsTranscribing || _activeTranscriptionCts != null))
+            || IsTranscribing || _activeTranscriptionCts != null
             || (IsModelLoading && FileJobs.Running == null))
         {
             LoggingService.Warn("File transcription requested during a dictation; ignoring request");
@@ -1049,6 +1004,7 @@ public partial class MainViewModel
     /// </summary>
     private void ShowFileJobModelLoadFailed(Mode jobMode)
     {
+        _fileJobMode = null;
         if (SelectedMode?.Id == jobMode.Id)
         {
             ModelStatus = Loc.S("status.model.loadFailed");
@@ -1071,6 +1027,15 @@ public partial class MainViewModel
     /// </summary>
     private void RestoreSelectedModeModelAfterFileJob(bool keepStatusText)
     {
+        _fileJobMode = null;
+        // A dictation beside the job still needs the model it recorded with.
+        _restoreModelAfterDictation = IsRecording || IsTranscribing;
+        if (_restoreModelAfterDictation)
+        {
+            UpdateModelStatus();
+            return;
+        }
+
         _whisperLoadHeldForParakeetJob = false;
         UpdateModelStatus();
 

@@ -2783,4 +2783,13 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annulla e avvia</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Impossibile riprovare: File audio non trovato</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Fatto</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Ritagliato</value>
+  </data>
 </root>

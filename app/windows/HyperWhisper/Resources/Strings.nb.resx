@@ -2783,4 +2783,13 @@ Du kan laste den ned igjen senere.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Avbryt og start</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Kan ikke prøve på nytt: Lydfil ikke funnet</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Ferdig</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Trimmet</value>
+  </data>
 </root>

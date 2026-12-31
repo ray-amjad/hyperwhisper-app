@@ -513,28 +513,42 @@ public partial class HistoryViewModel : ViewModelBase
         _copyFeedbackTimer?.Stop();
         IsCopiedRecently = false;
 
-        // Stop playback when selection changes
-        StopPlayback();
+        DropTextEdit();
         ShowRawText = false;
+        PlayTrimmedAudio = true;
+
+        LoadSelectedAudio();
+
+        OnPropertyChanged(nameof(CurrentDisplayText));
+        OnPropertyChanged(nameof(CanEditText));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(IsPlaybackAvailable));
+        OnPropertyChanged(nameof(ShowAudioUnavailableMessage));
+        OnPropertyChanged(nameof(AudioUnavailableMessage));
+    }
+
+    /// <summary>Stops the player and loads <see cref="SelectedAudioPath"/>.</summary>
+    private void LoadSelectedAudio()
+    {
+        StopPlayback();
 
         // Reset playback state before loading the next file
         PlaybackPosition = TimeSpan.Zero;
         PlaybackDuration = TimeSpan.Zero;
         PlaybackLoadFailed = false;
 
-        // Load audio for new selection
-        if (value?.HasAudio == true)
+        if (SelectedTranscript is { HasAudio: true } value && SelectedAudioPath is { } path)
         {
             // Eagerly seed PlaybackDuration from the stored entity value so the
             // denominator is correct instantly. NAudio's AudioFileReader reports
             // TotalTime synchronously in Load(), so DurationReady will fire and
             // overwrite this with the authoritative value moments later.
-            if (value.Duration > 0)
+            if (value.Duration > 0 && path == value.AudioFilePath)
             {
                 PlaybackDuration = TimeSpan.FromSeconds(value.Duration);
             }
 
-            var loaded = _playbackService.Load(value.AudioFilePath!);
+            var loaded = _playbackService.Load(path);
             if (!loaded)
             {
                 PlaybackPosition = TimeSpan.Zero;
@@ -549,12 +563,6 @@ public partial class HistoryViewModel : ViewModelBase
                 PlaybackDuration = _playbackService.TotalDuration;
             }
         }
-
-        OnPropertyChanged(nameof(CurrentDisplayText));
-        OnPropertyChanged(nameof(HasSelection));
-        OnPropertyChanged(nameof(IsPlaybackAvailable));
-        OnPropertyChanged(nameof(ShowAudioUnavailableMessage));
-        OnPropertyChanged(nameof(AudioUnavailableMessage));
     }
 
     partial void OnPlaybackLoadFailedChanged(bool value)
@@ -599,6 +607,7 @@ public partial class HistoryViewModel : ViewModelBase
     partial void OnShowRawTextChanged(bool value)
     {
         OnPropertyChanged(nameof(CurrentDisplayText));
+        OnPropertyChanged(nameof(CanEditText));
     }
 
     private void ClearSelection()
@@ -652,9 +661,11 @@ public partial class HistoryViewModel : ViewModelBase
     {
         if (SelectedTranscript == null) return;
 
-        var text = ShowRawText
-            ? SelectedTranscript.RawDisplayText
-            : SelectedTranscript.ProcessedDisplayText;
+        var text = IsEditingText
+            ? EditedText
+            : ShowRawText
+                ? SelectedTranscript.RawDisplayText
+                : SelectedTranscript.ProcessedDisplayText;
 
         try
         {
@@ -734,10 +745,12 @@ public partial class HistoryViewModel : ViewModelBase
         }
 
         var ids = deleting.Select(t => t.Id).ToList();
+        ReleaseAudioForDelete(deleting);
 
         var deleteResult = await Task.Run(() => _historyService.DeleteTranscripts(ids));
         if (deleteResult.IsFailure)
         {
+            LoadSelectedAudio();
             ReportDeleteFailed(deleting, deleteResult.Error);
             return;
         }
@@ -759,10 +772,12 @@ public partial class HistoryViewModel : ViewModelBase
         if (result != MessageBoxResult.Yes) return;
 
         transcript.IsDeleting = true;
+        ReleaseAudioForDelete([transcript]);
 
         var deleteResult = await Task.Run(() => _historyService.DeleteTranscript(transcript.Id));
         if (deleteResult.IsFailure)
         {
+            LoadSelectedAudio();
             ReportDeleteFailed(new[] { transcript }, deleteResult.Error);
             return;
         }
@@ -771,6 +786,14 @@ public partial class HistoryViewModel : ViewModelBase
         {
             ClearSelection();
         }
+    }
+
+    /// <summary>The player keeps the selected recording open, and an open file cannot be deleted.</summary>
+    private void ReleaseAudioForDelete(IEnumerable<TranscriptViewModel> rows)
+    {
+        if (SelectedTranscript is not { } selected || !rows.Contains(selected)) return;
+        StopPlayback();
+        _playbackService.Unload();
     }
 
     /// <summary>
@@ -804,6 +827,7 @@ public partial class HistoryViewModel : ViewModelBase
     {
         var transcript = SelectedTranscript;
         if (transcript == null || !_retryHandler.CanRetry(transcript)) return;
+        if (!CommitTextEdit()) return;
 
         // REFUSAL (#1644, the rule Ray set for macOS in #1440 / #1617): no
         // default-mode fallback. When the mode that made the recording is gone,
@@ -826,20 +850,11 @@ public partial class HistoryViewModel : ViewModelBase
         await RetryRowAsync(transcript, mode);
     }
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task RetryWithModeAsync(Mode? mode)
-    {
-        var transcript = SelectedTranscript;
-        if (transcript == null || mode == null) return;
-
-        await RetryRowAsync(transcript, mode);
-    }
-
     /// <summary>
     /// Runs one retry as a file job: asks first when another one is running. The selection
     /// can move while this waits, so it works on <paramref name="transcript"/> only.
     /// </summary>
-    private async Task RetryRowAsync(TranscriptViewModel transcript, Mode mode)
+    internal async Task RetryRowAsync(TranscriptViewModel transcript, Mode mode)
     {
         if (!_retryHandler.CanRetry(transcript)) return;
         if (!RetryingRows.TryAdd(transcript.Id, 0)) return;
@@ -877,7 +892,11 @@ public partial class HistoryViewModel : ViewModelBase
         }
 
         // Last: the box waits for the user, and the retry is over.
-        if (failure == null) return;
+        if (failure != null) ShowRetryFailed(failure);
+    }
+
+    private void ShowRetryFailed(string failure)
+    {
         if (ShowRetryFailedOverride != null) ShowRetryFailedOverride(failure);
         else WpfMessageBox.Show(failure, Loc.S("common.error"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
@@ -966,6 +985,7 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleRawText()
     {
+        if (!CanChangeTextView) return;
         ShowRawText = !ShowRawText;
     }
 
@@ -1000,12 +1020,15 @@ public partial class HistoryViewModel : ViewModelBase
             // vm.ToEntity() here: it writes the view model's stale snapshot
             // back into the entity, and `transcript` is usually that very
             // instance — so the write reverted the update we were handling.
+            var trimmed = vm.TrimmedAudioFilePath;
             vm.ApplyUpdate(transcript);
 
             // If this is the selected transcript, update detail view
             if (SelectedTranscript?.Id == transcript.Id)
             {
                 OnPropertyChanged(nameof(CurrentDisplayText));
+                // A new trimmed file: the one it replaces is about to be deleted.
+                if (trimmed != vm.TrimmedAudioFilePath) LoadSelectedAudio();
             }
         }
     }
@@ -1074,6 +1097,9 @@ public partial class HistoryViewModel : ViewModelBase
 
         // ModeService is a singleton; this subscription would root the VM (issue #977).
         ModeService.Instance.ModeChanged -= OnModeChanged;
+
+        // Its row can live on in the running retry.
+        SelectedTranscript = null;
 
         _playbackService.Dispose();
         _retryHandler.Dispose();

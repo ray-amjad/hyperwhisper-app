@@ -22,7 +22,7 @@ public sealed record SilenceTrimOutcome(
 /// the audio is shorter than 30 s, run the trimmer, and keep its output only when it passes the
 /// macOS checks. Every other outcome, including a failure, transcribes the original file. A
 /// rejected trimmed file is deleted here. An accepted one is a scratch copy that belongs to the
-/// caller, which deletes it once the transcription ends (it is not kept with the transcript).
+/// caller, which keeps it with the transcript or deletes it once the transcription ends.
 /// </summary>
 public sealed class SilenceTrimBeforeTranscription(PortableWaveVoiceActivityTrimmer trimmer)
 {

@@ -2783,4 +2783,13 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>לבטל ולהתחיל</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>לא ניתן לנסות שוב: קובץ אודיו לא נמצא</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>סיום</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>חתוך</value>
+  </data>
 </root>

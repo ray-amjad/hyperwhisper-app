@@ -2783,4 +2783,13 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Atšaukti ir pradėti</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Negalima bandyti iš naujo: audio failas nerastas</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Atlikta</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Apkarpyta</value>
+  </data>
 </root>

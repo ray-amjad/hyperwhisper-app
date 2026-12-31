@@ -2783,4 +2783,13 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>İptal Et ve Başlat</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Yeniden denenemez: Ses dosyası bulunamadı</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Bitti</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Kırpılmış</value>
+  </data>
 </root>

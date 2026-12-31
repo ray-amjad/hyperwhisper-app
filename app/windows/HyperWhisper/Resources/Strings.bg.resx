@@ -2783,4 +2783,13 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Отмени и започни</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Не може да се повтори: Аудио файлът не е намерен</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Изрязан</value>
+  </data>
 </root>

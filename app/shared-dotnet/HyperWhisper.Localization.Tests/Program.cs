@@ -210,7 +210,13 @@ static void AllCatalogsLoad()
     // audio track, macOS's wording and translations).
     // 862 -> 866: `transcribe.file.busy.title`, `.message`, `.keepRunning` and `.cancelAndStart` are
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
-    Equal(866, PortableLocalizer.BaseKeyCount, "base key count");
+    // 866 -> 867: `transcripts.error.cannotRetry` is new (Windows "Retry With..." on a recording
+    // whose audio is gone, macOS's words).
+    // 867 -> 868: `common.done` is new (Windows ends editing a History text with it, macOS's
+    // key and translations).
+    // 868 -> 869: `history.audio.trimmed` is new (Windows History plays the recording without
+    // its silence, macOS's word, translated).
+    Equal(869, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

@@ -2783,4 +2783,13 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mula</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Tidak dapat cuba semula: Fail audio tidak dijumpai</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Dipangkas</value>
+  </data>
 </root>

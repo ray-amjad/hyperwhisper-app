@@ -2787,4 +2787,13 @@ Puede volver a descargarlo más tarde.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancelar y empezar</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>No se puede reintentar: archivo de audio no encontrado</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Recortado</value>
+  </data>
 </root>
