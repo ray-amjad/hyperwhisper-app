@@ -56,10 +56,22 @@
         </StackPanel>
 
         <StackPanel Margin="0,0,0,16">
-          <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4"
-                     Foreground="{DynamicResource HwTextPrimaryBrush}"
-                     Text="{ReflectionBinding [linux.endpoint.field.model], Source={StaticResource Localization}}"/>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+            <TextBlock FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Foreground="{DynamicResource HwTextPrimaryBrush}"
+                       Text="{ReflectionBinding [linux.endpoint.field.model], Source={StaticResource Localization}}"/>
+            <Button x:Name="EndpointModelsRefresh" Grid.Column="1" Classes="iconAction" IsVisible="False" Click="OnRefreshModels"
+                    ToolTip.Tip="{ReflectionBinding [linux.endpoint.models.refresh], Source={StaticResource Localization}}"
+                    AutomationProperties.Name="{ReflectionBinding [linux.endpoint.models.refresh], Source={StaticResource Localization}}">
+              <Path Data="{StaticResource HwIconRefresh}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+            </Button>
+          </Grid>
+          <!-- LM Studio and Ollama say which models they have; everything else is typed. -->
+          <ComboBox x:Name="EndpointModelPicker" IsVisible="False" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{ReflectionBinding [linux.endpoint.field.model], Source={StaticResource Localization}}"/>
           <TextBox x:Name="EndpointModelInput"/>
+          <TextBlock x:Name="EndpointModelsStatus" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" IsVisible="False"
+                     Foreground="{DynamicResource HwTextSecondaryBrush}"/>
           <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                      Foreground="{DynamicResource HwTextSecondaryBrush}"
                      Text="{ReflectionBinding [linux.endpoint.field.model.hint], Source={StaticResource Localization}}"/>

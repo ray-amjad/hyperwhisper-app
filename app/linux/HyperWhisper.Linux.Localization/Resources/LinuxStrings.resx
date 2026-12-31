@@ -1115,4 +1115,16 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Uses your custom formatting instructions to process the transcription.</value>
   </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Fetching models...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Could not fetch models. Ensure {0} is running.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>No models found. Enter the name yourself.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Refresh models</value>
+  </data>
 </root>

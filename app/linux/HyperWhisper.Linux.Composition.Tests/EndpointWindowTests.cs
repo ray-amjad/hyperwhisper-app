@@ -31,6 +31,7 @@ static class EndpointWindowTests
                 await CheckAsync("EndpointTabCustom", "/v1");
                 await CheckAsync("EndpointTabCustom", "/v1/chat/completions");
                 CheckReopenedPreset();
+                await ModelsAreListedAsync();
                 exit = 0;
             }
             catch (Exception exception) { Console.Error.WriteLine(exception); }
@@ -59,6 +60,90 @@ static class EndpointWindowTests
                 throw new InvalidOperationException("Switching presets replaced a user-entered address.");
         }
         finally { window.Close(); }
+    }
+
+    /// <summary>The Ollama tab asks the address in the form and offers what it answers; a dead one leaves the text box.</summary>
+    private static async Task ModelsAreListedAsync()
+    {
+        foreach (var (url, ollama, expected) in new[]
+        {
+            ("http://h:1", true, "http://h:1/api/tags"), ("http://h:1/v1/chat/completions", true, "http://h:1/api/tags"),
+            ("http://h:1/v1", false, "http://h:1/v1/models"), ("http://h:1/v1/chat/completions?a=b", false, "http://h:1/v1/models?a=b"),
+        })
+            if (CustomEndpointWindow.ModelListUrl(url, ollama) is var asked && asked != expected)
+                throw new InvalidOperationException($"{url} lists models from {asked}, not {expected}.");
+
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var origin = $"http://{listener.LocalEndpoint}";
+        var window = new CustomEndpointWindow((_, _, _, _) => Task.FromResult<string?>(null));
+        window.Show();
+        try
+        {
+            var picker = window.FindControl<ComboBox>("EndpointModelPicker")!;
+            var model = window.FindControl<TextBox>("EndpointModelInput")!;
+            var refresh = window.FindControl<Button>("EndpointModelsRefresh")!;
+            var status = window.FindControl<TextBlock>("EndpointModelsStatus")!;
+            if (refresh.IsVisible) throw new InvalidOperationException("The Custom tab offers to list models.");
+            window.FindControl<TextBox>("EndpointUrlInput")!.Text = origin;
+
+            // Opening the tab asks at once.
+            var request = await AnswerAsync(() => window.FindControl<RadioButton>("EndpointTabOllama")!.IsChecked = true,
+                """{"models":[{"name":"first:1b"},{"name":"second:2b"}]}""");
+            if (!request.StartsWith("GET /api/tags ", StringComparison.Ordinal)) throw new InvalidOperationException("Ollama was asked for " + request);
+            await UntilAsync(() => picker.IsVisible, "the models are not offered");
+            if (!refresh.IsVisible || model.IsVisible || status.IsVisible || model.Text != "first:1b" || picker.SelectedItem as string != "first:1b")
+                throw new InvalidOperationException($"The first model was not picked ({model.Text}, {picker.SelectedItem}).");
+            picker.SelectedItem = "second:2b";
+            if (model.Text != "second:2b") throw new InvalidOperationException("The picked model did not reach the form.");
+
+            // The picked model is gone from the server: it stays picked.
+            await AnswerAsync(() => refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), """{"models":[{"name":"first:1b"}]}""");
+            await UntilAsync(() => picker.IsVisible, "the second list is not shown");
+            if (model.Text != "second:2b" || picker.SelectedItem as string != "second:2b" || picker.ItemCount != 2)
+                throw new InvalidOperationException("A model the server lacks was replaced without a word.");
+
+            listener.Stop();
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => status.Text?.Contains("Ollama", StringComparison.Ordinal) == true, "a server that is off is not named");
+            if (!model.IsVisible || picker.IsVisible) throw new InvalidOperationException("The model cannot be typed while the server is off.");
+        }
+        finally { window.Close(); }
+
+        async Task<string> AnswerAsync(Action ask, string json)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            ask();
+            using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+            return await ReplyAsync(client, 200, json, timeout.Token);
+        }
+    }
+
+    private static async Task UntilAsync(Func<bool> condition, string failure)
+    {
+        for (var tries = 0; !condition(); tries++)
+        {
+            if (tries == 500) throw new InvalidOperationException(failure);
+            await Task.Delay(10);
+        }
+    }
+
+    /// <summary>Reads one request, answers it with JSON and closes. Returns the request line and the body.</summary>
+    private static async Task<string> ReplyAsync(TcpClient client, int status, string json, CancellationToken token)
+    {
+        using var stream = client.GetStream();
+        using var reader = new StreamReader(stream);
+        var request = await reader.ReadLineAsync(token) ?? string.Empty;
+        var length = 0;
+        while (await reader.ReadLineAsync(token) is { Length: > 0 } header)
+            if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) length = int.Parse(header[15..]);
+        var body = new char[length];
+        if (length > 0) await reader.ReadBlockAsync(body, token);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n\r\n"), token);
+        await stream.WriteAsync(bytes, token);
+        return request + "\n" + new string(body);
     }
 
     private static async Task CheckAsync(string tab, string path)

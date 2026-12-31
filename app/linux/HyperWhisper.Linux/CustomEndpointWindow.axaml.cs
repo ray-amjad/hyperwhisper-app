@@ -37,6 +37,7 @@ public partial class CustomEndpointWindow : Window
     public CustomEndpointWindow(Func<string, string, string, string, Task<string?>> save) : this()
     {
         _save = save ?? throw new ArgumentNullException(nameof(save));
+        WatchForm();
         _isLoading = false;
         // Lets the user type at once. (Esc and Enter do not need it: they work without a focused field.)
         Opened += (_, _) => Field("EndpointNameInput")?.Focus();
@@ -76,6 +77,7 @@ public partial class CustomEndpointWindow : Window
                 key.PlaceholderText = L("linux.endpoint.field.apiKey.keep");
         }
         _isLoading = false;
+        Opened += (_, _) => _ = ListModelsAsync();
     }
 
     private static string L(string key) =>
@@ -122,6 +124,7 @@ public partial class CustomEndpointWindow : Window
             if (urlIsDefault) url.Text = string.Empty;
         }
         ResetTestResult();
+        ListModelsOfTab();
     }
 
     private (string Chat, string Models) Routes(string url) =>
