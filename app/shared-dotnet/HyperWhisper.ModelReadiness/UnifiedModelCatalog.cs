@@ -106,6 +106,21 @@ public static class UnifiedModelCatalog
                     CredentialAccount: CredentialAccountFor(sttProvider),
                     ModelLanguageCount: providerId == "assemblyAI" && modelId == "dictation" ? 32 : ModelLanguageCount(providerId, modelId, languages)));
             }
+            foreach (var model in CloudSttModelCatalog.OwnKeyOnlyModels(provider))
+            {
+                var count = model.@supportedLanguages.Count;
+                result.Add(new ModelCapability(
+                    $"cloud/stt/{providerId}/{model.@id}", $"{display} — {CloudSttModelCatalog.OwnKeyOnlyLabel(model)}",
+                    sttProvider, model.@id, ModelDeployment.Cloud, ModelWorkload.Voice,
+                    ModelSurface.BatchTranscription, model.@supportsCustomVocabulary, allLanguages,
+                    providerId == "assemblyAI" ? AssemblyAiLanguages(model.@id, languages) : languages,
+                    SupportsStreaming: false,
+                    CloudTierEligible: false,
+                    ByokEligible: true,
+                    CredentialAccount: CredentialAccountFor(sttProvider),
+                    // These rows never share the vendor's cloud table, so they state their own figure.
+                    ModelLanguageCount: count == 0 || count == languages.Count ? null : count));
+            }
         }
     }
 

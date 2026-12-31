@@ -9,6 +9,7 @@ var tests = new (string Name, Func<Task> Run)[]
 {
     ("local catalog maps every managed model", TestLocalCatalogAsync),
     ("cloud STT maps every provider model", TestCloudSttCoverageAsync),
+    ("models that run on the user's own key only have a row and a picker entry", TestOwnKeyOnlyModelsAsync),
     ("AssemblyAI Dictation has its own exact capabilities", TestDictationAsync),
     ("cloud STT rows never over-claim a sibling model's languages", TestCloudSttPerModelLanguagesAsync),
     ("every stated languageCount matches the model it describes", TestCloudSttLanguageCountAsync),
@@ -95,7 +96,7 @@ static Task TestCloudSttCoverageAsync()
         .Sum(provider => provider.GetProperty("models").GetArrayLength());
     var rows = Load().Where(x => x.Surface == ModelSurface.BatchTranscription
         && x.Deployment == ModelDeployment.Cloud).ToArray();
-    Equal(expected, rows.Length);
+    Equal(expected + OwnKeyOnlyRows.Count, rows.Length);
     foreach (var row in rows)
     {
         True(row.Workload == ModelWorkload.Voice && row.CredentialAccount is not null);
@@ -145,6 +146,30 @@ static Task TestDictationAsync()
     return Task.CompletedTask;
 }
 
+// The macOS list (CloudTranscriptionCatalog.swift) has these on top of what HyperWhisper Cloud routes.
+static Task TestOwnKeyOnlyModelsAsync()
+{
+    var rows = Load();
+    foreach (var (id, expected) in OwnKeyOnlyRows.All)
+    {
+        var row = rows.Single(x => x.ModelId == id && x.Workload == ModelWorkload.Voice);
+        Equal(expected.Provider, row.ProviderId);
+        True(row.DisplayName.EndsWith(" — " + expected.Label, StringComparison.Ordinal), row.DisplayName);
+        True(row is { ByokEligible: true, CloudTierEligible: false, SupportsCustomVocabulary: true, SupportsStreaming: false }, id);
+        Equal(UnifiedModelCatalog.CredentialAccountFor(expected.Provider), row.CredentialAccount);
+        Equal(expected.Languages, row.ModelLanguageCount);
+        True(CloudSttModelCatalog.ForProvider(expected.Provider).Any(entry => entry.Value == id && entry.Label == expected.Label),
+            $"the mode editor cannot pick {id}");
+        Equal(expected.Label, CloudSttModelCatalog.Label(id));
+    }
+    // ElevenLabs retired Scribe v1, and macOS does not offer Gemini 3.6 Flash for speech.
+    True(rows.All(row => row.ModelId != "scribe_v1"), "a retired model is offered");
+    True(rows.All(row => row.ModelId != "gemini-3.6-flash" || row.Workload == ModelWorkload.Text));
+    // A cloud vendor's default stays first, so a new mode starts on it.
+    Equal("scribe_v2", CloudSttModelCatalog.ForProvider("elevenlabs")[0].Value);
+    return Task.CompletedTask;
+}
+
 static Task TestCloudSttPerModelLanguagesAsync()
 {
     var rows = Load().Where(x => x.Surface == ModelSurface.BatchTranscription
@@ -183,7 +208,7 @@ static Task TestCloudSttPerModelLanguagesAsync()
     // vendor with one table adds no noise.
     Equal(41, v15.ModelLanguageCount);
     Equal(59, v2.ModelLanguageCount);
-    foreach (var row in rows.Where(x => x.ProviderId != "azure-mai" && x.ModelId != "dictation"))
+    foreach (var row in rows.Where(x => x.ProviderId != "azure-mai" && x.ModelId != "dictation" && x.CloudTierEligible))
     {
         True(row.ModelLanguageCount is null,
             $"{row.Key} states a per-model language count but its provider is not in PerModelLanguageProviders");
@@ -769,4 +794,21 @@ sealed class FakeMetadataTransport : HttpMessageInvoker
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The test invoker override was bypassed.");
     }
+}
+
+static class OwnKeyOnlyRows
+{
+    public static readonly Dictionary<string, (string Provider, string Label, int? Languages)> All = new()
+    {
+        ["scribe_v3"] = ("elevenlabs", "Scribe v3", 83),
+        ["scribe_v2_medical"] = ("elevenlabs", "Scribe v2 Medical", 83),
+        ["assemblyai-stt-3-7"] = ("assemblyai", "STT-3.7", 32),
+        ["assemblyai-stt-3-7-medical"] = ("assemblyai", "STT-3.7 Medical", 4),
+        ["universal-2-medical"] = ("assemblyai", "Universal-2 Medical", 4),
+        ["universal-3-5-pro-medical"] = ("assemblyai", "Universal-3.5 Pro Medical", 4),
+        ["voxtral-small-transcribe-3"] = ("mistral", "Voxtral Small Transcribe 3", 52),
+        ["gemini-3.1-flash-lite"] = ("gemini", "Gemini 3.1 Flash Lite", null),
+    };
+    public static int Count => All.Count;
+
 }

@@ -73,6 +73,11 @@ public static class CloudSttModelCatalog
                     entries.Add(new Entry(modelId, label));
                     labels.TryAdd(modelId, label);
                 }
+                foreach (var model in OwnKeyOnlyModels(provider))
+                {
+                    entries.Add(new Entry(model.@id, OwnKeyOnlyLabel(model)));
+                    labels.TryAdd(model.@id, OwnKeyOnlyLabel(model));
+                }
                 if (entries.Count > 0) byProvider[sttProvider] = entries;
             }
         }
@@ -83,6 +88,45 @@ public static class CloudSttModelCatalog
         _labels = labels;
         return _byProvider = byProvider;
     }
+
+    /// <summary>
+    /// The models of a vendor that run on the user's own key only. cloud-stt-catalog.json lists what
+    /// HyperWhisper Cloud routes, so these are missing there; models-catalog.json, which macOS and
+    /// Windows follow for them, has every one. A retired id (Scribe v1, which the core's alias table
+    /// moves to v2) and a row macOS does not offer are left out.
+    /// </summary>
+    internal static IEnumerable<ModelsEntry> OwnKeyOnlyModels(SttEntry provider)
+    {
+        if (provider.@access is null || !provider.@access.@byokEligible) yield break;
+        var vendor = ModelsCatalogProvider(provider.@sttProvider);
+        var routed = provider.@models.Select(model => model.@id).ToHashSet(StringComparer.Ordinal);
+        foreach (var model in HyperwhisperCoreMethods.ModelsAllEntries())
+        {
+            if (!string.Equals(model.@kind, "voice", StringComparison.Ordinal)
+                || !string.Equals(model.@provider, vendor, StringComparison.OrdinalIgnoreCase)
+                || model.@id is "" or "*" || routed.Contains(model.@id)
+                || model.@availableViaHyperWhisperCloud
+                || !model.@platforms.Contains("macos")
+                || SharedCoreBridge.ResolveCloudSttModelAlias(model.@id, vendor) != model.@id) continue;
+            yield return model;
+        }
+    }
+
+    internal static string OwnKeyOnlyLabel(ModelsEntry model)
+        => string.IsNullOrWhiteSpace(model.@displayName) ? model.@id : model.@displayName;
+
+    /// <summary>
+    /// The models-catalog.json provider key of a vendor's <c>sttProvider</c> id. They differ in case
+    /// only, except for Gemini 3.5 Transcribe and Azure.
+    /// </summary>
+    internal static string ModelsCatalogProvider(string? sttProvider) => sttProvider?.ToLowerInvariant() switch
+    {
+        "gemini-transcribe" => "geminiTranscribe",
+        "azure-mai" => "microsoftAzureSpeech",
+        "elevenlabs" => "elevenLabs",
+        "assemblyai" => "assemblyAI",
+        var id => id ?? string.Empty,
+    };
 
     private static IReadOnlyDictionary<string, string> Labels()
     {

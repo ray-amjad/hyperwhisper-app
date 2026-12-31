@@ -164,6 +164,17 @@ public static partial class SharedCoreBridge
         return support.@supportsAll || support.@codes.Count == 0 ? null : support.@codes;
     }
 
+    /// <summary>
+    /// Whether <c>shared-models/models-catalog.json</c> lists this voice model under this provider.
+    /// It also lists the models that run on the user's own key only, which cloud-stt-catalog.json
+    /// leaves out. The provider matches in any case; a wildcard row is no match.
+    /// </summary>
+    public static bool SharedModelsListVoiceModel(string provider, string modelId) =>
+        HyperwhisperCoreMethods.ModelsAllEntries().Any(entry =>
+            string.Equals(entry.@kind, "voice", StringComparison.Ordinal)
+            && string.Equals(entry.@provider, provider, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(entry.@id, modelId, StringComparison.OrdinalIgnoreCase));
+
     public static CloudSttFileConstraints? CloudSttFileLimits(string tierId)
     {
         var entry = HyperwhisperCoreMethods.CloudSttEntry(tierId);

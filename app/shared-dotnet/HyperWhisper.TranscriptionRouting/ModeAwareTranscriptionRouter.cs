@@ -468,7 +468,9 @@ public sealed class ModeAwareTranscriptionRouter :
         if (provider == CloudTranscriptionProvider.GoogleChirp)
             return string.Equals(trimmed, DefaultModel(provider), StringComparison.OrdinalIgnoreCase);
         return SharedCoreBridge.CloudSttContainsModelResolvingAlias(
-            CatalogTier(provider), trimmed, ProviderIdentifier(provider));
+                CatalogTier(provider), trimmed, ProviderIdentifier(provider))
+            // A model that runs on the user's own key only (Scribe v3) has no cloud tier row.
+            || SharedCoreBridge.SharedModelsListVoiceModel(ProviderIdentifier(provider), trimmed);
     }
 
     private static string DefaultModel(CloudTranscriptionProvider provider) => provider switch
