@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication;
+using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.PortableApplication.ViewModels;
 
 namespace HyperWhisper.Linux;
@@ -14,12 +15,12 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private readonly Func<bool, bool> _persistDecision;
     private readonly Action<AudioInputDevice?> _selectDevice;
     private readonly Func<string, string> _text;
+    private readonly Action? _cancelTrial;
     private LinuxOnboardingStep _step;
     private bool _isVisible;
     private bool _isBusy;
     private string? _sourceError;
     private LinuxOnboardingChoice? _applied;
-    private string _testStatus;
     private AudioInputDevice? _selectedDevice;
 
     public LinuxOnboardingViewModel(
@@ -30,9 +31,11 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         Func<bool, bool> persistDecision,
         Action<AudioInputDevice?> selectDevice,
         Func<string, string> text,
-        LinuxOnboardingMeter? meter = null)
+        LinuxOnboardingMeter? meter = null,
+        Action? cancelTrial = null)
     {
         Meter = meter;
+        _cancelTrial = cancelTrial;
         Permissions = permissions;
         _backend = backend;
         Setup = new(backend, text);
@@ -42,8 +45,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         _persistDecision = persistDecision;
         _selectDevice = selectDevice;
         _text = text;
-        // The resting state of the status line, and the only place the not-started string is named.
-        _testStatus = text("linux.onboarding.test.not_started");
+        Trial = new(text, () => SelectedDevice?.Name);
         Permissions.Changed += (_, _) => { NotifyMicrophone(); NotifyReadiness(); };
         Setup.Changed += (_, _) => { SourceError = null; NotifyReadiness(); };
     }
@@ -52,6 +54,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private LinuxOnboardingCapabilities Capabilities => Permissions.Capabilities;
     public LinuxOnboardingSetupViewModel Setup { get; }
     public LinuxOnboardingMeter? Meter { get; }
+    public LinuxOnboardingTrialViewModel Trial { get; }
     public ObservableCollection<AudioInputDevice> Devices { get; }
     public bool IsVisible { get => _isVisible; private set { if (Set(ref _isVisible, value)) UpdateMeter(); } }
     public LinuxOnboardingStep Step { get => _step; private set { if (Set(ref _step, value)) { NotifyStep(); UpdateMeter(); } } }
@@ -110,23 +113,13 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
             : "linux.onboarding.provider.unavailable.cloud");
 
     /// <summary>
-    /// The status line follows the gate, not the click: while the test cannot run it names the first
-    /// thing in the way (#671, #924), and otherwise it shows the last message the test wrote.
+    /// While the trial cannot run, the first thing in the way (#671, #924); null when it can. Every
+    /// move of the gate goes through <see cref="NotifyReadiness"/>, which raises this too.
     /// </summary>
-    /// <remarks>
-    /// Warning: exactly TWO inputs decide this line — the gate, and the last stored message. Every
-    /// move of the gate goes through <see cref="NotifyReadiness"/>, which raises this property too.
-    /// The stored message outlives a gate that shuts and reopens, so the result of a test that
-    /// really ran is not thrown away.
-    /// </remarks>
-    public string TestStatus
-    {
-        get => IsTestReady ? _testStatus : TestBlocker;
-        private set => Set(ref _testStatus, value);
-    }
+    public string? TestBlocker => IsTestReady ? null : FirstBlocker;
 
     /// <summary>The FIRST conjunct of <see cref="IsTestReady"/> that is false, in the gate's own order.</summary>
-    private string TestBlocker =>
+    private string FirstBlocker =>
         !Capabilities.AudioCapture ? _text("linux.onboarding.test.blocked.capture")
         : !IsSourceReady ? UnavailableMessage
         : _text("linux.onboarding.test.blocked.device");
@@ -145,11 +138,17 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
 
     public void Show() { Step = LinuxOnboardingStep.Welcome; IsVisible = true; }
 
-    public void Back() { if (CanGoBack) Step--; }
+    public void Back()
+    {
+        if (!CanGoBack) return;
+        LeaveTrial();
+        Step--;
+    }
 
     public async Task NextAsync()
     {
         if (!CanGoNext) return;
+        LeaveTrial();
         // The mode is written on the way out of the setup step, so everything after it, the hotkey
         // included, records with the source the user just set up.
         if (IsSetup && !await ApplySourceAsync()) return;
@@ -166,6 +165,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     public async Task SkipAsync()
     {
         if (!CanSkip) return;
+        LeaveTrial();
         IsBusy = true;
         try
         {
@@ -185,7 +185,28 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         Meter?.Listen();
     }
 
-    public void SetTestStatus(string status) => TestStatus = status;
+    /// <summary>A recording that starts now belongs to the trial step.</summary>
+    public bool IsTrialOpen => IsVisible && IsTest;
+
+    /// <summary>The recorder moved. A step that is not the trial only needs its microphone back.</summary>
+    public void RecorderChanged(string? workflowState)
+    {
+        if (IsTrialOpen) Trial.Follow(workflowState);
+        Meter?.Listen();
+    }
+
+    public void CompleteTrial(PortableTranscriptionResult result)
+    {
+        if (IsTrialOpen) Trial.Complete(result);
+    }
+
+    // Nothing may record on behalf of a step that is gone, and its text is not shown again (macOS).
+    private void LeaveTrial()
+    {
+        if (!IsTrialOpen) return;
+        if (Trial.State != LinuxOnboardingTrialState.Idle) _cancelTrial?.Invoke();
+        Trial.Clear();
+    }
 
     /// <summary>
     /// Replaces the device list with the one the shell now holds.
@@ -261,6 +282,6 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private void NotifyReadiness()
     {
         Notify(nameof(IsSourceReady)); Notify(nameof(IsTestReady)); Notify(nameof(CanGoNext));
-        Notify(nameof(UnavailableMessage)); Notify(nameof(TestStatus));
+        Notify(nameof(UnavailableMessage)); Notify(nameof(TestBlocker));
     }
 }

@@ -298,7 +298,6 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged += OnDevicesEnumeratedForTray;
         if (_viewModel.Recording is not null)
         {
-            _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
             _viewModel.Recording.PropertyChanged += OnRecordingStatusChanged;
         }
         UpdateHomeRecordingState();
@@ -464,7 +463,6 @@ public partial class MainWindow : Window
         if (_onboarding is not null) _onboarding.PropertyChanged -= OnOnboardingChangedForTray;
         if (_viewModel.Recording is not null)
         {
-            _viewModel.Recording.TranscriptionSaved -= OnOnboardingTranscriptionSaved;
             _viewModel.Recording.PropertyChanged -= OnRecordingStatusChanged;
         }
         if (_modeToast is not null)
@@ -942,7 +940,11 @@ public partial class MainWindow : Window
                     () => IsVisible && WindowState != WindowState.Minimized
                         && !_recordingSession.HasPreparedAudio && !_recordingSession.IsRecordingOrFinishing,
                     action => Dispatcher.UIThread.Post(action))
-                : null);
+                : null,
+            // A step the user has left asks nothing, however long the recording is.
+            () => _ = _interaction.ConfirmCancelRecordingAsync());
+        _recordingSession.IsTrial = () => _onboarding?.IsTrialOpen == true;
+        _recordingSession.TrialCompleted = result => Dispatcher.UIThread.Post(() => _onboarding?.CompleteTrial(result));
         // The list above is a snapshot, and it is normally taken before the first enumeration
         // lands — the shell enumerates on a background thread and posts the result here. Track
         // every later refill, or the microphone step shows an empty picker for the whole flow
@@ -995,30 +997,22 @@ public partial class MainWindow : Window
 
     private async void OnOnboardingTestDictation(object? sender, EventArgs e)
     {
-        // The button binds IsTestReady, so this arm is defensive only. Do NOT write a status here:
-        // LinuxOnboardingViewModel.TestStatus renders the blocked message from the gate itself, and
-        // a write would store a gate-shut message that outlived the gate and reappeared once it
-        // opened — the very staleness this handler's own status line exists to report.
-        if (_onboarding is null || !_onboarding.IsTestReady) return;
+        if (_onboarding is not { IsTestReady: true } onboarding) return;
         try
         {
-            if (_recordingSession.HasOpenSession)
-            {
-                _onboarding.SetTestStatus(L("linux.onboarding.test.transcribing"));
-                await _interaction.StopRecordingAsync(_lifetime.Token);
-            }
+            if (_recordingSession.HasOpenSession) await _interaction.StopRecordingAsync(_lifetime.Token);
             else
             {
                 await _interaction.StartRecordingAsync(_lifetime.Token);
-                _onboarding.SetTestStatus(L("linux.onboarding.test.recording"));
+                // The toast names the reason; the step must not go on saying that nothing happened.
+                if (!_recordingSession.HasOpenSession) onboarding.Trial.Fail();
+                // The user left the step while the microphone was still opening.
+                else if (!onboarding.IsTrialOpen) await _interaction.ConfirmCancelRecordingAsync();
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch { _onboarding.SetTestStatus(L("linux.onboarding.test.failed")); }
+        catch { onboarding.Trial.Fail(); }
     }
-
-    private void OnOnboardingTranscriptionSaved(object? sender, EventArgs e) =>
-        _onboarding?.SetTestStatus(L("linux.onboarding.test.succeeded"));
 
     /// <summary>
     /// Settings -> About -> Open logs. About.Status is bound nowhere, so a failure is a toast,
@@ -3380,8 +3374,11 @@ public partial class MainWindow : Window
         else Dispatcher.UIThread.Post(UpdateHomeRecordingState);
     }
 
-    private void UpdateHomeRecordingState() =>
+    private void UpdateHomeRecordingState()
+    {
         HomeRecordingState = _viewModel.Recording?.State;
+        _onboarding?.RecorderChanged(HomeRecordingState);
+    }
 
     private async void OnStopRecording(object? sender, RoutedEventArgs e) => await _interaction.StopRecordingAsync();
     private async void OnCancelRecording(object? sender, RoutedEventArgs e) => await _interaction.CancelRecordingAsync();

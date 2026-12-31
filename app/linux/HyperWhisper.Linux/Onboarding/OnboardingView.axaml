@@ -206,12 +206,38 @@
             </StackPanel>
           </StackPanel>
 
-          <StackPanel IsVisible="{Binding IsTest}" Spacing="12">
-            <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [linux.onboarding.test.title], Source={StaticResource Localization}}"/>
-            <TextBlock Text="{ReflectionBinding [linux.onboarding.test.body], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
-            <Button Content="{ReflectionBinding [linux.onboarding.test.button], Source={StaticResource Localization}}"
-                    Click="OnTestClick" IsEnabled="{Binding IsTestReady}" HorizontalAlignment="Left"/>
-            <TextBlock Text="{Binding TestStatus}" TextWrapping="Wrap"/>
+          <StackPanel x:Name="OnboardingTestStep" IsVisible="{Binding IsTest}" Spacing="12">
+            <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [onboarding.test.title], Source={StaticResource Localization}}"/>
+            <TextBlock TextWrapping="Wrap" IsVisible="{Binding Permissions.IsShortcutReady}" Text="{ReflectionBinding [onboarding.tryIt.detail], Source={StaticResource Localization}}"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource HwWarningBrush}" Text="{Binding TestBlocker}"
+                       IsVisible="{Binding TestBlocker, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            <Border Classes="card">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Border Classes="shortcutChip" VerticalAlignment="Center" IsVisible="{Binding Permissions.IsShortcutReady}">
+                  <TextBlock Text="{Binding Permissions.Shortcut}"/>
+                </Border>
+                <TextBlock Grid.Column="1" Classes="rowSubtitle" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="{ReflectionBinding [onboarding.tryIt.shortcutHint], Source={StaticResource Localization}}"/>
+                <Button x:Name="OnboardingRecord" Grid.Column="2" Classes="accent" VerticalAlignment="Center" Click="OnTestClick"
+                        Content="{Binding Trial.ButtonLabel}" IsVisible="{Binding !Trial.IsTranscribing}" IsEnabled="{Binding IsTestReady}"/>
+              </Grid>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="rowSubtitle" Text="{ReflectionBinding [onboarding.tryIt.trySaying], Source={StaticResource Localization}}"/>
+                <TextBlock Classes="rowTitle" TextWrapping="Wrap" Text="{ReflectionBinding [onboarding.tryIt.sampleLine], Source={StaticResource Localization}}"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="rowSubtitle" Text="{Binding Trial.Heading}"/>
+                <SelectableTextBlock x:Name="OnboardingTranscript" TextWrapping="Wrap" FontSize="16" Classes.errorText="{Binding Trial.HasError}"
+                                     Text="{Binding Trial.Body}" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock Classes="rowSubtitle" IsVisible="{Binding Trial.HasResult}" Text="{Binding Trial.Meta}"/>
+                <TextBlock Classes="rowSubtitle" IsVisible="{Binding Trial.HasResult}" Text="{ReflectionBinding [onboarding.try.transcript.noPaste], Source={StaticResource Localization}}"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !Permissions.IsPasteReady}" Text="{ReflectionBinding [onboarding.tryIt.note], Source={StaticResource Localization}}"/>
             <TextBlock Classes="caption" TextWrapping="Wrap" Text="{ReflectionBinding [linux.onboarding.test.privacy], Source={StaticResource Localization}}"/>
           </StackPanel>
         </StackPanel>

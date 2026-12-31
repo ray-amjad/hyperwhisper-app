@@ -18,7 +18,9 @@ public sealed record TranscriptionWorkflowRequest(
     bool PasteResultText = true,
     PortableCursorContext CursorContext = PortableCursorContext.Unknown,
     bool StoreWordTimestamps = true,
-    Guid? RecordingId = null)
+    Guid? RecordingId = null,
+    // False keeps the text in this app: it is saved and returned, but never pasted or copied.
+    bool DeliverText = true)
 {
     /// <summary>Freezes mutable mode and list state for one transcription operation.</summary>
     public TranscriptionWorkflowRequest Snapshot() => this with

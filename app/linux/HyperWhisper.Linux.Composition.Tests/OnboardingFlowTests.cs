@@ -4,6 +4,7 @@ using HyperWhisper.Linux;
 using HyperWhisper.Linux.Localization;
 using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.PortableApplication.ViewModels;
 
 static class OnboardingFlowTests
@@ -13,9 +14,10 @@ static class OnboardingFlowTests
 
     private static LinuxOnboardingViewModel Create(FakeOnboardingBackend backend, List<bool>? decisions = null,
         AudioInputDevice[]? devices = null, Action<AudioInputDevice?>? select = null, bool capture = true,
-        Func<string, string>? text = null) => new(
+        Func<string, string>? text = null, Action? cancelTrial = null) => new(
             Permissions(new(capture, true, true, true)), backend, devices ?? [Microphone], (devices ?? [Microphone]).FirstOrDefault(),
-            skipped => { decisions?.Add(skipped); return true; }, select ?? (_ => { }), text ?? (key => key));
+            skipped => { decisions?.Add(skipped); return true; }, select ?? (_ => { }), text ?? (key => key),
+            cancelTrial: cancelTrial);
 
     private static LinuxOnboardingPermissionsViewModel Permissions(LinuxOnboardingCapabilities now,
         Func<LinuxOnboardingCapabilities>? check = null, List<string>? copied = null, Action? sound = null,
@@ -144,10 +146,10 @@ static class OnboardingFlowTests
         backend.SetCloud(true, null);
         var onboarding = Create(backend, devices: [], text: key => strings.GetRequired(key));
         // Nothing here re-reads a property when PropertyChanged fires, so stand in for the binding.
-        var painted = onboarding.TestStatus;
+        var painted = onboarding.TestBlocker;
         onboarding.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(LinuxOnboardingViewModel.TestStatus)) painted = onboarding.TestStatus;
+            if (args.PropertyName == nameof(LinuxOnboardingViewModel.TestBlocker)) painted = onboarding.TestBlocker;
         };
         onboarding.Show();
         Check(painted == cloudBlocked, "with no source the line did not name the source first");
@@ -157,20 +159,77 @@ static class OnboardingFlowTests
         await GoTo(onboarding, LinuxOnboardingStep.Test);
         Check(!onboarding.IsTestReady && painted == deviceBlocked, "with no microphone the line did not name it");
         onboarding.SetDevices([Microphone], Microphone);
-        Check(onboarding.IsTestReady && painted == "Ready for a test dictation.", "an open gate still showed a blocker");
+        Check(onboarding.IsTestReady && painted is null, "an open gate still showed a blocker");
 
-        // A result of a real test outlives a gate that shuts and reopens, even one that lands while it is shut.
-        onboarding.SetTestStatus("failed");
+        // The answer of a real trial outlives a gate that shuts and opens again.
+        onboarding.CompleteTrial(PortableTranscriptionResult.Success("it works", "Test"));
         backend.SetCloud(false, null);
-        Check(!onboarding.IsTestReady && painted == cloudBlocked, "a stored message outranked a shut gate");
-        onboarding.SetTestStatus("succeeded");
+        Check(!onboarding.IsTestReady && painted == cloudBlocked, "a shut gate did not name its reason");
         backend.SetCloud(true, null);
-        Check(onboarding.IsTestReady && painted == "succeeded", "a result that landed while the gate was shut was lost");
         onboarding.SelectedDevice = Second;
-        Check(painted == "succeeded", "a microphone change relabelled the last result");
+        Check(painted is null && onboarding.Trial.Body == "it works", "the answer of the last trial was lost");
 
         var noCapture = Create(new FakeOnboardingBackend(), devices: [], capture: false, text: key => strings.GetRequired(key));
-        Check(noCapture.TestStatus == captureBlocked && noCapture.HasNoMicrophone, "missing capture was not named first");
+        Check(noCapture.TestBlocker == captureBlocked && noCapture.HasNoMicrophone, "missing capture was not named first");
+    }
+
+    public static async Task TrialShowsItsText()
+    {
+        using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+        var backend = new FakeOnboardingBackend();
+        backend.SetCloud(true, null);
+        var cancelled = 0;
+        var onboarding = Create(backend, text: key => strings.GetRequired(key), cancelTrial: () => cancelled++);
+        var trial = onboarding.Trial;
+        onboarding.Show();
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Microphone);
+        // The shortcut works on every step; only the trial step shows its text.
+        onboarding.RecorderChanged("Recording");
+        onboarding.CompleteTrial(PortableTranscriptionResult.Success("elsewhere", "Test"));
+        Check(!onboarding.IsTrialOpen && !trial.IsRecording && !trial.HasResult, "a recording of another step became the trial");
+        await onboarding.NextAsync();
+        Check(onboarding.IsTrialOpen && trial.ButtonLabel == "Record" && trial.Body.StartsWith("Nothing yet."), "the trial does not start empty");
+
+        onboarding.RecorderChanged("Recording");
+        Check(trial.ButtonLabel == "Stop Recording" && trial.Heading == "Speak now..." && trial.Body == "Listening", "a recording does not show");
+        onboarding.RecorderChanged("Stopping");
+        onboarding.RecorderChanged("Transcribing");
+        Check(trial.IsTranscribing && trial.Body == "Transcribing the test recording…", "the wait does not show");
+        onboarding.CompleteTrial(PortableTranscriptionResult.Success(" One two\n three. ", "Test"));
+        onboarding.RecorderChanged("Completed");
+        Check(trial.HasResult && trial.Body == "One two\n three." && trial.Meta == "Words: 3 · Test microphone"
+            && trial.Heading == "What came back" && trial.ButtonLabel == "Record again", $"the text is not shown: {trial.Body} / {trial.Meta}");
+
+        onboarding.RecorderChanged("Recording");
+        onboarding.RecorderChanged("Transcribing");
+        Check(!trial.HasResult, "the old text stayed beside a new recording");
+        onboarding.CompleteTrial(PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.TranscriptionFailed, "raw")
+            with { WorkflowErrorCode = "workflow.no_speech" });
+        onboarding.RecorderChanged("Failed");
+        Check(trial is { HasError: true, HasResult: false, Meta: null } && trial.Body == "No speech detected in the recording."
+            && trial.Heading == "Error", "silence is not named");
+        onboarding.CompleteTrial(PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.TranscriptionFailed, "The key was refused."));
+        Check(trial.Body == "The key was refused.", "the reason of a failure is not shown");
+
+        // A cancelled trial is neither an answer nor an error.
+        onboarding.RecorderChanged("Recording");
+        onboarding.CompleteTrial(PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "x"));
+        onboarding.RecorderChanged("Cancelled");
+        Check(!trial.HasError && !trial.HasResult && cancelled == 0, "a cancel reads as a fault");
+
+        // Leaving the step stops its recording and forgets its text, whichever way the user leaves.
+        onboarding.RecorderChanged("Recording");
+        onboarding.Back();
+        Check(cancelled == 1 && !trial.IsRecording, "Back left the trial recording");
+        await onboarding.NextAsync();
+        onboarding.CompleteTrial(PortableTranscriptionResult.Success("again", "Test"));
+        onboarding.Back();
+        await onboarding.NextAsync();
+        Check(cancelled == 1 && !trial.HasResult, "an old text is back on the step, or nothing was cancelled twice");
+        onboarding.RecorderChanged("Transcribing");
+        await onboarding.SkipAsync();
+        Check(cancelled == 2 && !onboarding.IsTrialOpen, "Skip left the trial running");
     }
 
     public static Task LateMicrophones()
