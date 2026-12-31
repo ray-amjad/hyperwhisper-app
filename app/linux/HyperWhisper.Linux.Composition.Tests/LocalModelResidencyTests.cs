@@ -32,6 +32,22 @@ static class LocalModelResidencyTests
                 "a model that loads stayed marked");
         }
 
+        // whisper.cpp ends the process on some damaged files. The next start must not try the same file again.
+        using (var fatal = new WhisperTranscriberFixture(LocalWhisperBackend.Cpu, allowFallback: true, "Cpu: test"))
+        {
+            var noted = false;
+            fatal.Service.Refuses = _ => { noted = LocalModelLoadGuard.NeverCameBack(fatal.ModelPath); return false; };
+            Check(await fatal.Transcriber.PrewarmAsync("base") && noted && !LocalModelLoadGuard.NeverCameBack(fatal.ModelPath),
+                "the load left no note while it ran, or left one after it");
+            _ = LocalModelLoadGuard.Enter(fatal.ModelPath);
+            Check(!await fatal.Transcriber.PrewarmAsync("base") && fatal.Service.LoadCalls == 1
+                && LocalModelHealth.IsBroken(fatal.ModelPath), "the file that ended the app was loaded again at the next start");
+            File.WriteAllBytes(fatal.ModelPath, [1, 2]);
+            await fatal.Transcriber.UnloadIfIdleAsync(TimeSpan.Zero);
+            Check(await fatal.Transcriber.PrewarmAsync("base") && !LocalModelHealth.IsBroken(fatal.ModelPath),
+                "a new download of the model was not tried");
+        }
+
         // A graphics card that cannot hold the model says nothing about the file.
         using (var card = new WhisperTranscriberFixture(LocalWhisperBackend.Vulkan, allowFallback: true, "Cpu: test"))
         {

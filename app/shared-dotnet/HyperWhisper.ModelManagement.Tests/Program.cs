@@ -5,6 +5,35 @@ using HyperWhisper.ModelManagement;
 using HyperWhisper.Platform.Abstractions;
 
 var failures = 0;
+await CheckAsync("a load that ended the app is remembered, one that was only interrupted is not", () =>
+{
+    var model = Path.Combine(Path.GetTempPath(), $"hw-load-{Guid.NewGuid():N}.bin");
+    var note = model + ".loading";
+    File.WriteAllBytes(model, [1]);
+    try
+    {
+        Assert(!LocalModelLoadGuard.NeverCameBack(model), "a model that was never loaded is blamed");
+        using (LocalModelLoadGuard.Enter(model)) Assert(LocalModelLoadGuard.NeverCameBack(model), "a running load leaves no note");
+        Assert(!File.Exists(note), "a finished load left its note");
+
+        _ = LocalModelLoadGuard.Enter(model);
+        var crashed = File.ReadAllText(note);
+        LocalModelLoadGuard.ForgetOpenLoads();
+        Assert(!File.Exists(note), "quitting during a load blames the model");
+        File.WriteAllText(note, crashed);
+        Assert(LocalModelLoadGuard.NeverCameBack(model), "the file that ended the app is not remembered");
+        if (OperatingSystem.IsLinux())
+        {
+            File.WriteAllText(note, crashed[..crashed.LastIndexOf(' ')] + " another-start-of-the-computer");
+            Assert(!LocalModelLoadGuard.NeverCameBack(model), "a computer that lost power blames the model");
+        }
+        File.WriteAllText(note, crashed);
+        File.WriteAllBytes(model, [1, 2]);
+        Assert(!LocalModelLoadGuard.NeverCameBack(model), "a new download is blamed for the old file");
+    }
+    finally { File.Delete(model); File.Delete(note); }
+    return Task.CompletedTask;
+});
 await CheckAsync("catalog matches authoritative Windows registries", () =>
 {
     Assert(PortableModelCatalog.Whisper.Count == 11, "Whisper catalog count changed");

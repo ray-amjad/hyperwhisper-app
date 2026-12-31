@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using HyperWhisper.Data.Entities;
+using HyperWhisper.ModelManagement;
 
 namespace HyperWhisper.Linux;
 
@@ -28,9 +29,15 @@ internal sealed partial class LinuxLocalPostProcessor
         if (ModelFileFor(mode) is not { } fileName) return false;
         var path = Path.Combine(_modelsDirectory, fileName);
         if (!File.Exists(path) || !LinuxMemory.HasRoomFor(path)) return false;
+        if (LocalModelLoadGuard.NeverCameBack(path))
+        {
+            LocalModelHealth.MarkBroken(path);
+            return false;
+        }
         var allowCpuFallback = _settings.Get("allowLocalLlmCpuFallback", true);
-        return ResolveBackend(ParseBackend(_settings.Get("localLlmBackend", "cpu")), allowCpuFallback, out _) is { } backend
-            && await _service.PrewarmAsync(path, backend, allowCpuFallback, cancellationToken).ConfigureAwait(false);
+        if (ResolveBackend(ParseBackend(_settings.Get("localLlmBackend", "cpu")), allowCpuFallback, out _) is not { } backend) return false;
+        using var note = LocalModelLoadGuard.Enter(path);
+        return await _service.PrewarmAsync(path, backend, allowCpuFallback, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Gives the text model's memory back unless a clean-up runs.</summary>

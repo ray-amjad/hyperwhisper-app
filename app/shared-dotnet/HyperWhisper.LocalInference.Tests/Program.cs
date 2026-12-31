@@ -373,6 +373,20 @@ if (args.Length is 2 or 3)
         Assert(after.IsSuccess && service.RequestFactoriesBuilt == 2, "a reload did not drop the kept factory");
         Assert(service.FactoriesHeld == 1, "the first ARM64 request kept the load's factory");
     });
+    await CheckAsync("real model: a freed model loads and transcribes again", async () =>
+    {
+        await using var service = new LocalWhisperService();
+        await service.UnloadAsync();
+        for (var round = 0; round < 2; round++)
+        {
+            Assert((await service.LoadAsync(new LocalWhisperLoadOptions(args[0], LocalWhisperBackend.Cpu, VerifyModelOnLoad: true))).IsSuccess, "load failed");
+            Assert((await service.TranscribeAsync(new LocalWhisperRequest(args[1], "en"))).IsSuccess, "transcription failed");
+            await service.UnloadAsync();
+            Assert(!service.IsLoaded, "the model was not freed");
+            Assert((await service.TranscribeAsync(new LocalWhisperRequest(args[1], "en"))).Failure?.Code
+                == LocalWhisperErrorCode.RuntimeUnavailable, "a freed model still answered");
+        }
+    });
     await CheckAsync("real model: one processor is kept past a bad file or a full-window redo, and dropped on a reload or cancel (issue #1006)",
         () => AudioContextChecks.KeepsOneProcessorAsync(args[0], args[1]));
     await CheckAsync("real model: a Turbo model (by its ggml header, under any name) keeps the full 30 s window, other models still get the short one (issue #3200)",
