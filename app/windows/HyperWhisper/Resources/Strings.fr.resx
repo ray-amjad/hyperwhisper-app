@@ -1237,13 +1237,13 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
     <value>jours</value>
   </data>
   <data name="history.autoDelete.unit.minutes" xml:space="preserve">
-    <value>Minutes</value>
+    <value>minutes</value>
   </data>
   <data name="history.autoDelete.unit.hours" xml:space="preserve">
-    <value>Heures</value>
+    <value>heures</value>
   </data>
   <data name="history.autoDelete.unit.days" xml:space="preserve">
-    <value>Jours</value>
+    <value>jours</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Supprimer maintenant</value>
