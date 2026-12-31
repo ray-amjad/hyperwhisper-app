@@ -22,13 +22,15 @@ import { after, before, beforeEach, test } from "node:test";
 
 import type Stripe from "stripe";
 
-import { loadDbLayer, resetDatabase } from "./credit-ledger-harness";
+import { db, loadDbLayer, resetDatabase } from "./credit-ledger-harness";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 type Delivery = "A" | "B";
 
 const emails: Array<{ kind: "mint" | "topup"; licenseKey: string }> = [];
 let nextKey = 0;
+let failBalanceOnce = false;
+let refuseReceipt = false;
 
 moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   namedExports: { stripe: {} },
@@ -41,6 +43,7 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
         return { success: true };
       },
       sendCreditTopUp: async (d: { licenseKey: string }) => {
+        if (refuseReceipt) return { success: false };
         emails.push({ kind: "topup", licenseKey: d.licenseKey });
         return { success: true };
       },
@@ -81,6 +84,13 @@ before(async () => {
   real = await loadDbLayer();
   // Wrap the real db-layer, then load the webhook so it binds to the wrapper.
   const wrapped: Record<string, unknown> = { ...real };
+  wrapped.getCreditBalance = async (userId: string) => {
+    if (failBalanceOnce) {
+      failBalanceOnce = false;
+      throw new Error("Balance unavailable");
+    }
+    return real.getCreditBalance(userId);
+  };
   wrapped.findAccountByStripeSession = async (id: string) => {
     const row = await real.findAccountByStripeSession(id);
     if (who.getStore() === "B") gates.bLookedUpSession.resolve();
@@ -120,6 +130,8 @@ after(() => {
 beforeEach(async () => {
   await resetDatabase();
   emails.length = 0;
+  failBalanceOnce = false;
+  refuseReceipt = false;
   gates = {
     bLookedUpSession: deferred(),
     aInsertedKey: deferred(),
@@ -178,4 +190,61 @@ test("a second checkout by the same email still pools into the first key with a 
     emails.map((e) => e.kind),
     ["mint", "topup"],
   );
+});
+
+for (const path of ["direct", "pooled"]) {
+  test(`${path} top-up receipt after a failed balance read (#2948)`, async () => {
+    const email = "receipt@example.test";
+    await handleCreditPurchase(guestCheckout("cs_first", email), "evt_first");
+    const [key] = await real.getAccountKeysByEmail(email);
+    const session = guestCheckout("cs_retry", email);
+    if (path === "direct") {
+      session.metadata = {
+        ...session.metadata,
+        account_key_id: key.id,
+        license_key: key.key.slice(0, 7),
+      };
+    }
+
+    failBalanceOnce = true;
+    await assert.rejects(
+      handleCreditPurchase(session, "evt_retry"),
+      /Balance unavailable/,
+    );
+    assert.deepEqual(emails.map((e) => e.kind), ["mint"]);
+    assert.equal(await real.getCreditBalance(key.userId), 10_000);
+
+    await Promise.all([
+      handleCreditPurchase(session, "evt_retry"),
+      handleCreditPurchase(session, "evt_retry"),
+    ]);
+    assert.deepEqual(emails.map((e) => e.kind), ["mint", "topup"]);
+    const grant = await db.query.creditGrants.findFirst({
+      where: (g, { eq }) => eq(g.sourceId, session.id),
+    });
+    assert.equal(grant?.topUpReceiptState, "sent");
+
+    await handleCreditPurchase(session, "evt_other");
+    assert.equal(
+      await real.getCreditBalance(key.userId),
+      10_000,
+      "one 5,000-credit top-up",
+    );
+
+    assert.deepEqual(emails.map((e) => e.kind), ["mint", "topup"]);
+  });
+}
+
+test("a refused top-up receipt stays pending for the next delivery", async (t) => {
+  const email = "receipt@example.test";
+  await handleCreditPurchase(guestCheckout("cs_first", email), "evt_first");
+  const session = guestCheckout("cs_refused", email);
+  t.mock.method(console, "error", () => {});
+
+  refuseReceipt = true;
+  await handleCreditPurchase(session, "evt_refused");
+  assert.deepEqual(emails.map((e) => e.kind), ["mint"]);
+  refuseReceipt = false;
+  await handleCreditPurchase(session, "evt_refused");
+  assert.deepEqual(emails.map((e) => e.kind), ["mint", "topup"]);
 });

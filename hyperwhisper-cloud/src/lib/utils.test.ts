@@ -119,6 +119,21 @@ describe('roundToTenth', () => {
 });
 
 describe('retryWithBackoff', () => {
+  test('a disconnect cancels pending backoff before the next attempt', async () => {
+    const controller = new AbortController();
+    let calls = 0;
+    const pending = retryWithBackoff(async () => {
+      calls++;
+      throw new Error('busy');
+    }, {
+      initialDelayMs: 60_000,
+      signal: controller.signal,
+      onRetry: () => queueMicrotask(() => controller.abort()),
+    });
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(calls).toBe(1);
+  });
+
   test('calls the operation once and returns its value when it succeeds', async () => {
     let calls = 0;
     const onRetry = [] as number[];

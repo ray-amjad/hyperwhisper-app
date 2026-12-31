@@ -3,11 +3,13 @@
 
 import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
 import { canonicalAccountKey } from '../lib/account-key';
-import { cacheLicense, getCachedLicense } from '../lib/redis';
+import { creditPoolBalanceKey } from '../lib/credit-hold-store';
+import { hashAccountKey } from '../lib/license-cache-key';
+import { cacheLicense, getCachedLicense, redis } from '../lib/redis';
 import type { CachedLicense } from '../lib/redis-core';
 import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { invalidLicenseResponse, licenseCheckUnavailableResponse, licenseRequiredResponse } from '../lib/responses';
-import { isRecord } from '../lib/utils';
+import { isRecord, roundToTenth } from '../lib/utils';
 import { licenseLookupLimitResponse } from './rate-limit';
 
 export interface AuthContext {
@@ -20,6 +22,13 @@ export interface AuthContext {
    * (website not deployed yet, secret unset): holds are per key.
    */
   creditPoolId?: string;
+  settlementRef?: string;
+}
+
+/** Older sites send no reference. A charge without one must never retry. */
+export function readSettlementRef(headers: Headers): { settlementRef?: string } {
+  const value = headers.get('X-Credit-Settlement');
+  return value && /^[a-f0-9-]{36}\.[a-f0-9]{64}$/.test(value) ? { settlementRef: value } : {};
 }
 
 // An HMAC in hex today; anything outside this shape is dropped, not trusted
@@ -95,6 +104,7 @@ interface ApiValidationResult {
   isValid: boolean;
   credits: number;
   creditPoolId?: string;
+  settlementRef?: string;
   outcome: AuthOutcome;
   elapsedMs: number;
   errorCode?: string;
@@ -176,6 +186,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     const hasVerdict = accepted || refused;
     const verdict = {
       isValid: accepted,
+      ...(accepted ? readSettlementRef(response.headers) : {}),
       credits: accepted ? credits : 0,
       ...(accepted && data.creditPoolId ? { creditPoolId: data.creditPoolId } : {}),
     };
@@ -250,6 +261,35 @@ export interface LicenseCacheRead {
   startedAt: number;
 }
 
+// A cached verdict alone can need a second look. Remember the caller's
+// network for the normal lookup limit, without putting it in the cache.
+const cachedCallers = new WeakMap<AuthContext, string>();
+
+export async function refreshLowBalance(auth: AuthContext, needed: number): Promise<AuthResult | undefined> {
+  const clientIP = cachedCallers.get(auth);
+  if (clientIP === undefined) return;
+  cachedCallers.delete(auth);
+
+  // One lookup per key across all machines in five seconds, even when many
+  // requests hit the same empty wallet. Without a slot keep the original 402.
+  try {
+    // A sibling key may have spent the pool down while this key still
+    // reads high. Only a low cached balance warrants a site lookup, never
+    // a refusal due solely to another request's hold.
+    if (roundToTenth(auth.credits) >= needed) {
+      if (!auth.creditPoolId) return;
+      const pool = await redis.get().get<unknown>(creditPoolBalanceKey(auth.creditPoolId));
+      if (!isRecord(pool) || typeof pool.credits !== 'number' || pool.credits >= needed) return;
+    }
+    const key = `credit_refresh:${hashAccountKey(auth.licenseKey)}`;
+    if (!await redis.get().set(key, 1, { nx: true, ex: 5 })) return;
+  } catch {
+    return;
+  }
+
+  return validateAuth({ licenseKey: auth.licenseKey, clientIP }, true);
+}
+
 export async function validateAuth(
   input: AuthInput,
   forceRefresh = false,
@@ -274,10 +314,11 @@ export async function validateAuth(
     };
   }
 
-  const accept = (key: string, licence: { credits: number; creditPoolId?: string }): AuthContext => ({
+  const accept = (key: string, licence: Pick<AuthContext, 'credits' | 'creditPoolId' | 'settlementRef'>): AuthContext => ({
     identifier: key,
     credits: licence.credits,
     licenseKey: key,
+    ...(licence.settlementRef ? { settlementRef: licence.settlementRef } : {}),
     ...(licence.creditPoolId ? { creditPoolId: licence.creditPoolId } : {}),
   });
 
@@ -293,9 +334,10 @@ export async function validateAuth(
         cacheHit: true,
         elapsedMs: Math.round(performance.now() - startedAt),
       };
-      return cached.isValid
-        ? { ok: true, value: accept(licenseKey, cached), diagnostics }
-        : { ok: false, response: invalidLicenseResponse(), diagnostics };
+      if (!cached.isValid) return { ok: false, response: invalidLicenseResponse(), diagnostics };
+      const value = accept(licenseKey, cached);
+      cachedCallers.set(value, input.clientIP ?? 'unknown');
+      return { ok: true, value, diagnostics };
     }
   }
 

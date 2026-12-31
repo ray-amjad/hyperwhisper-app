@@ -170,6 +170,22 @@ describe("updateAccountKey", () => {
 });
 
 describe("revokeAccountKey", () => {
+  test("returns the key held at revocation, and no key for an owner-deleted row", async () => {
+    await seedUser("owner");
+    const id = await seedKey("before", "owner");
+    const deleted = await seedKey("removed", "owner", { status: "deleted" });
+    const rotation = await L.rotateAccountKey({
+      id, userId: "owner", email: "owner@example.test", expectedKey: "before",
+    });
+    assert.equal(rotation.status, "rotated");
+
+    assert.deepEqual(await L.revokeAccountKey(id, "owner"), {
+      revoked: true,
+      revokedKey: rotation.license.key,
+    });
+    assert.deepEqual(await L.revokeAccountKey(deleted, "owner"), { revoked: false });
+  });
+
   test("revokes the key and deletes every session of its owner, and only theirs", async () => {
     await seedUser("owner");
     await seedUser("other");
@@ -317,11 +333,34 @@ describe("Account Key lookups", () => {
 });
 
 describe("upsertDeviceValidation", () => {
+  test("a validation that read the old key cannot put a device back after rotation", async () => {
+    await seedUser("owner");
+    const id = await seedKey("before", "owner");
+    await seedDevice(id, "device", daysAgo(1));
+
+    // Pause validation after its lookup and let rotation commit before tracking.
+    const old = await L.findAccountByKey("before");
+    assert.ok(old);
+    const rotation = await L.rotateAccountKey({
+      id, userId: old.userId, email: old.email, expectedKey: old.key,
+    });
+    assert.equal(rotation.status, "rotated");
+    assert.equal(rotation.devicesCleared, 1);
+
+    await L.upsertDeviceValidation(old, "device", "Old");
+    assert.equal((await L.getDevicesForLicense(id)).total, 0);
+
+    await L.upsertDeviceValidation(rotation.license, "device", "New");
+    await L.upsertDeviceValidation(old, "device", "Old");
+    const { devices } = await L.getDevicesForLicense(id);
+    assert.deepEqual(devices.map((row) => row.deviceName), ["New"]);
+  });
+
   test("a new device is stored once; a repeat updates its name and time", async () => {
     await seedUser("u1");
-    const lic = await seedKey("HW-DEV1", "u1");
+    const lic = await keyRow(await seedKey("HW-DEV1", "u1"));
     const seededAt = daysAgo(3);
-    await seedDevice(lic, "dev-1", seededAt, "Old name");
+    await seedDevice(lic.id, "dev-1", seededAt, "Old name");
 
     const before = Date.now();
     await L.upsertDeviceValidation(lic, "dev-1", "New name");
@@ -343,7 +382,7 @@ describe("upsertDeviceValidation", () => {
 
   test("a repeat with no name clears the stored name", async () => {
     await seedUser("u1");
-    const lic = await seedKey("HW-DEV2", "u1");
+    const lic = await keyRow(await seedKey("HW-DEV2", "u1"));
     await L.upsertDeviceValidation(lic, "dev-1", "Laptop");
 
     await L.upsertDeviceValidation(lic, "dev-1", "");
@@ -355,8 +394,8 @@ describe("upsertDeviceValidation", () => {
 
   test("the same device id on two keys is two rows", async () => {
     await seedUser("u1");
-    const a = await seedKey("HW-DEV3", "u1");
-    const b = await seedKey("HW-DEV4", "u1");
+    const a = await keyRow(await seedKey("HW-DEV3", "u1"));
+    const b = await keyRow(await seedKey("HW-DEV4", "u1"));
 
     await L.upsertDeviceValidation(a, "dev-1", "A");
     await L.upsertDeviceValidation(b, "dev-1", "B");

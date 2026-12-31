@@ -142,7 +142,8 @@ describe("a key typed in lower case (#2938)", () => {
     );
     assert.equal(granted.status, "processed");
 
-    await L.upsertDeviceValidation(row.id, "device-1");
+    const validated = await post(validate, { license_key: typed, device_id: "device-1" });
+    assert.equal(validated.status, 200);
     const found = await L.getDeviceCountsPerLicense(undefined, { search: typed });
     assert.deepEqual(found.rows.map((r) => r.licenseKeyId), [row.id]);
   });

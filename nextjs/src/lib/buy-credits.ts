@@ -101,23 +101,26 @@ export type BuyCreditsIdentity =
 /**
  * The exact JSON body the route expects for an identity. Field order is part
  * of the wire contract the tests pin: `{ accountKeyId, licenseKey, amount }`
- * for the dashboard, and `{ email, amount }` for the public form.
+ * for the dashboard, and `{ email, amount }` for the public form. A promo
+ * link adds its code last on either path.
  *
  * `licenseKey: null` is for a server rolled back to before `accountKeyId`: it
  * refuses a null key. Without the field it would take the top-up for a guest's
  * first purchase and could sell the buyer a second wallet (#2081).
  */
-function checkoutBody(identity: BuyCreditsIdentity, amount: number): string {
-  return typeof identity.email === "string"
-    ? JSON.stringify({ email: identity.email, amount })
-    : JSON.stringify({
-        accountKeyId: identity.accountKeyId,
-        licenseKey: null,
-        amount,
-      });
+function checkoutBody({
+  email,
+  accountKeyId,
+  amount,
+  code,
+}: BuyCreditsRequest): string {
+  return typeof email === "string"
+    ? JSON.stringify({ email, amount, code })
+    : JSON.stringify({ accountKeyId, licenseKey: null, amount, code });
 }
 
 export type BuyCreditsRequest = BuyCreditsIdentity & {
+  code?: string;
   /** An identity is required HERE. The missing case is the factory's job. */
   amount: number;
   fetchImpl: BuyCreditsFetch;
@@ -155,7 +158,6 @@ export async function buyCreditsAndRedirect(
   request: BuyCreditsRequest,
 ): Promise<boolean> {
   const {
-    amount,
     fetchImpl,
     navigate,
     onError,
@@ -173,7 +175,7 @@ export async function buyCreditsAndRedirect(
     response = await fetchImpl(BUY_CREDITS_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: checkoutBody(request, amount),
+      body: checkoutBody(request),
     });
   } catch (thrown) {
     // Deliberate: the developer still gets the throw itself, which never
@@ -313,6 +315,7 @@ function resolveIdentity(
 }
 
 export type BuyCreditsHandlerRequest = BuyCreditsHandlerIdentity & {
+  code?: string;
   fetchImpl: BuyCreditsFetch;
   navigate: (destination: string) => void;
   reportError: (error: unknown, properties: Record<string, unknown>) => void;
@@ -470,6 +473,7 @@ export function createBuyCreditsHandler(
       navigated = await buyCreditsAndRedirect({
         ...identity,
         amount,
+        code: request.code,
         fetchImpl,
         navigate,
         onError: setError,
