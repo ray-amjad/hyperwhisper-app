@@ -2896,13 +2896,16 @@ public partial class MainViewModel : ViewModelBase
             string spacedText = PrepareInsertText(recordingMode, result);
             var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
-            // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
-            // SecureFieldSkipped intentionally left the transcription on the clipboard
-            // for manual paste — restoring the old clipboard would wipe it. Skip restore.
-            // A lost paste target is the same case; the paste service skips that one itself.
-            if (pasteResult != SmartPasteResult.SecureFieldSkipped)
+            // CLIPBOARD PRESERVATION - STEP 2: bring the user's clipboard back, but only
+            // after a real paste. Text that was not pasted stays for a manual Ctrl+V.
+            switch (DeliveryRules.ClipboardAfter(pasteResult))
             {
-                _pasteService?.ScheduleClipboardRestore();
+                case ClipboardAfterDelivery.RestoreUserContent:
+                    _pasteService?.ScheduleClipboardRestore();
+                    break;
+                case ClipboardAfterDelivery.KeepTranscript:
+                    _pasteService?.KeepTranscriptOnClipboard();
+                    break;
             }
 
             // Persist the terminal transcript status after paste. If this write

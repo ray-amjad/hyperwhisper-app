@@ -1,3 +1,4 @@
+using HyperWhisper.RecordingDelivery.Tests;
 using HyperWhisper.SmokeTests;
 
 // Console harness for the recording and delivery rules. Prints PASS/FAIL per check and
@@ -7,6 +8,7 @@ var failures = 0;
 var checks = 0;
 
 RecordingDurationLimitChecks.RunAll(Check);
+DeliveryRulesTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

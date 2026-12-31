@@ -13,6 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\HyperWhisper\Models\SmartPasteResult.cs" Link="App\SmartPasteResult.cs" />
+    <Compile Include="..\HyperWhisper\Services\SmartPaste\DeliveryRules.cs" Link="App\DeliveryRules.cs" />
     <Compile Include="..\HyperWhisper\Services\RecordingDurationLimit.cs" Link="App\RecordingDurationLimit.cs" />
     <Compile Include="..\HyperWhisper.SmokeTests\RecordingDurationLimitChecks.cs" Link="Shared\RecordingDurationLimitChecks.cs" />
   </ItemGroup>

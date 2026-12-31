@@ -284,6 +284,10 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         => _clipboard.ScheduleClipboardRestore(
             TimeSpan.FromSeconds(SettingsService.Instance.ClipboardRestoreDelaySeconds));
 
+    /// <inheritdoc cref="ClipboardBackup.WithholdRestore"/>
+    public void KeepTranscriptOnClipboard()
+        => _clipboard.WithholdRestore();
+
     /// <summary>
     /// Restores saved clipboard content immediately, used during app shutdown before disposal.
     /// </summary>
