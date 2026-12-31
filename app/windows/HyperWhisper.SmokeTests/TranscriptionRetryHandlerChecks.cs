@@ -275,6 +275,7 @@ internal static class TranscriptionRetryHandlerChecks
                 var rig = new Rig((_, _, _, _, _, _, _) => completion.Task);
                 // Bypass playback, which the selection setter starts on a live page.
                 var history = (HistoryViewModel)RuntimeHelpers.GetUninitializedObject(typeof(HistoryViewModel));
+                history.FileJobs = new HyperWhisper.Services.FileJobs.FileJobGate();
                 const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
                 typeof(HistoryViewModel).GetField("_retryHandler", fields)!.SetValue(history, rig.Handler);
                 var selection = typeof(HistoryViewModel).GetField("_selectedTranscript", fields)!;
