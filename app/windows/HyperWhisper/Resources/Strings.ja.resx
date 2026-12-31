@@ -2787,4 +2787,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>キャンセルして開始</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>確認中...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>キーが無効</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>未テスト</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>接続できません</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>ローカルモデルをダウンロードしますか？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>復元したモードのうち {0} 個は、まだダウンロードされていないオンデバイス AI モデルを使用します。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>すべてダウンロード</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>ライセンスキーをお忘れですか？</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>カスタマーポータルを開く</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0}は有効なキーが必要です。</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>ライブラリで管理 →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>{0} にのみ文字起こしを送信して後処理します。その他の場所には送信しません。</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>ハイパー</value>
+  </data>
 </root>

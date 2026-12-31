@@ -2783,4 +2783,49 @@ Később újra letöltheti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Megszakítás és indítás</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Ellenőrzés…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Érvénytelen kulcs</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Érvényes</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Nincs tesztelve</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nem érhető el</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Letölti a helyi modelleket?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>A visszaállított módok közül {0} olyan helyi MI-modellt használ, amely még nincs letöltve.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Az összes letöltése</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Elvetés</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Elfelejtetted a licenckulcsot?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Ugrás az ügyfél portálra</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>A {0} működő kulcsot igényel.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Kezelés a könyvtárban →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Az átírásod CSAK {0} részére kerül elküldésre utófeldolgozásra. Soha máshová.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -210,7 +210,17 @@ static void AllCatalogsLoad()
     // audio track, macOS's wording and translations).
     // 862 -> 866: `transcribe.file.busy.title`, `.message`, `.keepRunning` and `.cancelAndStart` are
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
-    Equal(866, PortableLocalizer.BaseKeyCount, "base key count");
+    // 866 -> 871: `provider.status.valid`, `.unauthorized`, `.unreachable`, `.checking` and
+    // `.notTested` are new (the Windows key list says what the provider last said about a key).
+    // 871 -> 875: `settings.backup.localDownload.title`, `.message`, `.downloadAll` and `.dismiss` are
+    // new (after a restore Windows offers the missing on-device models, macOS's keys and translations).
+    // 875 -> 877: `settings.license.recovery.prompt` and `.button` are new (the signed-out Windows
+    // account page links to the portal for a lost key, macOS's keys and translations).
+    // 877 -> 880: `modes.provider.needsKey`, `modes.provider.manageInLibrary` and
+    // `modes.postProcessing.privacyNotice` are new (the Windows mode editor's notes on the
+    // clean-up provider, macOS's keys and translations).
+    // 880 -> 881: `modes.preset.hyper.name` is new (the Windows mode card names the preset, macOS's key).
+    Equal(881, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

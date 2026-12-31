@@ -1,0 +1,46 @@
+<Window x:Class="HyperWhisper.Views.Windows.LocalModelsDownloadWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HyperWhisper.Localization"
+        Title="HyperWhisper"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        FocusManager.FocusedElement="{Binding ElementName=DownloadAllButton}"
+        Background="{DynamicResource ContentBackgroundBrush}">
+
+    <StackPanel Margin="24,20">
+        <TextBlock Text="{loc:Loc settings.backup.localDownload.title}"
+                   FontSize="16" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <TextBlock x:Name="MessageText"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   TextWrapping="Wrap"/>
+
+        <!-- Name and size of each model, so the size of the download is known first. -->
+        <TextBlock x:Name="ModelsText"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,12,0,20"/>
+
+        <WrapPanel HorizontalAlignment="Right">
+            <Button Content="{loc:Loc settings.backup.localDownload.dismiss}"
+                    MinWidth="80"
+                    Margin="0,0,8,0"
+                    IsCancel="True"/>
+            <Button x:Name="DownloadAllButton"
+                    Content="{loc:Loc settings.backup.localDownload.downloadAll}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    MinWidth="80"
+                    Click="DownloadAllButton_Click"
+                    IsDefault="True"/>
+        </WrapPanel>
+    </StackPanel>
+</Window>

@@ -2783,4 +2783,49 @@ Du kan laste den ned igjen senere.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Avbryt og start</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Sjekker…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ugyldig nøkkel</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Gyldig</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Ikke testet</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Kan ikke nås</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vil du laste ned lokale modeller?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} av modusene du gjenopprettet, bruker lokale AI-modeller som ikke er lastet ned ennå.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Last ned alle</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Avvis</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Glemt lisensnøkkelen din?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Gå til kundeportal</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} trenger en fungerende nøkkel.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Administrer i biblioteket →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkripsjonen din sendes KUN til {0} for etterbehandling. Aldri noe annet sted.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2787,4 +2787,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>取消并开始</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>检查中…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>无效密钥</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>有效</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>未测试</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>无法连接</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>要下载本地模型吗？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>在已恢复的模式中，有 {0} 个使用了尚未下载的设备端 AI 模型。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下载</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>忽略</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>忘记许可证密钥？</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>前往客户门户</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} 需要一个有效的密钥。</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>在库中管理 →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>你的转写文本仅会发送至 {0} 进行后处理，绝不会发送到其他地方。</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

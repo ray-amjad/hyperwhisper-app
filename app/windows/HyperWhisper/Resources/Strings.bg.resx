@@ -2783,4 +2783,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Отмени и започни</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Проверка...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Невалиден ключ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Валиден</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Не е проверен</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Няма връзка</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Да се изтеглят ли локалните модели?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} от възстановените ви режими използват AI модели на устройството, които още не са изтеглени.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Изтегляне на всички</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Отхвърляне</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забравили сте лицензния си ключ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Отидете в клиентския портал</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} изисква работещ ключ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Управление в библиотеката →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Вашата транскрипция се изпраща САМО до {0} за последваща обработка. Никога другаде.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

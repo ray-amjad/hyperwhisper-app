@@ -2783,4 +2783,49 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel·la'l i comença</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Comprovant…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Clau no vàlida</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Vàlida</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>No provada</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>No s'hi pot accedir</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vols baixar els models locals?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dels modes restaurats utilitzen models d'IA locals que encara no s'han baixat.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Baixar-ho tot</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Heu oblidat la vostra clau de llicència?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Anar al portal del client</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>El {0} necessita una clau vàlida.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gestiona a la biblioteca →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>La vostra transcripció NOMÉS s'envia a {0} per al post-processament. Mai a cap altre lloc.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2783,4 +2783,49 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annulla e avvia</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Controllo…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Chiave non valida</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Valida</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Non testata</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Non raggiungibile</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Scaricare i modelli locali?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} delle modalità ripristinate usano modelli IA su dispositivo non ancora scaricati.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Scarica tutti</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignora</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Hai dimenticato la chiave di licenza?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Vai al portale clienti</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} richiede una chiave valida.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gestisci nella libreria →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>La tua trascrizione viene inviata SOLO a {0} per la post-elaborazione. Mai da nessun'altra parte.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

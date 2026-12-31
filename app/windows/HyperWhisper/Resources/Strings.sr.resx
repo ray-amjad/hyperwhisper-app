@@ -2783,4 +2783,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Откажи и покрени</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Проверавање…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Неважећи кључ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Важећи</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Није тестирано</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Preuzeti lokalne modele?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} vaših vraćenih režima koristi AI modele na uređaju koji još nisu preuzeti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Preuzmi sve</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Odbaci</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Заборавио си лиценцни кључ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Иди на портал за кориснике</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} захтева функционалан кључ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Управљај у библиотеци →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Твоја транскрипција је САМО послата {0} за постпроцесирање. Никад негде другде.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -159,11 +159,11 @@ internal static class HyperWhisperRoutedTranscriptionClient
             // the freshness is worth.
             shareAnonymousSpeedData: SettingsService.Instance.ShareAnonymousSpeedData);
 
-        Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) =>
+        Task<uniffi.hyperwhisper_core.HttpResponse> Send(TranscribeParams upload, string licenseKey) =>
             RustRetry.PerformAsync(
                 client,
                 buildRequest: () => ClientInfoHeaders.Apply(
-                    BuildRoutedRequest(sttProviderHeader, coreParams with { @licenseKey = licenseKey })),
+                    BuildRoutedRequest(sttProviderHeader, upload with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot: this sequence needs its own give-up
                 // mapper — MapRoutedError below adds the 402 credit / 413 upload limit
                 // context from the body — and its own tail, the single
@@ -175,9 +175,16 @@ internal static class HyperWhisperRoutedTranscriptionClient
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            response = recovery is null
-                ? await Send(identifier)
-                : await recovery.SendAsync(identifier, Send, cancellationToken);
+            response = await CloudAudioFormatRecoverySetup.Create(providerDisplayName).SendAsync(
+                audioPath,
+                (path, mime) =>
+                {
+                    var upload = coreParams with { @audioPath = path, @audioMime = mime ?? contentType };
+                    return recovery is null
+                        ? Send(upload, identifier)
+                        : recovery.SendAsync(identifier, key => Send(upload, key), cancellationToken);
+                },
+                cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {

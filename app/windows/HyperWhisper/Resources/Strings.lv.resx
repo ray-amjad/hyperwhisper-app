@@ -2783,4 +2783,49 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Atcelt un sākt</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Pārbaudīšana...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neizdevās atslēga</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Derīga</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Nav pārbaudīta</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nav sasniedzams</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vai lejupielādēt lokālos modeļus?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} no atjaunotajiem režīmiem izmanto ierīcē darbināmus AI modeļus, kas vēl nav lejupielādēti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Lejupielādēt visus</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Aizvērt</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Aizmirsat licences atslēgu?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Doties uz klientu portāli</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} ir nepieciešama darbojošā atslēga.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Pārvaldīt bibliotēkā →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Jūsu transkripcija tiek SŪTĪTA TIKAI {0} pēcapstrādei. Nekad ne uz citu vietu.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

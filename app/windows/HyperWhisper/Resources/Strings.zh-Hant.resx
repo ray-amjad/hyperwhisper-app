@@ -2782,4 +2782,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>取消並開始</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>檢查中…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>無效金鑰</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>有效</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>未測試</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>無法連線</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>要下載本機模型嗎？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>你還原的模式中有 {0} 個使用尚未下載的裝置端 AI 模型。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下載</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>忘記您的授權金鑰？</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>前往客戶入口</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} 需要一個有效的金鑰。</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>在庫中管理 →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>您的轉錄僅傳送至 {0} 以進行後處理。不會傳送到其他地方。</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

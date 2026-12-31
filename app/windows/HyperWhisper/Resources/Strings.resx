@@ -2803,4 +2803,49 @@ You can re-download it later.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel It and Start</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Invalid key</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Not tested</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Unreachable</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Download local models?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} of your restored modes use on-device AI models that aren't downloaded yet.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Download All</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Forgot your license key?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Go to customer portal</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} needs a working key.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Manage in Library →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Your transcription is ONLY sent to {0} for post-processing. Never anywhere else.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

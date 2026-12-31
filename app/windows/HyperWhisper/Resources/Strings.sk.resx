@@ -2783,4 +2783,49 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Zrušiť a spustiť</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrolujem…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neplatný kľúč</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Platný</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Netestované</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nedostupné</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Stiahnuť lokálne modely?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} z vašich obnovených režimov používa modely AI v zariadení, ktoré ešte nie sú stiahnuté.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Stiahnuť všetky</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Zavrieť</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zabudli ste kľúč licencie?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Prejsť na zákaznícky portál</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} vyžaduje funkčný kľúč.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Spravovať v knižnici →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Váš prepis sa odosiela IBA do {0} na následné spracovanie. Nikdy nikam inde.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

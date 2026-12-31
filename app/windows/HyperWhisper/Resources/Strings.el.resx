@@ -2783,4 +2783,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Ακύρωση και έναρξη</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Έλεγχος…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Μη έγκυρο κλειδί</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Έγκυρο</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Δεν έχει δοκιμαστεί</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Μη προσβάσιμο</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Λήψη τοπικών μοντέλων;</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} από τις λειτουργίες που επαναφέρατε χρησιμοποιούν μοντέλα AI στη συσκευή τα οποία δεν έχουν ληφθεί ακόμη.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Λήψη όλων</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Παράβλεψη</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Ξεχάσατε το κλειδί άδειας σας;</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Πηγαίνετε στην πύλη πελάτη</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>Το {0} χρειάζεται ένα λειτουργικό κλειδί.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Διαχείριση στη Βιβλιοθήκη →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Η μεταγραφή σας αποστέλλεται ΜΟΝΟ σε {0} για μετα-επεξεργασία. Ποτέ πουθενά αλλού.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

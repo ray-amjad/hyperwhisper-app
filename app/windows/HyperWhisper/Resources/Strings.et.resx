@@ -2783,4 +2783,49 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Tühista ja alusta</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrollimine…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Vale võti</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Kehtiv</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Testimata</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Pole kättesaadav</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Kas laadida kohalikud mudelid alla?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} taastatud režiimi kasutavad seadmesisese tehisintellekti mudeleid, mida pole veel alla laaditud.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Laadi kõik alla</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Sulge</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Unustasid oma litsentsivõtme?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Mine kliendi portaali</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} vajab toimivat võtit.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Halda kogumisel →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Teie transkriptsioon saadetakse AINULT {0}-le järeltöötluseks. Mitte kunagi kuhugi mujale.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2783,4 +2783,49 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>לבטל ולהתחיל</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>בודק…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>מפתח לא תקין</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>תקין</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>לא נבדק</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>לא ניתן להתחבר</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>להוריד מודלים מקומיים?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} מהמצבים ששוחזרו משתמשים במודלי AI מקומיים שטרם הורדו.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>הורד הכול</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>התעלם</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>שכחת את מפתח הרישיון שלך?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>עבור לפורטל לקוחות</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>ל-{0} דרוש מפתח פעיל.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>נהל בספרייה →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

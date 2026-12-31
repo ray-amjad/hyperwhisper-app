@@ -2783,4 +2783,49 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mulai</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Memeriksa…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Kunci tidak valid</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Berlaku</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Belum diuji</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Tidak dapat dijangkau</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Unduh model lokal?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} mode yang Anda pulihkan menggunakan model AI di perangkat yang belum diunduh.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Unduh Semua</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Abaikan</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Lupa kunci lisensi Anda?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Buka portal pelanggan</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} memerlukan kunci yang berfungsi.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Kelola di Perpustakaan →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkripsi Anda HANYA dikirim ke {0} untuk pascapemrosesan. Tidak pernah ke tempat lain.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2783,4 +2783,49 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Prekliči in začni</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Preverjam…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neveljaven ključ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Veljaven</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Ni preizkušen</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Ni dosegljivo</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Ali želite prenesti lokalne modele?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} obnovljenih načinov uporablja modele umetne inteligence v napravi, ki še niso preneseni.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Prenesi vse</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Opusti</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Pozabil si svoj ključ licence?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Pojdi na portal za stranke</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} potrebuje delujoč ključ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Upravljaj v knjižnici →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Tvoj prepis se SAMO pošlje ponudniku {0} za obdelavo. Nikoli drugam.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>
