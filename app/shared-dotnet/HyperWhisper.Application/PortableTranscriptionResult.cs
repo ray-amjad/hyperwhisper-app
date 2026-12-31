@@ -58,6 +58,15 @@ public sealed record PortableTranscriptionResult(
     /// <summary>The language the engine heard, when it says so. Null when it does not.</summary>
     public string? DetectedLanguage { get; init; }
 
+    /// <summary>
+    /// The mode asks for a clean-up and it did not run, so the text is what was said. The message is
+    /// for the log. Null when it ran, or when the mode has none.
+    /// </summary>
+    public PostProcessingFailure? PostProcessingFailure { get; init; }
+
+    /// <summary>The failed History row of a recording that can be tried again as it is.</summary>
+    public Guid? FailedTranscriptId { get; init; }
+
     /// <summary>Credits the server charged even though it detected no speech.</summary>
     public double? CreditsCharged { get; init; }
 

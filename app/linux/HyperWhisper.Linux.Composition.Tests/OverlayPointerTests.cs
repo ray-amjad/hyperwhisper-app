@@ -1,7 +1,12 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Media;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 
@@ -15,7 +20,7 @@ static class OverlayPointerTests
     public const string ProbeArgument = "--probe-overlay-pointer";
 
     public static Task RunAsync() =>
-        XvfbProbe.RunAsync(ProbeArgument, "the overlay pointer probe", "en", "1280x800");
+        XvfbProbe.RunAsync(ProbeArgument, "the overlay pointer probe", "de", "1280x800");
 
     public static int RunProbe()
     {
@@ -34,6 +39,9 @@ static class OverlayPointerTests
                         await CheckRelease(desktop, releases: false, failures);
                     foreach (var (desktop, moves) in new[] { ("Hyprland", true), ("COSMIC", true), ("GNOME", false), ("KDE", false) })
                         await CheckDrag(desktop, moves, failures);
+                    await CheckButtons(failures);
+                    await CheckScreenInUse(failures);
+                    await CheckEveryWorkspace(failures);
                     exit = failures.Count == 0 ? 0 : 1;
                 }
                 catch (Exception exception) { Console.Error.WriteLine(exception); }
@@ -59,6 +67,104 @@ static class OverlayPointerTests
         if (released != releases || window.IsVisible == releases)
             failures.Add($"{desktop}: released={released}, visible={window.IsVisible} with the pointer on the overlay");
         window.Close();
+    }
+
+    // Each button of the bar has a name and the button role for a screen reader, shows no type name, fits
+    // in the bar and does its own thing. The probe runs in German, where the words are longer.
+    private static async Task CheckButtons(List<string> failures)
+    {
+        var viewModel = new LinuxRecordingOverlayViewModel();
+        var window = new LinuxRecordingOverlayWindow(viewModel, new NoPlacement());
+        var raised = "";
+        window.StopRequested += (_, _) => raised += "stop ";
+        window.DismissCancelRequested += (_, _) => raised += "no ";
+        window.ConfirmCancelRequested += (_, _) => raised += "yes ";
+        window.CopyRequested += (_, _) => raised += "copy ";
+        window.RetryRequested += (_, _) => raised += "retry ";
+        window.CloseRequested += (_, _) => raised += "close ";
+        window.Show();
+        foreach (var (state, expected) in new[]
+        {
+            (LinuxRecordingOverlayState.Recording, "stop "), (LinuxRecordingOverlayState.CancelConfirmation, "no yes "),
+            (LinuxRecordingOverlayState.Copied, "copy close "), (LinuxRecordingOverlayState.SecureField, "copy close "),
+            (LinuxRecordingOverlayState.Retry, "retry close "), (LinuxRecordingOverlayState.Pasted, ""),
+        })
+        {
+            viewModel.Apply(new(state, true, "Status", "Default", "00:03", CopyText: "Kopieren"));
+            await Task.Delay(150);
+            raised = "";
+            foreach (var button in window.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible))
+            {
+                var peer = ControlAutomationPeer.CreatePeerForElement(button);
+                if (peer.GetAutomationControlType() != AutomationControlType.Button || string.IsNullOrWhiteSpace(peer.GetName()))
+                    failures.Add($"{state}: {button.Name} is '{peer.GetName()}', a {peer.GetAutomationControlType()}, to a screen reader");
+                if (button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.Contains("Avalonia") == true))
+                    failures.Add($"{state}: {button.Name} shows a type name");
+                // White words need a coloured or see-through button; the app's own button style is white in dark mode.
+                if (button.Background is not ISolidColorBrush { Color: var fill } || fill is { A: > 128, R: > 200, G: > 200, B: > 200 })
+                    failures.Add($"{state}: the words of {button.Name} cannot be read on its colour");
+                var left = button.TranslatePoint(default, window)?.X ?? -1;
+                if (left < 8 || left + button.Bounds.Width > window.Width - 8)
+                    failures.Add($"{state}: {button.Name} leaves the bar, {left} to {left + button.Bounds.Width}");
+                (peer as IInvokeProvider)?.Invoke();
+            }
+            await Task.Delay(50);
+            if (raised != expected) failures.Add($"{state}: the buttons did '{raised}', not '{expected}'");
+        }
+        window.Close();
+    }
+
+    // The window in front names the screen; without one, the mouse pointer does. A Wayland app in front has
+    // no X window, and the pointer position XWayland knows is an old one.
+    private static async Task CheckScreenInUse(List<string> failures)
+    {
+        MovePointer(1200, 700);
+        var window = new Window { Width = 200, Height = 100, Position = new(100, 60), WindowDecorations = WindowDecorations.None };
+        window.Show();
+        await Task.Delay(300);
+        SetActiveWindow(0);
+        Check(LinuxActiveScreen.PointInUse(isWayland: false) == new PixelPoint(1200, 700), "without a window in front it is not the pointer's screen");
+        Check(LinuxActiveScreen.PointInUse(isWayland: true) is null, "a Wayland app in front still gave the pointer's old place");
+        SetActiveWindow(window.TryGetPlatformHandle()!.Handle);
+        foreach (var isWayland in new[] { false, true })
+            Check(LinuxActiveScreen.PointInUse(isWayland) == window.Position + new PixelPoint(100, 50),
+                $"the window in front at {window.Position} gave {LinuxActiveScreen.PointInUse(isWayland)}");
+        SetActiveWindow(0);
+        window.Close();
+        void Check(bool condition, string message) { if (!condition) failures.Add(message); }
+    }
+
+    private static async Task CheckEveryWorkspace(List<string> failures)
+    {
+        var window = await ShowOverlay("GNOME");
+        var handle = window.TryGetPlatformHandle()!.Handle;
+        if (ReadProperty(handle, "_NET_WM_DESKTOP") is not [var desktop] || (desktop & 0xFFFFFFFF) != 0xFFFFFFFF)
+            failures.Add("the bar does not ask to be on every workspace");
+        window.Close();
+    }
+
+    private static void SetActiveWindow(nint window)
+    {
+        var display = XOpenDisplay(IntPtr.Zero);
+        _ = XChangeProperty(display, XDefaultRootWindow(display), XInternAtom(display, "_NET_ACTIVE_WINDOW", false),
+            XInternAtom(display, "WINDOW", false), 32, 0, [window], 1);
+        _ = XCloseDisplay(display);
+    }
+
+    private static nint[] ReadProperty(nint window, string name)
+    {
+        var display = XOpenDisplay(IntPtr.Zero);
+        try
+        {
+            _ = XGetWindowProperty(display, window, XInternAtom(display, name, false), 0, 16, false, 0,
+                out _, out _, out var count, out _, out var data);
+            if (data == IntPtr.Zero) return [];
+            var values = new nint[count];
+            Marshal.Copy(data, values, 0, values.Length);
+            _ = XFree(data);
+            return values;
+        }
+        finally { _ = XCloseDisplay(display); }
     }
 
     private static async Task CheckDrag(string desktop, bool moves, List<string> failures)
@@ -108,6 +214,14 @@ static class OverlayPointerTests
     }
 
     [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr name);
+    [DllImport("libX11.so.6")] private static extern int XFree(IntPtr data);
+    [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]
+    private static extern nint XInternAtom(IntPtr display, string name, bool onlyIfExists);
+    [DllImport("libX11.so.6")]
+    private static extern int XChangeProperty(IntPtr display, nint window, nint property, nint type, int format, int mode, nint[] data, int count);
+    [DllImport("libX11.so.6")] private static extern int XGetWindowProperty(IntPtr display, nint window, nint property,
+        nint offset, nint length, bool delete, nint requestedType, out nint type, out int format, out nint count,
+        out nint bytesAfter, out IntPtr data);
     [DllImport("libX11.so.6")] private static extern int XCloseDisplay(IntPtr display);
     [DllImport("libX11.so.6")] private static extern IntPtr XDefaultRootWindow(IntPtr display);
     [DllImport("libX11.so.6")]

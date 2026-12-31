@@ -167,7 +167,10 @@ public partial class MainWindow : Window
             audioPreprocessor: _platformServices.AudioPreprocessor,
             // A retry of a non-WAV row in a Parakeet mode is converted to WAV
             // first, as Transcribe File and the Local API are (#1572, #1675).
-            retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths));
+            retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths))
+        {
+            RecordingReadable = RecordingFileCheck.BecomesReadableAsync,
+        };
         // Files and History retries run beside a dictation, as on macOS.
         var fileLane = _workflow.CreateFileLane();
         _viewModel = new ApplicationShellViewModel(
@@ -218,7 +221,8 @@ public partial class MainWindow : Window
             L,
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
-            DismissCancelFromOverlay);
+            DismissCancelFromOverlay,
+            new(() => _ = _recordingSession?.Bar.CopyAsync(), () => _ = RetryFromOverlayAsync(), () => _recordingSession?.Bar.Clear()));
         if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
             pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
@@ -1396,6 +1400,9 @@ public partial class MainWindow : Window
     private Task StopFromOverlayAsync() => _interaction.StopRecordingAsync();
 
     private Task ConfirmCancelFromOverlayAsync() => _interaction.ConfirmCancelRecordingAsync();
+    private Task RetryFromOverlayAsync(HyperWhisper.Data.Entities.Mode? mode = null) =>
+        _interaction.RetryRecordingAsync(token => _recordingSession.Bar.RetryAsync(mode, token));
+
 
     private void DismissCancelFromOverlay() => _interaction.DismissCancelConfirmation();
 

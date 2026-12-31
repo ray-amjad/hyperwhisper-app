@@ -17,13 +17,21 @@ internal static class LinuxRecordingOverlayFactory
         Func<string, string> text,
         Action? stop = null,
         Action? confirmCancel = null,
-        Action? dismissCancel = null)
+        Action? dismissCancel = null,
+        LinuxRecordingOverlayActions? stayActions = null)
     {
         var viewModel = new LinuxRecordingOverlayViewModel();
         var window = new LinuxRecordingOverlayWindow(viewModel, new JsonLinuxOverlayPlacementStore());
         if (stop is not null) window.StopRequested += (_, _) => stop();
         if (confirmCancel is not null) window.ConfirmCancelRequested += (_, _) => confirmCancel();
         if (dismissCancel is not null) window.DismissCancelRequested += (_, _) => dismissCancel();
-        return new(viewModel, new AvaloniaLinuxOverlayDispatcher(), window, text);
+        var controller = new LinuxRecordingOverlayController(viewModel, new AvaloniaLinuxOverlayDispatcher(), window, text);
+        window.CloseRequested += (_, _) => { controller.Hide(); stayActions?.Close(); };
+        if (stayActions is not null)
+        {
+            window.CopyRequested += (_, _) => stayActions.Copy();
+            window.RetryRequested += (_, _) => stayActions.Retry();
+        }
+        return controller;
     }
 }

@@ -61,6 +61,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _contextCapture = contextCapture ?? throw new ArgumentNullException(nameof(contextCapture));
         _overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
+        Bar = new(viewModel, workflow, overlay, services.TextInjection);
         _diagnostics = diagnostics;
         _services.AudioRecorder.AudioLevelChanged += OnAudioLevelChanged;
         _micSilence = micSilence ?? new MicSilenceWatcher();
@@ -101,6 +102,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// taken is still waiting out its delay, which the quit must not outlive.</summary>
     public bool HasAudioToRestore => HasPreparedAudio
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
+
+    /// <summary>Copy and Retry on the bar while it stays after a dictation.</summary>
+    internal LinuxRecordingBarOffers Bar { get; }
 
     /// <summary>A recording in this mode begins. Must not block: the microphone is not open yet.</summary>
     internal Action<Mode>? RecordingStarting { get; set; }
@@ -165,6 +169,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         if (_mode.EnableScreenOCR && LinuxContextCaptureCoordinator.MayReadScreen(captured))
             _screenText = LinuxScreenTextRead.Start(_contextCapture, _mode.Language, _viewModel.Settings.Language);
 
+        Bar.Clear();
         _overlay.RecordingStarted(LinuxOverlayModeLabel.Create(_mode.Name));
         // The gate above proved this is a real, enumerated, user-selectable source, so no `"default"`
         // sentinel reaches PrepareAudio, parec, or `@DEFAULT_SOURCE@` from here.
@@ -235,17 +240,20 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
             // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
             PortableTranscriptionResult result;
+            TranscriptionWorkflowRequest? request = null;
             if (coordinator?.ApiCancelRequested == true)
                 result = PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
             else
             {
                 _overlay.Transcribing();
                 if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+                request = BuildRequest();
+                result = await _workflow.StopAndTranscribeAsync(request, cancellationToken);
             }
             reportResult?.Invoke(result);
             if (_trial) TrialCompleted?.Invoke(result);
             if (result.Failure is { } failure) NoteFailure(failure, result.WorkflowErrorCode);
+            if (result.PostProcessingFailure is { } cleanup) PostProcessingFailed?.Invoke(cleanup);
             if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
@@ -253,7 +261,6 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 return new(PlatformResult.Success(), false);
             }
             var status = result.IsSuccess ? PlatformResult.Success()
-            if (result.PostProcessingFailure is { } cleanup) PostProcessingFailed?.Invoke(cleanup);
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
                 status, result.InjectionOutcome, _viewModel.Settings.RestoreClipboardAfterPaste && !_trial);
@@ -268,14 +275,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             if (outcome.Result.IsSuccess)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
-                _overlay.Completed(_trial
+                Bar.Delivered(result, _trial
                     ? LinuxRecordingOverlayCompletion.ShownInApp : MapCompletion(_lastInjectionOutcome));
             }
             else
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
-                _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
-                    outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
+                if (request is null || !Bar.OfferRetry(result, request))
+                    _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
+                        outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
             }
             return outcome;
         }
@@ -443,6 +451,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _viewModel.CreateTranscriptionRequest(_mode, _context) with
         {
             DeliverText = !_trial,
+            CleanUpStarting = _overlay.CleaningUp,
             // Read when the text goes in, not at the start: the caret can move while the user speaks.
             ReadCursorContext = async token =>
                 MapCursorContext(await _services.InsertionContext.GetCursorContextAsync(token)),

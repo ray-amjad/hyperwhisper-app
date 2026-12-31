@@ -15,6 +15,11 @@ public sealed class LinuxRecordingOverlayViewModel : INotifyPropertyChanged
     public string ModeText => _snapshot.ModeText;
     public string DurationText => _snapshot.DurationText;
     public double AudioLevel => _snapshot.AudioLevel;
+    /// <summary>"Copied!" for a moment, then "Copy".</summary>
+    public string CopyText => _snapshot.CopyText;
+    /// <summary>The text is on the clipboard and nowhere else.</summary>
+    public bool IsNotPasted => IsCopied || IsSecureField;
+    public bool IsRetry => State == LinuxRecordingOverlayState.Retry;
     /// <summary>The live face's status line is the "No sound from {mic}" warning (#2411).</summary>
     public bool IsMicSilent => _snapshot.MicSilent;
     public string StatusForeground => _snapshot.MicSilent ? MicSilentForeground : "#E6FFFFFF";
@@ -43,6 +48,9 @@ public sealed class LinuxRecordingOverlayViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ModeText));
         OnPropertyChanged(nameof(DurationText));
         OnPropertyChanged(nameof(AudioLevel));
+        OnPropertyChanged(nameof(CopyText));
+        OnPropertyChanged(nameof(IsNotPasted));
+        OnPropertyChanged(nameof(IsRetry));
         OnPropertyChanged(nameof(IsMicSilent));
         OnPropertyChanged(nameof(StatusForeground));
         OnPropertyChanged(nameof(IsRecording));
