@@ -106,6 +106,9 @@ public sealed class TranscriptionWorkflow : IDisposable
 
     public event EventHandler? Changed;
 
+    /// <summary>How much audio the current or last recording holds.</summary>
+    public TimeSpan RecordedDuration => _recorder.Duration;
+
     public TranscriptionWorkflowSnapshot Snapshot
     {
         get

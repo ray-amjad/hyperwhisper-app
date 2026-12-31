@@ -223,6 +223,7 @@ public partial class MainWindow : Window
             pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
+        AttachRecordingStart(fileLane);
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
@@ -595,10 +596,10 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(SettingsViewModel.ClipboardHistoryPrivacyStatus)
             or nameof(SettingsViewModel.DesktopContextStatus)
             or nameof(SettingsViewModel.WaylandPasteWithoutFocusCheckAvailable)) return;
-        _settingsAutoSave ??= new DispatcherTimer(
         // Chosen, restored from a backup, or the fallback itself: new recordings go there from now on.
         if (e.PropertyName == nameof(SettingsViewModel.RecordingsDirectory))
             _platformServices.RecordingFolder.Use(_viewModel.Settings.RecordingsDirectory);
+        _settingsAutoSave ??= new DispatcherTimer(
             TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, OnSettingsAutoSaveTick);
         _settingsAutoSave.Stop();
         _settingsAutoSave.Start();
@@ -1550,7 +1551,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var next = LinuxModeCycler.Next(_viewModel.Modes.Items, _viewModel.Modes.Selected);
+            var next = LinuxModeCycler.Next(_viewModel.Modes.Items, _viewModel.Modes.Selected, LinuxCloudStartGate.IsOnline());
             if (next is null) return;
             _viewModel.Modes.Selected = next;
             _overlay.ModeChanged(LinuxOverlayModeLabel.Create(next.Name));

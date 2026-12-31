@@ -11,6 +11,7 @@ using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Diagnostics;
+using HyperWhisper.Services;
 
 namespace HyperWhisper.Linux;
 
@@ -89,6 +90,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// cancel or an error never leaves this true (#1190).</summary>
     public bool IsRecordingOrFinishing => IsActive || Volatile.Read(ref _finishing);
     private bool _finishing;
+    private CancellationTokenSource? _stopping;
+    private volatile bool _cancelShown;
+    private long _startedAt;
 
     /// <inheritdoc/>
     public event EventHandler<PlatformError>? CaptureLost;
@@ -109,6 +113,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     /// <summary>A recording in this mode begins. Must not block: the microphone is not open yet.</summary>
     internal Action<Mode>? RecordingStarting { get; set; }
+
+    /// <summary>Refuses a mode that could not transcribe what the user is about to say.</summary>
+    internal Func<Mode, Task<PlatformResult>>? CheckMode { get; set; }
 
     internal bool HasPreparedAudio => Volatile.Read(ref _audioPrepared) != 0;
 
@@ -148,7 +155,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _overlay.Failed(LinuxRecordingOverlayError.RecordingFailed);
             return PlatformResult.Failure("interaction.mode_missing", "Create a transcription mode before recording.");
         }
+        if (CheckMode is { } check && await check(_mode) is { IsFailure: true } refused)
+        {
+            await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Failed);
+            _overlay.Failed(LinuxRecordingOverlayError.ProviderUnavailable);
+            return refused;
+        }
         RecordingStarting?.Invoke(_mode);
+        if (_viewModel.Recording is { SelectedAudioDevice: null } recording)
+            await WaitForMicrophoneAsync(recording, cancellationToken);
         // #627: refuse to record when nothing is selected. See LinuxRecordingInputDeviceGate.
         // Read the picker once: the id this recording opens and the name its "No sound from {mic}" warning
         // shows (#2411) come from the same device, even if the picker changes during the awaits below.
@@ -180,6 +195,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         // goes through ClearSession, which stops the watcher, so nothing stale survives it.
         ActiveMicrophoneName = selectedDeviceName;
         _micSilence.Listen();
+        // A drive that is not connected must not cost the user the recording.
+        if (await Task.Run(_services.RecordingFolder.FallBackWhenUnavailable, CancellationToken.None) is { } folder)
+            _viewModel.Settings.RecordingsDirectory = folder;
         PrepareAudio(deviceId);
         var result = await _workflow.StartRecordingAsync(cancellationToken);
         var started = result.IsSuccess
@@ -194,10 +212,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(started.Error?.Code, transcription: false));
             return started;
         }
+        _startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         // Capture is running now: the 2 s "No sound from {mic}" clock starts here, not at the hotkey, unless
-        // A drive that is not connected must not cost the user the recording.
-        if (await Task.Run(_services.RecordingFolder.FallBackWhenUnavailable, CancellationToken.None) is { } folder)
-            _viewModel.Settings.RecordingsDirectory = folder;
         // a block was already heard while the start was still finishing (#2411).
         _micSilence.Start();
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Succeeded);
@@ -205,6 +221,21 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _viewModel.Status.Success(RecordingStatus);
         return PlatformResult.Success();
     }
+
+    /// <summary>After sleep, a USB or Bluetooth microphone can take seconds to come back.</summary>
+    private static Task WaitForMicrophoneAsync(TranscriptionWorkflowViewModel recording, CancellationToken cancellationToken) =>
+        RecordingStartRules.WaitForMicrophoneAsync(
+            () => recording.SelectedAudioDevice is not null,
+            () => cancellationToken.IsCancellationRequested,
+            async wait =>
+            {
+                try { await Task.Delay(wait, cancellationToken); }
+                catch (OperationCanceledException) { return; }
+                // Off the UI thread, because it runs pactl. The new list is posted back to that thread.
+                try { await Task.Run(recording.RefreshDevices, CancellationToken.None); }
+                catch (ObjectDisposedException) { return; }
+                await Task.Delay(20, CancellationToken.None);
+            });
 
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
         StopAsync(cancellationToken, null);
@@ -238,8 +269,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         // The stop is under way from here, and the finally below clears it whatever throws (#2599).
         Volatile.Write(ref _finishing, true);
         Thread.MemoryBarrier();
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _cancelShown = false;
+        Volatile.Write(ref _stopping, stopping);
         try
         {
+            if (reportResult is null && coordinator?.ApiCancelRequested != true && IsTap)
+                return await DropTapAsync();
+            // The mode in use when the recording ends is the one the user means (macOS selectMode).
+            _mode = _viewModel.Modes.Selected ?? _mode;
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
             // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
             PortableTranscriptionResult result;
@@ -249,16 +287,17 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             {
                 _overlay.Transcribing();
                 if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), stopping.Token);
             }
             reportResult?.Invoke(result);
             if (_trial) TrialCompleted?.Invoke(result);
             if (result.Failure is { } failure) NoteFailure(failure, result.WorkflowErrorCode);
-            if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+            if (result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
-                _overlay.Cancelled();
-                return new(PlatformResult.Success(), false);
+                if (_cancelShown) _viewModel.ShowCancellationStatus(fileTranscription: false);
+                else _overlay.Cancelled();
+                return new(PlatformResult.Success(), false) { Cancelled = true };
             }
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
@@ -300,6 +339,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         }
         finally
         {
+            Volatile.Write(ref _stopping, null);
             try
             {
                 await RestoreAudioAsync();
@@ -313,6 +353,36 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 RaiseActivityChanged();
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public bool CancelProcessing()
+    {
+        if (Volatile.Read(ref _stopping) is not { } stopping) return false;
+        if (_cancelShown) return true;
+        // The engine can take a moment to stop. The user has already pressed the key.
+        _cancelShown = true;
+        _overlay.Cancelled();
+        try { _ = stopping.CancelAsync(); }
+        catch (ObjectDisposedException) { }
+        return true;
+    }
+
+    /// <summary>The macOS <c>minimumRecordingDuration</c>.</summary>
+    private static readonly TimeSpan MinimumDuration = TimeSpan.FromSeconds(1);
+
+    /// <summary>A key touched by mistake holds no words. Both clocks count: a microphone that delivered
+    /// nothing for ten seconds is a fault to show, not a tap.</summary>
+    private bool IsTap => _workflow.RecordedDuration < MinimumDuration
+        && System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt) < MinimumDuration;
+
+    /// <summary>No History row, no file, no message.</summary>
+    private async ValueTask<InteractionStopOutcome> DropTapAsync()
+    {
+        _overlay.Dismissed();
+        await _workflow.CancelAsync();
+        await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Cancelled);
+        return new(PlatformResult.Success(), false) { Cancelled = true };
     }
 
     public async ValueTask CancelAsync(CancellationToken cancellationToken = default)
@@ -370,6 +440,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         await CancelAsync(cancellationToken);
         return true;
     }
+
+    /// <inheritdoc/>
+    public bool IsConfirmingCancel => _showingCancelConfirmation;
 
     public void DismissCancelConfirmation()
     {
@@ -451,7 +524,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             // Read when the text goes in, not at the start: the caret can move while the user speaks.
             ReadCursorContext = async token =>
                 MapCursorContext(await _services.InsertionContext.GetCursorContextAsync(token)),
-            ReadScreenText = _screenText is { } read ? token => ReadScreenTextAsync(read, token) : null,
+            ReadScreenText = _mode?.EnableScreenOCR == true && _screenText is { } read ? token => ReadScreenTextAsync(read, token) : null,
         };
 
     internal static PortableCursorContext MapCursorContext(InsertionCursorContext context) => context switch

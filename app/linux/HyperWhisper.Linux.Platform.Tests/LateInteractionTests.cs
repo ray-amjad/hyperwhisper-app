@@ -93,6 +93,53 @@ static class LateInteractionTests
         Assert.Equal(0, rig.Recording.CancelCalls);
     }
 
+    public static async Task EscapeEndsTheTranscription()
+    {
+        var recording = new TranscribingSession();
+        var shortcuts = new FakeInteractionShortcutService();
+        var injection = new FakeInteractionTextInjection();
+        using var coordinator = new LinuxInteractionCoordinator(shortcuts, new FakeInteractionPushToTalk(), injection,
+            recording, new ImmediateUiDispatcher());
+        Assert.Success(coordinator.ConfigureAndStart(LinuxInteractionConfiguration.Default));
+        await coordinator.StartRecordingAsync();
+        var stop = coordinator.StopRecordingAsync();
+        Assert.True(!stop.IsCompleted);
+        shortcuts.Emit(LinuxInteractionCoordinator.SessionCancelActionName, true);
+        await stop.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, recording.ProcessingCancels);
+        Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
+        shortcuts.Emit(LinuxInteractionCoordinator.SessionCancelActionName, true);
+        Assert.Equal(1, recording.ProcessingCancels);
+    }
+
+    private sealed class TranscribingSession : IInteractionRecordingSession
+    {
+        private readonly TaskCompletionSource<InteractionStopOutcome> _stopped = new();
+        public int ProcessingCancels { get; private set; }
+        public bool IsActive { get; private set; }
+        public bool IsProcessing { get; private set; }
+        public ValueTask<PlatformResult> StartAsync(InteractionRecordingKind kind, CancellationToken cancellationToken = default)
+        {
+            IsActive = true;
+            return ValueTask.FromResult(PlatformResult.Success());
+        }
+        public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
+        {
+            IsProcessing = true;
+            return new(_stopped.Task);
+        }
+        public bool CancelProcessing()
+        {
+            if (!IsProcessing) return false;
+            ProcessingCancels++;
+            IsActive = IsProcessing = false;
+            _stopped.SetResult(new(PlatformResult.Success(), false) { Cancelled = true });
+            return true;
+        }
+        public ValueTask CancelAsync(CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("the recording was cancelled, not its transcription");
+    }
+
     private sealed class Rig
     {
         public FakeInteractionShortcutService Shortcuts { get; } = new();
