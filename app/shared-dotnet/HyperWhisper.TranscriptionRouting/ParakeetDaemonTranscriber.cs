@@ -410,7 +410,8 @@ public sealed partial class ParakeetDaemonTranscriber : IRecordedAudioTranscribe
         modelDirectory = Path.GetFullPath(Path.Combine(_modelsRoot, model.StorageName));
         if (!modelDirectory.StartsWith(_modelsRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal)
             || !HasCompleteModel(model, modelDirectory))
-            return Failure(PortableTranscriptionErrorCode.BackendUnavailable, "The selected Parakeet model is not downloaded.");
+            return Failure(PortableTranscriptionErrorCode.BackendUnavailable, "The selected Parakeet model is not downloaded.",
+                PortableTranscriptionFailureCause.ModelNotDownloaded);
         return null;
     }
 
@@ -503,7 +504,8 @@ public sealed partial class ParakeetDaemonTranscriber : IRecordedAudioTranscribe
     private static string NormalizeLanguage(string? language) =>
         string.IsNullOrWhiteSpace(language) || string.Equals(language.Trim(), "auto", StringComparison.OrdinalIgnoreCase)
             ? "auto" : language.Trim().ToLowerInvariant();
-    private PortableTranscriptionResult Failure(PortableTranscriptionErrorCode code, string message) =>
+    private PortableTranscriptionResult Failure(PortableTranscriptionErrorCode code, string message,
+        PortableTranscriptionFailureCause cause = PortableTranscriptionFailureCause.None) =>
         PortableTranscriptionResult.Failed(code, message,
-            _loadedModel is null ? "Parakeet" : $"Parakeet {_loadedModel} ({_provider ?? "cpu"})");
+            _loadedModel is null ? "Parakeet" : $"Parakeet {_loadedModel} ({_provider ?? "cpu"})", cause);
 }

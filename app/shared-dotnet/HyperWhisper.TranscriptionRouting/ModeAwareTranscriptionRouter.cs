@@ -116,7 +116,8 @@ public sealed partial class ModeAwareTranscriptionRouter :
         return PortableTranscriptionResult.Failed(
             MapCloudError(failure?.Code),
             failure?.Message ?? "The cloud provider returned no transcription.",
-            attribution);
+            attribution,
+            CauseOf(failure?.Code, provider));
     }
 
     /// <summary>
@@ -512,6 +513,16 @@ public sealed partial class ModeAwareTranscriptionRouter :
 
     private static string ProviderDisplayName(CloudTranscriptionProvider provider) =>
         CloudTranscriptionService.Providers.First(item => item.Provider == provider).DisplayName;
+
+    private static PortableTranscriptionFailureCause CauseOf(
+        CloudTranscriptionErrorCode? code, CloudTranscriptionProvider provider) => code switch
+    {
+        CloudTranscriptionErrorCode.CloudAccountRequired => PortableTranscriptionFailureCause.CloudAccount,
+        CloudTranscriptionErrorCode.Unauthorized or CloudTranscriptionErrorCode.QuotaExceeded =>
+            provider == CloudTranscriptionProvider.HyperWhisperCloud
+                ? PortableTranscriptionFailureCause.CloudAccount : PortableTranscriptionFailureCause.ApiKey,
+        _ => PortableTranscriptionFailureCause.None,
+    };
 
     private static PortableTranscriptionErrorCode MapCloudError(CloudTranscriptionErrorCode? code) => code switch
     {

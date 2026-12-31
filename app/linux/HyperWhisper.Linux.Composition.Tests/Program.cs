@@ -278,6 +278,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a charged silent dictation sends its cost to the overlay", RecordingStatusAfterStopTests.ChargedSilenceReachesOverlay),
     ("file cancellation names the file on the overlay and status bar", RecordingStatusAfterStopTests.CancelFile),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
+    ("a failure the user can fix brings the button to its page", FailureReasonTests.FixableFailureKeepsItsButton),
+    ("a failed clean-up says why and that the text was kept", FailureReasonTests.CleanUpFailureSaysWhy),
     ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
     ("an API cancel releases the in-app mode and paste target", RecordingStatusAfterStopTests.ApiCancelsDictation),
     ("an API cancel during context capture ends the pending dictation", RecordingStatusAfterStopTests.ApiCancelsDuringContextCapture),

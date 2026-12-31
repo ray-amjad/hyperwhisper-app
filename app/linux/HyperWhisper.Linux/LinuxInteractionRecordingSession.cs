@@ -39,6 +39,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// <summary>The answer of a trial. Raised on any thread; a UI subscriber marshals.</summary>
     internal Action<PortableTranscriptionResult>? TrialCompleted { get; set; }
 
+    /// <summary>A dictation went in without its mode's clean-up. Raised on any thread.</summary>
+    internal Action<PostProcessingFailure>? PostProcessingFailed { get; set; }
+
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
     internal const string RecordingStatus = "Recording…";
@@ -250,6 +253,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 return new(PlatformResult.Success(), false);
             }
             var status = result.IsSuccess ? PlatformResult.Success()
+            if (result.PostProcessingFailure is { } cleanup) PostProcessingFailed?.Invoke(cleanup);
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
                 status, result.InjectionOutcome, _viewModel.Settings.RestoreClipboardAfterPaste && !_trial);
@@ -385,9 +389,11 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     };
 
     // A silent recording reads "No speech detected", not "Transcription failed" (#1742).
-    // Every other workflow failure keeps the one transcription-failed code.
-    internal static string FailureCodeFor(string? workflowErrorCode) =>
-        workflowErrorCode == "workflow.no_speech" ? workflowErrorCode : "workflow.transcription_failed";
+    // A failure the user can fix keeps its code, which gives the error message its button. Every other
+    // workflow failure keeps the one transcription-failed code.
+    internal static string FailureCodeFor(string? workflowErrorCode) => workflowErrorCode is "workflow.no_speech"
+        or TranscriptionWorkflow.CredentialErrorCode or TranscriptionWorkflow.CloudAccountErrorCode
+        or TranscriptionWorkflow.ModelMissingErrorCode or TranscriptionWorkflow.RecordingUnreadableErrorCode ? workflowErrorCode : "workflow.transcription_failed";
 
     // The provider's or the engine's own words. The status bar gets one general line for most of these.
     private void NoteFailure(PortableTranscriptionFailure failure, string? workflowErrorCode)

@@ -810,7 +810,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 : "No speech was detected.");
             var terminal = await CompleteTerminalFailureAsync(
                 transcript,
-                failure is null ? "workflow.no_speech" : $"workflow.{failure.Code.ToString().ToLowerInvariant()}",
+                failure is null ? "workflow.no_speech" : FailureCodeOf(failure),
                 message,
                 failure?.Code ?? PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
@@ -836,7 +836,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             var (processingInput, postProcessingProvider) = (correctedText, (string?)null);
             if (route.Has(DictationAction.PostProcess))
             {
-                var (enhanced, provider) =
+                (var enhanced, var provider, postProcessingFailure) =
                     await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
                 // A failed, skipped or empty enhancement keeps the raw text (insert_raw).
                 route = SharedCoreBridge.DictationStep(
@@ -871,6 +871,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             {
                 try
                 {
+            PostProcessingFailure? postProcessingFailure = null;
                     injectionOutcome = await TranscriptionTextDelivery.DeliverAsync(
                         _textInjection!,
                         output.InjectionText,
@@ -950,11 +951,14 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// Where the caret is as the text is about to be inserted. It may have moved since the recording
     /// started, so a caller that can look again gives <see cref="TranscriptionWorkflowRequest.ReadCursorContext"/>.
     /// </summary>
+            if (postProcessingFailure is not null)
+                try { PostProcessingFailed?.Invoke(postProcessingFailure); } catch (Exception) { }
     private static async ValueTask<PortableCursorContext> ResolveCursorContextAsync(
         TranscriptionWorkflowRequest request, DictationStepResult route, CancellationToken cancellationToken)
     {
         if (request.ReadCursorContext is not { } read
             || request.OutputOptions is not { AutocapitalizeInsert: true }
+                PostProcessingFailure = postProcessingFailure,
             || !(route.Has(DictationAction.InsertRaw) || route.Has(DictationAction.InsertPostProcessed)))
             return request.CursorContext;
         try { return await read(cancellationToken).ConfigureAwait(false); }
@@ -1014,15 +1018,16 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// <summary>
     /// Runs the optional post-processor. Returns the text to feed into speech
     /// output and the provider to persist, or the raw text and no provider when
-    /// post-processing is off, fails, is cancelled, or returns empty output.
+    /// post-processing is off, fails, is cancelled, or returns empty output. A clean-up that
+    /// failed, for all of the text or for a part of it, also says why.
     /// </summary>
-    private async Task<(string ProcessingInput, string? Provider)> ApplyPostProcessingAsync(
+    private async Task<(string ProcessingInput, string? Provider, PostProcessingFailure? Failure)> ApplyPostProcessingAsync(
         string rawText,
         TranscriptionWorkflowRequest request,
         CancellationToken cancellationToken)
     {
         if (!ShouldPostProcess(request.SelectedMode) || _postProcessor is null)
-            return (rawText, null);
+            return (rawText, null, null);
 
         PortablePostProcessingResult postProcessing;
         try
@@ -1054,9 +1059,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             && !string.IsNullOrWhiteSpace(postProcessing.Provider))
             // The provider id, not the display label, goes to the row and the
             // result (issue #1158; Ray 2026-10-19).
-            return (postProcessing.Text.Trim(), postProcessing.StoredProvider);
+            return (postProcessing.Text.Trim(), postProcessing.StoredProvider, failure);
 
-        return (rawText, null);
+        return (rawText, null, failure);
     }
 
     private void PopulateCompletedTranscript(
@@ -1084,6 +1089,9 @@ public sealed class TranscriptionWorkflow : IDisposable
         // The label names the mode's model. When a fallback answered, that is the model that
         // failed; the provider text above names both, so History shows that instead.
         if (result.ServedByFallback) TranscriptionLabels.Clear(transcript);
+        var failure = postProcessing.FailureCode is { } code and not "postprocessing.cancelled"
+            ? new PostProcessingFailure(code, postProcessing.FailureMessage ?? "Post-processing failed.", request.SelectedMode!)
+            : null;
         else TranscriptionLabels.Stamp(transcript, modelLabel);
     }
 

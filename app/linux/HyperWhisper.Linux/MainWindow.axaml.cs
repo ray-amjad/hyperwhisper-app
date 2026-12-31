@@ -227,6 +227,11 @@ public partial class MainWindow : Window
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
+        _recordingSession.Bar.PickMode = modes => Dispatcher.UIThread.Post(() => _overlay.PickMode(
+            modes, L("recording.retry.modeDeleted"), mode => _ = RetryFromOverlayAsync(mode)));
+        // Files and History retries run in their own lane. A Local API request answers its own caller.
+        fileLane.PostProcessingFailed += OnPostProcessingFailed;
+        _recordingSession.PostProcessingFailed = OnPostProcessingFailed;
             () => _recordingSession.HasOpenSession,
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
@@ -1396,7 +1401,19 @@ public partial class MainWindow : Window
 
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
-        _viewModel.Status.Failure(error.Code, error.Message);
+        _viewModel.Status.Failure(error.Code, error.Code switch
+        {
+            TranscriptionWorkflow.RecordingUnreadableErrorCode => L("audio.error.readFile"),
+            TranscriptionWorkflow.RetryAudioMissingErrorCode => L("recording.retry.failed.missing"),
+            _ => error.Message,
+        });
+    }
+
+    private void OnPostProcessingFailed(PostProcessingFailure failure)
+    {
+        _lifecycleDiagnostics?.Note(DiagnosticSeverity.Warning, "Transcription",
+            $"clean-up {failure.Code} ({failure.Mode.PostProcessingProvider}): {failure.Message}");
+        Dispatcher.UIThread.Post(() => QueueErrorToast(() => LinuxPostProcessingFailureText.Describe(failure, _localization)));
     }
 
     /// <summary>

@@ -62,6 +62,13 @@ public static class BreakPreservingPostProcessing
         }
         return applied is null
             ? PortablePostProcessingResult.Skipped(text, skipped?.FailureCode, skipped?.FailureMessage)
-            : applied with { Text = string.Join(Break, output), Model = model };
+            // A part that stayed as it was said is still reported.
+            : applied with
+            {
+                Text = string.Join(Break, output),
+                Model = model,
+                FailureCode = skipped?.FailureCode,
+                FailureMessage = skipped?.FailureMessage,
+            };
     }
 }

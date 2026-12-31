@@ -1,3 +1,4 @@
+using HyperWhisper.Data.Entities;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.PortableApplication.Transcription;
@@ -12,9 +13,27 @@ public enum PortableTranscriptionErrorCode
     CloudAccountRequired,
 }
 
+/// <summary>What the user can fix in the app. An error message offers the button to that page.</summary>
+public enum PortableTranscriptionFailureCause
+{
+    None,
+    /// <summary>The provider refused the user's API key, there is none, or its quota is used up.</summary>
+    ApiKey,
+    /// <summary>HyperWhisper Cloud has no account key, refused it, or it has no credits left.</summary>
+    CloudAccount,
+    /// <summary>The on-device model is not downloaded.</summary>
+    ModelNotDownloaded,
+}
+
 public sealed record PortableTranscriptionFailure(
     PortableTranscriptionErrorCode Code,
-    string Message);
+    string Message)
+{
+    public PortableTranscriptionFailureCause Cause { get; init; }
+}
+
+/// <summary>Why a mode's clean-up did not run. The mode is the one of that job.</summary>
+public sealed record PostProcessingFailure(string Code, string Message, Mode Mode);
 
 public sealed record PortableTranscriptionResult(
     string? Text,
@@ -48,6 +67,7 @@ public sealed record PortableTranscriptionResult(
     public static PortableTranscriptionResult Failed(
         PortableTranscriptionErrorCode code,
         string message,
-        string? provider = null) =>
-        new(null, provider, new PortableTranscriptionFailure(code, message));
+        string? provider = null,
+        PortableTranscriptionFailureCause cause = PortableTranscriptionFailureCause.None) =>
+        new(null, provider, new PortableTranscriptionFailure(code, message) { Cause = cause });
 }
