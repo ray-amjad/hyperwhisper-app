@@ -36,8 +36,9 @@
                    Content="{ReflectionBinding [linux.endpoint.tab.custom], Source={StaticResource Localization}}"/>
     </StackPanel>
 
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-      <StackPanel>
+    <!-- The scroll bar stands in the window's margin: over the form it hid the model buttons. -->
+    <ScrollViewer x:Name="EndpointForm" Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,-20,0">
+      <StackPanel Margin="0,0,20,0">
         <StackPanel Margin="0,0,0,16">
           <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4"
                      Foreground="{DynamicResource HwTextPrimaryBrush}"

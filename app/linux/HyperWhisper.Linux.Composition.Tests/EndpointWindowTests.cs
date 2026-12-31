@@ -2,8 +2,11 @@ using System.Net;
 using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HyperWhisper.Linux;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
@@ -94,6 +97,7 @@ static class EndpointWindowTests
             await UntilAsync(() => picker.IsVisible, "the models are not offered");
             if (!refresh.IsVisible || model.IsVisible || status.IsVisible || model.Text != "first:1b" || picker.SelectedItem as string != "first:1b")
                 throw new InvalidOperationException($"The first model was not picked ({model.Text}, {picker.SelectedItem}).");
+            await UntilAsync(() => ScrollBarLeft() is { } left && Right(refresh) <= left && Right(picker) <= left, "the scroll bar covers the model buttons");
             picker.SelectedItem = "second:2b";
             if (model.Text != "second:2b") throw new InvalidOperationException("The picked model did not reach the form.");
 
@@ -109,6 +113,15 @@ static class EndpointWindowTests
             if (!model.IsVisible || picker.IsVisible) throw new InvalidOperationException("The model cannot be typed while the server is off.");
         }
         finally { window.Close(); }
+
+        double Right(Control control) => control.TranslatePoint(new(control.Bounds.Width, 0), window)?.X ?? double.MaxValue;
+        double? ScrollBarLeft()
+        {
+            // The text boxes have scroll bars of their own.
+            var form = window.FindControl<ScrollViewer>("EndpointForm")!;
+            var bar = form.GetVisualDescendants().OfType<ScrollBar>().Single(item => item.TemplatedParent == form && item.Orientation == Orientation.Vertical);
+            return bar is { IsVisible: true, Bounds.Width: > 0 } ? bar.TranslatePoint(default, window)?.X : null;
+        }
 
         async Task<string> AnswerAsync(Action ask, string json)
         {
@@ -175,6 +188,11 @@ static class EndpointWindowTests
             || window.FindControl<TextBlock>("EndpointTestResultText")!.Text != "Hello there"
             || !window.FindControl<TextBlock>("EndpointTestSuccess")!.IsVisible)
             throw new InvalidOperationException($"{tab} {path} probe failed or requested the wrong route: {request}");
+
+        var form = window.FindControl<ScrollViewer>("EndpointForm")!;
+        var result = window.FindControl<Border>("EndpointTestResultPanel")!;
+        await UntilAsync(() => result.Bounds.Height > 0 && result.TranslatePoint(new(0, result.Bounds.Height), form)?.Y <= form.Bounds.Height + 1,
+            "the test's answer is below the edge of the window");
 
         window.FindControl<Button>("EndpointSaveButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         if (saved != origin + "/v1/chat/completions")

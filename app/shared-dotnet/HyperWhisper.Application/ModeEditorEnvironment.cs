@@ -70,7 +70,9 @@ public sealed class ModeEditorEnvironment(
         try
         {
             return Directory.Exists(directory)
-                ? [.. Directory.EnumerateFiles(directory, "*.gguf").Select(path => Path.GetFileName(path)).Order(StringComparer.OrdinalIgnoreCase)]
+                ? [.. Directory.EnumerateFiles(directory).Select(path => Path.GetFileName(path))
+                    // A search pattern is case-sensitive on Linux, and the editor accepts "Mine.GGUF".
+                    .Where(name => name.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase)]
                 : [];
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return []; }

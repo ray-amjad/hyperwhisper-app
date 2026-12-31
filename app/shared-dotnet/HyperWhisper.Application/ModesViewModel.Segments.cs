@@ -121,8 +121,8 @@ public sealed partial class ModesViewModel
         set
         {
             if (!value) return;
-            if (string.Equals(_postProcessingProvider, "hyperwhispercloud", StringComparison.OrdinalIgnoreCase))
-                PostProcessingProvider = "openai";
+            // A mode that cleaned up on this computer is stored as "local_llm", which is no row here.
+            if (PostProcessingProviderRow is null or "hyperwhispercloud") PostProcessingProvider = "openai";
             PostProcessingMode = "cloud";
         }
     }

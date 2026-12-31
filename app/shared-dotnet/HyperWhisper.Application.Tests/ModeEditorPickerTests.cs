@@ -275,13 +275,17 @@ static class ModeEditorPickerTests
             "a mode's missing clean-up model disappeared from the editor");
         modes.SelectedLocalPostProcessingModel = other;
         Check(ReferenceEquals(list, modes.LocalPostProcessingModels), "picking a row shortened the list under the picker");
+        modes.IsPpYourProviderSource = true;
+        Check(modes is { PostProcessingProviderRow: "openai", SelectedPostProcessingModel.Length: > 0 },
+            $"a mode with on-device clean-up opens API key on an empty provider ({modes.PostProcessingProvider}, {modes.SelectedPostProcessingModel})");
 
         var folder = Path.Combine(root, "llm");
         Check(ModeEditorEnvironment.GgufFiles(folder).Count == 0, "a missing folder is not empty");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "b.gguf"), "x");
         File.WriteAllText(Path.Combine(folder, "a.gguf.partial"), "x");
-        Check(ModeEditorEnvironment.GgufFiles(folder).SequenceEqual(["b.gguf"]), "the folder's GGUF files are not listed");
+        File.WriteAllText(Path.Combine(folder, "C.GGUF"), "x");
+        Check(ModeEditorEnvironment.GgufFiles(folder).SequenceEqual(["b.gguf", "C.GGUF"]), "the folder's GGUF files are not listed");
     }
 
     private static async Task ShellKnowsTheInstalledModelsAsync(string root, Func<string, IAppPaths> pathsFor)

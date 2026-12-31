@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Persistence;
@@ -63,6 +64,8 @@ public partial class CustomEndpointWindow
             if (CurrentForm() != form) return;
             (_tested, _testedSuccess) = (form, result.Success);
             ShowTestResult(result.Success, Describe(result));
+            // The answer opens below the button, which is the last thing the form shows.
+            Dispatcher.UIThread.Post(() => this.FindControl<Border>("EndpointTestResultPanel")?.BringIntoView(), DispatcherPriority.Loaded);
         }
         catch (OperationCanceledException) { /* The window closed. */ }
         finally
