@@ -11,6 +11,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.Platform;
 using HyperWhisper.Utilities;
 using HyperWhisper.ViewModels;
 
@@ -59,6 +60,7 @@ public partial class RecordingOverlayWindow : Window
 
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_NOACTIVATE = 0x08000000;
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
 
     // ========================================================================
     // WAVEFORM PARAMETERS
@@ -122,6 +124,9 @@ public partial class RecordingOverlayWindow : Window
     // The late hide after a dictation's success/copied hold (#983). Every show and
     // hide below supersedes it, so a pending hide never hides what came after it.
     private readonly DeferredOverlayHide _deferredHide = new();
+
+    // Takes the bar along to another virtual desktop while it shows.
+    private readonly VirtualDesktopFollower _desktopFollower = VirtualDesktopFollower.ForWindows();
 
     /// <summary>
     /// Debounce timer for saving overlay position during drag.
@@ -192,8 +197,9 @@ public partial class RecordingOverlayWindow : Window
         base.OnSourceInitialized(e);
         var helper = new WindowInteropHelper(this);
         int exStyle = GetWindowLong(helper.Handle, GWL_EXSTYLE);
-        SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE);
-        LoggingService.Debug("RecordingOverlayWindow: Set WS_EX_NOACTIVATE");
+        // A tool window stays out of Alt+Tab and Task View, which would tie it to one desktop.
+        SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
+        LoggingService.Debug("RecordingOverlayWindow: Set WS_EX_NOACTIVATE and WS_EX_TOOLWINDOW");
     }
 
     private void AnimateModeBadge()
@@ -368,6 +374,7 @@ public partial class RecordingOverlayWindow : Window
         PositionOverlay();
 
         Show();
+        _desktopFollower.Start(new WindowInteropHelper(this).Handle);
         RefreshMicSilenceWarning();
         LoggingService.Debug("RecordingOverlayWindow: Shown in recording state");
     }
@@ -483,6 +490,7 @@ public partial class RecordingOverlayWindow : Window
         _isShowingCancelConfirmation = false;
         _micSilenceText = null;
         _micSilenceWindow?.Hide();
+        _desktopFollower.Stop();
         base.Hide();
         LoggingService.Debug("RecordingOverlayWindow: Hidden");
     }
@@ -767,6 +775,7 @@ public partial class RecordingOverlayWindow : Window
         _animationTimer.Stop();
         _spinnerStoryboard?.Stop();
         _positionSaveTimer?.Stop();
+        _desktopFollower.Dispose();
 
         // Unsubscribe from mode events to prevent memory leaks
         ModeService.Instance.ModeSelected -= _modeSelectedHandler;

@@ -16,6 +16,7 @@ DetectedLanguageTests.RunAll(Check);
 PasteTargetRulesTests.RunAll(Check);
 ClipboardExtraFormatsTests.RunAll(Check);
 OverlayPlacementTests.RunAll(Check);
+VirtualDesktopFollowerTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;
