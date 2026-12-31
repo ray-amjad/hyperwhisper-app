@@ -34,7 +34,9 @@ internal static class FileJobAskFirstChecks
             var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
             SetField(vm, "_isTranscribing", true);
             Assert(!vm.CanOfferTrayFileTranscription, "offered while a dictation transcribes");
-            SetField(vm, "_fileTranscriptionActive", true);
+            SetField(vm, "_isFileTranscribing", true);
+            Assert(!vm.CanOfferTrayFileTranscription, "offered while a dictation transcribes beside a file");
+            SetField(vm, "_isTranscribing", false);
             Assert(vm.CanOfferTrayFileTranscription, "greyed out while a file job runs");
             SetField(vm, "_isModelLoading", true);
             Assert(!vm.CanOfferTrayFileTranscription, "offered while a model loads");
@@ -44,7 +46,7 @@ internal static class FileJobAskFirstChecks
         {
             var first = rig.Pick("first.wav");
             var firstAudio = rig.WaitForStart(1);
-            Assert(rig.Vm.IsTranscribing && rig.Vm.CanOfferTrayFileTranscription, "the tray is greyed out while the import runs");
+            Assert(rig.Vm.IsFileTranscribing && rig.Vm.CanOfferTrayFileTranscription, "the tray is greyed out while the import runs");
             Assert(rig.OfferedWhenTranscribingChanged.SequenceEqual(new[] { true }),
                 "the tray read a greyed-out state when the import started");
             Assert(!rig.Vm.CanStartOpenedFile, "an opened file would start beside the import");
@@ -66,14 +68,14 @@ internal static class FileJobAskFirstChecks
             Assert(kept.Status == TranscriptStatus.Failed && kept.FailedReason == cancelled && kept.Text == cancelled,
                 $"the replaced import's row is {kept.Status}, '{kept.FailedReason}'");
             Assert(File.Exists(firstAudio), "the replaced import's audio is gone, so Retry cannot run");
-            Assert(!third.IsCompleted && rig.Vm.IsTranscribing, "the replaced import's end took the new one's state down");
+            Assert(!third.IsCompleted && rig.Vm.IsFileTranscribing, "the replaced import's end took the new one's state down");
 
             rig.Release();
             Wait(third, "the replacement");
             Assert(rig.Rows().Count(row => row.Status == TranscriptStatus.Completed && row.Text == "held words") == 1,
                 "the replacement did not complete");
             Assert(rig.Toasts.IsEmpty, $"toasted [{string.Join(" | ", rig.Toasts)}]");
-            Assert(!rig.Gate.IsBusy && !rig.Vm.IsTranscribing && rig.Vm.CanStartOpenedFile, "the gate stayed held");
+            Assert(!rig.Gate.IsBusy && !rig.Vm.IsFileTranscribing && rig.Vm.CanStartOpenedFile, "the gate stayed held");
         }));
 
         run("file job: the user's own cancel keeps the row and its audio for Retry", () => WithRig(rig =>
@@ -81,6 +83,8 @@ internal static class FileJobAskFirstChecks
             var import = rig.Pick("cancelled.wav");
             var audio = rig.WaitForStart(1);
             rig.Vm.HandleCancelRequest().GetAwaiter().GetResult();
+            Assert(!rig.Vm.CanCancelShortcut() && !import.IsCompleted, "Escape, which belongs to the dictation, cancelled the file");
+            rig.CancelInProgressWindow!();
             Wait(import, "the cancelled import");
             var kept = rig.Rows().Single();
             Assert(kept.Status == TranscriptStatus.Failed && kept.FailedReason == Loc.S("status.fileTranscriptionCancelled")
@@ -254,10 +258,11 @@ internal static class FileJobAskFirstChecks
                 return _release.Task.WaitAsync(token);
             };
             vm.ShowErrorToastRequested += (_, e) => Toasts.Enqueue(e.Message);
+            vm.ShowFileProgressRequested += (_, e) => CancelInProgressWindow = e.OnCancel;
             vm.HideFileProgressRequested += (_, _) => Interlocked.Increment(ref _hidden);
             vm.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(MainViewModel.IsTranscribing))
+                if (e.PropertyName == nameof(MainViewModel.IsFileTranscribing))
                     OfferedWhenTranscribingChanged.Enqueue(vm.CanOfferTrayFileTranscription);
             };
         }
@@ -270,6 +275,7 @@ internal static class FileJobAskFirstChecks
         public FileJobGate Gate { get; }
         public bool Answer { get; set; }
         public Action? OnAsk { get; set; }
+        public Action? CancelInProgressWindow { get; private set; }
         public int Asked { get; private set; }
         public bool? OfferedWhileAsking { get; private set; }
         public int Hidden => Volatile.Read(ref _hidden);

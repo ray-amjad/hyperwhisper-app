@@ -59,7 +59,7 @@ public partial class MainViewModel
     internal static readonly string[] TrayFileTranscriptionInputs =
     {
         nameof(ActiveRecordingMode), nameof(IsRecording), nameof(IsTranscribing),
-        nameof(IsModelLoading), nameof(IsFileDialogOpen)
+        nameof(IsFileTranscribing), nameof(IsModelLoading), nameof(IsFileDialogOpen)
     };
 
     /// <summary>
@@ -74,7 +74,7 @@ public partial class MainViewModel
         ActiveRecordingMode != null && IsModelLoading && !IsRecording && !IsTranscribing;
 
     private bool IsOnlyFileJobRunning =>
-        _fileTranscriptionActive && ActiveRecordingMode == null && !IsRecording && !IsModelLoading;
+        IsFileTranscribing && ActiveRecordingMode == null && !IsRecording && !IsTranscribing && !IsModelLoading;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -356,16 +356,22 @@ public partial class MainViewModel
             ? _parakeetTranscriptionService.ReserveForJob()
             : null;
 
+        // Before the load: from here on no other on-device model may take its place.
+        _fileJobMode = mode;
         if (!await EnsureLocalProviderReadyForFileAsync(mode, ticket.Token))
         {
+            _fileJobMode = null;
             return;
         }
+
+        // A daemon that was already up is this job's as well.
+        if (parakeetJobLease != null) _parakeetFileJobOwnsDaemon = true;
 
         // FILE TRANSCRIPTION PROGRESS TRACKING
         var fileName = Path.GetFileName(filePath);
         bool isCancelled = false;
         var transcriptionCts = new CancellationTokenSource();
-        _activeTranscriptionCts = transcriptionCts;
+        _fileTranscriptionCts = transcriptionCts;
 
         // Another file job took this one's place. A cancel the user made first wins. Runs at
         // once when it already happened during the model load.
@@ -380,12 +386,8 @@ public partial class MainViewModel
         });
 
         // STEP 3: Show progress window
-        // Before IsTranscribing, whose change makes the tray read both.
-        _fileTranscriptionActive = true;
-        IsTranscribing = true;
-        // The toggle hotkey is ignored while IsTranscribing, so "Ready - Press ... to
-        // record" would be untrue for the whole job (#1519).
-        ShowJobStatus("status.fileTranscribing");
+        IsFileTranscribing = true;
+        ShowFileJobStatus();
         if (!replaced)
         {
             ShowFileProgressRequested?.Invoke(this, new FileTranscriptionProgressEventArgs(
@@ -393,7 +395,7 @@ public partial class MainViewModel
                 onCancel: () =>
                 {
                     isCancelled = true;
-                    CancelActiveTranscription();
+                    CancelFileTranscription();
                 }
             ));
         }
@@ -593,7 +595,7 @@ public partial class MainViewModel
             LoggingService.Info($"TranscribeFileAsync: Replaced by another file job ({ex.GetType().Name})");
             if (transcript?.Status != TranscriptStatus.Completed)
             {
-                StatusText = CancelledStatusText(cancelledFileTranscription: true);
+                ShowFileJobResult(CancelledStatusText(cancelledFileTranscription: true));
             }
 
             KeepStoppedFileJob(transcript, permanentPath, compression);
@@ -604,7 +606,7 @@ public partial class MainViewModel
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
             // The audio came off disk and the microphone was never opened, so
             // "Recording cancelled" would describe something that did not happen (#506).
-            StatusText = CancelledStatusText(cancelledFileTranscription: true);
+            ShowFileJobResult(CancelledStatusText(cancelledFileTranscription: true));
 
             KeepStoppedFileJob(transcript, permanentPath, compression);
         }
@@ -636,7 +638,7 @@ public partial class MainViewModel
                             exception: txEx);
 
                         ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(txEx));
-                        StatusText = Loc.S("status.failed", txEx.GetUserMessage());
+                        ShowFileJobResult(Loc.S("status.failed", txEx.GetUserMessage()));
                     }
                 }
                 else
@@ -646,16 +648,16 @@ public partial class MainViewModel
                     {
                         ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
                         // The toast's words, not the raw exception text (#2807).
-                        StatusText = Loc.S("status.failed",
-                            ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message);
+                        ShowFileJobResult(Loc.S("status.failed",
+                            ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message));
                     }
                 }
             }
             else
             {
                 ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
-                StatusText = Loc.S("status.failed",
-                    ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message);
+                ShowFileJobResult(Loc.S("status.failed",
+                    ex is TranscriptionException userEx ? userEx.GetUserMessage() : ex.Message));
             }
         }
         finally
@@ -681,17 +683,17 @@ public partial class MainViewModel
             }
 
             // Before the Whisper reload below, which must not replace a result the job left.
-            var jobLeftResult = EndJobStatus();
+            var jobLeftResult = EndFileJobStatus();
 
-            // Before IsTranscribing: its idle housekeeping may dispose the daemon now.
+            // Before IsFileTranscribing: its idle housekeeping may dispose the daemon now.
             parakeetJobLease?.Dispose();
             _parakeetFileJobOwnsDaemon = false;
-            IsTranscribing = false;
-            _fileTranscriptionActive = false;
+            _fileJobMode = null;
+            IsFileTranscribing = false;
             RestoreSelectedModeModelAfterFileJob(keepStatusText: jobLeftResult);
-            if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
+            if (ReferenceEquals(_fileTranscriptionCts, transcriptionCts))
             {
-                _activeTranscriptionCts = null;
+                _fileTranscriptionCts = null;
             }
             transcriptionCts.Dispose();
         }
@@ -773,7 +775,7 @@ public partial class MainViewModel
     {
         // A model load blocks too, unless it can be the running file job's own.
         if (IsRecording || ActiveRecordingMode != null
-            || (!_fileTranscriptionActive && (IsTranscribing || _activeTranscriptionCts != null))
+            || IsTranscribing || _activeTranscriptionCts != null
             || (IsModelLoading && FileJobs.Running == null))
         {
             LoggingService.Warn("File transcription requested during a dictation; ignoring request");
@@ -1002,6 +1004,7 @@ public partial class MainViewModel
     /// </summary>
     private void ShowFileJobModelLoadFailed(Mode jobMode)
     {
+        _fileJobMode = null;
         if (SelectedMode?.Id == jobMode.Id)
         {
             ModelStatus = Loc.S("status.model.loadFailed");
@@ -1024,6 +1027,15 @@ public partial class MainViewModel
     /// </summary>
     private void RestoreSelectedModeModelAfterFileJob(bool keepStatusText)
     {
+        _fileJobMode = null;
+        // A dictation beside the job still needs the model it recorded with.
+        _restoreModelAfterDictation = IsRecording || IsTranscribing;
+        if (_restoreModelAfterDictation)
+        {
+            UpdateModelStatus();
+            return;
+        }
+
         _whisperLoadHeldForParakeetJob = false;
         UpdateModelStatus();
 

@@ -15,6 +15,7 @@ using (var db = new HyperWhisperDbContext()) db.Database.EnsureCreated();
     .. StoppedFileJobTests.All,
     .. TrimmedCopyTests.All,
     .. OggTests.All,
+    .. DictationBesideFileTests.All,
     .. ExplorerFolderTests.All,
 ];
 

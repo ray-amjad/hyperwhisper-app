@@ -29,6 +29,7 @@
     <Compile Include="..\HyperWhisper\Models\Result.cs" Link="App\Result.cs" />
     <Compile Include="..\HyperWhisper\Services\AppPaths.cs" Link="App\AppPaths.cs" />
     <Compile Include="..\HyperWhisper\Services\ExplorerFolder.cs" Link="App\ExplorerFolder.cs" />
+    <Compile Include="..\HyperWhisper\Services\FileJobs\DictationBesideFile.cs" Link="App\DictationBesideFile.cs" />
     <Compile Include="..\HyperWhisper\Services\HistoryService.cs" Link="App\HistoryService.cs" />
     <Compile Include="..\HyperWhisper\Services\HistoryService.Rows.cs" Link="App\HistoryService.Rows.cs" />
     <Compile Include="..\HyperWhisper\Services\OggWaveStream.cs" Link="App\OggWaveStream.cs" />

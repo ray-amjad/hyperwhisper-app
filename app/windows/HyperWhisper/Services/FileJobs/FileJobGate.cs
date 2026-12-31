@@ -45,7 +45,7 @@ public sealed class FileJobTicket
 /// goes through here.
 ///
 /// Unlike macOS, a replacement also waits for the job it replaces to unwind, because
-/// Windows file jobs share IsTranscribing, the cancellation source and the progress window.
+/// Windows file jobs share IsFileTranscribing, the cancellation source and the progress window.
 ///
 /// Use it from the UI thread; every await resumes there.
 /// </summary>

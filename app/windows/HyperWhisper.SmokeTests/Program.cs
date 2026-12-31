@@ -1342,7 +1342,7 @@ internal static class Program
                     Assert(toast == FileTranscriptionService.EmptyFileMessage,
                         $"a 0-byte pick on a cloud Mode toasted '{toast ?? "nothing"}'");
                     Assert(toast != "errors.fileEmpty", "errors.fileEmpty is missing from Strings.resx");
-                    Assert(!vm.IsTranscribing, "a 0-byte pick started a transcription");
+                    Assert(!vm.IsFileTranscribing, "a 0-byte pick started a transcription");
                     // #1519: a refused file says it failed, not what the last job left.
                     Assert(vm.StatusText == HyperWhisper.Localization.Loc.S("status.failed", FileTranscriptionService.EmptyFileMessage),
                         $"a 0-byte pick left the status bar at '{vm.StatusText}'");
@@ -28546,6 +28546,7 @@ internal static class Program
             RecordingIdChecks.RunAll(Run);
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             HistoryFilesChecks.RunAll(Run);
+            DictationBesideFileChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
