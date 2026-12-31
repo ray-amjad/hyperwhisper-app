@@ -89,10 +89,33 @@ public partial class ModeEditorWindow : Window
             ModifiedDate = DateTime.UtcNow
         };
 
+        ApplyNewModeSeed(_mode, NewModeDefaults.For(
+            NewModeDefaults.CountsAsSignedIn(
+                LicenseManager.Instance.LicenseStatus,
+                !string.IsNullOrEmpty(LicenseManager.Instance.GetStoredLicenseKey())),
+            InstalledSpeechModels.InPickerOrder()));
+
         // No ApplyDefaultModeNameLock() here: this constructor sets IsDefault = false
         // above, so the lock could only ever be a no-op, and the XAML already ships
         // the unlocked state.
         Loaded += OnLoaded;
+    }
+
+    /// <summary>
+    /// Turns the Cloud mode built above into an on-device one when the seed names a local model.
+    /// Clean-up is only switched off, so its Cloud settings are ready when the user turns it on.
+    /// </summary>
+    internal static void ApplyNewModeSeed(Mode mode, NewModeSeed seed)
+    {
+        mode.Language = seed.Language;
+        if (!seed.CleanUp) mode.PostProcessingMode = 0;
+        if (seed.LocalModel is not { } model) return;
+
+        mode.ProviderType = "local";
+        mode.LocalEngine = model.Engine;
+        if (model.Engine == "parakeet") mode.LocalParakeetModel = model.ModelId;
+        else mode.ModelType = model.ModelId;
+        LocalModeModel.ApplyOnDevice(mode);
     }
 
     private void ReloadOtherModeNames()
