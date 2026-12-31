@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         WindowWorkAreaFit.Attach(this);
 
         _viewModel = (MainViewModel)DataContext;
+        _viewModel.RestoreLastPage();
         _viewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(MainViewModel.CurrentPage)) NavigateToPage(_viewModel.CurrentPage, _viewModel.TakePendingSettingsSection()); };
 
         // The nav rail is its own control now (issue #570); it reports the credits

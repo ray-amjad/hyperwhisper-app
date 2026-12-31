@@ -122,6 +122,8 @@ public partial class SettingsService
         public bool UnloadIdleModels { get; set; }
         public string? LastSelectedMicrophone { get; set; }
         public Guid? SelectedModeId { get; set; }
+        /// <summary>The main window's last page, by name. Not in the backup: it is about this PC.</summary>
+        public string? LastPage { get; set; }
         public string? ToggleShortcut { get; set; }
         public string? CancelShortcut { get; set; }
         public string? ChangeModeShortcut { get; set; }

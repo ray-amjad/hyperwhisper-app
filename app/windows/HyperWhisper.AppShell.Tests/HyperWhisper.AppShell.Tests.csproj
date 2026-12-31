@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\HyperWhisper\Services\AppShell\LastPage.cs" Link="App\LastPage.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\MissingKeyNotice.cs" Link="App\MissingKeyNotice.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\TrayActivity.cs" Link="App\TrayActivity.cs" />
   </ItemGroup>

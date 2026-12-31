@@ -24,6 +24,7 @@ void Run(string name, Action body)
 TrayActivityTests.RunAll(Run);
 MissingKeyNoticeTests.RunAll(Run);
 MainWindowTests.RunAll(Run);
+LastPageTests.RunAll(Run);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

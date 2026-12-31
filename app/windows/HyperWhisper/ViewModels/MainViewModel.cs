@@ -23,6 +23,7 @@ using HyperWhisper.Models;
 using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
+using HyperWhisper.Services.AppShell;
 using HyperWhisper.Services.LocalApi;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
@@ -1234,6 +1235,13 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand] private void NavigateToModelLibrary() => CurrentPage = NavigationPage.ModelLibrary;
     [RelayCommand] private void NavigateToHistory() => CurrentPage = NavigationPage.History;
     [RelayCommand] private void NavigateToSettings() => CurrentPage = NavigationPage.Settings;
+
+    /// <summary>
+    /// Opens on the page used last, as macOS does. MainWindow calls it before it listens for
+    /// page changes, so the window builds one page and not Home first.
+    /// </summary>
+    internal void RestoreLastPage() =>
+        CurrentPage = LastPage.Restore(SettingsService.Instance.LastPage, NavigationPage.Home);
 
     private string? _pendingSettingsSection;
 
