@@ -17,6 +17,7 @@ internal static class AppShellChecks
     public static void RunAll(Action<string, Action> run)
     {
         RunMenuChecks(run);
+        RunLayoutChecks(run);
 
         run("tray: the icon is red while recording and the app's own icon again afterwards", () =>
         {
@@ -53,6 +54,18 @@ internal static class AppShellChecks
             Assert(item is { ShowShortcutKeys: true, ShortcutKeyDisplayString: "Ctrl+Alt" },
                 $"the item shows '{item.ShortcutKeyDisplayString}'");
             Assert(item.ShortcutKeys == Keys.None, "the item registered a shortcut of its own");
+        });
+    }
+
+    private static void RunLayoutChecks(Action<string, Action> run)
+    {
+        run("right to left: a window's content turns around and the window itself does not", () =>
+        {
+            var content = new System.Windows.Controls.Grid();
+            var window = new System.Windows.Window { Content = content };
+            RightToLeftLayout.Turn(window.Content);
+            Assert(content.FlowDirection == System.Windows.FlowDirection.RightToLeft, "the content was not turned");
+            Assert(window.FlowDirection == System.Windows.FlowDirection.LeftToRight, "the window was turned");
         });
     }
 

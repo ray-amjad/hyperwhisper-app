@@ -26,6 +26,7 @@ MissingKeyNoticeTests.RunAll(Run);
 MainWindowTests.RunAll(Run);
 LastPageTests.RunAll(Run);
 SmallWindowNamesTests.RunAll(Run);
+TextDirectionTests.RunAll(Run);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

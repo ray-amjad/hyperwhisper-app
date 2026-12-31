@@ -600,6 +600,7 @@ public partial class MainWindow : Window
             if (System.IO.File.Exists(iconPath)) _notifyIcon.Icon = new System.Drawing.Icon(iconPath);
             _trayStatusIcon = new TrayStatusIcon(_notifyIcon);
             var menu = new System.Windows.Forms.ContextMenuStrip();
+            if (RightToLeftLayout.IsActive) menu.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             _recordingMenu = new System.Windows.Forms.ToolStripMenuItem();
             _recordingMenu.Click += (s, e) => Dispatcher.Invoke(ToggleRecordingFromTray);
             menu.Items.Add(_recordingMenu);

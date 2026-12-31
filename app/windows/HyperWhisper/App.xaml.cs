@@ -60,6 +60,9 @@ public partial class App : WpfApplication
 
         // Same reasoning: every window's title-bar icon at its own DPI (#1941).
         Utilities.WindowIconDpi.Install();
+
+        // And every window's layout turned around in Arabic and Hebrew.
+        Utilities.RightToLeftLayout.Install();
     }
 
     protected override void OnStartup(StartupEventArgs e)

@@ -14,12 +14,14 @@
   <ItemGroup>
     <Compile Include="..\HyperWhisper\Services\AppShell\LastPage.cs" Link="App\LastPage.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\MissingKeyNotice.cs" Link="App\MissingKeyNotice.cs" />
+    <Compile Include="..\HyperWhisper\Services\AppShell\TextDirection.cs" Link="App\TextDirection.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\TrayActivity.cs" Link="App\TrayActivity.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="..\HyperWhisper\Views\Windows\*.xaml" Link="Xaml\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Assets\app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\HyperWhisper\Resources\Strings.*.resx" Link="Languages\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Resources\Strings.resx" Link="Strings.resx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
