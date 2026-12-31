@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <None Include="..\HyperWhisper\Views\Windows\*.xaml" Link="Xaml\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\HyperWhisper\Views\Controls\StatusBarView.xaml" Link="Xaml\StatusBarView.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\HyperWhisper\Views\Controls\HomeStatsBar.xaml" Link="Xaml\HomeStatsBar.xaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Assets\app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Resources\Strings.*.resx" Link="Languages\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Resources\Strings.resx" Link="Strings.resx" CopyToOutputDirectory="PreserveNewest" />

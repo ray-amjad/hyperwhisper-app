@@ -16960,6 +16960,12 @@ internal static class Program
                 selectedMode.SetValue(vm, hyper);
                 updateModelStatus.Invoke(vm, null);
                 Assert(!vm.HasMissingApiKey, "Home warns about a key on a HyperWhisper Cloud mode");
+                Assert(!vm.IsSelectedModelMissing, "the status bar offers a download for a cloud mode");
+                var localModel = WhisperModelInfo.AllModels.First(m => !new WhisperModelService().IsModelDownloaded(m));
+                selectedMode.SetValue(vm, new Mode { Name = "Local", ProviderType = "local", LocalEngine = "whisper", ModelType = localModel.Type });
+                updateModelStatus.Invoke(vm, null);
+                Assert(vm.IsSelectedModelMissing && !vm.HasMissingApiKey,
+                    "the status bar must offer the download of a local model that is not on this PC");
 
                 // #3198: an own-key mode's missing key names the company as the card, menu and
                 // History do, the catalog vendor display name: "SpaceXAI (No API key)", not

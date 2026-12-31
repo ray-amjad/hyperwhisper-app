@@ -131,6 +131,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private Mode? _currentMode;
     [ObservableProperty] private string _modelStatus = "";
+    /// <summary>The selected mode runs on a model that is not downloaded. Refreshed with <see cref="ModelStatus"/>.</summary>
+    [ObservableProperty] private bool _isSelectedModelMissing;
     /// <summary>
     /// Option A's model label for the status bar: the selected mode's model maker's logo, the
     /// route badge and the hover text. Refreshed with <see cref="ModelStatus"/>.
@@ -1932,6 +1934,8 @@ public partial class MainViewModel : ViewModelBase
 
         CurrentTranscriptionLabel = WindowsTranscriptionLabels.ForMode(SelectedMode);
         UpdateMissingApiKey();
+        IsSelectedModelMissing = SelectedMode is { } selected && selected.ProviderType != "cloud"
+            && !IsLocalModelDownloaded(selected);
         if (SelectedMode == null) { ModelStatus = Loc.S("status.mode.none"); return; }
 
         var computeMode = PlatformHelper.IsArm64 ? "CPU" :

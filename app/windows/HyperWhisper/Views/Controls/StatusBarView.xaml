@@ -54,6 +54,18 @@
             <controls:TranscriptionLabelView x:Name="ModelLabelView" Label="{Binding CurrentTranscriptionLabel}"
                                              ShowModelName="False" Margin="2,0,4,0"/>
             <TextBlock x:Name="ModelStatusText" Text="{Binding ModelStatus}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+            <!-- The selected mode's model is not on this PC: the page that downloads it, as on macOS. -->
+            <Button x:Name="DownloadModelLink" Content="{loc:Loc settings.models.download}" Command="{Binding NavigateToModelLibraryCommand}"
+                    Visibility="{Binding IsSelectedModelMissing, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
+                    Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Background="Transparent" FontSize="11" TextDecorations="Underline"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
         </StackPanel>
     </Grid>
 </UserControl>
