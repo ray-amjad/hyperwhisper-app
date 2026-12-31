@@ -898,8 +898,8 @@ static async Task TypedTrayActionsRouteSafely()
     Assert(target.Events.SequenceEqual(["start"]), "start action routed incorrectly");
     Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
         "duplicate start was not refused");
-    Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.unsafe_state",
-        "file import started during recording");
+    Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).IsSuccess,
+        "a file could not be transcribed beside a recording");
     Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMode, FakeTrayTarget.KnownMode))).IsSuccess,
         "a mode could not be selected during recording");
     Assert((await handler.HandleAsync(StatusNotifierAction.StopRecording)).IsSuccess,
@@ -922,14 +922,9 @@ static async Task TypedTrayActionsRouteSafely()
         Assert((await handler.HandleAsync(action)).IsSuccess, $"{action} did not route");
 
     Assert(target.Events.SequenceEqual([
-        "start", "mode:" + FakeTrayTarget.KnownMode, "stop", "file", "modes", "history",
+        "start", "file", "mode:" + FakeTrayTarget.KnownMode, "stop", "file", "modes", "history",
         "settings", "help", "support", "feedback", "show", "hide", "quit"]),
         "typed tray action mapping changed");
-
-    target.Importing = true;
-    Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
-        "recording overlapped an import");
-    target.Importing = false;
 
     var blockedTarget = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
     using var blockedHandler = blockedTarget.CreateHandler();
@@ -1009,8 +1004,7 @@ static async Task TrayMicrophoneSelectionIsValidated()
 
     await handler.HandleAsync(StatusNotifierAction.StartRecording);
     Assert((await handler.HandleAsync(Click("usb"))).IsSuccess, "a microphone could not be picked during a recording");
-    target.Importing = true;
-    Assert((await handler.HandleAsync(Click(null))).IsSuccess, "Default could not be picked during an import");
+    Assert((await handler.HandleAsync(Click(null))).IsSuccess, "Default could not be picked during a recording");
     Assert(target.Events.SequenceEqual(["start", "mic:usb", "mic:default"]), "microphone clicks routed incorrectly");
 
     var blocked = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
@@ -2897,7 +2891,6 @@ sealed class FakeTrayTarget
 {
     public List<string> Events { get; } = [];
     public bool Active { get; private set; }
-    public bool Importing { get; set; }
     public TaskCompletionSource? StartGate { get; init; }
     public bool OnboardingOpen { get; set; }
     public bool ThrowOnSelect { get; init; }
@@ -2905,7 +2898,6 @@ sealed class FakeTrayTarget
 
     public LinuxTrayActionHandler CreateHandler() => new(
         () => Active,
-        () => Importing,
         async _ =>
         {
             Events.Add("start");

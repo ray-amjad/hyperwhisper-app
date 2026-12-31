@@ -17,13 +17,13 @@ static class OpenedFileTests
             string? nameWhenShown = null;
             viewModel.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(viewModel.IsImporting) && viewModel.IsImporting) nameWhenShown = viewModel.FilePath;
+                if (e.PropertyName == nameof(viewModel.IsImporting) && viewModel.IsImporting) nameWhenShown = viewModel.ImportFileName;
             };
             var opened = Source(root);
             var import = viewModel.TranscribeOpenedFileAsync(opened);
             await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Check(viewModel.FilePath == "/typed/by the user.wav", "the opened file replaced the typed path");
-            Check(nameWhenShown == opened, $"the progress window would name '{nameWhenShown}'");
+            Check(nameWhenShown == Path.GetFileName(opened), $"the progress window would name '{nameWhenShown}'");
             metadata.Release.SetResult();
             Check(await import, "a transcribed file was reported as not taken");
             Check(transcriber.Path is not null && history.Count == 1 && viewModel.State == "Completed",

@@ -58,6 +58,23 @@ public sealed class TranscriptionWorkflow : IDisposable
         CompletedAudioRetention? audioRetention = null,
         IBatchAudioPreprocessor? audioPreprocessor = null,
         DurableAudioImportService? retryAudioImport = null)
+        : this(recorder, devices, transcriber, history, postProcessor, textInjection, ownsDependencies,
+            audioRetention, audioPreprocessor, retryAudioImport, followsDevices: true)
+    {
+    }
+
+    private TranscriptionWorkflow(
+        IAudioRecorder recorder,
+        IAudioInputDeviceService devices,
+        IRecordedAudioTranscriber transcriber,
+        ITranscriptionHistoryStore history,
+        ITranscriptionPostProcessor? postProcessor,
+        ITextInjectionService? textInjection,
+        bool ownsDependencies,
+        CompletedAudioRetention? audioRetention,
+        IBatchAudioPreprocessor? audioPreprocessor,
+        DurableAudioImportService? retryAudioImport,
+        bool followsDevices)
     {
         _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
         _devices = devices ?? throw new ArgumentNullException(nameof(devices));
@@ -72,8 +89,20 @@ public sealed class TranscriptionWorkflow : IDisposable
         _postProcessor = postProcessor;
         _textInjection = textInjection;
         _ownsDependencies = ownsDependencies;
-        _devices.DevicesChanged += OnDevicesChanged;
+        // A new microphone must not replace what the file lane says about its last job.
+        if (followsDevices) _devices.DevicesChanged += OnDevicesChanged;
     }
+
+    /// <summary>
+    /// A second workflow for files and History retries, so that a dictation can run beside them (macOS
+    /// FileJobGate). It shares every service and pastes nothing. A local engine that can do one job at
+    /// a time makes the later one wait. This workflow answers for the rows both could not save.
+    /// </summary>
+    public TranscriptionWorkflow CreateFileLane() => _fileLane = new(
+        _recorder, _devices, _transcriber, _history, _postProcessor, textInjection: null,
+        ownsDependencies: false, _audioRetention, _audioPreprocessor, _retryAudioImport, followsDevices: false);
+
+    private TranscriptionWorkflow? _fileLane;
 
     public event EventHandler? Changed;
 
@@ -1221,7 +1250,7 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// </summary>
     public bool HasUnsavedRows
     {
-        get { lock (_sync) return _unsavedRows.Count > 0; }
+        get { lock (_sync) return _unsavedRows.Count > 0 || _fileLane is { HasUnsavedRows: true }; }
     }
 
     /// <summary>
@@ -1232,6 +1261,7 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// </summary>
     public async Task SaveUnsavedRowsAsync()
     {
+        if (_fileLane is { } fileLane) await fileLane.SaveUnsavedRowsAsync().ConfigureAwait(false);
         if (!HasUnsavedRows) return;
         await _savingUnsavedRows.WaitAsync().ConfigureAwait(false);
         try

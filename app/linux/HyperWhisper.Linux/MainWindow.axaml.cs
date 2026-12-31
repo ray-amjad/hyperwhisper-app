@@ -162,6 +162,8 @@ public partial class MainWindow : Window
             // A retry of a non-WAV row in a Parakeet mode is converted to WAV
             // first, as Transcribe File and the Local API are (#1572, #1675).
             retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths));
+        // Files and History retries run beside a dictation, as on macOS.
+        var fileLane = _workflow.CreateFileLane();
         _viewModel = new ApplicationShellViewModel(
             _database, _settings, _workflow, LinuxLocalPostProcessor.RuntimeStatus,
             _modelManager, _platformServices.AudioPlayback,
@@ -194,7 +196,9 @@ public partial class MainWindow : Window
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
             () => new PulseStreamingAudioCapture(),
-            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization));
+            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization),
+            fileLane: fileLane);
+        if (_viewModel.FileJobs is { } fileJobs) fileJobs.ConfirmReplace = ConfirmReplaceFileJobAsync;
         _viewModel.Backup.Status.Localize = _localization.StatusMessage;
         _viewModel.Settings.Status.Localize = _localization.StatusMessage;
         _viewModel.Modes.Status.Localize = _localization.StatusMessage;
@@ -218,8 +222,6 @@ public partial class MainWindow : Window
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
-            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
@@ -397,11 +399,12 @@ public partial class MainWindow : Window
         // focused field is about to be lost with it (#692). Commit it and flush the debounced save
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
+        _viewModel.FileJobs?.Stop();
         CommitPendingSettingsEdits();
         StopOpenedFiles();
         _lifetime.Cancel();
         // Before the open session is cancelled below: an import waiting for it would start then.
-        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
+        if (_viewModel.Recording is { IsFileJobRunning: true } files) _ = files.CancelFileAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
@@ -3048,7 +3051,7 @@ public partial class MainWindow : Window
 
     /// <summary>Calls <paramref name="changed"/> whenever an input of <see cref="StatusBarLine"/> changes, on
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
-    /// CanStop, CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
+    /// CanStop, CanCancel or IsFileJobRunning, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
     /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
@@ -3059,7 +3062,7 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanStop)
                 or nameof(TranscriptionWorkflowViewModel.CanCancel)
-                or nameof(TranscriptionWorkflowViewModel.IsImporting))
+                or nameof(TranscriptionWorkflowViewModel.IsFileJobRunning))
                 changed();
         };
         EventHandler onActivity = (_, _) => changed();
@@ -3103,7 +3106,7 @@ public partial class MainWindow : Window
     /// stopping, transcribing or importing (#2599).</summary>
     internal static bool IsRecordingInFlight(LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
         session is { IsRecordingOrFinishing: true }
-        || recording is { CanCancel: true } or { IsImporting: true };
+        || recording is { CanCancel: true } or { IsFileJobRunning: true };
 
     // Raised for a repeat of the same failure too, so every shell failure toasts each time (#1272).
     // The pair is taken now: a page change clears the status before the queued toast is shown.
@@ -3125,7 +3128,7 @@ public partial class MainWindow : Window
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
-            or nameof(recording.IsImportWaiting))
+            or nameof(recording.IsImportWaiting) or nameof(recording.IsImportTranscribing))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -3156,19 +3159,32 @@ public partial class MainWindow : Window
                 _fileProgress.CancelRequested += OnFileProgressCancelRequested;
             }
             if (!_fileProgress.IsVisible)
-                _fileProgress.ShowForFile(Path.GetFileName(recording.FilePath) is { Length: > 0 } name
-                    ? name
-                    : recording.FilePath);
+                _fileProgress.ShowForFile(recording.ImportFileName);
+            if (recording.IsImportTranscribing)
+            {
+                _fileProgress.ShowTranscribing(recording.ImportFileName);
+                return;
+            }
             _fileProgress.SetProgress(recording.ImportProgress);
             if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
 
+    /// <summary>A second file, from the tray, Home or History. The question also shows when the window is hidden.</summary>
+    private Task<bool> ConfirmReplaceFileJobAsync()
+    {
+        if (_closing || Program.IsSmokeTest) return Task.FromResult(false);
+        if (!IsVisible || WindowState == WindowState.Minimized) ShowFromTray();
+        return ConfirmWindow.ShowReplaceFileJobAsync(this, _localization);
+    }
+
     private void OnFileProgressCancelRequested(object? sender, EventArgs e)
     {
         if (_viewModel.Recording is not { } recording) return;
-        if (recording.CancelCommand.CanExecute(null)) recording.CancelCommand.Execute(null);
+        if (!recording.CancelFileCommand.CanExecute(null)) return;
+        recording.CancelFileCommand.Execute(null);
+        _viewModel.ShowCancellationStatus(fileTranscription: true);
     }
 
     private void OnHistorySelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -3394,10 +3410,8 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        // A dictation can have started while the picker was open. The import then waits for it; it
-        // used to be dropped here without a word.
-        if (_viewModel.Recording is { } recording)
-            await recording.TranscribeFileAsync(cancellationToken);
+        // Not awaited: the tray must be able to start a dictation beside it. The import reports its own end.
+        if (_viewModel.Recording is { } recording) _ = recording.TranscribeFileAsync(cancellationToken);
     }
 
     private async Task<bool> ChooseAudioFileAsync()

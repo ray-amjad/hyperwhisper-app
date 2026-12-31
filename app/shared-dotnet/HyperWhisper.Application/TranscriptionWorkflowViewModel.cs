@@ -29,6 +29,11 @@ public sealed record FileInputFailureText(string Title, string? Message);
 public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 {
     private readonly TranscriptionWorkflow _workflow;
+    // Where files are transcribed. The same workflow, or a lane of its own beside the dictation.
+    private readonly TranscriptionWorkflow _files;
+    // Asks before a second file replaces the first. Without it a second file is refused.
+    private readonly FileJobGate? _fileJobs;
+    private bool HasFileLane => !ReferenceEquals(_files, _workflow);
     private readonly Func<TranscriptionWorkflowRequest> _requestFactory;
     private readonly DurableAudioImportService? _audioImport;
     private readonly PortableFileTranscriptionPreflight? _filePreflight;
@@ -51,6 +56,15 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     // The converted copy while this view model, not the workflow, must delete it.
     private string? _importedCopy;
     private long _completedCount;
+    private long _completedFileCount;
+    private bool _isImportTranscribing;
+    private string _importMessage = string.Empty;
+    // With a file lane: what each lane said last, and whether the file lane said something later.
+    private (string, string, string?) _dictationSaid;
+    private (string, string, string?) _fileSaid;
+    private bool _fileSpokeLast;
+    // A file failed during a dictation, which owns the screen. It is shown when the dictation ends.
+    private (string Code, string Message, string? Title)? _heldFileFailure;
     private bool _disposed;
 
     public TranscriptionWorkflowViewModel(
@@ -58,9 +72,13 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         Func<TranscriptionWorkflowRequest> requestFactory,
         DurableAudioImportService? audioImport = null,
         PortableFileTranscriptionPreflight? filePreflight = null,
-        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null)
+        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null,
+        TranscriptionWorkflow? fileLane = null,
+        FileJobGate? fileJobs = null)
     {
         _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
+        _files = fileLane ?? workflow;
+        _fileJobs = fileJobs;
         _requestFactory = requestFactory ?? throw new ArgumentNullException(nameof(requestFactory));
         _audioImport = audioImport;
         _filePreflight = filePreflight;
@@ -68,9 +86,16 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         StartCommand = new AsyncCommand(_ => StartAsync(), _ => CanStartRecording);
         StopCommand = new AsyncCommand(_ => StopAsync(), _ => CanStop);
         CancelCommand = new AsyncCommand(_ => CancelAsync(), _ => CanCancel);
-        TranscribeFileCommand = new AsyncCommand(_ => TranscribeFileAsync(), _ => CanTranscribeFile);
+        CancelFileCommand = new AsyncCommand(_ => CancelFileAsync(), _ => IsFileJobRunning);
+        // A command is off until its task ends, and the gate wants the second press.
+        TranscribeFileCommand = new AsyncCommand(_ =>
+        {
+            var transcription = TranscribeFileAsync();
+            return _fileJobs is null ? transcription : Task.CompletedTask;
+        }, _ => CanTranscribeFile);
         RefreshDevicesCommand = new AsyncCommand(_ => { RefreshDevices(); return Task.CompletedTask; });
         _workflow.Changed += OnWorkflowChanged;
+        if (HasFileLane) _files.Changed += OnWorkflowChanged;
         ApplySnapshot(_workflow.Snapshot);
     }
 
@@ -161,7 +186,16 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public bool CanStop { get => _canStop; private set => Set(ref _canStop, value); }
     public bool CanCancel { get => _canCancel; private set => Set(ref _canCancel, value); }
     public bool CanTranscribeFile { get => _canTranscribeFile; private set => Set(ref _canTranscribeFile, value); }
-    public bool IsImporting { get => _isImporting; private set => Set(ref _isImporting, value); }
+    /// <summary>
+    /// A file is prepared or, with a file lane, transcribed: true until its transcription has ended.
+    /// </summary>
+    public bool IsImporting { get => _isImporting; private set { if (Set(ref _isImporting, value)) Notify(nameof(IsFileJobRunning)); } }
+    /// <summary>With a file lane: the file is ready and its transcription runs. It reports no progress.</summary>
+    public bool IsImportTranscribing { get => _isImportTranscribing; private set => Set(ref _isImportTranscribing, value); }
+    /// <summary>The name of the file <see cref="IsImporting"/> is about.</summary>
+    public string ImportFileName { get; private set; } = string.Empty;
+    /// <summary>A file or a History retry runs, also beside a dictation.</summary>
+    public bool IsFileJobRunning => IsImporting || (HasFileLane && _files.Snapshot.CanCancel);
     /// <summary>
     /// The import has its audio ready and waits for a running recording, transcription or retry to
     /// end. <see cref="IsImporting"/> stays true, and <see cref="Message"/> says so.
@@ -171,6 +205,8 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public ICommand StartCommand { get; }
     public ICommand StopCommand { get; }
     public ICommand CancelCommand { get; }
+    /// <summary>Cancels the file and leaves a dictation beside it alone.</summary>
+    public ICommand CancelFileCommand { get; }
     public ICommand TranscribeFileCommand { get; }
     public ICommand RefreshDevicesCommand { get; }
     /// <summary>Raised once for each transcription the workflow completes, during an import too.</summary>
@@ -179,14 +215,17 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public void RefreshDevices() => _workflow.RefreshDevices();
     public Task StartAsync(CancellationToken cancellationToken = default) => _workflow.StartRecordingAsync(cancellationToken);
     public Task StopAsync(CancellationToken cancellationToken = default) => _workflow.StopAndTranscribeAsync(_requestFactory(), cancellationToken);
-    public Task CancelAsync()
+    public Task CancelAsync() =>
+        HasFileLane && _workflow.Snapshot.CanCancel ? _workflow.CancelAsync() : CancelFileAsync();
+
+    public Task CancelFileAsync()
     {
         if (_importCancellation is { } import)
         {
             import.Cancel();
             return Task.CompletedTask;
         }
-        return _workflow.CancelAsync();
+        return _files.CancelAsync();
     }
     private enum OpenedFileStage { None, Importing, Transcribing }
     private volatile OpenedFileStage _openedFile;
@@ -202,7 +241,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         OpenedFileStage.Importing when _importCancellation is null => !HasError,
         OpenedFileStage.Importing => !_importCancellation.IsCancellationRequested,
         // The state changes before the stage does.
-        OpenedFileStage.Transcribing => _workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing,
+        OpenedFileStage.Transcribing => _files.Snapshot.State == TranscriptionWorkflowState.Transcribing,
         _ => false,
     };
 
@@ -215,52 +254,62 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             // The conversion is over and the workflow gets the file now.
-            if (e.PropertyName != nameof(IsImporting) || IsImporting) return;
+            if (e.PropertyName is not (nameof(IsImporting) or nameof(IsImportTranscribing))) return;
             OnJobChanged(sender, e);
         }
         // Raised on any thread, by a cancel too, before the job has unwound. A dictation can run beside
         // the import, so only what follows the import is this file's.
         void OnJobChanged(object? sender, EventArgs e)
         {
-            if (IsImporting) return;
-            var transcribing = _workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing;
+            if (IsImporting && !IsImportTranscribing) return;
+            var transcribing = _files.Snapshot.State == TranscriptionWorkflowState.Transcribing;
             if (_openedFile == OpenedFileStage.Importing && transcribing) _openedFile = OpenedFileStage.Transcribing;
             else if (_openedFile == OpenedFileStage.Transcribing && !transcribing) _openedFile = OpenedFileStage.None;
         }
+        // It waits its turn rather than ask: the user did not start it here.
+        var ticket = _fileJobs?.TryBegin();
+        if (_fileJobs is not null && ticket is null) return false;
         PropertyChanged += OnChanged;
-        _workflow.Changed += OnJobChanged;
+        _files.Changed += OnJobChanged;
         _openedFile = OpenedFileStage.Importing;
         var taken = true;
         try
         {
-            // The import reads FilePath, and the progress window its name, before the first await.
-            Task<PortableTranscriptionResult?> import;
-            var typed = _filePath;
-            _filePath = path;
-            try { import = ImportAndTranscribeAsync(cancellationToken); }
-            finally { _filePath = typed; }
             // An import waits for a job that got in first. Without one, that job makes the workflow refuse
             // the file, and that is reported nowhere else.
-            taken = !TranscriptionWorkflow.IsBusyRefusal(await import);
+            taken = !TranscriptionWorkflow.IsBusyRefusal(await RunFileJobAsync(ticket, path, cancellationToken));
         }
         finally
         {
             PropertyChanged -= OnChanged;
-            _workflow.Changed -= OnJobChanged;
+            _files.Changed -= OnJobChanged;
             if (taken) _openedFile = OpenedFileStage.None;
         }
         return taken;
     }
     public async Task TranscribeFileAsync(CancellationToken cancellationToken = default)
     {
-        var result = await ImportAndTranscribeAsync(cancellationToken);
+        // The box can name another file while the user is asked.
+        var path = FilePath;
+        var ticket = _fileJobs is null ? null : await _fileJobs.BeginAsync();
+        if (_fileJobs is not null && ticket is null) return;
+        var result = await RunFileJobAsync(ticket, path, cancellationToken);
         // Busy is the one refusal the workflow's state does not carry.
         if (TranscriptionWorkflow.IsBusyRefusal(result))
             ReportInputFailure(TranscriptionWorkflow.BusyErrorCode, result!.Failure!.Message);
     }
 
+    private async Task<PortableTranscriptionResult?> RunFileJobAsync(
+        FileJobTicket? ticket, string path, CancellationToken cancellationToken)
+    {
+        if (ticket is null) return await ImportAndTranscribeAsync(path, cancellationToken);
+        using var job = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Token);
+        try { return await ImportAndTranscribeAsync(path, job.Token); }
+        finally { _fileJobs!.End(ticket); }
+    }
+
     /// <returns>Null when the import ended before the workflow got the file.</returns>
-    private async Task<PortableTranscriptionResult?> ImportAndTranscribeAsync(CancellationToken cancellationToken)
+    private async Task<PortableTranscriptionResult?> ImportAndTranscribeAsync(string path, CancellationToken cancellationToken)
     {
         if (_importCancellation is not null)
         {
@@ -268,12 +317,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             return null;
         }
         var request = _requestFactory().Snapshot();
-        var path = FilePath;
         if (_audioImport is not null)
         {
             using var import = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _importCancellation = import;
-            BeginImport();
+            BeginImport(path);
             PlatformResult<string>? imported = null;
             Task<PortableTranscriptionResult>? transcription = null;
             FileTranscriptionFailureFacts? facts = null;
@@ -285,9 +333,9 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                 {
                     if (!IsImporting || IsImportWaiting) return;
                     ImportProgress = value.Fraction;
-                    Message = value.Phase == "staging"
+                    ShowImportMessage(value.Phase == "staging"
                         ? $"Preparing audio… {value.Fraction:P0}"
-                        : $"Converting audio… {value.Fraction:P0}";
+                        : $"Converting audio… {value.Fraction:P0}");
                 });
                 FileTranscriptionPreflightResult? preflight = null;
                 if (_filePreflight is not null)
@@ -351,7 +399,14 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                 // (issue #2911).
                 if (imported is { IsSuccess: true })
                     transcription = await StartWhenWorkflowIsFreeAsync(
-                        imported.Value!, request, import.Token, cancellationToken);
+                        imported.Value!, request, import.Token, HasFileLane ? import.Token : cancellationToken);
+                if (transcription is not null && HasFileLane)
+                {
+                    // Cancel and the progress window stay with the file until its text is there.
+                    IsImportTranscribing = true;
+                    ApplySnapshot(_workflow.Snapshot);
+                    return await transcription;
+                }
             }
             catch (OperationCanceledException) when (import.IsCancellationRequested)
             {
@@ -377,7 +432,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             // Every end from here on is the workflow's own state, which this view model shows.
             return transcription is null ? null : await transcription;
         }
-        return await _workflow.TranscribeFileAsync(path, request, cancellationToken);
+        return await _files.TranscribeFileAsync(path, request, cancellationToken);
     }
 
     /// <summary>
@@ -393,7 +448,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         while (true)
         {
             importToken.ThrowIfCancellationRequested();
-            var transcription = _workflow.TranscribeOwnedFileAsync(importedPath, request, cancellationToken);
+            var transcription = _files.TranscribeOwnedFileAsync(importedPath, request, cancellationToken);
             // The workflow refuses before its first await, so a refusal is already complete here.
             if (!transcription.IsCompletedSuccessfully
                 || transcription.Result.WorkflowErrorCode != TranscriptionWorkflow.BusyErrorCode)
@@ -401,9 +456,9 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                 _importedCopy = null;
                 return transcription;
             }
-            Message = "Waiting for the current transcription…";
+            ShowImportMessage("Waiting for the current transcription…");
             IsImportWaiting = true;
-            try { await _workflow.WaitUntilFreeAsync(importToken); }
+            try { await _files.WaitUntilFreeAsync(importToken); }
             finally { IsImportWaiting = false; }
         }
     }
@@ -487,6 +542,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 
     private void ReportInputFailure(string code, string message, string? title)
     {
+        if (HasFileLane && _workflow.Snapshot.CanCancel)
+        {
+            _heldFileFailure = (code, message, title);
+            return;
+        }
         ErrorTitle = title;
         ErrorCode = code;
         Message = message;
@@ -497,9 +557,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         if (_disposed) return;
         _disposed = true;
         _workflow.Changed -= OnWorkflowChanged;
+        _files.Changed -= OnWorkflowChanged;
         _importCancellation?.Cancel();
         // Not left to the cancelled import: a closing app may never run its continuation.
         DeleteImportedCopy();
+        if (HasFileLane) _files.Dispose();
         _workflow.Dispose();
     }
 
@@ -581,12 +643,10 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         // Also during an import: a dictation can run then, the import may be waiting for it, and it
         // must stay stoppable.
         CanStop = snapshot.CanStop;
-        if (!_isImporting)
+        var completedFile = HasFileLane && ShowLanes(snapshot);
+        if (!HasFileLane && !_isImporting)
         {
-            ErrorTitle = null;
-            State = snapshot.State.ToString();
-            Message = snapshot.Message;
-            ErrorCode = snapshot.ErrorCode;
+            Show(snapshot);
             CanStartRecording = snapshot.CanStartRecording;
             CanCancel = snapshot.CanCancel;
             CanTranscribeFile = snapshot.CanTranscribeFile;
@@ -594,14 +654,85 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         ((AsyncCommand)StartCommand).RaiseCanExecuteChanged();
         ((AsyncCommand)StopCommand).RaiseCanExecuteChanged();
         ((AsyncCommand)CancelCommand).RaiseCanExecuteChanged();
+        ((AsyncCommand)CancelFileCommand).RaiseCanExecuteChanged();
         ((AsyncCommand)TranscribeFileCommand).RaiseCanExecuteChanged();
         if (completedNow) TranscriptionSaved?.Invoke(this, new(snapshot.CompletedTranscriptId));
+        if (completedFile) TranscriptionSaved?.Invoke(this, new(_files.Snapshot.CompletedTranscriptId));
     }
 
-    private void BeginImport()
+    private void Show(TranscriptionWorkflowSnapshot snapshot)
     {
+        ErrorTitle = null;
+        State = snapshot.State.ToString();
+        Message = snapshot.Message;
+        ErrorCode = snapshot.ErrorCode;
+    }
+
+    /// <summary>
+    /// One place on the screen for two jobs: the dictation while it runs, else the file while it runs,
+    /// else whichever ended last. True when the file lane has completed a transcription since the last call.
+    /// </summary>
+    private bool ShowLanes(TranscriptionWorkflowSnapshot dictation)
+    {
+        var file = _files.Snapshot;
+        var completed = file.CompletedCount > _completedFileCount;
+        _completedFileCount = file.CompletedCount;
+        var (dictationSaid, fileSaid) = (Said(dictation), Said(file));
+        var (dictationSpoke, fileSpoke) = (dictationSaid != _dictationSaid, fileSaid != _fileSaid);
+        (_dictationSaid, _fileSaid) = (dictationSaid, fileSaid);
+        if (dictationSpoke || fileSpoke) _fileSpokeLast = fileSpoke;
+
+        CanStartRecording = dictation.CanStartRecording;
+        CanCancel = dictation.CanCancel;
+        CanTranscribeFile = _fileJobs is null ? !_isImporting && file.CanTranscribeFile : file.Backend.IsAvailable;
+        Notify(nameof(IsFileJobRunning));
+        if (dictation.CanCancel)
+        {
+            if (fileSpoke && file is { State: TranscriptionWorkflowState.Failed, ErrorCode: { } code })
+                _heldFileFailure = (code, file.Message, null);
+            Show(dictation);
+        }
+        else if (_isImportTranscribing) Show(file);
+        else if (_isImporting) ShowImport();
+        else if (file.CanCancel) Show(file);
+        else if (_heldFileFailure is { } held && dictation.ErrorCode is null)
+        {
+            _heldFileFailure = null;
+            Show(dictation);
+            ReportInputFailure(held.Code, held.Message, held.Title);
+        }
+        else if (dictationSpoke || fileSpoke || State is "Importing") Show(_fileSpokeLast ? file : dictation);
+        return completed;
+
+        static (string, string, string?) Said(TranscriptionWorkflowSnapshot snapshot) =>
+            (snapshot.State.ToString(), snapshot.Message, snapshot.ErrorCode);
+    }
+
+    private void ShowImport()
+    {
+        State = "Importing";
+        ErrorTitle = null;
+        Message = _importMessage;
+        ErrorCode = null;
+    }
+
+    private void ShowImportMessage(string message)
+    {
+        _importMessage = message;
+        if (!HasFileLane || !_workflow.Snapshot.CanCancel) Message = message;
+    }
+
+    private void BeginImport(string path)
+    {
+        ImportFileName = Path.GetFileName(path) is { Length: > 0 } name ? name : path;
+        _importMessage = "Preparing audio…";
         IsImporting = true;
         ImportProgress = 0;
+        if (HasFileLane)
+        {
+            ApplySnapshot(_workflow.Snapshot);
+            return;
+        }
         State = "Importing";
         ErrorTitle = null;
         Message = "Preparing audio…";
@@ -614,6 +745,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 
     private void EndImport()
     {
+        IsImportTranscribing = false;
         IsImporting = false;
         ImportProgress = 0;
         ApplySnapshot(_workflow.Snapshot);

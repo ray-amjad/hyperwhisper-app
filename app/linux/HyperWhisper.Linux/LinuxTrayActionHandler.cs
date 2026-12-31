@@ -6,7 +6,6 @@ namespace HyperWhisper.Linux;
 internal sealed class LinuxTrayActionHandler : IDisposable
 {
     private readonly Func<bool> _isRecording;
-    private readonly Func<bool> _isImporting;
     private readonly Func<CancellationToken, Task> _start;
     private readonly Func<CancellationToken, Task> _stop;
     private readonly Func<CancellationToken, Task> _transcribeFile;
@@ -20,7 +19,6 @@ internal sealed class LinuxTrayActionHandler : IDisposable
 
     internal LinuxTrayActionHandler(
         Func<bool> isRecording,
-        Func<bool> isImporting,
         Func<CancellationToken, Task> start,
         Func<CancellationToken, Task> stop,
         Func<CancellationToken, Task> transcribeFile,
@@ -39,7 +37,6 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         Func<string, string> text)
     {
         _isRecording = isRecording;
-        _isImporting = isImporting;
         _start = start;
         _stop = stop;
         _transcribeFile = transcribeFile;
@@ -155,15 +152,14 @@ internal sealed class LinuxTrayActionHandler : IDisposable
             switch (action)
             {
                 case StatusNotifierAction.StartRecording:
-                    if (_isRecording() || _isImporting()) return UnsafeState();
+                    if (_isRecording()) return UnsafeState();
                     await _start(cancellationToken).ConfigureAwait(true);
                     break;
                 case StatusNotifierAction.StopRecording:
-                    if (!_isRecording() || _isImporting()) return UnsafeState();
+                    if (!_isRecording()) return UnsafeState();
                     await _stop(cancellationToken).ConfigureAwait(true);
                     break;
                 case StatusNotifierAction.TranscribeFile:
-                    if (_isRecording() || _isImporting()) return UnsafeState();
                     await _transcribeFile(cancellationToken).ConfigureAwait(true);
                     break;
                 default:

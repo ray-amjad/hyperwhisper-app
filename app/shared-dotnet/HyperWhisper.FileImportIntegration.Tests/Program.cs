@@ -60,6 +60,13 @@ try
             () => ImportDuringOtherJobTests.LateStopLeavesTheRunningImport(root)),
         ("a busy refusal without an import copy is shown",
             () => ImportDuringOtherJobTests.DirectFileBusyRefusalIsShown(root)),
+        ("a dictation runs beside a file", () => ImportDuringOtherJobTests.DictationBesideAFile(root)),
+        ("a file runs beside a dictation", () => ImportDuringOtherJobTests.FileStartsDuringADictation(root)),
+        ("a file can be cancelled until its text is there", () => ImportDuringOtherJobTests.CancelStaysUntilTheTextIsThere(root)),
+        ("cancelling a dictation keeps the file beside it", () => ImportDuringOtherJobTests.CancellingTheDictationKeepsTheFile(root)),
+        ("a file that fails during a dictation says so after it", () => ImportDuringOtherJobTests.FileFailureIsShownAfterTheDictation(root)),
+        ("a second file asks before it replaces the first", () => ImportDuringOtherJobTests.SecondFileAsksFirst(root)),
+        ("the gate runs one file job at a time", ImportDuringOtherJobTests.GateStartsOneJobAtATime),
         ("with Keep audio off a completed import leaves no app-owned audio",
             () => ImportedAudioRetentionTests.CompletedImportLeavesNoAudio(root)),
     };
@@ -290,7 +297,7 @@ async Task HostWordsFileFailures()
     // No message from the host keeps the default one.
     fixture.ViewModel.FilePath = Source("worded.txt", [1]);
     await fixture.ViewModel.TranscribeFileAsync();
-    Assert(seen is { Code: "file_preflight.format_unsupported", Facts.SupportedExtensions.Count: 6 }
+    Assert(seen is { Code: "file_preflight.format_unsupported", Facts.SupportedExtensions.Count: 13 }
         && fixture.ViewModel is { ErrorTitle: "Title", Message: "The selected transcription provider does not accept this audio format." },
         "a null message replaced the default one");
     fixture.ViewModel.ReportInputFailure("workflow.file_picker_failed", "Other");

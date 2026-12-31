@@ -49,12 +49,14 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Func<bool>? isRecordingActive = null,
         Func<IStreamingAudioCapture>? microphoneTestCapture = null,
         TimeProvider? timeProvider = null,
-        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null)
+        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null,
+        TranscriptionWorkflow? fileLane = null)
     {
         _database = database;
         _localize = localize;
         _isRecordingActive = isRecordingActive;
         _modelManager = modelManager;
+        FileJobs = fileLane is null ? null : new FileJobGate();
         var historyRepository = new HistoryRepository(database, paths);
         var vocabularyRepository = new VocabularyRepository(database);
         var modeRepository = new ModeRepository(database);
@@ -80,7 +82,12 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 ?? Modes.Items.FirstOrDefault(mode => string.Equals(mode.Name, item.Mode, StringComparison.OrdinalIgnoreCase))
                 ?? Modes.Items.FirstOrDefault(mode => mode.IsDefault)
                 ?? Modes.Selected;
-            return await transcriptionWorkflow!.RetryTranscriptAsync(item.Id, new(
+            // Asked before the row changes at all.
+            var ticket = FileJobs is null ? null : await FileJobs.BeginAsync();
+            if (FileJobs is not null && ticket is null) return PortableTranscriptionResult.Failed(
+                PortableTranscriptionErrorCode.InvalidRequest, string.Empty) with { WorkflowErrorCode = TranscriptionWorkflow.BusyErrorCode };
+            using var job = CancellationTokenSource.CreateLinkedTokenSource(token, ticket?.Token ?? CancellationToken.None);
+            try { return await (fileLane ?? transcriptionWorkflow!).RetryTranscriptAsync(item.Id, new(
                 Language: retryMode?.Language ?? Settings.Language,
                 ModeName: retryMode?.Name ?? item.Mode,
                 ModeId: retryMode?.Id ?? item.ModeId,
@@ -89,7 +96,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 VocabularyReplacements: BuildVocabularyReplacements(),
                 OutputOptions: BuildOutputOptions(retryMode),
                 PasteResultText: Settings.PasteResultText,
-                StoreWordTimestamps: Settings.StoreWordTimestamps), token);
+                StoreWordTimestamps: Settings.StoreWordTimestamps), job.Token); }
+            finally { if (ticket is not null) FileJobs!.End(ticket); }
         }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow)
         { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
@@ -106,7 +114,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         About = about;
         Recording = transcriptionWorkflow is null ? null : new TranscriptionWorkflowViewModel(
             transcriptionWorkflow,
-            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight, describeFileFailure);
+            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight, describeFileFailure, fileLane, FileJobs);
         // The ONE microphone choice: the Home "Audio input" box, Settings → Sound, onboarding
         // and the tray all read and write it through this view model.
         Microphone = Recording is null ? null : new MicrophonePickerViewModel(
@@ -151,6 +159,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     internal Task? AccountBalanceLoad { get; private set; }
     public AboutViewModel? About { get; }
     public TranscriptionWorkflowViewModel? Recording { get; }
+    /// <summary>With a file lane: one file or History retry at a time, and the user picks which.</summary>
+    public FileJobGate? FileJobs { get; }
     public MicrophonePickerViewModel? Microphone { get; }
     public UiStatus Status { get; } = new();
     public object? CurrentPage { get => _currentPage; private set => Set(ref _currentPage, value); }

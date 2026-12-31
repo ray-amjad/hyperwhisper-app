@@ -645,6 +645,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             var result = _retryWithMode is not null
                 ? await _retryWithMode(selected, SelectedRetryMode, cancellationToken)
                 : await _retry!(selected, cancellationToken);
+            // The user kept the file job that runs: nothing was started, so nothing is said.
+            if (TranscriptionWorkflow.IsBusyRefusal(result) && string.IsNullOrEmpty(result.Failure?.Message)) return;
             await RefreshAsync(CancellationToken.None);
             var refreshedSelection = Items.FirstOrDefault(item => item.Id == selectedId) ?? Items.FirstOrDefault();
             UpdateSelection(refreshedSelection is null ? [] : [refreshedSelection]);
