@@ -15,34 +15,6 @@ public sealed record LinuxApplicationContextCapabilities(
 
 public sealed class LinuxApplicationContextProvider : IApplicationContextProvider
 {
-    private const string AtSpiContextScript = """
-import base64,gi
-gi.require_version('Atspi','2.0')
-from gi.repository import Atspi
-def enc(value):
-    return base64.b64encode((value or '').encode('utf-8')).decode('ascii')
-try:
-    stack=[Atspi.get_desktop(0)]; seen=0
-    while stack and seen < 10000:
-        node=stack.pop(); seen+=1
-        try:
-            if node.get_state_set().contains(Atspi.StateType.FOCUSED):
-                app=node.get_application()
-                parent=node
-                while parent.get_parent() is not None and parent.get_parent().get_role() != Atspi.Role.DESKTOP_FRAME:
-                    parent=parent.get_parent()
-                print('CONTEXT|%s|%s|%s' % (node.get_process_id(),enc(app.get_name()),enc(parent.get_name())))
-                raise SystemExit(0)
-            for i in range(node.get_child_count()):
-                child=node.get_child_at_index(i)
-                if child is not None: stack.append(child)
-        except Exception:
-            pass
-except Exception:
-    pass
-print('UNAVAILABLE')
-""";
-
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
     private readonly IDesktopCommandRunner _runner;
     private readonly string? _xprop;
@@ -51,15 +23,20 @@ print('UNAVAILABLE')
     private readonly string _desktop;
     private readonly bool _wayland;
     private readonly bool _displayAvailable;
+    // Wayland desktops that name the focused window themselves (Hyprland, Sway, X11 apps on XWayland).
+    private readonly IDesktopWindowSource? _windows;
 
     public LinuxApplicationContextProvider() : this(new DesktopCommandRunner(),
         CommandClipboardBackend.FindExecutable("xprop"), CommandClipboardBackend.FindExecutable("python3"),
         IsWaylandSession(), !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")),
-        CommandClipboardBackend.FindExecutable("gdbus"), Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")) { }
+        CommandClipboardBackend.FindExecutable("gdbus"), Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"),
+        IsWaylandSession() ? DesktopWindowSources.ForSession() : null) { }
 
     internal LinuxApplicationContextProvider(IDesktopCommandRunner runner, string? xprop, string? python,
-        bool wayland, bool displayAvailable = true, string? gdbus = null, string? desktop = null)
+        bool wayland, bool displayAvailable = true, string? gdbus = null, string? desktop = null,
+        IDesktopWindowSource? windows = null)
     {
+        _windows = windows;
         _runner = runner;
         _xprop = xprop;
         _python = python;
@@ -90,7 +67,9 @@ print('UNAVAILABLE')
                 ? await GatherWaylandAsync(cancellationToken).ConfigureAwait(false)
                 : await GatherX11Async(cancellationToken).ConfigureAwait(false);
             return gathered.IsSuccess && gathered.Value is not null
-                ? PlatformResult<ApplicationContextSnapshot?>.Success(Classify(gathered.Value))
+                // The user is in HyperWhisper itself: there is no app to adapt to, as on Windows.
+                ? PlatformResult<ApplicationContextSnapshot?>.Success(
+                    IsOwnProcess(gathered.Value.ProcessName) ? null : Classify(gathered.Value))
                 : gathered;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -99,33 +78,73 @@ print('UNAVAILABLE')
         { return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "Active application discovery is unavailable."); }
     }
 
-    // Linux shipped no classifier at all until issue #279, so `AppType` kept the
-    // `other` default from DesktopIntegrationContracts and the two AppType gates
-    // in the shared prompt builder never fired. The live one is the screen-OCR
-    // gate: with OCR enabled for a mode, recognized pixels from a password
-    // manager reached the post-processing prompt. Only the process name and the
-    // window title are observable here — Linux has no browser host and no
-    // focused-element snapshot — so those are the two signals sent.
+    private static bool IsOwnProcess(string processName) =>
+        string.Equals(processName, "HyperWhisper", StringComparison.OrdinalIgnoreCase);
+
+    // The prompt builder's sensitive-app rule depends on this classification: field text and screen
+    // text from a password manager must not reach a clean-up model (issue #279). They are dropped here too.
     private static ApplicationContextSnapshot Classify(ApplicationContextSnapshot snapshot)
     {
+        var browser = AtSpiFieldContext.IsBrowser(snapshot.ProcessName);
+        if (browser)
+            snapshot = snapshot with
+            {
+                Category = "Web Browser",
+                BrowserTabTitle = snapshot.BrowserTabTitle ?? AtSpiFieldContext.TabFromWindowTitle(snapshot.WindowTitle),
+            };
+        var tab = snapshot.BrowserTabTitle;
         var classification = AppTypeClassifier.Classify(new AppClassificationRequest(
             ProcessName: snapshot.ProcessName,
-            Title: snapshot.WindowTitle));
+            Host: snapshot.BrowserHost,
+            HostConfidence: snapshot.BrowserHost is null ? "unknown" : "medium",
+            Title: string.Join(' ', new[] { tab, snapshot.WindowTitle }.Where(value => !string.IsNullOrWhiteSpace(value))),
+            FocusedPieces: [snapshot.FocusedElementType ?? string.Empty, snapshot.FocusedContent ?? string.Empty]));
+        if (classification.AppType == AppType.Other && browser && tab is not null && AppTypeClassifier.IsWebmail(tab))
+            classification = new AppClassificationResult(AppType.Email, "weak", "webmailTitleFallback", null);
         if (classification.AppType == AppType.Other) return snapshot;
 
         return snapshot with
         {
-            Category = string.IsNullOrWhiteSpace(snapshot.Category)
-                ? classification.AppType.ToCategory()
-                : snapshot.Category,
-            TextFormat = string.IsNullOrWhiteSpace(snapshot.TextFormat)
-                ? classification.AppType.ToTextFormat()
-                : snapshot.TextFormat,
+            Category = classification.AppType.ToCategory(),
+            TextFormat = classification.AppType.ToTextFormat(),
             AppType = classification.AppType.ToPromptValue(),
             AppTypeConfidence = classification.Confidence,
             AppTypeSource = classification.Source,
+            FocusedContent = classification.AppType == AppType.Sensitive ? null : snapshot.FocusedContent,
         };
     }
+
+    private async ValueTask<AtSpiFieldContext?> ReadFieldAsync(CancellationToken token)
+    {
+        if (_python is null) return null;
+        try
+        {
+            var result = await _runner.RunAsync(_python, AtSpiFieldContext.Arguments, null, token, CommandTimeout).ConfigureAwait(false);
+            return result.ExitCode == 0 ? AtSpiFieldContext.Parse(result.Output) : null;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>
+    /// Adds what the accessibility tree knows to a window the desktop named. A field of another process in
+    /// a window that is not active is left over from the background and is not this window's.
+    /// </summary>
+    private async ValueTask<ApplicationContextSnapshot> WithFieldAsync(ApplicationContextSnapshot window, int pid, CancellationToken token)
+    {
+        var field = await ReadFieldAsync(token).ConfigureAwait(false);
+        if (field is null || !(field.WindowIsActive || (pid > 0 && field.ProcessId == pid))) return window;
+        return WithField(window, field);
+    }
+
+    private static ApplicationContextSnapshot WithField(ApplicationContextSnapshot window, AtSpiFieldContext field) => window with
+    {
+        WindowTitle = window.WindowTitle.Length > 0 ? window.WindowTitle : field.WindowTitle,
+        FocusedElementType = field.ElementType,
+        FocusedContent = field.Content,
+        BrowserHost = field.BrowserHost,
+        BrowserTabTitle = field.BrowserTabTitle,
+    };
 
     private async ValueTask<PlatformResult<ApplicationContextSnapshot?>> GatherX11Async(CancellationToken token)
     {
@@ -138,7 +157,9 @@ print('UNAVAILABLE')
         var detail = await _runner.RunAsync(_xprop,
             ["-id", id, "_NET_WM_PID", "_NET_WM_NAME", "WM_NAME", "WM_CLASS"], null, token, CommandTimeout).ConfigureAwait(false);
         if (detail.ExitCode != 0) return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "The X11 window details are unavailable.");
-        return PlatformResult<ApplicationContextSnapshot?>.Success(ParseX11Details(Encoding.UTF8.GetString(detail.Output)));
+        var details = Encoding.UTF8.GetString(detail.Output);
+        return PlatformResult<ApplicationContextSnapshot?>.Success(await WithFieldAsync(
+            ParseX11Details(details), X11WindowText.Identity(details).ProcessId, token).ConfigureAwait(false));
     }
 
     private async ValueTask<PlatformResult<ApplicationContextSnapshot?>> GatherWaylandAsync(CancellationToken token)
@@ -146,28 +167,32 @@ print('UNAVAILABLE')
         if (_gdbus is not null && IsDesktop("GNOME"))
         {
             var companion = await GatherSessionDbusAsync(GnomeBusName, GnomeObjectPath, GnomeInterface, token).ConfigureAwait(false);
-            if (companion.IsSuccess) return companion;
+            if (companion.IsSuccess) return companion.Value is null ? companion : await WithCompanionFieldAsync(companion.Value, token).ConfigureAwait(false);
         }
         if (_gdbus is not null && IsDesktop("KDE"))
         {
             var kwin = await GatherSessionDbusAsync(KdeBusName, KdeObjectPath, KdeInterface, token).ConfigureAwait(false);
-            if (kwin.IsSuccess) return kwin;
+            if (kwin.IsSuccess) return kwin.Value is null ? kwin : await WithCompanionFieldAsync(kwin.Value, token).ConfigureAwait(false);
         }
+        if (_windows is not null && await _windows.GetActiveAsync(token).ConfigureAwait(false) is { } window)
+            return PlatformResult<ApplicationContextSnapshot?>.Success(await WithFieldAsync(new ApplicationContextSnapshot
+            {
+                ProcessName = ReadProcessName(window.ProcessId) ?? window.AppClass,
+                WindowTitle = window.Title,
+            }, window.ProcessId, token).ConfigureAwait(false));
         if (_python is null)
             return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unsupported", "No standard Wayland active-window portal is available.");
-        var result = await _runner.RunAsync(_python, ["-c", AtSpiContextScript], null, token, CommandTimeout).ConfigureAwait(false);
-        if (result.ExitCode != 0) return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "AT-SPI active application discovery failed.");
-        var value = Encoding.UTF8.GetString(result.Output).Trim();
-        if (value == "UNAVAILABLE") return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "No focused AT-SPI application is available.");
-        var parts = value.Split('|');
-        if (parts.Length != 4 || parts[0] != "CONTEXT")
-            return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "AT-SPI returned an invalid application context.");
-        return PlatformResult<ApplicationContextSnapshot?>.Success(new ApplicationContextSnapshot
+        if (await ReadFieldAsync(token).ConfigureAwait(false) is not { } field)
+            return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "No focused AT-SPI application is available.");
+        return PlatformResult<ApplicationContextSnapshot?>.Success(WithField(new ApplicationContextSnapshot
         {
-            ProcessName = ResolveProcessName(parts[1]) ?? Decode(parts[2]),
-            WindowTitle = Decode(parts[3]),
-        });
+            ProcessName = ReadProcessName(field.ProcessId) ?? field.AppName,
+        }, field));
     }
+
+    private async ValueTask<PlatformResult<ApplicationContextSnapshot?>> WithCompanionFieldAsync(
+        ApplicationContextSnapshot window, CancellationToken token) =>
+        PlatformResult<ApplicationContextSnapshot?>.Success(await WithFieldAsync(window, 0, token).ConfigureAwait(false));
 
     // Companion services return one string containing the same privacy-bounded payload as the
     // AT-SPI adapter: CONTEXT|pid|base64(application)|base64(title). No key or document text is
@@ -274,10 +299,7 @@ print('UNAVAILABLE')
     }
     private static string? ResolveProcessName(string pid) =>
         int.TryParse(pid, out var value) ? ReadProcessName(value) : null;
-    private static string? ReadProcessName(int pid)
-    {
-        try { return File.ReadAllText($"/proc/{pid}/comm").Trim(); } catch { return null; }
-    }
+    private static string? ReadProcessName(int pid) => ProcessNames.Read(pid);
     private static string Decode(string value)
     {
         try { return Encoding.UTF8.GetString(Convert.FromBase64String(value)); } catch { return string.Empty; }

@@ -364,6 +364,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("GNOME companion brings a window back", PasteTargetTests.GnomeCompanionBringsProcessBack),
     ("focused field answer is parsed", PasteTargetTests.FocusAnswerIsParsed),
     ("paste key follows the keyboard layout", PasteTargetTests.PasteKeyFollowsTheLayout),
+    ("site, tab and field reach the context", ScreenContextTests.SiteAndTabReachTheContext),
+    ("field context belongs to the window in front", ScreenContextTests.FieldBelongsToTheWindowInFront),
+    ("private apps give no field text", ScreenContextTests.PrivateAppsGiveNoText),
 };
 
 var failed = 0;
