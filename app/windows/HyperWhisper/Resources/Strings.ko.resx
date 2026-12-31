@@ -2783,4 +2783,10 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>취소하고 시작</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>끄기</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0}시간</value>
+  </data>
 </root>

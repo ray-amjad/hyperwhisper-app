@@ -64,10 +64,13 @@ public partial class StorageSettingsPage : Page
         }
     }
 
-    private static string MaxRecordingDurationLabel(int seconds) =>
-        seconds == 60 * 60
-            ? Loc.S("settings.storage.maxRecordingDuration.hour")
-            : Loc.S("settings.storage.maxRecordingDuration.minutes", RecordingDurationLimit.WholeMinutes(seconds));
+    private static string MaxRecordingDurationLabel(int seconds) => seconds switch
+    {
+        RecordingDurationLimit.Off => Loc.S("settings.storage.maxRecordingDuration.off"),
+        60 * 60 => Loc.S("settings.storage.maxRecordingDuration.hour"),
+        _ when seconds % 3600 == 0 => Loc.S("settings.storage.maxRecordingDuration.hours", seconds / 3600),
+        _ => Loc.S("settings.storage.maxRecordingDuration.minutes", RecordingDurationLimit.WholeMinutes(seconds)),
+    };
 
     // The rows are not rebuilt here: a restored cap's own row stays until the page is
     // next opened, so picking a preset by mistake can be undone.

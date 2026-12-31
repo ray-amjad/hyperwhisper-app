@@ -2783,4 +2783,10 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Tühista ja alusta</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Väljas</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} tundi</value>
+  </data>
 </root>

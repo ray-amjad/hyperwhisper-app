@@ -2783,4 +2783,10 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Otkaži i pokreni</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Isključeno</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} sati</value>
+  </data>
 </root>

@@ -1,6 +1,6 @@
 // RECORDING DURATION LIMIT
-// The rules behind Settings -> Storage -> "Max recording duration": the two presets,
-// the default, the hard ceiling, and the one-shot guard a live recording runs under.
+// The rules behind Settings -> Storage -> "Max recording duration": the presets
+// (20 minutes, 1 hour, 2 hours, Off, as on macOS), the default, the longest cap, and the one-shot guard a live recording runs under.
 // No UI, no settings file and no clock in here, so the boundaries can be tested.
 // Live recording only: Transcribe File never reads it.
 
@@ -18,20 +18,26 @@ public static class RecordingDurationLimit
     public const int DefaultSeconds = 20 * 60;
 
     /// <summary>
-    /// The longest cap any writer can set: 1 hour. Mirrored by the shared core's
+    /// The longest cap that is not Off: 2 hours. Mirrored by the shared core's
     /// <c>WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS</c>, which clamps a backup import.
     /// </summary>
-    public const int CeilingSeconds = 60 * 60;
-
-    /// <summary>What the picker offers. There is no "off" on Windows.</summary>
-    public static IReadOnlyList<int> Presets { get; } = [DefaultSeconds, CeilingSeconds];
+    public const int CeilingSeconds = 120 * 60;
 
     /// <summary>
-    /// A usable cap for any stored value. Below 1 (macOS's 0, "no limit") is the
-    /// DEFAULT, not the ceiling; above the ceiling is the ceiling. Never "off".
+    /// No limit: the recording runs until the user stops it. Only the picker writes it.
+    /// The shared core drops a backup's 0, so an imported file cannot turn the cap off.
+    /// </summary>
+    public const int Off = 0;
+
+    /// <summary>What the picker offers, in macOS's order.</summary>
+    public static IReadOnlyList<int> Presets { get; } = [DefaultSeconds, 60 * 60, CeilingSeconds, Off];
+
+    /// <summary>
+    /// A usable cap for any stored value. 0 is Off, below 0 is the DEFAULT, and above
+    /// the ceiling is the ceiling.
     /// </summary>
     public static int Clamp(int seconds) =>
-        seconds < 1 ? DefaultSeconds : Math.Min(seconds, CeilingSeconds);
+        seconds < 0 ? DefaultSeconds : Math.Min(seconds, CeilingSeconds);
 
     /// <summary>
     /// The picker's rows: the presets, with a cap that is not one of them (restored
@@ -57,6 +63,7 @@ public sealed class RecordingDurationGuard
         LimitSeconds = RecordingDurationLimit.Clamp(configuredSeconds);
     }
 
+    /// <summary>The cap in seconds; <see cref="RecordingDurationLimit.Off"/> never trips.</summary>
     public int LimitSeconds { get; }
 
     /// <summary>
@@ -71,5 +78,5 @@ public sealed class RecordingDurationGuard
     /// overlapping timer ticks.
     /// </summary>
     public bool TryTrip(TimeSpan elapsed, RecordingDurationGuard? current) =>
-        IsCurrent(current) && elapsed >= TimeSpan.FromSeconds(LimitSeconds) && Interlocked.Exchange(ref _tripped, 1) == 0;
+        LimitSeconds != RecordingDurationLimit.Off && IsCurrent(current) && elapsed >= TimeSpan.FromSeconds(LimitSeconds) && Interlocked.Exchange(ref _tripped, 1) == 0;
 }

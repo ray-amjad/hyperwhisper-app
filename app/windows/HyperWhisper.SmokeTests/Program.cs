@@ -5840,7 +5840,7 @@ internal static class Program
 
             // PHASE 3a — the mac -> Windows -> mac trip for the two settings Windows
             // gained. Both must survive AND the safety ceiling must hold: a backup can set
-            // the recording cap up to 1 hour and can never raise it further or switch it off.
+            // the recording cap up to 2 hours and can never raise it further or switch it off.
             Run("backup mac->Windows->mac keeps keepAudioFiles and clamps maxRecordingDuration", () =>
             {
                 var settings = SettingsService.Instance;
@@ -5872,14 +5872,14 @@ internal static class Program
                 Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 3600,
                     "the restored cap must come back out under advanced");
 
-                // macOS's 2-hour preset is past the Windows ceiling.
+                // Three hours is past the Windows ceiling.
                 settings.MaxRecordingDurationSeconds = 1200;
                 UniversalBackupMapper.ApplySettings(new UniversalSettings
                 {
-                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 7200 },
+                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 10800 },
                 }, settings);
-                Assert(settings.MaxRecordingDurationSeconds == 3600,
-                    "a 7200s cap must be clamped to the 1-hour ceiling, got "
+                Assert(settings.MaxRecordingDurationSeconds == 7200,
+                    "a 10800s cap must be clamped to the 2-hour ceiling, got "
                     + settings.MaxRecordingDurationSeconds);
 
                 // A shorter cap is a user choice and must be kept verbatim.

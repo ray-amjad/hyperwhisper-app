@@ -2782,4 +2782,10 @@ Bạn có thể tải lại sau.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Hủy và bắt đầu</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Tắt</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} giờ</value>
+  </data>
 </root>

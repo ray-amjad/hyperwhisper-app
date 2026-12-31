@@ -2783,4 +2783,10 @@ Később újra letöltheti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Megszakítás és indítás</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Kikapcsolva</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} óra</value>
+  </data>
 </root>

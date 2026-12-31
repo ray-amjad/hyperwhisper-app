@@ -2783,4 +2783,10 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Anulează și pornește</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Dezactivat</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ore</value>
+  </data>
 </root>

@@ -2787,4 +2787,10 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>取消并开始</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} 小时</value>
+  </data>
 </root>

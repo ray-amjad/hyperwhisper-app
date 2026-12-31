@@ -2783,4 +2783,10 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mulai</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
 </root>

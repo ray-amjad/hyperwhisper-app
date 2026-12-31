@@ -2783,4 +2783,10 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>İptal Et ve Başlat</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} saat</value>
+  </data>
 </root>

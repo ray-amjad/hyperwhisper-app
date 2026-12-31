@@ -3305,8 +3305,8 @@
       }
     },
     {
-      "name": "import: a cap above the Windows ceiling is clamped to 1 hour",
-      "note": "7200 is macOS's 2-hour preset; Windows has no longer cap than 1 hour. The clamp is applied in the shared core (universal_to_windows_settings) AND again in SettingsService.MaxRecordingDurationSeconds, so no writer can raise the ceiling.",
+      "name": "import: a cap above the Windows ceiling is clamped to 2 hours",
+      "note": "7200 is the longest Windows preset that is not Off. The clamp is applied in the shared core (universal_to_windows_settings) AND again in SettingsService.MaxRecordingDurationSeconds.",
       "direction": "import",
       "baselineNative": {
         "LaunchMinimized": true,
@@ -3347,7 +3347,7 @@
       },
       "universal": {
         "advanced": {
-          "maxRecordingDuration": 7200
+          "maxRecordingDuration": 10800
         }
       },
       "expectedNative": {
@@ -3373,7 +3373,7 @@
         "StreamingFastFormatting": false,
         "StreamingShortcut": "Ctrl+Alt+Shift+F9",
         "TypingSpeedWPM": 95,
-        "MaxRecordingDuration": 3600,
+        "MaxRecordingDuration": 7200,
         "MinimizeToTray": false,
         "ThemeMode": 2,
         "AutoDeleteEnabled": true,

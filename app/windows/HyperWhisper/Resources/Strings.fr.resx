@@ -2783,4 +2783,10 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuler et commencer</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} heures</value>
+  </data>
 </root>
