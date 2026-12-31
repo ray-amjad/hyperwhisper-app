@@ -49,6 +49,11 @@ static class TrayStatusHelperTests
             // A list that came before the language is shown in it, too.
             Assert.Equal("he menu.mode.unnamed", idle.GetProperty("rows")[1].GetProperty("label").GetString());
             Assert.Equal("rtl", (await probe.SendAsync("item")).GetProperty("direction").GetString());
+            // A new language changes every submenu, and KDE refreshes only the ones a signal names.
+            var languageRevision = idle.GetProperty("revision").GetInt32();
+            var announced = (await probe.SendAsync($"wait {languageRevision - 1} nofetch")).GetProperty("signals").EnumerateArray()
+                .Where(update => update[0].GetInt32() == languageRevision).Select(update => update[1].GetInt32()).Order();
+            Assert.Equal("0,8,12,14", string.Join(",", announced));
 
             // Transcribe File lists the same modes and says which one was clicked.
             var files = idle.GetProperty("file-rows").EnumerateArray().ToArray();

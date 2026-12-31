@@ -1488,9 +1488,9 @@ static async Task StatusNotifierHelperServesSelectMode()
         Assert.Equal("0,0,1", string.Join(",", ModeRows(moved).States));
         Assert.Equal(3, moved.GetProperty("revision").GetInt32());
         Assert.True(moved.GetProperty("signals").EnumerateArray().Any(signal => signal[0].GetInt32() == 3));
-        // Every LayoutUpdated names the Select Mode submenu, the only subtree that changes.
-        Assert.True(moved.GetProperty("signals").EnumerateArray().All(signal => signal[1].GetInt32() == 12),
-            "LayoutUpdated did not name the Select Mode submenu");
+        // Every LayoutUpdated names a submenu that lists the modes: Select Mode or Transcribe File.
+        Assert.True(moved.GetProperty("signals").EnumerateArray().All(signal => signal[1].GetInt32() is 12 or 14),
+            "LayoutUpdated named a menu that does not list the modes");
         var current = ModeRows(moved).Ids;
         var subtree = await probe.SendAsync("layout-of 12");
         Assert.Equal(string.Join(",", current), string.Join(",", subtree.GetProperty("children").EnumerateArray().Select(id => id.GetInt32())));
@@ -1635,10 +1635,12 @@ static async Task StatusNotifierHelperRefreshesSubmenuForKde()
         await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
             TrayModeMenu.Create(ids.Select(id => new TrayModeEntry(id, "m")), ids[0], true), 1));
         var signal = await probe.SendAsync("wait 1 nofetch");
-        var last = signal.GetProperty("signals").EnumerateArray().Last();
-        Assert.Equal(2, last[0].GetInt32());
-        Assert.Equal(12, last[1].GetInt32());
+        var named = signal.GetProperty("signals").EnumerateArray().Select(update => update.GetRawText().Replace(" ", ""));
+        Assert.True(named.Contains("[2,12]"), "the signal did not name Select Mode");
         Assert.True(!await Needs(0), "a mode change dirtied the root");
+        // Transcribe File lists the same modes, and KDE refreshes only what a signal names.
+        named = (await probe.SendAsync("wait 1 nofetch")).GetProperty("signals").EnumerateArray().Select(update => update.GetRawText().Replace(" ", ""));
+        Assert.True(named.Contains("[2,14]"), "the signal did not name Transcribe File");
         Assert.True(await Needs(12), "a changed Select Mode answered no update");
         var first = Children(await probe.SendAsync("layout-of 12 1"));
         Assert.Equal(2, first.Length);
@@ -1897,7 +1899,8 @@ static async Task StatusNotifierHelperRefreshesMicrophoneForKde()
         Assert.True(!await Needs(8));
         await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
             TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "m")], null, true), 1));
-        Assert.Equal("[4, 12]", LastSignal(await probe.SendAsync("wait 3 nofetch")).Replace(",", ", ").Replace("  ", " "));
+        Assert.True((await probe.SendAsync("wait 3 nofetch")).GetProperty("signals").EnumerateArray()
+            .Any(update => update[0].GetInt32() == 4 && update[1].GetInt32() == 12), "a mode change did not name Select Mode");
         Assert.True(await Needs(12) && !await Needs(8), "a mode change dirtied Microphone");
     }
     finally

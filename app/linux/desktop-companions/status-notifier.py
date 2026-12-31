@@ -515,22 +515,19 @@ def update_menu(line):
     if kind == "status":
         return update_status(message)
     if kind == "modes":
-        changed_id = SELECT_MODE_ID
+        changed_ids = (SELECT_MODE_ID, TRANSCRIBE_FILE_ID)
         applied = MODES.apply(message) and FILES.apply(message)
     elif kind == "microphones":
         # The first list also makes the hidden submenu visible, which is a change to the root.
-        changed_id = MICROPHONE_ID if MICROPHONES.published else 0
+        changed_ids = (MICROPHONE_ID if MICROPHONES.published else 0,)
         applied = MICROPHONES.apply(message)
     else:
         return False
     if not applied:
         return False
     LISTS[kind] = message
-    if kind == "modes":
-        MENU.rebuild(SELECT_MODE_ID, TRANSCRIBE_FILE_ID)
-    else:
-        MENU.rebuild(changed_id)
-    announce(changed_id)
+    MENU.rebuild(*changed_ids)
+    announce(*changed_ids)
     return True
 
 
@@ -539,6 +536,7 @@ LISTS = {}
 
 
 def update_status(message):
+    changed_ids = (0,)
     before = (STATUS.labels, STATUS.title, STATUS.icon)
     if not STATUS.apply(message):
         return False
@@ -549,10 +547,9 @@ def update_status(message):
         if "modes" not in LISTS:
             MODES.nodes = MODES.build(False)
             FILES.nodes = [node(27, label("menu.mode.none"), enabled=False)]
-        MENU.rebuild(0, SELECT_MODE_ID, TRANSCRIBE_FILE_ID, MICROPHONE_ID)
-    else:
-        MENU.rebuild(0)
-    announce(0)
+        changed_ids = (0, SELECT_MODE_ID, TRANSCRIBE_FILE_ID, MICROPHONE_ID)
+    MENU.rebuild(*changed_ids)
+    announce(*changed_ids)
     if BUS is not None:
         changed = (["NewTitle"] if STATUS.title != before[1] else []) + (["NewIcon"] if STATUS.icon != before[2] else [])
         for signal in changed + (["NewToolTip"] if changed else []):
@@ -560,8 +557,8 @@ def update_status(message):
     return True
 
 
-def announce(changed_id):
-    if BUS is not None:
+def announce(*changed_ids):
+    for changed_id in changed_ids if BUS is not None else ():
         # KDE refreshes exactly the subtree the signal names (parent 0 would leave a built
         # submenu stale); libdbusmenu-glib and the GNOME extension ignore the parent and
         # re-fetch all.
