@@ -1382,8 +1382,9 @@ public partial class MainViewModel : ViewModelBase
         if (!value && !IsRecording)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
-            // The mode can change during a dictation that still needed the clean-up model.
-            PrepareLocalTextModel();
+            // The mode can change during a dictation that still needed the clean-up model. Posted:
+            // this dictation still counts as running until the caller has finished ending it.
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(PrepareLocalTextModel);
             // File transcription restores its selected model separately.
             if (!_fileTranscriptionActive) LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
