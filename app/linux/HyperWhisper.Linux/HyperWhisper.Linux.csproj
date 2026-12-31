@@ -25,6 +25,11 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <!-- The checks before the microphone opens are the Windows app's own rules. -->
+  <ItemGroup>
+    <Compile Include="..\..\windows\HyperWhisper\Services\RecordingStartRules.cs" Link="Shared\RecordingStartRules.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />

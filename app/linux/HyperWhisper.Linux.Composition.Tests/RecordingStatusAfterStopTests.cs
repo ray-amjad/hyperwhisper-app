@@ -20,7 +20,6 @@ static class RecordingStatusAfterStopTests
 {
     public static Task ApiStopsDictation() => RunWithApiAsync(async (shell, _, interaction, api, injection, database) =>
     {
-        var first = shell.Modes.Selected!;
         var second = new HyperWhisper.Data.Entities.Mode { Name = "Second", Language = "fr" };
         await new ModeRepository(database).UpsertAsync(second);
         shell.Settings.PasteResultText = true;
@@ -28,7 +27,7 @@ static class RecordingStatusAfterStopTests
         shell.Modes.Selected = second;
         var stopped = await api.ToggleRecordingAsync(default);
         var saved = (await new HistoryRepository(database).ListAsync()).Single();
-        Check(!stopped.IsRecording && saved.ModeId == first.Id, "the API stop used the new selection");
+        Check(!stopped.IsRecording && saved.ModeId == second.Id, "the API stop used the mode the recording began with");
         Check(!string.IsNullOrEmpty(injection.InjectedText), "the API stop did not paste the dictation");
         Check(injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-scheduled"]),
             "the API stop left the paste session open");
@@ -403,7 +402,7 @@ static class RecordingStatusAfterStopTests
         Action? onCaptureStarted = null, PortableTranscriptionResult? transcription = null) =>
         RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted, transcription: transcription);
 
-    private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
+    internal static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
         ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null,
         IApplicationContextProvider? contextProvider = null, LinuxLifecycleDiagnostics? diagnostics = null,
         TaskCompletionSource? transcribing = null, StatusTestOverlay? overlay = null)
@@ -489,10 +488,12 @@ sealed class StatusTestRecorder(string root, Action? onCaptureStarted = null) : 
     private string? _path;
     public event EventHandler<float>? AudioLevelChanged { add { } remove { } }
     public bool IsRecording { get; private set; }
-    public TimeSpan Duration => TimeSpan.FromSeconds(1);
+    public static TimeSpan RecordedLength { get; set; } = TimeSpan.FromSeconds(1);
+    public static string? LastPath { get; private set; }
+    public TimeSpan Duration => RecordedLength;
     public PlatformResult Start(AudioRecordingOptions options)
     {
-        _path = Path.Combine(root, $"capture-{Guid.NewGuid():N}.wav");
+        LastPath = _path = Path.Combine(root, $"capture-{Guid.NewGuid():N}.wav");
         var pcm = new byte[32000];
         using (var stream = File.Create(_path))
         using (var writer = new BinaryWriter(stream))
@@ -518,9 +519,10 @@ sealed class StatusTestRecorder(string root, Action? onCaptureStarted = null) : 
 
 sealed class StatusTestDevices : IAudioInputDeviceService
 {
+    public static bool Connected { get; set; } = true;
     public event EventHandler? DevicesChanged { add { } remove { } }
     public PlatformResult<IReadOnlyList<AudioInputDevice>> GetAvailableDevices() =>
-        PlatformResult<IReadOnlyList<AudioInputDevice>>.Success([new AudioInputDevice("mic.status-test", "Test microphone", true)]);
+        PlatformResult<IReadOnlyList<AudioInputDevice>>.Success(Connected ? [new AudioInputDevice("mic.status-test", "Test microphone", true)] : []);
     public void Dispose() { }
 }
 
@@ -553,6 +555,8 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     public bool FileCancelled { get; private set; }
     public bool RecordingCancelled { get; private set; }
     public bool ShowedError { get; private set; }
+    public bool WasDismissed { get; private set; }
+    public void Dismissed() => WasDismissed = true;
     public void Cancelled(bool fileTranscription = false) => (FileCancelled, RecordingCancelled) = (fileTranscription, !fileTranscription);
     public (LinuxRecordingOverlayError Error, double? Credits)? Failure { get; private set; }
     public void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null) =>

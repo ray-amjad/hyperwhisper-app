@@ -69,6 +69,10 @@ if (args is [AutoDeleteDaysCommitRenderTests.ProbeArgument])
 {
     Environment.Exit(AutoDeleteDaysCommitRenderTests.RunProbe());
 }
+if (args is [RecordingStartTests.ProbeArgument])
+{
+    Environment.Exit(RecordingStartTests.RunProbe());
+}
 if (args is [ShortcutRefusalRenderTests.ProbeArgument])
 {
     Environment.Exit(ShortcutRefusalRenderTests.RunProbe());
@@ -285,6 +289,13 @@ var tests = new (string Name, Func<Task> Run)[]
     ("an API cancel interrupts a stop waiting for diagnostics", RecordingStatusAfterStopTests.ApiCancelsDuringStopDiagnostic),
     ("an API cancel interrupts a hotkey stop waiting for diagnostics", RecordingStatusAfterStopTests.ApiCancelsDuringHotkeyStopDiagnostic),
     ("an API cancel during transcription ends the in-app stop without an error", RecordingStatusAfterStopTests.ApiCancelsDuringTranscription),
+    ("a cloud mode that cannot work now is refused before the user speaks", RecordingStartTests.CloudModeIsRefusedFirst),
+    ("a refused mode never opens the microphone", RecordingStartTests.RefusalNeverOpensTheMicrophone),
+    ("a recording waits for a microphone that comes back after sleep", RecordingStartTests.WaitsForAMicrophoneAfterSleep),
+    ("a mode change during a recording counts for that recording", RecordingStartTests.ModeChangeCountsForThisRecording),
+    ("a new recordings folder counts at once, and Ctrl can be the push-to-talk key", RecordingStartTests.RealWindow),
+    ("a cancel during transcription ends it without a result or a failure", RecordingEndTests.CancelDuringTranscription),
+    ("a tap shorter than a second is dropped without a trace", RecordingEndTests.TapIsDropped),
     ("an API start shows Recording until stopped or cancelled", RecordingStatusAfterStopTests.ApiRecordingStatus),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
@@ -1041,6 +1052,12 @@ static Task ModeCyclingIsDeterministic()
     Assert(ReferenceEquals(LinuxModeCycler.Next(modes, new Mode { Id = Guid.NewGuid() }), first),
         "unknown selection did not recover at the first mode");
     Assert(LinuxModeCycler.Next(Array.Empty<Mode>(), null) is null, "empty mode list produced a selection");
+    first.ProviderType = "cloud";
+    alpha.PostProcessingMode = 1;
+    Assert(ReferenceEquals(LinuxModeCycler.Next(modes, beta, online: false), beta), "offline, a mode that needs the network was picked");
+    Assert(ReferenceEquals(LinuxModeCycler.Next(modes, first, online: false), beta), "offline, a cloud selection did not move to a mode that works");
+    beta.ProviderType = "cloud";
+    Assert(LinuxModeCycler.Next(modes, beta, online: false) is null, "offline, a mode was picked though none works");
     return Task.CompletedTask;
 }
 

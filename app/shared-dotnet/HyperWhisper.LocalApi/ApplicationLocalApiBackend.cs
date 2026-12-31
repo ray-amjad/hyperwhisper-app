@@ -85,7 +85,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
     private readonly Func<CancellationToken, Task<PortableTranscriptionResult>?>? _stopAppRecording;
     private readonly Func<CancellationToken, Task?>? _cancelAppRecording;
     private readonly Action? _modesChanged;
-    private readonly string _recordingsDirectory;
+    private readonly IAppPaths _paths;
     private readonly string _appVersion;
     private readonly SemaphoreSlim _recordingToggle = new(1, 1);
     private TranscriptionWorkflowRequest? _activeRecordingRequest;
@@ -113,7 +113,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _privateFiles = privateFiles ?? throw new ArgumentNullException(nameof(privateFiles));
         ArgumentNullException.ThrowIfNull(paths);
-        _recordingsDirectory = paths.RecordingsDirectory;
+        _paths = paths;
         _appVersion = appVersion;
         _postProcessor = postProcessor;
         _vocabulary = vocabulary;

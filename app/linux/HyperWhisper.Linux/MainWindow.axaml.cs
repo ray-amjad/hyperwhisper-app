@@ -223,6 +223,7 @@ public partial class MainWindow : Window
             pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
+        AttachRecordingStart(fileLane);
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
@@ -595,6 +596,9 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(SettingsViewModel.ClipboardHistoryPrivacyStatus)
             or nameof(SettingsViewModel.DesktopContextStatus)
             or nameof(SettingsViewModel.WaylandPasteWithoutFocusCheckAvailable)) return;
+        // Chosen, restored from a backup, or the fallback itself: new recordings go there from now on.
+        if (e.PropertyName == nameof(SettingsViewModel.RecordingsDirectory))
+            _platformServices.RecordingFolder.Use(_viewModel.Settings.RecordingsDirectory);
         _settingsAutoSave ??= new DispatcherTimer(
             TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, OnSettingsAutoSaveTick);
         _settingsAutoSave.Stop();
@@ -1396,7 +1400,8 @@ public partial class MainWindow : Window
 
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
-        _viewModel.Status.Failure(error.Code, error.Message);
+        _viewModel.Status.Failure(error.Code,
+            LinuxRecordingFailureText.KeyFor(error.Code) is { } key ? L(key) : error.Message);
     }
 
     /// <summary>
@@ -1546,7 +1551,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var next = LinuxModeCycler.Next(_viewModel.Modes.Items, _viewModel.Modes.Selected);
+            var next = LinuxModeCycler.Next(_viewModel.Modes.Items, _viewModel.Modes.Selected, LinuxCloudStartGate.IsOnline());
             if (next is null) return;
             _viewModel.Modes.Selected = next;
             _overlay.ModeChanged(LinuxOverlayModeLabel.Create(next.Name));
@@ -2287,7 +2292,6 @@ public partial class MainWindow : Window
             }
             _viewModel.Settings.RecordingsDirectory = validated.Value!;
             SetStorageError(null);
-            _viewModel.Settings.Status.Success(L("linux.storage.restart_required"));
         }
         catch
         {
@@ -3126,7 +3130,9 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not { } recording) return;
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
-            QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
+            // Read when it settled: what the user cancelled, or a tap that was dropped, needs no warning.
+            QueueErrorToast(() => (recording.ErrorCode == "workflow.cancelled" ? null : recording.ErrorCode, recording.Message),
+                () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
             or nameof(recording.IsImportWaiting) or nameof(recording.IsImportTranscribing))
             UpdateFileTranscriptionProgressWindow();

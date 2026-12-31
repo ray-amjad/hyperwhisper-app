@@ -115,6 +115,8 @@ static partial class ImportDuringOtherJobTests
         questions[1].SetResult(true);
         await first.WaitAsync(Rig.Limit);
         await rig.UntilAsync(() => rig.Transcriber.Paths.Count > asked, "the second file did not start");
+        // The window hears of it a moment after the engine does.
+        await rig.UntilAsync(() => rig.ViewModel.ImportFileName == "second.mp3", "the window does not name the second file");
         Check(rig.ViewModel is { IsImporting: true, ImportFileName: "second.mp3", ErrorCode: null }, $"the window names {rig.ViewModel.ImportFileName}");
         answer.SetResult(PortableTranscriptionResult.Success("second words", "test"));
         await replacing.WaitAsync(Rig.Limit);
