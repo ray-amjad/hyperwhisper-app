@@ -738,11 +738,15 @@ public sealed class TranscriptionWorkflow : IDisposable
             var output = SpeechOutputProcessor.Process(new SpeechOutputProcessingRequest(
                 processingInput,
                 request.Language ?? request.SelectedMode?.Language ?? "auto",
-                ToPortablePostProcessingMode(request.SelectedMode),
+                // A clean-up that did not run gets what a mode with clean-up off gets: spoken breaks
+                // and filler words are handled here instead.
+                postProcessingProvider is null
+                    ? PortablePostProcessingMode.Off : ToPortablePostProcessingMode(request.SelectedMode),
                 request.VocabularyReplacements ?? [],
                 request.ModeVocabularyReplacements ?? [],
                 request.OutputOptions ?? BuildDefaultOutputOptions(request.SelectedMode),
-                request.CursorContext));
+                await ResolveCursorContextAsync(request, route, operation.Token).ConfigureAwait(false),
+                result.DetectedLanguage));
             var finalText = output.TranscriptText;
             if (postProcessingProvider is not null) postProcessedText = finalText;
 
@@ -832,6 +836,34 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
+    /// <summary>
+    /// Where the caret is as the text is about to be inserted. It may have moved since the recording
+    /// started, so a caller that can look again gives <see cref="TranscriptionWorkflowRequest.ReadCursorContext"/>.
+    /// </summary>
+    private static async ValueTask<PortableCursorContext> ResolveCursorContextAsync(
+        TranscriptionWorkflowRequest request, DictationStepResult route, CancellationToken cancellationToken)
+    {
+        if (request.ReadCursorContext is not { } read
+            || request.OutputOptions is not { AutocapitalizeInsert: true }
+            || !(route.Has(DictationAction.InsertRaw) || route.Has(DictationAction.InsertPostProcessed)))
+            return request.CursorContext;
+        try { return await read(cancellationToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception) { return PortableCursorContext.Unknown; }
+    }
+
+    private static async ValueTask<ApplicationContextSnapshot?> ResolveApplicationContextAsync(
+        TranscriptionWorkflowRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ReadScreenText is not { } read) return request.ApplicationContext;
+        string? text;
+        try { text = await read(cancellationToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception) { text = null; }
+        return string.IsNullOrWhiteSpace(text) ? request.ApplicationContext
+            : (request.ApplicationContext ?? new ApplicationContextSnapshot()) with { ScreenOcrText = text };
+    }
+
     /// <summary>The coordinator settings the batch pipeline reads. Sounds belong to the head.</summary>
     private static readonly DictationConfig PipelineConfig = new(SoundEffects: false);
 
@@ -885,10 +917,11 @@ public sealed class TranscriptionWorkflow : IDisposable
         PortablePostProcessingResult postProcessing;
         try
         {
-            postProcessing = await _postProcessor.ProcessAsync(
+            postProcessing = await BreakPreservingPostProcessing.ProcessAsync(
+                _postProcessor,
                 rawText,
                 request.SelectedMode!,
-                request.ApplicationContext,
+                await ResolveApplicationContextAsync(request, cancellationToken).ConfigureAwait(false),
                 request.RecordingId,
                 cancellationToken).ConfigureAwait(false);
         }

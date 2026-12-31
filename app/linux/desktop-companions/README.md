@@ -5,6 +5,11 @@ optional companions returning only
 `CONTEXT|pid|base64(application)|base64(title)` from `GetActiveWindow`.
 Document text and key events are never accepted.
 
+The GNOME extension has two more methods. `ActivateProcess(pid)` brings the last
+used window of a process back, so a text goes to the app it was spoken for.
+`HoldEscape()` keeps Escape from the app in front while a recording can be
+cancelled. It ends when the caller leaves the bus, so a crash gives the key back.
+
 `gnome/42` supports Ubuntu 22.04 GNOME Shell 42 and the legacy API through 44.
 `gnome/45` is the maintained ESM path for GNOME 45+ and this release declares
 versions 45 through 50. Each new GNOME major must be added to `metadata.json`

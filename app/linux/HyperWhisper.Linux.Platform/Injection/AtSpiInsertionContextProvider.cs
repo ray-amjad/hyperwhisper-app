@@ -11,38 +11,23 @@ namespace HyperWhisper.Linux.Platform.Injection;
 /// </summary>
 public sealed class AtSpiInsertionContextProvider : IInsertionContextProvider
 {
-    private const string CursorScript = """
-import gi
-gi.require_version('Atspi','2.0')
-from gi.repository import Atspi
+    internal const string CursorScript = AtSpiFocusScript.Prelude + """
 try:
-    stack=[Atspi.get_desktop(0)]
-    seen=0
-    while stack and seen < 10000:
-        node=stack.pop(); seen+=1
-        try:
-            if node.get_state_set().contains(Atspi.StateType.FOCUSED):
-                if node.get_role() == Atspi.Role.PASSWORD_TEXT:
-                    print('UNKNOWN'); raise SystemExit(0)
-                text=node.query_text()
-                caret=text.get_caret_offset()
-                if caret == 0:
-                    print('START'); raise SystemExit(0)
-                if caret > 0:
-                    preceding=text.get_text(max(0,caret-64),caret)[-64:]
-                    result='START'
-                    for character in reversed(preceding):
-                        if character in '\n\r': result='START'; break
-                        if character.isspace(): continue
-                        result='START' if character in '.!?…¡¿;' else 'MID'
-                        break
-                    print(result); raise SystemExit(0)
-                print('UNKNOWN'); raise SystemExit(0)
-            for i in range(node.get_child_count()-1,-1,-1):
-                child=node.get_child_at_index(i)
-                if child is not None: stack.append(child)
-        except Exception:
-            pass
+    found=find_focused()
+    if found is not None and found[0].get_role() != R.PASSWORD_TEXT:
+        text=found[0].get_text_iface()
+        caret=-1 if text is None else Atspi.Text.get_caret_offset(text)
+        if caret == 0:
+            print('START'); raise SystemExit(0)
+        if caret > 0:
+            preceding=Atspi.Text.get_text(text,max(0,caret-64),caret)[-64:]
+            result='START'
+            for character in reversed(preceding):
+                if character in '\n\r': result='START'; break
+                if character.isspace(): continue
+                result='START' if character in '.!?…¡¿;' else 'MID'
+                break
+            print(result); raise SystemExit(0)
 except Exception:
     pass
 print('UNKNOWN')

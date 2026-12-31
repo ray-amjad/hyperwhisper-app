@@ -20,6 +20,15 @@ public sealed record TranscriptionWorkflowRequest(
     bool StoreWordTimestamps = true,
     Guid? RecordingId = null)
 {
+    /// <summary>Reads the caret place just before the text is inserted, in place of <see cref="CursorContext"/>.</summary>
+    public Func<CancellationToken, ValueTask<PortableCursorContext>>? ReadCursorContext { get; init; }
+
+    /// <summary>
+    /// Gives the screen text just before the clean-up, when it was still being read as the recording
+    /// ended. Null adds none, and <see cref="ApplicationContext"/> goes in as it is.
+    /// </summary>
+    public Func<CancellationToken, ValueTask<string?>>? ReadScreenText { get; init; }
+
     /// <summary>Freezes mutable mode and list state for one transcription operation.</summary>
     public TranscriptionWorkflowRequest Snapshot() => this with
     {

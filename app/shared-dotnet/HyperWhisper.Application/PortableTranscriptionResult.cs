@@ -36,6 +36,9 @@ public sealed record PortableTranscriptionResult(
     /// </summary>
     public string? WorkflowErrorCode { get; init; }
 
+    /// <summary>The language the engine heard, when it says so. Null when it does not.</summary>
+    public string? DetectedLanguage { get; init; }
+
     /// <summary>Credits the server charged even though it detected no speech.</summary>
     public double? CreditsCharged { get; init; }
 

@@ -33,7 +33,10 @@ public sealed record SpeechOutputProcessingRequest(
     IReadOnlyList<PortableVocabularyReplacement> GlobalVocabulary,
     IReadOnlyList<PortableVocabularyReplacement> ModeVocabulary,
     SpeechOutputProcessingOptions Options,
-    PortableCursorContext CursorContext = PortableCursorContext.Unknown);
+    PortableCursorContext CursorContext = PortableCursorContext.Unknown,
+    // The language the engine heard. It decides the filler words, as on macOS: a mode set to automatic
+    // names no language of its own. Spacing keeps the mode's language.
+    string? DetectedLanguage = null);
 
 public sealed record SpeechOutputProcessingResult(
     string TranscriptText,
@@ -75,7 +78,8 @@ public static class SpeechOutputProcessor
         {
             if (request.Options.RemoveFillerWords)
             {
-                var withoutFillers = SharedCoreBridge.RemoveFillerWords(text, request.Language);
+                var withoutFillers = SharedCoreBridge.RemoveFillerWords(
+                    text, SpokenLanguageCodes.ToCode(request.DetectedLanguage) ?? request.Language);
                 fillerChanged = !string.Equals(withoutFillers, text, StringComparison.Ordinal);
                 text = withoutFillers;
             }
