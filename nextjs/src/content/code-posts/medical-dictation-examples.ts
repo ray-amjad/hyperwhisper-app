@@ -164,7 +164,7 @@ export const medicalDictationExamples: BlogPost = {
   locale: "en",
   slug: "medical-dictation-examples",
   frontMatter: {
-    title: "Medical Dictation Examples: SOAP Notes & Letters (2026)",
+    title: "Medical Dictation Examples: SOAP Notes & Letters ({{YEAR}})",
     description:
       "Medical dictation examples: SOAP notes, letters, imaging, and discharge templates. On-device workflow. HyperWhisper is not HIPAA-compliant.",
     date: "2026-12-23T16:00:00.000Z",

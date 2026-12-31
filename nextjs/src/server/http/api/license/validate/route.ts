@@ -1,8 +1,13 @@
+import { settlementHeaders } from "../credits/settlement";
 import { validation } from "../input";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
-import { upsertDeviceValidation, getCreditBalance } from "@/src/lib/db-layer";
+import {
+  upsertDeviceValidation,
+  getCreditBalance,
+  type AccountKeyRow,
+} from "@/src/lib/db-layer";
 import {
   checkLicenseKey,
   invalidLicenseResponse,
@@ -19,6 +24,8 @@ import { reportRouteFailure } from "@/src/server/http/route-failure";
 import { env } from "@/src/env/server.mjs";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
 import { isStorableText } from "@/src/lib/license-key-input";
+
+const MAX_DEVICE_NAME_LENGTH = 255;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -54,6 +61,13 @@ function deviceFields(payload: Record<string, unknown>): {
 
   if (deviceName !== undefined && !isStorableText(deviceName)) {
     deviceName = deviceName.replaceAll("\0", " ").trim();
+  }
+
+  if (deviceName && deviceName.length > MAX_DEVICE_NAME_LENGTH) {
+    // Count code points so truncation never splits a surrogate pair.
+    deviceName = Array.from(deviceName)
+      .slice(0, MAX_DEVICE_NAME_LENGTH)
+      .join("");
   }
 
   return { deviceId, deviceName };
@@ -117,12 +131,12 @@ function deviceFields(payload: Record<string, unknown>): {
  */
 async function trackDeviceValidation(
   req: Request,
-  licenseKeyId: string,
+  license: AccountKeyRow,
   deviceId: string,
   deviceName?: string,
 ): Promise<void> {
   try {
-    await upsertDeviceValidation(licenseKeyId, deviceId, deviceName);
+    await upsertDeviceValidation(license, deviceId, deviceName);
   } catch (error) {
     // Log but don't fail validation - tracking is non-critical
     reportRouteFailure(req, "validate", "Device tracking error:", error);
@@ -227,7 +241,7 @@ export async function POST(req: Request) {
     // DEVICE TRACKING: Record device validation for fair usage monitoring
     const { deviceId, deviceName } = deviceFields(payload);
     if (deviceId) {
-      await trackDeviceValidation(req, license.id, deviceId, deviceName);
+      await trackDeviceValidation(req, license, deviceId, deviceName);
     }
 
     // License is valid - return extended info if requested
@@ -243,7 +257,7 @@ export async function POST(req: Request) {
         // Found only in upper case (#2938): the cloud goes on with that spelling.
         ...(license.key !== license_key ? { matched_upper_case: true } : {}),
         ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
-      });
+      }, { headers: settlementHeaders(req, license) });
     }
 
     // Basic response for macOS app compatibility

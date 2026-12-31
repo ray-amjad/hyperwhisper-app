@@ -119,8 +119,9 @@ describe("grant", () => {
   test("mints a granted key for the email, grants 5000 credits to that key, and mails it", async () => {
     const result = (await callCustomers("grant", "mutation", {
       email: "friend@example.com",
-    })) as { email: string; licenseKey: string };
+    })) as { email: string; licenseKey: string; emailSent: boolean };
 
+    assert.equal(result.emailSent, true);
     assert.equal(result.email, "friend@example.com");
     assert.match(result.licenseKey, /^HW(-[A-Z0-9]{4}){4}$/);
 
@@ -841,6 +842,34 @@ describe("one log line per admin mutation outcome (#2177)", () => {
     });
   });
 
+  for (const failure of ["refused", "threw"] as const) {
+    test(`grant keeps the key and reports an unsent email when the mailer ${failure}`, async () => {
+      const email = "friend@example.test";
+      const message = `Provider refused ${email}`;
+      behaviour.emailResult = failure === "refused"
+        ? { success: false, error: message }
+        : new TypeError(message);
+
+      const result = await callCustomers("grant", "mutation", { email });
+
+      assert.deepEqual(result, {
+        email,
+        licenseKey: calls.insertAccountKey[0].key,
+        emailSent: false,
+      });
+      assert.deepEqual(writes(), {
+        ...NO_WRITES,
+        insertAccountKey: 1,
+        grantCreditLot: 1,
+        sendLicenseKey: 1,
+      });
+      assert.equal(calls.grantCreditLot[0].amount, 5000);
+      const line = onlyOutcome("grant");
+      assert.equal(line.outcome, "ok");
+      assert.equal(line.emailErrorClass, failure === "refused" ? "EmailSendError" : "TypeError");
+    });
+  }
+
   test("grant logs failed, and how far it got, when the key insert fails", async () => {
     behaviour.insertedLicense = null;
 
@@ -911,7 +940,6 @@ describe("one log line per admin mutation outcome (#2177)", () => {
       revoked: true,
       // No cloud app is named in this file, so the purge (#2915) sent nothing
       // and is recorded as unconfirmed; the refund still answers ok.
-      cloudPurgeKeyReread: true,
       cloudPurge: "unconfirmed",
       cloudPurged: 0,
       cloudPurgeFailed: 0,

@@ -71,6 +71,7 @@ function recorder(
     getDisposableDomains: async () => new Set(domains),
     upsertEmail: async (row) => {
       calls.upserts.push(row);
+      return true;
     },
     sendWelcomeEmail: async (data) => {
       calls.welcomeEmails.push(data.customerEmail);
@@ -162,7 +163,7 @@ describe("download recorder (#774)", () => {
     assert.deepEqual(calls.welcomeEmails, ["user@example.com"]);
   });
 
-  test("an upsertEmail that throws still returns success and still sends the welcome email", async () => {
+  test("a failed insert still allows the download but sends no welcome", async () => {
     const welcomeEmails: string[] = [];
     const { record } = recorder({
       upsertEmail: async () => {
@@ -181,7 +182,7 @@ describe("download recorder (#774)", () => {
       message: "Email recorded successfully",
       downloadUrl: FIRST_DMG,
     });
-    assert.deepEqual(welcomeEmails, ["visitor@example.org"]);
+    assert.deepEqual(welcomeEmails, []);
     assert.ok(errors.some((line) => line.startsWith("Error storing email:")), errors.join("\n"));
   });
 
@@ -221,6 +222,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
     upsertEmail: async () => {
       routerCalls.upserts += 1;
+      return true;
     },
   },
 });

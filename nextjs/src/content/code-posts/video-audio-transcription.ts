@@ -133,7 +133,7 @@ export const videoAudioTranscription: BlogPost = {
   locale: "en",
   slug: "video-audio-transcription",
   frontMatter: {
-    title: "Video Audio Transcription: Meetings to Text (2026)",
+    title: "Video Audio Transcription: Meetings to Text ({{YEAR}})",
     description:
       "Transcribe audio from video: meetings, interviews, lectures, podcasts. Audio and video transcription with modes and custom vocabulary.",
     date: "2026-12-27T16:00:00.000Z",

@@ -37,10 +37,11 @@ type LLMChatRequest = (
   payload: CorrectionRequestPayload,
   requestId: string,
   model: string,
+  signal?: AbortSignal,
 ) => Promise<OpenAICompatChatResult>;
 
 const openAICompatChat = (provider: OpenAICompatProvider): LLMChatRequest =>
-  (payload, requestId, model) => requestOpenAICompatibleChat(provider, payload, requestId, model);
+  (payload, requestId, model, signal) => requestOpenAICompatibleChat(provider, payload, requestId, model, signal);
 
 // Each provider's request function, one row per provider: a new LLMProvider
 // without a row here is a compile error, not a silent OpenAI-compatible call.
@@ -113,15 +114,16 @@ export async function callWithRetry(
   payload: CorrectionRequestPayload,
   requestId: string,
   model: string,
-  { retryRateLimit = true }: { retryRateLimit?: boolean } = {}
+  { retryRateLimit = true, signal }: { retryRateLimit?: boolean; signal?: AbortSignal } = {}
 ): Promise<OpenAICompatChatResult> {
   return retryWithBackoff(
-    () => LLM_CHAT_REQUESTS[provider](payload, requestId, model),
+    () => LLM_CHAT_REQUESTS[provider](payload, requestId, model, signal),
     {
+      signal,
       maxRetries: LLM_PROVIDER_RETRIES[provider],
       initialDelayMs: 1000,
       backoffMultiplier: 2,
-      shouldRetry: (error) => isRetryableLLMError(error, retryRateLimit),
+      shouldRetry: (error) => !signal?.aborted && isRetryableLLMError(error, retryRateLimit),
       onRetry: (attempt, error, delayMs) => {
         console.warn(`[llm] ${provider} failed - retrying`, {
           attempt,

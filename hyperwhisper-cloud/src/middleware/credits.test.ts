@@ -164,6 +164,19 @@ describe('validateCredits', () => {
     }
   });
 
+  test('a 402 floors the displayed balance without changing admission', async () => {
+    const result = await validateCredits(auth(0.05), 1.7);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(402);
+      expect(await result.response.json()).toMatchObject({
+        credits_remaining: 0,
+        message: 'You have 0.0 credits remaining. This transcription requires approximately 1.7 credits.',
+      });
+    }
+    expect((await validateCredits(auth(0.05), 0.1, { hold: false })).ok).toBe(true);
+  });
+
   test('rounds the balance to the nearest tenth before comparing, so 5.04 cannot cover a 5.05 estimate', async () => {
     const result = await validateCredits(auth(5.04), 5.05);
     expect(result.ok).toBe(false);
@@ -821,4 +834,97 @@ describe('the credits call identifies this service (#2021)', () => {
       expect(failures).toEqual([]);
     });
   }
+});
+
+describe('Cloud settlement', () => {
+  const settlementRef = `${crypto.randomUUID()}.${'a'.repeat(64)}`;
+  const requestId = crypto.randomUUID();
+  const reset = () => { throw Object.assign(new Error('reset'), { code: 'ECONNRESET' }); };
+
+  beforeEach(() => {
+    process.env.HYPERWHISPER_INTERNAL_SECRET = crypto.randomUUID();
+    captureWarnings();
+  });
+
+  test('a site-issued reference survives auth and a cache hit, but rotation never revives the old key', async () => {
+    captureFetch(() => Response.json({ valid: true, credits: 100 }, {
+      headers: { 'X-Credit-Settlement': settlementRef },
+    }));
+    const first = await validateAuth({ licenseKey: 'original' });
+    expect(first.ok && first.value.settlementRef).toBe(settlementRef);
+    const cached = await validateAuth({ licenseKey: 'original' });
+    if (!cached.ok) throw new Error('expected cached admission');
+    expect(cached.value.settlementRef).toBe(settlementRef);
+    const requests = captureFetch(() => Response.json({ credits_remaining: 75, credit_pool_id: 'p'.repeat(64) }, {
+      headers: { 'X-Credit-Key-Rotated': 'true' },
+    }));
+    await deductCredits(cached.value, 0, {}, { requestId, exactCredits: 25 }).recorded;
+    const body = JSON.parse(String(requests[0]!.init!.body));
+    expect(body).toMatchObject({ admitted_key: 'original', settlement_ref: settlementRef, amount: 25 });
+    expect(body).not.toHaveProperty('license_key');
+    expect(cacheWrites.at(-1)?.license).toMatchObject({ isValid: false, credits: 75, creditPoolId: 'p'.repeat(64) });
+    expect((await validateAuth({ licenseKey: 'original' })).ok).toBe(false);
+  });
+
+  for (const applied of [true, false]) {
+    test(`a reset ${applied ? 'after' : 'before'} the spend retries the same charge exactly once`, async () => {
+      const account = { ...auth(100), settlementRef };
+      const failed = mock(() => {});
+      let balance = 100;
+      const seen = new Set<string>();
+      const requests = captureFetch(() => {
+        const body = JSON.parse(String(requests.at(-1)!.init!.body));
+        if (!applied && requests.length === 1) return reset();
+        const replay = seen.has(body.idempotency_key);
+        if (!replay) balance -= body.amount;
+        seen.add(body.idempotency_key);
+        if (requests.length === 1) return reset();
+        return Response.json({ credits_remaining: balance }, {
+          headers: { 'Idempotency-Replayed': String(replay), 'X-Credit-Settlement': settlementRef },
+        });
+      });
+      const metadata = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [String(i), 'x'.repeat(100)]));
+      const deduction = deductCredits(account, 0, metadata, { requestId, exactCredits: 25, onFailure: failed });
+      await waitFor(() => requests.length === 1);
+      const duringRetry = Date.now();
+      expect(await drainPendingDeductions(1500)).toBe(1);
+      expect(await deduction.recorded).toBe(25);
+      expect(requests).toHaveLength(2);
+      const body = String(requests[0]!.init!.body);
+      expect(body).toBe(requests[1]!.init!.body as string);
+      expect(body.length).toBeLessThanOrEqual(CHARGE_BODY_MAX_BYTES);
+      const parsed = JSON.parse(body);
+      expect(parsed.idempotency_key).toStartWith(`${requestId}:`);
+      expect(parsed.settlement_ref).toBe(settlementRef);
+      expect(parsed).not.toHaveProperty('license_key');
+      expect(seen.size).toBe(1);
+      expect(balance).toBe(75);
+      expect(failed).not.toHaveBeenCalled();
+      expect(cacheWrites).toHaveLength(1);
+      const stamp = cacheWrites[0]!.license.issuedAtMs!;
+      if (applied) expect(stamp).toBeLessThanOrEqual(duringRetry);
+      else expect(stamp).toBeGreaterThan(duringRetry);
+    });
+  }
+
+  test('an old site or cache entry gets exactly one legacy send on a reset', async () => {
+    const requests = captureFetch(reset);
+    await deductCredits(auth(100), 0, {}, { requestId, exactCredits: 25 }).recorded;
+    expect(requests).toHaveLength(1);
+    expect(JSON.parse(String(requests[0]!.init!.body))).toEqual({ license_key: 'lic_test', amount: 25, metadata: {} });
+  });
+
+  test('a second network failure ends the charge and reports it once', async () => {
+    const requests = captureFetch(reset);
+    const failed = mock(() => {});
+    await deductCredits({ ...auth(100), settlementRef }, 0, {}, { requestId, exactCredits: 25, onFailure: failed }).recorded;
+    expect(requests).toHaveLength(2);
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([200, 400, 409, 429, 500, 503])('HTTP %i is final even with an unreadable body', async (status) => {
+    const requests = captureFetch(() => new Response('unreadable', { status }));
+    await deductCredits({ ...auth(100), settlementRef }, 0, {}, { requestId, exactCredits: 25 }).recorded;
+    expect(requests).toHaveLength(1);
+  });
 });

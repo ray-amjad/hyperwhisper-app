@@ -187,6 +187,9 @@ const ASSEMBLYAI_MEDICAL_ADDON_USD_PER_MINUTE = 0.15 / 60;
 // short clip (sync's target case) cannot deduct more than was reserved.
 export const ASSEMBLYAI_SYNC_USD_PER_MINUTE = 0.45 / 60; // $0.0075/min
 
+// A completed silent Soniox job has no output tokens to blend into the audio rate.
+export const SONIOX_AUDIO_USD_PER_HOUR = 30_000 * 1.50 / M;
+
 // OpenAI gpt-4o-* transcribe tiers, token-billed. Named because two rows share
 // the mini tier (the retiring id and its dated snapshot). The per-minute floors
 // apply only when the token `usage` object is missing/changed.
