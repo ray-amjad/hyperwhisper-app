@@ -660,9 +660,10 @@ internal sealed class ClipboardBackup : IDisposable
     /// This is the same approach used by password managers (1Password, KeePass, etc.)
     /// and is the Windows equivalent of macOS's org.nspasteboard.ConcealedType.
     /// </summary>
-    internal static void SetClipboardText(string text)
+    /// <param name="neverHide">Write plain text even when the setting hides it from the history.</param>
+    internal static void SetClipboardText(string text, bool neverHide = false)
     {
-        if (SettingsService.Instance.HideFromClipboardHistory)
+        if (SettingsService.Instance.HideFromClipboardHistory && !neverHide)
         {
             var dataObject = new DataObject();
             dataObject.SetData(DataFormats.UnicodeText, text);

@@ -402,6 +402,14 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
                 LoggingService.Info("SmartPasteService: Paste cancelled while waiting for held modifiers to be released");
                 return SmartPasteResult.Failed;
             }
+
+            // The copied text needs a moment to reach the other computer. Awaited, because
+            // the keyboard hooks run on this thread.
+            if (TargetsRemoteDesktop() && TryWriteTranscript(text))
+            {
+                await Task.Delay(PasteTargetRules.RemoteClipboardDelay, CancellationToken.None);
+                return SmartPaste(text, alreadyOnClipboard: true);
+            }
         }
 
         return SmartPaste(text);
@@ -459,6 +467,36 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
     /// </summary>
     /// <returns>SmartPasteResult indicating what happened</returns>
     public SmartPasteResult SmartPaste(string text)
+        => SmartPaste(text, alreadyOnClipboard: false);
+
+    private bool TargetsRemoteDesktop() =>
+        _previousForegroundWindow != IntPtr.Zero
+        && PasteTargetRules.IsRemoteDesktop(GetProcessNameFromWindow(_previousForegroundWindow));
+
+    /// <summary>Puts the transcript on the clipboard ahead of the paste. False leaves the write, and its report, to the paste.</summary>
+    private bool TryWriteTranscript(string text)
+    {
+        try
+        {
+            WriteTranscript(text);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SmartPasteService: Early clipboard write failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    private void WriteTranscript(string text)
+    {
+        // Remote desktop apps can leave out an entry that is marked as hidden from the
+        // clipboard history, so nothing would arrive on the other computer.
+        ClipboardBackup.SetClipboardText(text, neverHide: TargetsRemoteDesktop());
+        _clipboard.MarkClipboardHoldsOwnTranscript();
+    }
+
+    private SmartPasteResult SmartPaste(string text, bool alreadyOnClipboard)
     {
         LastSmartPasteOutcome = null;
 
@@ -493,8 +531,7 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         // Step 1: Copy text to clipboard (always do this as fallback)
         try
         {
-            ClipboardBackup.SetClipboardText(text);
-            _clipboard.MarkClipboardHoldsOwnTranscript();
+            if (!alreadyOnClipboard) WriteTranscript(text);
             LoggingService.Debug("SmartPasteService: Text copied to clipboard");
         }
         catch (Exception ex)
@@ -586,6 +623,9 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             SendPasteKeystroke();
 
             LoggingService.Info("SmartPasteService: Sent Ctrl+V to paste text");
+            // The other computer can still be reading the clipboard, and a second paste by
+            // hand must find the text there (macOS leaves it too).
+            if (isRemoteDesktop) _clipboard.WithholdRestore();
             ReportSmartPasteOutcome(PasteOutcome.Pasted, attempt);
             return SmartPasteResult.Pasted;
         }
