@@ -450,4 +450,7 @@
   <data name="linux.modes.preset.custom.name" xml:space="preserve">
     <value>カスタム</value>
   </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode アドオン</value>
+  </data>
 </root>

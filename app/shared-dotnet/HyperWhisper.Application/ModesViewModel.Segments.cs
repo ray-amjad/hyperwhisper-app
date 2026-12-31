@@ -75,19 +75,13 @@ public sealed partial class ModesViewModel
     /// Windows' Nova3Warning: vocabulary boosting is dropped when a Nova model runs on
     /// auto-detect (mode.editor.warning.nova3AutoDetect).
     /// </summary>
-    public bool ShowNova3Warning => IsYourProviderSource
-        && string.Equals(_cloudProvider, "deepgram", StringComparison.OrdinalIgnoreCase)
-        && _transcriptionModel.StartsWith("nova-3", StringComparison.OrdinalIgnoreCase)
+    public bool ShowNova3Warning =>
+        (IsYourProviderSource
+            && string.Equals(_cloudProvider, "deepgram", StringComparison.OrdinalIgnoreCase)
+            && _transcriptionModel.StartsWith("nova-3", StringComparison.OrdinalIgnoreCase)
+         || IsHwCloudSource && string.Equals(_cloudAccuracyTier, "deepgramNova3", StringComparison.OrdinalIgnoreCase))
+        && !IsEnglishOnlyModel
         && (_language.Length == 0 || string.Equals(_language, "auto", StringComparison.OrdinalIgnoreCase));
-    /// <summary>
-    /// Windows' ParakeetLanguageWarning: the Parakeet engines are English-only in this build,
-    /// so a non-English mode on Parakeet loses its language (:1605).
-    /// </summary>
-    public bool ShowParakeetLanguageWarning => IsOnDeviceSource
-        && string.Equals(_localEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-        && _language.Length > 0
-        && !string.Equals(_language, "en", StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(_language, "auto", StringComparison.OrdinalIgnoreCase);
 
     // ---- Post-processing ---------------------------------------------------------------
     /// <summary>Windows' PostProcessingCheck; reveals PostProcessingSettingsPanel (:1836).</summary>
@@ -200,7 +194,7 @@ public sealed partial class ModesViewModel
         Notify(nameof(DictationLanguage)); Notify(nameof(Languages)); Notify(nameof(SelectedLanguage));
         Notify(nameof(IsEnglishOnlyModel)); Notify(nameof(ShowLanguagePicker));
         Notify(nameof(ShowCloudModelPanel)); Notify(nameof(ShowGeminiPrompt));
-        Notify(nameof(ShowNova3Warning)); Notify(nameof(ShowParakeetLanguageWarning));
+        Notify(nameof(ShowNova3Warning)); NotifyModelInfo();
         Notify(nameof(PostProcessingEnabled));
         Notify(nameof(IsPpOnDeviceSource)); Notify(nameof(IsPpHwCloudSource)); Notify(nameof(IsPpYourProviderSource));
         Notify(nameof(ShowPostProcessingProviderPanel)); Notify(nameof(ShowCloudPostProcessingPanel));

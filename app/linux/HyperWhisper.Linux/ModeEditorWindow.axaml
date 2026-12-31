@@ -142,15 +142,6 @@
                             ContentTemplate="{StaticResource MissingModelNotice}"/>
           </StackPanel>
 
-          <!-- Windows' ParakeetLanguageWarning (:115-121). -->
-          <Border Classes="infoBanner" Margin="0,0,0,12" IsVisible="{Binding ShowParakeetLanguageWarning}"
-                  Background="{DynamicResource HwWarningBackgroundBrush}"
-                  BorderBrush="{DynamicResource HwWarningBorderBrush}">
-            <TextBlock x:Name="ModeParakeetLanguageWarning" TextWrapping="Wrap" FontSize="12"
-                       Foreground="{DynamicResource HwWarningForegroundBrush}"
-                       Text="{ReflectionBinding [mode.editor.warning.vocabularyUnsupported.parakeet], Source={StaticResource Localization}}"/>
-          </Border>
-
           <!-- Your provider: the BYOK vendor (:124-160). -->
           <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowCloudProviderPanel}">
             <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
@@ -170,9 +161,7 @@
                  and the Gemini family together, and the MODEL below decides the tier. Read
                  from the catalog's vendor groups, the same call macOS and Windows make (#837). -->
             <ComboBox x:Name="ModeCloudAccuracyTier" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding CloudVendors}" SelectedItem="{Binding CloudVendor}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudVendorLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding CloudVendors}" SelectedItem="{Binding CloudVendor}"/>
             <!-- SelectedValue, not SelectedItem. Changing company swaps ItemsSource, and a
                  ComboBox drops a SelectedItem the new list does not hold — it then writes
                  that null back and the row draws EMPTY even though the model is set.
@@ -183,6 +172,17 @@
                       SelectedValueBinding="{Binding}" SelectedValue="{Binding CloudTierModel}">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudTierModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
+            <!-- The chosen model's price and limits (macOS ModeEditorView+CloudPicker.swift). -->
+            <WrapPanel x:Name="ModeCloudModelInfo" Margin="0,6,0,0">
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding ShowCloudCredits}"
+                         Text="{Binding CloudCreditsPerMinute, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=modes.cloudAccuracy.creditsPerMinute}"/>
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding ShowMedicalAddOnNote}"
+                         Text="{ReflectionBinding [linux.modes.cloud.medicalAddOnNote], Source={StaticResource Localization}}"/>
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding CloudModelIsPreview}" FontWeight="SemiBold"
+                         Text="{ReflectionBinding [mode.editor.cloudModel.previewHint], Source={StaticResource Localization}}"/>
+              <TextBlock Classes="caption" IsVisible="{Binding CloudModelLacksVocabulary}" FontWeight="SemiBold"
+                         Text="{ReflectionBinding [mode.editor.cloudModel.noVocabularyHint], Source={StaticResource Localization}}"/>
+            </WrapPanel>
             <ComboBox x:Name="ModeCloudDomain" HorizontalAlignment="Stretch" Margin="0,12,0,0"
                       IsVisible="{Binding ShowMedicalDomain}"
                       ItemsSource="{Binding CloudDomains}" SelectedItem="{Binding CloudDomain}">
@@ -198,9 +198,9 @@
                  display name. The free-text box that used to sit here showed the saved model id
                  raw, and let a user type an id the vendor does not have. -->
             <ComboBox x:Name="ModeCloudTranscriptionModel" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding CloudModels}" SelectedItem="{Binding CloudTranscriptionModel}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudSttModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding CloudModels}" SelectedItem="{Binding CloudTranscriptionModel}"/>
+            <TextBlock x:Name="ModeCloudModelNote" Classes="caption" TextWrapping="Wrap" Margin="0,4,0,0"
+                       IsVisible="{Binding ShowCloudModelNote}" Text="{Binding CloudModelNote}"/>
           </StackPanel>
 
           <!-- Gemini only (:240-267, revealed at :1326). -->
@@ -220,8 +220,15 @@
                           Content="{Binding TranscriptionProviderNeedingKey}"
                           ContentTemplate="{StaticResource ProviderNeedsKeyNotice}"/>
 
+          <!-- The chosen model ignores custom vocabulary (macOS VocabularyUnsupportedNotice). -->
+          <Border x:Name="ModeVocabularyUnsupportedNotice" Classes="notice" Margin="0,0,0,16"
+                  IsVisible="{Binding ShowVocabularyUnsupportedWarning}">
+            <TextBlock TextWrapping="Wrap" FontSize="12"
+                       Text="{ReflectionBinding [mode.editor.warning.vocabularyUnsupported], Source={StaticResource Localization}}"/>
+          </Border>
+
           <!-- Windows' Nova3Warning (:286-298). -->
-          <Border Classes="infoBanner" Margin="0,0,0,16" IsVisible="{Binding ShowNova3Warning}">
+          <Border x:Name="ModeNova3Notice" Classes="infoBanner" Margin="0,0,0,16" IsVisible="{Binding ShowNova3Warning}">
             <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource HwInfoForegroundBrush}"
                        Text="{ReflectionBinding [mode.editor.warning.nova3AutoDetect], Source={StaticResource Localization}}"/>
           </Border>

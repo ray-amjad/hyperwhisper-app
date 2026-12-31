@@ -450,4 +450,7 @@
   <data name="linux.modes.preset.custom.name" xml:space="preserve">
     <value>사용자 정의</value>
   </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode 추가 기능</value>
+  </data>
 </root>

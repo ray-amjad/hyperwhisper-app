@@ -21,6 +21,8 @@ public partial class ModeEditorWindow
     ];
 
     private static readonly LocalModelLabelConverter ModelNames = new();
+    private static readonly CloudVendorLabelConverter VendorNames = new();
+    private static readonly CloudSttModelLabelConverter CloudModelNames = new();
 
     /// <summary>
     /// The model pickers name each model, and say which ones still need a download. That depends on
@@ -43,6 +45,25 @@ public partial class ModeEditorWindow
                 return new TextBlock { Text = missing(id) ? LF("linux.modes.model.notInstalled", label) : label };
             });
         }
+
+        // "(Recommended)" marks the company of the recommended engine, and "(Popular)" the models most
+        // people pick with their own key.
+        if (this.FindControl<ComboBox>("ModeCloudAccuracyTier") is { } vendors)
+            vendors.ItemTemplate = new FuncDataTemplate<string>((key, _) =>
+            {
+                var name = VendorNames.Convert(key, typeof(string), null, CultureInfo.InvariantCulture) as string ?? key;
+                return new TextBlock
+                {
+                    Text = string.Equals(key, ModesViewModel.RecommendedCloudVendor, StringComparison.OrdinalIgnoreCase)
+                        ? LF("mode.editor.engine.recommendedLabel", name) : name,
+                };
+            });
+        if (this.FindControl<ComboBox>("ModeCloudTranscriptionModel") is { } models)
+            models.ItemTemplate = new FuncDataTemplate<string>((id, _) =>
+            {
+                var name = CloudModelNames.Convert(id, typeof(string), null, CultureInfo.InvariantCulture) as string ?? id;
+                return new TextBlock { Text = modes.IsPopularCloudModel(id) ? LF("mode.editor.cloudModel.popularLabel", name) : name };
+            });
 
         // A saved endpoint shows its own name; the last row adds a new one.
         if (this.FindControl<ComboBox>("ModePostProcessingProvider") is { } providers)

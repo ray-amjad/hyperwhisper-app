@@ -450,4 +450,7 @@
   <data name="linux.modes.preset.custom.name" xml:space="preserve">
     <value>Brugerdefineret</value>
   </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode-tilføjelse</value>
+  </data>
 </root>

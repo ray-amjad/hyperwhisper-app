@@ -450,4 +450,7 @@
   <data name="linux.modes.preset.custom.name" xml:space="preserve">
     <value>Prilagojeno</value>
   </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ dodatek Medical Mode</value>
+  </data>
 </root>

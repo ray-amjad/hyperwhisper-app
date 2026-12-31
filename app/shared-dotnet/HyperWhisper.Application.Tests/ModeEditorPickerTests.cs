@@ -3,6 +3,7 @@ using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.ModelManagement;
+using HyperWhisper.SharedCore;
 using HyperWhisper.Platform.Abstractions;
 
 // What the mode editor's pickers offer, and what a change of model does to them.
@@ -20,6 +21,8 @@ static class ModeEditorPickerTests
         NewModeRunsWhereItCan(repository);
         CardBadgeFollowsTheMode();
         await SavedEndpointsAreRowsAsync(repository, root);
+        CloudModelsStateCostAndLimits(repository);
+        CloudModelNotesMatchMacOs();
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -346,6 +349,96 @@ static class ModeEditorPickerTests
             "a deleted endpoint stays in the picker");
         modes.Selected = modes.Items.Single(item => item.Id == saved.Id);
         await modes.DeleteAsync();
+    }
+
+    // ---- what a cloud model costs and lacks --------------------------------------------------
+
+    private static void CloudModelsStateCostAndLimits(ModeRepository repository)
+    {
+        var modes = new ModesViewModel(repository);
+        modes.NewCommand.Execute(null);
+        Check(ModesViewModel.RecommendedCloudVendor == modes.CloudVendor, "the recommended company is not the one a new mode uses");
+        int priced = 0, preview = 0, withoutVocabulary = 0;
+        foreach (var group in SharedCoreBridge.CloudSttVendorGroups())
+            foreach (var model in group.Models)
+            {
+                modes.CloudVendor = group.VendorKey;
+                modes.CloudTierModel = model.ModelId;
+                var expected = SharedCoreBridge.CloudSttCreditsPerMinute(model.TierId, model.ModelId);
+                Check(modes.CloudCreditsPerMinute == (expected > 0 ? expected.ToString(expected >= 10 ? "F0" : "F1") : null)
+                    && modes.ShowCloudCredits == expected > 0, $"{model.ModelId} shows {modes.CloudCreditsPerMinute} credits, not {expected}");
+                Check(modes.CloudModelIsPreview == model.PreviewStatus && modes.CloudModelLacksVocabulary == !model.SupportsCustomVocabulary
+                    && modes.ShowVocabularyUnsupportedWarning == !model.SupportsCustomVocabulary, $"{model.ModelId}'s limits are not shown");
+                if (expected > 0) priced++;
+                if (model.PreviewStatus) preview++;
+                if (!model.SupportsCustomVocabulary) withoutVocabulary++;
+            }
+        Console.WriteLine($"  cloud models: {priced} priced, {preview} preview, {withoutVocabulary} without vocabulary");
+        Check(priced > 10, "hardly any cloud model has a price");
+        Check(SharedCoreBridge.SharedModelSupportsVocabulary("elevenLabs", "scribe_v1") == false
+            && SharedCoreBridge.SharedModelSupportsVocabulary("elevenLabs", "scribe_v2") == true
+            && SharedCoreBridge.SharedModelSupportsVocabulary("elevenLabs", "no-such-model") is null, "the catalog's vocabulary column is not read");
+
+        modes.CloudAccuracyTier = "assemblyAI";
+        modes.CloudTierModel = "universal-2";
+        Check(!modes.ShowMedicalAddOnNote, "the add-on note shows without Medical Mode");
+        modes.CloudDomain = "medical";
+        Check(modes.ShowMedicalAddOnNote, "Medical Mode does not mention its extra cost");
+        modes.CloudDomain = string.Empty;
+
+        // Nova-3 drops vocabulary on auto-detect, on both routes.
+        modes.CloudAccuracyTier = "deepgramNova3";
+        modes.CloudTierModel = "nova-3-general";
+        modes.Language = "auto";
+        Check(modes.ShowNova3Warning, "Nova-3 on HyperWhisper Cloud does not warn about auto-detect");
+        modes.Language = "de";
+        Check(!modes.ShowNova3Warning, "Nova-3 warns although a language is set");
+        modes.Language = "auto";
+        modes.CloudAccuracyTier = "elevenLabsScribeV2";
+        Check(!modes.ShowNova3Warning, "another engine shows the Nova-3 warning");
+
+        modes.IsYourProviderSource = true;
+        modes.CloudProvider = "openai";
+        modes.CloudTranscriptionModel = "gpt-transcribe";
+        Check(modes is { ShowCloudCredits: false, ShowCloudModelNote: true, ShowVocabularyUnsupportedWarning: false }
+            && modes.CloudModelNote!.EndsWith("- $0.0045/min", StringComparison.Ordinal) && modes.IsPopularCloudModel("gpt-transcribe")
+            && !modes.IsPopularCloudModel("whisper-1"), $"the API key model says '{modes.CloudModelNote}'");
+        // Selected as saved: the retired model is the one the catalog marks.
+        modes.Selected = new Mode { Name = "Old Scribe", ProviderType = "cloud", CloudProvider = "deepgram", CloudTranscriptionModel = "no-such-model" };
+        Check(modes is { ShowVocabularyUnsupportedWarning: false, ShowCloudModelNote: false }, "an unknown model raises a warning or shows a note");
+        modes.IsOnDeviceSource = true;
+        modes.LocalEngine = "parakeet";
+        Check(modes is { ShowVocabularyUnsupportedWarning: false, ShowCloudModelNote: false }, "Parakeet's text is corrected with the vocabulary, but the editor denies it");
+    }
+
+    private static void CloudModelNotesMatchMacOs()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "app/macos/hyperwhisper/Models/CloudTranscriptionCatalog.swift")))
+            folder = folder.Parent;
+        Check(folder is not null, "the macOS catalog was not found above the test");
+        var source = File.ReadAllText(Path.Combine(folder!.FullName, "app/macos/hyperwhisper/Models/CloudTranscriptionCatalog.swift"));
+        var rows = System.Text.RegularExpressions.Regex.Matches(source,
+            @"CloudTranscriptionModel\(\s*id: ""(?<id>[^""]+)"",(?<body>.*?)pricePerSecond: (?<price>[^\n/]+(?:\s*/ [\d.]+)*)",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        var offered = 0;
+        foreach (System.Text.RegularExpressions.Match row in rows)
+        {
+            var body = row.Groups["body"].Value;
+            if (body.Contains("isAvailable: false", StringComparison.Ordinal)) continue;
+            offered++;
+            string Value(string pattern) => System.Text.RegularExpressions.Regex.Match(body, pattern).Groups[1].Value;
+            var id = row.Groups["id"].Value;
+            var price = row.Groups["price"].Value.Trim() is "nil" ? (double?)null
+                : row.Groups["price"].Value.Split('/').Select(part => double.Parse(part, System.Globalization.CultureInfo.InvariantCulture))
+                    .Aggregate((left, right) => left / right) * 60;
+            var note = CloudModelNotes.All.SingleOrDefault(item => item.ModelId == id && item.Provider == Value(@"provider: \.(\w+)"));
+            Check(note is not null && note.Description == Value(@"description: ""([^""]*)""")
+                && note.IsPopular == body.Contains("isPopular: true", StringComparison.Ordinal)
+                && Math.Abs((note.DollarsPerMinute ?? -1) - (price ?? -1)) < 1e-6, $"{id} differs from macOS");
+        }
+        // Meta's row is built from the shared catalog on macOS, so it is the one extra here.
+        Check(offered > 25 && CloudModelNotes.All.Count == offered + 1, $"macOS offers {offered} models, this list has {CloudModelNotes.All.Count}");
     }
 
     private sealed class Keys : ICredentialStore
