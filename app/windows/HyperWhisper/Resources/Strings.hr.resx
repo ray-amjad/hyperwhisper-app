@@ -2771,4 +2771,16 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Došlo je do nepoznate greške</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Datoteka se već transkribira.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Otkazati je i pokrenuti ovu?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Nastavi</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Otkaži i pokreni</value>
+  </data>
 </root>

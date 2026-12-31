@@ -2771,4 +2771,16 @@ Később újra letöltheti.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Ismeretlen hiba történt</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Már folyamatban van egy fájl átírása.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Megszakítja, és elindítja ezt?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Folytatás</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Megszakítás és indítás</value>
+  </data>
 </root>

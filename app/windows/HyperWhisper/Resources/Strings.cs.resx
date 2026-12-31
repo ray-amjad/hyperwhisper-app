@@ -2771,4 +2771,16 @@ Později jej můžete znovu stáhnout.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Došlo k neznámé chybě</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Už se přepisuje jiný soubor.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Zrušit ho a spustit tento?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Pokračovat</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Zrušit a spustit</value>
+  </data>
 </root>

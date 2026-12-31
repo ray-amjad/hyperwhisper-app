@@ -208,7 +208,9 @@ static void AllCatalogsLoad()
     // "Remove silence before transcription" switch (macOS's enableVAD card).
     // 861 -> 862: `errors.videoNoAudio` is new (Windows Transcribe File names a video that has no
     // audio track, macOS's wording and translations).
-    Equal(862, PortableLocalizer.BaseKeyCount, "base key count");
+    // 862 -> 866: `transcribe.file.busy.title`, `.message`, `.keepRunning` and `.cancelAndStart` are
+    // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
+    Equal(866, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
