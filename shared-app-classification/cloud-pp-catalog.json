@@ -96,9 +96,9 @@
       "enabledNote": "Set true once hyperwhisper-cloud PR #47 deploys with GEMINI_API_KEY set.",
       "models": [
         { "id": "gemini-3.8-flash", "displayName": "Gemini 3.8 Flash", "llmModelHeader": "gemini-3.8-flash",
-          "pricePerMInput": 0.75, "pricePerMOutput": 3.75, "isDefault": true, "isRecommended": true,
+          "pricePerMInput": 1.50, "pricePerMOutput": 7.50, "isDefault": true, "isRecommended": true,
           "accuracy": 5, "speed": 2, "previewStatus": false, "enabled": true,
-          "priceNote": "GA 2026-09-02. $0.75/$3.75 per 1M is INTRODUCTORY pricing and expires 2026-12-31 — both copies (here and GEMINI_CHAT_RATES in hyperwhisper-cloud/src/lib/cost-calculator.ts) are wrong from 2027-01-01. Re-confirm at the first model watch of 2027." },
+          "priceNote": "GA 2026-09-02. $1.50/$7.50 per 1M since 2027-01-01, when the introductory $0.75/$3.75 ended. The cloud's copy is GEMINI_3_8_FLASH_PRICE in hyperwhisper-cloud/src/lib/gemini-prices.ts." },
         { "id": "gemini-2.5-flash-lite", "displayName": "Gemini 2.5 Flash Lite", "llmModelHeader": "gemini-2.5-flash-lite",
           "pricePerMInput": 0.10, "pricePerMOutput": 0.40, "isDefault": false, "isRecommended": false,
           "accuracy": 2, "speed": 2, "previewStatus": false, "enabled": true }
