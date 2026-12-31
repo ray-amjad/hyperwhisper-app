@@ -240,6 +240,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Silero detector preserves bounded recurrent state", SileroDetectorStateIsBounded),
     ("packaged Silero ONNX model executes silence fixture", PackagedSileroExecutes),
     ("first-run setup walks its steps, applies the source once, and persists or undoes the decision", OnboardingFlowTests.StepsAndDecision),
+    ("setup's permissions step names each fix, copies its command, and sees the fix when the user is back", OnboardingFlowTests.PermissionsCanBeFixed),
     ("setup's test line names what blocks the test, and keeps a real result (#671, #924)", OnboardingFlowTests.TestLineFollowsTheGate),
     ("a microphone that arrives after setup opened reaches the picker (#626)", OnboardingFlowTests.LateMicrophones),
     ("setup's Cloud card activates an account key, keeps a refused one, and goes on only when active", OnboardingSetupTests.CloudKey),

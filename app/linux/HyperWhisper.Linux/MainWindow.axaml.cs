@@ -258,6 +258,7 @@ public partial class MainWindow : Window
         // A user told to open History may find it open already, so no page change follows.
         Opened += (_, _) => ReopenHistoryIfShown();
         Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
+        Activated += (_, _) => _onboarding?.WindowActivated();
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -903,10 +904,15 @@ public partial class MainWindow : Window
             OnboardingOverlay.IsVisible = false;
             return;
         }
-        var audio = (_platformServices.AudioRecorder as PulseAudioRecorder)?.GetCapabilities();
-        var injection = (_platformServices.TextInjection as LinuxTextInjectionService)?.GetCapabilities();
-        var shortcuts = (_platformServices.GlobalShortcuts as LinuxGlobalShortcutService)?.GetCapabilities();
-        var capture = (_platformServices.ScreenOcr as LinuxScreenOcrService)?.GetCapabilities();
+        var soundSettings = LinuxSoundSettings.Find();
+        var permissions = new LinuxOnboardingPermissionsViewModel(
+            ReadOnboardingCapabilities(),
+            new(
+                () => { _viewModel.Recording?.RefreshDevices(); return ReadOnboardingCapabilities(); },
+                async command => (await _platformServices.TextInjection.CopyToClipboardAsync(command, _lifetime.Token)).IsSuccess,
+                soundSettings is null ? null : () => _ = Process.Start(soundSettings)),
+            _viewModel.Settings.ToggleShortcutDisplay,
+            L);
         var probe = new LinuxMetadataOnlyHealthProbe();
         var providerLabels = new OptionLabelConverter(_localization);
         var backend = new LiveLinuxOnboardingBackend(
@@ -919,12 +925,7 @@ public partial class MainWindow : Window
             account => OpenOnboardingUri(ApiKeyConsoleUrl(account)),
             () => QueueErrorToast(() => ("onboarding.restore_failed", L("onboarding.restore.mode.failed"))));
         _onboarding = new LinuxOnboardingViewModel(
-            new(
-                audio?.Available == true,
-                injection?.ClipboardAvailable == true,
-                injection?.UInputAvailable == true,
-                shortcuts?.Available == true,
-                capture?.UsesDesktopPortal == true),
+            permissions,
             backend,
             _viewModel.Recording?.AudioDevices ?? [],
             _viewModel.Recording?.SelectedAudioDevice,
@@ -956,6 +957,17 @@ public partial class MainWindow : Window
     {
         if (sender is not TranscriptionWorkflowViewModel recording) return;
         _onboarding?.SetDevices(recording.AudioDevices, recording.SelectedAudioDevice);
+    }
+
+    private LinuxOnboardingCapabilities ReadOnboardingCapabilities()
+    {
+        var audio = (_platformServices.AudioRecorder as PulseAudioRecorder)?.GetCapabilities();
+        var injection = (_platformServices.TextInjection as LinuxTextInjectionService)?.GetCapabilities();
+        var shortcuts = (_platformServices.GlobalShortcuts as LinuxGlobalShortcutService)?.GetCapabilities();
+        // Only the evdev backend reads the keyboard devices; X11 shortcuts need no group.
+        var needsInput = injection?.UInputAvailable == false || shortcuts is { Available: false, Backend: "evdev" };
+        return new(audio?.Available == true, injection?.ClipboardAvailable == true, injection?.UInputAvailable == true,
+            shortcuts?.Available == true, needsInput ? LinuxInputAccess.MissingStep() : null);
     }
 
     private void OpenOnboardingUri(string address)

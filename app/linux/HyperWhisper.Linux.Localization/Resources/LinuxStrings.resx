@@ -31,13 +31,6 @@
   <data name="linux.timestamps.subtitle" xml:space="preserve"><value>Stores word timing aligned to the raw transcript.</value></data>
   <data name="linux.onboarding.welcome.title" xml:space="preserve"><value>Welcome to HyperWhisper on Linux</value></data>
   <data name="linux.onboarding.welcome.body" xml:space="preserve"><value>This short setup checks your desktop's actual capabilities, then helps you choose a transcription mode and microphone.</value></data>
-  <data name="linux.onboarding.capabilities.title" xml:space="preserve"><value>Desktop capabilities</value></data>
-  <data name="linux.onboarding.capabilities.body" xml:space="preserve"><value>These checks are local and content-free. An unchecked item may require a desktop permission or distribution package.</value></data>
-  <data name="linux.onboarding.capability.audio" xml:space="preserve"><value>Microphone capture through PipeWire or PulseAudio</value></data>
-  <data name="linux.onboarding.capability.clipboard" xml:space="preserve"><value>Clipboard text output</value></data>
-  <data name="linux.onboarding.capability.uinput" xml:space="preserve"><value>uinput paste-key injection</value></data>
-  <data name="linux.onboarding.capability.shortcuts" xml:space="preserve"><value>Global shortcut input</value></data>
-  <data name="linux.onboarding.capability.portal" xml:space="preserve"><value>Desktop portal screen capture</value></data>
   <data name="linux.onboarding.provider.unavailable" xml:space="preserve"><value>The selected local engine is not ready. You can finish setup later from Models and Settings.</value></data>
   <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve"><value>The selected mode needs a HyperWhisper Cloud key, or an API key for its provider. You can finish setup later from Settings.</value></data>
   <data name="linux.onboarding.microphone.title" xml:space="preserve"><value>Choose your microphone</value></data>

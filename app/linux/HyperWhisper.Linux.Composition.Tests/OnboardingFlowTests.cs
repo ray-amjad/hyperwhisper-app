@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Globalization;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Localization;
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 
 static class OnboardingFlowTests
@@ -11,8 +13,57 @@ static class OnboardingFlowTests
     private static LinuxOnboardingViewModel Create(FakeOnboardingBackend backend, List<bool>? decisions = null,
         AudioInputDevice[]? devices = null, Action<AudioInputDevice?>? select = null, bool capture = true,
         Func<string, string>? text = null) => new(
-            new(capture, true, true, true, true), backend, devices ?? [Microphone], (devices ?? [Microphone]).FirstOrDefault(),
+            Permissions(new(capture, true, true, true)), backend, devices ?? [Microphone], (devices ?? [Microphone]).FirstOrDefault(),
             skipped => { decisions?.Add(skipped); return true; }, select ?? (_ => { }), text ?? (key => key));
+
+    private static LinuxOnboardingPermissionsViewModel Permissions(LinuxOnboardingCapabilities now,
+        Func<LinuxOnboardingCapabilities>? check = null, List<string>? copied = null, Action? sound = null,
+        Func<string, string>? text = null) => new(now, new(check ?? (() => now),
+            command => { copied?.Add(command); return Task.FromResult(copied is not null); }, sound), "Ctrl + Space", text ?? (key => key));
+
+    public static async Task PermissionsCanBeFixed()
+    {
+        using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+        var now = new LinuxOnboardingCapabilities(false, true, false, false, EvdevErrorCodes.PermissionDenied);
+        List<string> copied = [];
+        var opened = 0;
+        var permissions = Permissions(now, () => now, copied, () => opened++, key => strings.GetRequired(key));
+        var onboarding = new LinuxOnboardingViewModel(permissions, new FakeOnboardingBackend(), [Microphone], Microphone,
+            _ => true, _ => { }, key => key);
+        onboarding.Show();
+        await onboarding.NextAsync();
+        Check(onboarding.IsPermissions && onboarding.CanGoNext, "a missing permission locked the step");
+        permissions.OpenSoundSettingsCommand.Execute(null);
+        Check(permissions.ShowsSoundSettings && opened == 1, "the sound settings button did nothing");
+        Check(permissions.ShortcutState == "Shortcut not registered" && permissions.DeliveryState == "Copied to clipboard",
+            "a missing permission read as present");
+
+        // The command shown alone is the one the sentence names, for each step that has one.
+        foreach (var step in (string[])[EvdevErrorCodes.PermissionRules, EvdevErrorCodes.PermissionDenied])
+        {
+            now = now with { MissingInputStep = step };
+            permissions.CheckAgain();
+            Check(permissions.FixCommand is { } command && permissions.FixText!.Contains(command), $"{step} shows another command");
+        }
+        await permissions.CopyFixAsync();
+        Check(permissions.IsCopied && copied.SequenceEqual(["sudo usermod -aG hyperwhisper-input $USER"]), "the command was not copied");
+
+        now = now with { MissingInputStep = EvdevErrorCodes.PermissionRelogin };
+        onboarding.WindowActivated();
+        Check(permissions.HasFix && !permissions.HasFixCommand && !permissions.IsCopied, "logging in again was given a command");
+        now = new(true, true, true, true);
+        onboarding.WindowActivated();
+        Check(permissions is { AllReady: true, HasFix: false, ShowsSoundSettings: false } && !onboarding.HasNoMicrophone,
+            "a fixed permission still reads as missing");
+
+        ProcessStartInfo? Sound(string? desktop, params string[] installed) =>
+            LinuxSoundSettings.Choose(desktop, name => installed.Contains(name) ? "/usr/bin/" + name : null);
+        Check(Sound("ubuntu:GNOME", "gnome-control-center", "pavucontrol") is { FileName: "/usr/bin/gnome-control-center" } gnome
+            && gnome.ArgumentList.SequenceEqual(["sound"]), "GNOME does not open its sound page");
+        Check(Sound("KDE", "systemsettings")?.ArgumentList.Single() == "kcm_pulseaudio", "KDE does not open its sound page");
+        Check(Sound("Hyprland", "pavucontrol")?.FileName == "/usr/bin/pavucontrol" && Sound("Hyprland") is null && Sound(null) is null,
+            "a desktop with no sound page has no mixer, or a dead button");
+    }
 
     private static async Task GoTo(LinuxOnboardingViewModel onboarding, LinuxOnboardingStep step)
     {

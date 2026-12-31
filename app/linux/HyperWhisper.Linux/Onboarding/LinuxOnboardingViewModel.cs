@@ -5,14 +5,7 @@ using HyperWhisper.PortableApplication.ViewModels;
 
 namespace HyperWhisper.Linux;
 
-internal enum LinuxOnboardingStep { Welcome, Capabilities, Source, Setup, Microphone, Test }
-
-internal sealed record LinuxOnboardingCapabilities(
-    bool AudioCapture,
-    bool Clipboard,
-    bool UInput,
-    bool GlobalShortcuts,
-    bool DesktopPortal);
+internal enum LinuxOnboardingStep { Welcome, Permissions, Source, Setup, Microphone, Test }
 
 /// <summary>The first-run setup: which step shows, what may continue, and what is kept or undone.</summary>
 internal sealed class LinuxOnboardingViewModel : ViewModelBase
@@ -30,7 +23,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private AudioInputDevice? _selectedDevice;
 
     public LinuxOnboardingViewModel(
-        LinuxOnboardingCapabilities capabilities,
+        LinuxOnboardingPermissionsViewModel permissions,
         ILinuxOnboardingBackend backend,
         IEnumerable<AudioInputDevice> devices,
         AudioInputDevice? selectedDevice,
@@ -38,7 +31,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         Action<AudioInputDevice?> selectDevice,
         Func<string, string> text)
     {
-        Capabilities = capabilities;
+        Permissions = permissions;
         _backend = backend;
         Setup = new(backend, text);
         Devices = new(devices);
@@ -49,16 +42,18 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         _text = text;
         // The resting state of the status line, and the only place the not-started string is named.
         _testStatus = text("linux.onboarding.test.not_started");
+        Permissions.Changed += (_, _) => { Notify(nameof(HasNoMicrophone)); NotifyReadiness(); };
         Setup.Changed += (_, _) => { SourceError = null; NotifyReadiness(); };
     }
 
-    public LinuxOnboardingCapabilities Capabilities { get; }
+    public LinuxOnboardingPermissionsViewModel Permissions { get; }
+    private LinuxOnboardingCapabilities Capabilities => Permissions.Capabilities;
     public LinuxOnboardingSetupViewModel Setup { get; }
     public ObservableCollection<AudioInputDevice> Devices { get; }
     public bool IsVisible { get => _isVisible; private set => Set(ref _isVisible, value); }
     public LinuxOnboardingStep Step { get => _step; private set { if (Set(ref _step, value)) NotifyStep(); } }
     public bool IsWelcome => Step == LinuxOnboardingStep.Welcome;
-    public bool IsCapabilities => Step == LinuxOnboardingStep.Capabilities;
+    public bool IsPermissions => Step == LinuxOnboardingStep.Permissions;
     public bool IsSource => Step == LinuxOnboardingStep.Source;
     public bool IsSetup => Step == LinuxOnboardingStep.Setup;
     public bool IsMicrophone => Step == LinuxOnboardingStep.Microphone;
@@ -177,6 +172,12 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         Complete(skipped: true);
     }
 
+    /// <summary>The user is back, maybe from a terminal or the sound settings.</summary>
+    public void WindowActivated()
+    {
+        if (IsVisible && IsPermissions) Permissions.CheckAgain();
+    }
+
     public void SetTestStatus(string status) => TestStatus = status;
 
     /// <summary>
@@ -238,7 +239,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
 
     private void NotifyStep()
     {
-        Notify(nameof(IsWelcome)); Notify(nameof(IsCapabilities)); Notify(nameof(IsSource)); Notify(nameof(IsSetup));
+        Notify(nameof(IsWelcome)); Notify(nameof(IsPermissions)); Notify(nameof(IsSource)); Notify(nameof(IsSetup));
         Notify(nameof(IsMicrophone)); Notify(nameof(IsTest)); Notify(nameof(CanGoBack)); Notify(nameof(CanGoNext));
         Notify(nameof(ContinueLabel));
     }

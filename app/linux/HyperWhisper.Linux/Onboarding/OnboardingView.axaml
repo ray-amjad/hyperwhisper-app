@@ -8,20 +8,68 @@
           Background="{DynamicResource HwCardBackgroundBrush}" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1">
     <Grid RowDefinitions="*,Auto" RowSpacing="24">
       <ScrollViewer x:Name="OnboardingScroll">
-        <StackPanel Spacing="14">
+        <!-- The margin keeps the overlay scroll bar off the cards. -->
+        <StackPanel Spacing="14" Margin="0,0,12,0">
           <StackPanel IsVisible="{Binding IsWelcome}" Spacing="12">
             <TextBlock Classes="onboardingTitle" FontSize="28" Text="{ReflectionBinding [linux.onboarding.welcome.title], Source={StaticResource Localization}}"/>
             <TextBlock Text="{ReflectionBinding [linux.onboarding.welcome.body], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
           </StackPanel>
 
-          <StackPanel IsVisible="{Binding IsCapabilities}" Spacing="10">
-            <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [linux.onboarding.capabilities.title], Source={StaticResource Localization}}"/>
-            <TextBlock Text="{ReflectionBinding [linux.onboarding.capabilities.body], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
-            <CheckBox Content="{ReflectionBinding [linux.onboarding.capability.audio], Source={StaticResource Localization}}" IsChecked="{Binding Capabilities.AudioCapture}" IsEnabled="False"/>
-            <CheckBox Content="{ReflectionBinding [linux.onboarding.capability.clipboard], Source={StaticResource Localization}}" IsChecked="{Binding Capabilities.Clipboard}" IsEnabled="False"/>
-            <CheckBox Content="{ReflectionBinding [linux.onboarding.capability.uinput], Source={StaticResource Localization}}" IsChecked="{Binding Capabilities.UInput}" IsEnabled="False"/>
-            <CheckBox Content="{ReflectionBinding [linux.onboarding.capability.shortcuts], Source={StaticResource Localization}}" IsChecked="{Binding Capabilities.GlobalShortcuts}" IsEnabled="False"/>
-            <CheckBox Content="{ReflectionBinding [linux.onboarding.capability.portal], Source={StaticResource Localization}}" IsChecked="{Binding Capabilities.DesktopPortal}" IsEnabled="False"/>
+          <StackPanel x:Name="OnboardingPermissionsStep" IsVisible="{Binding IsPermissions}" Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [onboarding.permissions.title], Source={StaticResource Localization}}"/>
+              <Button x:Name="OnboardingCheckAgain" Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding !Permissions.AllReady}"
+                      Command="{Binding Permissions.CheckAgainCommand}" Content="{ReflectionBinding [common.retry], Source={StaticResource Localization}}"/>
+            </Grid>
+            <TextBlock TextWrapping="Wrap" Text="{ReflectionBinding [onboarding.permissions.subtitle], Source={StaticResource Localization}}"/>
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel>
+                  <TextBlock Classes="rowTitle" Text="{ReflectionBinding [onboarding.permissions.microphone.title], Source={StaticResource Localization}}"/>
+                  <TextBlock Classes="rowSubtitle" TextWrapping="Wrap" Text="{ReflectionBinding [onboarding.permissions.microphone.subtitle], Source={StaticResource Localization}}"/>
+                  <TextBlock Classes="errorText" TextWrapping="Wrap" IsVisible="{Binding Permissions.IsMicrophoneBlocked}"
+                             Text="{ReflectionBinding [linux.onboarding.microphone.unavailable], Source={StaticResource Localization}}"/>
+                </StackPanel>
+                <Border Grid.Column="1" Classes="hBadge success" VerticalAlignment="Center" IsVisible="{Binding Permissions.IsMicrophoneReady}">
+                  <TextBlock Text="{ReflectionBinding [onboarding.permissions.granted], Source={StaticResource Localization}}"/>
+                </Border>
+                <Button x:Name="OnboardingPermissionSound" Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding Permissions.ShowsSoundSettings}"
+                        Command="{Binding Permissions.OpenSoundSettingsCommand}" Content="{ReflectionBinding [onboarding.mic.soundSettings], Source={StaticResource Localization}}"/>
+              </Grid>
+            </Border>
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel>
+                  <TextBlock Classes="rowTitle" Text="{ReflectionBinding [onboarding.permissions.shortcut.title], Source={StaticResource Localization}}"/>
+                  <TextBlock Classes="rowSubtitle" TextWrapping="Wrap" Text="{ReflectionBinding [onboarding.permissions.shortcut.subtitle], Source={StaticResource Localization}}"/>
+                  <Border Classes="shortcutChip" HorizontalAlignment="Left" Margin="0,8,0,0"><TextBlock Text="{Binding Permissions.Shortcut}"/></Border>
+                </StackPanel>
+                <Border Grid.Column="1" Classes="hBadge" Classes.success="{Binding Permissions.IsShortcutReady}" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Permissions.ShortcutState}"/>
+                </Border>
+              </Grid>
+            </Border>
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Classes="rowTitle" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.done.summary.textDelivery], Source={StaticResource Localization}}"/>
+                <Border Grid.Column="1" Classes="hBadge" Classes.success="{Binding Permissions.IsPasteReady}" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Permissions.DeliveryState}"/>
+                </Border>
+              </Grid>
+            </Border>
+            <Border x:Name="OnboardingPermissionFix" Classes="warningBanner" IsVisible="{Binding Permissions.HasFix}">
+              <StackPanel Spacing="8">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource HwWarningForegroundBrush}" Text="{Binding Permissions.FixText}"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding Permissions.HasFixCommand}">
+                  <SelectableTextBlock FontFamily="monospace" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource HwWarningForegroundBrush}" Text="{Binding Permissions.FixCommand}"/>
+                  <Button x:Name="OnboardingCopyFix" Grid.Column="1" VerticalAlignment="Center" Command="{Binding Permissions.CopyFixCommand}"
+                          Content="{ReflectionBinding [common.copy], Source={StaticResource Localization}}"/>
+                </Grid>
+                <TextBlock IsVisible="{Binding Permissions.IsCopied}" Foreground="{DynamicResource HwWarningForegroundBrush}"
+                           Text="{ReflectionBinding [settings.localApi.action.copied], Source={StaticResource Localization}}"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
 
           <StackPanel x:Name="OnboardingSourceStep" IsVisible="{Binding IsSource}" Spacing="12">

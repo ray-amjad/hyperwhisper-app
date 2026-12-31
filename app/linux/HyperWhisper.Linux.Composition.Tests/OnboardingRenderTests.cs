@@ -17,7 +17,11 @@ static class OnboardingRenderTests
         var modes = new ModeRepository(new ApplicationDb(probe.Services.Paths));
         probe.Expect("a fresh profile opens setup", onboarding.IsVisible, true);
         probe.Expect("a quit half way offers setup again", Settings().Contains("onboarding.pending"), true);
-        await Next(LinuxOnboardingStep.Capabilities);
+        await Next(LinuxOnboardingStep.Permissions);
+        // The box this runs in has no hyperwhisper-input group, so the fix is on screen with its command.
+        probe.Expect("the missing permission shows its fix", probe.Named<Border>("OnboardingPermissionFix").IsEffectivelyVisible,
+            onboarding.Permissions.HasFix);
+        probe.Expect("Continue stays on without it", probe.Named<Button>("OnboardingNext").IsEnabled, true);
         await Next(LinuxOnboardingStep.Source);
         probe.Expect("Continue is off before a source is chosen", probe.Named<Button>("OnboardingNext").IsEnabled, false);
         probe.Named<RadioButton>("OnboardingSourceOwnKey").IsChecked = true;
