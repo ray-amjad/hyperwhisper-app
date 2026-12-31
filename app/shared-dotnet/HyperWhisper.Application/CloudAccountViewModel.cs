@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using HyperWhisper.CloudAccount;
 using HyperWhisper.Platform.Abstractions;
-using uniffi.hyperwhisper_core;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
@@ -117,10 +117,10 @@ public sealed class CloudAccountViewModel : ViewModelBase
         ? resets.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture)
         : null;
     public bool HasDailyReset => !string.IsNullOrEmpty(DailyReset);
-    public bool IsCreditsExhausted => BalanceState == CreditBalanceState.Exhausted;
-    public bool IsCreditsLow => BalanceState == CreditBalanceState.Low;
-    private CreditBalanceState? BalanceState => _balance is null ? null
-        : HyperwhisperCoreMethods.HyperwhisperCloudCreditBalanceState(_balance.CreditsRemaining, _balance.MinutesRemaining);
+    public bool IsCreditsExhausted => CreditWarnings.Exhausted;
+    public bool IsCreditsLow => CreditWarnings.Low;
+    private (bool Exhausted, bool Low) CreditWarnings => _balance is null ? default
+        : SharedCoreBridge.CreditWarnings(_balance.CreditsRemaining, _balance.MinutesRemaining);
     public bool IsLoadingCredits { get => _isLoadingCredits; private set { if (Set(ref _isLoadingCredits, value)) Notify(nameof(ShowCreditsLoading)); } }
     public bool ShowCreditsLoading => IsLoadingCredits && !HasCredits;
     public string? CreditsError { get => _creditsError; private set { if (Set(ref _creditsError, value)) Notify(nameof(HasCreditsError)); } }

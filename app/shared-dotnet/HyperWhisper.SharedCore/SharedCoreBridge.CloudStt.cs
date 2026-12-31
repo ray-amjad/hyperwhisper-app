@@ -324,4 +324,15 @@ public static partial class SharedCoreBridge
             entry.@vendor,
             string.IsNullOrWhiteSpace(entry.@vendorDisplayName) ? entry.@vendorLabel : entry.@vendorDisplayName!,
             entry.@sttProvider);
+
+    /// <summary>The languages AssemblyAI Dictation accepts.</summary>
+    public static IReadOnlyList<string> AssemblyAiDictationLanguages() =>
+        HyperwhisperCoreMethods.AssemblyaiDictationLanguages();
+
+    /// <summary>Whether a Cloud balance is used up, and whether it earns the low-credit warning.</summary>
+    public static (bool Exhausted, bool Low) CreditWarnings(double creditsRemaining, int minutesRemaining)
+    {
+        var state = HyperwhisperCoreMethods.HyperwhisperCloudCreditBalanceState(creditsRemaining, minutesRemaining);
+        return (state == CreditBalanceState.Exhausted, state == CreditBalanceState.Low);
+    }
 }
