@@ -3,12 +3,27 @@ using HyperWhisper.Platform.Abstractions.Audio;
 
 namespace HyperWhisper.Linux.Platform.Audio;
 
-public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
+public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource, ICaptureContinuity
 {
+    public const string MicrophoneLostCode = "audio_microphone_lost";
+    public const string WriteFailedCode = "audio_write_failed";
+
+    // The macOS DeviceAudioRecorder numbers.
+    private const int MaximumFailures = 3;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(500);
+    // PulseAudio delivers about every 20 ms, silence included. A Bluetooth headset can take seconds to begin.
+    private static readonly TimeSpan Stalled = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan NeverStarted = TimeSpan.FromSeconds(10);
+
     private readonly object _gate = new();
     private readonly IPulseAudioApi _api;
     private readonly IAppPaths _paths;
-    private IPulseAudioRecordSession? _session;
+    private readonly PulseMicrophoneFailover? _failover;
+    private AudioRecordingOptions? _options;
+    private PulseCaptureFeed? _feed;
+    private volatile string? _microphoneId;
+    private volatile string? _removedMicrophoneId;
+    private volatile int _attempt;
     private FileStream? _output;
     private Task? _captureTask;
     private volatile bool _stopRequested;
@@ -18,13 +33,15 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
     private PlatformError? _captureError;
     private bool _disposed;
 
-    public PulseAudioRecorder(IAppPaths paths)
-        : this(new PulseAudioApi(), paths)
+    /// <param name="failover">Null ends the recording with its microphone.</param>
+    public PulseAudioRecorder(IAppPaths paths, PulseMicrophoneFailover? failover = null)
+        : this(new PulseAudioApi(), paths, failover)
     {
     }
 
-    internal PulseAudioRecorder(IPulseAudioApi api, IAppPaths paths)
+    internal PulseAudioRecorder(IPulseAudioApi api, IAppPaths paths, PulseMicrophoneFailover? failover = null)
     {
+        _failover = failover;
         _api = api ?? throw new ArgumentNullException(nameof(api));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
     }
@@ -33,6 +50,9 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
 
     /// <summary>Each fragment's peak in dBFS, from the raw samples (#2411).</summary>
     public event EventHandler<double>? BlockPeakDbfs;
+
+    public event EventHandler<AudioInputDevice>? MicrophoneReplaced;
+    public event EventHandler<PlatformError>? CaptureLost;
 
     public bool IsRecording { get; private set; }
     public TimeSpan Duration => _format is null || _format.BytesPerSecond == 0
@@ -94,7 +114,11 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
                 // PcmWaveHeader recomputes the payload length from the file itself.
                 WaveFile.WriteHeader(_output, _format, 0);
                 _output.Position = WaveFile.HeaderSize;
-                _session = opened.Value!;
+                _options = options;
+                _microphoneId = options.DeviceId;
+                _removedMicrophoneId = null;
+                _failover?.Reset();
+                _feed = new PulseCaptureFeed(() => opened, _format.FragmentBytes);
                 _dataBytes = 0;
                 _captureError = null;
                 _stopRequested = false;
@@ -149,42 +173,85 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
         }
     }
 
+    /// <summary>
+    /// The connected microphones may have changed. PulseAudio moves the stream of an unplugged microphone
+    /// to its default source, which can be a sink monitor, so the recorder looks for itself. Runs pactl.
+    /// </summary>
+    public void CheckMicrophone()
+    {
+        if (_failover is { } failover && IsRecording && _microphoneId is { } id && !failover.IsConnected(id))
+            _removedMicrophoneId = id;
+    }
+
     private void CaptureLoop()
     {
         // The record fragsize makes the server deliver every ~20 ms; reading one fragment per call
         // keeps Stop()'s wait on the in-flight read to about one fragment rather than several.
+        var failures = 0;
+        var quiet = NeverStarted;
+        var lastAudio = Environment.TickCount64;
+        var stopBy = 0L;
         try
         {
-            var buffer = new byte[_format!.FragmentBytes];
-            while (!_stopRequested)
+            while (true)
             {
-                var read = _session!.Read(buffer);
-                if (read.IsFailure)
+                var stopping = _stopRequested;
+                // A stop takes what waits and the fragment in flight, and does not follow a live stream.
+                if (stopping && stopBy == 0) stopBy = Environment.TickCount64 + 40;
+                var wait = stopping ? Math.Max(0, stopBy - Environment.TickCount64) : 50;
+                if (!_feed!.TryTake(TimeSpan.FromMilliseconds(wait), out var item))
                 {
-                    _captureError = read.Error;
-                    break;
+                    if (stopping) break;
+                    if (_removedMicrophoneId is { } gone && gone == _microphoneId)
+                    {
+                        if (!Reopen(ref failures)) break;
+                        (quiet, lastAudio) = (Stalled, Environment.TickCount64);
+                    }
+                    else if (_failover is not null && Environment.TickCount64 - lastAudio > quiet.TotalMilliseconds)
+                    {
+                        _failover.Avoid(_microphoneId);
+                        if (!Reopen(ref failures)) break;
+                        (quiet, lastAudio) = (Stalled, Environment.TickCount64);
+                    }
+                    continue;
                 }
 
-                if (read.Value <= 0)
+                if (item.Audio is { } audio)
                 {
-                    break;
+                    // A stream that was moved off its unplugged microphone still delivers.
+                    if (_removedMicrophoneId is { } gone && gone == _microphoneId && !stopping)
+                    {
+                        if (!Reopen(ref failures)) break;
+                        (quiet, lastAudio) = (Stalled, Environment.TickCount64);
+                        continue;
+                    }
+                    Write(audio);
+                    RaiseAudioLevel(CalculateLevel(audio));
+                    RaiseBlockPeak(AudioBlockPeak.Pcm16Dbfs(audio));
+                    if (failures > 0) _failover?.Reset();
+                    failures = 0;
+                    (quiet, lastAudio) = (Stalled, Environment.TickCount64);
+                    continue;
                 }
 
-                _output!.Write(buffer, 0, read.Value);
-                Interlocked.Add(ref _dataBytes, read.Value);
-                RaiseAudioLevel(CalculateLevel(buffer.AsSpan(0, read.Value)));
-                RaiseBlockPeak(AudioBlockPeak.Pcm16Dbfs(buffer.AsSpan(0, read.Value)));
+                if (item.Error is null) break;
+                if (_failover is null)
+                {
+                    _captureError = item.Error;
+                    break;
+                }
+                if (stopping || !Reopen(ref failures)) break;
+                (quiet, lastAudio) = (Stalled, Environment.TickCount64);
             }
         }
-        catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
-            if (!_stopRequested)
-            {
-                _captureError = new PlatformError("audio_capture_failed", "PulseAudio capture stopped unexpectedly.");
-            }
+            _captureError = new PlatformError(WriteFailedCode, "The recording could not be written to disk.");
         }
         finally
         {
+            _feed?.Close(TimeSpan.FromMilliseconds(250));
+            _feed = null;
             try
             {
                 if (_output is not null && _format is not null)
@@ -199,11 +266,57 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
             }
             finally
             {
-                SafeDispose(ref _session);
                 SafeDispose(ref _output);
                 IsRecording = false;
             }
         }
+        if (_captureError is { } error && !_stopRequested) RaiseCaptureLost(error);
+    }
+
+    private void Write(byte[] audio)
+    {
+        _output!.Write(audio, 0, audio.Length);
+        Interlocked.Add(ref _dataBytes, audio.Length);
+    }
+
+    /// <summary>Starts another microphone into the same file. False when the capture is lost for good, or
+    /// the recording is being stopped.</summary>
+    private bool Reopen(ref int failures)
+    {
+        if (++failures > MaximumFailures)
+        {
+            _captureError = new PlatformError(MicrophoneLostCode, "No microphone is available.");
+            return false;
+        }
+        _feed!.Close(TimeSpan.Zero);
+        // The first try is at once, so a dictation loses as little as possible.
+        for (var waited = failures == 1 ? RetryDelay : TimeSpan.Zero; waited < RetryDelay; waited += TimeSpan.FromMilliseconds(20))
+        {
+            if (_stopRequested) return true;
+            Thread.Sleep(20);
+        }
+        _removedMicrophoneId = null;
+        var attempt = ++_attempt;
+        _feed = new PulseCaptureFeed(
+            () => _failover!.Open(_api, _options!, device => OnReopened(attempt, device)), _format!.FragmentBytes);
+        return true;
+    }
+
+    private void OnReopened(int attempt, AudioInputDevice device)
+    {
+        // An open that hung until after the next try is not the microphone in use.
+        if (attempt != _attempt) return;
+        var replaced = _microphoneId != device.Id;
+        _microphoneId = device.Id;
+        if (!replaced) return;
+        foreach (EventHandler<AudioInputDevice> handler in MicrophoneReplaced?.GetInvocationList() ?? [])
+            try { handler(this, device); } catch { }
+    }
+
+    private void RaiseCaptureLost(PlatformError error)
+    {
+        foreach (EventHandler<PlatformError> handler in CaptureLost?.GetInvocationList() ?? [])
+            try { handler(this, error); } catch { }
     }
 
     private void RaiseAudioLevel(float level)
@@ -253,7 +366,6 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
             _disposed = true;
         }
         if (IsRecording || _captureTask is not null) Stop();
-        SafeDispose(ref _session);
         SafeDispose(ref _output);
         GC.SuppressFinalize(this);
     }

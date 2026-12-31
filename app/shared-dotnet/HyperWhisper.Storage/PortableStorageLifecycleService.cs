@@ -64,7 +64,9 @@ public sealed record StorageCleanupResult(
 /// </summary>
 public sealed class PortableStorageLifecycleService
 {
-    private readonly string _recordingsRoot;
+    private readonly IAppPaths _paths;
+    // Read at each use: the user can choose another folder while the app runs.
+    private string _recordingsRoot => NormalizeRoot(_paths.RecordingsDirectory);
     private readonly IPrivateFileService _privateFiles;
     private readonly SemaphoreSlim _operationGate = new(1, 1);
 
@@ -72,7 +74,7 @@ public sealed class PortableStorageLifecycleService
     {
         ArgumentNullException.ThrowIfNull(paths);
         _privateFiles = privateFiles ?? throw new ArgumentNullException(nameof(privateFiles));
-        _recordingsRoot = NormalizeRoot(paths.RecordingsDirectory);
+        _paths = paths;
     }
 
     public async Task<RecordingInventoryResult> InventoryAsync(CancellationToken cancellationToken = default)

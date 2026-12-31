@@ -106,6 +106,9 @@ public sealed class TranscriptionWorkflow : IDisposable
 
     public event EventHandler? Changed;
 
+    /// <summary>How much audio the current or last recording holds.</summary>
+    public TimeSpan RecordedDuration => _recorder.Duration;
+
     public TranscriptionWorkflowSnapshot Snapshot
     {
         get
@@ -250,10 +253,11 @@ public sealed class TranscriptionWorkflow : IDisposable
 
         var duration = _recorder.Duration;
         var stopped = _recorder.Stop();
-        if (stopped.IsFailure)
+        if (stopped.IsFailure && !HasRecordedAudio())
             return await CompleteStopFailureAsync(stopped.Error!, duration, request, operation).ConfigureAwait(false);
 
-        var audioPath = stopped.Value!;
+        // A capture that broke off is transcribed as far as it got.
+        var audioPath = stopped.Value ?? _recorder.RecordingPath!;
         var cancelledAfterStop = false;
         lock (_sync)
         {
@@ -1445,6 +1449,13 @@ public sealed class TranscriptionWorkflow : IDisposable
         };
         TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
         return transcript;
+    }
+
+    private bool HasRecordedAudio()
+    {
+        lock (_sync) if (_cancelRequested) return false;
+        return _recorder.RecordingPath is { } path && File.Exists(path)
+            && CanonicalPcmWave.InspectAndRepair(path, repair: true).IsSuccess;
     }
 
     /// <summary>

@@ -1722,6 +1722,7 @@
               <ComboBoxItem Tag="LeftAlt" Content="{ReflectionBinding [keyboard.leftAlt], Source={StaticResource Localization}}"/>
               <ComboBoxItem Tag="RightAlt" Content="{ReflectionBinding [keyboard.rightAlt], Source={StaticResource Localization}}"/>
               <ComboBoxItem Tag="Shift" Content="{ReflectionBinding [keyboard.shift], Source={StaticResource Localization}}"/>
+              <ComboBoxItem Tag="Control" Content="Ctrl"/>
             </ComboBox>
           </Grid>
           <Grid ColumnDefinitions="*,200" Margin="0,14,0,0" IsVisible="{Binding Settings.PushToTalkUsesCustomShortcut}">

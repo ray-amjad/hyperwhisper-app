@@ -17,8 +17,16 @@ internal interface IShortcutInterferenceSource
     void SetInterferenceArmed(bool armed);
 }
 
-public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortcutInterferenceSource
+/// <summary>Tells whether a registered key stays away from the app in front.</summary>
+public interface IGrabbingShortcutService
 {
+    bool GrabsKeys { get; }
+}
+
+public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortcutInterferenceSource, IGrabbingShortcutService
+{
+    /// <summary>True on X11. evdev only listens.</summary>
+    public bool GrabsKeys => _x11 is not null;
     private readonly object _gate = new();
     private readonly IEvdevSourceFactory _sourceFactory;
     private readonly IGlobalShortcutDiagnostics? _diagnostics;

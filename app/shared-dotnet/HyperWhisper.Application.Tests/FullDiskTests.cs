@@ -34,7 +34,7 @@ static class FullDiskTests
             ("a trimmed copy no save could name is deleted", () => TrimmedCopyUnsaved(root)),
             ("the WAV stays until the row that names its M4A copy is saved", () => TransformedCopyUnsaved(root)),
             ("a cancel on a full disk deletes the recording", () => CancelOnFullDisk(root)),
-            ("a capture that broke off keeps what was said", () => CaptureBrokeOff(root, full: false)),
+            ("a capture that broke off is transcribed as far as it got", () => CaptureBrokeOff(root, full: false)),
             ("a capture that broke off on a full disk keeps what was said", () => CaptureBrokeOff(root, full: true)),
             ("a capture that broke off without audio reports only its error", () => CaptureWithoutAudio(root)),
             ("a cancel after the capture broke off deletes the recording", () => CancelAfterCaptureBrokeOff(root)),
@@ -327,15 +327,18 @@ static class FullDiskTests
         app.Store.Full = full;
         var recording = app.NextRecording();
         var result = await app.DictateAsync();
+        if (!full)
+        {
+            Check(result.IsSuccess && app is { Transcribed: 1, Pasted: 1 }
+                && (await app.RowsAsync()) is [{ Status: TranscriptStatus.Completed }], "a capture that broke off was not transcribed");
+            return;
+        }
         Check(!result.IsSuccess && File.Exists(recording), "a capture that broke off lost what was recorded");
         Check(result.Failure!.Message.Contains("was kept", StringComparison.Ordinal), $"the message is '{result.Failure.Message}'");
         app.Store.Full = false;
         app.Recorder.Failure = null;
-        if (full)
-        {
-            app.NextRecording();
-            Check((await app.DictateAsync()).IsSuccess, "the next dictation failed");
-        }
+        app.NextRecording();
+        Check((await app.DictateAsync()).IsSuccess, "the next dictation failed");
         var row = (await app.RowsAsync()).Single(item => item.AudioFilePath == recording);
         Check(row.Status == TranscriptStatus.Failed && CanonicalPcmWave.InspectAndRepair(recording, repair: false).IsSuccess,
             "the kept recording has no failed row or no valid header");

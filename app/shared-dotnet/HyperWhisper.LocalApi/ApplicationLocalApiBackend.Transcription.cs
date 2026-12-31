@@ -94,7 +94,7 @@ public sealed partial class ApplicationLocalApiBackend
         var extension = Path.GetExtension(upload.FileName);
         if (extension.Length > 12 || extension.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '.')) extension = ".audio";
         if (convert) extension = ConversionStagingExtension;
-        var path = Path.Combine(_recordingsDirectory, $"local-api-{Guid.NewGuid():N}{extension}");
+        var path = Path.Combine(_paths.RecordingsDirectory, $"local-api-{Guid.NewGuid():N}{extension}");
         var written = _privateFiles.WriteAllBytesAtomically(path, upload.Content.Span);
         if (written.IsFailure) throw new InvalidOperationException("The uploaded audio could not be staged privately.");
         // Once converted, `path` is the WAV; the staged upload stays ours to delete.

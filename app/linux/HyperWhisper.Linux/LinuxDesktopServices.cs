@@ -8,6 +8,7 @@ using HyperWhisper.Linux.Platform.SystemIntegration;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
+using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.Telemetry;
 using HyperWhisper.Diagnostics;
@@ -29,7 +30,9 @@ internal sealed partial class LinuxDesktopServices : IDisposable
     {
         Telemetry = telemetry ?? new LinuxSentryService();
         _ownsTelemetry = telemetry is null;
-        Paths = new LinuxAppPaths();
+        var paths = new LinuxAppPaths();
+        Paths = paths;
+        RecordingFolder = new LinuxRecordingFolder(paths);
         TextLog = new DiagnosticTextLog(Path.Combine(Paths.LogsDirectory, "diagnostics"));
         PrivateFiles = new LinuxPrivateFileService();
         CredentialStore = new LinuxCredentialStore();
@@ -37,7 +40,11 @@ internal sealed partial class LinuxDesktopServices : IDisposable
         GlobalShortcuts = new LinuxGlobalShortcutService();
         PushToTalk = new LinuxPushToTalkMonitor();
         AudioDevices = new PulseAudioInputDeviceService();
-        AudioRecorder = new PulseAudioRecorder(Paths);
+        // A device list of its own: the shared one tells the app about every change it finds.
+        var connected = new PulseAudioInputDeviceService();
+        var recorder = new PulseAudioRecorder(Paths, new PulseMicrophoneFailover(
+            connected.GetAvailableDevices, MicrophoneSelection.AutomaticPick));
+        AudioRecorder = recorder;
         // #1005: the Silero ONNX session maps libonnxruntime (+17 MB RSS), so it loads when a batch
         // trim first needs it, not at startup.
         var detector = new LazySileroVoiceActivityDetector(
@@ -57,11 +64,13 @@ internal sealed partial class LinuxDesktopServices : IDisposable
         MicrophoneVolume = new LinuxMicrophoneVolumeService();
         MicrophoneKeepWarm = new LinuxMicrophoneKeepWarmService();
         AudioDeviceWatcher = new PulseAudioDeviceWatcher();
+        AudioDeviceWatcher.DevicesMayHaveChanged += (_, _) => recorder.CheckMicrophone();
         SoundEffects = new LinuxSoundEffectsService();
         AudioEnvironment = new LinuxAudioEnvironmentService();
     }
 
     public IAppPaths Paths { get; }
+    public LinuxRecordingFolder RecordingFolder { get; }
     /// <summary>The readable log that Export Logs hands to support.</summary>
     public DiagnosticTextLog TextLog { get; }
     /// <summary>The transport for reading announced versions. Null uses the network; the test harness

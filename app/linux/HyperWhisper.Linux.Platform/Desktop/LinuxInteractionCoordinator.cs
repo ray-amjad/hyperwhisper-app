@@ -1,3 +1,4 @@
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
 
@@ -42,6 +43,9 @@ public sealed class InteractionDurationLimitReachedEventArgs(TimeSpan limit) : E
 
 public sealed record InteractionStopOutcome(PlatformResult Result, bool RestoreClipboard = true)
 {
+    /// <summary>The user ended it, so it is neither a result nor a failure.</summary>
+    public bool Cancelled { get; init; }
+
     /// <summary>
     /// The restore is only for a paste, whose text is already in the app. Text that was only copied
     /// (auto-paste off, no target, focus moved) stays on the clipboard until the user pastes it, as on macOS.
@@ -75,12 +79,19 @@ public interface IInteractionRecordingSession
     ValueTask<InteractionStopOutcome> StopDictationAsync(LinuxInteractionCoordinator coordinator,
         CancellationToken cancellationToken) => StopAsync(cancellationToken);
     ValueTask CancelAsync(CancellationToken cancellationToken = default);
+    /// <summary>Ends the transcription of the recording that is being stopped, and nothing else. It does
+    /// not wait. False when no recording is being stopped.</summary>
+    bool CancelProcessing() => false;
     async ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
     {
         await CancelAsync(cancellationToken);
         return true;
     }
     void DismissCancelConfirmation() { }
+    /// <summary>"Cancel recording?" is showing.</summary>
+    bool IsConfirmingCancel => false;
+    /// <summary>The capture ended by itself, with the reason. Raised on any thread.</summary>
+    event EventHandler<PlatformError>? CaptureLost { add { } remove { } }
 }
 
 internal interface IInteractionDurationScheduler
@@ -128,6 +139,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public const string CancelActionName = "cancel-transcription";
     public const string ChangeModeActionName = "change-mode";
     public const string SessionCancelActionName = "session-cancel-transcription";
+    public const string ConfirmCancelActionName = "confirm-cancel-transcription";
+    private static readonly NamedShortcut ConfirmCancel = new(ConfirmCancelActionName, new(ShortcutModifiers.None, new("Enter")));
 
     private readonly IGlobalShortcutService _shortcuts;
     private readonly IPushToTalkMonitor _pushToTalk;
@@ -150,6 +163,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private bool _paused;
     private bool _pushToTalkDown;
     private bool _sessionCancelArmed;
+    private volatile bool _confirmCancelArmed;
+    private volatile bool _startQueued;
     private long _sessionCancelGeneration;
     private bool _disposed;
 
@@ -199,6 +214,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed += OnPushToTalkPressed;
         _pushToTalk.Released += OnPushToTalkReleased;
         _pushToTalk.Interfered += OnPushToTalkInterfered;
+        _recording.CaptureLost += OnCaptureLost;
     }
 
     /// <summary>macOS <c>maxRecordingDurationSeconds</c>' default: one hour.</summary>
@@ -331,6 +347,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
 
     private IReadOnlyDictionary<string, PlatformResult> RegisterShortcuts(IReadOnlyList<NamedShortcut> bindings)
     {
+        if (_confirmCancelArmed) bindings = [.. bindings, ConfirmCancel];
         var registered = _shortcuts.RegisterShortcuts(bindings);
         if (_paused) _shortcuts.Clear();
         return registered;
@@ -479,6 +496,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _heldActions.Remove(args.Name);
             return;
         }
+        if (args.Name == ConfirmCancelActionName)
+        {
+            var confirmed = _session;
+            Dispatch(token => _recording.IsConfirmingCancel ? ConfirmCancelCoreAsync(confirmed, token) : ValueTask.CompletedTask);
+            return;
+        }
         DictationEvent? input = args.Name switch
         {
             ToggleActionName => DictationEvent.ToggleDown,
@@ -486,6 +509,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             ChangeModeActionName => DictationEvent.ChangeModePressed,
             _ => null,
         };
+        if (input == DictationEvent.ToggleDown && _startQueued)
+        {
+            // Pressed again before the microphone was open: the user wants it to end.
+            AfterStart(DictationEvent.ToggleDown, toggleHeld: false);
+            return;
+        }
         // The toggle key was just added to the held set; the press itself sees it as not held yet.
         if (input is { } pressed)
             Perform(
@@ -523,13 +552,18 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             switch (effect.Action)
             {
                 case DictationAction.StartBatch:
-                    Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
+                    _startQueued = true;
+                    Dispatch(async token =>
+                    {
+                        try { await StartCoreAsync(InteractionRecordingKind.Batch, token); }
+                        finally { _startQueued = false; }
+                    });
                     break;
                 case DictationAction.StopRecording:
                     Dispatch(StopCoreAsync);
                     break;
                 case DictationAction.RequestCancel:
-                    Dispatch(token => CancelCoreAsync(session, recordingOnly, token));
+                    DispatchCancel(session, recordingOnly);
                     break;
                 case DictationAction.ChangeMode:
                     Dispatch(ChangeModeCoreAsync);
@@ -545,6 +579,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
+    // The stop holds the operation until its text is in the app, so a cancel of it cannot wait for its turn.
+    private void DispatchCancel(DictationSession? session, bool recordingOnly) => _dispatcher.Post(() =>
+    {
+        if (session is { StopStarted: true } && _recording.CancelProcessing()) return;
+        _ = RunGuardedAsync(token => CancelCoreAsync(session, recordingOnly, token));
+    });
+
     private static PlatformError ErrorFor(DictationError error) => error switch
     {
         DictationError.RecordingDurationLimit => new("interaction.recording_duration_limit_reached", "Recording stopped after reaching the 20-minute safety limit."),
@@ -557,7 +598,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     private static bool IsInteractionAction(string name) => name is
-        ToggleActionName or CancelActionName or ChangeModeActionName or SessionCancelActionName;
+        ToggleActionName or CancelActionName or ChangeModeActionName or SessionCancelActionName or ConfirmCancelActionName;
 
     private void OnPushToTalkPressed(object? sender, EventArgs args)
     {
@@ -571,14 +612,31 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private void OnPushToTalkReleased(object? sender, EventArgs args)
     {
         _pushToTalkDown = false;
-        if (_started) Perform(Decide(DictationEvent.PttUp, _heldActions.Contains(ToggleActionName)));
+        if (_started) EndPushToTalk(DictationEvent.PttUp);
     }
 
     private void OnPushToTalkInterfered(object? sender, EventArgs args)
     {
         _pushToTalkDown = false;
-        if (_started) Perform(Decide(DictationEvent.PttInterfered, _heldActions.Contains(ToggleActionName)));
+        if (_started) EndPushToTalk(DictationEvent.PttInterfered);
     }
+
+    /// <summary>A start can wait seconds for a microphone after sleep. A key let go meanwhile ends the
+    /// recording as soon as it began; nothing else would.</summary>
+    private void EndPushToTalk(DictationEvent input)
+    {
+        var toggleHeld = _heldActions.Contains(ToggleActionName);
+        if (_startQueued) AfterStart(input, toggleHeld);
+        else Perform(Decide(input, toggleHeld));
+    }
+
+    /// <summary>Decides when the start is over. A start that failed leaves nothing to end.</summary>
+    private void AfterStart(DictationEvent input, bool toggleHeld) => _dispatcher.Post(async () =>
+    {
+        await _operation.WaitAsync();
+        _operation.Release();
+        if (!_disposed && _recording.HasOpenSession) Perform(Decide(input, toggleHeld));
+    });
 
     private void Dispatch(Func<CancellationToken, ValueTask> operation)
     {
@@ -658,6 +716,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task CancelRecordingAsync(CancellationToken cancellationToken = default)
     {
         var session = _session;
+        if (session is { StopStarted: true } && _recording.CancelProcessing()) return Task.CompletedTask;
         return RunGuardedAsync(token => CancelCoreAsync(session, recordingOnly: false, token), cancellationToken);
     }
 
@@ -667,7 +726,27 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         return RunGuardedAsync(token => ConfirmCancelCoreAsync(session, token), cancellationToken);
     }
 
-    public void DismissCancelConfirmation() => _recording.DismissCancelConfirmation();
+    public void DismissCancelConfirmation()
+    {
+        _recording.DismissCancelConfirmation();
+        SetConfirmCancelArmed(false);
+    }
+
+    /// <summary>Enter answers "Cancel recording?" (macOS), while it shows. Only where a grab keeps the key
+    /// from the app in front: there, Enter could send a half-written message.</summary>
+    private void SetConfirmCancelArmed(bool armed)
+    {
+        armed &= _shortcuts is IGrabbingShortcutService { GrabsKeys: true } && IsSessionCancelArmed();
+        if (_confirmCancelArmed == armed) return;
+        _confirmCancelArmed = armed;
+        _heldActions.Remove(ConfirmCancelActionName);
+        var desired = Bindings(_configuration, IsSessionCancelArmed());
+        var registered = RegisterShortcuts(desired);
+        if (!armed || registered.TryGetValue(ConfirmCancelActionName, out var enter) && enter.IsSuccess) return;
+        // Another app has the key. The shortcuts that worked before come back without it.
+        _confirmCancelArmed = false;
+        _ = RegisterShortcuts(desired);
+    }
 
     private async Task RunGuardedAsync(
         Func<CancellationToken, ValueTask> action,
@@ -733,11 +812,15 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private async ValueTask StopCoreAsync(CancellationToken cancellationToken,
         Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop)
     {
-        DisarmSessionCancel();
         DisarmDurationLimit();
+        SetConfirmCancelArmed(false);
         // Only a live recording can be stopped. A stop that waited behind the one that ended its recording
         // finds none, or another job: a waiting file import starts as soon as the dictation is done.
-        if (!_recording.HasOpenSession || _recording.IsProcessing) return;
+        if (!_recording.HasOpenSession || _recording.IsProcessing)
+        {
+            DisarmSessionCancel();
+            return;
+        }
         var session = _session;
         if (session is not null)
         {
@@ -760,11 +843,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
         finally
         {
+            // Escape stops the transcription too (macOS), so it is given back only here.
+            DisarmSessionCancel();
             EndDictationSession();
             _textInjection.EndSession();
             _pushToTalk.ResetToIdle();
         }
-        if (session?.ApiCancelRequested == true)
+        if (session?.ApiCancelRequested == true || outcome.Cancelled)
             _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
         else if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
         if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
@@ -785,7 +870,11 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         var cancelled = false;
         try
         {
-            if (!await _recording.RequestCancelAsync(cancellationToken)) return;
+            if (!await _recording.RequestCancelAsync(cancellationToken))
+            {
+                SetConfirmCancelArmed(_recording.IsConfirmingCancel);
+                return;
+            }
             cancelled = true;
         }
         finally
@@ -888,8 +977,10 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             ++_sessionCancelGeneration;
             if (!_sessionCancelArmed) return;
             _sessionCancelArmed = false;
+            _confirmCancelArmed = false;
         }
         _heldActions.Remove(SessionCancelActionName);
+        _heldActions.Remove(ConfirmCancelActionName);
         var idle = Bindings(_configuration);
         var registered = RegisterShortcuts(idle);
         if (FirstRegistrationFailure(idle, registered) is null) return;
@@ -982,6 +1073,25 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         finally { _operation.Release(); }
     }
 
+    private void OnCaptureLost(object? sender, PlatformError error)
+    {
+        try { _dispatcher.Post(() => _ = StopAfterCaptureLossAsync(error)); }
+        catch { /* As for the duration limit. */ }
+    }
+
+    /// <summary>Says why, and transcribes what was recorded: waiting for the user to press Stop would
+    /// lose every word said meanwhile.</summary>
+    private async Task StopAfterCaptureLossAsync(PlatformError error)
+    {
+        // The start may still be finishing; it holds the operation.
+        await RunGuardedAsync(async token =>
+        {
+            if (_session is null || !_recording.IsActive || _recording.IsProcessing) return;
+            RaiseFailure(error);
+            await StopCoreAsync(token);
+        }, CancellationToken.None);
+    }
+
     private void DisarmDurationLimit()
     {
         IDisposable? durationLimit;
@@ -1006,6 +1116,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed -= OnPushToTalkPressed;
         _pushToTalk.Released -= OnPushToTalkReleased;
         _pushToTalk.Interfered -= OnPushToTalkInterfered;
+        _recording.CaptureLost -= OnCaptureLost;
         _shortcuts.Clear();
         _pushToTalk.Reset();
         _textInjection.EndSession();
