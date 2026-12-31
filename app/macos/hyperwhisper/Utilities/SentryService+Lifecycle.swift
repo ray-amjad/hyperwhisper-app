@@ -273,3 +273,44 @@ extension SentryService {
         #endif
     }
 }
+
+#if canImport(Sentry) && DEBUG
+/// THROWAWAY PROBE, never merged: which 5xx answers does the real SDK report?
+final class ProbeAnswers503: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.path == "/probe" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let answer = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: "HTTP/1.1", headerFields: [:])!
+        client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("{}".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+enum SentryTargetProbe {
+    static func hostsReported(targets: [Any]) async throws -> [String] {
+        let seen = NSMutableArray()
+        let lock = NSLock()
+        SentrySDK.start { options in
+            options.dsn = "https://0123456789abcdef0123456789abcdef@127.0.0.1/1"
+            options.enableCaptureFailedRequests = true
+            options.enableAutoSessionTracking = false
+            options.failedRequestTargets = targets
+            options.beforeSend = { event in
+                lock.lock(); seen.add(event.request?.url ?? "no url"); lock.unlock()
+                return nil
+            }
+        }
+        URLProtocol.registerClass(ProbeAnswers503.self)
+        for host in ["transcribe-prod-v2.hyperwhisper.com", "www.hyperwhisper.com", "api.openai.com", "my-server.example"] {
+            _ = try await URLSession.shared.data(for: URLRequest(url: URL(string: "https://\(host)/probe")!))
+        }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        URLProtocol.unregisterClass(ProbeAnswers503.self)
+        SentrySDK.close()
+        lock.lock(); defer { lock.unlock() }
+        return seen.compactMap { $0 as? String }.sorted()
+    }
+}
+#endif

@@ -259,4 +259,13 @@ struct SentryRedactionTests {
             #expect(!watched(url), "\(url)")
         }
     }
+
+    /// THROWAWAY PROBE, never merged.
+    @Test func probeTheRealSDK() async throws {
+        let old = try await SentryTargetProbe.hostsReported(targets: [#"^(?!https?://(127\.0\.0\.1|localhost|\[?::1\]?)(:|/|$)).*"#])
+        let new = try await SentryTargetProbe.hostsReported(targets: SentryRedaction.failedRequestTargets)
+        print("PROBE old=\(old) new=\(new)")
+        #expect(old.isEmpty, "PROBE old=\(old)")
+        #expect(new == ["https://transcribe-prod-v2.hyperwhisper.com/probe", "https://www.hyperwhisper.com/probe"], "PROBE new=\(new)")
+    }
 }
