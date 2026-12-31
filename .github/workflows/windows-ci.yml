@@ -213,7 +213,7 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.ModesAndModels.Tests -c Release
 
       # ----------------------------------------------------------------
-      # 6i. History rows and imported files
+      # 6j. History rows and imported files
       # ----------------------------------------------------------------
       # Compiles the files that need no window, on a real database and real files.
       - name: Run history and file tests
