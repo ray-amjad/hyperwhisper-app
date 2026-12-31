@@ -1034,6 +1034,9 @@ public partial class MainWindow
             anchor = new LinuxRecordingOverlayWindow(new LinuxRecordingOverlayViewModel(),
                 new InMemoryOverlayPlacementStore());
             anchor.Show();
+            // A user can only drag an overlay that is already on screen: let its own first placement
+            // arrive before it is moved, or the toast still anchors on that placement.
+            await ToastSettledAsync(anchor);
             anchor.Position = new PixelPoint(work.X, work.Y);
             await ToastSettledAsync(anchor);
             toast.DismissImmediately();
