@@ -110,7 +110,8 @@ public sealed record CloudTranscript(
     string Text,
     double? CreditsRemaining,
     double? Cost,
-    string? RawProvider);
+    string? RawProvider,
+    string? DetectedLanguage = null);
 
 public sealed record CloudTranscriptionResult(
     CloudTranscript? Transcript,

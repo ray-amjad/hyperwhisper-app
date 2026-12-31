@@ -202,6 +202,7 @@ var tests = new (string Name, Func<Task> Run)[]
     }),
     ("silent Cloud requests preserve only credits actually charged", TestSilentCloudChargeAsync),
     ("single-shot providers use Rust request and response contracts", TestSingleShotProvidersAsync),
+    ("the language a provider heard reaches the transcript", TestDetectedLanguageAsync),
     ("Dictation uses one request, validates audio, and never falls back", TestDictationAsync),
     ("multi-step providers execute upload poll parse and cleanup flows", TestMultiStepProvidersAsync),
     ("AssemblyAI STT-3.7 keeps the 1,000 keyterm cap and medical sends domain medical-v1", TestAssemblyAiStt37CreateRequestAsync),
@@ -553,6 +554,30 @@ static async Task TestSilentCloudChargeAsync()
             Assert.Equal(1, result.Attempts);
             Assert.Equal(CloudTranscriptionErrorCode.NoSpeech, result.Failure!.Code);
             Assert.True(result.Failure.CreditsCharged == (credits > 0 ? credits : (double?)null));
+        }
+    }
+    finally { File.Delete(audio); }
+}
+
+// With automatic language the answer says which one was heard. Filler words are chosen by it.
+static async Task TestDetectedLanguageAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var (body, expected) in new[]
+        {
+            ("{\"text\":\"um hello\",\"language\":\"english\"}", "english"),
+            ("{\"text\":\"um hello\",\"language_code\":\"eng\"}", "eng"),
+            ("{\"text\":\"um hello\",\"language\":null}", null),
+            ("{\"text\":\"um hello\"}", null),
+        })
+        {
+            using var service = new CloudTranscriptionService(
+                new RecordingHandler((_, _) => Json(body)), new StaticCredentials(), Sharing);
+            var result = await service.TranscribeAsync(new(
+                CloudTranscriptionProvider.HyperWhisperCloud, audio, "", BaseUrl: "https://routing.test"));
+            Assert.Equal(expected, result.Transcript!.DetectedLanguage);
         }
     }
     finally { File.Delete(audio); }

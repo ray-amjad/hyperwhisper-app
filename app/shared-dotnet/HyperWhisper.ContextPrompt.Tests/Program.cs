@@ -48,6 +48,7 @@ try
     Assert.True(legacy.WasCalled);
 
     Console.WriteLine("PASS workflow carries application context and preserves legacy processors");
+    await DeliveryTextTests.RunAsync(audioPath);
     return 0;
 }
 finally
@@ -151,6 +152,12 @@ sealed class UnusedRecorder : IAudioRecorder
 
 static class Assert
 {
+    public static void Equal<T>(T expected, T actual)
+    {
+        if (!EqualityComparer<T>.Default.Equals(expected, actual))
+            throw new InvalidOperationException($"Expected '{expected}', got '{actual}'.");
+    }
+
     public static void True(bool condition, string? message = null)
     {
         if (!condition) throw new InvalidOperationException(message ?? "Expected true.");

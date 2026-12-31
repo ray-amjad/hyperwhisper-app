@@ -142,6 +142,7 @@ internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, 
                 ? PortableTranscriptionResult.Success(result.Text!, DisplayNameForRuntime(result.Runtime, preference)) with
                 {
                     Timestamps = MapTimestamps(result.Timestamps),
+                    DetectedLanguage = result.DetectedLanguage,
                 }
                 : MapFailure(result, preference.DisplayName);
         }

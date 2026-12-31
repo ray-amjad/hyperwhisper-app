@@ -137,7 +137,8 @@ public sealed class CloudTranscriptionService : IDisposable
                     await TranscribeGeminiAsync(coreParams, request.Provider, state, cancellationToken).ConfigureAwait(false),
                 _ => await TranscribeSingleShotAsync(coreParams, request.Provider, state, cancellationToken).ConfigureAwait(false),
             };
-            return CloudTranscriptionResult.Success(ToPublic(transcript), state.Attempts);
+            return CloudTranscriptionResult.Success(
+                ToPublic(transcript) with { DetectedLanguage = state.DetectedLanguage }, state.Attempts);
         }
         catch (OperationCanceledException)
         {
@@ -360,6 +361,7 @@ public sealed class CloudTranscriptionService : IDisposable
             state,
             cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        state.DetectedLanguage = ReadDetectedLanguage(response.@body);
         return ParseSingleResponse(provider, response, parameters.vocabulary);
     }
 
@@ -710,6 +712,26 @@ public sealed class CloudTranscriptionService : IDisposable
         _ => throw new ArgumentOutOfRangeException(nameof(provider)),
     };
 
+    /// <summary>
+    /// The language a success answer names. The core's transcript does not carry it, so it is read from
+    /// the body here, as macOS does for HyperWhisper Cloud. Anything unreadable is "not said".
+    /// </summary>
+    internal static string? ReadDetectedLanguage(byte[] body)
+    {
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(body);
+            if (json.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            foreach (var name in (string[])["language", "language_code"])
+                if (json.RootElement.TryGetProperty(name, out var value)
+                    && value.ValueKind == System.Text.Json.JsonValueKind.String
+                    && value.GetString()?.Trim() is { Length: > 0 } language)
+                    return language;
+        }
+        catch (System.Text.Json.JsonException) { }
+        return null;
+    }
+
     private static CloudTranscript ToPublic(HwTranscript value) =>
         new(value.@text, value.@creditsRemaining, value.@cost, value.@rawProvider);
 
@@ -789,6 +811,7 @@ public sealed class CloudTranscriptionService : IDisposable
     private sealed class ExecutionState
     {
         public int Attempts { get; set; }
+        public string? DetectedLanguage { get; set; }
     }
 
     private sealed class CloudFailureException(CloudTranscriptionFailure failure) : Exception(failure.Message)
