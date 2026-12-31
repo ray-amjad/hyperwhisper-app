@@ -414,4 +414,28 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Átírási hiba</value>
   </data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Kész</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Nem lehet újrapróbálni: Audio fájl nem található</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Perc</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Óra</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Nap</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Következő ellenőrzés: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Következő ellenőrzés: most</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Vágott</value>
+  </data>
 </root>

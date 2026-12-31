@@ -284,7 +284,8 @@ static partial class ImportDuringOtherJobTests
                 audioRetention: keepAudio ? null : new CompletedAudioRetention(
                     () => false, new PortableStorageLifecycleService(paths, new UnixPrivateFiles())),
                 audioPreprocessor: keepAudio ? null : new PortableWaveVoiceActivityTrimmer(
-                    new EveryOtherWindow(), minimumDurationSeconds: 1));
+                    new EveryOtherWindow(), minimumDurationSeconds: 1),
+                retryAudioImport: new DurableAudioImportService(new UnixPrivateFiles(), paths, normalizer: normalizer));
             workflow.RefreshDevices();
             var gate = lane ? new FileJobGate() : null;
             var files = lane ? workflow.CreateFileLane() : workflow;

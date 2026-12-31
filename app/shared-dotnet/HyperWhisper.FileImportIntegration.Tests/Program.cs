@@ -67,6 +67,9 @@ try
         ("a file that fails during a dictation says so after it", () => ImportDuringOtherJobTests.FileFailureIsShownAfterTheDictation(root)),
         ("a second file asks before it replaces the first", () => ImportDuringOtherJobTests.SecondFileAsksFirst(root)),
         ("the gate runs one file job at a time", ImportDuringOtherJobTests.GateStartsOneJobAtATime),
+        ("Retry With makes a new row and keeps the first", () => ImportDuringOtherJobTests.RetryWithMakesANewRow(root)),
+        ("Retry With converts for a mode that reads WAV only", () => ImportDuringOtherJobTests.RetryWithConvertsForAWaveOnlyMode(root)),
+        ("Retry With says why it cannot start", () => ImportDuringOtherJobTests.RetryWithSaysWhyItCannotStart(root)),
         ("with Keep audio off a completed import leaves no app-owned audio",
             () => ImportedAudioRetentionTests.CompletedImportLeavesNoAudio(root)),
     };

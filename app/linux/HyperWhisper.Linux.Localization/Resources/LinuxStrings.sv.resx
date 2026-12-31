@@ -414,4 +414,28 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptionsfel</value>
   </data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Klar</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Kan inte försöka igen: Ljudfilen hittades inte</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuter</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Timmar</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Dagar</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Nästa kontroll: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Nästa kontroll: nu</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Trimmad</value>
+  </data>
 </root>

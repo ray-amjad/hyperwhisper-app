@@ -414,4 +414,28 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Eroare de transcriere</value>
   </data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Gata</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Nu se poate reîncerca: Fișier audio nu a fost găsit</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minute</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Ore</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Zile</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Următoarea verificare: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Următoarea verificare: acum</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Scurtat</value>
+  </data>
 </root>

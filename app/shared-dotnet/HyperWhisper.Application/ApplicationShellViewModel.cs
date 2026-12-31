@@ -70,6 +70,29 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         LocalApi = new LocalApiSettingsViewModel(Settings);
         Shortcuts = new ShortcutsSettingsViewModel(Settings);
         Appearance = new AppearanceSettingsViewModel(Settings);
+        TranscriptionWorkflowRequest RetryRequest(Transcript item, Mode? retryMode) => new(
+            Language: retryMode?.Language ?? Settings.Language,
+            ModeName: retryMode?.Name ?? item.Mode,
+            ModeId: retryMode?.Id ?? item.ModeId,
+            SelectedMode: retryMode,
+            Vocabulary: Vocabulary.Items.Select(term => term.Word).ToArray(),
+            VocabularyReplacements: BuildVocabularyReplacements(),
+            OutputOptions: BuildOutputOptions(retryMode),
+            PasteResultText: Settings.PasteResultText,
+            StoreWordTimestamps: Settings.StoreWordTimestamps);
+        // Asked before a row changes or audio is copied.
+        async Task<PortableTranscriptionResult> AsFileJob(
+            Func<CancellationToken, Task<PortableTranscriptionResult>> run, CancellationToken token)
+        {
+            if (FileJobs is null) return await run(token);
+            if (await FileJobs.BeginAsync() is not { } ticket)
+                return PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.InvalidRequest, string.Empty)
+                    with { WorkflowErrorCode = TranscriptionWorkflow.BusyErrorCode };
+            using var job = CancellationTokenSource.CreateLinkedTokenSource(token, ticket.Token);
+            try { return await run(job.Token); }
+            finally { FileJobs.End(ticket); }
+        }
+        var retries = fileLane ?? transcriptionWorkflow;
         History = new HistoryViewModel(
             historyRepository,
             playback,
@@ -82,23 +105,10 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 ?? Modes.Items.FirstOrDefault(mode => string.Equals(mode.Name, item.Mode, StringComparison.OrdinalIgnoreCase))
                 ?? Modes.Items.FirstOrDefault(mode => mode.IsDefault)
                 ?? Modes.Selected;
-            // Asked before the row changes at all.
-            var ticket = FileJobs is null ? null : await FileJobs.BeginAsync();
-            if (FileJobs is not null && ticket is null) return PortableTranscriptionResult.Failed(
-                PortableTranscriptionErrorCode.InvalidRequest, string.Empty) with { WorkflowErrorCode = TranscriptionWorkflow.BusyErrorCode };
-            using var job = CancellationTokenSource.CreateLinkedTokenSource(token, ticket?.Token ?? CancellationToken.None);
-            try { return await (fileLane ?? transcriptionWorkflow!).RetryTranscriptAsync(item.Id, new(
-                Language: retryMode?.Language ?? Settings.Language,
-                ModeName: retryMode?.Name ?? item.Mode,
-                ModeId: retryMode?.Id ?? item.ModeId,
-                SelectedMode: retryMode,
-                Vocabulary: Vocabulary.Items.Select(term => term.Word).ToArray(),
-                VocabularyReplacements: BuildVocabularyReplacements(),
-                OutputOptions: BuildOutputOptions(retryMode),
-                PasteResultText: Settings.PasteResultText,
-                StoreWordTimestamps: Settings.StoreWordTimestamps), job.Token); }
-            finally { if (ticket is not null) FileJobs!.End(ticket); }
-        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow)
+            return await AsFileJob(job => retries!.RetryTranscriptAsync(item.Id, RetryRequest(item, retryMode), job), token);
+        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow,
+            retryInNewRow: retries is null ? null : (item, mode, rowAdded, token) =>
+                AsFileJob(job => retries.TranscribeCopyAsync(item, RetryRequest(item, mode), rowAdded, job), token))
         { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);

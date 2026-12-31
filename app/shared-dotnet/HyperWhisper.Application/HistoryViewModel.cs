@@ -22,6 +22,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private readonly IAudioPlaybackService? _playback;
     private readonly Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? _retry;
     private readonly Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? _retryWithMode;
+    private readonly Func<Transcript, Mode, Action<Guid>, CancellationToken, Task<PortableTranscriptionResult>>? _retryInNewRow;
     private readonly ITextInjectionService? _textInjection;
     private readonly TranscriptionWorkflow? _workflow;
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
@@ -57,8 +58,10 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? retryWithMode = null,
         IEnumerable<Mode>? retryModes = null,
         ITextInjectionService? textInjection = null,
-        TranscriptionWorkflow? workflow = null)
+        TranscriptionWorkflow? workflow = null,
+        Func<Transcript, Mode, Action<Guid>, CancellationToken, Task<PortableTranscriptionResult>>? retryInNewRow = null)
     {
+        _retryInNewRow = retryInNewRow;
         _repository = repository;
         _workflow = workflow;
         _playback = playback;
@@ -75,6 +78,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         StopPlaybackCommand = new AsyncCommand(_ => { StopPlayback(); return Task.CompletedTask; }, _ => _playback?.IsLoaded == true);
         CopyCommand = new AsyncCommand(_ => CopyAsync(), _ => Selected is not null && _textInjection is not null);
         RetryCommand = new AsyncCommand(_ => RetryAsync(), _ => CanRetry);
+        RetryWithCommand = new AsyncCommand(mode => RetryWithAsync((Mode)mode!), mode => mode is Mode && CanRetryWith);
         if (_playback is not null)
         {
             _playback.PlaybackEnded += OnPlaybackEnded;
@@ -223,6 +227,9 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     }
     public bool CanRetry => !IsRetrying && (_retry is not null || _retryWithMode is not null) && Selected is
         { Status: TranscriptStatus.Failed, AudioFilePath: not null };
+    /// <summary>Any finished recording with audio can be transcribed again in another mode, into a new row.</summary>
+    public bool CanRetryWith => !IsRetrying && _retryInNewRow is not null && Selected is
+        { Status: not TranscriptStatus.Processing, AudioFilePath: not null };
     public UiStatus Status { get; } = new();
     public ICommand RefreshCommand { get; }
     public ICommand DeleteCommand { get; }
@@ -232,6 +239,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     public ICommand StopPlaybackCommand { get; }
     public ICommand CopyCommand { get; }
     public ICommand RetryCommand { get; }
+    /// <summary>Its parameter is the <see cref="Mode"/>.</summary>
+    public ICommand RetryWithCommand { get; }
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -670,6 +679,40 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
         finally { IsRetrying = false; }
+    }
+
+    public async Task RetryWithAsync(Mode mode, CancellationToken cancellationToken = default)
+    {
+        if (!CanRetryWith || Selected is not { } source) return;
+        if (!File.Exists(source.AudioFilePath))
+        {
+            Status.Failure("history.retry_failed", LocalizedText.Format(
+                Localize, "linux.history.retry.audio_missing", "Cannot retry: Audio file not found"));
+            return;
+        }
+        IsRetrying = true;
+        try
+        {
+            // The new row is the newest, so it comes first and is selected while it is transcribed.
+            var result = await _retryInNewRow!(source, mode, id => Dispatch(() => _ = ShowNewRowAsync(id)), cancellationToken);
+            if (TranscriptionWorkflow.IsBusyRefusal(result) && string.IsNullOrEmpty(result.Failure?.Message)) return;
+            var shown = Selected?.Id;
+            await SearchAsync(CancellationToken.None);
+            if (Items.FirstOrDefault(item => item.Id == shown) is { } row) UpdateSelection([row]);
+            if (result.IsSuccess) Status.Success("Transcription retry completed");
+            else if (result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+                Status.Failure("history.retry_cancelled", "Transcription retry cancelled");
+            else Status.Failure("history.retry_failed", result.Failure?.Message ?? "The transcription retry failed.");
+        }
+        catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
+        finally { IsRetrying = false; }
+    }
+
+    private async Task ShowNewRowAsync(Guid id)
+    {
+        // Without it the row shows at the end.
+        try { await ApplySavedAsync(id, CancellationToken.None); }
+        catch (Exception) { MarkStale(); }
     }
 
     private void NotifyDetail()

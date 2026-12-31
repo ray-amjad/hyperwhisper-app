@@ -3234,13 +3234,12 @@ public partial class MainWindow : Window
             AutomationProperties.SetName(item, captured.Name);
             item.Click += (_, _) =>
             {
-                history.SelectedRetryMode = captured;
-                if (history.RetryCommand.CanExecute(null)) history.RetryCommand.Execute(null);
+                if (history.RetryWithCommand.CanExecute(captured)) history.RetryWithCommand.Execute(captured);
             };
             items.Add(item);
         }
         retryWith.ItemsSource = items;
-        retryWith.IsEnabled = items.Count > 0 && history.CanRetry;
+        retryWith.IsEnabled = items.Count > 0 && history.CanRetryWith;
     }
 
     /// <summary>

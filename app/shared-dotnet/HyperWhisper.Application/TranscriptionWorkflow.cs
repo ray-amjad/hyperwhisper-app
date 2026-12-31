@@ -290,14 +290,22 @@ public sealed class TranscriptionWorkflow : IDisposable
     internal Task<PortableTranscriptionResult> TranscribeOwnedFileAsync(
         string audioPath,
         TranscriptionWorkflowRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        TranscribeOwnedFileAsync(audioPath, request, copiedFrom: null, rowAdded: null, cancellationToken);
+
+    private Task<PortableTranscriptionResult> TranscribeOwnedFileAsync(
+        string audioPath,
+        TranscriptionWorkflowRequest request,
+        Transcript? copiedFrom,
+        Action<Guid>? rowAdded,
+        CancellationToken cancellationToken)
     {
         // First, because any other refusal overwrites the running job's state.
         lock (_sync)
         {
             if (IsOccupiedLocked()) return Task.FromResult(BusyLocked());
         }
-        return TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken);
+        return TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken, copiedFrom, rowAdded);
     }
 
     /// <summary>
@@ -329,11 +337,51 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// </summary>
     private bool IsOccupiedLocked() => IsActiveState(_state) || _activeOperation is not null;
 
+    /// <summary>
+    /// "Retry With…": transcribes a copy of a recording into a new History row and leaves the first one as
+    /// it is, as on macOS. <paramref name="rowAdded"/> gets the new row's id as soon as it is saved, on any
+    /// thread.
+    /// </summary>
+    public async Task<PortableTranscriptionResult> TranscribeCopyAsync(
+        Transcript source,
+        TranscriptionWorkflowRequest request,
+        Action<Guid>? rowAdded = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(request);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var frozenRequest = request.Snapshot();
+        if (_retryAudioImport is null || frozenRequest.SelectedMode is null)
+            return FailedResult("workflow.retry_unavailable", "Choose a mode to retry this transcription.", PortableTranscriptionErrorCode.InvalidRequest);
+        if (!TryResolveRetryAudio(source.AudioFilePath, out var audioPath))
+            return FailedResult("workflow.retry_audio_unavailable", "The retry audio is missing or unsafe to open.", PortableTranscriptionErrorCode.InvalidRequest);
+        PlatformResult<string> copy;
+        try
+        {
+            copy = NeedsWave(frozenRequest.SelectedMode) && !IsWaveFile(audioPath)
+                ? await _retryAudioImport.ImportAsync(audioPath, progress: null, cancellationToken).ConfigureAwait(false)
+                : await _retryAudioImport.ImportOriginalAsync(audioPath, long.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
+        }
+        if (copy.IsFailure)
+            return FailedResult(copy.Error!.Code, copy.Error.Message, PortableTranscriptionErrorCode.InvalidRequest);
+
+        var result = await TranscribeOwnedFileAsync(copy.Value!, frozenRequest, source, rowAdded, cancellationToken).ConfigureAwait(false);
+        if (IsBusyRefusal(result)) DeleteRecording(copy.Value!);
+        return result;
+    }
+
     private async Task<PortableTranscriptionResult> TranscribeFileCoreAsync(
         string audioPath,
         TranscriptionWorkflowRequest request,
         bool ownsAudio,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Transcript? copiedFrom = null,
+        Action<Guid>? rowAdded = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -367,11 +415,16 @@ public sealed class TranscriptionWorkflow : IDisposable
             if (ownsAudio && immediateFailure.WorkflowErrorCode != BusyErrorCode) DeleteRecording(fullAudioPath);
             return immediateFailure;
         }
-        var duration = await ReadFileDurationAsync(fullAudioPath, operation.Token).ConfigureAwait(false);
+        // The first row knows the length of an MP3, which its header does not give here.
+        var duration = copiedFrom is not null
+            ? TimeSpan.FromSeconds(copiedFrom.Duration)
+            : await ReadFileDurationAsync(fullAudioPath, operation.Token).ConfigureAwait(false);
         return await TranscribeAndPersistAsync(
             fullAudioPath, duration, request, operation,
             ownsAudio, isImport: ownsAudio,
-            injectText: false, cancellationToken).ConfigureAwait(false);
+            injectText: false, cancellationToken,
+            // Set only while no text of that recording is saved: then this is the same recording.
+            recordingId: copiedFrom?.RecordingId, rowAdded: rowAdded).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -476,7 +529,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             }
 
             var retryAudioPath = claimedAudioPath;
-            if (_retryAudioImport is not null && IsLocalParakeet(frozenRequest.SelectedMode) && !IsWaveFile(claimedAudioPath))
+            if (_retryAudioImport is not null && NeedsWave(frozenRequest.SelectedMode) && !IsWaveFile(claimedAudioPath))
             {
                 var converted = await _retryAudioImport.ImportAsync(claimedAudioPath, progress: null, operation.Token).ConfigureAwait(false);
                 if (converted.IsSuccess) convertedRetryAudio = converted.Value!;
@@ -485,7 +538,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     return await CompleteTerminalFailureAsync(
                         started.Transcript,
                         "workflow.retry_audio_conversion_failed",
-                        "Parakeet reads WAV audio only, and this recording could not be converted to WAV.",
+                        "The selected mode reads WAV audio only, and this recording could not be converted to WAV.",
                         PortableTranscriptionErrorCode.InvalidRequest,
                         operation).ConfigureAwait(false);
                 retryAudioPath = convertedRetryAudio!;
@@ -525,11 +578,18 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
-    /// <summary>A local (not cloud) Parakeet mode, whose daemon reads WAV only.</summary>
-    private static bool IsLocalParakeet(Mode? mode) =>
-        mode is not null
-        && !string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase)
-        && string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A mode that takes no MP3 or M4A: the local Parakeet daemon, Meta Muse and AssemblyAI Dictation.</summary>
+    private static bool NeedsWave(Mode? mode)
+    {
+        if (mode is null) return false;
+        if (!string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase))
+            return string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase);
+        var provider = SharedCoreBridge.EffectiveModeCloudProvider(mode.CloudProvider);
+        return string.Equals(provider, "meta", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode.CloudTranscriptionModel?.Trim(), "dictation", StringComparison.Ordinal)
+            || (string.Equals(provider, "hyperwhisper", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(mode.CloudAccuracyTier, "metaMuse", StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// Whether the file is a RIFF/WAVE by its content, not its name. An
@@ -611,16 +671,21 @@ public sealed class TranscriptionWorkflow : IDisposable
         bool injectText,
         CancellationToken callerToken,
         Transcript? existingTranscript = null,
-        RetryCancellationSnapshot? retryCancellation = null)
+        RetryCancellationSnapshot? retryCancellation = null,
+        Guid? recordingId = null,
+        Action<Guid>? rowAdded = null)
     {
         var transcript = existingTranscript ?? NewTranscript(audioPath, duration, request);
         // One id for every send of this recording; a retried row brings its own.
-        var recordingId = transcript.RecordingId ??= Guid.NewGuid();
+        recordingId = transcript.RecordingId ??= recordingId ?? Guid.NewGuid();
         request = request with { RecordingId = recordingId };
         try
         {
             if (existingTranscript is null)
+            {
                 await _history.AddAsync(transcript, operation.Token).ConfigureAwait(false);
+                rowAdded?.Invoke(transcript.Id);
+            }
         }
         // Whatever a store throws once the job is cancelled: a cancelled recording is never kept.
         catch (Exception) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
