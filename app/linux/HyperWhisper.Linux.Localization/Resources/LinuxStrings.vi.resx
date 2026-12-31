@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>Hậu xử lý cục bộ yêu cầu một mô hình cục bộ đã tải xuống.</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Thiếu mô hình</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Tin nhắn</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Thư</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Cuộc họp</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Tùy chỉnh</value>
+  </data>
 </root>

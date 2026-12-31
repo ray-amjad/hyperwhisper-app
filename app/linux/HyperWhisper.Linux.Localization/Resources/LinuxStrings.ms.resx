@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>Pasca-pemprosesan tempatan memerlukan model tempatan yang dimuat turun.</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Model tiada</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Mesej</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Mel</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Mesyuarat</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Tersuai</value>
+  </data>
 </root>

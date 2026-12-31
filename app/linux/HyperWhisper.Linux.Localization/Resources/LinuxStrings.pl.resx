@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>Lokalne przetwarzanie końcowe wymaga pobranego modelu lokalnego.</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Brak modelu</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Wiadomość</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Poczta</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Notatka</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Spotkanie</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Niestandardowy</value>
+  </data>
 </root>

@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>Kohalik järeltöötlemine nõuab allalaaditud kohalikku mudelit.</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Mudel puudub</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Sõnum</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Kiri</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Märkus</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Kohtumine</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kood</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Kohandatud</value>
+  </data>
 </root>

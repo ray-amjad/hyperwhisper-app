@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>Lokalna naknadna obrada zahtijeva preuzet lokalni model.</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Model nedostaje</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Poruka</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>E-pošta</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Bilješka</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Sastanak</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Prilagođeno</value>
+  </data>
 </root>

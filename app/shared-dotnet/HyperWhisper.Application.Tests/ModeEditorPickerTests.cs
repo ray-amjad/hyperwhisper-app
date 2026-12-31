@@ -18,6 +18,7 @@ static class ModeEditorPickerTests
         LocalCleanUpListsInstalledModels(repository, root);
         await ShellKnowsTheInstalledModelsAsync(root, pathsFor);
         NewModeRunsWhereItCan(repository);
+        CardBadgeFollowsTheMode();
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -222,6 +223,23 @@ static class ModeEditorPickerTests
         Expect("no account, Whisper", ["small", "large-v3"], false, "local", "small", "auto", "off");
         Expect("no account, English model", ["base.en"], false, "local", "base.en", "en", "off");
         Expect("no account, Parakeet too", ["base", "parakeet-v3"], false, "local", "parakeet-v3", "auto", "off");
+    }
+
+    private static void CardBadgeFollowsTheMode()
+    {
+        var installed = new HashSet<string> { "base", "parakeet-v3" };
+        void Expect(ModeCardStatus expected, string when, Mode mode, ModeEditorEnvironment? environment = null) =>
+            Check(ModeCardStatuses.For(mode, environment ?? Computer(installed)) == expected, $"{when}: the card's badge is not {expected}");
+        Mode Whisper(string model, int cleanUp) => new() { ProviderType = "local", LocalEngine = "whisper", ModelType = model, Model = model, PostProcessingMode = cleanUp };
+
+        Expect(ModeCardStatus.None, "cloud", new Mode { ProviderType = "cloud", Model = "base", PostProcessingMode = 0 });
+        Expect(ModeCardStatus.Offline, "on-device, no clean-up", Whisper("base", 0));
+        Expect(ModeCardStatus.Offline, "on-device, on-device clean-up", Whisper("base", 2));
+        Expect(ModeCardStatus.None, "on-device, cloud clean-up", Whisper("base", 1));
+        Expect(ModeCardStatus.ModelMissing, "missing model, cloud clean-up", Whisper("small", 1));
+        Expect(ModeCardStatus.ModelMissing, "a model of another platform", Whisper("apple-speech-analyzer", 0));
+        Expect(ModeCardStatus.Offline, "Parakeet", new Mode { ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v3", Model = "small" });
+        Check(ModeCardStatuses.For(Whisper("small", 0), null) == ModeCardStatus.Offline, "without a model store a model counts as missing");
     }
 
     private static void LocalCleanUpListsInstalledModels(ModeRepository repository, string root)

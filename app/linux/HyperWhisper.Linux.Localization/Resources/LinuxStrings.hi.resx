@@ -426,4 +426,28 @@
   <data name="linux.modes.localLlm.missing" xml:space="preserve">
     <value>स्थानीय पोस्ट-प्रोसेसिंग के लिए एक डाउनलोड किया हुआ स्थानीय मॉडल आवश्यक है।</value>
   </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>मॉडल गायब है</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>हाइपर</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>संदेश</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>मेल</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>नोट</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>बैठक</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>कोड</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>कस्टम</value>
+  </data>
 </root>
