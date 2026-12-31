@@ -36,8 +36,9 @@ internal static class AppShellChecks
             using (var shown = notifyIcon.Icon!.ToBitmap())
             {
                 Assert(shown.Size == normal!.Size, $"the icon changed size to {shown.Size}");
-                var corner = shown.GetPixel(shown.Width / 2, shown.Height - 3);
-                Assert(corner is { R: > 200, G: < 120, B: < 120 }, $"the tile is not red: {corner}");
+                // Inside the tile: the icon keeps a clear edge of about a tenth of its height.
+                var tile = shown.GetPixel(shown.Width / 2, shown.Height * 4 / 5);
+                Assert(tile is { R: > 200, G: < 120, B: < 120 }, $"the tile is not red: {tile}");
             }
 
             status.Show(TrayActivity.Processing);
