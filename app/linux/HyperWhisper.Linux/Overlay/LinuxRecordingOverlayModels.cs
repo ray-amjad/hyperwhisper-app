@@ -21,6 +21,8 @@ public enum LinuxRecordingOverlayCompletion
     SecureField,
     /// <summary>The transcript is saved, but neither the paste nor the clipboard write landed (#1703).</summary>
     CopyFailed,
+    /// <summary>A setup trial: the window shows the text, and nothing was pasted or copied.</summary>
+    ShownInApp,
 }
 
 public enum LinuxRecordingOverlayError

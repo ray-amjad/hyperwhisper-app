@@ -586,6 +586,10 @@ static Task InputGroupMembershipCheck()
     const string groups = "root:x:0:\ninput:x:104:alice\nhyperwhisper-input:x:990:bob,alice\n";
     // Listed in /etc/group but the session's groups predate it: log out and back in.
     Assert.Equal(InputGroupMembership.NeedsRelogin, InputGroupCheck.Check(new FakeInputGroups("alice", groups, 1000, 104)));
+    // First setup offers the same three steps a failed shortcut start reports.
+    Assert.Equal(EvdevErrorCodes.PermissionRelogin, LinuxInputAccess.MissingStep(new FakeInputGroups("alice", groups, 1000, 104)));
+    Assert.Equal(EvdevErrorCodes.PermissionRules, LinuxInputAccess.MissingStep(new FakeInputGroups("alice", groups, 1000, 104, 990)));
+    Assert.Equal(EvdevErrorCodes.PermissionDenied, LinuxInputAccess.MissingStep(new FakeInputGroups("carol", groups, 1000)));
     // The process carries gid 990: already active.
     Assert.Equal(InputGroupMembership.Active, InputGroupCheck.Check(new FakeInputGroups("alice", groups, 1000, 104, 990)));
     // Not listed, and a name that only prefixes a member does not count.

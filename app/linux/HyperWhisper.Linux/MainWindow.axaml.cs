@@ -258,6 +258,7 @@ public partial class MainWindow : Window
         // A user told to open History may find it open already, so no page change follows.
         Opened += (_, _) => ReopenHistoryIfShown();
         Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
+        Activated += (_, _) => _onboarding?.WindowActivated();
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -297,7 +298,6 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged += OnDevicesEnumeratedForTray;
         if (_viewModel.Recording is not null)
         {
-            _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
             _viewModel.Recording.PropertyChanged += OnRecordingStatusChanged;
         }
         UpdateHomeRecordingState();
@@ -463,7 +463,6 @@ public partial class MainWindow : Window
         if (_onboarding is not null) _onboarding.PropertyChanged -= OnOnboardingChangedForTray;
         if (_viewModel.Recording is not null)
         {
-            _viewModel.Recording.TranscriptionSaved -= OnOnboardingTranscriptionSaved;
             _viewModel.Recording.PropertyChanged -= OnRecordingStatusChanged;
         }
         if (_modeToast is not null)
@@ -892,8 +891,10 @@ public partial class MainWindow : Window
 
     private async Task InitializeOnboardingAsync()
     {
-        if (Program.IsSmokeTest || !_isFreshProfile || _settings.Get("onboarding.completed", false)
-                            || _settings.Get("onboarding.skipped", false))
+        // The app writes settings.json soon after it starts, so a setup the user quit half way is not
+        // a fresh profile on the next start. The pending mark offers it again (Windows does the same).
+        if (Program.IsSmokeTest || (!_isFreshProfile && !_settings.Get("onboarding.pending", false))
+                            || _settings.Get("onboarding.completed", false) || _settings.Get("onboarding.skipped", false))
         {
             // No view model is assigned on this path, so the overlay keeps whatever IsVisible
             // the binding could not supply. Close it here as well as in XAML, because a
@@ -901,37 +902,50 @@ public partial class MainWindow : Window
             OnboardingOverlay.IsVisible = false;
             return;
         }
-        var audio = (_platformServices.AudioRecorder as PulseAudioRecorder)?.GetCapabilities();
-        var injection = (_platformServices.TextInjection as LinuxTextInjectionService)?.GetCapabilities();
-        var shortcuts = (_platformServices.GlobalShortcuts as LinuxGlobalShortcutService)?.GetCapabilities();
-        var capture = (_platformServices.ScreenOcr as LinuxScreenOcrService)?.GetCapabilities();
-        var selectedMode = _viewModel.Modes.Selected;
-        var selectedModeAvailable = selectedMode is not null
-            && IsOnboardingEngineAvailable(selectedMode)
-            && await _onboardingReadiness.IsReadyAsync(selectedMode, _lifetime.Token);
-        _onboarding = new LinuxOnboardingViewModel(
+        var soundSettings = LinuxSoundSettings.Find();
+        var permissions = new LinuxOnboardingPermissionsViewModel(
+            ReadOnboardingCapabilities(),
             new(
-                audio?.Available == true,
-                injection?.ClipboardAvailable == true,
-                injection?.UInputAvailable == true,
-                shortcuts?.Available == true,
-                capture?.UsesDesktopPortal == true,
-                _platformServices.LocalWhisperCapability.IsAvailable,
-                _platformServices.LocalParakeetCapability.IsAvailable),
-            _viewModel.Modes.Items,
-            selectedMode,
+                () => { _viewModel.Recording?.RefreshDevices(); return ReadOnboardingCapabilities(); },
+                async command => (await _platformServices.TextInjection.CopyToClipboardAsync(command, _lifetime.Token)).IsSuccess,
+                soundSettings is null ? null : () => _ = Process.Start(soundSettings)),
+            _viewModel.Settings.ToggleShortcutDisplay,
+            L);
+        var probe = new LinuxMetadataOnlyHealthProbe();
+        var providerLabels = new OptionLabelConverter(_localization);
+        var backend = new LiveLinuxOnboardingBackend(
+            _viewModel, new ModeRepository(_database), _platformServices.CredentialStore, _modelManager,
+            _onboardingReadiness, probe,
+            _platformServices.LocalWhisperCapability.IsAvailable,
+            _platformServices.LocalParakeetCapability.IsAvailable,
+            id => providerLabels.Convert(id, typeof(string), "provider.", _localization.Culture) as string ?? id,
+            L,
+            account => OpenOnboardingUri(ApiKeyConsoleUrl(account)),
+            () => QueueErrorToast(() => ("onboarding.restore_failed", L("onboarding.restore.mode.failed"))));
+        _onboarding = new LinuxOnboardingViewModel(
+            permissions,
+            backend,
             _viewModel.Recording?.AudioDevices ?? [],
             _viewModel.Recording?.SelectedAudioDevice,
-            selectedModeAvailable,
             PersistOnboardingDecision,
-            mode => _viewModel.Modes.Selected = mode,
             // Onboarding's pick is the saved choice too, so Home and Settings show it at once.
             device =>
             {
                 if (_viewModel.Microphone is { } microphone) microphone.ChooseDevice(device);
                 else if (_viewModel.Recording is not null) _viewModel.Recording.SelectedAudioDevice = device;
             },
-            L);
+            L,
+            _viewModel.Microphone is { } meterMicrophone
+                ? new LinuxOnboardingMeter(meterMicrophone.LevelTest,
+                    () => IsVisible && WindowState != WindowState.Minimized
+                        && !_recordingSession.HasPreparedAudio && !_recordingSession.IsRecordingOrFinishing,
+                    action => Dispatcher.UIThread.Post(action))
+                : null,
+            // A step the user has left asks nothing, however long the recording is.
+            () => _ = _interaction.ConfirmCancelRecordingAsync(),
+            () => _trayAvailable);
+        _recordingSession.IsTrial = () => _onboarding?.IsTrialOpen == true;
+        _recordingSession.TrialCompleted = result => Dispatcher.UIThread.Post(() => _onboarding?.CompleteTrial(result));
         // The list above is a snapshot, and it is normally taken before the first enumeration
         // lands — the shell enumerates on a background thread and posts the result here. Track
         // every later refill, or the microphone step shows an empty picker for the whole flow
@@ -943,6 +957,8 @@ public partial class MainWindow : Window
         }
         OnboardingOverlay.DataContext = _onboarding;
         _onboarding.PropertyChanged += OnOnboardingChangedForTray;
+        _settings.Set("onboarding.pending", true);
+        _ = _settings.Save();
         _onboarding.Show();
     }
 
@@ -952,72 +968,52 @@ public partial class MainWindow : Window
         _onboarding?.SetDevices(recording.AudioDevices, recording.SelectedAudioDevice);
     }
 
-    private bool IsOnboardingEngineAvailable(Mode mode) =>
-        !string.Equals(mode.ProviderType, "local", StringComparison.OrdinalIgnoreCase)
-        || (string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-            ? _platformServices.LocalParakeetCapability.IsAvailable
-            : _platformServices.LocalWhisperCapability.IsAvailable);
-
-    private async void OnOnboardingModeChanged(object? sender, SelectionChangedEventArgs e)
+    private LinuxOnboardingCapabilities ReadOnboardingCapabilities()
     {
-        var onboarding = _onboarding;
-        var mode = onboarding?.SelectedMode;
-        if (onboarding is null || mode is null) return;
-        try
-        {
-            var available = IsOnboardingEngineAvailable(mode)
-                && await _onboardingReadiness.IsReadyAsync(mode, _lifetime.Token);
-            if (ReferenceEquals(onboarding, _onboarding) && ReferenceEquals(mode, onboarding.SelectedMode))
-                onboarding.SetSelectedModeAvailable(available);
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch
-        {
-            if (ReferenceEquals(onboarding, _onboarding) && ReferenceEquals(mode, onboarding.SelectedMode))
-                onboarding.SetSelectedModeAvailable(false);
-        }
+        var audio = (_platformServices.AudioRecorder as PulseAudioRecorder)?.GetCapabilities();
+        var injection = (_platformServices.TextInjection as LinuxTextInjectionService)?.GetCapabilities();
+        var shortcuts = (_platformServices.GlobalShortcuts as LinuxGlobalShortcutService)?.GetCapabilities();
+        // Only the evdev backend reads the keyboard devices; X11 shortcuts need no group.
+        var needsInput = injection?.UInputAvailable == false || shortcuts is { Available: false, Backend: "evdev" };
+        return new(audio?.Available == true, injection?.ClipboardAvailable == true, injection?.UInputAvailable == true,
+            shortcuts?.Available == true, needsInput ? LinuxInputAccess.MissingStep() : null);
+    }
+
+    private void OpenOnboardingUri(string address)
+    {
+        if (TryOpenInBrowser(new Uri(address))) return;
+        QueueErrorToast(() => ("link.open_failed", $"{L("linux.error.tray_link_failed")} {address}"));
     }
 
     private bool PersistOnboardingDecision(bool skipped)
     {
         _settings.Set("onboarding.completed", !skipped);
         _settings.Set("onboarding.skipped", skipped);
+        _settings.Remove("onboarding.pending");
         var saved = _settings.Save();
         if (saved.IsSuccess) return true;
         _viewModel.Status.Failure(saved.Error!.Code, L("linux.onboarding.save_failed"));
         return false;
     }
 
-    private void OnOnboardingBack(object? sender, RoutedEventArgs e) => _onboarding?.Back();
-    private void OnOnboardingNext(object? sender, RoutedEventArgs e) => _onboarding?.Next();
-    private void OnOnboardingSkip(object? sender, RoutedEventArgs e) => _onboarding?.Skip();
-
-    private async void OnOnboardingTestDictation(object? sender, RoutedEventArgs e)
+    private async void OnOnboardingTestDictation(object? sender, EventArgs e)
     {
-        // The button binds IsTestReady, so this arm is defensive only. Do NOT write a status here:
-        // LinuxOnboardingViewModel.TestStatus renders the blocked message from the gate itself, and
-        // a write would store a gate-shut message that outlived the gate and reappeared once it
-        // opened — the very staleness this handler's own status line exists to report.
-        if (_onboarding is null || !_onboarding.IsTestReady) return;
+        if (_onboarding is not { IsTestReady: true } onboarding) return;
         try
         {
-            if (_recordingSession.HasOpenSession)
-            {
-                _onboarding.SetTestStatus(L("linux.onboarding.test.transcribing"));
-                await _interaction.StopRecordingAsync(_lifetime.Token);
-            }
+            if (_recordingSession.HasOpenSession) await _interaction.StopRecordingAsync(_lifetime.Token);
             else
             {
                 await _interaction.StartRecordingAsync(_lifetime.Token);
-                _onboarding.SetTestStatus(L("linux.onboarding.test.recording"));
+                // The toast names the reason; the step must not go on saying that nothing happened.
+                if (!_recordingSession.HasOpenSession) onboarding.Trial.Fail();
+                // The user left the step while the microphone was still opening.
+                else if (!onboarding.IsTrialOpen) await _interaction.ConfirmCancelRecordingAsync();
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch { _onboarding.SetTestStatus(L("linux.onboarding.test.failed")); }
+        catch { onboarding.Trial.Fail(); }
     }
-
-    private void OnOnboardingTranscriptionSaved(object? sender, EventArgs e) =>
-        _onboarding?.SetTestStatus(L("linux.onboarding.test.succeeded"), succeeded: true);
 
     /// <summary>
     /// Settings -> About -> Open logs. About.Status is bound nowhere, so a failure is a toast,
@@ -3379,8 +3375,11 @@ public partial class MainWindow : Window
         else Dispatcher.UIThread.Post(UpdateHomeRecordingState);
     }
 
-    private void UpdateHomeRecordingState() =>
+    private void UpdateHomeRecordingState()
+    {
         HomeRecordingState = _viewModel.Recording?.State;
+        _onboarding?.RecorderChanged(HomeRecordingState);
+    }
 
     private async void OnStopRecording(object? sender, RoutedEventArgs e) => await _interaction.StopRecordingAsync();
     private async void OnCancelRecording(object? sender, RoutedEventArgs e) => await _interaction.CancelRecordingAsync();

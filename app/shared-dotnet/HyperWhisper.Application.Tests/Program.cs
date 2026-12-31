@@ -4818,6 +4818,13 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             "auto-paste off did not copy injection output without injecting");
         Assert((await copyStore.History.ListAsync()).Single().Text == "I think API works.",
             "auto-paste off did not save completed transcript history");
+        await workflow.StartRecordingAsync();
+        var kept = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest(
+            Language: "en", SelectedMode: outputMode, DeliverText: false));
+        Assert(kept is { IsSuccess: true, InjectionOutcome: null } && kept.Text!.Contains("API works")
+            && injection.CallCount == 0 && injection.CopyCallCount == 1
+            && (await copyStore.History.ListAsync()).Count == 2,
+            "a text that stays in the app was pasted, copied, or not saved");
     }
 
     var postStore = await CreateStoreAsync(root, "workflow-postprocessing");

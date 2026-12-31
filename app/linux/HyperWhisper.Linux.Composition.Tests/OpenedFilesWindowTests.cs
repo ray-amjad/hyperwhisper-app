@@ -63,7 +63,7 @@ static class OpenedFilesWindowTests
         var picked = new TaskCompletionSource();
         Func<Task> pick = () => picked.Task;
         var picking = (Task)typeof(MainWindow).GetMethod("WhilePickingAudioFileAsync", Hidden)!.Invoke(window, [pick])!;
-        ((LinuxOnboardingViewModel)Field(window, "_onboarding")!).Skip();
+        await ((LinuxOnboardingViewModel)Field(window, "_onboarding")!).SkipAsync();
         await Waits("while the file picker was open");
         var session = Field(window, "_recordingSession")!;
         session.GetType().GetField("_finishing", Hidden)!.SetValue(session, true);
