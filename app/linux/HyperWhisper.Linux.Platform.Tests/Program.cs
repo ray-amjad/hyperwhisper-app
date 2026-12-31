@@ -350,6 +350,20 @@ var tests = new (string Name, Func<Task> Run)[]
     ("window chrome measures the frame when the window manager reports no extents (twm, #3236)", WindowChromePolicyTests.MeasuredFrameDecidesWhenNoExtentsAreReported),
     ("window chrome trusts reported frame extents over the measured frame (#3236)", WindowChromePolicyTests.ReportedExtentsOutrankTheMeasuredFrame),
     ("window frame extents reader never throws without a window or display (#3236)", WindowChromePolicyTests.FrameExtentsReaderNeverThrows),
+    ("paste keys follow the app and the layout", UInputPasteBackendTests.ShortcutAndLayoutDecideTheKeys),
+    ("paste into an app without an accessibility tree", PasteTargetTests.AppWithoutAccessibilityIsPasted),
+    ("paste brings the first window back", PasteTargetTests.FirstWindowIsBroughtBack),
+    ("paste stops when the window leaves", PasteTargetTests.WindowThatLeavesBeforeThePasteIsNotPastedInto),
+    ("paste only copies where no text can go", PasteTargetTests.PlaceThatTakesNoTextIsCopyOnly),
+    ("paste skips a password field in a known window", PasteTargetTests.PasswordFieldInKnownWindowIsSkipped),
+    ("paste into terminals uses Ctrl+Shift+V", PasteTargetTests.TerminalsTakeControlShiftV),
+    ("paste into a remote desktop keeps the text", PasteTargetTests.RemoteDesktopKeepsTheText),
+    ("paste rules know an app by any name", PasteTargetTests.AppsAreKnownByAnyName),
+    ("paste into a moved field of the same app", PasteTargetTests.SameAppFieldIsReady),
+    ("desktop windows are parsed", PasteTargetTests.DesktopWindowsAreParsed),
+    ("GNOME companion brings a window back", PasteTargetTests.GnomeCompanionBringsProcessBack),
+    ("focused field answer is parsed", PasteTargetTests.FocusAnswerIsParsed),
+    ("paste key follows the keyboard layout", PasteTargetTests.PasteKeyFollowsTheLayout),
 };
 
 var failed = 0;
@@ -6742,9 +6756,11 @@ sealed class FakeUInput(bool succeeds) : IUInputPasteBackend
     public void Prepare() => PrepareCalls++;
     public void Release() => ReleaseCalls++;
     public void Dispose() => Disposed = true;
-    public PlatformResult Paste()
+    public PasteShortcut LastShortcut { get; private set; }
+    public PlatformResult Paste(PasteShortcut shortcut)
     {
         PasteCalls++;
+        LastShortcut = shortcut;
         return succeeds ? PlatformResult.Success() : PlatformResult.Failure("uinput_unavailable", "test");
     }
 }
@@ -6755,7 +6771,7 @@ sealed class ThrowingUInput : IUInputPasteBackend
     public void Prepare() => throw new IOException("simulated");
     public void Release() => throw new IOException("simulated");
     public void Dispose() => throw new IOException("simulated");
-    public PlatformResult Paste() => throw new IOException("simulated");
+    public PlatformResult Paste(PasteShortcut shortcut) => throw new IOException("simulated");
 }
 
 static class Assert

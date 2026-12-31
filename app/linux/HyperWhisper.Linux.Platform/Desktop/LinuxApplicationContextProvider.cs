@@ -207,7 +207,7 @@ print('UNAVAILABLE')
         });
     }
 
-    private static string? ParseSingleGVariantString(string output)
+    internal static string? ParseSingleGVariantString(string output)
     {
         var value = output.Trim();
         var start = value.IndexOf('\'');

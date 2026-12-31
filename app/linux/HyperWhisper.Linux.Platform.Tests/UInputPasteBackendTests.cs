@@ -20,6 +20,26 @@ static class UInputPasteBackendTests
         return Task.CompletedTask;
     }
 
+    /// <summary>A terminal gets Shift as well, and a Dvorak user the key V is on.</summary>
+    public static Task ShortcutAndLayoutDecideTheKeys()
+    {
+        const string shiftDown = "1/42/1", shiftUp = "1/42/0", dvorakDown = "1/52/1", dvorakUp = "1/52/0";
+        var h = new UInputHarness();
+        Assert.Success(h.Backend.Paste(PasteShortcut.ControlShiftV));
+        Assert.Equal(string.Join(",", "create1", CtrlDown, shiftDown, VDown, Syn, VUp, shiftUp, CtrlUp, Syn),
+            string.Join(",", h.Factory.Log));
+
+        var factory = new FakeUInputDeviceFactory();
+        using var dvorak = new UInputPasteBackend(factory, () => 0, _ => { }, (_, _) => { }, _ => { }, () => 52);
+        Assert.Success(dvorak.Paste());
+        Assert.Equal(string.Join(",", "create1", CtrlDown, dvorakDown, Syn, dvorakUp, CtrlUp, Syn), string.Join(",", factory.Log));
+        Assert.True(UInputPasteBackend.Keys.Contains((ushort)52) && UInputPasteBackend.Keys.Contains(UInputPasteBackend.KeyLeftShift),
+            "the virtual keyboard does not have the key it sends");
+        // A full first row (1 to 31) would make udev count it as a real keyboard.
+        Assert.True(!UInputPasteBackend.Keys.Any(key => key < 16), "the virtual keyboard looks like a real one");
+        return Task.CompletedTask;
+    }
+
     public static Task WarmedDeviceWaitsOnlyTheRemainder()
     {
         var h = new UInputHarness();
@@ -235,7 +255,7 @@ static class UInputPasteBackendTests
         var watch = System.Diagnostics.Stopwatch.StartNew();
         backend.Prepare();
         Assert.True(watch.ElapsedMilliseconds < 500, "Prepare must not wait for the device.");
-        var paste = Task.Run(backend.Paste);
+        var paste = Task.Run(() => backend.Paste());
         await Task.Delay(50);
         Assert.True(!paste.IsCompleted, "A paste waits for the device being created.");
         gate.Set();

@@ -19,7 +19,7 @@ internal interface IUInputDeviceFactory
 }
 
 /// <summary>
-/// Pastes with a synthetic Ctrl+V through a uinput virtual keyboard.
+/// Pastes with a synthetic Ctrl+V, or Ctrl+Shift+V for a terminal, through a uinput virtual keyboard.
 ///
 /// A new uinput device is only usable once udev has processed it and the compositor (libinput
 /// in cosmic-comp, Mutter, KWin, or Xorg's input driver) has opened its /dev/input/event* node.
@@ -32,7 +32,7 @@ internal interface IUInputDeviceFactory
 /// device is at least <see cref="SettleTime"/> old (only an un-warmed, on-demand device waits),
 /// and an out-of-session paste destroys its device <see cref="ReleaseDelay"/> after the write.
 ///
-/// The device registers only KEY_LEFTCTRL and KEY_V. udev tags it ID_INPUT_KEY (not
+/// The device registers only Ctrl, Shift and the letter keys (a layout can have V on any). udev tags it ID_INPUT_KEY (not
 /// ID_INPUT_KEYBOARD, which needs all of keys 1..31), and libinput maps ID_INPUT_KEY to its
 /// keyboard capability, so compositors attach it as a keyboard; a full keyboard range would also
 /// match the hyperwhisper-input keyboard udev rule and count as a physical keyboard.
@@ -46,13 +46,17 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
     internal const ushort EventSync = 0;
     internal const ushort EventKey = 1;
     internal const ushort KeyLeftControl = 29;
+    internal const ushort KeyLeftShift = 42;
+    /// <summary>V on QWERTY and most other layouts.</summary>
     internal const ushort KeyV = 47;
+    internal static readonly ushort[] Keys = [KeyLeftControl, KeyLeftShift, .. PasteKeyResolver.LetterKeys];
 
     private readonly IUInputDeviceFactory _factory;
     private readonly Func<long> _clockMs;
     private readonly Action<TimeSpan> _sleep;
     private readonly Action<TimeSpan, Action> _schedule;
     private readonly Action<Action> _runInBackground;
+    private readonly Func<ushort> _pasteKey;
     // Serializes device creation, writes and destruction. Prepare and Release never take it on
     // the caller's thread.
     private readonly object _deviceGate = new();
@@ -67,13 +71,15 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
     private long _generation;
 
     public UInputPasteBackend() : this(new NativeUInputDeviceFactory(), static () => Environment.TickCount64,
-        Thread.Sleep, ScheduleOnTimer, static action => ThreadPool.QueueUserWorkItem(_ => action()))
+        Thread.Sleep, ScheduleOnTimer, static action => ThreadPool.QueueUserWorkItem(_ => action()), new PasteKeyResolver().Resolve)
     {
     }
 
     internal UInputPasteBackend(IUInputDeviceFactory factory, Func<long> clockMs, Action<TimeSpan> sleep,
-        Action<TimeSpan, Action> schedule, Action<Action> runInBackground)
+        Action<TimeSpan, Action> schedule, Action<Action> runInBackground,
+        Func<ushort>? pasteKey = null)
     {
+        _pasteKey = pasteKey ?? (static () => KeyV);
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         _clockMs = clockMs ?? throw new ArgumentNullException(nameof(clockMs));
         _sleep = sleep ?? throw new ArgumentNullException(nameof(sleep));
@@ -116,9 +122,10 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
         ScheduleDestroy(Interlocked.Increment(ref _generation));
     }
 
-    public PlatformResult Paste()
+    public PlatformResult Paste(PasteShortcut shortcut = PasteShortcut.ControlV)
     {
         PlatformResult result;
+        var key = _pasteKey();
         lock (_deviceGate)
         {
             if (_disposed) return PlatformResult.Failure("uinput_disposed", "The virtual keyboard is disposed.");
@@ -127,7 +134,7 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
             var age = _clockMs() - _createdAtMs;
             var remaining = (long)SettleTime.TotalMilliseconds - age;
             if (remaining > 0) _sleep(TimeSpan.FromMilliseconds(remaining));
-            result = WriteChordLocked(_device!);
+            result = WriteChordLocked(_device!, shortcut == PasteShortcut.ControlShiftV, key);
             // A failed write may leave the node broken; a fresh device serves the next paste.
             if (result.IsFailure) DestroyLocked(waitForReaders: true);
         }
@@ -159,16 +166,18 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
     }
 
     /// <summary>
-    /// Ctrl down, V down, SYN; a short gap; V up, Ctrl up, SYN. The release frame is written
+    /// Ctrl (and Shift) down, V down, SYN; a short gap; V up, the modifiers up, SYN. The release frame is written
     /// even when the press frame failed, so no key is left held down.
     /// </summary>
-    private PlatformResult WriteChordLocked(IUInputDevice device)
+    private PlatformResult WriteChordLocked(IUInputDevice device, bool shift, ushort key)
     {
         var pressed = TryWrite(device, EventKey, KeyLeftControl, 1)
-            && TryWrite(device, EventKey, KeyV, 1)
+            && (!shift || TryWrite(device, EventKey, KeyLeftShift, 1))
+            && TryWrite(device, EventKey, key, 1)
             && TryWrite(device, EventSync, 0, 0);
         _sleep(KeyGap);
-        var released = TryWrite(device, EventKey, KeyV, 0);
+        var released = TryWrite(device, EventKey, key, 0);
+        if (shift) released &= TryWrite(device, EventKey, KeyLeftShift, 0);
         released &= TryWrite(device, EventKey, KeyLeftControl, 0);
         released &= TryWrite(device, EventSync, 0, 0);
         return pressed && released
@@ -292,8 +301,7 @@ internal sealed class NativeUInputDeviceFactory : IUInputDeviceFactory
             var descriptor = checked((int)stream.SafeFileHandle.DangerousGetHandle());
             if (IoctlValue(descriptor, SetEventBit, UInputPasteBackend.EventKey) < 0
                 || IoctlValue(descriptor, SetEventBit, UInputPasteBackend.EventSync) < 0
-                || IoctlValue(descriptor, SetKeyBit, UInputPasteBackend.KeyLeftControl) < 0
-                || IoctlValue(descriptor, SetKeyBit, UInputPasteBackend.KeyV) < 0)
+                || UInputPasteBackend.Keys.Any(key => IoctlValue(descriptor, SetKeyBit, key) < 0))
             {
                 stream.Dispose();
                 return PlatformResult<IUInputDevice>.Failure("uinput_configure_failed", "The virtual keyboard could not be configured.");
