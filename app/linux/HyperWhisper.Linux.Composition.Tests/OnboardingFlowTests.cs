@@ -1,0 +1,149 @@
+using System.Globalization;
+using HyperWhisper.Linux;
+using HyperWhisper.Linux.Localization;
+using HyperWhisper.Platform.Abstractions;
+
+static class OnboardingFlowTests
+{
+    private static readonly AudioInputDevice Microphone = new("mic-1", "Test microphone", true);
+    private static readonly AudioInputDevice Second = new("mic-2", "Second microphone", false);
+
+    private static LinuxOnboardingViewModel Create(FakeOnboardingBackend backend, List<bool>? decisions = null,
+        AudioInputDevice[]? devices = null, Action<AudioInputDevice?>? select = null, bool capture = true,
+        Func<string, string>? text = null) => new(
+            new(capture, true, true, true, true), backend, devices ?? [Microphone], (devices ?? [Microphone]).FirstOrDefault(),
+            skipped => { decisions?.Add(skipped); return true; }, select ?? (_ => { }), text ?? (key => key));
+
+    private static async Task GoTo(LinuxOnboardingViewModel onboarding, LinuxOnboardingStep step)
+    {
+        for (var tries = 0; onboarding.Step != step && tries < 10; tries++) await onboarding.NextAsync();
+        Check(onboarding.Step == step, $"setup stopped at {onboarding.Step} on the way to {step}");
+    }
+
+    public static async Task StepsAndDecision()
+    {
+        var backend = new FakeOnboardingBackend();
+        var decisions = new List<bool>();
+        AudioInputDevice? selected = Microphone;
+        var onboarding = Create(backend, decisions, [Microphone, Second], value => selected = value);
+        onboarding.Show();
+        Check(onboarding.IsVisible && onboarding.IsWelcome && !onboarding.CanGoBack, "setup did not start at welcome");
+        await GoTo(onboarding, LinuxOnboardingStep.Source);
+        Check(!onboarding.CanGoNext, "setup went on with no source chosen");
+        await onboarding.NextAsync();
+        Check(onboarding.IsSource, "Continue ran while it was off");
+
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Setup);
+        Check(!onboarding.CanGoNext, "setup went on with no working source");
+        onboarding.Setup.AccountKey = "HW-1234-5678";
+        await onboarding.Setup.ActivateAsync();
+        Check(onboarding.CanGoNext, "an active account did not open Continue");
+
+        // A write that failed keeps the step, says so, and does not claim the source is set.
+        backend.ApplyResult = LinuxOnboardingApplyResult.SaveFailed;
+        await onboarding.NextAsync();
+        Check(onboarding.IsSetup && onboarding.SourceError == "onboarding.apply.mode.failed", "a failed save went on");
+        backend.ApplyResult = LinuxOnboardingApplyResult.NotReady;
+        await onboarding.NextAsync();
+        Check(onboarding.IsSetup && onboarding.SourceError == "linux.onboarding.provider.unavailable.cloud",
+            "a source that stopped working went on");
+        backend.ApplyResult = LinuxOnboardingApplyResult.Applied;
+        await onboarding.NextAsync();
+        Check(onboarding.IsMicrophone && !onboarding.HasSourceError, "a saved source did not go on");
+
+        // Back and on again with the same source writes nothing; another source is written.
+        backend.Calls.Clear();
+        onboarding.Back();
+        await onboarding.NextAsync();
+        Check(!backend.Calls.Contains("apply Cloud"), "an unchanged source was written again");
+        onboarding.Back(); onboarding.Back();
+        backend.Installed.Add("base");
+        onboarding.Setup.IsOnDevice = true;
+        Check(!onboarding.IsSourceReady, "a new source counted as set before it was written");
+        await GoTo(onboarding, LinuxOnboardingStep.Microphone);
+        Check(backend.Calls.Contains("apply OnDevice"), "the changed source was not written");
+
+        onboarding.SelectedDevice = Second;
+        await GoTo(onboarding, LinuxOnboardingStep.Test);
+        Check(onboarding.IsTestReady && onboarding.ContinueLabel == "linux.onboarding.finish", "the last step is not ready to finish");
+        await onboarding.NextAsync();
+        Check(!onboarding.IsVisible && decisions.SequenceEqual([false]), "Finish was not saved");
+        Check(selected?.Id == "mic-2" && !backend.Calls.Contains("roll back"), "Finish lost a choice");
+
+        // Skip undoes first, then saves the decision, from any step.
+        backend = new FakeOnboardingBackend();
+        var skipping = Create(backend, decisions);
+        skipping.Show();
+        await GoTo(skipping, LinuxOnboardingStep.Source);
+        await skipping.SkipAsync();
+        Check(!skipping.IsVisible && decisions.SequenceEqual([false, true]), "Skip was not saved");
+        Check(backend.Calls.SequenceEqual(["cancel download", "roll back"]), "Skip did not put things back");
+    }
+
+    public static async Task TestLineFollowsTheGate()
+    {
+        using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+        var cloudBlocked = strings.GetRequired("linux.onboarding.provider.unavailable.cloud");
+        var localBlocked = strings.GetRequired("linux.onboarding.provider.unavailable");
+        var captureBlocked = strings.GetRequired("linux.onboarding.test.blocked.capture");
+        var deviceBlocked = strings.GetRequired("linux.onboarding.test.blocked.device");
+        var backend = new FakeOnboardingBackend();
+        backend.SetCloud(true, null);
+        var onboarding = Create(backend, devices: [], text: key => strings.GetRequired(key));
+        // Nothing here re-reads a property when PropertyChanged fires, so stand in for the binding.
+        var painted = onboarding.TestStatus;
+        onboarding.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(LinuxOnboardingViewModel.TestStatus)) painted = onboarding.TestStatus;
+        };
+        onboarding.Show();
+        Check(painted == cloudBlocked, "with no source the line did not name the source first");
+        onboarding.Setup.IsOnDevice = true;
+        Check(painted == localBlocked, "a local source was told to add a key");
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Test);
+        Check(!onboarding.IsTestReady && painted == deviceBlocked, "with no microphone the line did not name it");
+        onboarding.SetDevices([Microphone], Microphone);
+        Check(onboarding.IsTestReady && painted == "Ready for a test dictation.", "an open gate still showed a blocker");
+
+        // A result of a real test outlives a gate that shuts and reopens, even one that lands while it is shut.
+        onboarding.SetTestStatus("failed");
+        backend.SetCloud(false, null);
+        Check(!onboarding.IsTestReady && painted == cloudBlocked, "a stored message outranked a shut gate");
+        onboarding.SetTestStatus("succeeded");
+        backend.SetCloud(true, null);
+        Check(onboarding.IsTestReady && painted == "succeeded", "a result that landed while the gate was shut was lost");
+        onboarding.SelectedDevice = Second;
+        Check(painted == "succeeded", "a microphone change relabelled the last result");
+
+        var noCapture = Create(new FakeOnboardingBackend(), devices: [], capture: false, text: key => strings.GetRequired(key));
+        Check(noCapture.TestStatus == captureBlocked && noCapture.HasNoMicrophone, "missing capture was not named first");
+    }
+
+    public static Task LateMicrophones()
+    {
+        AudioInputDevice? picked = null;
+        var onboarding = Create(new FakeOnboardingBackend(), devices: [], select: value => picked = value);
+        var changed = new List<string?>();
+        onboarding.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+        Check(onboarding.HasNoMicrophone, "an empty list did not report a missing microphone");
+        onboarding.SetDevices([Microphone], Microphone);
+        Check(onboarding.Devices.Count == 1 && !onboarding.HasNoMicrophone && onboarding.SelectedDevice?.Id == "mic-1",
+            "a late microphone never reached the picker");
+        Check(changed.Contains(nameof(LinuxOnboardingViewModel.HasNoMicrophone)), "the warning stays beside a filled picker");
+
+        onboarding.SelectedDevice = Second;
+        picked = null;
+        onboarding.SetDevices([Microphone, Second], Microphone);
+        Check(onboarding.SelectedDevice?.Id == "mic-2" && picked is null, "a refill overwrote the user's choice");
+        onboarding.SetDevices([], null);
+        Check(onboarding.HasNoMicrophone && onboarding.SelectedDevice is null, "an unplugged microphone stayed selected");
+        return Task.CompletedTask;
+    }
+
+    internal static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

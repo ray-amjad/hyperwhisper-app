@@ -44,15 +44,16 @@ sealed record MainWindowProbeContext(
 static class MainWindowProbe
 {
     /// <summary>Exit 0 only if <paramref name="run"/> recorded no failure.</summary>
-    public static int Run(Func<MainWindowProbeContext, Task> run)
+    public static int Run(Func<MainWindowProbeContext, Task> run, bool freshProfile = false)
     {
         try
         {
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
             var services = new LinuxDesktopServices();
-            // A profile that has finished onboarding, so the window opens on Home with no wizard.
+            // A profile that has finished onboarding, so the window opens on Home with no wizard,
+            // unless the probe is about the wizard.
             Directory.CreateDirectory(services.Paths.ConfigDirectory);
-            File.WriteAllText(Path.Combine(services.Paths.ConfigDirectory, "settings.json"),
+            if (!freshProfile) File.WriteAllText(Path.Combine(services.Paths.ConfigDirectory, "settings.json"),
                 """{"selectedModeId":"00000000-0000-0000-0000-000000000001","onboarding.skipped":true,"onboarding.completed":true}""");
 
             var window = new MainWindow(services);

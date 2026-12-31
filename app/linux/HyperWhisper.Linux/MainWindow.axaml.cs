@@ -892,8 +892,10 @@ public partial class MainWindow : Window
 
     private async Task InitializeOnboardingAsync()
     {
-        if (Program.IsSmokeTest || !_isFreshProfile || _settings.Get("onboarding.completed", false)
-                            || _settings.Get("onboarding.skipped", false))
+        // The app writes settings.json soon after it starts, so a setup the user quit half way is not
+        // a fresh profile on the next start. The pending mark offers it again (Windows does the same).
+        if (Program.IsSmokeTest || (!_isFreshProfile && !_settings.Get("onboarding.pending", false))
+                            || _settings.Get("onboarding.completed", false) || _settings.Get("onboarding.skipped", false))
         {
             // No view model is assigned on this path, so the overlay keeps whatever IsVisible
             // the binding could not supply. Close it here as well as in XAML, because a
@@ -905,26 +907,28 @@ public partial class MainWindow : Window
         var injection = (_platformServices.TextInjection as LinuxTextInjectionService)?.GetCapabilities();
         var shortcuts = (_platformServices.GlobalShortcuts as LinuxGlobalShortcutService)?.GetCapabilities();
         var capture = (_platformServices.ScreenOcr as LinuxScreenOcrService)?.GetCapabilities();
-        var selectedMode = _viewModel.Modes.Selected;
-        var selectedModeAvailable = selectedMode is not null
-            && IsOnboardingEngineAvailable(selectedMode)
-            && await _onboardingReadiness.IsReadyAsync(selectedMode, _lifetime.Token);
+        var probe = new LinuxMetadataOnlyHealthProbe();
+        var providerLabels = new OptionLabelConverter(_localization);
+        var backend = new LiveLinuxOnboardingBackend(
+            _viewModel, new ModeRepository(_database), _platformServices.CredentialStore, _modelManager,
+            _onboardingReadiness, probe,
+            _platformServices.LocalWhisperCapability.IsAvailable,
+            _platformServices.LocalParakeetCapability.IsAvailable,
+            id => providerLabels.Convert(id, typeof(string), "provider.", _localization.Culture) as string ?? id,
+            L,
+            account => OpenOnboardingUri(ApiKeyConsoleUrl(account)),
+            () => QueueErrorToast(() => ("onboarding.restore_failed", L("onboarding.restore.mode.failed"))));
         _onboarding = new LinuxOnboardingViewModel(
             new(
                 audio?.Available == true,
                 injection?.ClipboardAvailable == true,
                 injection?.UInputAvailable == true,
                 shortcuts?.Available == true,
-                capture?.UsesDesktopPortal == true,
-                _platformServices.LocalWhisperCapability.IsAvailable,
-                _platformServices.LocalParakeetCapability.IsAvailable),
-            _viewModel.Modes.Items,
-            selectedMode,
+                capture?.UsesDesktopPortal == true),
+            backend,
             _viewModel.Recording?.AudioDevices ?? [],
             _viewModel.Recording?.SelectedAudioDevice,
-            selectedModeAvailable,
             PersistOnboardingDecision,
-            mode => _viewModel.Modes.Selected = mode,
             // Onboarding's pick is the saved choice too, so Home and Settings show it at once.
             device =>
             {
@@ -943,6 +947,8 @@ public partial class MainWindow : Window
         }
         OnboardingOverlay.DataContext = _onboarding;
         _onboarding.PropertyChanged += OnOnboardingChangedForTray;
+        _settings.Set("onboarding.pending", true);
+        _ = _settings.Save();
         _onboarding.Show();
     }
 
@@ -952,47 +958,24 @@ public partial class MainWindow : Window
         _onboarding?.SetDevices(recording.AudioDevices, recording.SelectedAudioDevice);
     }
 
-    private bool IsOnboardingEngineAvailable(Mode mode) =>
-        !string.Equals(mode.ProviderType, "local", StringComparison.OrdinalIgnoreCase)
-        || (string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-            ? _platformServices.LocalParakeetCapability.IsAvailable
-            : _platformServices.LocalWhisperCapability.IsAvailable);
-
-    private async void OnOnboardingModeChanged(object? sender, SelectionChangedEventArgs e)
+    private void OpenOnboardingUri(string address)
     {
-        var onboarding = _onboarding;
-        var mode = onboarding?.SelectedMode;
-        if (onboarding is null || mode is null) return;
-        try
-        {
-            var available = IsOnboardingEngineAvailable(mode)
-                && await _onboardingReadiness.IsReadyAsync(mode, _lifetime.Token);
-            if (ReferenceEquals(onboarding, _onboarding) && ReferenceEquals(mode, onboarding.SelectedMode))
-                onboarding.SetSelectedModeAvailable(available);
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch
-        {
-            if (ReferenceEquals(onboarding, _onboarding) && ReferenceEquals(mode, onboarding.SelectedMode))
-                onboarding.SetSelectedModeAvailable(false);
-        }
+        if (TryOpenInBrowser(new Uri(address))) return;
+        QueueErrorToast(() => ("link.open_failed", $"{L("linux.error.tray_link_failed")} {address}"));
     }
 
     private bool PersistOnboardingDecision(bool skipped)
     {
         _settings.Set("onboarding.completed", !skipped);
         _settings.Set("onboarding.skipped", skipped);
+        _settings.Remove("onboarding.pending");
         var saved = _settings.Save();
         if (saved.IsSuccess) return true;
         _viewModel.Status.Failure(saved.Error!.Code, L("linux.onboarding.save_failed"));
         return false;
     }
 
-    private void OnOnboardingBack(object? sender, RoutedEventArgs e) => _onboarding?.Back();
-    private void OnOnboardingNext(object? sender, RoutedEventArgs e) => _onboarding?.Next();
-    private void OnOnboardingSkip(object? sender, RoutedEventArgs e) => _onboarding?.Skip();
-
-    private async void OnOnboardingTestDictation(object? sender, RoutedEventArgs e)
+    private async void OnOnboardingTestDictation(object? sender, EventArgs e)
     {
         // The button binds IsTestReady, so this arm is defensive only. Do NOT write a status here:
         // LinuxOnboardingViewModel.TestStatus renders the blocked message from the gate itself, and
@@ -1017,7 +1000,7 @@ public partial class MainWindow : Window
     }
 
     private void OnOnboardingTranscriptionSaved(object? sender, EventArgs e) =>
-        _onboarding?.SetTestStatus(L("linux.onboarding.test.succeeded"), succeeded: true);
+        _onboarding?.SetTestStatus(L("linux.onboarding.test.succeeded"));
 
     /// <summary>
     /// Settings -> About -> Open logs. About.Status is bound nowhere, so a failure is a toast,
