@@ -115,6 +115,8 @@ public partial class MainWindow : Window
         _modelManager = new PortableModelManager(_platformServices.Paths, _modelHttp);
         // Off the UI thread: a leftover can be several gigabytes.
         var startedAt = DateTime.UtcNow;
+        // Disk work off the UI thread. RemoveLeftovers handles its own file errors, and a leftover is tried again at the next start.
+        // ast-grep-ignore: no-discarded-task-run
         _ = Task.Run(() => _modelManager.RemoveLeftovers(startedAt));
         _onboardingReadiness = new LinuxOnboardingModeReadiness(
             new SecureStoreProviderCredentialSource(_platformServices.CredentialStore),

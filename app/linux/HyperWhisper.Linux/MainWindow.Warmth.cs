@@ -64,7 +64,7 @@ public partial class MainWindow
     private void WarmCloud(Mode mode, bool force)
     {
         if (Program.IsSmokeTest || _closing || _shuttingDown) return;
-        _ = Task.Run(() => _platformServices.WarmUpCloudAsync(mode, force, _lifetime.Token));
+        _ = WarmAsync(token => _platformServices.WarmUpCloudAsync(mode, force, token), static () => { });
     }
 
     private void StartWarmth()
