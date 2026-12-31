@@ -102,6 +102,7 @@ const CODE_SLUGS = [
   "mac-voice-dictation-software",
   "best-dictation-software-for-writers",
   "hyperwhisper-vs-spokenly",
+  "hyperwhisper-vs-aqua-voice",
 ];
 
 describe("at runtime (a background revalidation)", () => {
