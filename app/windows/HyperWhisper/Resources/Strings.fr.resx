@@ -1236,6 +1236,15 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>jours</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>heures</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>jours</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Supprimer maintenant</value>
   </data>
@@ -1244,6 +1253,12 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Dernier nettoyage : {0} - {1} enregistrement(s) supprimé(s)</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Prochaine vérification : {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Prochaine vérification : maintenant</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Aucun nettoyage n'a encore été effectué</value>
@@ -1512,6 +1527,15 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Fermer</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Clé API requise</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Ajoutez votre clé API {0} pour activer le mode sélectionné.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Ajouter une clé API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Le niveau d'entrée de {0} est d'environ {1} %. Augmentez-le à au moins 25 % dans les paramètres audio.</value>
   </data>
@@ -1741,6 +1765,12 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Arrêter l'enregistrement</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Enregistrement</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Traitement</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Microphone</value>
@@ -2011,6 +2041,9 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Mots ce mois-ci</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Mots cette année</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Économisé cette semaine</value>

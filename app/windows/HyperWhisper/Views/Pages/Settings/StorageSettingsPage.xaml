@@ -170,7 +170,7 @@
                                   Unchecked="AutoDeleteEnabled_Changed"/>
                     </Grid>
 
-                    <!-- Days Old Configuration (shown when enabled) -->
+                    <!-- How long recordings are kept (shown when enabled) -->
                     <StackPanel x:Name="AutoDeleteConfigPanel"
                                 Visibility="Collapsed">
                         <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
@@ -187,16 +187,23 @@
                                        Margin="0,0,12,0"/>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBox x:Name="DaysOldTextBox"
-                                         Width="60"
+                                <TextBox x:Name="AutoDeleteValueTextBox"
+                                         Width="70"
+                                         AutomationProperties.Name="{loc:Loc settings.storage.autoDelete.deleteAfter}"
                                          TextAlignment="Center"
                                          VerticalContentAlignment="Center"
                                          PreviewTextInput="NumericOnly_PreviewTextInput"
-                                         LostFocus="DaysOld_LostFocus"/>
-                                <TextBlock Text="{loc:Loc settings.storage.autoDelete.days}"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"
-                                           Margin="8,0,0,0"/>
+                                         LostFocus="AutoDeleteValue_LostFocus"/>
+                                <ComboBox x:Name="AutoDeleteUnitComboBox"
+                                          MinWidth="100"
+                                          Margin="8,0,0,0"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.Name="{loc:Loc settings.storage.autoDelete.deleteAfter}"
+                                          SelectionChanged="AutoDeleteUnit_SelectionChanged">
+                                    <ComboBoxItem Content="{loc:Loc history.autoDelete.unit.minutes}" Tag="minutes"/>
+                                    <ComboBoxItem Content="{loc:Loc history.autoDelete.unit.hours}" Tag="hours"/>
+                                    <ComboBoxItem Content="{loc:Loc history.autoDelete.unit.days}" Tag="days"/>
+                                </ComboBox>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -220,11 +227,18 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        VerticalAlignment="Top"
                                        Margin="0,1,8,0"/>
-                            <TextBlock x:Name="LastCleanupText"
-                                       Grid.Column="1"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="LastCleanupText"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock x:Name="NextCleanupText"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,2,0,0"
+                                           Visibility="Collapsed"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
 

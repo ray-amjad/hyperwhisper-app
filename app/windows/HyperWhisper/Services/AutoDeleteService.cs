@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using HyperWhisper.Services.AppShell;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Services;
 
@@ -12,15 +14,15 @@ namespace HyperWhisper.Services;
 ///
 /// CLEANUP FLOW:
 /// 1. Check if auto-delete is enabled
-/// 2. Calculate cutoff date (Now - DaysOld)
+/// 2. Calculate cutoff date (Now - the chosen minutes, hours or days)
 /// 3. Query transcripts older than cutoff
 /// 4. Delete audio files and database records
 /// 5. Track and log statistics
 ///
 /// SCHEDULING:
-/// - Runs once per hour via System.Timers.Timer
+/// - Runs on a System.Timers.Timer: every minute when the time is in minutes, every 5
+///   minutes for hours and every hour for days, as on macOS
 /// - First cleanup runs immediately on startup
-/// - Timer interval: 1 hour (adequate for daily granularity)
 ///
 /// THREAD SAFETY:
 /// - Uses existing HistoryService locking
@@ -56,8 +58,10 @@ public sealed class AutoDeleteService : IDisposable
     private SettingsService Settings => SettingsService.Instance;
     private HistoryService History => HistoryService.Instance;
 
-    // Timer interval: Check once per hour
-    private const int CleanupIntervalMs = 60 * 60 * 1000;  // 1 hour
+    // The unit the timer runs for. Read and written on the UI thread only.
+    private PortableRetentionUnit _timerUnit;
+
+    private long _nextCleanupUtcTicks;
 
     // =========================================================================
     // PUBLIC API
@@ -82,11 +86,8 @@ public sealed class AutoDeleteService : IDisposable
             // Run cleanup once immediately on startup
             PerformCleanup();
 
-            // Start hourly timer
-            _cleanupTimer = new System.Timers.Timer(CleanupIntervalMs);
-            _cleanupTimer.AutoReset = true;
-            _cleanupTimer.Elapsed += OnTimerElapsed;
-            _cleanupTimer.Start();
+            StartTimer(Settings.AutoDeleteTimeUnit);
+            Settings.SettingsChanged += OnSettingsChanged;
 
             _isInitialized = true;
             LoggingService.Info("AutoDeleteService: Initialization complete");
@@ -118,6 +119,7 @@ public sealed class AutoDeleteService : IDisposable
         try
         {
             LoggingService.Debug("AutoDeleteService: Shutting down");
+            Settings.SettingsChanged -= OnSettingsChanged;
             SafeDispose(ref _cleanupTimer);
             _isInitialized = false;
             LoggingService.Debug("AutoDeleteService: Shutdown complete");
@@ -132,9 +134,35 @@ public sealed class AutoDeleteService : IDisposable
     // CLEANUP LOGIC
     // =========================================================================
 
-    private void OnTimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+    private void StartTimer(PortableRetentionUnit unit)
     {
-        PerformCleanup();
+        SafeDispose(ref _cleanupTimer);
+
+        var interval = AutoDeletePlan.Interval(unit);
+        _timerUnit = unit;
+        _cleanupTimer = new System.Timers.Timer(interval) { AutoReset = true };
+        _cleanupTimer.Elapsed += (timer, _) =>
+        {
+            var next = DateTime.UtcNow + interval;
+            PerformCleanup();
+            // After the check: the Storage page reads its result when this moves on. Not when
+            // another unit has replaced this timer meanwhile.
+            if (ReferenceEquals(timer, _cleanupTimer)) NoteNextCleanup(next);
+        };
+        NoteNextCleanup(DateTime.UtcNow + interval);
+        _cleanupTimer.Start();
+    }
+
+    private void NoteNextCleanup(DateTime utc) => Interlocked.Exchange(ref _nextCleanupUtcTicks, utc.Ticks);
+
+    /// <summary>Another unit needs another interval. The first check comes one interval later, as on macOS.</summary>
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        var unit = Settings.AutoDeleteTimeUnit;
+        if (unit == _timerUnit) return;
+
+        LoggingService.Info($"AutoDeleteService: now checking every {AutoDeletePlan.Interval(unit).TotalMinutes:0} minute(s)");
+        StartTimer(unit);
     }
 
     /// <summary>
@@ -161,18 +189,19 @@ public sealed class AutoDeleteService : IDisposable
 
         try
         {
-            int daysOld = Settings.AutoDeleteDaysOld;
+            var unit = Settings.AutoDeleteTimeUnit;
+            int value = Settings.AutoDeleteValue;
+            var age = $"{value} {AutoDeletePlan.Stored(unit)}";
             // The cutoff is the shared core's (hw_stats::retention): null for a stored value below
             // 1, which used to make the cutoff "now" and delete every transcript.
-            if (HyperWhisper.SharedCore.SharedCoreBridge.HistoryRetentionCutoff(
-                    true, HyperWhisper.SharedCore.PortableRetentionUnit.Days, daysOld, DateTimeOffset.UtcNow) is not { } cutoffAt)
+            if (SharedCoreBridge.HistoryRetentionCutoff(true, unit, value, DateTimeOffset.UtcNow) is not { } cutoffAt)
             {
-                LoggingService.Warn($"AutoDeleteService: Retention of {daysOld} days deletes nothing, skipping cleanup");
+                LoggingService.Warn($"AutoDeleteService: Retention of {age} deletes nothing, skipping cleanup");
                 return 0;
             }
             var cutoffDate = cutoffAt.UtcDateTime;
 
-            LoggingService.Info($"AutoDeleteService: Starting cleanup. Cutoff date: {cutoffDate:yyyy-MM-dd HH:mm:ss} (older than {daysOld} days)");
+            LoggingService.Info($"AutoDeleteService: Starting cleanup. Cutoff date: {cutoffDate:yyyy-MM-dd HH:mm:ss} (older than {age})");
 
             // Get transcripts older than cutoff
             var transcriptsToDelete = History.GetTranscriptsOlderThan(cutoffDate);
@@ -232,7 +261,7 @@ public sealed class AutoDeleteService : IDisposable
                     {
                         ["transcriptsDeleted"] = deletedCount.ToString(),
                         ["filesDeleted"] = filesDeleted.ToString(),
-                        ["daysOld"] = daysOld.ToString()
+                        ["olderThan"] = age
                     });
             }
 
@@ -264,6 +293,10 @@ public sealed class AutoDeleteService : IDisposable
     // =========================================================================
 
     public int LastCleanupTranscriptsDeleted => Settings.AutoDeleteLastCleanupDeleted;
+
+    /// <summary>When the timer checks next, in UTC. Null before <see cref="Initialize"/>.</summary>
+    public DateTime? NextCleanupTime =>
+        Interlocked.Read(ref _nextCleanupUtcTicks) is var ticks and > 0 ? new DateTime(ticks, DateTimeKind.Utc) : null;
 
     /// <summary>UTC. The Storage page converts it for display.</summary>
     public DateTime? LastCleanupTime => Settings.AutoDeleteLastCleanupUtc;

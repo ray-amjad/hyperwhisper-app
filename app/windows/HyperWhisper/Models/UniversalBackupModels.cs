@@ -494,6 +494,14 @@ public class WindowsSettingsExtensions
     [JsonConverter(typeof(IntegralNullableInt32JsonConverter))]
     public int? AutoDeleteDaysOld { get; set; }
 
+    /// <summary>"minutes" or "hours", with its number. Absent when the time is in days.</summary>
+    [JsonPropertyName("autoDeleteTimeUnit")]
+    public string? AutoDeleteTimeUnit { get; set; }
+
+    [JsonPropertyName("autoDeleteValue")]
+    [JsonConverter(typeof(IntegralNullableInt32JsonConverter))]
+    public int? AutoDeleteValue { get; set; }
+
     [JsonPropertyName("parakeetEnabled")]
     public bool? ParakeetEnabled { get; set; }
 

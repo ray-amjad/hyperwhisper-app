@@ -116,6 +116,12 @@
   <data name="menu.recording.stop" xml:space="preserve">
     <value>録音を停止</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>録音中</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>処理中</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>マイク</value>
   </data>
@@ -1324,6 +1330,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>日</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>日</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>今すぐ削除</value>
   </data>
@@ -1332,6 +1347,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>最後のクリーンアップ: {0} - {1}件の録音を削除</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>次回のチェック: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>次回のチェック: 今すぐ</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>まだクリーンアップが実行されていません</value>
@@ -1589,6 +1610,15 @@
   </data>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>閉じる</value>
+  </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>APIキーが必要</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>{0}のAPIキーを追加して選択したモードを有効にしてください。</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>APIキーを追加</value>
   </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0}の入力レベルが約{1}%です。サウンド設定で少なくとも25%に上げてください。</value>
@@ -1991,6 +2021,9 @@
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>今月の単語数</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年の単語数</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>今週の節約時間</value>

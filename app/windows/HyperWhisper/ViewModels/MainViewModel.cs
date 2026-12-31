@@ -23,6 +23,7 @@ using HyperWhisper.Models;
 using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
+using HyperWhisper.Services.AppShell;
 using HyperWhisper.Services.LocalApi;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
@@ -130,6 +131,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private Mode? _currentMode;
     [ObservableProperty] private string _modelStatus = "";
+    /// <summary>The selected mode runs on a model that is not downloaded. Refreshed with <see cref="ModelStatus"/>.</summary>
+    [ObservableProperty] private bool _isSelectedModelMissing;
     /// <summary>
     /// Option A's model label for the status bar: the selected mode's model maker's logo, the
     /// route badge and the hover text. Refreshed with <see cref="ModelStatus"/>.
@@ -1235,6 +1238,13 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand] private void NavigateToHistory() => CurrentPage = NavigationPage.History;
     [RelayCommand] private void NavigateToSettings() => CurrentPage = NavigationPage.Settings;
 
+    /// <summary>
+    /// Opens on the page used last, as macOS does. MainWindow calls it before it listens for
+    /// page changes, so the window builds one page and not Home first.
+    /// </summary>
+    internal void RestoreLastPage() =>
+        CurrentPage = LastPage.Restore(SettingsService.Instance.LastPage, NavigationPage.Home);
+
     private string? _pendingSettingsSection;
 
     /// <summary>
@@ -1923,6 +1933,9 @@ public partial class MainViewModel : ViewModelBase
         UpdateLocalPostProcessingStatus();
 
         CurrentTranscriptionLabel = WindowsTranscriptionLabels.ForMode(SelectedMode);
+        UpdateMissingApiKey();
+        IsSelectedModelMissing = SelectedMode is { } selected && selected.ProviderType != "cloud"
+            && !IsLocalModelDownloaded(selected);
         if (SelectedMode == null) { ModelStatus = Loc.S("status.mode.none"); return; }
 
         var computeMode = PlatformHelper.IsArm64 ? "CPU" :

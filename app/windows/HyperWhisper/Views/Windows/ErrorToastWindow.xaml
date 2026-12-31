@@ -63,6 +63,7 @@
                 <TextBlock x:Name="ErrorMessage"
                            Grid.Column="1"
                            Text="Error message here"
+                           AutomationProperties.LiveSetting="Assertive"
                            Foreground="#E6FFFFFF"
                            FontSize="11"
                            FontWeight="Medium"

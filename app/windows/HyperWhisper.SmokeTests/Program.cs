@@ -4456,6 +4456,9 @@ internal static class Program
                     ["LastSelectedModel"] = "Windows-only model-file choice",
                     ["ModelLibraryLanguageFilter"] = "UI filter state",
                     ["UserChoseAlternateStorage"] = "storage prompt bookkeeping",
+                    ["AutoDeleteTimeUnit"] = "Windows-only: goes in platformExtensions.windows.settings",
+                    ["AutoDeleteValue"] = "as above",
+                    ["LastPage"] = "main window state",
                     ["AutoDeleteLastCleanupUtc"] = "auto-delete bookkeeping",
                     ["AutoDeleteLastCleanupDeleted"] = "auto-delete bookkeeping",
                     ["RecordingOverlayXRatio"] = "screen-local window position",
@@ -16906,6 +16909,7 @@ internal static class Program
                 Assert(!WindowsLocalApiBackend.CloudAccountKeyPresent(), "precondition: the smoke process is unlicensed");
                 selectedMode.SetValue(vm, hyper);
                 updateModelStatus.Invoke(vm, null);
+                Assert(!vm.HasMissingApiKey, "a mode that needs the account, not a key, must not ask for a key");
                 Assert(!vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"no account key, yet the status bar says Ready: '{vm.ModelStatus}'");
                 Assert(vm.ModelStatus == L("status.model.notActivated", cloudName),
@@ -16954,6 +16958,17 @@ internal static class Program
                 Assert(vm.ModelStatus.EndsWith(L("status.model.noApiKey", "").Trim(), StringComparison.Ordinal)
                        && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"an OpenAI mode with no key must say No API key, got '{vm.ModelStatus}'");
+                Assert(vm.HasMissingApiKey && vm.MissingApiKeyMessage == L("home.api.keys.missing.single", "OpenAI"),
+                    $"Home does not warn that the OpenAI key is missing: '{vm.MissingApiKeyMessage}'");
+                selectedMode.SetValue(vm, hyper);
+                updateModelStatus.Invoke(vm, null);
+                Assert(!vm.HasMissingApiKey, "Home warns about a key on a HyperWhisper Cloud mode");
+                Assert(!vm.IsSelectedModelMissing, "the status bar offers a download for a cloud mode");
+                var localModel = WhisperModelInfo.AllModels.First(m => !new WhisperModelService().IsModelDownloaded(m));
+                selectedMode.SetValue(vm, new Mode { Name = "Local", ProviderType = "local", LocalEngine = "whisper", ModelType = localModel.Type });
+                updateModelStatus.Invoke(vm, null);
+                Assert(vm.IsSelectedModelMissing && !vm.HasMissingApiKey,
+                    "the status bar must offer the download of a local model that is not on this PC");
 
                 // #3198: an own-key mode's missing key names the company as the card, menu and
                 // History do, the catalog vendor display name: "SpaceXAI (No API key)", not
@@ -28547,6 +28562,7 @@ internal static class Program
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
+            AppShellChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
             VideoAndLosslessImportChecks.RunAll(Run);
@@ -31756,7 +31772,7 @@ internal static class Program
     /// MainViewModel, whose constructor builds the audio stack and the tray icon.
     /// </summary>
     /// <summary>
-    /// Just the four binding paths HomeStatsBar reads. The real
+    /// Just the five binding paths HomeStatsBar reads. The real
     /// HomeStatsBarViewModel is only ever built from HomePage.Loaded, which the
     /// harness never raises, and the CAPTIONS - the half #570 is about - do not
     /// depend on the numbers at all.
@@ -31766,6 +31782,7 @@ internal static class Program
         public int AverageWpm { get; init; } = 142;
         public int WordsThisWeek { get; init; } = 12345;
         public int WordsThisMonth { get; init; } = 54321;
+        public int WordsThisYear { get; init; } = 987654;
         // Built the way HomeStatsBarViewModel builds it - Loc.S("home.stats.minutesValue", n) -
         // because this is the one tile VALUE the app localizes, and a hard-coded English
         // literal would measure the same six characters under all 40 catalogues.

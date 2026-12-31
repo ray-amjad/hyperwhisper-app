@@ -22,12 +22,15 @@ public partial class StorageSettingsPage : Page
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        Unloaded += (_, _) => _countdownTimer.Stop();
+        _countdownTimer.Tick += (_, _) => UpdateNextCleanup();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         LoadStorageSettings();
         LoadAutoDeleteSettings();
+        StartCountdown();
     }
 
     private void LoadStorageSettings()
@@ -82,7 +85,7 @@ public partial class StorageSettingsPage : Page
     private void LoadAutoDeleteSettings()
     {
         AutoDeleteEnabledCheckbox.IsChecked = _settingsService.AutoDeleteEnabled;
-        DaysOldTextBox.Text = _settingsService.AutoDeleteDaysOld.ToString();
+        LoadAutoDeleteTime();
 
         UpdateAutoDeleteUI();
     }
@@ -98,11 +101,12 @@ public partial class StorageSettingsPage : Page
         if (isEnabled)
         {
             UpdateLastCleanupInfo();
+            UpdateNextCleanup();
         }
     }
 
     /// <summary>
-    /// Rewrites the line under the days box from the service's recorded sweep.
+    /// Rewrites the line under the time box from the service's recorded sweep.
     /// Internal so a smoke case can assert what the line says, the way
     /// BackupExportSettingsPage.ApplyImportSuccess is.
     /// </summary>
@@ -216,19 +220,6 @@ public partial class StorageSettingsPage : Page
     {
         _settingsService.AutoDeleteEnabled = AutoDeleteEnabledCheckbox.IsChecked == true;
         UpdateAutoDeleteUI();
-    }
-
-    private void DaysOld_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (int.TryParse(DaysOldTextBox.Text, out int value))
-        {
-            _settingsService.AutoDeleteDaysOld = Math.Max(1, Math.Min(365, value));
-            DaysOldTextBox.Text = _settingsService.AutoDeleteDaysOld.ToString();
-        }
-        else
-        {
-            DaysOldTextBox.Text = _settingsService.AutoDeleteDaysOld.ToString();
-        }
     }
 
     private void NumericOnly_PreviewTextInput(object sender, TextCompositionEventArgs e)
