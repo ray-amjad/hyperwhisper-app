@@ -31,6 +31,13 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private bool _showingCancelConfirmation;
     private TextInjectionOutcome? _lastInjectionOutcome;
     private PortableCursorContext _cursorContext = PortableCursorContext.Unknown;
+    private bool _trial;
+
+    /// <summary>True while first setup shows its trial step. A recording that starts then is a trial for
+    /// its whole life: its text goes to <see cref="TrialCompleted"/>, not to an app or the clipboard.</summary>
+    internal Func<bool>? IsTrial { get; set; }
+    /// <summary>The answer of a trial. Raised on any thread; a UI subscriber marshals.</summary>
+    internal Action<PortableTranscriptionResult>? TrialCompleted { get; set; }
 
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
@@ -122,6 +129,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     {
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Started);
         if (IsActive) return PlatformResult.Failure("interaction.already_recording", "A transcription is already active.");
+        _trial = IsTrial?.Invoke() == true;
         _mode = _viewModel.Modes.Selected ?? _viewModel.Modes.Items.FirstOrDefault(item => item.IsDefault)
             ?? _viewModel.Modes.Items.FirstOrDefault();
         if (_mode is null)
@@ -236,6 +244,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                 result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
             }
             reportResult?.Invoke(result);
+            if (_trial) TrialCompleted?.Invoke(result);
             if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
@@ -245,7 +254,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
-                status, result.InjectionOutcome, _viewModel.Settings.RestoreClipboardAfterPaste);
+                status, result.InjectionOutcome, _viewModel.Settings.RestoreClipboardAfterPaste && !_trial);
             _lastInjectionOutcome = result.InjectionOutcome;
             if (result.IsSuccess && result.InjectionOutcome is { } injectionOutcome)
             {
@@ -257,7 +266,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             if (outcome.Result.IsSuccess)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
-                _overlay.Completed(MapCompletion(_lastInjectionOutcome));
+                _overlay.Completed(_trial
+                    ? LinuxRecordingOverlayCompletion.ShownInApp : MapCompletion(_lastInjectionOutcome));
             }
             else
             {
@@ -404,7 +414,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         };
 
     private TranscriptionWorkflowRequest BuildRequest() =>
-        _viewModel.CreateTranscriptionRequest(_mode, _context, _cursorContext);
+        _viewModel.CreateTranscriptionRequest(_mode, _context, _cursorContext) with { DeliverText = !_trial };
 
     internal static PortableCursorContext MapCursorContext(InsertionCursorContext context) => context switch
     {
@@ -464,5 +474,6 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _cursorContext = PortableCursorContext.Unknown;
         _showingCancelConfirmation = false;
         _lastInjectionOutcome = null;
+        _trial = false;
     }
 }

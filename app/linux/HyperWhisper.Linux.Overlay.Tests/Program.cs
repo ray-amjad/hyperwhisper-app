@@ -109,6 +109,8 @@ static async Task CompletionOutcomesAreDistinct()
     using var fixture = OverlayFixture.Create();
     fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.Pasted);
     Assert(fixture.ViewModel.IsPasted, "pasted completion was not shown");
+    fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.ShownInApp);
+    Assert(fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden, "a setup trial claimed that its text went somewhere");
     fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.Copied);
     Assert(fixture.ViewModel.IsCopied, "copied completion was not shown");
     fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.SecureField);

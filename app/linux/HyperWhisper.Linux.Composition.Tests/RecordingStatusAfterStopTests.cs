@@ -260,6 +260,33 @@ static class RecordingStatusAfterStopTests
             $"a cancel read '{shell.Status.Message}', not 'Recording cancelled'");
     });
 
+    // First setup's trial shows its text in the window, and touches neither an app nor the clipboard.
+    public static Task TrialKeepsItsText()
+    {
+        var injection = new FakeTextInjection();
+        return RunCoreAsync(injection, async (_, session, overlay, database, _, _) =>
+        {
+            var trial = true;
+            PortableTranscriptionResult? answer = null;
+            session.IsTrial = () => trial;
+            session.TrialCompleted = result => answer = result;
+            Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the trial did not start");
+            // The step may close before the text comes; it is still the trial's text.
+            trial = false;
+            var stopped = await session.StopAsync();
+            Check(stopped is { Result.IsSuccess: true, RestoreClipboard: false }, "the trial failed, or put a clipboard back");
+            Check(answer is { IsSuccess: true, Text: "hello from the status test" }, "the trial's text did not reach setup");
+            Check(injection.InjectedText is null && injection.CopiedText is null, "the trial's text left the window");
+            Check(overlay.Completion == LinuxRecordingOverlayCompletion.ShownInApp, $"the overlay said {overlay.Completion}");
+            Check((await new HistoryRepository(database).ListAsync()).Count == 1, "the trial is not in History");
+
+            answer = null;
+            Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the next recording did not start");
+            await session.StopAsync();
+            Check(answer is null && injection.InjectedText?.Trim() == "hello from the status test", "a normal dictation was kept as a trial");
+        });
+    }
+
     public static Task ChargedSilenceReachesOverlay() => RunAsync(new FakeTextInjection(), async (_, session, overlay) =>
     {
         Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the batch recording did not start");

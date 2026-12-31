@@ -259,6 +259,12 @@ public sealed class LinuxRecordingOverlayController : IDisposable
 
     public void ShowCompletion(LinuxRecordingOverlayCompletion completion)
     {
+        // Every completion card says where the text went. A trial's went nowhere.
+        if (completion == LinuxRecordingOverlayCompletion.ShownInApp)
+        {
+            Hide();
+            return;
+        }
         var state = completion switch
         {
             LinuxRecordingOverlayCompletion.Pasted => LinuxRecordingOverlayState.Pasted,

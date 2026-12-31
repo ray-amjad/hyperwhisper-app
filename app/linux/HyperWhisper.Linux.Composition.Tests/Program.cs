@@ -154,6 +154,10 @@ if (args is [HistoryStatusRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryStatusRenderTests.RunProbe());
 }
+if (args is [OnboardingRenderTests.ProbeArgument])
+{
+    Environment.Exit(OnboardingRenderTests.RunProbe());
+}
 if (args is [GettingStartedRenderTests.ProbeArgument])
 {
     Environment.Exit(GettingStartedRenderTests.RunProbe());
@@ -239,7 +243,19 @@ var tests = new (string Name, Func<Task> Run)[]
     ("production batch transcription preserves the full retry envelope", BatchRetryBudgetIsUnbounded),
     ("Silero detector preserves bounded recurrent state", SileroDetectorStateIsBounded),
     ("packaged Silero ONNX model executes silence fixture", PackagedSileroExecutes),
-    ("first-run onboarding persists decisions and gates real readiness", OnboardingStateMachine),
+    ("first-run setup walks its steps, applies the source once, and persists or undoes the decision", OnboardingFlowTests.StepsAndDecision),
+    ("setup's permissions step names each fix, copies its command, and sees the fix when the user is back", OnboardingFlowTests.PermissionsCanBeFixed),
+    ("setup's microphone step shows a live level for as long as it is open, and never beside a recording", OnboardingFlowTests.MeterFollowsTheStep),
+    ("setup ends with a summary of the source, the microphone and the tray", OnboardingFlowTests.SummaryNamesTheChoices),
+    ("setup's trial shows its own text and nothing else's, and ends with its step", OnboardingFlowTests.TrialShowsItsText),
+    ("setup's trial recording reaches setup and History, never an app or the clipboard", RecordingStatusAfterStopTests.TrialKeepsItsText),
+    ("setup's test line names what blocks the test, and keeps a real result (#671, #924)", OnboardingFlowTests.TestLineFollowsTheGate),
+    ("a microphone that arrives after setup opened reaches the picker (#626)", OnboardingFlowTests.LateMicrophones),
+    ("setup's Cloud card activates an account key, keeps a refused one, and goes on only when active", OnboardingSetupTests.CloudKey),
+    ("setup's on-device card downloads the chosen model with progress, and names a failure", OnboardingSetupTests.LocalModel),
+    ("setup's own-key card saves only the key it tested, and drops an answer about another key", OnboardingSetupTests.OwnKey),
+    ("setup writes a mode each offered source can run, for every company in the real catalog", OnboardingSetupTests.ModeMapping),
+    ("the real first-run window sets a company's key and mode, and Skip puts both back", OnboardingRenderTests.RunAsync),
     ("onboarding checks secure credentials and installed local models", OnboardingModeReadiness),
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
     ("a second launch with files hands over full paths and exits 0, or says so and exits 1 (#656)", SecondLaunchHandsOverFiles),
@@ -325,235 +341,6 @@ static Task BatchRetryBudgetIsUnbounded()
 {
     Assert(LinuxModeAwareTranscriptionFactory.BatchRetryBudgetMs == 0,
         "the production Linux batch host silently inherited the 30s interactive retry budget");
-    return Task.CompletedTask;
-}
-
-static Task OnboardingStateMachine()
-{
-    var mode = new Mode { Id = Guid.NewGuid(), Name = "Local Whisper", ProviderType = "local", LocalEngine = "whisper" };
-    var microphone = new AudioInputDevice("mic-1", "Test microphone", true);
-    var decisions = new List<bool>();
-    Mode? selectedMode = mode;
-    AudioInputDevice? selectedDevice = microphone;
-    var onboarding = new LinuxOnboardingViewModel(
-        new(true, true, true, true, true, true, false),
-        [mode], mode, [microphone], microphone, selectedModeAvailable: true,
-        skipped => { decisions.Add(skipped); return true; },
-        value => selectedMode = value,
-        value => selectedDevice = value,
-        key => key);
-
-    onboarding.Show();
-    Assert(onboarding.IsVisible && onboarding.IsWelcome, "onboarding did not start at welcome");
-    onboarding.Next();
-    Assert(onboarding.IsCapabilities && onboarding.Capabilities.DesktopPortal, "capability step is not evidence-backed");
-    onboarding.Next();
-    Assert(onboarding.IsProvider && onboarding.IsSelectedModeAvailable, "ready local mode was rejected");
-    onboarding.SelectedMode = mode;
-    onboarding.Next();
-    Assert(onboarding.IsMicrophone, "provider step did not advance");
-    onboarding.SelectedDevice = microphone;
-    onboarding.Next();
-    Assert(onboarding.IsTest && onboarding.IsTestReady, "test readiness did not use the selected mode and microphone");
-    Assert(onboarding.ContinueLabel == "linux.onboarding.finish", "the last step did not relabel its primary button");
-    onboarding.SetTestStatus("complete", succeeded: true);
-    onboarding.SelectedDevice = new AudioInputDevice("mic-2", "Second microphone", false);
-    onboarding.SetTestStatus("complete", succeeded: true);
-    onboarding.Next();
-    Assert(!onboarding.IsVisible && decisions.SequenceEqual([false]), "completion was not durably requested");
-    Assert(selectedMode == mode && selectedDevice?.Id == "mic-2", "selections did not reach the live adapters");
-
-    // A fresh install has no credential, so every seeded mode is unavailable, and the provider
-    // step offers no way to add one. Blocking Continue on readiness made the flow a dead end whose
-    // only exit was Skip; blocking the test step on a test that cannot run moved the same dead end
-    // one step later. Readiness is now reported, not enforced. Selecting NO mode still blocks,
-    // because that is a choice the step itself can make.
-    var unavailable = new LinuxOnboardingViewModel(
-        new(true, true, false, false, false, true, false),
-        [new Mode { Id = Guid.NewGuid(), Name = "Hyper", ProviderType = "cloud", CloudProvider = "hyperwhisper" }],
-        null, [microphone], microphone, selectedModeAvailable: false,
-        skipped => { decisions.Add(skipped); return true; }, _ => { }, _ => { }, key => key);
-    unavailable.Show(); unavailable.Next(); unavailable.Next();
-    Assert(unavailable.IsProvider && !unavailable.IsSelectedModeAvailable,
-        "an unavailable mode was reported as ready");
-    Assert(unavailable.UnavailableMessage == "linux.onboarding.provider.unavailable.cloud",
-        "a cloud mode was told to fix its local engine");
-    Assert(unavailable.ContinueLabel == "linux.onboarding.continue", "a middle step used the last step's label");
-    Assert(unavailable.CanGoNext, "an unavailable mode still made onboarding a dead end");
-    unavailable.SelectedMode = null;
-    Assert(!unavailable.CanGoNext, "the provider step advanced with no mode chosen");
-    unavailable.Skip();
-    Assert(!unavailable.IsVisible && decisions.SequenceEqual([false, true]), "skip was not durably requested");
-
-    // Issue #671. The Test step's only control binds IsTestReady, so on a fresh install — every
-    // seeded mode is a cloud mode with no credential — it is disabled, while the line beside it
-    // read "Ready for a test dictation." and named no reason. The string that explains the block
-    // was written only inside that disabled button's own Click handler. These assertions need the
-    // English text, not the key, so they run a real catalogue rather than this file's key => key.
-    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
-    var gated = new LinuxOnboardingViewModel(
-        new(true, true, false, false, false, true, false),
-        [new Mode { Id = Guid.NewGuid(), Name = "Hyper", ProviderType = "cloud", CloudProvider = "hyperwhisper" }],
-        null, [microphone], microphone, selectedModeAvailable: false,
-        _ => true, _ => { }, _ => { }, key => strings.GetRequired(key));
-    // Nothing in this Exe re-reads a property when PropertyChanged fires, so a bare read of
-    // TestStatus would pass even if the notification were missing and the real TextBlock never
-    // repainted. Stand in for the binding: re-read on every notification, and assert on that.
-    var painted = gated.TestStatus;
-    gated.PropertyChanged += (_, args) =>
-    {
-        if (args.PropertyName == nameof(LinuxOnboardingViewModel.TestStatus)) painted = gated.TestStatus;
-    };
-    gated.Show(); gated.Next(); gated.Next(); gated.Next(); gated.Next();
-    Assert(gated.IsTest, "onboarding did not reach the test step with a mode and a microphone chosen");
-    // Issue #924. A mode and a microphone are both chosen here, so the line must name the one
-    // conjunct that is false — the missing cloud credential — and not the two the user satisfied.
-    var cloudBlocked = strings.GetRequired("linux.onboarding.provider.unavailable.cloud");
-    Assert(!gated.IsTestReady && gated.TestStatus == cloudBlocked && painted == cloudBlocked,
-        "the disabled test step did not name the missing cloud credential as its blocker");
-
-    gated.SetSelectedModeAvailable(true);
-    Assert(gated.IsTestReady && painted == "Ready for a test dictation.",
-        "TestStatus was not raised beside IsTestReady, so the bound line kept the blocked message after the mode became available");
-
-    // Every read above happens before any test has run, so the branch that renders a real test's
-    // own message needs its own assertions — without them a getter that ignores the stored string
-    // entirely, and shows "Ready for a test dictation." through recording, transcription, success
-    // and failure alike, passes this file. Read it through `painted`, so a stored message that
-    // changes the line without raising PropertyChanged fails here too.
-    var recordingMessage = strings.GetRequired("linux.onboarding.test.recording");
-    var failedMessage = strings.GetRequired("linux.onboarding.test.failed");
-    var succeededMessage = strings.GetRequired("linux.onboarding.test.succeeded");
-    gated.SetTestStatus(recordingMessage);
-    Assert(painted == recordingMessage, "the line did not repaint with the message of a test that ran");
-
-    // Nothing on the selection path stops the recorder — TranscriptionWorkflow.SelectDevice only
-    // reassigns the device id — so relabelling a live recording "Ready for a test dictation."
-    // invites the user to start a test that is already running, and their next click takes the STOP
-    // arm and jumps to "Transcribing…". The message is theirs until a new one replaces it.
-    gated.SelectedDevice = new AudioInputDevice("mic-2", "Second microphone", false);
-    Assert(painted == recordingMessage, "a selection change relabelled a recording that was still running");
-
-    // A second failed test writes the SAME string as the first, and `Set` is silent when the stored
-    // string is unchanged — so that write repaints nothing at all. Relying on that is sound only
-    // while the rendered text is a function of the stored message and the gate ALONE. Reading the
-    // line straight after the repeat proves none of that: it already reads the string the repeat
-    // writes, so the read holds for the correct view model, for one that drops the write, and for
-    // one carrying a third input the write was supposed to restore. Move the gate under the message
-    // instead — a readiness lookup can shut it while the second test is still running — and reach
-    // the same two endpoints by two routes, where a third input has room to diverge.
-    gated.SetTestStatus(failedMessage);
-    Assert(painted == failedMessage, "the first failure never reached the line");
-    gated.SelectedDevice = microphone;
-
-    // Route 1: the gate shuts and reopens with no test in between. What the user is owed is still
-    // the first failure, so a view model that drops the message on a momentary gate blip loses a
-    // result this property's own contract promises to keep.
-    gated.SetSelectedModeAvailable(false);
-    gated.SetSelectedModeAvailable(true);
-    Assert(painted == failedMessage && gated.TestStatus == failedMessage,
-        "a failure did not outlive a gate that shut and reopened with no test in between");
-
-    // Route 2: the same two endpoints, with the second failure — the IDENTICAL string — landing
-    // while the gate is shut. Both routes must render the same line, because both leave the same
-    // stored message and the same gate. A third input keyed to the store CHANGING (an "a test was
-    // attempted" flag assigned from `Set`'s own result, say) passes route 1 and every assertion
-    // above, and puts "Ready for a test dictation." here, after a test the user just watched fail.
-    // Read the property directly as well as through `painted`: a suppressed write raises nothing,
-    // so the stand-in alone cannot see a rendered value that went stale in place.
-    gated.SetSelectedModeAvailable(false);
-    gated.SetTestStatus(failedMessage);
-    gated.SetSelectedModeAvailable(true);
-    Assert(painted == failedMessage && gated.TestStatus == failedMessage,
-        "a repeated failure after a selection change left a stale line");
-
-    // The transcription-saved handler is wired for the whole app, not scoped to onboarding, and the
-    // mode setter shuts the gate synchronously while the readiness lookup is still awaiting — so a
-    // test that really ran can finish while the gate is momentarily shut. The shut gate still owns
-    // the line, but the result must not be discarded, or the user is never told the test passed.
-    gated.SetSelectedModeAvailable(false);
-    gated.SetTestStatus(succeededMessage, succeeded: true);
-    Assert(painted == cloudBlocked,
-        "a stored message outranked a shut gate");
-    gated.SetSelectedModeAvailable(true);
-    Assert(gated.IsTestReady && painted == succeededMessage,
-        "a test that finished while the gate was shut had its result swallowed for good");
-
-    // Issue #924, the other three conjuncts. A shut gate names the FIRST false conjunct in
-    // IsTestReady's own order — capture, mode, device, availability — and a move from one false
-    // conjunct to another changes the line while IsTestReady stays false, so read it through a
-    // stand-in that re-reads on PropertyChanged, the way the bound TextBlock does.
-    var captureBlocked = strings.GetRequired("linux.onboarding.test.blocked.capture");
-    var modeBlocked = strings.GetRequired("linux.onboarding.test.blocked.mode");
-    var deviceBlocked = strings.GetRequired("linux.onboarding.test.blocked.device");
-    Assert(new[] { captureBlocked, modeBlocked, deviceBlocked, cloudBlocked }.Distinct().Count() == 4,
-        "two Test-step blockers share one string, so the line cannot say which one is false");
-    var noCapture = new LinuxOnboardingViewModel(
-        new(false, true, false, false, false, true, false),
-        [], null, [], null, selectedModeAvailable: false,
-        _ => true, _ => { }, _ => { }, key => strings.GetRequired(key));
-    Assert(!noCapture.IsTestReady && noCapture.TestStatus == captureBlocked,
-        "with no microphone capture the test step did not name capture first");
-
-    var hyper = new Mode { Id = Guid.NewGuid(), Name = "Hyper", ProviderType = "cloud", CloudProvider = "hyperwhisper" };
-    var blocked = new LinuxOnboardingViewModel(
-        new(true, true, false, false, false, true, false),
-        [hyper], hyper, [], null, selectedModeAvailable: false,
-        _ => true, _ => { }, _ => { }, key => strings.GetRequired(key));
-    var blockedLine = blocked.TestStatus;
-    blocked.PropertyChanged += (_, args) =>
-    {
-        if (args.PropertyName == nameof(LinuxOnboardingViewModel.TestStatus)) blockedLine = blocked.TestStatus;
-    };
-    Assert(blockedLine == deviceBlocked, "with no microphone the test step did not name the microphone");
-    blocked.SetDevices([microphone], microphone);
-    Assert(blockedLine == cloudBlocked, "a microphone arriving left the line naming the microphone");
-    blocked.SelectedDevice = null;
-    Assert(blockedLine == deviceBlocked, "clearing the microphone did not repaint the line");
-    blocked.SelectedMode = null;
-    Assert(blockedLine == modeBlocked, "with no mode the test step did not name the mode first");
-    blocked.SelectedMode = hyper;
-    Assert(blockedLine == deviceBlocked, "choosing a mode left the line naming the mode");
-    blocked.SelectedDevice = microphone;
-    Assert(blockedLine == cloudBlocked, "choosing a microphone left the line naming the microphone");
-    blocked.SetSelectedModeAvailable(true);
-    Assert(blocked.IsTestReady && blockedLine == "Ready for a test dictation.",
-        "an open gate still rendered a blocker");
-
-    // Issue #626. The constructor COPIES the device list, and the shell enumerates microphones on a
-    // background thread and posts the result to the UI context — so the copy is normally taken while
-    // the list is still empty. The microphone step then showed an empty picker and "Microphone
-    // capture is unavailable" for the whole flow, on a desktop with a working microphone.
-    AudioInputDevice? late = null;
-    var lateArrival = new LinuxOnboardingViewModel(
-        new(true, true, false, false, false, true, false),
-        [mode], mode, [], null, selectedModeAvailable: true,
-        _ => true, _ => { }, value => late = value, key => key);
-    var changed = new List<string?>();
-    lateArrival.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
-    Assert(lateArrival.HasNoMicrophone && lateArrival.Devices.Count == 0,
-        "an empty onboarding device list did not report a missing microphone");
-
-    lateArrival.SetDevices([microphone], microphone);
-    Assert(lateArrival.Devices.Count == 1 && !lateArrival.HasNoMicrophone,
-        "a microphone that arrived after onboarding was built never reached the picker");
-    Assert(lateArrival.SelectedDevice?.Id == microphone.Id,
-        "a late microphone left the picker with nothing selected");
-    Assert(changed.Contains(nameof(LinuxOnboardingViewModel.HasNoMicrophone)),
-        "the unavailable warning was not notified, so it stays on screen beside a filled picker");
-
-    // A choice the user already made survives a later refill; the callback is the shell's own
-    // selection path and must not fire again for a device the user did not pick.
-    var second = new AudioInputDevice("mic-2", "Second microphone", false);
-    lateArrival.SelectedDevice = second;
-    late = null;
-    lateArrival.SetDevices([microphone, second], microphone);
-    Assert(lateArrival.SelectedDevice?.Id == "mic-2" && late is null,
-        "a refill overwrote the microphone the user had already chosen");
-
-    lateArrival.SetDevices([], null);
-    Assert(lateArrival.HasNoMicrophone && lateArrival.SelectedDevice is null,
-        "an unplugged microphone stayed selected in onboarding");
     return Task.CompletedTask;
 }
 

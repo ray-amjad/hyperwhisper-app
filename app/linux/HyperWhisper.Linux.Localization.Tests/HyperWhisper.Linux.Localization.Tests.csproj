@@ -19,6 +19,7 @@
                       ../../shared-dotnet/HyperWhisper.Application/CredentialManagementViewModel.cs"
              Link="StatusSources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/MainWindow.axaml" Link="LocalizationSurface/MainWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../HyperWhisper.Linux/Onboarding/OnboardingView.axaml" Link="LocalizationSurface/OnboardingView.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/ModeEditorWindow.axaml" Link="LocalizationSurface/ModeEditorWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/Overlay/LinuxRecordingOverlayWindow.axaml" Link="LocalizationSurface/LinuxRecordingOverlayWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/Overlay/LinuxErrorToastWindow.axaml" Link="LocalizationSurface/LinuxErrorToastWindow.axaml" CopyToOutputDirectory="PreserveNewest" />

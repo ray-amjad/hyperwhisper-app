@@ -683,7 +683,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             new DictationState(
                 DictationPhase.Transcribing,
                 PostProcess: ShouldPostProcess(request.SelectedMode) && _postProcessor is not null,
-                InsertText: injectText && _textInjection is not null),
+                InsertText: injectText && request.DeliverText && _textInjection is not null),
             PipelineConfig,
             TranscriptionOutcome(result, operation));
         if (route.Has(DictationAction.DiscardRecording))
