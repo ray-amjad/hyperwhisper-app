@@ -39,6 +39,17 @@ internal static class SmartPasteDelayTable
     };
 
     /// <summary>
+    /// Processes that own windows of unrelated apps or of the desktop itself, so
+    /// "same process" does not mean "same app": ApplicationFrameHost owns the frame
+    /// of every Store app, and explorer owns the desktop and taskbar that come to
+    /// the front when a window closes. A paste is never retargeted to them.
+    /// </summary>
+    internal static readonly HashSet<string> SharedWindowHostProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ApplicationFrameHost", "explorer"
+    };
+
+    /// <summary>
     /// Classifies the paste target for diagnostics. This is the axis the paste
     /// path already branches on (Chromium skips text-field detection), so it is
     /// the axis a failure has to be faceted by.

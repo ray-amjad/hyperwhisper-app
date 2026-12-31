@@ -32,6 +32,12 @@ public enum PasteOutcome
     /// <summary>No target window was captured, so the transcript stayed on the clipboard.</summary>
     NoTargetWindow,
 
+    /// <summary>
+    /// The captured window closed, or its handle now belongs to another app, so
+    /// the paste was refused and the transcript stayed on the clipboard.
+    /// </summary>
+    TargetLost,
+
     /// <summary>A password field is focused. A deliberate refusal, not a fault.</summary>
     SecureFieldSkipped,
 
@@ -152,6 +158,7 @@ internal static class SmartPasteDiagnostics
         PasteOutcome.EmptyText => "empty_text",
         PasteOutcome.ClipboardSetFailed => "clipboard_set_failed",
         PasteOutcome.NoTargetWindow => "no_target_window",
+        PasteOutcome.TargetLost => "target_lost",
         PasteOutcome.SecureFieldSkipped => "secure_field_skipped",
         PasteOutcome.KeystrokeFailed => "keystroke_failed",
         _ => throw new ArgumentOutOfRangeException(
@@ -173,6 +180,7 @@ internal static class SmartPasteDiagnostics
         PasteOutcome.EmptyText => true,
         PasteOutcome.ClipboardSetFailed => true,
         PasteOutcome.NoTargetWindow => true,
+        PasteOutcome.TargetLost => true,
         PasteOutcome.KeystrokeFailed => true,
         _ => false
     };
@@ -183,7 +191,7 @@ internal static class SmartPasteDiagnostics
     ///
     /// Only <see cref="PasteOutcome.EmptyText"/> qualifies: the flow asked to
     /// deliver a transcript it did not have, which nothing on the user's desktop
-    /// can cause. The other three reportable outcomes are usually environmental
+    /// can cause. The other reportable outcomes are usually environmental
     /// and are graded as warnings — a failed keystroke is most often UIPI
     /// refusing input to a window running at a higher integrity level, and a
     /// failed clipboard write is most often another app holding the clipboard.

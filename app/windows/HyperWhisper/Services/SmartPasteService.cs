@@ -40,6 +40,9 @@ namespace HyperWhisper.Services;
 /// - Captures focused child HWND via GetGUIThreadInfo at recording start
 /// - Restores focus using AttachThreadInput + SetFocus for cross-process child focus
 /// - Polls for focus readiness instead of fixed delays (max 300ms for Chromium, 150ms native)
+/// - Refuses to paste when the captured window closed or its handle was reused by
+///   another app (text stays in clipboard, no restore); another window of the same
+///   app in front is used instead
 /// - Detects password fields via UI Automation and skips paste (text stays in clipboard)
 /// - Browsers/Electron skip non-text-field UIA gating, but still run secure-field checks
 /// - Non-text-field focus still attempts paste (Ctrl+V is harmless, text stays in clipboard)
@@ -52,6 +55,8 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
 
     private IntPtr _previousForegroundWindow;
     private uint _previousThreadId;
+    private uint _previousProcessId;
+    private DateTime _capturedAtUtc;
     private IntPtr _previousFocusedChild;
 
     // Clipboard snapshot and restore: the saved formats, the restore timer, the
@@ -60,6 +65,22 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
 
     /// <summary>Milliseconds on a monotonic clock. A seam so a test can move time past the restore delay.</summary>
     internal Func<long> TickCountMs { get; set; } = static () => Environment.TickCount64;
+
+    // The window lookups that decide whether the captured target is still there,
+    // and the Ctrl+V itself. Win32 in production; seams so the smoke suite can
+    // close and reuse windows, and count pastes, without a desktop.
+    internal Func<IntPtr> ForegroundWindow { get; set; } = GetForegroundWindow;
+    internal Func<IntPtr, bool> WindowExists { get; set; } = IsWindow;
+    internal Func<IntPtr, (uint ThreadId, uint ProcessId)> WindowOwner { get; set; } = static hwnd =>
+    {
+        var threadId = GetWindowThreadProcessId(hwnd, out var processId);
+        return (threadId, processId);
+    };
+
+    /// <summary>A process's name and start time, or null when either cannot be read.</summary>
+    internal Func<uint, (string Name, DateTime StartedUtc)?> ProcessIdentity { get; set; } = ReadProcessIdentity;
+
+    internal Action SendPasteKeystroke { get; set; } = static () => SyntheticKeyboard.Send(SyntheticKeyboard.CtrlV);
 
     /// <summary>
     /// Reads whether a virtual key is down, for the held-modifier guard (#1495).
@@ -201,15 +222,20 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
     /// Call this BEFORE showing recording overlay or any UI.
     /// </summary>
     public void CaptureForegroundWindow()
+        => CaptureTarget(ForegroundWindow());
+
+    private void CaptureTarget(IntPtr window)
     {
-        _previousForegroundWindow = GetForegroundWindow();
+        _previousForegroundWindow = window;
+        _capturedAtUtc = DateTime.UtcNow;
         _previousThreadId = 0;
+        _previousProcessId = 0;
         _previousFocusedChild = IntPtr.Zero;
 
         if (_previousForegroundWindow != IntPtr.Zero)
         {
-            // Get the thread that owns the foreground window
-            _previousThreadId = GetWindowThreadProcessId(_previousForegroundWindow, out _);
+            // Get the thread and process that own the foreground window
+            (_previousThreadId, _previousProcessId) = WindowOwner(_previousForegroundWindow);
 
             // Get the focused child control within that thread's input queue
             if (_previousThreadId != 0)
@@ -326,7 +352,7 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
 
         if (attempt.HadCapturedTarget)
         {
-            attempt.TargetWindowAlive = IsWindow(_previousForegroundWindow);
+            attempt.TargetWindowAlive = CapturedWindowIsLive();
             attempt.TargetWindowMinimized = attempt.TargetWindowAlive && IsIconic(_previousForegroundWindow);
         }
 
@@ -482,6 +508,9 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             return SmartPasteResult.CopiedToClipboard;
         }
 
+        if (!CapturedWindowIsLive() && !TryRetargetWithinSameApp())
+            return RefuseLostTarget(attempt);
+
         var processName = GetProcessNameFromWindow(_previousForegroundWindow);
         bool isBrowser = !string.IsNullOrEmpty(processName) && BrowserProcessNames.Contains(processName);
         bool isElectron = !string.IsNullOrEmpty(processName) && ElectronProcessNames.Contains(processName);
@@ -525,6 +554,10 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             }
         }
 
+        // The focus wait and the UIA probes take long enough for the window to close.
+        if (!CapturedWindowIsLive())
+            return RefuseLostTarget(attempt);
+
         // Step 6: Simulate Ctrl+V to paste
         try
         {
@@ -535,7 +568,7 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
 
             // Stamped with HyperWhisper's marker, so push-to-talk bound to Ctrl
             // does not read this generic VK_CONTROL as the user's press (#1851).
-            SyntheticKeyboard.Send(SyntheticKeyboard.CtrlV);
+            SendPasteKeystroke();
 
             LoggingService.Info("SmartPasteService: Sent Ctrl+V to paste text");
             ReportSmartPasteOutcome(PasteOutcome.Pasted, attempt);
@@ -546,6 +579,70 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             LoggingService.Error("SmartPasteService: Failed to simulate Ctrl+V", ex);
             ReportSmartPasteOutcome(PasteOutcome.KeystrokeFailed, attempt, ex);
             return SmartPasteResult.Failed;
+        }
+    }
+
+    // =========================================================================
+    // LOST TARGET
+    // =========================================================================
+
+    /// <summary>
+    /// Whether the captured handle is still the captured window. Windows reuses
+    /// handles, so the owner must match too; a window never changes its owner. An
+    /// owner that could not be read at capture (0) falls back to the handle alone.
+    /// </summary>
+    private bool CapturedWindowIsLive()
+        => WindowExists(_previousForegroundWindow) &&
+           (_previousProcessId == 0 ||
+            WindowOwner(_previousForegroundWindow) == (_previousThreadId, _previousProcessId));
+
+    /// <summary>
+    /// The captured window is gone. If the window now in front belongs to the same
+    /// app, makes it the target, as macOS keeps pasting while the app still runs.
+    /// Anything uncertain is a no: a wrong yes types the transcript into another app.
+    /// </summary>
+    private bool TryRetargetWithinSameApp()
+    {
+        var foreground = ForegroundWindow();
+        if (foreground == IntPtr.Zero ||
+            _previousProcessId == 0 ||
+            WindowOwner(foreground).ProcessId != _previousProcessId)
+        {
+            return false;
+        }
+
+        // Started after the capture: the app quit and its process id was reused.
+        if (ProcessIdentity(_previousProcessId) is not { } process ||
+            process.StartedUtc > _capturedAtUtc ||
+            SharedWindowHostProcessNames.Contains(process.Name))
+        {
+            return false;
+        }
+
+        LoggingService.Info("SmartPasteService: Captured window closed; pasting into the same app's front window");
+        CaptureTarget(foreground);
+        return true;
+    }
+
+    private SmartPasteResult RefuseLostTarget(PasteAttempt attempt)
+    {
+        LoggingService.Warn("SmartPasteService: Captured window is gone, not pasting; text is in clipboard only");
+        _clipboard.WithholdRestore();
+        ReportSmartPasteOutcome(PasteOutcome.TargetLost, attempt);
+        return SmartPasteResult.CopiedToClipboard;
+    }
+
+    private static (string Name, DateTime StartedUtc)? ReadProcessIdentity(uint processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById((int)processId);
+            return (process.ProcessName, process.StartTime.ToUniversalTime());
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Debug($"SmartPasteService: ReadProcessIdentity failed: {ex.Message}");
+            return null;
         }
     }
 
