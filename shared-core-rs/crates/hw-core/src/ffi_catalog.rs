@@ -1573,8 +1573,8 @@ mod tests {
         assert_eq!(m.id, "gemini-3.8-flash");
         assert_eq!(m.display_name, "Gemini 3.8 Flash");
         assert_eq!(m.llm_model_header.as_deref(), Some("gemini-3.8-flash"));
-        assert_eq!(m.price_per_m_input, Some(0.75));
-        assert_eq!(m.price_per_m_output, Some(3.75));
+        assert_eq!(m.price_per_m_input, Some(1.5));
+        assert_eq!(m.price_per_m_output, Some(7.5));
         assert_eq!(m.is_default, Some(true));
         assert_eq!(m.is_recommended, Some(true));
         assert_eq!(m.accuracy, Some(5));

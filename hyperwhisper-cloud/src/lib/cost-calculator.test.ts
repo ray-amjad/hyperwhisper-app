@@ -146,14 +146,14 @@ describe('new STT provider cost functions', () => {
     const big = computeGeminiTranscriptionCost('gemini-3.8-flash', {
       audioInputTokens: 300_000, textInputTokens: 0, outputTokens: 0,
     });
-    expect(big).toBeCloseTo(300_000 * (0.75 / 1e6), 8);
+    expect(big).toBeCloseTo(300_000 * (1.50 / 1e6), 8);
   });
 
   test('estimatePromptInputReservationUsd charges token-billed providers and not others', () => {
     const prompt = 'a'.repeat(400); // ~100 tokens at 4 chars/token
     // Gemini: charged at the model's text-input rate (3.5-flash-lite $0.30/1M).
     expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.5-flash-lite', prompt)).toBeCloseTo(100 * (0.30 / 1e6), 9);
-    expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.8-flash', prompt)).toBeCloseTo(100 * (0.75 / 1e6), 9);
+    expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.8-flash', prompt)).toBeCloseTo(100 * (1.50 / 1e6), 9);
     // Every OpenAI row is duration-billed → no prompt-token charge, and an id
     // with no row has no prompt-billing row to fall back to.
     expect(estimatePromptInputReservationUsd('openai', 'gpt-transcribe', prompt)).toBe(0);
@@ -636,9 +636,9 @@ describe('LLM chat costs', () => {
     // gemini-3.8-flash deliberately has NO hand-written price line here. Its
     // rate — and every other model's, including any added after it — is pinned
     // by the catalog-parity block below, which compares the two price copies to
-    // each other instead of restating the numbers a third time. That matters
-    // for 3.8 in particular: its $0.75/$3.75 is INTRODUCTORY and expires
-    // 2026-12-31, and the 2027 update should be a two-file edit, not a four.
+    // each other instead of restating the numbers a third time. Its
+    // absolute price is pinned once, on a whole minute of audio, in
+    // stt-models.test.ts.
     // The "never billed at the 2.5-flash default rate by accident" guard that
     // used to sit here could not fail on its own (the two assertions above it
     // already pinned both values exactly, and bun:test stops at the first
@@ -682,7 +682,7 @@ describe('LLM chat costs', () => {
 //   * GENERIC. It iterates every provider and every model the catalog ships, so
 //     a model added tomorrow is covered without anyone writing a new assertion.
 //   * It RESTATES NO PRICE. It asserts the two copies AGREE. A price change
-//     (gemini-3.8-flash's introductory $0.75/$3.75 expires 2026-12-31) stays a
+//     (gemini-3.8-flash doubled on 2027-01-01) stays a
 //     two-file edit — the catalog row and its llm-models.ts row — and this test
 //     needs no edit at all.
 //   * It goes through the EXPORTED billing entry points, not the module-private

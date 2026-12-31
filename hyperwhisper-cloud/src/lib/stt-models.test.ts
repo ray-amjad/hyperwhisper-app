@@ -11,6 +11,7 @@ import {
   servedNameFor,
   type SttProviderId,
 } from './stt-models';
+import { computeGeminiTranscriptionCost } from './cost-calculator';
 
 describe('isValidProviderId', () => {
   test('accepts known providers (legacy + new)', () => {
@@ -369,6 +370,14 @@ describe('estimatedUsdPerMinute', () => {
     // And the default a model-less request resolves to is v2's own rate, not
     // the provider's dearest — that path is `resolveModel`, not the fallback.
     expect(estimatedUsdPerMinute('azure-mai')).toBeCloseTo(0.10 / 60, 8);
+  });
+
+  test('gemini-3.8-flash bills the 2027 price and reserves above a normal minute', () => {
+    // Google: $1.50 per 1M input (audio included), $7.50 per 1M output since
+    // 2027-01-01. One minute is about 1,920 audio tokens in and 200 tokens out.
+    const minute = computeGeminiTranscriptionCost('gemini-3.8-flash', { audioInputTokens: 1920, outputTokens: 200 });
+    expect(minute).toBeCloseTo(0.00438, 9);
+    expect(estimatedUsdPerMinute('gemini', 'gemini-3.8-flash')).toBeGreaterThanOrEqual(minute);
   });
 
   test('a flat-rate row never reserves below the rate it bills', () => {

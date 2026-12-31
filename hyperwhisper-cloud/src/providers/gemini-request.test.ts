@@ -487,7 +487,7 @@ describe('transcribeWithGemini — result and billing', () => {
     const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, {
       model: 'gemini-3.5-flash-lite',
     });
-    // 3.5 Flash Lite audio input is $0.30/M against 3.8 Flash's $0.75/M.
+    // 3.5 Flash Lite audio input is $0.30/M against 3.8 Flash's $1.50/M.
     expect(result.costUsd).toBeCloseTo(1920 * 0.3e-6, 9);
   });
 });

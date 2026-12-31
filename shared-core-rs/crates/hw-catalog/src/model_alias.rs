@@ -96,7 +96,7 @@ const GEMINI_ALIASES: &[(&str, &str)] = &[
     // to the `geminiTranscribe` provider (a different endpoint, key slot and
     // eligibility). Under `gemini` a transcribe id goes to :generateContent,
     // which bills the audio and returns empty text. 3.8 Flash is a row in every
-    // Gemini picker and is cheaper on Cloud (3.0 credits/min vs 10).
+    // Gemini picker and is cheaper on Cloud (6.0 credits/min vs 10).
     ("gemini-3.1-pro-preview", "gemini-3.8-flash"),
     // The Gemini default since #1430; Google now limits 2.5 Flash to past users.
     ("gemini-2.0-flash", "gemini-3.8-flash"),
@@ -109,7 +109,7 @@ const GEMINI_ALIASES: &[(&str, &str)] = &[
     ("gemini-3-flash-preview", "gemini-3.8-flash"),
     // Google deprecated 2.5 Pro on 2026-11-02 and auto-routes it to 3.8 Flash from
     // 2026-12-01 (#3009). The 2.5 Pro voice row is gone from every picker; 3.8
-    // Flash is cheaper on Cloud ($0.0030/min reserved vs $0.0075). Same PARITY
+    // Flash is cheaper on Cloud ($0.0060/min reserved vs $0.0075). Same PARITY
     // list as the entry above.
     ("gemini-2.5-pro", "gemini-3.8-flash"),
     // Google deprecated 2.5 Flash on the same date. Its named successor (3.5

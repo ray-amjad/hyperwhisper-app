@@ -253,7 +253,7 @@ const CLOUD_MODELS_RAW = [
   { id: "soniox:stt-async-v6", name: "Async v6", vendorLabel: "Soniox", vendor: "Soniox", sttProvider: "soniox", modelId: "stt-async-v6", credits: 1.67, wer: null, speedFactor: null, languages: 60, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // The Gemini default since #1019. No leaderboard figures yet, so wer and
   // speedFactor stay null (scored a neutral 0.5) rather than borrowing 2.5's.
-  { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 3.0, wer: null, speedFactor: null, languages: null, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 6.0, wer: null, speedFactor: null, languages: null, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Added in the 2026-12-15 model review, replacing the 2.5 and 3.1 Flash Lite
   // speech rows. Not on the leaderboard pull this column reads, so wer and
   // speedFactor stay null rather than borrowing 2.5 Flash Lite's figures.
