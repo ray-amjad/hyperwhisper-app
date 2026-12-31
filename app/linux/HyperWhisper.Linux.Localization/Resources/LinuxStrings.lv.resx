@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Aizvērt</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0}: API atslēga noraidīta — jūsu sākotnējais transkripts tika saglabāts.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0}: neizdevās izveidot savienojumu — jūsu sākotnējais transkripts tika saglabāts.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0}: nav instalēts — jūsu sākotnējais transkripts tika saglabāts.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0}: nav pieejams — jūsu sākotnējais transkripts tika saglabāts.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Lokālais AI nevarēja pabeigt darbu — jūsu sākotnējais transkripts tika saglabāts.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Atpakaļ</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Turpināt</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Īsinājumtaustiņi ar vienu modifikatora taustiņu, piemēram, Ctrl, Alt, Shift vai Win, netiek atbalstīti. Izmantojiet taustiņu ar modifikatoriem vai vairāku modifikatoru kombināciju, piemēram, Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Īsinājumtaustiņam bez modifikatora jābūt funkciju taustiņam vai Esc. Jebkurš cits taustiņš nostrādātu rakstīšanas laikā.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Šis īsinājumtaustiņš jau tiek izmantots šeit: {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Precizitāte</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkribēt failu</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Gatavs</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Modeļu bibliotēka</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Pielāgots</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nosaukums</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Modelis</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Savienots</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Neizdevās</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Pārbaudīšana…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nevar dzēst</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} izmanto režīms “{1}”. Pirms dzēšanas pārslēdziet šo režīmu uz citu modeli.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Mākoņa</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Bezsaiste</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>pielāgots vārdu krājums</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Īsinājumtaustiņu konflikts</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Atvērt īsinājumtaustiņu iestatījumus</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} ieraksti atlasīti</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versija {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Laipni lūdzam HyperWhisper Linux versijā</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Šī īsā iestatīšana pārbauda darbvirsmas iespējas un palīdz izvēlēties transkripcijas režīmu un mikrofonu.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Atlasītais lokālais dzinis nav gatavs. Iestatīšanu vēlāk var pabeigt sadaļā Modeļi un Iestatījumi.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Atlasītajam režīmam vajadzīga HyperWhisper Cloud atslēga vai pakalpojuma sniedzēja API atslēga. Iestatīšanu vēlāk var pabeigt sadaļā Iestatījumi.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofona ierakstīšana nav pieejama. Pārbaudiet darbvirsmas mikrofona konfidencialitātes un audio pakalpojuma atļaujas.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testu nevar palaist, jo mikrofona ierakstīšana nav pieejama. Pārbaudiet darbvirsmas mikrofona konfidencialitātes un audio pakalpojuma atļaujas.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testu nevar palaist, kamēr nav izvēlēts mikrofons. Pievienojiet mikrofonu vai atgriezieties un izvēlieties to.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Notiek testa ieraksta transkribēšana…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Testu neizdevās pabeigt. Pārskatiet režīmu, akreditācijas datus, modeli un mikrofonu sadaļā Iestatījumi.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Tests izmanto atlasītā režīma parasto lokālās vai mākoņa apstrādes ceļu un jūsu pašreizējos glabāšanas iestatījumus.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Izlaist iestatīšanu</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Pabeigt</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Iestatīšanu neizdevās droši saglabāt.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Audio ievade</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Pārlūkot…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Atcelt importēšanu</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Mākoņa konts</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Mākoņa pakalpojumu sniedzēja akreditācijas dati</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Pielāgots ar OpenAI saderīgs galapunkts</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Dzēst saglabātos akreditācijas datus</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Galapunkta akreditācijas dati tiek glabāti Secret Service vai tikai īpašniekam pieejamā glabātuvē un netiek eksportēti.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Galapunkta nosaukums</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Ievadiet jaunus pakalpojuma sniedzēja akreditācijas datus</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Ja GPU modeļa ielāde neizdodas, izmantot CPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Ja atlasīto Whisper GPU izpildlaiku nevar palaist, izmantot CPU</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Esmu pārskatījis šo priekšskatījumu un apstiprinu izmaiņas</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Lokāls LLM aizmugursistēmas modulis</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Lokāls Whisper aizmugursistēmas modulis</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Režīmu redaktors</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Režīma vārdnīca (atdaliet ar komatu vai rindiņu)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Modeļa nosaukums</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Jauna API atslēga (nav obligāta lokāliem galapunktiem)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Atvērt privātos žurnālus</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Vēlamais ports</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Priekšskatīt atlasīto importu</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Pakalpojumu sniedzēju API atslēgas, ja iespējams, izmanto Secret Service, citādi — privātus failus, kam piekļūst tikai īpašnieks. Esošās vērtības netiek rādītas; dublējuma eksportā tās ir vienkāršā tekstā un tam vajadzīga skaidra piekrišana. HyperWhisper konta atslēgas jāvalidē Cloud konta lapā.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Modeļa nosaukums</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tips</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper nevar nolasīt tastatūras ievadi, tāpēc globālie īsinājumtaustiņi un ielīmēšana nedarbosies. Terminālī palaidiet sudo usermod -aG hyperwhisper-input $USER, pēc tam izrakstieties un piesakieties vēlreiz.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Jūs esat grupā hyperwhisper-input, taču šī pieteikšanās sesija sākās, pirms pievienojāties grupai. Izrakstieties un piesakieties vēlreiz, lai globālie īsinājumtaustiņi un ielīmēšana varētu piekļūt tastatūrai.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper jau ir grupā hyperwhisper-input, taču tastatūras ierīces joprojām nav nolasāmas, tāpēc udev kārtula, visticamāk, nav lietota. Pārinstalējiet HyperWhisper pakotni vai terminālī palaidiet sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput, pēc tam restartējiet HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mēra mākoņa pakalpojumu sniedzēju ātrumu publiskam salīdzinājumam. Audio, teksts un atslēgas netiek sūtīti.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Sūta tikai avāriju ziņojumus. Jūsu transkripcijas netiek sūtītas.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Ierakstīšanas laikā palielina klusa mikrofona skaļumu līdz 90%, pēc tam atjauno iepriekšējo.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Uztur mikrofonu atvērtu starp ierakstiem, lai saīsinātu palaišanas aizkavi.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Jaunā mape attiecas tikai uz jauniem ierakstiem.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Pēc transkribēšanas pārveido ierakstus mazākos failos.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Saglabājiet iestatījumus, režīmus un vārdnīcu failā, ko vēlāk varēsiet atjaunot.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Jūsu konta atslēgā ir Cloud kredīti. Ievadiet to, lai sāktu.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Kredītu palicis maz. Papildiniet tos, lai turpinātu lietot Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kredīti ir beigušies. Papildiniet tos, lai turpinātu lietot Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Ievietojiet MCP klienta mcpServers blokā. Klienta konfigurācijā nav noslēpumu.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Ātrums / precizitāte</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Pielāgots galapunkts</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Ātrums</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Mākonis / bezsaistē</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Es saprotu, ka šajā dublējumā būs API atslēgas vienkāršā tekstā</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Pakalpojumu sniedzēja akreditācijas dati</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Ierakstīt un transkribēt</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Atsvaidzināt ierīces</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Aizstāt visus režīmus (noņemiet atzīmi, lai sapludinātu tikai atlasītos režīmus)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Droši saglabāt</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Apturēt un transkribēt</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkribēt esošu audio failu</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux platforma savienota · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Sistēmas tekne nav pieejama; aktīvs loga rezerves režīms ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux integrācijas brīdinājums · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Sistēmas tekne atvienota; galvenais logs atjaunots</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Neizdevās palaist Linux darbvirsmas integrāciju.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Neizdevās pareizi atcelt aktīvo ierakstu.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Izvēlieties HyperWhisper dublējumu</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper universālais dublējums</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP arhīvs</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Atbalstītie audio faili</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Šī iestatīšanas lapa šajā būvējumā nav pieejama.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Neizdevās atvērt privāto žurnālu mapi.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Neizdevās lietot lokālā API iestatījumus.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Neizdevās lietot darbvirsmas iestatījumus.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Neizdevās pabeigt glabātuves uzturēšanu.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Nav veikta neviena iespējotā tīrīšana.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Pēdējā tīrīšana: {0:g}; noņemts {1} un {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripcija</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripcijas</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} audio fails</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} audio faili</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Neizdevās iztīrīt glabātuvi; ārējie audio faili netika skarti.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Neizdevās atvērt fiksēto XDG ierakstu mapi.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Neļaut transkripcijām parādīties starpliktuves vēsturē</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Ielīmēt, ja fokusēto lauku nevar pārbaudīt</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: ja pieejamības funkcija neredz fokusēto lauku, transkripcijas beigās ielīmējiet logā, kas tobrīd ir fokusā. Teksts var nonākt nepareizā tērzētavā, terminālī vai paroles laukā.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Padomi nosūtīti; to ievērošana ir atkarīga no darbvirsmas.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Šī starpliktuves aizmugursistēma nevar nosūtīt padomu.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Padomi ir izslēgti.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Lietotnes konteksts: {0} Izvēles GNOME papildinājums uzlabo loga virsraksta noteikšanu; AT-SPI paliek lokālais rezerves risinājums.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Lietotnes konteksts: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Īsinājumtaustiņu modifikatoriem jābūt Control, Alt, Shift vai Meta, atdalītiem ar komatiem.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Īsinājumtaustiņam, kurā ir tikai modifikatori, vajadzīgi vismaz divi modifikatori.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Neizdevās atvērt pieprasīto HyperWhisper lapu.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Neizdevās palaist lokālo API.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Neizdevās atvērt darbvirsmas failu atlasītāju.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Konta saite netika atpazīta.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Neizdevās atvērt konta lapu pārlūkā.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Sistēmas teknes darbību apstrādātājs nav pieejams.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Neizdevās pabeigt sistēmas teknes darbību.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Jau notiek cita sistēmas teknes darbība.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Sistēmas teknes darbība tika atcelta.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Sistēmas teknes darbība netika atpazīta.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Šī sistēmas teknes darbība nav pieejama pašreizējās transkripcijas laikā.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofons nav pieejams</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Ierakstīšana neizdevās</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkribēšana neizdevās</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Runa nav noteikta · {0} kredīti</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Runa nav noteikta</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Runas pakalpojumu sniedzējs nav pieejams</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Nepieciešama atļauja</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Neizdevās kopēt</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Radās kļūda</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Režīms mainīts</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Nokopēts — drošais lauks aizsargāts</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Pievienoti režīmi: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Noņemti režīmi: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Aizstāti režīmi: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Stāvoklis: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Pievienoti vārdi: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Aizstāti vārdi: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Izlaisti vārdi: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Restartējiet HyperWhisper, lai šo mapi izmantotu jauniem ierakstiem.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Nospiediet {0}, lai ierakstītu</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Pārslēdzas starp gaišo un tumšo motīvu atbilstoši darbvirsmas motīvam.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Vēl nav režīmu</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Izveidojiet režīmu, lai izvēlētos pakalpojumu sniedzēju, valodu un pēcapstrādi.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Iespējots</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Bloķēts</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Atslēga nederīga</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Ar OpenAI saderīgi galapunkti</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Pamata URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Jūsu lokālā servera pamata URL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Modeļa identifikators, ko pieprasa galapunkts</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API atslēga (nav obligāta)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Atstājiet tukšu, lai saglabātu esošo atslēgu</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Rediģēt galapunktu</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Pārbaudīt savienojumu</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Validācija</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Jānorāda nosaukums.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Jānorāda galapunkta URL.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Jānorāda modeļa nosaukums.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Neizdevās saglabāt galapunktu. Pārbaudiet, vai iestatījumu fails un akreditācijas datu glabātuve ir rakstāmi.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Neizdevās saglabāt galapunktu, un tā API atslēga joprojām var būt akreditācijas datu glabātuvē. Pārbaudiet, vai iestatījumu fails un glabātuve ir rakstāmi.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Izmaiņas netika saglabātas, taču saglabātā API atslēga, iespējams, ir aizstāta vai pazaudēta. Pārbaudiet, vai iestatījumu fails un akreditācijas datu glabātuve ir rakstāmi, pēc tam ievadiet API atslēgu un saglabājiet vēlreiz.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Pievienot galapunktu</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Rediģēt galapunktu</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Dublēt galapunktu</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Dzēst galapunktu</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Dzēst galapunktu</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Dzēst “{0}”? Šo darbību nevar atsaukt.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Neizdevās dzēst galapunktu. Pārbaudiet, vai iestatījumu fails un akreditācijas datu glabātuve ir rakstāmi.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Galapunkts tika dzēsts, taču tā API atslēgu neizdevās noņemt; tā joprojām var būt akreditācijas datu glabātuvē.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtrs</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tips</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Balss modeļi</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Valodu modeļi</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Atrašanās vieta</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funkcijas</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Atbalsta pielāgotu vārdnīcu</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Pieejams HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Notīrīt filtru</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Rādīt visu</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Jebkura valoda</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> vārdi/min</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Rādīt failu pārvaldniekā</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>Tikai lokālā HTTP API MCP klientiem un skriptiem. Pēc noklusējuma izslēgts. Ieslēdzot, tas piesaistās 127.0.0.1 un ieraksta portu un nesēja pilnvaru failā ~/.local/share/hyperwhisper/local-api.json, kuram var piekļūt tikai jūs.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sek.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} atbalsta audio līdz {1} minūtēm.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Notiek modeļu ielāde...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Neizdevās ielādēt modeļus. Pārliecinieties, ka {0} darbojas.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Modeļi nav atrasti. Ievadiet nosaukumu pašrocīgi.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Atsvaidzināt modeļus</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Nezināma kļūda</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Galapunkts neatbildēja ar OpenAI saderīgu formātu.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Galapunkts neatbildēja laikus.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Pēdējoreiz pārbaudīts {0}</value>
+  </data>
 </root>

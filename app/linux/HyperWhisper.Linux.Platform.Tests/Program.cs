@@ -70,6 +70,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("tray mode clicks resolve only against the published snapshot", TrayModeClicksResolveAgainstSnapshot),
     ("StatusNotifierItem helper serves Select Mode over a private bus", StatusNotifierHelperServesSelectMode),
     ("StatusNotifierItem service resolves a real Select Mode click", StatusNotifierServiceResolvesModeClick),
+    ("StatusNotifierItem helper shows the app's status, language and file modes", TrayStatusHelperTests.HelperShowsTheStatus),
+    ("the recording icon is a red tile with a white rocket of the same shape", TrayStatusHelperTests.RecordingIconKeepsItsShape),
     ("StatusNotifierItem helper refreshes Select Mode for a KDE-style host", StatusNotifierHelperRefreshesSubmenuForKde),
     ("tray microphone menu orders and bounds its rows", TrayMicrophoneMenuOrdersRows),
     ("tray microphone snapshot is one ASCII line", TrayMicrophoneSnapshotIsOneAsciiLine),
@@ -1057,7 +1059,6 @@ static Task StatusNotifierAllowlist()
         ["record-start"] = StatusNotifierMessage.StartRecording,
         ["record-stop"] = StatusNotifierMessage.StopRecording,
         ["modes"] = StatusNotifierMessage.OpenModes,
-        ["transcribe-file"] = StatusNotifierMessage.TranscribeFile,
         ["history"] = StatusNotifierMessage.OpenHistory,
         ["settings"] = StatusNotifierMessage.OpenSettings,
         ["help"] = StatusNotifierMessage.OpenHelp,
@@ -1069,8 +1070,9 @@ static Task StatusNotifierAllowlist()
     };
     foreach (var item in cases)
         Assert.Equal(item.Value, LinuxStatusNotifierItemService.ParseMessage("ACTION|" + item.Key));
-    // The two list clicks are the only parametric tokens: ACTION|<list>-select|<generation>|<index>.
-    Assert.Equal(Enum.GetValues<StatusNotifierAction>().Length - 2, cases.Count);
+    // The three list clicks are the only parametric tokens: ACTION|<list>-select|<generation>|<index>.
+    Assert.Equal(Enum.GetValues<StatusNotifierAction>().Length - 3, cases.Count);
+    Assert.Equal(StatusNotifierMessage.TranscribeFile, LinuxStatusNotifierItemService.ParseMessage("ACTION|file-mode-select|3|12"));
     Assert.Equal(StatusNotifierMessage.SelectMicrophone, LinuxStatusNotifierItemService.ParseMessage("ACTION|microphone-select|0|0"));
     Assert.Equal(StatusNotifierMessage.SelectMicrophone, LinuxStatusNotifierItemService.ParseMessage("ACTION|microphone-select|2147483647|99"));
     Assert.Equal(StatusNotifierMessage.SelectMode, LinuxStatusNotifierItemService.ParseMessage("ACTION|mode-select|0|0"));
@@ -1088,6 +1090,7 @@ static Task StatusNotifierRejectsPayloads()
         "ACTION|microphone-select|1|-1", "ACTION|microphone-select|1|USB Mic", "ACTION|microphone-select|1|1|0", "ACTION|history/path", "ACTION|settings?key=value",
         "ACTION|record-start\0", "ACTION|quit\t", "ACTION|help\r", "ACTION|support\n",
         "ACTION|transcript", "ACTION|credential", "ACTION|keystroke:secret", "EVENT|show",
+        "ACTION|transcribe-file", "ACTION|file-mode-select|1", "ACTION|file-mode-select|1|a.wav", "ACTION|file-microphone-select|1|1",
         "ACTION|mode-cycle", "ACTION|mode-select", "ACTION|mode-select|", "ACTION|mode-select|1",
         "ACTION|mode-select|1|", "ACTION|mode-select|01|1", "ACTION|mode-select|1|01", "ACTION|mode-select|1|100",
         "ACTION|mode-select|1|-1", "ACTION|mode-select|-1|1", "ACTION|mode-select|+1|1", "ACTION|mode-select|1|1|0",
@@ -1123,7 +1126,8 @@ static Task StatusNotifierDispatch()
     // A list click never dispatches without a row resolved from the published snapshot,
     // and no other action ever carries one.
     var expected = Enum.GetValues<StatusNotifierAction>()
-        .Where(action => action is not (StatusNotifierAction.SelectMode or StatusNotifierAction.SelectMicrophone)).ToArray();
+        .Where(action => action is not (StatusNotifierAction.SelectMode or StatusNotifierAction.SelectMicrophone
+            or StatusNotifierAction.TranscribeFile)).ToArray();
     Assert.Equal(string.Join(',', expected), string.Join(',', actions));
     var id = Guid.NewGuid();
     service.Dispatch(StatusNotifierMessage.Show, id);
@@ -1132,6 +1136,10 @@ static Task StatusNotifierDispatch()
     service.ActionRequested += (_, args) => received = args.ModeId;
     service.Dispatch(StatusNotifierMessage.SelectMode, id);
     Assert.Equal(StatusNotifierAction.SelectMode, actions[^1]);
+    Assert.Equal<Guid?>(id, received);
+    received = null;
+    service.Dispatch(StatusNotifierMessage.TranscribeFile, id);
+    Assert.Equal(StatusNotifierAction.TranscribeFile, actions[^1]);
     Assert.Equal<Guid?>(id, received);
     var row = new TrayMicrophoneRow(TrayMicrophoneRowKind.Device, "id", "name", "name");
     TrayMicrophoneRow? microphone = null;
@@ -1168,7 +1176,7 @@ static Task StatusNotifierHelperManifest()
     var source = File.ReadAllText(sourcePath);
     string[] actions =
     [
-        "record-start", "record-stop", "modes", "transcribe-file", "history", "settings", "help", "support", "feedback", "show", "hide", "quit"
+        "record-start", "record-stop", "modes", "history", "settings", "help", "support", "feedback", "show", "hide", "quit"
     ];
     foreach (var action in actions) Assert.True(source.Contains("\"" + action + "\"", StringComparison.Ordinal));
     // The cycle item is gone: the Select Mode submenu replaces it, as on Windows and macOS.
@@ -1480,9 +1488,9 @@ static async Task StatusNotifierHelperServesSelectMode()
         Assert.Equal("0,0,1", string.Join(",", ModeRows(moved).States));
         Assert.Equal(3, moved.GetProperty("revision").GetInt32());
         Assert.True(moved.GetProperty("signals").EnumerateArray().Any(signal => signal[0].GetInt32() == 3));
-        // Every LayoutUpdated names the Select Mode submenu, the only subtree that changes.
-        Assert.True(moved.GetProperty("signals").EnumerateArray().All(signal => signal[1].GetInt32() == 12),
-            "LayoutUpdated did not name the Select Mode submenu");
+        // Every LayoutUpdated names a submenu that lists the modes: Select Mode or Transcribe File.
+        Assert.True(moved.GetProperty("signals").EnumerateArray().All(signal => signal[1].GetInt32() is 12 or 14),
+            "LayoutUpdated named a menu that does not list the modes");
         var current = ModeRows(moved).Ids;
         var subtree = await probe.SendAsync("layout-of 12");
         Assert.Equal(string.Join(",", current), string.Join(",", subtree.GetProperty("children").EnumerateArray().Select(id => id.GetInt32())));
@@ -1627,10 +1635,12 @@ static async Task StatusNotifierHelperRefreshesSubmenuForKde()
         await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
             TrayModeMenu.Create(ids.Select(id => new TrayModeEntry(id, "m")), ids[0], true), 1));
         var signal = await probe.SendAsync("wait 1 nofetch");
-        var last = signal.GetProperty("signals").EnumerateArray().Last();
-        Assert.Equal(2, last[0].GetInt32());
-        Assert.Equal(12, last[1].GetInt32());
+        var named = signal.GetProperty("signals").EnumerateArray().Select(update => update.GetRawText().Replace(" ", ""));
+        Assert.True(named.Contains("[2,12]"), "the signal did not name Select Mode");
         Assert.True(!await Needs(0), "a mode change dirtied the root");
+        // Transcribe File lists the same modes, and KDE refreshes only what a signal names.
+        named = (await probe.SendAsync("wait 1 nofetch")).GetProperty("signals").EnumerateArray().Select(update => update.GetRawText().Replace(" ", ""));
+        Assert.True(named.Contains("[2,14]"), "the signal did not name Transcribe File");
         Assert.True(await Needs(12), "a changed Select Mode answered no update");
         var first = Children(await probe.SendAsync("layout-of 12 1"));
         Assert.Equal(2, first.Length);
@@ -1889,7 +1899,8 @@ static async Task StatusNotifierHelperRefreshesMicrophoneForKde()
         Assert.True(!await Needs(8));
         await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
             TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "m")], null, true), 1));
-        Assert.Equal("[4, 12]", LastSignal(await probe.SendAsync("wait 3 nofetch")).Replace(",", ", ").Replace("  ", " "));
+        Assert.True((await probe.SendAsync("wait 3 nofetch")).GetProperty("signals").EnumerateArray()
+            .Any(update => update[0].GetInt32() == 4 && update[1].GetInt32() == 12), "a mode change did not name Select Mode");
         Assert.True(await Needs(12) && !await Needs(8), "a mode change dirtied Microphone");
     }
     finally

@@ -234,6 +234,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("mode cycling is deterministic and wraps", ModeCyclingIsDeterministic),
     ("the Local API preferred port clamps, refuses and reads like the control", LocalApiPortEntryRules),
     ("typed tray actions route without unsafe overlap", TypedTrayActionsRouteSafely),
+    ("the tray turns red while recording and names what the app does", TrayStatusTests.StatusFollowsTheApp),
     ("tray mode selection is validated before it reaches the window", TrayModeSelectionIsValidated),
     ("tray microphone selection is validated, and allowed during a recording or import", TrayMicrophoneSelectionIsValidated),
     ("the tray microphone list mirrors the shell's picker and picks through it", LinuxTrayMicrophonesTests.RunAsync),
@@ -277,6 +278,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a charged silent dictation sends its cost to the overlay", RecordingStatusAfterStopTests.ChargedSilenceReachesOverlay),
     ("file cancellation names the file on the overlay and status bar", RecordingStatusAfterStopTests.CancelFile),
+    ("a failure the user can fix brings the button to its page", FailureReasonTests.FixableFailureKeepsItsButton),
+    ("a failed clean-up says why and that the text was kept", FailureReasonTests.CleanUpFailureSaysWhy),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("an API stop uses the in-app recording's mode and paste target", RecordingStatusAfterStopTests.ApiStopsDictation),
     ("an API cancel releases the in-app mode and paste target", RecordingStatusAfterStopTests.ApiCancelsDictation),
@@ -315,6 +318,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the status bar drops the record hint while anything is in flight (recording, finishing, Busy) and on an error line (#2599)", RecordingStatusAfterStopTests.StatusHintDroppedWhileInFlightOrOnError),
     ("every overlay window tells the window manager not to focus it before it maps, and COSMIC still gets an override-redirect overlay (#3339)", OverlayMapHintsTests.RunAsync),
     ("on Hyprland the overlay gives up the focus the pointer gave it before a paste, and elsewhere it stays (#3349); there a drag moves it too (#3350)", OverlayPointerTests.RunAsync),
+    ("a recording that cannot be read is kept, and Retry delivers its text", RecordingBarOfferTests.RetryDeliversTheText),
+    ("Retry asks for a mode when the recording's mode was deleted", RecordingBarOfferTests.DeletedModeIsAsked),
+    ("Copy puts a text that was not pasted on the clipboard again", RecordingBarOfferTests.CopyCopiesAgain),
+    ("a recording file is readable when it opens and has its header", RecordingBarOfferTests.ReadableFiles),
     ("the record hint comes back after a stop that wrote its own line while still finishing (#2599)", RecordingStatusAfterStopTests.HintReturnsAfterAStopThatWroteItsOwnLine),
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
@@ -721,8 +728,10 @@ static async Task TypedTrayActionsRouteSafely()
     Assert(target.Events.SequenceEqual(["start"]), "start action routed incorrectly");
     Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
         "duplicate start was not refused");
-    Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).IsSuccess,
+    Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.TranscribeFile, FakeTrayTarget.KnownMode))).IsSuccess,
         "a file could not be transcribed beside a recording");
+    Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.action_unknown",
+        "a file was transcribed without its mode");
     Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMode, FakeTrayTarget.KnownMode))).IsSuccess,
         "a mode could not be selected during recording");
     Assert((await handler.HandleAsync(StatusNotifierAction.StopRecording)).IsSuccess,
@@ -730,7 +739,6 @@ static async Task TypedTrayActionsRouteSafely()
 
     var immediate = new[]
     {
-        StatusNotifierAction.TranscribeFile,
         StatusNotifierAction.OpenModes,
         StatusNotifierAction.OpenHistory,
         StatusNotifierAction.OpenSettings,
@@ -745,14 +753,14 @@ static async Task TypedTrayActionsRouteSafely()
         Assert((await handler.HandleAsync(action)).IsSuccess, $"{action} did not route");
 
     Assert(target.Events.SequenceEqual([
-        "start", "file", "mode:" + FakeTrayTarget.KnownMode, "stop", "file", "modes", "history",
+        "start", "file:" + FakeTrayTarget.KnownMode, "mode:" + FakeTrayTarget.KnownMode, "stop", "modes", "history",
         "settings", "help", "support", "feedback", "show", "hide", "quit"]),
         "typed tray action mapping changed");
 
     var blockedTarget = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
     using var blockedHandler = blockedTarget.CreateHandler();
     var pendingStart = blockedHandler.HandleAsync(StatusNotifierAction.StartRecording);
-    Assert((await blockedHandler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.busy",
+    Assert((await blockedHandler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.TranscribeFile, FakeTrayTarget.KnownMode))).Error?.Code == "tray.busy",
         "overlapping state mutation was not refused");
     Assert((await blockedHandler.HandleAsync(StatusNotifierAction.Show)).IsSuccess,
         "window recovery was blocked by a long-running action");
@@ -2743,7 +2751,7 @@ sealed class FakeTrayTarget
             if (StartGate is not null) await StartGate.Task;
         },
         _ => { Events.Add("stop"); Active = false; return Task.CompletedTask; },
-        _ => { Events.Add("file"); return Task.CompletedTask; },
+        (mode, _) => { Events.Add("file:" + mode); return Task.CompletedTask; },
         row =>
         {
             if (ThrowOnSelect) throw new InvalidOperationException("select");

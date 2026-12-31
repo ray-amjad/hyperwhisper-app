@@ -24,6 +24,10 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     public event EventHandler? StopRequested;
     public event EventHandler? ConfirmCancelRequested;
     public event EventHandler? DismissCancelRequested;
+    /// <summary>Put the text that was not pasted on the clipboard again.</summary>
+    public event EventHandler? CopyRequested;
+    public event EventHandler? RetryRequested;
+    public event EventHandler? CloseRequested;
 
     public LinuxRecordingOverlayWindow(LinuxRecordingOverlayViewModel viewModel,
         ILinuxOverlayPlacementStore? placementStore = null)
@@ -41,6 +45,14 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         LinuxOverlayWindowPolicy.TryApply(this);
         PointerEntered += (_, _) => _pointerSeen = true;
         PointerPressed += BeginNonActivatingMove;
+        foreach (var (name, raise) in new (string, Action)[]
+        {
+            ("StopTarget", () => Raise(StopRequested)), ("ConfirmCancelTarget", () => Raise(ConfirmCancelRequested)),
+            ("DismissCancelTarget", () => Raise(DismissCancelRequested)), ("CopyTarget", () => Raise(CopyRequested)),
+            ("RetryTarget", () => Raise(RetryRequested)), ("CloseTarget", () => Raise(CloseRequested)),
+            ("CloseRetryTarget", () => Raise(CloseRequested)),
+        })
+            this.FindControl<Button>(name)!.Click += (_, _) => raise();
         if (_movesItself)
         {
             PointerMoved += ContinueSelfMove;
@@ -64,7 +76,10 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     {
         try
         {
-            if (!IsVisible) Show();
+            if (IsVisible) return;
+            // The window manager takes the hints away when the window hides.
+            LinuxOverlayWindowPolicy.TryApply(this);
+            Show();
         }
         catch { /* Overlay feedback must not block transcription. */ }
     }
@@ -92,7 +107,7 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
 
     private void RestorePosition()
     {
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var screen = LinuxActiveScreen.Of(this) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen is null) return;
         var scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
         var pixelWidth = (int)Math.Round(Width * scale);
@@ -120,24 +135,6 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     private void BeginNonActivatingMove(object? sender, PointerPressedEventArgs args)
     {
         if (!args.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (IsWithin(args.Source, "StopTarget"))
-        {
-            Raise(StopRequested);
-            args.Handled = true;
-            return;
-        }
-        if (IsWithin(args.Source, "ConfirmCancelTarget"))
-        {
-            Raise(ConfirmCancelRequested);
-            args.Handled = true;
-            return;
-        }
-        if (IsWithin(args.Source, "DismissCancelTarget"))
-        {
-            Raise(DismissCancelRequested);
-            args.Handled = true;
-            return;
-        }
         // A user move supersedes even a restore the window manager never acknowledged.
         _requestedPosition = null;
         if (_movesItself)
@@ -173,11 +170,19 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         return new(point.X, point.Y);
     }
 
-    private static bool IsWithin(object? source, string name)
+    /// <summary>The mode of the recording to try again is gone: the user picks the one to use.</summary>
+    internal void PickMode(IReadOnlyList<HyperWhisper.Data.Entities.Mode> modes, string header,
+        Action<HyperWhisper.Data.Entities.Mode> picked)
     {
-        for (var control = source as Control; control is not null; control = control.Parent as Control)
-            if (string.Equals(control.Name, name, StringComparison.Ordinal)) return true;
-        return false;
+        var menu = new MenuFlyout { Placement = PlacementMode.Top };
+        menu.Items.Add(new MenuItem { Header = header, IsEnabled = false });
+        foreach (var mode in modes)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = mode.Name } };
+            item.Click += (_, _) => picked(mode);
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(this.FindControl<Button>("RetryTarget")!);
     }
 
     private void Raise(EventHandler? handlers)

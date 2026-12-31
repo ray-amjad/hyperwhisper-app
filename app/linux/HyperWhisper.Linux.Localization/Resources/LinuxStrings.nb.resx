@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Avvis</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} avviste API-nøkkelen din — den rå transkripsjonen ble beholdt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Får ikke kontakt med {0} — den rå transkripsjonen ble beholdt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} er ikke installert — den rå transkripsjonen ble beholdt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} er ikke tilgjengelig — den rå transkripsjonen ble beholdt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Lokal AI ble ikke ferdig — den rå transkripsjonen ble beholdt.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Tilbake</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Fortsett</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Snarveier med bare én modifikatortast som Ctrl, Alt, Shift eller Win støttes ikke. Bruk en tast med modifikatorer eller en snarvei med flere modifikatorer, for eksempel Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>En snarvei uten modifikatortast må være en funksjonstast eller Esc. Alle andre taster ville blitt utløst mens du skriver.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Denne snarveien brukes allerede til {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Nøyaktighet</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkripsjon av fil</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Klar</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Modellbibliotek</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Tilpasset</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Modell</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Tilkoblet</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Mislyktes</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Sjekker…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Kan ikke slette</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} brukes av modusen «{1}». Bytt modusen til en annen modell før du sletter den.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Sky</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Frakoblet</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>egendefinert ordforråd</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Snarveiskonflikt</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Åpne snarveisinnstillinger</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} opptak valgt</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versjon {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Velkommen til HyperWhisper på Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Dette korte oppsettet sjekker hva skrivebordet faktisk støtter, og hjelper deg med å velge transkripsjonsmodus og mikrofon.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Den valgte lokale motoren er ikke klar. Du kan fullføre oppsettet senere under Modeller og Innstillinger.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Den valgte modusen trenger en HyperWhisper Cloud-nøkkel eller en API-nøkkel fra leverandøren. Du kan fullføre oppsettet senere under Innstillinger.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofonopptak er ikke tilgjengelig. Sjekk personverninnstillingene for mikrofonen og tillatelsene for lydtjenesten.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testen kan ikke kjøres fordi mikrofonopptak ikke er tilgjengelig. Sjekk personverninnstillingene for mikrofonen og tillatelsene for lydtjenesten.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testen kan ikke kjøres før du velger en mikrofon. Koble til en, eller gå tilbake og velg en.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Transkriberer testopptaket…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Testen kunne ikke fullføres. Sjekk valgt modus, legitimasjon, modell og mikrofon i Innstillinger.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Testen følger den valgte modusens vanlige lokale behandlingsløp eller skyløp og dine eksisterende lagringsinnstillinger.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Hopp over oppsett</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Fullfør</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Oppsettet kunne ikke lagres sikkert.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Lydinngang</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Bla gjennom…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Avbryt import</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Skykonto</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Påloggingsinformasjon for skyleverandør</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Egendefinert OpenAI-kompatibelt endepunkt</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Slett lagret legitimasjon</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Endepunktets legitimasjon lagres i Secret Service eller i lagring som bare eieren har tilgang til, og eksporteres aldri.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Endepunktnavn</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Skriv inn ny legitimasjon for leverandøren</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Bruk CPU hvis GPU-modellen ikke kan lastes</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Bruk CPU hvis den valgte Whisper GPU-kjøretiden ikke kan starte</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Jeg har gått gjennom forhåndsvisningen og bekrefter endringene</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Lokal LLM-backend</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Lokal Whisper-backend</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Modusredigering</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Modusordliste (kommaseparert eller én per linje)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Modellnavn</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Ny API-nøkkel (valgfritt for lokale endepunkter)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Åpne private logger</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Foretrukket port</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Forhåndsvis valgt import</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API-nøkler fra leverandører bruker Secret Service når det er tilgjengelig, ellers private filer som bare eieren har tilgang til. Eksisterende verdier vises aldri; sikkerhetskopien eksporteres i klartekst og krever uttrykkelig valg. HyperWhisper-kontonøkler må valideres på Cloud-kontosiden.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Modellnavn</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper kan ikke lese tastaturet ditt, så globale snarveier og innliming fungerer ikke. Kjør sudo usermod -aG hyperwhisper-input $USER i en terminal, og logg ut og inn igjen.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Du er i gruppen hyperwhisper-input, men denne økten startet før du ble med. Logg ut og inn igjen for at globale snarveier og innliming skal få tilgang til tastaturet.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper er allerede i gruppen hyperwhisper-input, men tastaturenhetene kan fortsatt ikke leses, så udev-regelen er trolig ikke tatt i bruk. Installer HyperWhisper-pakken på nytt, eller kjør sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput i en terminal, og start HyperWhisper på nytt.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Måler hastigheten til skyleverandører for offentlig sammenligning. Sender aldri lyd, tekst eller nøkler.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Sender bare krasjrapporter. Transkripsjonene dine sendes aldri.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Øker en lav mikrofon til 90 % under opptak, og gjenoppretter nivået etterpå.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Holder mikrofonen åpen mellom opptak for å redusere oppstartsforsinkelsen.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>En ny mappe gjelder bare for nye opptak.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Konverterer opptak til mindre filer etter transkripsjon.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Lagre innstillinger, modi og ordliste i en fil som kan gjenopprettes senere.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Kontonøkkelen inneholder Cloud-kredittene dine. Skriv den inn for å komme i gang.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Du begynner å gå tom for kreditter. Fyll på for å fortsette å bruke Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kredittene er brukt opp. Fyll på for å fortsette å bruke Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Lim inn i mcpServers-blokken til MCP-klienten. Ingen hemmeligheter i klientkonfigurasjonen.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Hastighet / nøyaktighet</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Egendefinert endepunkt</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Hastighet</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Sky / frakoblet</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Jeg forstår at denne sikkerhetskopien inneholder API-nøkler i klartekst</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Leverandørlegitimasjon</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Ta opp og transkriber</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Oppdater enheter</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Erstatt alle modi (fjern avmerkingen for å slå sammen bare valgte modi)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Lagre sikkert</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Stopp og transkriber</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkriber en eksisterende lydfil</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux-plattform tilkoblet · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Systemstatusfelt utilgjengelig; reservevindu aktivt ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Advarsel om Linux-integrering · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Systemstatusfelt frakoblet; hovedvindu gjenopprettet</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Kunne ikke starte Linux-integreringen for skrivebordet.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Det aktive opptaket kunne ikke avbrytes på en ryddig måte.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Velg en HyperWhisper-sikkerhetskopi</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Universell HyperWhisper-sikkerhetskopi</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP-arkiv</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Støttet lyd</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Denne oppsettsiden er ikke tilgjengelig i denne versjonen.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Kunne ikke åpne mappen med private logger.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Kunne ikke ta i bruk innstillingene for Local API.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Kunne ikke ta i bruk skrivebordsinnstillingene.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Kunne ikke fullføre vedlikehold av lagringen.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Ingen aktivert opprydding er kjørt.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Sist ryddet: {0:g}; {1} og {2} fjernet.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripsjon</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripsjoner</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} lydfil</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} lydfiler</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Opprydding av lagringen mislyktes; eksterne lydfiler ble ikke berørt.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Kunne ikke åpne den faste XDG-opptaksmappen.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Hindre at transkripsjoner vises i utklippstavleloggen</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Lim inn når det fokuserte feltet ikke kan kontrolleres</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: Hvis tilgjengelighetsfunksjonen ikke kan se det fokuserte feltet, limes teksten inn i vinduet som har fokus når transkripsjonen avsluttes. Teksten kan havne i feil chat, en terminal eller et passordfelt.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Hint sendt; håndheving avhenger av skrivebordet.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Denne utklippstavle-backenden kan ikke sende hintet.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Hint er av.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Programkontekst: {0} Den valgfrie GNOME-ledsageren forbedrer oppdagelsen av vindustitler; AT-SPI er fortsatt lokal reserve.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Programkontekst: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Snarveiens modifikatortaster må være Control, Alt, Shift eller Meta, atskilt med komma.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>En snarvei som bare består av modifikatortaster, trenger minst to.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Den forespurte HyperWhisper-siden kunne ikke åpnes.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Local API kunne ikke startes.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Skrivebordets filvelger kunne ikke åpnes.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Kontolenken ble ikke gjenkjent.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Kontosiden kunne ikke åpnes i nettleseren.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Handlingen for systemstatusfeltet er utilgjengelig.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Handlingen for systemstatusfeltet kunne ikke fullføres.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>En annen handling for systemstatusfeltet kjører allerede.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Handlingen for systemstatusfeltet ble avbrutt.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Handlingen for systemstatusfeltet ble ikke gjenkjent.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Denne handlingen for systemstatusfeltet er utilgjengelig under den aktive transkripsjonen.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon utilgjengelig</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Opptaket mislyktes</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkripsjonen mislyktes</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Ingen tale oppdaget · {0} kreditter</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Ingen tale oppdaget</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Taleleverandør utilgjengelig</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Tillatelse kreves</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopiering mislyktes</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Noe gikk galt</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Modus endret</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Kopiert — sikkert felt beskyttet</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Modi lagt til: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Modi fjernet: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Modi erstattet: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Tilstand: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Ord lagt til: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Ord erstattet: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Ord hoppet over: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Start HyperWhisper på nytt for å bruke denne mappen til nye opptak.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Trykk {0} for å ta opp</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Bytter mellom lyst og mørkt tema med skrivebordstemaet ditt.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Ingen modi ennå</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Opprett en modus for å velge leverandør, språk og etterbehandling.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Aktivert</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Låst</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Ugyldig nøkkel</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-kompatible endepunkter</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Basis-URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Basis-URL til den lokale serveren</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Modellidentifikatoren endepunktet forventer</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-nøkkel (valgfritt)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>La stå tomt for å beholde den lagrede nøkkelen</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Rediger endepunkt</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Test tilkobling</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Validering</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Navn er påkrevd.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Endepunkt-URL er påkrevd.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Modellnavn er påkrevd.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Endepunktet kunne ikke lagres. Sjekk at innstillingsfilen og legitimasjonslageret er skrivbare.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Endepunktet kunne ikke lagres, og API-nøkkelen kan fortsatt ligge i legitimasjonslageret. Sjekk at innstillingsfilen og lageret er skrivbare.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Endringene ble ikke lagret, men den lagrede API-nøkkelen kan ha blitt erstattet eller gått tapt. Sjekk at innstillingsfilen og legitimasjonslageret er skrivbare, og skriv deretter inn API-nøkkelen og lagre på nytt.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Legg til endepunkt</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Rediger endepunkt</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Dupliser endepunkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Slett endepunkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Slett endepunkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Slette «{0}»? Dette kan ikke angres.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Endepunktet kunne ikke slettes. Sjekk at innstillingsfilen og legitimasjonslageret er skrivbare.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Endepunktet ble slettet, men API-nøkkelen kunne ikke fjernes og kan fortsatt ligge i legitimasjonslageret.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Talemodeller</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Språkmodeller</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Plassering</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funksjoner</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Støtter egendefinert ordliste</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Tilgjengelig på HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Tøm filter</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Vis alle</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Alle språk</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>På HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> ord/min</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Vis i filer</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API kun på localhost for MCP-klienter og skript. Av som standard. Når den er på, bindes den til 127.0.0.1 og skriver porten og bearer-tokenet til ~/.local/share/hyperwhisper/local-api.json, som bare du kan lese.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sek</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} støtter lyd på opptil {1} minutter.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Henter modeller...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Kunne ikke hente modeller. Kontroller at {0} kjører.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Fant ingen modeller. Skriv inn navnet selv.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Oppdater modeller</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Ukjent feil</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endepunktet svarte ikke i OpenAI-kompatibelt format.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endepunktet svarte ikke i tide.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Sist testet {0}</value>
+  </data>
 </root>

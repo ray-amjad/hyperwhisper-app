@@ -39,6 +39,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// <summary>The answer of a trial. Raised on any thread; a UI subscriber marshals.</summary>
     internal Action<PortableTranscriptionResult>? TrialCompleted { get; set; }
 
+    /// <summary>A dictation went in without its mode's clean-up. Raised on any thread.</summary>
+    internal Action<PostProcessingFailure>? PostProcessingFailed { get; set; }
+
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
     internal const string RecordingStatus = "Recording…";
@@ -58,6 +61,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _contextCapture = contextCapture ?? throw new ArgumentNullException(nameof(contextCapture));
         _overlay = overlay ?? throw new ArgumentNullException(nameof(overlay));
+        Bar = new(viewModel, workflow, overlay, services.TextInjection);
         _diagnostics = diagnostics;
         _services.AudioRecorder.AudioLevelChanged += OnAudioLevelChanged;
         _micSilence = micSilence ?? new MicSilenceWatcher();
@@ -98,6 +102,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// taken is still waiting out its delay, which the quit must not outlive.</summary>
     public bool HasAudioToRestore => HasPreparedAudio
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
+
+    /// <summary>Copy and Retry on the bar while it stays after a dictation.</summary>
+    internal LinuxRecordingBarOffers Bar { get; }
 
     /// <summary>A recording in this mode begins. Must not block: the microphone is not open yet.</summary>
     internal Action<Mode>? RecordingStarting { get; set; }
@@ -162,6 +169,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         if (_mode.EnableScreenOCR && LinuxContextCaptureCoordinator.MayReadScreen(captured))
             _screenText = LinuxScreenTextRead.Start(_contextCapture, _mode.Language, _viewModel.Settings.Language);
 
+        Bar.Clear();
         _overlay.RecordingStarted(LinuxOverlayModeLabel.Create(_mode.Name));
         // The gate above proved this is a real, enumerated, user-selectable source, so no `"default"`
         // sentinel reaches PrepareAudio, parec, or `@DEFAULT_SOURCE@` from here.
@@ -232,17 +240,20 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
             // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
             PortableTranscriptionResult result;
+            TranscriptionWorkflowRequest? request = null;
             if (coordinator?.ApiCancelRequested == true)
                 result = PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
             else
             {
                 _overlay.Transcribing();
                 if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+                request = BuildRequest();
+                result = await _workflow.StopAndTranscribeAsync(request, cancellationToken);
             }
             reportResult?.Invoke(result);
             if (_trial) TrialCompleted?.Invoke(result);
             if (result.Failure is { } failure) NoteFailure(failure, result.WorkflowErrorCode);
+            if (result.PostProcessingFailure is { } cleanup) PostProcessingFailed?.Invoke(cleanup);
             if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
@@ -264,14 +275,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             if (outcome.Result.IsSuccess)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
-                _overlay.Completed(_trial
+                Bar.Delivered(result, _trial
                     ? LinuxRecordingOverlayCompletion.ShownInApp : MapCompletion(_lastInjectionOutcome));
             }
             else
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
-                _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
-                    outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
+                if (request is null || !Bar.OfferRetry(result, request))
+                    _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
+                        outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
             }
             return outcome;
         }
@@ -385,9 +397,11 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     };
 
     // A silent recording reads "No speech detected", not "Transcription failed" (#1742).
-    // Every other workflow failure keeps the one transcription-failed code.
-    internal static string FailureCodeFor(string? workflowErrorCode) =>
-        workflowErrorCode == "workflow.no_speech" ? workflowErrorCode : "workflow.transcription_failed";
+    // A failure the user can fix keeps its code, which gives the error message its button. Every other
+    // workflow failure keeps the one transcription-failed code.
+    internal static string FailureCodeFor(string? workflowErrorCode) => workflowErrorCode is "workflow.no_speech"
+        or TranscriptionWorkflow.CredentialErrorCode or TranscriptionWorkflow.CloudAccountErrorCode
+        or TranscriptionWorkflow.ModelMissingErrorCode or TranscriptionWorkflow.RecordingUnreadableErrorCode ? workflowErrorCode : "workflow.transcription_failed";
 
     // The provider's or the engine's own words. The status bar gets one general line for most of these.
     private void NoteFailure(PortableTranscriptionFailure failure, string? workflowErrorCode)
@@ -437,6 +451,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _viewModel.CreateTranscriptionRequest(_mode, _context) with
         {
             DeliverText = !_trial,
+            CleanUpStarting = _overlay.CleaningUp,
             // Read when the text goes in, not at the start: the caret can move while the user speaks.
             ReadCursorContext = async token =>
                 MapCursorContext(await _services.InsertionContext.GetCursorContextAsync(token)),

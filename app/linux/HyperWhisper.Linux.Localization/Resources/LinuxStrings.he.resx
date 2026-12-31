@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>התעלם</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} דחה את מפתח ה-API שלך — התמלול הגולמי נשמר.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>אין חיבור אל {0} — התמלול הגולמי נשמר.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} אינו מותקן — התמלול הגולמי נשמר.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} אינו זמין — התמלול הגולמי נשמר.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>ה-AI המקומי לא הצליח לסיים — התמלול הגולמי נשמר.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>חזור</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>המשך</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>קיצורי דרך עם מקש החלפה יחיד כמו Ctrl, Alt, Shift או Win אינם נתמכים. השתמש במקש עם מקשי החלפה או בקיצור עם כמה מקשי החלפה, כגון Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>קיצור דרך ללא מקש צירוף חייב להיות מקש פונקציה או Esc. כל מקש אחר יופעל בזמן ההקלדה.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>קיצור הדרך הזה כבר משמש עבור {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>דיוק</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>תמלל קובץ</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>מוכן</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>ספריית מודלים</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>מותאם אישית</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>שם</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>מודל</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>מחובר</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>נכשל</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>בודק…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>לא ניתן למחוק</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>המצב "{1}" משתמש ב-{0}. העבירו את המצב הזה למודל אחר לפני המחיקה.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>ענן</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>לא מקוון</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>אוצר מילים מותאם אישית</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>התנגשות בקיצורי דרך</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>פתח את הגדרות קיצורי הדרך</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} הקלטות נבחרו</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>גרסה {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>ברוכים הבאים ל-HyperWhisper ב-Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>ההגדרה הקצרה הזו בודקת את היכולות בפועל של שולחן העבודה, ואז עוזרת לבחור מצב תמלול ומיקרופון.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>המנוע המקומי שנבחר עדיין לא מוכן. אפשר להשלים את ההגדרה מאוחר יותר ב״מודלים״ וב״הגדרות״.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>המצב שנבחר דורש מפתח HyperWhisper Cloud או מפתח API של הספק שלו. אפשר להשלים את ההגדרה מאוחר יותר ב״הגדרות״.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>לכידת המיקרופון אינה זמינה. יש לבדוק את פרטיות המיקרופון בשולחן העבודה ואת הרשאות שירות השמע.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>אי אפשר להריץ את הבדיקה כי לכידת המיקרופון אינה זמינה. יש לבדוק את פרטיות המיקרופון בשולחן העבודה ואת הרשאות שירות השמע.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>אי אפשר להריץ את הבדיקה לפני בחירת מיקרופון. יש לחבר אחד או לחזור לבחירה.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>מתמלל את הקלטת הבדיקה…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>הבדיקה לא הושלמה. יש לבדוק ב״הגדרות״ את המצב, פרטי הגישה, המודל והמיקרופון שנבחרו.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>הבדיקה פועלת במסלול העיבוד המקומי או בענן הרגיל של המצב שנבחר ובהתאם להגדרות האחסון הקיימות.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>דילוג על ההגדרה</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>סיום</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>לא ניתן לשמור את ההגדרה באופן מאובטח.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>קלט שמע</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>עיון…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>ביטול הייבוא</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>חשבון Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>פרטי גישה לספק Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>נקודת קצה מותאמת שתואמת ל-OpenAI</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>מחיקת פרטי גישה שמורים</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>פרטי הגישה לנקודת הקצה נשמרים ב-Secret Service או באחסון פרטי לבעלים בלבד, ולעולם לא מיוצאים.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>שם נקודת הקצה</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>הזנת פרטי גישה חדשים לספק</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>מעבר ל-CPU אם טעינת מודל GPU נכשלת</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>מעבר ל-CPU אם סביבת הריצה של Whisper GPU שנבחרה לא מופעלת</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>בדקתי את התצוגה המקדימה ואני מאשר את השינויים האלה</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>תשתית LLM מקומית</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>תשתית Whisper מקומית</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>עורך מצב</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>אוצר מילים למצב (מופרד בפסיקים או בשורות)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>שם המודל</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>מפתח API חדש (אופציונלי לנקודות קצה מקומיות)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>פתיחת יומנים פרטיים</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>יציאה מועדפת</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>תצוגה מקדימה של הייבוא שנבחר</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>מפתחות API של ספקים נשמרים ב-Secret Service כשאפשר, ואחרת בקבצים פרטיים שרק הבעלים יכול לגשת אליהם. ערכים קיימים לעולם אינם מוצגים; ייצוא גיבוי הוא בטקסט גלוי ודורש הסכמה מפורשת. יש לאמת מפתחות חשבון HyperWhisper בדף חשבון Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>שם המודל</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>סוג</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper לא יכול לקרוא את המקלדת, ולכן קיצורי דרך גלובליים והדבקה לא יפעלו. יש להריץ במסוף sudo usermod -aG hyperwhisper-input $USER ואז להתנתק ולהתחבר מחדש.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>אתם בקבוצה hyperwhisper-input, אבל הפעלת ההתחברות הזו התחילה לפני שהצטרפתם אליה. יש להתנתק ולהתחבר מחדש כדי שקיצורי הדרך הגלובליים וההדבקה יוכלו לגשת למקלדת.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper כבר בקבוצה hyperwhisper-input, אבל עדיין אין גישה להתקני המקלדת, ולכן כנראה כלל udev לא הוחל. יש להתקין מחדש את חבילת HyperWhisper או להריץ במסוף sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput ואז להפעיל מחדש את HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>מודד את מהירות ספקי הענן לצורך השוואת מהירות ציבורית. לא נשלחים שמע, טקסט או מפתחות.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>נשלחים דיווחי קריסה בלבד. התמלולים שלכם לעולם אינם נשלחים.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>מגביר מיקרופון חלש ל-90% בזמן ההקלטה ואז מחזיר את העוצמה.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>משאיר את המיקרופון פתוח בין הקלטות כדי לקצר את זמן ההפעלה.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>תיקייה חדשה תשפיע רק על הקלטות חדשות.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>ממיר הקלטות לקבצים קטנים יותר לאחר התמלול.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>שמירת הגדרות, מצבים ואוצר מילים בקובץ שאפשר לשחזר מאוחר יותר.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>מפתח החשבון שלכם מכיל את נקודות הזכות ל-Cloud. הזינו אותו כדי להתחיל.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>נקודות הזכות שלכם עומדות להיגמר. הוסיפו עוד כדי להמשיך להשתמש ב-Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>נקודות הזכות שלכם אזלו. הוסיפו עוד כדי להמשיך להשתמש ב-Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>להדביק בבלוק mcpServers של לקוח MCP. אין סודות בהגדרות הלקוח.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>מהירות / דיוק</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>נקודת קצה מותאמת אישית</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>מהירות</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / לא מקוון</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>אני מבין שהגיבוי הזה יכלול מפתחות API בטקסט גלוי</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>פרטי גישה לספק</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>הקלטה ותמלול</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>רענון התקנים</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>החלפת כל המצבים (בטלו את הסימון כדי למזג רק את המצבים שנבחרו)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>שמירה מאובטחת</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>עצירה ותמלול</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>תמלול קובץ שמע קיים</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>פלטפורמת Linux מחוברת · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · מגש המערכת לא זמין; חלון חלופי פעיל ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>אזהרת שילוב Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · החיבור למגש המערכת נותק; החלון הראשי שוחזר</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>לא ניתן להפעיל את שילוב שולחן העבודה של Linux.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>לא ניתן לבטל את ההקלטה הפעילה בצורה תקינה.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>בחירת גיבוי HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>גיבוי אוניברסלי של HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ארכיון ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>שמע נתמך</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>דף ההגדרה הזה אינו זמין בגרסה הזו.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את תיקיית היומנים הפרטיים.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>לא ניתן להחיל את הגדרות ה-API המקומי.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>לא ניתן להחיל את הגדרות שולחן העבודה.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>לא ניתן להשלים את תחזוקת האחסון.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>לא הופעלה פעולת ניקוי פעילה.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>ניקוי אחרון: {0:g}; הוסרו {1} ו-{2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} תמלול</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} תמלולים</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} קובץ שמע</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} קובצי שמע</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>ניקוי האחסון נכשל; לא בוצע שינוי בקובצי שמע חיצוניים.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את תיקיית ההקלטות הקבועה של XDG.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>מניעת הצגת תמלולים בהיסטוריית הלוח</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>הדבקה כשהשדה הפעיל לא ניתן לבדיקה</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: אם הנגישות לא יכולה לזהות את השדה הפעיל, הטקסט יודבק בחלון שיהיה פעיל בסיום התמלול. הטקסט עלול להגיע לשיחה הלא נכונה, למסוף או לשדה סיסמה.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>נשלחו רמזים; האכיפה תלויה בשולחן העבודה.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>ממשק הלוח הזה לא יכול לשלוח את הרמז.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>הרמזים כבויים.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>הקשר היישום: {0} התוסף האופציונלי של GNOME משפר את זיהוי הכותרות; AT-SPI נשאר פתרון הגיבוי המקומי.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>הקשר היישום: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>יש להפריד פסיקים בין מקשי Control, Alt, Shift או Meta.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>קיצור שמכיל רק מקשי שינוי חייב לכלול לפחות שניים.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את דף HyperWhisper המבוקש.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>לא ניתן להפעיל את ה-API המקומי.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את בורר הקבצים של שולחן העבודה.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>קישור החשבון לא זוהה.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את דף החשבון בדפדפן.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>מטפל פעולות מגש המערכת אינו זמין.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>לא ניתן להשלים את פעולת מגש המערכת.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>פעולת מגש מערכת אחרת כבר פועלת.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>פעולת מגש המערכת בוטלה.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>פעולת מגש המערכת לא זוהתה.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>פעולת מגש המערכת הזו אינה זמינה במהלך פעולת התמלול הנוכחית.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>המיקרופון אינו זמין</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>ההקלטה נכשלה</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>התמלול נכשל</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>לא זוהה דיבור · {0} נקודות זכות</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>לא זוהה דיבור</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>ספק הדיבור אינו זמין</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>נדרשת הרשאה</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>ההעתקה נכשלה</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>משהו השתבש</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>המצב השתנה</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>הועתק — השדה המאובטח מוגן</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>נוספו מצבים: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>הוסרו מצבים: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>הוחלפו מצבים: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>מצב: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>נוספו מילים: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>הוחלפו מילים: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>דילוג על מילים: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>יש להפעיל מחדש את HyperWhisper כדי להשתמש בתיקייה הזו להקלטות חדשות.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>לחצו על {0} כדי להקליט</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>מעבר בין מצב בהיר לכהה לפי ערכת הנושא של שולחן העבודה.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>עדיין אין מצבים</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>יצירת מצב לבחירת ספק, שפה ועיבוד לאחר.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>מופעל</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>נעול</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>מפתח לא תקין</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>נקודות קצה תואמות OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>כתובת בסיס</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>כתובת הבסיס של השרת המקומי</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>מזהה המודל שנקודת הקצה מצפה לקבל</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>מפתח API (אופציונלי)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>יש להשאיר ריק כדי לשמור את המפתח הקיים</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>עריכת נקודת קצה</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>בדיקת חיבור</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>אימות</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>נדרש שם.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>נדרשת כתובת URL לנקודת הקצה.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>נדרש שם מודל.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>לא ניתן לשמור את נקודת הקצה. יש לבדוק שאפשר לכתוב לקובץ ההגדרות ולאחסון פרטי הגישה.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>לא ניתן לשמור את נקודת הקצה, וייתכן שמפתח ה-API שלה עדיין נמצא באחסון פרטי הגישה. יש לבדוק שאפשר לכתוב לקובץ ההגדרות ולאחסון.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>השינויים לא נשמרו, אך ייתכן שמפתח ה-API השמור הוחלף או אבד. יש לבדוק הרשאות כתיבה, להזין שוב את מפתח ה-API ולשמור.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>הוספת נקודת קצה</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>עריכת נקודת קצה</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>שכפול נקודת קצה</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>מחיקת נקודת קצה</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>מחיקת נקודת קצה</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>למחוק את ״{0}״? אי אפשר לבטל פעולה זו.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>לא ניתן למחוק את נקודת הקצה. יש לבדוק הרשאות כתיבה לקובץ ההגדרות ולאחסון פרטי הגישה.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>נקודת הקצה נמחקה, אך לא ניתן היה להסיר את מפתח ה-API שלה וייתכן שהוא עדיין באחסון פרטי הגישה.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>סינון</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>סוג</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>מודלי קול</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>מודלי שפה</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>מיקום</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>תכונות</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>תומך באוצר מילים מותאם אישית</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>זמין ב-HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>ניקוי המסנן</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>הצגת הכול</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>כל שפה</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>ב-HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>הצגה בקבצים</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API מקומי בלבד עבור לקוחות MCP וסקריפטים. כבוי כברירת מחדל. כשהוא מופעל, הוא מאזין בכתובת 127.0.0.1 וכותב את היציאה ואת bearer token אל ~/.local/share/hyperwhisper/local-api.json, שניתן לקריאה רק על ידיכם.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} שנ׳</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} תומך בקובצי שמע באורך של עד {1} דקות.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>מאחזר מודלים...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>לא ניתן לאחזר מודלים. יש לוודא ש-{0} פועל.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>לא נמצאו מודלים. הזינו את השם בעצמכם.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>רענון מודלים</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>שגיאה לא ידועה</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>נקודת הקצה לא השיבה בפורמט תואם OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>נקודת הקצה לא השיבה בזמן.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>נבדק לאחרונה {0}</value>
+  </data>
 </root>

@@ -43,10 +43,10 @@ static async Task TestCloudAccountRequiredAsync(string root)
     var audio = Path.Combine(root, "account.wav");
     await File.WriteAllBytesAsync(audio, [1]);
     var mode = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "deepgramNova3" };
-    foreach (var (cloudCode, expected) in new[]
+    foreach (var (cloudCode, expected, cause) in new[]
     {
-        (CloudTranscriptionErrorCode.CloudAccountRequired, PortableTranscriptionErrorCode.CloudAccountRequired),
-        (CloudTranscriptionErrorCode.Unauthorized, PortableTranscriptionErrorCode.BackendUnavailable),
+        (CloudTranscriptionErrorCode.CloudAccountRequired, PortableTranscriptionErrorCode.CloudAccountRequired, PortableTranscriptionFailureCause.CloudAccount),
+        (CloudTranscriptionErrorCode.Unauthorized, PortableTranscriptionErrorCode.BackendUnavailable, PortableTranscriptionFailureCause.CloudAccount),
     })
     {
         using var router = new ModeAwareTranscriptionRouter(
@@ -55,6 +55,7 @@ static async Task TestCloudAccountRequiredAsync(string root)
             new FailingCloud(cloudCode));
         var result = await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: mode));
         Assert(result.Failure?.Code == expected, $"{cloudCode} routed to {result.Failure?.Code}, expected {expected}");
+        Assert(result.Failure?.Cause == cause, $"{cloudCode} lost its cause: {result.Failure?.Cause}");
     }
 }
 

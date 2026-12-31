@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ignoră</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} a respins cheia ta API — transcrierea brută a fost păstrată.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Nu se poate conecta la {0} — transcrierea brută a fost păstrată.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} nu este instalat — transcrierea brută a fost păstrată.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} nu este disponibil — transcrierea brută a fost păstrată.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>AI-ul local nu a putut finaliza — transcrierea brută a fost păstrată.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Înapoi</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Continuați</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Scurtăturile cu un singur modificator, precum Ctrl, Alt, Shift sau Win, nu sunt acceptate. Folosește o tastă cu modificatori sau o scurtătură cu mai mulți modificatori, de exemplu Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>O comandă rapidă fără tastă modificatoare trebuie să fie o tastă funcțională sau Esc. Orice altă tastă s-ar declanșa în timp ce tastați.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Această scurtătură este deja folosită pentru {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Precizie</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transcrieți fișier</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Pregătit</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Biblioteca de modele</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Personalizat</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Conectat</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Eșuat</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Se verifică…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nu se poate șterge</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} este folosit de modul „{1}”. Comutați acel mod pe alt model înainte de a-l șterge.</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>vocabular personalizat</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Conflict de scurtături</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Deschide setările pentru scurtături</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} înregistrări selectate</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versiunea {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Bun venit la HyperWhisper pe Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Acest scurt ghid verifică funcțiile reale ale desktopului, apoi te ajută să alegi un mod de transcriere și un microfon.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Motorul local selectat nu este pregătit. Poți termina configurarea mai târziu din Modele și Setări.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Modul selectat necesită o cheie HyperWhisper Cloud sau o cheie API pentru furnizorul său. Poți termina configurarea mai târziu din Setări.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Captura de la microfon nu este disponibilă. Verifică setările de confidențialitate ale microfonului și permisiunile serviciului audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testul nu poate rula deoarece captura de la microfon nu este disponibilă. Verifică setările de confidențialitate ale microfonului și permisiunile serviciului audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testul nu poate rula până nu alegi un microfon. Conectează unul sau revino pentru a alege.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Se transcrie înregistrarea de test…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Testul nu s-a putut finaliza. Verifică în Setări modul, datele de autentificare, modelul și microfonul selectate.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Testul folosește fluxul local sau cloud obișnuit al modului selectat și setările de stocare existente.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Sari peste configurare</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Termină</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Configurarea nu a putut fi salvată în siguranță.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Intrare audio</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Răsfoiește…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Anulează importul</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cont Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Date de autentificare pentru furnizorul Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Endpoint OpenAI compatibil personalizat</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Șterge datele de autentificare salvate</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Datele de autentificare ale endpointului sunt păstrate în Secret Service sau într-un spațiu privat accesibil doar proprietarului și nu sunt exportate.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Numele endpointului</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Introdu date noi de autentificare pentru furnizor</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Revino la CPU dacă încărcarea modelului GPU eșuează</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Revino la CPU dacă runtime-ul GPU Whisper selectat nu pornește</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Am revizuit această previzualizare și confirm aceste modificări</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Backend LLM local</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Backend Whisper local</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Editor de moduri</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Vocabularul modului (separate prin virgulă sau rând nou)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Numele modelului</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Cheie API nouă (opțională pentru endpointuri locale)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Deschide jurnalele private</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Port preferat</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Previzualizează importul selectat</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Cheile API ale furnizorilor folosesc Secret Service când este disponibil, altfel fișiere private accesibile doar proprietarului. Valorile existente nu sunt afișate niciodată; exportul backupului este text simplu și necesită acord explicit. Cheile de cont HyperWhisper trebuie validate pe pagina contului Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Numele modelului</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tip</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper nu poate citi tastatura, deci comenzile rapide globale și lipirea nu vor funcționa. Rulează sudo usermod -aG hyperwhisper-input $USER într-un terminal, apoi deconectează-te și autentifică-te din nou.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Faci parte din grupul hyperwhisper-input, dar sesiunea a început înainte să te alături. Deconectează-te și autentifică-te din nou pentru ca comenzile rapide globale și lipirea să poată accesa tastatura.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper are deja grupul hyperwhisper-input, dar dispozitivele tastaturii nu pot fi citite, deci probabil regula udev nu a fost aplicată. Reinstalează pachetul HyperWhisper sau rulează sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput într-un terminal, apoi repornește HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Testează viteza furnizorilor cloud pentru o comparație publică. Nu trimite niciodată audio, text sau chei.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Trimite doar rapoarte de blocare. Transcrierile tale nu sunt trimise niciodată.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Amplifică microfonul cu volum redus la 90% în timpul înregistrării, apoi revine la nivelul anterior.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Menține microfonul deschis între înregistrări pentru a reduce întârzierea la pornire.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Un dosar nou afectează doar înregistrările noi.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Convertește înregistrările în fișiere mai mici după transcriere.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Salvează setările, modurile și vocabularul într-un fișier pe care îl poți restaura mai târziu.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Cheia contului conține creditele tale Cloud. Introdu-o pentru a începe.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Creditele sunt pe terminate. Adaugă altele pentru a continua să folosești Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Creditele s-au epuizat. Adaugă altele pentru a continua să folosești Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Adaugă în blocul mcpServers al clientului MCP. Configurația clientului nu conține secrete.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Viteză / Precizie</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Endpoint personalizat</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Viteză</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / Offline</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Înțeleg că acest backup va conține chei API în text simplu</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Date de autentificare ale furnizorului</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Înregistrează și transcrie</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Reîmprospătează dispozitivele</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Înlocuiește toate modurile (debifează pentru a îmbina doar modurile selectate)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Salvează în siguranță</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Oprește și transcrie</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transcrie un fișier audio existent</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Platforma Linux este conectată · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Tava de sistem nu este disponibilă; fereastra de rezervă este activă ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Avertisment de integrare Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Tava de sistem s-a deconectat; fereastra principală a fost restaurată</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Integrarea desktop Linux nu a putut porni.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Înregistrarea activă nu a putut fi anulată corect.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Alege un backup HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Backup universal HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Arhivă ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Fișiere audio acceptate</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Pagina de configurare nu este disponibilă în această versiune.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Dosarul jurnalelor private nu a putut fi deschis.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Setările API-ului local nu au putut fi aplicate.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Setările desktopului nu au putut fi aplicate.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Întreținerea stocării nu a putut fi finalizată.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Nu a rulat nicio curățare activată.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Ultima curățare: {0:g}; s-au eliminat {1} și {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transcriere</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transcrieri</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} fișier audio</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} fișiere audio</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Curățarea stocării a eșuat; fișierele audio externe nu au fost atinse.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Dosarul fix de înregistrări XDG nu a putut fi deschis.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Împiedică apariția transcrierilor în istoricul clipboardului</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Lipește când câmpul activ nu poate fi verificat</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: dacă accesibilitatea nu poate vedea câmpul activ, lipește în fereastra activă când se termină transcrierea. Textul poate ajunge în chatul greșit, într-un terminal sau într-un câmp de parolă.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>S-au trimis indicii; aplicarea depinde de desktop.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Acest backend de clipboard nu poate trimite indiciul.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Indiciile sunt dezactivate.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Contextul aplicației: {0} Companionul GNOME opțional, inclus în pachet, îmbunătățește identificarea titlului; AT-SPI rămâne alternativa locală.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Contextul aplicației: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Modificatorii comenzii rapide trebuie să fie Control, Alt, Shift sau Meta, separați prin virgule.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>O comandă rapidă doar cu modificatori necesită cel puțin doi modificatori.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Pagina HyperWhisper solicitată nu a putut fi deschisă.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>API-ul local nu a putut porni.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Selectorul de fișiere al desktopului nu a putut fi deschis.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Linkul contului nu a fost recunoscut.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Pagina contului nu a putut fi deschisă în browser.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Gestionarul acțiunilor din tava de sistem nu este disponibil.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Acțiunea din tava de sistem nu a putut fi finalizată.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>O altă acțiune din tava de sistem rulează deja.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Acțiunea din tava de sistem a fost anulată.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Acțiunea din tava de sistem nu a fost recunoscută.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Acțiunea din tava de sistem nu este disponibilă în timpul operației de transcriere curente.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Microfon indisponibil</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Înregistrarea a eșuat</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transcrierea a eșuat</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Nu s-a detectat vorbire · {0} credite</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Nu s-a detectat vorbire</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Furnizorul de recunoaștere vocală nu este disponibil</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Este necesară permisiunea</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Copierea a eșuat</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Ceva nu a funcționat</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Mod schimbat</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Copiat — câmp securizat protejat</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Moduri adăugate: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Moduri eliminate: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Moduri înlocuite: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Stare: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Cuvinte adăugate: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Cuvinte înlocuite: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Cuvinte omise: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Repornește HyperWhisper pentru a folosi acest dosar pentru înregistrări noi.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Apasă {0} pentru a înregistra</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Comută între tema luminoasă și cea întunecată odată cu tema desktopului.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Încă nu există moduri</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Creează un mod pentru a alege un furnizor, o limbă și post-procesarea.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Activat</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Blocat</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Cheie nevalidă</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Endpointuri compatibile OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL de bază</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL-ul de bază al serverului local</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Identificatorul modelului așteptat de endpoint</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>Cheie API (opțional)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Lasă necompletat pentru a păstra cheia salvată</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Editează endpointul</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Testează conexiunea</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Validare</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Numele este obligatoriu.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>URL-ul endpointului este obligatoriu.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Numele modelului este obligatoriu.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Endpointul nu a putut fi salvat. Verifică dacă fișierul de setări și depozitul de date de autentificare permit scrierea.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Endpointul nu a putut fi salvat, iar cheia API ar putea fi încă în depozitul de date de autentificare. Verifică dacă fișierul de setări și depozitul permit scrierea.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Modificările nu au fost salvate, dar cheia API salvată ar fi putut fi înlocuită sau pierdută. Verifică dacă fișierul de setări și depozitul permit scrierea, apoi introdu cheia API și salvează din nou.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Adaugă endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Editează endpointul</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Clonează endpointul</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Șterge endpointul</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Șterge endpointul</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Ștergi „{0}”? Acțiunea nu poate fi anulată.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Endpointul nu a putut fi șters. Verifică dacă fișierul de setări și depozitul de date de autentificare permit scrierea.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Endpointul a fost șters, dar cheia API nu a putut fi eliminată și poate fi încă în depozitul de date de autentificare.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtru</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tip</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Modele vocale</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Modele lingvistice</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Locație</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Cloud</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funcții</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Acceptă vocabular personalizat</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Disponibil pe HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Șterge filtrul</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Afișează tot</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Orice limbă</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Pe HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> Cuvinte/min</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Afișează în Fișiere</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>API HTTP doar local pentru clienți MCP și scripturi. Dezactivat implicit. Când este activat, folosește 127.0.0.1 și scrie portul și tokenul bearer în ~/.local/share/hyperwhisper/local-api.json, accesibil doar ție.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sec</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} acceptă fișiere audio de până la {1} minute.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Se preiau modelele...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Nu s-au putut prelua modelele. Asigură-te că {0} rulează.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Nu s-au găsit modele. Introdu manual numele.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Reîmprospătează modelele</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Eroare necunoscută</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endpointul nu a răspuns în formatul compatibil OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endpointul nu a răspuns la timp.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Testat ultima dată {0}</value>
+  </data>
 </root>

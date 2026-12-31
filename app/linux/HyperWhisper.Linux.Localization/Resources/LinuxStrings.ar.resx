@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>تجاهل</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>رفض {0} مفتاح API الخاص بك — تم الاحتفاظ بالنص الأصلي.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>تعذّر الوصول إلى {0} — تم الاحتفاظ بالنص الأصلي.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} غير مثبّت — تم الاحتفاظ بالنص الأصلي.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} غير متاح — تم الاحتفاظ بالنص الأصلي.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>تعذّر على الذكاء الاصطناعي المحلي إكمال المعالجة — تم الاحتفاظ بالنص الأصلي.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>متابعة</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>اختصارات المُعدِّل الفردي مثل Ctrl أو Alt أو Shift أو Win غير مدعومة. استخدم مفتاحًا مع مُعدِّلات أو اختصارًا متعدد المُعدِّلات مثل Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>يجب أن يكون الاختصار الذي لا يحتوي على مفتاح تعديل مفتاح وظيفة أو Esc. أي مفتاح آخر سيعمل أثناء الكتابة.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>هذا الاختصار مستخدم بالفعل لـ {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>الدقة</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>نسخ الملف</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>جاهز</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>مكتبة النماذج</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>مخصص</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>النموذج</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>متصل</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>فشل</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>جارٍ الاختبار…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>لا يمكن الحذف</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>يستخدم الوضع "{1}" النموذج {0}. بدّل هذا الوضع إلى نموذج آخر قبل حذفه.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>السحابة</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>غير متصل</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>مفردات مخصصة</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>تعارض في الاختصارات</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>فتح إعدادات الاختصارات</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} تسجيلات محددة</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>الإصدار {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>مرحبًا بك في HyperWhisper على Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>يتحقق هذا الإعداد السريع من إمكانات سطح المكتب الفعلية، ثم يساعدك على اختيار وضع النسخ والميكروفون.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>المحرّك المحلي المحدد غير جاهز. يمكنك إكمال الإعداد لاحقًا من النماذج والإعدادات.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>يحتاج الوضع المحدد إلى مفتاح HyperWhisper Cloud أو مفتاح API لمزوّده. يمكنك إكمال الإعداد لاحقًا من الإعدادات.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>التقاط الميكروفون غير متاح. تحقق من خصوصية الميكروفون على سطح المكتب وأذونات خدمة الصوت.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>تعذّر إجراء الاختبار لأن التقاط الميكروفون غير متاح. تحقق من خصوصية الميكروفون على سطح المكتب وأذونات خدمة الصوت.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>لا يمكن إجراء الاختبار قبل اختيار ميكروفون. وصّل ميكروفونًا أو ارجع لاختيار واحد.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>جارٍ نسخ التسجيل التجريبي…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>تعذّر إكمال الاختبار. راجع الوضع وبيانات الاعتماد والنموذج والميكروفون المحددة في الإعدادات.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>يتبع الاختبار مسار المعالجة المحلي أو السحابي المعتاد للوضع المحدد وإعدادات التخزين الحالية.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>تخطي الإعداد</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>إنهاء</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>تعذّر حفظ الإعداد بأمان.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>إدخال الصوت</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>استعراض…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>إلغاء الاستيراد</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>حساب Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>بيانات اعتماد مزوّد Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>نقطة نهاية مخصصة متوافقة مع OpenAI</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>حذف بيانات الاعتماد المحفوظة</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>تُحفظ بيانات اعتماد نقطة النهاية في Secret Service أو في مساحة تخزين خاصة بالمالك فقط، ولا تُصدّر مطلقًا.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>اسم نقطة النهاية</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>أدخل بيانات اعتماد جديدة للمزوّد</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>الرجوع إلى CPU إذا فشل تحميل نموذج GPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>الرجوع إلى CPU إذا تعذّر تشغيل وقت تشغيل Whisper GPU المحدد</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>راجعت هذه المعاينة وأؤكد هذه التغييرات</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>واجهة LLM محلية</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>واجهة Whisper محلية</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>محرر الأوضاع</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>مفردات الوضع (مفصولة بفواصل أو أسطر)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>اسم النموذج</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>مفتاح API جديد (اختياري لنقاط النهاية المحلية)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>فتح السجلات الخاصة</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>المنفذ المفضّل</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>معاينة الاستيراد المحدد</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>تُستخدم Secret Service لمفاتيح API الخاصة بالمزوّد عند توفرها، وإلا فتُحفظ في ملفات خاصة بالمالك فقط. لا تُعرض القيم الحالية مطلقًا؛ تصدير النسخة الاحتياطية نص واضح ويتطلب موافقة صريحة. يجب التحقق من مفاتيح حساب HyperWhisper في صفحة حساب Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>اسم النموذج</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>لا يستطيع HyperWhisper قراءة لوحة المفاتيح، لذا لن تعمل الاختصارات العامة واللصق. شغّل sudo usermod -aG hyperwhisper-input $USER في الطرفية، ثم سجّل الخروج والعودة.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>أنت ضمن مجموعة hyperwhisper-input، لكن جلسة الدخول بدأت قبل انضمامك إليها. سجّل الخروج والعودة كي تصل الاختصارات العامة واللصق إلى لوحة المفاتيح.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>لدى HyperWhisper مجموعة hyperwhisper-input، لكن لا تزال أجهزة لوحة المفاتيح غير قابلة للقراءة، لذا يُرجح أن قاعدة udev لم تُطبّق. أعد تثبيت حزمة HyperWhisper أو شغّل sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput في الطرفية، ثم أعد تشغيل HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>يقيس أوقات مزوّدي Cloud لمقارنة سرعة عامة. لا يرسل الصوت أو النص أو المفاتيح مطلقًا.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>يرسل تقارير الأعطال فقط. لا تُرسل نسخك مطلقًا.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>يرفع مستوى الميكروفون الهادئ إلى 90% أثناء التسجيل ثم يعيده.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>يبقي الميكروفون مفتوحًا بين التسجيلات لتقليل تأخير البدء.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>يؤثر المجلد الجديد في التسجيلات الجديدة فقط.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>يحوّل التسجيلات إلى ملفات أصغر بعد النسخ.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>احفظ الإعدادات والأوضاع والمفردات في ملف لاستعادتها لاحقًا.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>يحتوي مفتاح حسابك على أرصدة Cloud. أدخله للبدء.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>أوشكت أرصدتك على النفاد. أضف المزيد لمواصلة استخدام Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>نفدت أرصدتك. أضف المزيد لمواصلة استخدام Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>أدرجه في كتلة mcpServers لدى عميل MCP. لا أسرار في إعداد العميل.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>السرعة / الدقة</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>نقطة نهاية مخصصة</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>السرعة</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / دون اتصال</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>أفهم أن هذه النسخة الاحتياطية ستتضمن مفاتيح API بنص واضح</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>بيانات اعتماد المزوّد</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>تسجيل ونسخ</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>تحديث الأجهزة</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>استبدال كل الأوضاع (أزل التحديد لدمج الأوضاع المحددة فقط)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>حفظ بأمان</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>إيقاف ونسخ</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>نسخ ملف صوتي موجود</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>منصة Linux متصلة · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · الدرج غير متاح؛ النافذة البديلة نشطة ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>تحذير تكامل Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · انقطع اتصال الدرج؛ أُعيدت النافذة الرئيسية</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>تعذّر بدء تكامل سطح المكتب في Linux.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>تعذّر إلغاء التسجيل النشط بشكل سليم.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>اختر نسخة HyperWhisper احتياطية</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>نسخة HyperWhisper احتياطية شاملة</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>أرشيف ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>صوت مدعوم</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>صفحة الإعداد هذه غير متاحة في هذا الإصدار.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>تعذّر فتح مجلد السجلات الخاصة.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>تعذّر تطبيق إعدادات API المحلية.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>تعذّر تطبيق إعدادات سطح المكتب.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>تعذّرت صيانة التخزين.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>لم تُشغّل أي عملية تنظيف مفعّلة.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>آخر تنظيف: {0:g}؛ أُزيل {1} و{2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} نسخة</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} نسخ</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} ملف صوتي</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} ملفات صوتية</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>فشل تنظيف التخزين؛ لم يُمس الصوت الخارجي.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>تعذّر فتح مجلد التسجيلات الثابت في XDG.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>امنع ظهور النسخ في سجل الحافظة</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>الصق عندما يتعذر التحقق من الحقل النشط</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: إذا تعذّرت على إمكانية الوصول رؤية الحقل النشط، فسيُلصق النص في النافذة النشطة عند انتهاء النسخ. قد يظهر النص في محادثة أو طرفية أو حقل كلمة مرور غير صحيح.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>أُرسلت التلميحات؛ يعتمد تطبيقها على سطح المكتب.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>لا يمكن لواجهة الحافظة هذه إرسال التلميح.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>التلميحات متوقفة.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>سياق التطبيق: {0} يحسّن رفيق GNOME الاختياري المرفق اكتشاف العنوان؛ وتظل AT-SPI البديل المحلي.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>سياق التطبيق: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>يجب فصل معدّلات الاختصار بفواصل، واستخدام Control أو Alt أو Shift أو Meta.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>يتطلب اختصار المعدّل وحده معدّلين على الأقل.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>تعذّر فتح صفحة HyperWhisper المطلوبة.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>تعذّر بدء API المحلية.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>تعذّر فتح منتقي الملفات على سطح المكتب.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>لم يتم التعرف على رابط الحساب.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>تعذّر فتح صفحة الحساب في المتصفح.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>معالج إجراء الدرج غير متاح.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>تعذّر إكمال إجراء الدرج.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>هناك إجراء آخر قيد التنفيذ في الدرج.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>أُلغي إجراء الدرج.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>لم يتم التعرف على إجراء الدرج.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>إجراء الدرج هذا غير متاح أثناء عملية النسخ الحالية.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>الميكروفون غير متاح</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>فشل التسجيل</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>فشل النسخ</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>لم يُكتشف كلام · {0} رصيد</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>لم يُكتشف كلام</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>مزوّد الكلام غير متاح</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>الإذن مطلوب</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>فشل النسخ إلى الحافظة</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>حدث خطأ ما</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>تغيّر الوضع</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>نُسخ — الحقل الآمن محمي</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>الأوضاع المضافة: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>الأوضاع المحذوفة: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>الأوضاع المستبدلة: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>الحالة: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>الكلمات المضافة: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>الكلمات المستبدلة: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>الكلمات المتخطاة: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>أعد تشغيل HyperWhisper لاستخدام هذا المجلد للتسجيلات الجديدة.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>اضغط {0} للتسجيل</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>التبديل بين الفاتح والداكن حسب سمة سطح المكتب.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>لا توجد أوضاع بعد</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>أنشئ وضعًا لاختيار مزوّد ولغة ومعالجة لاحقة.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>مقفل</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>المفتاح غير صالح</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>نقاط نهاية متوافقة مع OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>عنوان URL الأساسي</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>عنوان URL الأساسي لخادمك المحلي</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>معرّف النموذج الذي تتوقعه نقطة النهاية</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>مفتاح API (اختياري)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>اتركه فارغًا للإبقاء على المفتاح المحفوظ</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>تحرير نقطة النهاية</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>اختبار الاتصال</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>التحقق</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>الاسم مطلوب.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>عنوان URL لنقطة النهاية مطلوب.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>اسم النموذج مطلوب.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>تعذّر حفظ نقطة النهاية. تحقق من إمكانية الكتابة إلى ملف الإعدادات ومخزن بيانات الاعتماد.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>تعذّر حفظ نقطة النهاية، وقد يظل مفتاح API في مخزن بيانات الاعتماد. تحقق من إمكانية الكتابة إلى ملف الإعدادات ومخزن بيانات الاعتماد.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>لم تُحفظ تغييراتك، لكن ربما استُبدل مفتاح API المحفوظ أو فُقد. تحقق من إمكانية الكتابة إلى ملف الإعدادات ومخزن بيانات الاعتماد، ثم أدخل مفتاح API واحفظ مجددًا.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>إضافة نقطة نهاية</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>تحرير نقطة النهاية</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>تكرار نقطة النهاية</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>حذف نقطة النهاية</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>حذف نقطة النهاية</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>هل تريد حذف "{0}"؟ لا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>تعذّر حذف نقطة النهاية. تحقق من إمكانية الكتابة إلى ملف الإعدادات ومخزن بيانات الاعتماد.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>حُذفت نقطة النهاية، لكن تعذّر حذف مفتاح API الخاص بها وقد يظل في مخزن بيانات الاعتماد.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>تصفية</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>نماذج الصوت</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>نماذج اللغة</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>الموقع</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>الميزات</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>يدعم مفردات مخصصة</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>متاح على HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>مسح عامل التصفية</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>عرض الكل</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>أي لغة</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>على HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> كلمة/دقيقة</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>إظهار في الملفات</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>واجهة HTTP API محلية للمضيف فقط لعملاء MCP والبرامج النصية. متوقفة افتراضيًا. عند تشغيلها، ترتبط بـ 127.0.0.1 وتكتب المنفذ ورمز bearer إلى ~/.local/share/hyperwhisper/local-api.json، ولا يمكن قراءته إلا بواسطتك.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} ثانية</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>يدعم {0} صوتًا حتى {1} دقيقة.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>جارٍ جلب النماذج...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>تعذّر جلب النماذج. تأكد من تشغيل {0}.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>لم يُعثر على نماذج. أدخل الاسم بنفسك.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>تحديث النماذج</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>خطأ غير معروف</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>لم ترد نقطة النهاية بالتنسيق المتوافق مع OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>لم ترد نقطة النهاية في الوقت المحدد.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>آخر اختبار {0}</value>
+  </data>
 </root>

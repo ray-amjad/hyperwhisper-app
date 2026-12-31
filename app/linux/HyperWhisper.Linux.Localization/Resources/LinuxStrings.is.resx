@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Loka</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} hafnaði API-lyklinum þínum — hráa uppskriftin þín var varðveitt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Náði ekki sambandi við {0} — hráa uppskriftin þín var varðveitt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} er ekki uppsett — hráa uppskriftin þín var varðveitt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} er ekki tiltækt — hráa uppskriftin þín var varðveitt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Staðbundna gervigreindin gat ekki lokið verkinu — hráa uppskriftin þín var varðveitt.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Til baka</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Halda áfram</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Flýtilyklar með aðeins einum breytilykli á borð við Ctrl, Alt, Shift eða Win eru ekki studdir. Notaðu lykil með breytilyklum eða flýtilykil með fleiri en einum breytilykli, til dæmis Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Flýtilykill án breytilykils verður að vera aðgerðarlykill eða Esc. Hver annar lykill myndi virkjast á meðan þú skrifar.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Þessi flýtilykill er þegar notaður fyrir {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Nákvæmni</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Afrita skrá</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Tilbúið</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Líkanaasafn</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Sérsniðið</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Heiti</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Líkan</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Tengt</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Mistókst</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Prófar…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Ekki hægt að eyða</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>Hamurinn „{1}“ notar {0}. Skiptu yfir í annað líkan í þeim ham áður en þú eyðir því.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Skýið</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Ónettengdur</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>sérsniðinn orðaforði</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Árekstur flýtilykla</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Opna stillingar flýtilykla</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} upptökur valdar</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Útgáfa {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Velkomin í HyperWhisper á Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Þessi stutta uppsetning kannar raunverulega getu skjáborðsins og hjálpar þér síðan að velja umritunarham og hljóðnema.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Valin staðbundin vél er ekki tilbúin. Þú getur lokið uppsetningu síðar undir Líkön og Stillingar.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Valinn hamur þarfnast HyperWhisper Cloud-lykils eða API-lykils frá þjónustuveitunni. Þú getur lokið uppsetningu síðar í Stillingum.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Hljóðnemaupptaka er ekki tiltæk. Athugaðu næði hljóðnema á skjáborðinu og heimildir hljóðþjónustu.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Ekki er hægt að keyra prófið því hljóðnemaupptaka er ekki tiltæk. Athugaðu næði hljóðnema á skjáborðinu og heimildir hljóðþjónustu.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Ekki er hægt að keyra prófið fyrr en þú velur hljóðnema. Tengdu einn eða farðu til baka og veldu hljóðnema.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Afrita prófupptöku…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Ekki tókst að ljúka prófinu. Farðu yfir valinn ham, auðkenni, líkan og hljóðnema í Stillingum.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Prófið notar venjulega staðbundna eða skýjatengda vinnsluleið valins hams og núverandi geymslustillingar.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Sleppa uppsetningu</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Ljúka</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Ekki tókst að vista uppsetninguna með öruggum hætti.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Hljóðinntak</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Fletta…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Hætta við innflutning</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Skýreikningur</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Auðkenni skýjaþjónustu</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Sérsniðinn OpenAI-samhæfður endapunktur</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Eyða vistuðu auðkenni</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Auðkenni endapunkta eru geymd í Secret Service eða geymslu sem aðeins eigandi hefur aðgang að og eru aldrei flutt út.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Heiti endapunkts</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Sláðu inn nýtt auðkenni þjónustuveitanda</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Skipta yfir í CPU ef hleðsla GPU-líkans mistekst</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Skipta yfir í CPU ef valinn Whisper GPU-keyrsluumhverfi ræsist ekki</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Ég hef farið yfir forskoðunina og staðfesti þessar breytingar</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Staðbundinn LLM-bakendi</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Staðbundinn Whisper-bakendi</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Hamritill</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Orðasafn hams (aðskilið með kommum eða línum)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Heiti líkans</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Nýr API-lykill (valfrjálst fyrir staðbundna endapunkta)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Opna einkaskrár</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Æskilegt gáttarnúmer</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Forskoða valinn innflutning</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API-lyklar þjónustuveitenda nota Secret Service þegar það er tiltækt, annars einkaskrár sem aðeins eigandi hefur aðgang að. Núverandi gildi eru aldrei sýnd; útflutningur afrits er ódulkóðaður og krefst skýrs samþykkis. Staðfesta verður HyperWhisper-reikningslykla á Cloud-reikningssíðunni.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Heiti líkans</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tegund</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper getur ekki lesið lyklaborðið þitt, svo alþjóðlegir flýtilyklar og líming virka ekki. Keyrðu sudo usermod -aG hyperwhisper-input $USER í skipanalínu, skráðu þig svo út og inn aftur.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Þú ert í hyperwhisper-input-hópnum, en þessi innskráningarlota hófst áður en þú bættist í hópinn. Skráðu þig út og inn aftur svo flýtilyklar og líming geti náð til lyklaborðsins.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper er þegar í hyperwhisper-input-hópnum, en lyklaborðstækin eru enn ólæsileg og udev-reglan hefur líklega ekki verið virkjuð. Settu HyperWhisper-pakkann upp aftur eða keyrðu sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput í skipanalínu og endurræstu HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mælir hraða skýjaþjónusta til opinbers hraðasamanburðar. Hljóð, texti og lyklar eru aldrei send.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Sendir aðeins hrunskýrslur. Umritanirnar þínar eru aldrei sendar.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Hækkar hljóðstyrk hljóðnema sem er of lágur í 90% við upptöku og endurstillir hann svo.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Heldur hljóðnemanum opnum milli upptaka til að stytta ræsingartöf.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Ný mappa hefur aðeins áhrif á nýjar upptökur.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Umbreytir upptökum í minni skrár eftir umritun.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Vistaðu stillingar, ham og orðasafn í skrá sem þú getur endurheimt síðar.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Reikningslykillinn þinn geymir Cloud-einingarnar þínar. Sláðu hann inn til að byrja.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Einingarnar þínar eru að klárast. Bættu við fleiri til að halda áfram að nota Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Einingarnar þínar eru búnar. Bættu við fleiri til að halda áfram að nota Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Settu þetta inn í mcpServers-blokk MCP-biðlarans. Engin leyndarmál í stillingum biðlarans.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Hraði / Nákvæmni</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Sérsniðinn endapunktur</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Hraði</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Ský / Ónettengt</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Ég skil að þetta afrit inniheldur API-lykla í ódulkóðuðu formi</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Auðkenni þjónustuveitanda</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Taka upp og afrita</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Endurlesa tæki</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Skipta út öllum hömum (afveldu til að sameina aðeins valda ham)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Vista örugglega</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Stöðva og afrita</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Afrita núverandi hljóðskrá</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux-kerfi tengt · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Kerfisbakki ekki tiltækur; varagluggi virkur ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Viðvörun um Linux-samþættingu · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Kerfisbakki aftengdur; aðalgluggi endurheimtur</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Ekki tókst að ræsa Linux-samþættingu skjáborðs.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Ekki tókst að hætta við virka upptöku á hreinan hátt.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Veldu HyperWhisper-afrit</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Alhliða HyperWhisper-afrit</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP-skjalasafn</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Studd hljóðskrá</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Þessi uppsetningarsíða er ekki tiltæk í þessari útgáfu.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Ekki tókst að opna einkamöppuna með skrám.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Ekki tókst að virkja staðbundnar API-stillingar.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Ekki tókst að virkja skjáborðsstillingar.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Ekki tókst að ljúka viðhaldi geymslu.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Engin virk hreinsun hefur verið keyrð.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Síðasta hreinsun: {0:g}; {1} og {2} fjarlægð.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} afrit</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} afrit</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} hljóðskrá</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} hljóðskrár</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Hreinsun geymslu mistókst; ytra hljóð var ekki snert.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Ekki tókst að opna fasta XDG-upptökumöppu.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Koma í veg fyrir að afrit birtist í klippiborðsferli</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Líma þegar ekki er hægt að athuga virka reitinn</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: ef aðgengi sér ekki virka reitinn verður textinn límdur í þann glugga sem er virkur þegar afritun lýkur. Textinn gæti lent í röngu spjalli, skipanalínu eða lykilorðareit.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Vísbendingar sendar; virkni þeirra fer eftir skjáborðinu.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Þessi klippiborðsbakendi getur ekki sent vísbendinguna.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Slökkt á vísbendingum.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Samhengi forrits: {0} Valfrjáls GNOME-fylgiforrit bætir titlagreiningu; AT-SPI er áfram staðbundinn varakostur.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Samhengi forrits: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Flýtilyklar verða að nota Control, Alt, Shift eða Meta og aðgreina með kommum.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Flýtilykill sem inniheldur aðeins breytingarlykla þarf að minnsta kosti tvo.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Ekki tókst að opna umbeðna HyperWhisper-síðu.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Ekki tókst að ræsa staðbundið API.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Ekki tókst að opna skráaval skjáborðsins.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Reikningstengillinn þekktist ekki.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Ekki tókst að opna reikningssíðuna í vafranum.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Meðhöndlari kerfisbakkaaðgerða er ekki tiltækur.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Ekki tókst að ljúka kerfisbakkiaðgerðinni.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Önnur kerfisbakkiaðgerð er þegar í gangi.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Hætt var við kerfisbakkiaðgerðina.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Kerfisbakkiaðgerðin þekktist ekki.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Kerfisbakkiaðgerðin er ekki tiltæk meðan þessi umritun stendur yfir.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Hljóðnemi ekki tiltækur</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Upptaka mistókst</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Umritun mistókst</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Ekkert tal greindist · {0} einingar</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Ekkert tal greindist</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Talþjónusta ekki tiltæk</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Heimildar þarf</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Afritun mistókst</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Eitthvað fór úrskeiðis</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Ham breytt</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Afritað — öruggum reit varið</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Hömum bætt við: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Hömum eytt: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Hömum skipt út: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Staða: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Orðum bætt við: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Orðum skipt út: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Orðum sleppt: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Endurræstu HyperWhisper til að nota þessa möppu fyrir nýjar upptökur.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Ýttu á {0} til að taka upp</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Skiptir milli ljóss og dökks í samræmi við þema skjáborðsins.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Engir hamir enn</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Búðu til ham til að velja þjónustuveitu, tungumál og eftirvinnslu.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Virkt</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Læst</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Ógildur lykill</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-samhæfðir endapunktar</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Grunnslóð</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Grunnslóð staðbundna netþjónsins</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Auðkenni líkans sem endapunkturinn væntir</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-lykill (valfrjálst)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Skildu eftir autt til að halda vistuðum lykli</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Breyta endapunkti</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Prófa tengingu</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Staðfesting</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Nafn er nauðsynlegt.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Slóð endapunkts er nauðsynleg.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Heiti líkans er nauðsynlegt.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Ekki tókst að vista endapunktinn. Athugaðu hvort hægt sé að skrifa í stillingaskrána og auðkennageymsluna.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Ekki tókst að vista endapunktinn og API-lykill hans gæti enn verið í auðkennageymslunni. Athugaðu hvort hægt sé að skrifa í stillingaskrána og auðkennageymsluna.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Breytingarnar vistuðust ekki, en vistaði API-lykillinn gæti hafa verið skipt út eða glatast. Athugaðu hvort hægt sé að skrifa í stillingaskrána og auðkennageymsluna, sláðu svo inn API-lykilinn og vistaðu aftur.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Bæta við endapunkti</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Breyta endapunkti</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Afrita endapunkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Eyða endapunkti</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Eyða endapunkti</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Eyða „{0}“? Þetta er ekki hægt að afturkalla.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Ekki tókst að eyða endapunktinum. Athugaðu hvort hægt sé að skrifa í stillingaskrána og auðkennageymsluna.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Endapunktinum var eytt, en ekki tókst að fjarlægja API-lykilinn hans og hann gæti enn verið í auðkennageymslunni.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Sía</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tegund</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Talraddarlíkön</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Tungumálalíkön</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Staðsetning</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Eiginleikar</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Styður sérsniðið orðasafn</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Tiltækt á HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Hreinsa síu</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Sýna allt</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Hvaða tungumál sem er</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Á HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Sýna í skrám</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API sem er aðeins aðgengilegt á localhost fyrir MCP-biðlara og skriftur. Sjálfgefið slökkt. Þegar kveikt er bindur það 127.0.0.1 og skrifar gátt og bearer-tákn í ~/.local/share/hyperwhisper/local-api.json, sem aðeins þú getur lesið.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sek.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} styður hljóð í allt að {1} mínútur.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Sæki líkön...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Ekki tókst að sækja líkön. Gakktu úr skugga um að {0} sé í gangi.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Engin líkön fundust. Sláðu inn heitið sjálf/ur.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Endurlesa líkön</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Óþekkt villa</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endapunkturinn svaraði ekki á OpenAI-samhæfu sniði.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endapunkturinn svaraði ekki í tæka tíð.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Síðast prófað {0}</value>
+  </data>
 </root>

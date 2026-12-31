@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>ปิด</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} ปฏิเสธคีย์ API ของคุณ — ระบบเก็บข้อความถอดเสียงต้นฉบับไว้ให้แล้ว</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>เชื่อมต่อ {0} ไม่ได้ — ระบบเก็บข้อความถอดเสียงต้นฉบับไว้ให้แล้ว</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>ยังไม่ได้ติดตั้ง {0} — ระบบเก็บข้อความถอดเสียงต้นฉบับไว้ให้แล้ว</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} ไม่พร้อมใช้งาน — ระบบเก็บข้อความถอดเสียงต้นฉบับไว้ให้แล้ว</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>AI ในเครื่องทำงานไม่สำเร็จ — ระบบเก็บข้อความถอดเสียงต้นฉบับไว้ให้แล้ว</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>ย้อนกลับ</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>ดำเนินการต่อ</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>ไม่รองรับทางลัดที่ใช้ปุ่มปรับแต่งเพียงปุ่มเดียว เช่น Ctrl, Alt, Shift หรือ Win กรุณาใช้ปุ่มร่วมกับปุ่มปรับแต่ง หรือทางลัดที่มีปุ่มปรับแต่งหลายปุ่ม เช่น Ctrl+Win</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>ปุ่มลัดที่ไม่มีปุ่มปรับแต่งต้องเป็นปุ่มฟังก์ชันหรือ Esc ปุ่มอื่นใดจะทำงานขณะที่คุณพิมพ์</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>ทางลัดนี้ถูกใช้สำหรับ {0} แล้ว ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>ความแม่นยำ</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>สัญลักษณ์ไฟล์</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>พร้อม</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>คลังโมเดล</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>กำหนดเอง</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>ชื่อ</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>โมเดล</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>เชื่อมต่อแล้ว</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>ล้มเหลว</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>กำลังทดสอบ…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>ลบไม่ได้</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>โหมด "{1}" กำลังใช้ {0} อยู่ เปลี่ยนโหมดนั้นไปใช้โมเดลอื่นก่อนลบ</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>คลาวด์</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>ออฟไลน์</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>คำศัพท์กำหนดเอง</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>ทางลัดขัดแย้งกัน</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>เปิดการตั้งค่าทางลัด</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>เลือก {0} การบันทึก</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>เวอร์ชัน {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>ยินดีต้อนรับสู่ HyperWhisper บน Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>การตั้งค่าสั้นๆ นี้จะตรวจสอบความสามารถจริงของเดสก์ท็อป แล้วช่วยเลือกโหมดถอดเสียงและไมโครโฟน</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>เอนจินในเครื่องที่เลือกยังไม่พร้อม ตั้งค่าต่อภายหลังได้ที่โมเดลและการตั้งค่า</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>โหมดที่เลือกต้องใช้คีย์ HyperWhisper Cloud หรือ API key ของผู้ให้บริการ ตั้งค่าต่อภายหลังได้ในการตั้งค่า</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>ไม่สามารถบันทึกเสียงจากไมโครโฟนได้ ตรวจสอบความเป็นส่วนตัวของไมโครโฟนบนเดสก์ท็อปและสิทธิ์บริการเสียง</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>เริ่มทดสอบไม่ได้เพราะไม่สามารถบันทึกเสียงจากไมโครโฟนได้ ตรวจสอบความเป็นส่วนตัวของไมโครโฟนและสิทธิ์บริการเสียง</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>เริ่มทดสอบไม่ได้จนกว่าจะเลือกไมโครโฟน เชื่อมต่อไมโครโฟนหรือย้อนกลับไปเลือก</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>กำลังถอดเสียงทดสอบ…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>ทดสอบไม่สำเร็จ ตรวจสอบโหมด ข้อมูลรับรอง โมเดล และไมโครโฟนที่เลือกในการตั้งค่า</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>การทดสอบใช้ขั้นตอนประมวลผลในเครื่องหรือคลาวด์ตามปกติของโหมดที่เลือกและการตั้งค่าจัดเก็บปัจจุบัน</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>ข้ามการตั้งค่า</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>เสร็จสิ้น</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>บันทึกการตั้งค่าอย่างปลอดภัยไม่สำเร็จ</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>อินพุตเสียง</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>เรียกดู…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>ยกเลิกการนำเข้า</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>บัญชี Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>ข้อมูลรับรองผู้ให้บริการ Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Endpoint OpenAI-compatible ที่กำหนดเอง</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>ลบข้อมูลรับรองที่บันทึกไว้</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>ข้อมูลรับรอง Endpoint จะเก็บใน Secret Service หรือพื้นที่จัดเก็บส่วนตัวของเจ้าของเท่านั้น และจะไม่ส่งออก</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>ชื่อ Endpoint</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>ป้อนข้อมูลรับรองผู้ให้บริการใหม่</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>ใช้ CPU หากโหลดโมเดล GPU ไม่สำเร็จ</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>ใช้ CPU หากรันไทม์ Whisper GPU ที่เลือกเริ่มไม่ได้</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>ฉันตรวจสอบตัวอย่างนี้และยืนยันการเปลี่ยนแปลงเหล่านี้แล้ว</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>แบ็กเอนด์ LLM ในเครื่อง</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>แบ็กเอนด์ Whisper ในเครื่อง</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>ตัวแก้ไขโหมด</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>คำศัพท์ของโหมด (คั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>ชื่อโมเดล</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>API key ใหม่ (ไม่บังคับสำหรับ Endpoint ในเครื่อง)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>เปิดบันทึกส่วนตัว</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>พอร์ตที่ต้องการ</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>แสดงตัวอย่างการนำเข้าที่เลือก</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API key ของผู้ให้บริการจะใช้ Secret Service หากมี มิฉะนั้นจะใช้ไฟล์ส่วนตัวที่เจ้าของเท่านั้นเข้าถึงได้ จะไม่แสดงค่าที่มีอยู่ การส่งออกข้อมูลสำรองเป็นข้อความธรรมดาและต้องเลือกอนุญาตอย่างชัดเจน ต้องตรวจสอบ HyperWhisper Account Keys ในหน้าบัญชี Cloud</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>ชื่อโมเดล</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>ประเภท</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper อ่านแป้นพิมพ์ไม่ได้ จึงใช้ปุ่มลัดทั่วระบบและวางข้อความไม่ได้ รัน sudo usermod -aG hyperwhisper-input $USER ในเทอร์มินัล แล้วออกจากระบบและเข้าใหม่</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>คุณอยู่ในกลุ่ม hyperwhisper-input แต่เซสชันนี้เริ่มก่อนเข้าร่วมกลุ่ม ออกจากระบบแล้วเข้าใหม่เพื่อให้ปุ่มลัดทั่วระบบและการวางข้อความเข้าถึงแป้นพิมพ์ได้</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper อยู่ในกลุ่ม hyperwhisper-input แล้ว แต่อุปกรณ์แป้นพิมพ์ยังอ่านไม่ได้ จึงอาจยังไม่ได้ใช้กฎ udev ติดตั้งแพ็กเกจ HyperWhisper ใหม่ หรือรัน sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput ในเทอร์มินัล แล้วเริ่ม HyperWhisper ใหม่</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>จับเวลาผู้ให้บริการคลาวด์เพื่อเปรียบเทียบความเร็วแบบสาธารณะ ไม่ส่งเสียง ข้อความ หรือคีย์</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>ส่งเฉพาะรายงานแอปล่ม ไม่ส่งข้อความถอดเสียงของคุณ</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>เพิ่มระดับไมค์ที่เบาเป็น 90% ระหว่างบันทึก แล้วคืนค่าเดิม</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>เปิดไมค์ค้างไว้ระหว่างการบันทึกเพื่อลดเวลารอเริ่ม</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>โฟลเดอร์ใหม่มีผลกับการบันทึกครั้งใหม่เท่านั้น</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>แปลงไฟล์บันทึกให้เล็กลงหลังถอดเสียง</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>บันทึกการตั้งค่า โหมด และคำศัพท์ลงไฟล์เพื่อกู้คืนภายหลัง</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>คีย์บัญชีมีเครดิต Cloud ของคุณ ป้อนเพื่อเริ่มใช้งาน</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>เครดิตใกล้หมด เติมเครดิตเพื่อใช้ Cloud ต่อ</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>เครดิตหมดแล้ว เติมเครดิตเพื่อใช้ Cloud ต่อ</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>วางในบล็อก mcpServers ของไคลเอ็นต์ MCP ไม่มีข้อมูลลับในค่าตั้งไคลเอ็นต์</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>ความเร็ว / ความแม่นยำ</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Endpoint กำหนดเอง</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>ความเร็ว</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / ออฟไลน์</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>ฉันเข้าใจว่าข้อมูลสำรองนี้จะมี API key ในรูปข้อความธรรมดา</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>ข้อมูลรับรองผู้ให้บริการ</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>บันทึกและถอดเสียง</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>รีเฟรชอุปกรณ์</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>แทนที่ทุกโหมด (เอาเครื่องหมายออกเพื่อรวมเฉพาะโหมดที่เลือก)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>บันทึกอย่างปลอดภัย</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>หยุดและถอดเสียง</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>ถอดเสียงไฟล์เสียงที่มีอยู่</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>เชื่อมต่อแพลตฟอร์ม Linux แล้ว · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Tray ใช้งานไม่ได้; กำลังใช้หน้าต่างแทน ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>คำเตือนการผสาน Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Tray ขาดการเชื่อมต่อ; คืนค่าหน้าต่างหลักแล้ว</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>เริ่มการผสานเดสก์ท็อป Linux ไม่สำเร็จ</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>ยกเลิกการบันทึกที่กำลังทำงานไม่สำเร็จ</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>เลือกข้อมูลสำรอง HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>ข้อมูลสำรองสากล HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ไฟล์ ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>เสียงที่รองรับ</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>ไม่มีหน้าการตั้งค่านี้ในบิลด์นี้</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>เปิดโฟลเดอร์บันทึกส่วนตัวไม่สำเร็จ</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>ใช้การตั้งค่า Local API ไม่สำเร็จ</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>ใช้การตั้งค่าเดสก์ท็อปไม่สำเร็จ</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>ทำการบำรุงรักษาพื้นที่จัดเก็บไม่สำเร็จ</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>ยังไม่มีการล้างข้อมูลที่เปิดใช้งาน</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>ล้างข้อมูลล่าสุด: {0:g}; ลบ {1} และ {2} รายการ</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} รายการถอดเสียง</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} รายการถอดเสียง</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>ไฟล์เสียง {0} ไฟล์</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>ไฟล์เสียง {0} ไฟล์</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>ล้างพื้นที่จัดเก็บไม่สำเร็จ; ไม่แตะไฟล์เสียงภายนอก</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>เปิดโฟลเดอร์บันทึก XDG ที่กำหนดไว้ไม่สำเร็จ</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>ป้องกันไม่ให้ข้อความถอดเสียงปรากฏในประวัติคลิปบอร์ด</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>วางเมื่อไม่สามารถตรวจสอบช่องที่โฟกัสได้</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: หากระบบช่วยการเข้าถึงมองไม่เห็นช่องที่โฟกัส ให้วางในหน้าต่างที่โฟกัสเมื่อถอดเสียงเสร็จ ข้อความอาจไปอยู่ในแชตผิด หน้าต่างเทอร์มินัล หรือช่องรหัสผ่าน</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>ส่งคำใบ้แล้ว; การบังคับใช้ขึ้นอยู่กับเดสก์ท็อป</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>แบ็กเอนด์คลิปบอร์ดนี้ส่งคำใบ้ไม่ได้</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>ปิดคำใบ้แล้ว</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>บริบทแอปพลิเคชัน: {0} ส่วนเสริม GNOME ที่ติดตั้งเพิ่มช่วยค้นหาชื่อหน้าต่าง; ใช้ AT-SPI ในเครื่องเป็นทางเลือก</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>บริบทแอปพลิเคชัน: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>ตัวปรับแต่งปุ่มลัดต้องเป็น Control, Alt, Shift หรือ Meta และคั่นด้วยจุลภาค</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>ปุ่มลัดที่มีแต่ปุ่มปรับแต่งต้องมีอย่างน้อยสองปุ่ม</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>เปิดหน้า HyperWhisper ที่ร้องขอไม่ได้</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>เริ่ม Local API ไม่ได้</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>เปิดตัวเลือกไฟล์ของเดสก์ท็อปไม่ได้</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>ไม่รู้จักลิงก์บัญชี</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>เปิดหน้าบัญชีในเบราว์เซอร์ไม่ได้</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>ตัวจัดการการทำงานของ Tray ใช้ไม่ได้</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>ทำการทำงานของ Tray ไม่สำเร็จ</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>มีการทำงานของ Tray อื่นกำลังทำงาน</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>ยกเลิกการทำงานของ Tray แล้ว</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>ไม่รู้จักการทำงานของ Tray</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>การทำงานของ Tray นี้ใช้ไม่ได้ระหว่างถอดเสียงปัจจุบัน</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>ไมโครโฟนใช้ไม่ได้</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>บันทึกไม่สำเร็จ</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>ถอดเสียงไม่สำเร็จ</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>ไม่พบเสียงพูด · {0} เครดิต</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>ไม่พบเสียงพูด</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>ผู้ให้บริการเสียงพูดใช้ไม่ได้</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>ต้องมีสิทธิ์</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>คัดลอกไม่สำเร็จ</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>เกิดข้อผิดพลาด</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>เปลี่ยนโหมดแล้ว</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>คัดลอกแล้ว — ป้องกันช่องปลอดภัย</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>เพิ่มโหมด: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>นำโหมดออก: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>แทนที่โหมด: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>สถานะ: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>เพิ่มคำ: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>แทนที่คำ: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>ข้ามคำ: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>เริ่ม HyperWhisper ใหม่เพื่อใช้โฟลเดอร์นี้กับการบันทึกใหม่</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>กด {0} เพื่อบันทึก</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>สลับธีมสว่างและมืดตามธีมเดสก์ท็อป</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>ยังไม่มีโหมด</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>สร้างโหมดเพื่อเลือกผู้ให้บริการ ภาษา และการประมวลผลภายหลัง</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>เปิดใช้งาน</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>ล็อกแล้ว</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>คีย์ไม่ถูกต้อง</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Endpoint ที่รองรับ OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL ฐาน</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL ฐานของเซิร์ฟเวอร์ในเครื่อง</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>ตัวระบุโมเดลที่ Endpoint ต้องการ</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API Key (ไม่บังคับ)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>เว้นว่างไว้เพื่อใช้คีย์ที่บันทึกไว้</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>แก้ไข Endpoint</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>ทดสอบการเชื่อมต่อ</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>การตรวจสอบ</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>ต้องระบุชื่อ</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>ต้องระบุ URL Endpoint</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>ต้องระบุชื่อโมเดล</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>บันทึก Endpoint ไม่ได้ ตรวจสอบว่าเขียนไฟล์การตั้งค่าและคลังข้อมูลรับรองได้</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>บันทึก Endpoint ไม่ได้ และ API key อาจยังอยู่ในคลังข้อมูลรับรอง ตรวจสอบว่าเขียนไฟล์การตั้งค่าและคลังข้อมูลรับรองได้</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>ไม่ได้บันทึกการเปลี่ยนแปลง แต่ API key ที่บันทึกไว้อาจถูกแทนที่หรือสูญหาย ตรวจสอบสิทธิ์เขียนไฟล์การตั้งค่าและคลังข้อมูลรับรอง แล้วป้อน API key และบันทึกอีกครั้ง</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>เพิ่ม Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>แก้ไข Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>ทำสำเนา Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>ลบ Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>ลบ Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>ลบ “{0}” หรือไม่ ยกเลิกไม่ได้</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>ลบ Endpoint ไม่ได้ ตรวจสอบว่าเขียนไฟล์การตั้งค่าและคลังข้อมูลรับรองได้</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>ลบ Endpoint แล้ว แต่ลบ API key ไม่ได้และอาจยังอยู่ในคลังข้อมูลรับรอง</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>ตัวกรอง</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>ประเภท</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>โมเดลเสียง</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>โมเดลภาษา</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>ตำแหน่ง</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>คุณสมบัติ</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>รองรับคำศัพท์กำหนดเอง</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>ใช้งานได้บน HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>ล้างตัวกรอง</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>แสดงทั้งหมด</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>ภาษาใดก็ได้</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>บน HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>แสดงใน Files</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API เฉพาะ localhost สำหรับไคลเอ็นต์ MCP และสคริปต์ ปิดไว้ตามค่าเริ่มต้น เมื่อเปิดจะผูกกับ 127.0.0.1 และเขียนพอร์ตกับ bearer token ลง ~/.local/share/hyperwhisper/local-api.json ซึ่งอ่านได้เฉพาะคุณ</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} วินาที</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} รองรับเสียงยาวได้ถึง {1} นาที</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>กำลังดึงโมเดล...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>ดึงโมเดลไม่ได้ ตรวจสอบว่า {0} กำลังทำงาน</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>ไม่พบโมเดล ป้อนชื่อเอง</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>รีเฟรชโมเดล</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>ข้อผิดพลาดที่ไม่ทราบสาเหตุ</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endpoint ไม่ตอบกลับในรูปแบบ OpenAI-compatible</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endpoint ไม่ตอบกลับทันเวลา</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>ทดสอบล่าสุด {0}</value>
+  </data>
 </root>

@@ -11,6 +11,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("recording duration and transcribing states advance", RecordingDurationAdvances),
     ("audio levels drive bounded waveform state", AudioLevelsDriveWaveform),
     ("completion outcomes are distinct and transient", CompletionOutcomesAreDistinct),
+    ("a text that was not pasted stays with Copy until it is closed or replaced", NotPastedStays),
+    ("a recording that cannot be read stays with Retry until it is closed or replaced", RetryStays),
+    ("the clean-up is named after the transcription, also over a model load", CleaningUpIsNamed),
     ("cancel confirmation resumes the active recording", CancelConfirmationResumes),
     ("audio level ticks cannot hide a pending cancel confirmation", CancelConfirmationSurvivesLevelTicks),
     ("mode change during a cancel confirmation keeps the confirmation up", ModeChangeKeepsCancelConfirmation),
@@ -125,6 +128,68 @@ static async Task CompletionOutcomesAreDistinct()
     Assert(fixture.Delay.LatestDuration == TimeSpan.FromSeconds(8), "a failed copy did not stay up as long as an error");
     fixture.Delay.CompleteLatest();
     await WaitUntil(() => fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden);
+}
+
+static async Task NotPastedStays()
+{
+    foreach (var completion in new[] { LinuxRecordingOverlayCompletion.Copied, LinuxRecordingOverlayCompletion.SecureField })
+    {
+        using var fixture = OverlayFixture.Create();
+        fixture.Controller.ShowTranscribing();
+        fixture.Controller.ShowCompletion(completion);
+        Assert(fixture.ViewModel.IsNotPasted && fixture.ViewModel.CopyText == TestText.Get("recording.copy.copied"),
+            $"{completion}: the bar does not say that the text was copied");
+        Assert(fixture.Delay.LatestDuration == TimeSpan.FromMilliseconds(1500), $"{completion}: 'Copied!' does not last 1.5 s");
+        fixture.Delay.CompleteLatest();
+        await WaitUntil(() => fixture.ViewModel.CopyText == TestText.Get("common.copy"));
+        Assert(fixture.ViewModel.IsNotPasted, $"{completion}: the bar closed by itself");
+        fixture.Controller.ConfirmCopied();
+        Assert(fixture.ViewModel.CopyText == TestText.Get("recording.copy.copied"), $"{completion}: Copy was not confirmed");
+        // A mode toast covers it for a moment only.
+        fixture.Controller.ShowModeChanged(LinuxOverlayModeLabel.Create("Email"));
+        fixture.Delay.CompleteLatest();
+        await WaitUntil(() => fixture.ViewModel.IsNotPasted);
+        fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
+        fixture.Controller.ConfirmCopied();
+        Assert(fixture.ViewModel.IsRecording, $"{completion}: a late Copy painted over a new recording");
+        fixture.Controller.ShowCompletion(completion);
+        fixture.Controller.Hide();
+        Assert(!fixture.ViewModel.IsVisible, $"{completion}: Close did not hide the bar");
+    }
+}
+
+static async Task RetryStays()
+{
+    using var fixture = OverlayFixture.Create();
+    fixture.Controller.ShowRetry();
+    Assert(fixture.ViewModel.IsRetry && fixture.ViewModel.StatusText == TestText.Get("recording.retry.pending"), "Retry was not offered");
+    fixture.Controller.ConfirmCopied();
+    Assert(fixture.ViewModel.IsRetry && fixture.ViewModel.CopyText.Length == 0, "a late Copy changed the Retry bar");
+    fixture.Controller.ShowModeChanged(LinuxOverlayModeLabel.Create("Email"));
+    fixture.Delay.CompleteLatest();
+    await WaitUntil(() => fixture.ViewModel.IsRetry);
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.IsTranscribing, "the retry did not show that it runs");
+}
+
+static Task CleaningUpIsNamed()
+{
+    var activity = new LocalModelLoadActivity();
+    using var fixture = OverlayFixture.Create(modelLoads: activity);
+    fixture.Controller.ShowCleaningUp();
+    Assert(!fixture.ViewModel.IsVisible, "a clean-up without a dictation was shown");
+    fixture.Controller.ShowTranscribing();
+    fixture.Controller.ShowCleaningUp();
+    Assert(fixture.ViewModel.IsTranscribing && fixture.ViewModel.StatusText == TestText.Get("recording.state.enhancing"), "the clean-up was not named");
+    var token = activity.Begin("local");
+    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.enhancing"), "a model load hid the clean-up");
+    activity.End(token);
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"), "the next dictation still reads as a clean-up");
+    fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.Pasted);
+    fixture.Controller.ShowCleaningUp();
+    Assert(fixture.ViewModel.IsPasted, "a late clean-up painted over the result");
+    return Task.CompletedTask;
 }
 
 static Task CancelConfirmationResumes()
@@ -371,7 +436,7 @@ static Task PublicApiIsContentFree()
         new[] { "Cancel", "DismissCancelConfirmation", "Dispose", "Hide", "ShowCancelConfirmation",
             "ShowCompletion", "ShowError", "ShowModeChanged", "ShowRecording",
             "ShowTranscribing", "UpdateAudioLevel",
-            "ShowMicSilence", "HideMicSilence" }.Order()),
+            "ShowMicSilence", "HideMicSilence", "ShowCleaningUp", "ShowRetry", "ConfirmCopied" }.Order()),
         "controller public event surface drifted");
     return Task.CompletedTask;
 }

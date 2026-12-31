@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ignorer</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} a refusé votre clé API — votre transcription brute a été conservée.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Impossible de joindre {0} — votre transcription brute a été conservée.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} n'est pas installé — votre transcription brute a été conservée.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} n'est pas disponible — votre transcription brute a été conservée.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>L'IA locale n'a pas pu terminer — votre transcription brute a été conservée.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Les raccourcis à modificateur unique comme Ctrl, Alt, Shift ou Win ne sont pas pris en charge. Utilisez une touche avec des modificateurs ou un raccourci à plusieurs modificateurs, par exemple Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Un raccourci sans touche de modification doit être une touche de fonction ou Échap (Esc). Toute autre touche se déclencherait pendant que vous tapez.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Ce raccourci est déjà utilisé pour {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Précision</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transcrire un fichier</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Prêt</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Bibliothèque de modèles</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Personnalisé</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Test en cours…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Suppression impossible</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} est utilisé par le mode « {1} ». Passez ce mode sur un autre modèle avant de le supprimer.</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>vocabulaire personnalisé</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Conflit de raccourcis</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Ouvrir les paramètres de raccourcis</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} enregistrements sélectionnés</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Bienvenue dans HyperWhisper pour Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Cette configuration rapide vérifie les capacités réelles de votre bureau, puis vous aide à choisir un mode de transcription et un micro.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Le moteur local sélectionné n’est pas prêt. Vous pourrez terminer la configuration plus tard dans Modèles et Paramètres.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Le mode sélectionné nécessite une clé HyperWhisper Cloud ou une clé API pour son fournisseur. Vous pourrez terminer la configuration plus tard dans Paramètres.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>La capture du micro est indisponible. Vérifiez la confidentialité du micro sur le bureau et les autorisations du service audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Le test ne peut pas démarrer, car la capture du micro est indisponible. Vérifiez la confidentialité du micro sur le bureau et les autorisations du service audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Le test ne peut pas démarrer avant le choix d’un micro. Branchez-en un ou revenez en choisir un.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Transcription de l’enregistrement de test…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Le test n’a pas abouti. Vérifiez le mode, l’identifiant, le modèle et le micro sélectionnés dans Paramètres.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Le test suit le parcours de traitement local ou cloud habituel du mode sélectionné et vos paramètres de stockage actuels.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Ignorer la configuration</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>La configuration n’a pas pu être enregistrée de manière sécurisée.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Entrée audio</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Parcourir…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Annuler l’importation</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Compte Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Identifiants du fournisseur Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Point de terminaison OpenAI compatible personnalisé</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Supprimer l’identifiant enregistré</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Les identifiants du point de terminaison sont conservés dans Secret Service ou dans un stockage privé réservé au propriétaire, et ne sont jamais exportés.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Nom du point de terminaison</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Saisir un nouvel identifiant de fournisseur</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Utiliser le CPU si le chargement du modèle GPU échoue</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Utiliser le CPU si l’environnement d’exécution GPU Whisper sélectionné ne démarre pas</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>J’ai vérifié cet aperçu et je confirme ces modifications</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Backend LLM local</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Backend Whisper local</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Éditeur de mode</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Vocabulaire du mode (séparé par des virgules ou des lignes)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Nom du modèle</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Nouvelle clé API (facultative pour les points de terminaison locaux)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Ouvrir les journaux privés</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Port préféré</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Aperçu de l’importation sélectionnée</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Les clés API des fournisseurs utilisent Secret Service si disponible, sinon des fichiers privés réservés au propriétaire. Les valeurs existantes ne sont jamais affichées ; l’export de sauvegarde est en texte brut et nécessite un accord explicite. Les clés de compte HyperWhisper doivent être validées sur la page du compte Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Nom du modèle</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper ne peut pas lire votre clavier : les raccourcis globaux et le collage ne fonctionneront pas. Exécutez sudo usermod -aG hyperwhisper-input $USER dans un terminal, puis déconnectez-vous et reconnectez-vous.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Vous appartenez au groupe hyperwhisper-input, mais cette session a commencé avant votre ajout au groupe. Déconnectez-vous puis reconnectez-vous pour que les raccourcis globaux et le collage accèdent au clavier.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper appartient déjà au groupe hyperwhisper-input, mais vos périphériques clavier restent illisibles : la règle udev n’a probablement pas été appliquée. Réinstallez le paquet HyperWhisper ou exécutez sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput dans un terminal, puis redémarrez HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Chronomètre les fournisseurs cloud pour une comparaison publique de vitesse. N’envoie jamais d’audio, de texte ni de clés.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Envoie uniquement les rapports de plantage. Vos transcriptions ne sont jamais envoyées.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Augmente le volume d’un micro trop faible à 90 % pendant l’enregistrement, puis le rétablit.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Garde le micro ouvert entre les enregistrements pour réduire le délai de démarrage.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Un nouveau dossier ne concerne que les nouveaux enregistrements.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Convertit les enregistrements en fichiers plus petits après transcription.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Enregistrez les paramètres, modes et vocabulaire dans un fichier que vous pourrez restaurer plus tard.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Votre clé de compte contient vos crédits Cloud. Saisissez-la pour commencer.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Vos crédits diminuent. Ajoutez-en pour continuer à utiliser Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Vos crédits sont épuisés. Ajoutez-en pour continuer à utiliser Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>À insérer dans le bloc mcpServers de votre client MCP. Aucun secret dans la configuration du client.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Vitesse / précision</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Point de terminaison personnalisé</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / hors ligne</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Je comprends que cette sauvegarde contiendra les clés API en texte brut</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Identifiants du fournisseur</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Enregistrer et transcrire</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Actualiser les appareils</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Remplacer tous les modes (décochez pour fusionner uniquement les modes sélectionnés)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Enregistrer en toute sécurité</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Arrêter et transcrire</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transcrire un fichier audio existant</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Plateforme Linux connectée · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Barre d’état système indisponible ; fenêtre de secours active ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Avertissement d’intégration Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Barre d’état système déconnectée ; fenêtre principale restaurée</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>L’intégration du bureau Linux n’a pas pu démarrer.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>L’enregistrement actif n’a pas pu être annulé correctement.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Choisir une sauvegarde HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Sauvegarde universelle HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Archive ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Audio pris en charge</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Cette page de configuration n’est pas disponible dans cette version.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Impossible d’ouvrir le dossier des journaux privés.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Impossible d’appliquer les paramètres de l’API locale.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Impossible d’appliquer les paramètres du bureau.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Impossible d’effectuer la maintenance du stockage.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Aucun nettoyage activé n’a été exécuté.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Dernier nettoyage : {0:g} ; {1} et {2} supprimés.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transcription</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transcriptions</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} fichier audio</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} fichiers audio</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Échec du nettoyage du stockage ; aucun fichier audio externe n’a été touché.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Impossible d’ouvrir le dossier fixe des enregistrements XDG.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Empêcher l’apparition des transcriptions dans l’historique du presse-papiers</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Coller quand le champ actif ne peut pas être vérifié</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland : si l’accessibilité ne voit pas le champ actif, le texte est collé dans la fenêtre active à la fin de la transcription. Il peut arriver dans la mauvaise conversation, un terminal ou un champ de mot de passe.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Indications envoyées ; leur application dépend du bureau.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Ce backend de presse-papiers ne peut pas envoyer l’indication.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Indications désactivées.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Contexte de l’application : {0} Le compagnon GNOME empaqueté facultatif améliore la détection des titres ; AT-SPI reste la solution de repli locale.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Contexte de l’application : {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Les modificateurs de raccourci doivent être Control, Alt, Shift ou Meta, séparés par des virgules.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Un raccourci composé uniquement de modificateurs doit en contenir au moins deux.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Impossible d’ouvrir la page HyperWhisper demandée.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Impossible de démarrer l’API locale.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Impossible d’ouvrir le sélecteur de fichiers du bureau.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Lien de compte non reconnu.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Impossible d’ouvrir la page du compte dans le navigateur.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Le gestionnaire d’action de la barre d’état système est indisponible.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Impossible d’effectuer l’action de la barre d’état système.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Une autre action de la barre d’état système est déjà en cours.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Action de la barre d’état système annulée.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Action de la barre d’état système non reconnue.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Cette action de la barre d’état système est indisponible pendant l’opération de transcription en cours.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Micro indisponible</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Échec de l’enregistrement</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Échec de la transcription</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Aucune parole détectée · {0} crédits</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Aucune parole détectée</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Fournisseur vocal indisponible</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Autorisation requise</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Échec de la copie</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Une erreur s’est produite</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Mode modifié</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Copié — champ sécurisé protégé</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Modes ajoutés : {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Modes supprimés : {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Modes remplacés : {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>État : {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Mots ajoutés : {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Mots remplacés : {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Mots ignorés : {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Redémarrez HyperWhisper pour utiliser ce dossier pour les nouveaux enregistrements.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Appuyez sur {0} pour enregistrer</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Bascule entre le clair et le sombre selon le thème de votre bureau.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Aucun mode pour l’instant</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Créez un mode pour choisir un fournisseur, une langue et le post-traitement.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Verrouillé</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Clé invalide</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Points de terminaison compatibles OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL de base</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL de base de votre serveur local</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Identifiant du modèle attendu par votre point de terminaison</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>Clé API (facultative)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Laissez vide pour conserver la clé enregistrée</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Modifier le point de terminaison</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Tester la connexion</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Validation</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Nom requis.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>URL du point de terminaison requise.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Nom du modèle requis.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Impossible d’enregistrer le point de terminaison. Vérifiez que le fichier de paramètres et le stockage des identifiants sont accessibles en écriture.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Impossible d’enregistrer le point de terminaison ; sa clé API est peut-être toujours dans le stockage des identifiants. Vérifiez les droits d’écriture du fichier de paramètres et du stockage des identifiants.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Vos modifications n’ont pas été enregistrées, mais la clé API enregistrée a peut-être été remplacée ou perdue. Vérifiez les droits d’écriture, puis saisissez à nouveau la clé API et enregistrez.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Ajouter un point de terminaison</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Modifier le point de terminaison</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Dupliquer le point de terminaison</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Supprimer le point de terminaison</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Supprimer le point de terminaison</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Supprimer « {0} » ? Cette action est irréversible.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Impossible de supprimer le point de terminaison. Vérifiez les droits d’écriture du fichier de paramètres et du stockage des identifiants.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Point de terminaison supprimé, mais impossible de retirer sa clé API ; elle se trouve peut-être encore dans le stockage des identifiants.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtrer</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Modèles vocaux</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Modèles linguistiques</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Emplacement</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Fonctionnalités</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Prend en charge un vocabulaire personnalisé</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Disponible sur HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Effacer le filtre</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Tout afficher</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Toutes les langues</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Sur HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Afficher dans Fichiers</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>API HTTP accessible uniquement sur localhost pour les clients MCP et les scripts. Désactivée par défaut. Activée, elle écoute sur 127.0.0.1 et écrit le port et le bearer token dans ~/.local/share/hyperwhisper/local-api.json, lisible par vous seul.</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} prend en charge les fichiers audio jusqu’à {1} minutes.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Récupération des modèles...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Impossible de récupérer les modèles. Vérifiez que {0} est en cours d’exécution.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Aucun modèle trouvé. Saisissez son nom manuellement.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Actualiser les modèles</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Erreur inconnue</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Le point de terminaison n’a pas répondu au format compatible OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Le point de terminaison n’a pas répondu à temps.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Dernier test : {0}</value>
+  </data>
 </root>

@@ -90,7 +90,9 @@ internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTrans
             return PortableTranscriptionResult.Failed(
                 PortableTranscriptionErrorCode.BackendUnavailable,
                 modelFailure ?? Capability.UnavailableReason!,
-                Capability.DisplayName);
+                Capability.DisplayName,
+                modelFailure is null or ModelNotDownloaded
+                    ? PortableTranscriptionFailureCause.ModelNotDownloaded : PortableTranscriptionFailureCause.None);
         if (preference.Unavailable)
             return PortableTranscriptionResult.Failed(
                 PortableTranscriptionErrorCode.BackendUnavailable,
@@ -152,6 +154,8 @@ internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTrans
         _loadGate.Dispose();
     }
 
+    private const string ModelNotDownloaded = "The selected local Whisper model is not downloaded.";
+
     private (string? Path, string? Failure) TryResolveModelPath(string? modelId = null)
     {
         try
@@ -174,7 +178,7 @@ internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTrans
                 var selectedPath = Path.Combine(_modelsDirectory, selected.StorageName);
                 return File.Exists(selectedPath)
                     ? (selectedPath, null)
-                    : (null, "The selected local Whisper model is not downloaded.");
+                    : (null, ModelNotDownloaded);
             }
             return (Directory.EnumerateFiles(_modelsDirectory, "ggml*.bin", SearchOption.TopDirectoryOnly)
                 .Order(StringComparer.Ordinal)

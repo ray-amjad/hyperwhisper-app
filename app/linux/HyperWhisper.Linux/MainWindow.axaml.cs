@@ -167,7 +167,10 @@ public partial class MainWindow : Window
             audioPreprocessor: _platformServices.AudioPreprocessor,
             // A retry of a non-WAV row in a Parakeet mode is converted to WAV
             // first, as Transcribe File and the Local API are (#1572, #1675).
-            retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths));
+            retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths))
+        {
+            RecordingReadable = RecordingFileCheck.BecomesReadableAsync,
+        };
         // Files and History retries run beside a dictation, as on macOS.
         var fileLane = _workflow.CreateFileLane();
         _viewModel = new ApplicationShellViewModel(
@@ -218,11 +221,17 @@ public partial class MainWindow : Window
             L,
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
-            DismissCancelFromOverlay);
+            DismissCancelFromOverlay,
+            new(() => _ = _recordingSession?.Bar.CopyAsync(), () => _ = RetryFromOverlayAsync(), () => _recordingSession?.Bar.Clear()));
         if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
             pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
+        _recordingSession.Bar.PickMode = modes => Dispatcher.UIThread.Post(() => _overlay.PickMode(
+            modes, L("recording.retry.modeDeleted"), mode => _ = RetryFromOverlayAsync(mode)));
+        // Files and History retries run in their own lane. A Local API request answers its own caller.
+        fileLane.PostProcessingFailed += OnPostProcessingFailed;
+        _recordingSession.PostProcessingFailed = OnPostProcessingFailed;
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
@@ -230,7 +239,7 @@ public partial class MainWindow : Window
             () => _recordingSession.HasOpenSession,
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
-            token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
+            (mode, token) => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(mode, token)),
             row => _viewModel.Microphone is { } microphone && LinuxTrayMicrophones.TryPick(microphone, row),
             SelectModeFromTray,
             () => _onboarding?.IsVisible == true,
@@ -378,6 +387,7 @@ public partial class MainWindow : Window
     /// tray clauses are replaced rather than appended.</summary>
     private async Task StartTrayAsync(bool launching)
     {
+        PublishTrayStatus();
         PublishTrayModeMenu();
         PublishTrayMicrophoneMenu();
         var tray = await _platformServices.Tray.StartAsync(_lifetime.Token);
@@ -1390,13 +1400,28 @@ public partial class MainWindow : Window
 
     private Task StopFromOverlayAsync() => _interaction.StopRecordingAsync();
 
+    private Task RetryFromOverlayAsync(HyperWhisper.Data.Entities.Mode? mode = null) =>
+        _interaction.RetryRecordingAsync(token => _recordingSession.Bar.RetryAsync(mode, token));
+
     private Task ConfirmCancelFromOverlayAsync() => _interaction.ConfirmCancelRecordingAsync();
 
     private void DismissCancelFromOverlay() => _interaction.DismissCancelConfirmation();
 
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
-        _viewModel.Status.Failure(error.Code, error.Message);
+        _viewModel.Status.Failure(error.Code, error.Code switch
+        {
+            TranscriptionWorkflow.RecordingUnreadableErrorCode => L("audio.error.readFile"),
+            TranscriptionWorkflow.RetryAudioMissingErrorCode => L("recording.retry.failed.missing"),
+            _ => error.Message,
+        });
+    }
+
+    private void OnPostProcessingFailed(PostProcessingFailure failure)
+    {
+        _lifecycleDiagnostics?.Note(DiagnosticSeverity.Warning, "Transcription",
+            $"clean-up {failure.Code} ({failure.Mode.PostProcessingProvider}): {failure.Message}");
+        Dispatcher.UIThread.Post(() => QueueErrorToast(() => LinuxPostProcessingFailureText.Describe(failure, _localization)));
     }
 
     /// <summary>
@@ -1612,6 +1637,20 @@ public partial class MainWindow : Window
 
     /// <summary>Windows' RefreshModeMenu: every mode in list order, the active one checked,
     /// rows disabled while onboarding owns the active mode.</summary>
+    private void PublishTrayStatus()
+    {
+        if (_shuttingDown || _workflow is null) return;
+        try
+        {
+            _platformServices.Tray.PublishStatus((_trayStatus ??= new(L)).Create(_workflow.Snapshot.State,
+                _viewModel.Recording?.IsFileJobRunning == true, _viewModel.Settings.ToggleShortcutDisplay, AppVersion,
+                _localization.FlowDirection == Avalonia.Media.FlowDirection.RightToLeft));
+        }
+        catch { /* The tray mirrors state; it must never break the window. */ }
+    }
+
+    private LinuxTrayStatusSource? _trayStatus;
+
     private void PublishTrayModeMenu()
     {
         if (_shuttingDown) return;
@@ -3018,6 +3057,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void UpdateShortcutHint()
     {
+        PublishTrayStatus();
         if (StatusText is null) return;
         var shortcut = _viewModel.Settings.ToggleShortcutDisplay;
         var hintFormat = _localization["linux.status.record_hint"];
@@ -3442,12 +3482,15 @@ public partial class MainWindow : Window
         await WhilePickingAudioFileAsync(ChooseAudioFileAsync);
     }
 
-    private async Task TranscribeFileFromTrayAsync(CancellationToken cancellationToken)
+    private async Task TranscribeFileFromTrayAsync(Guid modeId, CancellationToken cancellationToken)
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
+        // The mode can be deleted while the file picker is open. The one in use does not change.
+        if (_viewModel.Recording is not { } recording
+            || _viewModel.Modes.Items.FirstOrDefault(mode => mode.Id == modeId) is not { } mode) return;
         // Not awaited: the tray must be able to start a dictation beside it. The import reports its own end.
-        if (_viewModel.Recording is { } recording) _ = recording.TranscribeFileAsync(cancellationToken);
+        _ = recording.TranscribeFileAsync(cancellationToken, _viewModel.CreateTranscriptionRequest(mode));
     }
 
     private async Task<bool> ChooseAudioFileAsync()

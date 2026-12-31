@@ -265,7 +265,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
             // a bare X server. Falling through to the first screen is what keeps the toast from
             // being abandoned at the compositor's default 0,0 -- which is where it sat, half off
             // the top of the display, before this fallback existed.
-            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary
+            var screen = LinuxActiveScreen.Of(this) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary
                 ?? (Screens.ScreenCount > 0 ? Screens.All[0] : null);
             if (screen is null) return;
             var scale = screen.Scaling <= 0 ? 1 : screen.Scaling;

@@ -106,10 +106,16 @@ public sealed class CloudPostProcessingService : IDisposable
             return CloudPostProcessingResult.Failed(
                 transcript, CloudPostProcessingFailureCode.TimedOut, "The post-processing provider timed out.");
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException exception)
         {
-            return CloudPostProcessingResult.Failed(
-                transcript, CloudPostProcessingFailureCode.RequestFailed, "The post-processing provider request failed.");
+            var code = exception.StatusCode switch
+            {
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => CloudPostProcessingFailureCode.Unauthorized,
+                HttpStatusCode.PaymentRequired => CloudPostProcessingFailureCode.QuotaExceeded,
+                null => CloudPostProcessingFailureCode.Unreachable,
+                _ => CloudPostProcessingFailureCode.RequestFailed,
+            };
+            return CloudPostProcessingResult.Failed(transcript, code, "The post-processing provider request failed.");
         }
         catch (JsonException)
         {

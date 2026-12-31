@@ -41,6 +41,24 @@ public sealed class TranscriptionWorkflow : IDisposable
     private readonly List<UnsavedRow> _unsavedRows = [];
     private readonly SemaphoreSlim _savingUnsavedRows = new(1, 1);
 
+    /// <summary>The codes of failures the user can fix on a page of the app.</summary>
+    public const string CredentialErrorCode = "workflow.credential_rejected";
+    public const string CloudAccountErrorCode = "workflow.cloud_account_required";
+    public const string ModelMissingErrorCode = "workflow.model_not_downloaded";
+
+    /// <summary>The recording is kept as a failed History row: its file could not be read.</summary>
+    public const string RecordingUnreadableErrorCode = "workflow.recording_unreadable";
+    /// <summary>The recording to try again is gone.</summary>
+    public const string RetryAudioMissingErrorCode = "workflow.retry_audio_unavailable";
+
+    private static string FailureCodeOf(PortableTranscriptionFailure failure) => failure.Cause switch
+    {
+        PortableTranscriptionFailureCause.ApiKey => CredentialErrorCode,
+        PortableTranscriptionFailureCause.CloudAccount => CloudAccountErrorCode,
+        PortableTranscriptionFailureCause.ModelNotDownloaded => ModelMissingErrorCode,
+        _ => $"workflow.{failure.Code.ToString().ToLowerInvariant()}",
+    };
+
     /// <summary>The code of a refusal because another job runs. Nothing was started or deleted.</summary>
     public const string BusyErrorCode = "workflow.busy";
 
@@ -105,6 +123,15 @@ public sealed class TranscriptionWorkflow : IDisposable
     private TranscriptionWorkflow? _fileLane;
 
     public event EventHandler? Changed;
+
+    /// <summary>
+    /// Says whether a finished recording can be read. One that cannot be read is not sent: it is kept
+    /// to be tried again. Null looks at nothing.
+    /// </summary>
+    public Func<string, CancellationToken, Task<bool>>? RecordingReadable { get; init; }
+
+    /// <summary>A text was saved without its mode's clean-up. Raised on any thread.</summary>
+    public event Action<PostProcessingFailure>? PostProcessingFailed;
 
     public TranscriptionWorkflowSnapshot Snapshot
     {
@@ -269,6 +296,13 @@ public sealed class TranscriptionWorkflow : IDisposable
         RaiseChanged();
         if (cancelledAfterStop)
             return PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
+
+        try
+        {
+            if (RecordingReadable is { } readable && !await readable(audioPath, operation.Token).ConfigureAwait(false))
+                return await CompleteUnreadableAsync(audioPath, duration, request, operation).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { return CompleteCancelled(operation, audioPath, ownsAudio: true); }
 
         return await TranscribeAndPersistAsync(
             audioPath, duration, request, operation, ownsAudio: true,
@@ -450,10 +484,13 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
+    /// <param name="injectText">The recording bar's Retry delivers its text like the dictation it repeats.
+    /// History's leaves it in History.</param>
     public async Task<PortableTranscriptionResult> RetryTranscriptAsync(
         Guid transcriptId,
         TranscriptionWorkflowRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool injectText = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -499,7 +536,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             if (candidate.Status != TranscriptStatus.Failed)
                 return CompleteFailure("workflow.retry_not_failed", "Only failed transcriptions can be retried.", PortableTranscriptionErrorCode.InvalidRequest, operation);
             if (!TryResolveRetryAudio(candidate.AudioFilePath, out var audioPath))
-                return CompleteFailure("workflow.retry_audio_unavailable", "The retry audio is missing or unsafe to open.", PortableTranscriptionErrorCode.InvalidRequest, operation);
+                return CompleteFailure(RetryAudioMissingErrorCode, "The retry audio is missing or unsafe to open.", PortableTranscriptionErrorCode.InvalidRequest, operation);
 
             var started = await retryStore!.TryBeginRetryAsync(
                 transcriptId, DateTime.UtcNow, operation.Token).ConfigureAwait(false);
@@ -547,7 +584,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             return await TranscribeAndPersistAsync(
                 retryAudioPath, TimeSpan.FromSeconds(started.Transcript.Duration), frozenRequest, operation,
                 ownsAudio: false, isImport: false,
-                injectText: false, cancellationToken, started.Transcript,
+                injectText, cancellationToken, started.Transcript,
                 RetryCancellationSnapshot.Capture(started.Transcript)).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested || cancellationToken.IsCancellationRequested)
@@ -810,7 +847,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 : "No speech was detected.");
             var terminal = await CompleteTerminalFailureAsync(
                 transcript,
-                failure is null ? "workflow.no_speech" : $"workflow.{failure.Code.ToString().ToLowerInvariant()}",
+                failure is null ? "workflow.no_speech" : FailureCodeOf(failure),
                 message,
                 failure?.Code ?? PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
@@ -834,9 +871,10 @@ public sealed class TranscriptionWorkflow : IDisposable
             var correctedText = ApplyLocalEngineVocabularyCorrection(rawText, request);
             string? postProcessedText = null;
             var (processingInput, postProcessingProvider) = (correctedText, (string?)null);
+            PostProcessingFailure? postProcessingFailure = null;
             if (route.Has(DictationAction.PostProcess))
             {
-                var (enhanced, provider) =
+                (var enhanced, var provider, postProcessingFailure) =
                     await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
                 // A failed, skipped or empty enhancement keeps the raw text (insert_raw).
                 route = SharedCoreBridge.DictationStep(
@@ -913,11 +951,14 @@ public sealed class TranscriptionWorkflow : IDisposable
                 _completedCount++;
             }
             RaiseChanged();
+            if (postProcessingFailure is not null)
+                try { PostProcessingFailed?.Invoke(postProcessingFailure); } catch (Exception) { }
             return PortableTranscriptionResult.Success(finalText, result.Provider ?? _transcriber.Capability.DisplayName) with
             {
                 RawText = rawText,
                 PostProcessedText = postProcessedText,
                 PostProcessingProvider = postProcessingProvider,
+                PostProcessingFailure = postProcessingFailure,
                 InjectionOutcome = injectionOutcome,
                 Timestamps = request.StoreWordTimestamps ? result.Timestamps : null,
             };
@@ -1014,19 +1055,21 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// <summary>
     /// Runs the optional post-processor. Returns the text to feed into speech
     /// output and the provider to persist, or the raw text and no provider when
-    /// post-processing is off, fails, is cancelled, or returns empty output.
+    /// post-processing is off, fails, is cancelled, or returns empty output. A clean-up that
+    /// failed, for all of the text or for a part of it, also says why.
     /// </summary>
-    private async Task<(string ProcessingInput, string? Provider)> ApplyPostProcessingAsync(
+    private async Task<(string ProcessingInput, string? Provider, PostProcessingFailure? Failure)> ApplyPostProcessingAsync(
         string rawText,
         TranscriptionWorkflowRequest request,
         CancellationToken cancellationToken)
     {
         if (!ShouldPostProcess(request.SelectedMode) || _postProcessor is null)
-            return (rawText, null);
+            return (rawText, null, null);
 
         PortablePostProcessingResult postProcessing;
         try
         {
+            request.CleanUpStarting?.Invoke();
             postProcessing = await BreakPreservingPostProcessing.ProcessAsync(
                 _postProcessor,
                 rawText,
@@ -1046,6 +1089,9 @@ public sealed class TranscriptionWorkflow : IDisposable
                 rawText, "postprocessing.failed", "Post-processing failed.");
         }
 
+        var failure = postProcessing.FailureCode is { } code and not "postprocessing.cancelled"
+            ? new PostProcessingFailure(code, postProcessing.FailureMessage ?? "Post-processing failed.", request.SelectedMode!)
+            : null;
         // Windows keeps the raw transcription whenever post-processing
         // fails, is cancelled, or returns empty output. Never persist a
         // provider or synthetic completion unless enhancement applied.
@@ -1054,9 +1100,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             && !string.IsNullOrWhiteSpace(postProcessing.Provider))
             // The provider id, not the display label, goes to the row and the
             // result (issue #1158; Ray 2026-10-19).
-            return (postProcessing.Text.Trim(), postProcessing.StoredProvider);
+            return (postProcessing.Text.Trim(), postProcessing.StoredProvider, failure);
 
-        return (rawText, null);
+        return (rawText, null, failure);
     }
 
     private void PopulateCompletedTranscript(
@@ -1481,6 +1527,26 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         return CompleteFailure(
             error.Code, $"{error.Message} {kept}", PortableTranscriptionErrorCode.TranscriptionFailed, operation);
+    }
+
+    private async Task<PortableTranscriptionResult> CompleteUnreadableAsync(
+        string audioPath, TimeSpan duration, TranscriptionWorkflowRequest request, CancellationTokenSource operation)
+    {
+        const string message = "Audio file could not be read after recording.";
+        var transcript = NewTranscript(audioPath, duration, request);
+        transcript.Status = TranscriptStatus.Failed;
+        transcript.FailedReason = message;
+        transcript.Text = $"Transcription failed: {message}";
+        var saved = true;
+        try { await _history.AddAsync(transcript, operation.Token).ConfigureAwait(false); }
+        catch (Exception) when (operation.IsCancellationRequested) { return CompleteCancelled(operation, audioPath, ownsAudio: true); }
+        catch (Exception)
+        {
+            KeepUnsavedRecording(transcript);
+            saved = false;
+        }
+        return CompleteFailure(RecordingUnreadableErrorCode, message, PortableTranscriptionErrorCode.TranscriptionFailed, operation)
+            with { FailedTranscriptId = saved ? transcript.Id : null };
     }
 
     private static string BuildCompletionMessage(TextInjectionOutcome? outcome) => outcome switch

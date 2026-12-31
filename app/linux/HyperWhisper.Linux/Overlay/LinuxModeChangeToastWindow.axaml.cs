@@ -95,7 +95,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
         try
         {
             var overlay = FindRecordingOverlay();
-            var screen = (overlay is null ? Screens.ScreenFromWindow(this) : Screens.ScreenFromPoint(overlay.AnchorPosition))
+            var screen = (overlay is null ? LinuxActiveScreen.Of(this) ?? Screens.ScreenFromWindow(this) : Screens.ScreenFromPoint(overlay.AnchorPosition))
                 ?? Screens.Primary
                 ?? (Screens.ScreenCount > 0 ? Screens.All[0] : null);
             if (screen is null) return;
