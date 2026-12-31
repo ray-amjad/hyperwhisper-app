@@ -26,11 +26,11 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private readonly MicSilenceWatcher _micSilence;
     private ApplicationContextSnapshot? _context;
     private Mode? _mode;
+    private LinuxScreenTextRead? _screenText;
     private IAudioEnvironmentSession? _audioEnvironment;
     private int _audioPrepared;
     private bool _showingCancelConfirmation;
     private TextInjectionOutcome? _lastInjectionOutcome;
-    private PortableCursorContext _cursorContext = PortableCursorContext.Unknown;
     private bool _trial;
 
     /// <summary>True while first setup shows its trial step. A recording that starts then is a trial for
@@ -151,19 +151,12 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             return deviceGate;
         }
 
-        _cursorContext = MapCursorContext(
-            await _services.InsertionContext.GetCursorContextAsync(cancellationToken));
-
-        var captured = await _contextCapture.CaptureAsync(_mode.EnableScreenOCR, cancellationToken: cancellationToken);
+        var captured = await _contextCapture.CaptureAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         _context = captured.Snapshot;
-        if (captured.OcrFailure is not null)
-        {
-            await ReportAsync(DiagnosticComponent.Portal, DiagnosticOutcome.Degraded);
-            _viewModel.Status.Failure(captured.OcrFailure.Code, captured.OcrFailure.Message);
-        }
-        else if (_mode.EnableScreenOCR)
-            await ReportAsync(DiagnosticComponent.Portal, DiagnosticOutcome.Succeeded);
+        // Reading the screen takes seconds, so the recording does not wait for it.
+        if (_mode.EnableScreenOCR && LinuxContextCaptureCoordinator.MayReadScreen(captured))
+            _screenText = LinuxScreenTextRead.Start(_contextCapture, _mode.Language, _viewModel.Settings.Language);
 
         _overlay.RecordingStarted(LinuxOverlayModeLabel.Create(_mode.Name));
         // The gate above proved this is a real, enumerated, user-selectable source, so no `"default"`
@@ -413,8 +406,24 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _ => DiagnosticOutcome.Failed,
         };
 
+    // Nothing about it is shown: like the Mac app, a dictation without screen text is just that.
+    private async ValueTask<string?> ReadScreenTextAsync(LinuxScreenTextRead read, CancellationToken cancellationToken)
+    {
+        var outcome = await read.FinishAsync(cancellationToken);
+        await ReportAsync(DiagnosticComponent.Portal,
+            outcome is { Failure: null } ? DiagnosticOutcome.Succeeded : DiagnosticOutcome.Degraded);
+        return outcome?.Text;
+    }
+
     private TranscriptionWorkflowRequest BuildRequest() =>
-        _viewModel.CreateTranscriptionRequest(_mode, _context, _cursorContext) with { DeliverText = !_trial };
+        _viewModel.CreateTranscriptionRequest(_mode, _context) with
+        {
+            DeliverText = !_trial,
+            // Read when the text goes in, not at the start: the caret can move while the user speaks.
+            ReadCursorContext = async token =>
+                MapCursorContext(await _services.InsertionContext.GetCursorContextAsync(token)),
+            ReadScreenText = _screenText is { } read ? token => ReadScreenTextAsync(read, token) : null,
+        };
 
     internal static PortableCursorContext MapCursorContext(InsertionCursorContext context) => context switch
     {
@@ -469,9 +478,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private void ClearSession()
     {
         _micSilence.Stop();
+        Interlocked.Exchange(ref _screenText, null)?.Cancel();
         _context = null;
         _mode = null;
-        _cursorContext = PortableCursorContext.Unknown;
         _showingCancelConfirmation = false;
         _lastInjectionOutcome = null;
         _trial = false;

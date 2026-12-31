@@ -1352,6 +1352,9 @@ public partial class MainViewModel : ViewModelBase
     {
         if (!IsRecording || _isStoppingRecording || ActiveRecordingMode is not { } previous) return;
 
+        // A file job beside this recording holds the one on-device model: the recording keeps its mode.
+        if (previous.Id != mode.Id && RefuseDictationBesideFile(mode)) return;
+
         ActiveRecordingMode = mode;
         if (previous.Id == mode.Id) return;
 

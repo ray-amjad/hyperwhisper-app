@@ -197,9 +197,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("unsafe persistent cancel shortcut is rejected", UnsafePersistentCancelIsRejected),
     ("interaction registration failure restores prior bindings", InteractionRegistrationRollback),
     ("clipboard restore respects secure fields and preference", ClipboardRestoreRespectsOutcome),
-    ("context capture skips disabled OCR", ContextCaptureSkipsDisabledOcr),
-    ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
-    ("context survives OCR failure", ContextSurvivesOcrFailure),
+    ("screen text is not read in its own or a sensitive window", ScreenIsNotReadInOwnOrSensitiveWindow),
+    ("screen text failures are quiet", ScreenTextFailuresAreQuiet),
     ("a missing mode closes the editor after Save or Delete", MissingModeClosesEditor),
     ("custom endpoint cards use the endpoint model", CustomEndpointCardModel),
     ("cloud provider storage values route deterministically", CloudProviderStorageRoutes),
@@ -1304,43 +1303,36 @@ static Task ClipboardRestoreRespectsOutcome()
         "secure-field clipboard would be restored");
     Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.Pasted, true).RestoreClipboard,
         "pasted outcome ignored restore preference");
-    Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.CopiedToClipboard, true).RestoreClipboard,
-        "copied outcome ignored restore preference");
+    Assert(!InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.CopiedToClipboard, true).RestoreClipboard,
+        "text that was only copied would be wiped from the clipboard");
+    Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), null, true).RestoreClipboard,
+        "a stop with no text left the clipboard session open");
     Assert(!InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.Pasted, false).RestoreClipboard,
         "disabled restore preference was ignored");
     return Task.CompletedTask;
 }
 
-static async Task ContextCaptureSkipsDisabledOcr()
+static Task ScreenIsNotReadInOwnOrSensitiveWindow()
 {
-    var provider = new FakeContextProvider { Result = PlatformResult<ApplicationContextSnapshot?>.Success(
-        new ApplicationContextSnapshot { ProcessName = "terminal", WindowTitle = "shell" }) };
-    var ocr = new FakeOcr();
-    var coordinator = new LinuxContextCaptureCoordinator(provider, ocr);
-    var outcome = await coordinator.CaptureAsync(false);
-    Assert(outcome.Snapshot?.ProcessName == "terminal" && ocr.Calls == 0, "disabled OCR was invoked");
+    Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(null)), "HyperWhisper's own window was read");
+    Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot { AppType = "sensitive" })),
+        "a password manager's screen was read");
+    Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(null, new PlatformError("context.unavailable", "unavailable")))
+        && !LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot())),
+        "the screen was read with an unknown app in front, which can be a password manager");
+    Assert(LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot { ProcessName = "editor" })),
+        "the screen of another app was not read");
+    return Task.CompletedTask;
 }
 
-static async Task OcrSurvivesUnavailableContext()
+static async Task ScreenTextFailuresAreQuiet()
 {
-    var provider = new FakeContextProvider
-    {
-        Result = PlatformResult<ApplicationContextSnapshot?>.Failure("context.unavailable", "unavailable")
-    };
-    var ocr = new FakeOcr { Result = PlatformResult<string?>.Success("  visible words  ") };
-    var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
-    Assert(outcome.ContextFailure?.Code == "context.unavailable", "context failure was lost");
-    Assert(outcome.Snapshot?.ScreenOcrText == "visible words", "OCR was lost without app context");
-}
-
-static async Task ContextSurvivesOcrFailure()
-{
-    var provider = new FakeContextProvider { Result = PlatformResult<ApplicationContextSnapshot?>.Success(
-        new ApplicationContextSnapshot { ProcessName = "editor" }) };
-    var ocr = new FakeOcr { Result = PlatformResult<string?>.Failure("ocr.denied", "denied") };
-    var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
-    Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
-    Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+    async Task<LinuxScreenTextOutcome> ReadAsync(PlatformResult<string?> result) =>
+        await new LinuxContextCaptureCoordinator(new FakeContextProvider(), new FakeOcr { Result = result }).ReadScreenTextAsync([], default);
+    Assert((await ReadAsync(PlatformResult<string?>.Success("  visible words  "))).Text == "visible words", "screen text was not trimmed");
+    Assert((await ReadAsync(PlatformResult<string?>.Success(new string('a', 3000)))).Text?.Length == 2000, "screen text was not cut");
+    var denied = await ReadAsync(PlatformResult<string?>.Failure("ocr.denied", "denied"));
+    Assert(denied.Text is null && denied.Failure?.Code == "ocr.denied", "OCR failure was lost");
 }
 
 static async Task MissingModeClosesEditor()

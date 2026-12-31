@@ -42,12 +42,17 @@ public sealed class InteractionDurationLimitReachedEventArgs(TimeSpan limit) : E
 
 public sealed record InteractionStopOutcome(PlatformResult Result, bool RestoreClipboard = true)
 {
+    /// <summary>
+    /// The restore is only for a paste, whose text is already in the app. Text that was only copied
+    /// (auto-paste off, no target, focus moved) stays on the clipboard until the user pastes it, as on macOS.
+    /// </summary>
     public static InteractionStopOutcome FromInjection(
         PlatformResult result,
         TextInjectionOutcome? injectionOutcome,
         bool restoreClipboardPreference) => new(
             result,
-            restoreClipboardPreference && injectionOutcome != TextInjectionOutcome.SecureFieldSkipped);
+            restoreClipboardPreference && injectionOutcome
+                is not (TextInjectionOutcome.CopiedToClipboard or TextInjectionOutcome.SecureFieldSkipped));
 }
 
 /// <summary>

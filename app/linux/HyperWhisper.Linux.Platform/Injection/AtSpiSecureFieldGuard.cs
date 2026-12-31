@@ -1,9 +1,18 @@
-using System.Text;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Injection;
 
-internal sealed record AtSpiFocusInfo(string Identity, SecureFieldState SecureState);
+internal sealed record AtSpiFocusInfo(string Identity, SecureFieldState SecureState)
+{
+    public FocusedFieldKind Kind { get; init; }
+    /// <summary>The element is in the window the desktop has active, so it is not left over from another app.</summary>
+    public bool WindowIsActive { get; init; }
+    public int ProcessId { get; init; }
+    public string AppName { get; init; } = string.Empty;
+
+    /// <summary>The user is on a control that takes no text: a paste there would be lost.</summary>
+    public bool TakesNoText => Kind == FocusedFieldKind.NoText && WindowIsActive;
+}
 
 internal interface IAtSpiFocusQuery
 {
@@ -19,37 +28,13 @@ internal sealed class AtSpiSecureFieldGuard : ISecureFieldGuard
     public bool IsAvailable => _query.IsAvailable;
     public async ValueTask<SecureFieldState> GetFocusedFieldStateAsync(CancellationToken cancellationToken) =>
         (await _query.GetFocusedAsync(cancellationToken).ConfigureAwait(false))?.SecureState ?? SecureFieldState.Unknown;
+    public ValueTask<AtSpiFocusInfo?> GetFocusedFieldAsync(CancellationToken cancellationToken) =>
+        _query.GetFocusedAsync(cancellationToken);
 }
 
 internal sealed class PythonAtSpiFocusQuery : IAtSpiFocusQuery
 {
     private const string ProbeScript = "import gi;gi.require_version('Atspi','2.0');from gi.repository import Atspi";
-    private const string FocusScript = """
-import gi
-gi.require_version('Atspi','2.0')
-from gi.repository import Atspi
-try:
-    stack=[(Atspi.get_desktop(0),())]
-    seen=0
-    while stack and seen < 10000:
-        node,path=stack.pop(); seen+=1
-        try:
-            if node.get_state_set().contains(Atspi.StateType.FOCUSED):
-                role=node.get_role()
-                pid=node.get_process_id()
-                secure='SECURE' if role == Atspi.Role.PASSWORD_TEXT else 'CLEAR'
-                print('FOCUS|%s|%s|%s' % (pid,'.'.join(map(str,path)),secure))
-                raise SystemExit(0)
-            for i in range(node.get_child_count()-1,-1,-1):
-                child=node.get_child_at_index(i)
-                if child is not None: stack.append((child,path+(i,)))
-        except Exception:
-            pass
-except Exception:
-    pass
-print('UNKNOWN')
-""";
-
     private readonly string? _python;
     // The one-time probe spawns python3. It starts in the background when the query is built (app
     // start), so the walk CaptureTarget launches at the hotkey never waits behind it: until the
@@ -90,13 +75,9 @@ print('UNKNOWN')
         if (_python is null || _available is { IsCompletedSuccessfully: true, Result: false }) return null;
         try
         {
-            var result = await _run(_python, ["-c", FocusScript], cancellationToken).ConfigureAwait(false);
+            var result = await _run(_python, ["-c", AtSpiFocusScript.Focus], cancellationToken).ConfigureAwait(false);
             if (result.ExitCode != 0) return null;
-            var parts = Encoding.UTF8.GetString(result.Output).Trim().Split('|');
-            if (parts.Length != 4 || parts[0] != "FOCUS") return null;
-            var state = parts[3] == "SECURE" ? SecureFieldState.Secure
-                : parts[3] == "CLEAR" ? SecureFieldState.NotSecure : SecureFieldState.Unknown;
-            return new AtSpiFocusInfo($"{parts[1]}:{parts[2]}", state);
+            return AtSpiFocusScript.ParseFocus(result.Output);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { return null; }
@@ -138,8 +119,16 @@ internal sealed class AtSpiCapturedTargetService : IAtSpiTargetService
     public ValueTask<AtSpiFocusInfo?> QueryFocusedAsync(CancellationToken cancellationToken) =>
         _query.GetFocusedAsync(cancellationToken);
 
-    /// <summary>Ready when the focused node is the captured one, Changed for another node, Lost for none.</summary>
+    /// <summary>
+    /// Ready when the focused node is the captured one, Changed for another node, Lost for none. An app
+    /// that redraws gives the same field a new place in its tree, so a field in the active window of the
+    /// captured process counts too when it says it takes text. macOS and X11 check only the app or window.
+    /// </summary>
     internal static TargetFocusState Classify(CapturedTarget target, AtSpiFocusInfo? focused) =>
         focused is null ? TargetFocusState.Lost
-            : focused.Identity == target.OpaqueId ? TargetFocusState.Ready : TargetFocusState.Changed;
+            : focused.Identity == target.OpaqueId
+                || (focused is { WindowIsActive: true, ProcessId: > 0,
+                        Kind: FocusedFieldKind.Text or FocusedFieldKind.Terminal }
+                    && target.OpaqueId.StartsWith($"{focused.ProcessId}:", StringComparison.Ordinal))
+                ? TargetFocusState.Ready : TargetFocusState.Changed;
 }

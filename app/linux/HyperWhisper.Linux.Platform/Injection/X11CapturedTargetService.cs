@@ -16,7 +16,7 @@ internal sealed class X11CapturedTargetService : ICapturedTargetService
                 && !string.Equals(session, "wayland", StringComparison.OrdinalIgnoreCase);
         }
     }
-    public bool CanRestoreFocus => IsX11Session && _xprop is not null && _wmctrl is not null;
+    public bool CanRestoreFocus => IsX11Session && _xprop is not null;
 
     public PlatformResult<CapturedTarget?> Capture()
     {
@@ -24,7 +24,7 @@ internal sealed class X11CapturedTargetService : ICapturedTargetService
             return PlatformResult<CapturedTarget?>.Failure("target_capture_unavailable", "X11 target capture is unavailable.");
         var active = ReadActiveWindow(CancellationToken.None);
         return active is null ? PlatformResult<CapturedTarget?>.Failure("target_capture_failed", "The active X11 window could not be captured.")
-            : PlatformResult<CapturedTarget?>.Success(new CapturedTarget(active));
+            : PlatformResult<CapturedTarget?>.Success(new CapturedTarget(active) { App = ReadApp(active) });
     }
 
     public async ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken token)
@@ -32,9 +32,27 @@ internal sealed class X11CapturedTargetService : ICapturedTargetService
         if (!IsX11Session || _xprop is null) return TargetFocusState.Unavailable;
         if (!await ExistsAsync(target.OpaqueId, token).ConfigureAwait(false)) return TargetFocusState.Lost;
         if (ReadActiveWindow(token) == target.OpaqueId) return TargetFocusState.Ready;
-        if (_wmctrl is null) return TargetFocusState.Changed;
-        var focused = await RunAsync(_wmctrl, ["-ia", target.OpaqueId], token).ConfigureAwait(false);
-        return focused && ReadActiveWindow(token) == target.OpaqueId ? TargetFocusState.Ready : TargetFocusState.Changed;
+        // A window manager answers either request a moment later, so the window gets time to come forward.
+        if (_wmctrl is null || !await RunAsync(_wmctrl, ["-ia", target.OpaqueId], token).ConfigureAwait(false))
+            _ = X11WindowActivator.Request(target.OpaqueId);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (ReadActiveWindow(token) != target.OpaqueId)
+        {
+            if (waited.Elapsed >= ActivationLimit) return TargetFocusState.Changed;
+            await Task.Delay(ActivationPoll, token).ConfigureAwait(false);
+        }
+        return TargetFocusState.Ready;
+    }
+
+    private static readonly TimeSpan ActivationLimit = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan ActivationPoll = TimeSpan.FromMilliseconds(25);
+
+    private PasteTargetApp ReadApp(string id)
+    {
+        var result = RunForOutput(_xprop!, ["-id", id, "_NET_WM_PID", "WM_CLASS"], CancellationToken.None);
+        if (result.ExitCode != 0) return PasteTargetApp.Unknown;
+        var (pid, app) = X11WindowText.Identity(result.Output);
+        return PasteTargetApp.Of(app, ProcessNames.Read(pid));
     }
 
     private string? ReadActiveWindow(CancellationToken token)

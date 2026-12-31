@@ -10,7 +10,7 @@ public sealed record ScreenCaptureCapabilities(bool Available, string Backend, b
 public interface IScreenCaptureHook
 {
     ScreenCaptureCapabilities GetCapabilities();
-    ValueTask<PlatformResult> CaptureSelectionAsync(string privateDestinationPath,
+    ValueTask<PlatformResult> CaptureScreenAsync(string privateDestinationPath,
         CancellationToken cancellationToken = default);
 }
 
@@ -20,7 +20,16 @@ public sealed record LinuxScreenOcrCapabilities(bool Available, string CaptureBa
     public bool CaptureAvailable { get; init; }
 }
 
-public sealed class LinuxScreenOcrService : IScreenOcrService
+/// <summary>Screen text in the languages the user works in.</summary>
+public interface ILanguageScreenOcrService : IScreenOcrService
+{
+    /// <param name="languages">ISO codes, such as "de". English is always added.</param>
+    ValueTask<PlatformResult<string?>> CaptureAndRecognizeAsync(int maxCharacters, IReadOnlyList<string?> languages,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>Reads the text on the screen without asking anything, as the Mac app does.</summary>
+public sealed class LinuxScreenOcrService : ILanguageScreenOcrService
 {
     private static readonly TimeSpan OcrTimeout = TimeSpan.FromSeconds(15);
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -28,8 +37,9 @@ public sealed class LinuxScreenOcrService : IScreenOcrService
     private readonly IDesktopCommandRunner _runner;
     private readonly IAppPaths _paths;
     private readonly string? _tesseract;
+    private IReadOnlyList<string>? _installed;
 
-    public LinuxScreenOcrService() : this(new DesktopSelectionCaptureHook(), new DesktopCommandRunner(),
+    public LinuxScreenOcrService() : this(new DesktopScreenCaptureHook(), new DesktopCommandRunner(),
         new LinuxAppPaths(), CommandClipboardBackend.FindExecutable("tesseract")) { }
 
     public LinuxScreenOcrService(IScreenCaptureHook captureHook) : this(captureHook, new DesktopCommandRunner(),
@@ -54,13 +64,16 @@ public sealed class LinuxScreenOcrService : IScreenOcrService
         };
     }
 
-    public async ValueTask<PlatformResult<string?>> CaptureAndRecognizeAsync(int maxCharacters = 2000,
+    public ValueTask<PlatformResult<string?>> CaptureAndRecognizeAsync(int maxCharacters = 2000,
+        CancellationToken cancellationToken = default) => CaptureAndRecognizeAsync(maxCharacters, [], cancellationToken);
+
+    public async ValueTask<PlatformResult<string?>> CaptureAndRecognizeAsync(int maxCharacters, IReadOnlyList<string?> languages,
         CancellationToken cancellationToken = default)
     {
         if (maxCharacters <= 0)
             return PlatformResult<string?>.Failure("ocr_limit_invalid", "The OCR character limit must be positive.");
         if (!_capture.GetCapabilities().Available)
-            return PlatformResult<string?>.Failure("screen_capture_unsupported", "Interactive screen capture is unsupported on this desktop.");
+            return PlatformResult<string?>.Failure("screen_capture_unsupported", "Screen capture is unsupported on this desktop.");
         if (_tesseract is null)
             return PlatformResult<string?>.Failure("ocr_unavailable", "Tesseract OCR is not installed.");
 
@@ -84,13 +97,16 @@ public sealed class LinuxScreenOcrService : IScreenOcrService
                 UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
             })) { }
 
-            var capture = await _capture.CaptureSelectionAsync(imagePath, cancellationToken).ConfigureAwait(false);
+            var capture = await _capture.CaptureScreenAsync(imagePath, cancellationToken).ConfigureAwait(false);
             if (capture.IsFailure) return PlatformResult<string?>.Failure(capture.Error!.Code, capture.Error.Message);
             File.SetUnixFileMode(imagePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             if (new FileInfo(imagePath).Length == 0)
                 return PlatformResult<string?>.Failure("screen_capture_empty", "The screen capture did not produce an image.");
 
-            var result = await _runner.RunAsync(_tesseract, [imagePath, "stdout", "-l", "eng"], null,
+            _installed ??= await ReadInstalledLanguagesAsync(cancellationToken).ConfigureAwait(false);
+            if (OcrLanguages.Choose(languages, _installed) is not { } language)
+                return PlatformResult<string?>.Failure("ocr_language_missing", "Tesseract has no language installed.");
+            var result = await _runner.RunAsync(_tesseract, [imagePath, "stdout", "-l", language], null,
                 cancellationToken, OcrTimeout).ConfigureAwait(false);
             if (result.ExitCode != 0)
                 return PlatformResult<string?>.Failure("ocr_failed", "Tesseract could not recognize the captured image.");
@@ -115,68 +131,74 @@ public sealed class LinuxScreenOcrService : IScreenOcrService
             }
         }
     }
+
+    private async Task<IReadOnlyList<string>> ReadInstalledLanguagesAsync(CancellationToken token)
+    {
+        var result = await _runner.RunAsync(_tesseract!, ["--list-langs"], null, token, TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+        return result.ExitCode == 0 ? OcrLanguages.ParseInstalled(Encoding.UTF8.GetString(result.Output)) : [];
+    }
 }
 
-internal sealed class DesktopSelectionCaptureHook : IScreenCaptureHook
+/// <summary>
+/// The whole screen, taken without a question. X11 is read directly. On Wayland only the desktop can
+/// read the screen: through its portal, or through its own screenshot tool when Python is missing.
+/// </summary>
+internal sealed class DesktopScreenCaptureHook : IScreenCaptureHook
 {
-    private static readonly TimeSpan CaptureTimeout = TimeSpan.FromMinutes(2);
-    private readonly IDesktopCommandRunner _runner;
-    private readonly IScreenCaptureHook? _portal;
-    private readonly string? _executable;
-    private readonly CaptureKind _kind;
+    private readonly IScreenCaptureHook? _hook;
 
-    public DesktopSelectionCaptureHook() : this(new DesktopCommandRunner()) { }
-    internal DesktopSelectionCaptureHook(IDesktopCommandRunner runner)
+    public DesktopScreenCaptureHook() : this(new DesktopCommandRunner()) { }
+
+    internal DesktopScreenCaptureHook(IDesktopCommandRunner runner)
     {
-        _runner = runner;
-        if (IsWayland() && CommandClipboardBackend.FindExecutable("python3") is { } python)
-            _portal = new PortalScreenshotCaptureHook(runner, python, HasSessionBus());
+        if (!IsWayland()) _hook = new X11MonitorCapture();
+        else if (CommandClipboardBackend.FindExecutable("python3") is { } python)
+            _hook = new PortalScreenshotCaptureHook(runner, python, HasSessionBus());
         else if ((Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? string.Empty).Contains("KDE", StringComparison.OrdinalIgnoreCase)
             && CommandClipboardBackend.FindExecutable("spectacle") is { } spectacle)
-            (_executable, _kind) = (spectacle, CaptureKind.Spectacle);
+            _hook = new ScreenshotToolCaptureHook(runner, spectacle, "kde-spectacle", ["-b", "-n", "-f", "-o"]);
         else if (CommandClipboardBackend.FindExecutable("gnome-screenshot") is { } gnome)
-            (_executable, _kind) = (gnome, CaptureKind.Gnome);
-        else if (!IsWayland() && CommandClipboardBackend.FindExecutable("import") is { } import)
-            (_executable, _kind) = (import, CaptureKind.ImageMagick);
+            _hook = new ScreenshotToolCaptureHook(runner, gnome, "gnome-screenshot", ["-f"]);
     }
 
-    public ScreenCaptureCapabilities GetCapabilities() => _portal?.GetCapabilities() ?? new(_executable is not null,
-        _kind switch { CaptureKind.Spectacle => "kde-spectacle", CaptureKind.Gnome => "gnome-screenshot",
-            CaptureKind.ImageMagick => "x11-imagemagick", _ => "none" }, false);
+    public ScreenCaptureCapabilities GetCapabilities() => _hook?.GetCapabilities() ?? new(false, "none", false);
 
-    public async ValueTask<PlatformResult> CaptureSelectionAsync(string privateDestinationPath,
-        CancellationToken cancellationToken = default)
-    {
-        if (_portal is not null)
-            return await _portal.CaptureSelectionAsync(privateDestinationPath, cancellationToken).ConfigureAwait(false);
-        if (_executable is null) return PlatformResult.Failure("screen_capture_unsupported", "No supported interactive capture tool is installed.");
-        var arguments = _kind switch
-        {
-            CaptureKind.Spectacle => new[] { "-r", "-b", "-n", "-o", privateDestinationPath },
-            CaptureKind.Gnome => ["-a", "-f", privateDestinationPath],
-            CaptureKind.ImageMagick => [privateDestinationPath],
-            _ => [],
-        };
-        try
-        {
-            var result = await _runner.RunAsync(_executable, arguments, null, cancellationToken, CaptureTimeout).ConfigureAwait(false);
-            return result.ExitCode == 0 ? PlatformResult.Success()
-                : PlatformResult.Failure("screen_capture_cancelled", "Screen capture was cancelled or failed.");
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (TimeoutException) { return PlatformResult.Failure("screen_capture_timeout", "Interactive screen capture timed out."); }
-        catch { return PlatformResult.Failure("screen_capture_failed", "Interactive screen capture failed."); }
-    }
+    public ValueTask<PlatformResult> CaptureScreenAsync(string privateDestinationPath, CancellationToken cancellationToken = default) =>
+        _hook?.CaptureScreenAsync(privateDestinationPath, cancellationToken)
+            ?? ValueTask.FromResult(PlatformResult.Failure("screen_capture_unsupported", "No supported screen capture tool is installed."));
 
     private static bool IsWayland() => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
         || string.Equals(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), "wayland", StringComparison.OrdinalIgnoreCase);
+
     private static bool HasSessionBus()
     {
         if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"))) return true;
         var runtime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
         return !string.IsNullOrWhiteSpace(runtime) && File.Exists(Path.Combine(runtime, "bus"));
     }
-    private enum CaptureKind { None, Spectacle, Gnome, ImageMagick }
+}
+
+/// <param name="arguments">Take the whole screen with no window; the destination path is added last.</param>
+internal sealed class ScreenshotToolCaptureHook(IDesktopCommandRunner runner, string executable, string backend,
+    IReadOnlyList<string> arguments) : IScreenCaptureHook
+{
+    private static readonly TimeSpan CaptureTimeout = TimeSpan.FromSeconds(10);
+
+    public ScreenCaptureCapabilities GetCapabilities() => new(true, backend, false);
+
+    public async ValueTask<PlatformResult> CaptureScreenAsync(string privateDestinationPath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await runner.RunAsync(executable, [.. arguments, privateDestinationPath], null, cancellationToken, CaptureTimeout)
+                .ConfigureAwait(false);
+            return result.ExitCode == 0 ? PlatformResult.Success()
+                : PlatformResult.Failure("screen_capture_failed", "Screen capture failed.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (TimeoutException) { return PlatformResult.Failure("screen_capture_timeout", "Screen capture timed out."); }
+        catch { return PlatformResult.Failure("screen_capture_failed", "Screen capture failed."); }
+    }
 }
 
 internal sealed class PortalScreenshotCaptureHook : IScreenCaptureHook
@@ -225,7 +247,13 @@ def on_response(connection,sender,path,interface,signal,parameters,user_data):
         uri=results.get('uri')
         if not isinstance(uri,str) or not uri:
             emit('FAILED'); return
-        ok,contents,_=Gio.File.new_for_uri(uri).load_contents(None)
+        shot=Gio.File.new_for_uri(uri)
+        ok,contents,_=shot.load_contents(None)
+        # GNOME saves each screenshot in Pictures. This one was made for the text on it only.
+        try:
+            shot.delete(None)
+        except Exception:
+            pass
         if not ok:
             emit('FAILED'); return
         descriptor=os.open(destination,os.O_WRONLY|os.O_TRUNC|os.O_NOFOLLOW)
@@ -249,7 +277,7 @@ try:
     subscription=bus.signal_subscribe('org.freedesktop.portal.Desktop',
         'org.freedesktop.portal.Request','Response',expected,None,
         Gio.DBusSignalFlags.NONE,on_response,None)
-    options={'handle_token':GLib.Variant('s',token),'interactive':GLib.Variant('b',True)}
+    options={'handle_token':GLib.Variant('s',token),'interactive':GLib.Variant('b',False)}
     reply=bus.call_sync('org.freedesktop.portal.Desktop','/org/freedesktop/portal/desktop',
         'org.freedesktop.portal.Screenshot','Screenshot',GLib.Variant('(sa{sv})',('',options)),
         GLib.VariantType('(o)'),Gio.DBusCallFlags.NONE,25000,None)
@@ -284,7 +312,7 @@ finally:
     public ScreenCaptureCapabilities GetCapabilities() => new(
         _python is not null && _sessionBusAvailable, "xdg-desktop-portal-screenshot", true);
 
-    public async ValueTask<PlatformResult> CaptureSelectionAsync(string privateDestinationPath,
+    public async ValueTask<PlatformResult> CaptureScreenAsync(string privateDestinationPath,
         CancellationToken cancellationToken = default)
     {
         if (_python is null || !_sessionBusAvailable)

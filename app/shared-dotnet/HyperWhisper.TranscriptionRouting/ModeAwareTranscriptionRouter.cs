@@ -94,6 +94,7 @@ public sealed class ModeAwareTranscriptionRouter :
                 : $"{attribution} · {result.Transcript.RawProvider}";
             return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw) with
             {
+                DetectedLanguage = result.Transcript.DetectedLanguage,
                 // HyperWhisper Cloud's own X-STT-Provider wording (transcribe-completion.ts).
                 ServedByFallback = result.Transcript.RawProvider?.Contains("(fallback from ", StringComparison.Ordinal) == true,
             };
