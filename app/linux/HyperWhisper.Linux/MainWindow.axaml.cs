@@ -59,7 +59,6 @@ public partial class MainWindow : Window
     private readonly TranscriptStorageCoordinator _storageCoordinator;
     private readonly PrivacySafeRotatingLogger _diagnosticLogger;
     private readonly LinuxLifecycleDiagnostics _lifecycleDiagnostics;
-    private readonly LinuxPackageUpdateProbe _packageUpdateProbe = new();
     private readonly LinuxFileRevealService _fileReveal = new();
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
@@ -244,6 +243,7 @@ public partial class MainWindow : Window
         ComboWheelGuard.Attach(this);
         AttachVocabularyKeyHandlers();
         AttachAutoDeleteDaysTextFilter();
+        AttachHomeAccount();
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
@@ -321,6 +321,7 @@ public partial class MainWindow : Window
             }
             var initializesHere = _initialization is null;
             await EnsureInitializedAsync();
+            StartHomeAccount();
             StartDeviceWatch();
             PrewarmSelectedParakeetMode();
             var recovery = await new CrashAudioRecoveryService(
@@ -631,6 +632,7 @@ public partial class MainWindow : Window
         return !_viewModel.Settings.EnableErrorLogging
             ? Task.FromResult(DiagnosticWriteResult.Ok)
             : _diagnosticLogger.WriteAsync(new(DateTimeOffset.UtcNow, severity, component, outcome), _lifetime.Token);
+    }
 
     private async void OnChooseBackup(object? sender, RoutedEventArgs e)
     {
@@ -865,35 +867,6 @@ public partial class MainWindow : Window
             "settings.version.detail", _viewModel.About.AppVersion, _viewModel.About.PackageVersion);
     }
 
-    private async void OnRefreshPackageStatus(object? sender, RoutedEventArgs e)
-    {
-        // Windows relabels this button "Checking..." while it works, not just disables it.
-        // Windows relabels this button "Checking..." while it works, not just disables it.
-        string message;
-        using (BeginButtonWork("AboutUpdateRefreshButton", "settings.about.checkingForUpdates"))
-        {
-            try
-            {
-                var status = await _packageUpdateProbe.CheckAsync(_lifetime.Token);
-                message = status.State switch
-                {
-                LinuxPackageUpdateState.Current when status.InstalledVersion is not null =>
-                    LF("linux.update.current_version", status.InstalledVersion),
-                LinuxPackageUpdateState.UpdateAvailable when status.InstalledVersion is not null && status.CandidateVersion is not null =>
-                    LF("linux.update.available_versions", status.InstalledVersion, status.CandidateVersion),
-                LinuxPackageUpdateState.UpdateAvailable => L("linux.update.available"),
-                    LinuxPackageUpdateState.NotPackageManaged => L("linux.update.not_package_managed"),
-                    LinuxPackageUpdateState.Unavailable => L("linux.update.unavailable"),
-                    _ => L("linux.update.failed"),
-                };
-            }
-            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
-        }
-        // The result used to land in a Linux-only text block under the last card. Windows reports
-        // its own update check in a dialog and draws nothing there, so this does the same.
-        await ConfirmWindow.ShowNoticeAsync(this, L("settings.about.checkUpdates"), message);
-    }
-
     private async Task InitializeOnboardingAsync()
     {
         if (Program.IsSmokeTest || !_isFreshProfile || _settings.Get("onboarding.completed", false)
@@ -1055,7 +1028,7 @@ public partial class MainWindow : Window
     private void OpenSafeUri(Uri uri)
     {
         var allowed = uri == TraySupportUri || uri == SpeedComparisonUri
-            || uri == LocalApiDocsUri || uri == LocalApiMcpGuideUri;
+            || uri == LocalApiDocsUri || uri == LocalApiMcpGuideUri || uri == DownloadPageUri;
         if (allowed && TryOpenInBrowser(uri)) return;
         var message = $"{L("linux.error.tray_link_failed")} {uri.AbsoluteUri}";
         QueueErrorToast(() => ("link.open_failed", message));
@@ -2812,6 +2785,7 @@ public partial class MainWindow : Window
             if (pageId == "home" && _currentPageId != "home")
                 _ = _viewModel.Home.RefreshGettingStartedAsync(_lifetime.Token);
             _currentPageId = pageId;
+            OnPageShown(pageId);
             UpdatePlatformNotice();
             var inSettings = Array.IndexOf(SettingsFamily, pageId) >= 0;
             Select(Navigation, inSettings ? "settings" : pageId);

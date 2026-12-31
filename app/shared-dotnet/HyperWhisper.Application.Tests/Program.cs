@@ -40,6 +40,7 @@ try
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
+    await HomeAccountTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "home-account"));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);

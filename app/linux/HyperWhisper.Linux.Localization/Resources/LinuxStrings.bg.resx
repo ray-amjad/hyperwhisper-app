@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Грешка при транскрипция</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Думи тази година</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забравили сте лицензния си ключ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Отидете в клиентския портал</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Няма налични последни актуализации</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Няма налични бележки за изданието</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Добавете вашия {0} API ключ, за да активирате избрания режим.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Добавяне на API ключ</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Да се изтеглят ли локалните модели?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} от възстановените ви режими използват AI модели на устройството, които още не са изтеглени.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Изтегляне на всички</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Отхвърляне</value>
+  </data>
 </root>

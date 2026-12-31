@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptiovirhe</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Sanoja tänä vuonna</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Unohditko lisenssisi?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Siirry asiakasportaaliin</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Ei viimeaikaisia päivityksiä saatavilla</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Ei julkaisumuistiinpanoja saatavilla</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versio {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Lisää {0} API-avain ottaaksesi valitun tilan käyttöön.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Lisää API-avain</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Ladataanko paikalliset mallit?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} palautetuista tiloistasi käyttää laitteessa toimivia tekoälymalleja, joita ei ole vielä ladattu.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Lataa kaikki</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Sulje</value>
+  </data>
 </root>

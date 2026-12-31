@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Erreur de transcription</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Mots cette année</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Vous avez oublié votre clé de licence ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Aller au portail client</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Aucune mise à jour récente disponible</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Aucune note de version disponible</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Ajoutez votre clé API {0} pour activer le mode sélectionné.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Ajouter une clé API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Télécharger les modèles locaux ?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} de vos modes restaurés utilisent des modèles d'IA sur l'appareil qui ne sont pas encore téléchargés.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tout télécharger</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
 </root>

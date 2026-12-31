@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>שגיאת תמלול</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>מילים השנה</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>שכחת את מפתח הרישיון שלך?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>עבור לפורטל לקוחות</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>אין עדכונים זמינים</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>אין הערות שחרור זמינות</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>גרסה {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>הוסף את מפתח ה-API שלך ל-{0} כדי לאפשר את המצב הנבחר.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>הוסף מפתח API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>להוריד מודלים מקומיים?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} מהמצבים ששוחזרו משתמשים במודלי AI מקומיים שטרם הורדו.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>הורד הכול</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>התעלם</value>
+  </data>
 </root>

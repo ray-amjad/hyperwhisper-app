@@ -37,6 +37,8 @@ public partial class App : Application
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ProviderNeedsKeyConverter"] = new ProviderNeedsKeyConverter(
             Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["ModeKeyPromptConverter"] = new ModeKeyPromptConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);
         Resources["TranscriptStatusConverter"] = new TranscriptStatusConverter();
@@ -156,6 +158,7 @@ public partial class App : Application
     {
         _platformServices?.TextLog.Write("Application", "Unhandled UI exception", args.Exception);
         _telemetry.Capture(args.Exception, "Unhandled UI exception");
+    }
 
     private void OnDomainUnhandledException(object? sender, UnhandledExceptionEventArgs args)
     {
@@ -166,8 +169,8 @@ public partial class App : Application
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
     {
+        _platformServices?.TextLog.Write("Application", "Unobserved task exception", args.Exception);
         _telemetry.Capture(args.Exception, "Unobserved task exception");
         args.SetObserved();
     }
-        _platformServices?.TextLog.Write("Application", "Unobserved task exception", args.Exception);
 }

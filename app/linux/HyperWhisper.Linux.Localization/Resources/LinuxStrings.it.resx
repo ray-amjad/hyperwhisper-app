@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Errore di Trascrizione</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Parole quest'anno</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Hai dimenticato la chiave di licenza?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Vai al portale clienti</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Nessun aggiornamento recente disponibile</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Nessuna nota di rilascio disponibile</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versione {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Aggiungi la tua chiave API {0} per abilitare la modalità selezionata.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Aggiungi Chiave API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Scaricare i modelli locali?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} delle modalità ripristinate usano modelli IA su dispositivo non ancora scaricati.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Scarica tutti</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignora</value>
+  </data>
 </root>

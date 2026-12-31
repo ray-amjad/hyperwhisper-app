@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>文字起こしエラー</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年の単語数</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>ライセンスキーをお忘れですか？</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>カスタマーポータルを開く</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>最新のアップデートはありません</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>リリースノートはありません</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>バージョン {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>{0}のAPIキーを追加して選択したモードを有効にしてください。</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>APIキーを追加</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>ローカルモデルをダウンロードしますか？</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>復元したモードのうち {0} 個は、まだダウンロードされていないオンデバイス AI モデルを使用します。</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>すべてダウンロード</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
 </root>

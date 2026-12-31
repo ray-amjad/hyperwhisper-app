@@ -119,7 +119,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             new HomeStatisticsService(new StatisticsTranscriptProvider(database)),
             settings,
             Recording,
-            () => Settings.HasCustomShortcut);
+            () => Settings.HasCustomShortcut)
+        { KeyPrompt = modelReadiness is null ? null : new ModeKeyPromptViewModel(Modes, modelReadiness) };
         if (Recording is not null) Recording.TranscriptionSaved += OnTranscriptionSaved;
         Backup.Imported += OnBackupImported;
         if (Models is not null) Models.InstalledModelsChanged += OnInstalledModelsChanged;

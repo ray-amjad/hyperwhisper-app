@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Ошибка транскрипции</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Слов за этот год</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забыли лицензионный ключ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Перейти на портал клиента</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Нет доступных недавних обновлений</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Примечания к выпуску недоступны</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Добавьте ключ API {0} для включения выбранного режима.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Добавить ключ API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Загрузить локальные модели?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>Восстановленных режимов, использующих локальные ИИ-модели, которые ещё не загружены: {0}.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Загрузить все</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
 </root>

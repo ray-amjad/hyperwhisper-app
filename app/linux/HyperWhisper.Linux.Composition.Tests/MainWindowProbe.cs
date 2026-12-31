@@ -44,7 +44,7 @@ sealed record MainWindowProbeContext(
 static class MainWindowProbe
 {
     /// <summary>Exit 0 only if <paramref name="run"/> recorded no failure.</summary>
-    public static int Run(Func<MainWindowProbeContext, Task> run)
+    public static int Run(Func<MainWindowProbeContext, Task> run, System.Text.Json.Nodes.JsonObject? settings = null)
     {
         try
         {
@@ -52,8 +52,15 @@ static class MainWindowProbe
             var services = new LinuxDesktopServices();
             // A profile that has finished onboarding, so the window opens on Home with no wizard.
             Directory.CreateDirectory(services.Paths.ConfigDirectory);
-            File.WriteAllText(Path.Combine(services.Paths.ConfigDirectory, "settings.json"),
-                """{"selectedModeId":"00000000-0000-0000-0000-000000000001","onboarding.skipped":true,"onboarding.completed":true}""");
+            var ownSettings = settings is not null;
+            settings ??= [];
+            settings["selectedModeId"] = "00000000-0000-0000-0000-000000000001";
+            settings["onboarding.skipped"] = true;
+            settings["onboarding.completed"] = true;
+            File.WriteAllText(Path.Combine(services.Paths.ConfigDirectory, "settings.json"), settings.ToJsonString());
+            // The app refuses a settings file others can read, and then runs on its defaults.
+            if (ownSettings)
+                File.SetUnixFileMode(Path.Combine(services.Paths.ConfigDirectory, "settings.json"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
             var window = new MainWindow(services);
             var failures = new List<string>();

@@ -89,20 +89,10 @@ public sealed class HomeViewModel : ViewModelBase
     public int HistoryCount { get => _historyCount; private set => Set(ref _historyCount, value); }
     public int VocabularyCount { get => _vocabularyCount; private set => Set(ref _vocabularyCount, value); }
     public int ModeCount { get => _modeCount; private set => Set(ref _modeCount, value); }
-    /// <summary>
-    /// The appcast failure message, or null when there is nothing to report. Windows shows the
-    /// Recent Updates error card only while this is non-null (HomePage.xaml:217-227) and shows
-    /// release cards otherwise. Nothing reads an appcast on Linux yet, so this stays null and the
-    /// card stays hidden; the card used to be unconditional there, which told every Linux user on
-    /// every launch that release notes had failed to load when nothing had been attempted.
-    /// </summary>
-    public string? ReleasesError
-    {
-        get => _releasesError;
-        set { if (Set(ref _releasesError, value)) Notify(nameof(HasReleasesError)); }
-    }
-    private string? _releasesError;
-    public bool HasReleasesError => !string.IsNullOrEmpty(ReleasesError);
+    /// <summary>The Recent Updates list. Null in a head that reads no release notes.</summary>
+    public RecentReleasesViewModel? Releases { get; set; }
+    /// <summary>The missing-key banner of the selected mode. Null without a key store.</summary>
+    public ModeKeyPromptViewModel? KeyPrompt { get; set; }
 
     public IReadOnlyList<int> TypingSpeedChoices { get; } = [30, 40, 50, 60, 80, 100];
     public int TypingSpeedWordsPerMinute
@@ -120,6 +110,7 @@ public sealed class HomeViewModel : ViewModelBase
     }
     public PeriodStatistics ThisWeek => _statisticsSnapshot.ThisWeek;
     public PeriodStatistics ThisMonth => _statisticsSnapshot.ThisMonth;
+    public PeriodStatistics ThisYear => _statisticsSnapshot.ThisYear;
     public PeriodStatistics AllTime => _statisticsSnapshot.AllTime;
     public int SavedThisWeekMinutes => _statisticsSnapshot.SavedThisWeekMinutes;
     public ICommand RefreshCommand { get; }
@@ -203,6 +194,7 @@ public sealed class HomeViewModel : ViewModelBase
             _statisticsSnapshot = snapshot;
             Notify(nameof(ThisWeek));
             Notify(nameof(ThisMonth));
+            Notify(nameof(ThisYear));
             Notify(nameof(AllTime));
             Notify(nameof(SavedThisWeekMinutes));
             Recording?.RefreshDevices();

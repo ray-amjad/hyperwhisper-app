@@ -414,4 +414,40 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>ट्रांसक्रिप्शन त्रुटि</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>इस वर्ष के शब्द</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>अपनी लाइसेंस कुंजी भूल गए?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>ग्राहक पोर्टल पर जाएं</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>कोई हाल के अपडेट उपलब्ध नहीं</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>कोई रिलीज़ नोट उपलब्ध नहीं</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>संस्करण {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>चयनित मोड सक्षम करने के लिए अपनी {0} API कुंजी जोड़ें।</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>API कुंजी जोड़ें</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>लोकल मॉडल डाउनलोड करें?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>आपके पुनर्स्थापित किए गए {0} मोड ऐसे ऑन-डिवाइस AI मॉडल का उपयोग करते हैं जो अभी डाउनलोड नहीं हुए हैं।</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>सभी डाउनलोड करें</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>खारिज करें</value>
+  </data>
 </root>
