@@ -474,7 +474,8 @@ public sealed class SettingsViewModel : ViewModelBase
         StoreWordTimestamps = _settings.Get("textOutput.storeWordTimestamps", true);
         AutostartEnabled = _settings.Get("autostartEnabled", false);
         LaunchMinimized = _settings.Get("general.launchMinimized", false);
-        AutoUpdateEnabled = _settings.Get("autoUpdateEnabled", true);
+        // Older versions kept an unused copy of this switch under a local key.
+        AutoUpdateEnabled = _settings.Get("general.checkForUpdatesAutomatically", _settings.Get("autoUpdateEnabled", true));
         MinimizeToTray = _settings.Get("minimizeToTray", true);
         EnableSoundEffects = _settings.Get("general.enableSoundEffects", true);
         SoundEffectsVolume = _settings.Get("soundEffectsVolume", 1d);
@@ -543,7 +544,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("textOutput.storeWordTimestamps", StoreWordTimestamps);
         _settings.Set("autostartEnabled", AutostartEnabled);
         _settings.Set("general.launchMinimized", LaunchMinimized);
-        _settings.Set("autoUpdateEnabled", AutoUpdateEnabled);
+        _settings.Set("general.checkForUpdatesAutomatically", AutoUpdateEnabled);
         _settings.Set("minimizeToTray", MinimizeToTray);
         _settings.Set("general.enableSoundEffects", EnableSoundEffects);
         _settings.Set("soundEffectsVolume", SoundEffectsVolume);

@@ -41,6 +41,8 @@ public partial class App : Application
             Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["PrivacyNoticeConverter"] = new PrivacyNoticeConverter(
             Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["ModeKeyPromptConverter"] = new ModeKeyPromptConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);
         Resources["TranscriptStatusConverter"] = new TranscriptStatusConverter();
@@ -156,17 +158,22 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
     }
 
-    private void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs args) =>
+    private void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs args)
+    {
+        _platformServices?.TextLog.Write("Application", "Unhandled UI exception", args.Exception);
         _telemetry.Capture(args.Exception, "Unhandled UI exception");
+    }
 
     private void OnDomainUnhandledException(object? sender, UnhandledExceptionEventArgs args)
     {
-        if (args.ExceptionObject is Exception exception)
-            _telemetry.Capture(exception, "Unhandled application exception", args.IsTerminating);
+        if (args.ExceptionObject is not Exception exception) return;
+        _platformServices?.TextLog.Write("Application", "Unhandled application exception", exception);
+        _telemetry.Capture(exception, "Unhandled application exception", args.IsTerminating);
     }
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
     {
+        _platformServices?.TextLog.Write("Application", "Unobserved task exception", args.Exception);
         _telemetry.Capture(args.Exception, "Unobserved task exception");
         args.SetObserved();
     }

@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Đã cắt</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Từ trong năm nay</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Quên khóa giấy phép của bạn?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Đi đến cổng thông tin khách hàng</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Không có cập nhật gần đây</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Không có ghi chú phát hành</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Phiên bản {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Thêm khóa API {0} của bạn để bật chế độ được chọn.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Thêm Khóa API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Tải xuống mô hình cục bộ?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} chế độ đã khôi phục của bạn dùng mô hình AI trên thiết bị nhưng chưa được tải xuống.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tải xuống tất cả</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Bỏ qua</value>
+  </data>
 </root>

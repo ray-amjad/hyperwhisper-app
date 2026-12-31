@@ -3,8 +3,10 @@
 This project provides an opt-in, local diagnostics log and support archive for desktop clients.
 
 The archive contract is deliberately narrow. It contains exactly `system.json`,
-`capabilities.json`, and `logs/events.jsonl`. Events use fixed enums and contain no free-form
-message or metadata field. System strings are length- and character-filtered before export.
+`capabilities.json`, `logs/events.jsonl` and `logs/hyperwhisper.log`. Events use fixed enums and
+contain no free-form message or metadata field. The readable log holds the app's own failure
+messages. `DiagnosticText` takes out paths, file names, quoted names, emails, links and keys when a
+line is written, and again on export. The log stays on the computer until the user exports it. System strings are length- and character-filtered before export.
 Settings, transcripts, audio, prompts, clipboard contents, credentials, account identifiers,
 and raw home paths are never inputs to the archive model.
 

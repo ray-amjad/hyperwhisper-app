@@ -10,6 +10,7 @@ using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.Telemetry;
+using HyperWhisper.Diagnostics;
 using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.SileroVad;
 using HyperWhisper.TranscriptionRouting;
@@ -29,6 +30,7 @@ internal sealed partial class LinuxDesktopServices : IDisposable
         Telemetry = telemetry ?? new LinuxSentryService();
         _ownsTelemetry = telemetry is null;
         Paths = new LinuxAppPaths();
+        TextLog = new DiagnosticTextLog(Path.Combine(Paths.LogsDirectory, "diagnostics"));
         PrivateFiles = new LinuxPrivateFileService();
         CredentialStore = new LinuxCredentialStore();
         DeviceIdentity = new LinuxDeviceIdentityProvider();
@@ -60,6 +62,11 @@ internal sealed partial class LinuxDesktopServices : IDisposable
     }
 
     public IAppPaths Paths { get; }
+    /// <summary>The readable log that Export Logs hands to support.</summary>
+    public DiagnosticTextLog TextLog { get; }
+    /// <summary>The transport for reading announced versions. Null uses the network; the test harness
+    /// puts its own here, so no window it opens asks a real server.</summary>
+    internal static HttpMessageHandler? ReleaseTransport { get; set; }
     public IPrivateFileService PrivateFiles { get; }
     public ICredentialStore CredentialStore { get; }
     public IGlobalShortcutService GlobalShortcuts { get; }

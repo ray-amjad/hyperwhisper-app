@@ -109,7 +109,6 @@ Check(half.Ok && JsonNode.DeepEquals(Expect(half)["ok"], JsonNode.Parse("{\"floa
 // Registry Linux keys SettingsViewModel.Save() does not write, and why.
 var notWrittenBySettings = new Dictionary<string, string>(StringComparer.Ordinal)
 {
-    ["general.checkForUpdatesAutomatically"] = "backup-only on Linux; updates come from the package manager",
     // Streaming mode was removed. The registry (the shared core) still carries its rows until the
     // core's own live code goes, but the Linux head no longer stores any of them.
     ["streaming.enabled"] = "streaming mode was removed; the key is cleaned from old profiles",
@@ -128,7 +127,6 @@ var notWrittenBySettings = new Dictionary<string, string>(StringComparer.Ordinal
 // Keys SettingsViewModel.Save() writes that the contract leaves out, and why.
 var linuxOnlyOutsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
 {
-    ["autoUpdateEnabled"] = "legacy Linux preference; only its value can supply a missing shared export default",
     ["linux.waylandPasteWithoutFocusCheck"] = "Wayland-only opt-out of the AT-SPI focus check; device-local, never in a backup",
     ["pushToTalkShortcutModifiers"] = "the custom push-to-talk shortcut has a different shape per platform",
     ["pushToTalkShortcutKey"] = "as above",

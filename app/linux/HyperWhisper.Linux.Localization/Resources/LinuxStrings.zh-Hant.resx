@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>已修剪</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年的字數</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>忘記您的授權金鑰？</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>前往客戶入口</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>沒有可用的最近更新</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>沒有可用的發行說明</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>新增您的 {0} API 金鑰以啟用選定的模式。</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>新增 API 金鑰</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>要下載本機模型嗎？</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>你還原的模式中有 {0} 個使用尚未下載的裝置端 AI 模型。</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下載</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>關閉</value>
+  </data>
 </root>

@@ -363,6 +363,7 @@ try
     var importedEventRaised = false;
     backupViewModel.Imported += (_, _) => importedEventRaised = true;
     await backupViewModel.ImportAsync();
+    Assert(backupViewModel.RestoredModeIds.Count == 0, "an import without modes named restored modes");
     Assert(importedEventRaised && !backupViewModel.CanConfirmImport
         && backupViewModel.OperationSummary.Contains("Imported settings: False", StringComparison.Ordinal),
         "confirmed import did not use the inspected/previewed snapshot or expose its summary");

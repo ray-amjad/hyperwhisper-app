@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Ingekort</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Woorden dit jaar</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Licentiesleutel vergeten?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Ga naar klantportaal</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Geen recente updates beschikbaar</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Geen opmerkingen uitgebracht beschikbaar</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versie {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Voeg je {0} API-sleutel toe om de geselecteerde modus in te schakelen.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>API-sleutel toevoegen</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Lokale modellen downloaden?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} van je herstelde modi gebruiken lokale AI-modellen die nog niet zijn gedownload.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Download alles</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Negeer</value>
+  </data>
 </root>

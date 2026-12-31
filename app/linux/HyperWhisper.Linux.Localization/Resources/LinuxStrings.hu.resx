@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Vágott</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Szavak ebben az évben</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Elfelejtetted a licenckulcsot?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Ugrás az ügyfél portálra</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Nincsenek elérhető legutóbbi frissítések</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Nincsenek kiadási megjegyzések</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Verzió {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Add hozzá a(z) {0} API kulcsodat, hogy engedélyezd a kiválasztott módot.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>API kulcs hozzáadása</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Letölti a helyi modelleket?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>A visszaállított módok közül {0} olyan helyi MI-modellt használ, amely még nincs letöltve.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Az összes letöltése</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Elvetés</value>
+  </data>
 </root>

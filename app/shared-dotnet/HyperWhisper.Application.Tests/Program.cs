@@ -45,6 +45,7 @@ try
     await ModeEditorPickerTests.RunAsync(new ModeRepository(pickerDatabase), Path.Combine(root, "mode-pickers"), path => new TestPaths(path));
     await LocalModelListTests.RunAsync();
     await CustomEndpointTestTests.RunAsync();
+    await HomeAccountTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "home-account"));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await HistoryEditTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "history-edit"));
     TrimmedPlaybackTests.Run(new HistoryRepository(database), new FakeHistoryPlayback(), Path.Combine(root, "trimmed-playback"));
@@ -1724,7 +1725,7 @@ try
     using (var archive = ZipFile.OpenRead(diagnosticsArchive))
         Assert(about.Status.Message.Contains("exported", StringComparison.OrdinalIgnoreCase)
             && archive.Entries.Select(entry => entry.FullName).Order().SequenceEqual(
-                new[] { "capabilities.json", "logs/events.jsonl", "system.json" }),
+                new[] { "capabilities.json", "logs/events.jsonl", "logs/hyperwhisper.log", "system.json" }),
             "about diagnostics did not enforce the exact archive allowlist");
 
     // #2391: the shell hands the head's real version (the one About shows) to backup export,

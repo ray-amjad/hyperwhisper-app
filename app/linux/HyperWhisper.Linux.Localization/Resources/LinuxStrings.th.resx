@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>ตัดแล้ว</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>คำในปีนี้</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>ลืมคีย์ลัทธิของคุณ?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>ไปที่พอร์ทัลลูกค้า</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>ไม่มีการอัปเดตล่าสุด</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>ไม่มีหมายเหตุการเปิดตัวที่พร้อมใช้งาน</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>เวอร์ชัน {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>เพิ่มคีย์ API {0} ของคุณเพื่อเปิดใช้โหมดที่เลือก</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>เพิ่มคีย์ API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>ดาวน์โหลดโมเดลในเครื่องหรือไม่?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>โหมดที่กู้คืนมา {0} โหมดใช้โมเดล AI บนอุปกรณ์ที่ยังไม่ได้ดาวน์โหลด</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>ดาวน์โหลดทั้งหมด</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>ปิด</value>
+  </data>
 </root>

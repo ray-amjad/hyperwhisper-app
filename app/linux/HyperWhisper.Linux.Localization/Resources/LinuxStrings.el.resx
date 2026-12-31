@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Περικομμένο</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Λέξεις φέτος</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Ξεχάσατε το κλειδί άδειας σας;</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Πηγαίνετε στην πύλη πελάτη</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Καμία πρόσφατη ενημέρωση διαθέσιμη</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Καμία σημείωση κυκλοφορίας διαθέσιμη</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Έκδοση {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Προσθέστε το κλειδί API {0} για να ενεργοποιήσετε τη λειτουργία που επιλέχθηκε.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Προσθήκη Κλειδιού API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Λήψη τοπικών μοντέλων;</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} από τις λειτουργίες που επαναφέρατε χρησιμοποιούν μοντέλα AI στη συσκευή τα οποία δεν έχουν ληφθεί ακόμη.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Λήψη όλων</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Παράβλεψη</value>
+  </data>
 </root>

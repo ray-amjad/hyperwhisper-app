@@ -52,11 +52,18 @@ public partial class ConfirmWindow : Window
         return window._result;
     }
 
-    private static async Task<bool> ShowAsync(Window owner, string title, string message, bool notice)
+    /// <summary>A prompt whose two buttons say what they do. Returns true for <paramref name="accept"/>.</summary>
+    public static Task<bool> ShowAsync(Window owner, string title, string message, string accept, string decline)
+        => ShowAsync(owner, title, message, notice: false, accept, decline);
+
+    private static async Task<bool> ShowAsync(Window owner, string title, string message, bool notice,
+        string? accept = null, string? decline = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
         var window = new ConfirmWindow { Title = title };
         if (window.FindControl<TextBlock>("ConfirmMessage") is { } body) body.Text = message;
+        if (accept is not null && window.FindControl<Button>("ConfirmYesButton") is { } acceptButton) acceptButton.Content = accept;
+        if (decline is not null && window.FindControl<Button>("ConfirmNoButton") is { } declineButton) declineButton.Content = decline;
         if (notice)
         {
             // OK + Information: one button, and it reads OK rather than Yes.

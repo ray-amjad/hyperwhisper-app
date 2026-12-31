@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Dipangkas</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Perkataan tahun ini</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Lupa kunci lesen anda?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Pergi ke portal pelanggan</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Tiada kemas kini terkini tersedia</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Tiada nota keluaran tersedia</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versi {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Tambah kunci API {0} anda untuk mendayakan mod yang dipilih.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Tambah Kunci API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Muat turun model tempatan?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} daripada mod yang anda pulihkan menggunakan model AI pada peranti yang belum dimuat turun.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Muat Turun Semua</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ketepikan</value>
+  </data>
 </root>

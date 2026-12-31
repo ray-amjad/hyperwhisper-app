@@ -99,6 +99,21 @@ public sealed partial class ModelLibraryViewModel
         RaiseCommands();
     }
 
+    /// <summary>
+    /// Downloads these models one after the other. The rows show the progress; a cancelled download
+    /// ends the rest, and a failed one does not.
+    /// </summary>
+    public async Task DownloadAsync(IReadOnlyList<ManagedModel> models)
+    {
+        ArgumentNullException.ThrowIfNull(models);
+        foreach (var model in models)
+        {
+            if (RowsFor(model).FirstOrDefault(row => !row.Installed) is not { IsDownloading: false } row) continue;
+            await DownloadAsync(row);
+            if (Status.ErrorCode == "models.cancelled") return;
+        }
+    }
+
     public void CancelDownload(ManagedModelViewModel? target)
     {
         if (target?.Model is { } model && _downloads.TryGetValue(model.Id, out var download)) download.Cancel();

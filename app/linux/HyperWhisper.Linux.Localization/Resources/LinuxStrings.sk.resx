@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Skrátený</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Slová tento rok</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zabudli ste kľúč licencie?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Prejsť na zákaznícky portál</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Žiadne nedávne aktualizácie dostupné</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Žiadne poznámky k vydaniu dostupné</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Verzia {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Ak chcete vybrať vybraný režim, pridajte svoj {0} API kľúč.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Pridať API kľúč</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Stiahnuť lokálne modely?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} z vašich obnovených režimov používa modely AI v zariadení, ktoré ešte nie sú stiahnuté.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Stiahnuť všetky</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Zavrieť</value>
+  </data>
 </root>

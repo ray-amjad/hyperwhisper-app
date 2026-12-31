@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Recortado</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Palabras este año</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>¿Olvidaste tu clave de licencia?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Ir al portal de clientes</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>No hay actualizaciones recientes disponibles</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>No hay notas de la versión disponibles</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versión {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Añade tu clave de API de {0} para habilitar el modo seleccionado.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Añadir clave de API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>¿Descargar los modelos locales?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} de los modos restaurados usan modelos de IA en el dispositivo que aún no se han descargado.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Descargar todos</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
 </root>

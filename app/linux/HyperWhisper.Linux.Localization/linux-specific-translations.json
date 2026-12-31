@@ -140,7 +140,10 @@
       "linux.storage.autoDelete.unit.days": "أيام",
       "linux.storage.autoDelete.nextCheck": "الفحص التالي: {0}",
       "linux.storage.autoDelete.nextCheck.now": "الفحص التالي: الآن",
-      "linux.history.audio.trimmed": "مقصوص"
+      "linux.history.audio.trimmed": "مقصوص",
+      "linux.home.updates.version": "الإصدار {0}",
+      "linux.home.apiKey.missing": "أضف مفتاح API {0} الخاص بك لتفعيل الوضع المحدد.",
+      "linux.backup.localDownload.message": "{0} من الأوضاع المستعادة تستخدم نماذج ذكاء اصطناعي على الجهاز لم يتم تنزيلها بعد."
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -281,7 +284,10 @@
       "linux.storage.autoDelete.unit.days": "Дни",
       "linux.storage.autoDelete.nextCheck": "Следваща проверка: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Следваща проверка: сега",
-      "linux.history.audio.trimmed": "Изрязан"
+      "linux.history.audio.trimmed": "Изрязан",
+      "linux.home.updates.version": "Версия {0}",
+      "linux.home.apiKey.missing": "Добавете вашия {0} API ключ, за да активирате избрания режим.",
+      "linux.backup.localDownload.message": "{0} от възстановените ви режими използват AI модели на устройството, които още не са изтеглени."
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -422,7 +428,10 @@
       "linux.storage.autoDelete.unit.days": "Dies",
       "linux.storage.autoDelete.nextCheck": "Propera comprovació: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Propera comprovació: ara",
-      "linux.history.audio.trimmed": "Retallat"
+      "linux.history.audio.trimmed": "Retallat",
+      "linux.home.updates.version": "Versió {0}",
+      "linux.home.apiKey.missing": "Afegiu la vostra clau API de {0} per activar el mode seleccionat.",
+      "linux.backup.localDownload.message": "{0} dels modes restaurats utilitzen models d'IA locals que encara no s'han baixat."
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -563,7 +572,10 @@
       "linux.storage.autoDelete.unit.days": "Dny",
       "linux.storage.autoDelete.nextCheck": "Další kontrola: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Další kontrola: nyní",
-      "linux.history.audio.trimmed": "Zkrácený"
+      "linux.history.audio.trimmed": "Zkrácený",
+      "linux.home.updates.version": "Verze {0}",
+      "linux.home.apiKey.missing": "Pridejte svuj API klic {0} pro povoleni vybraneho rezimu.",
+      "linux.backup.localDownload.message": "{0} z vašich obnovených režimů používá lokální modely AI, které zatím nejsou stažené."
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -704,7 +716,10 @@
       "linux.storage.autoDelete.unit.days": "Dage",
       "linux.storage.autoDelete.nextCheck": "Næste kontrol: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Næste kontrol: nu",
-      "linux.history.audio.trimmed": "Trimmet"
+      "linux.history.audio.trimmed": "Trimmet",
+      "linux.home.updates.version": "Version {0}",
+      "linux.home.apiKey.missing": "Tilføj din {0} API-nøgle for at aktivere den valgte tilstand.",
+      "linux.backup.localDownload.message": "{0} af dine gendannede tilstande bruger AI-modeller på enheden, som endnu ikke er downloadet."
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -845,7 +860,10 @@
       "linux.storage.autoDelete.unit.days": "Tage",
       "linux.storage.autoDelete.nextCheck": "Nächste Prüfung: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Nächste Prüfung: jetzt",
-      "linux.history.audio.trimmed": "Gekürzt"
+      "linux.history.audio.trimmed": "Gekürzt",
+      "linux.home.updates.version": "Version {0}",
+      "linux.home.apiKey.missing": "Fügen Sie Ihren API-Schlüssel {0} hinzu, um den ausgewählten Modus zu aktivieren.",
+      "linux.backup.localDownload.message": "{0} Ihrer wiederhergestellten Modi verwenden lokale KI-Modelle, die noch nicht heruntergeladen sind."
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -986,7 +1004,10 @@
       "linux.storage.autoDelete.unit.days": "Ημέρες",
       "linux.storage.autoDelete.nextCheck": "Επόμενος έλεγχος: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Επόμενος έλεγχος: τώρα",
-      "linux.history.audio.trimmed": "Περικομμένο"
+      "linux.history.audio.trimmed": "Περικομμένο",
+      "linux.home.updates.version": "Έκδοση {0}",
+      "linux.home.apiKey.missing": "Προσθέστε το κλειδί API {0} για να ενεργοποιήσετε τη λειτουργία που επιλέχθηκε.",
+      "linux.backup.localDownload.message": "{0} από τις λειτουργίες που επαναφέρατε χρησιμοποιούν μοντέλα AI στη συσκευή τα οποία δεν έχουν ληφθεί ακόμη."
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -1127,7 +1148,10 @@
       "linux.storage.autoDelete.unit.days": "Días",
       "linux.storage.autoDelete.nextCheck": "Próxima comprobación: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Próxima comprobación: ahora",
-      "linux.history.audio.trimmed": "Recortado"
+      "linux.history.audio.trimmed": "Recortado",
+      "linux.home.updates.version": "Versión {0}",
+      "linux.home.apiKey.missing": "Añade tu clave de API de {0} para habilitar el modo seleccionado.",
+      "linux.backup.localDownload.message": "{0} de los modos restaurados usan modelos de IA en el dispositivo que aún no se han descargado."
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1268,7 +1292,10 @@
       "linux.storage.autoDelete.unit.days": "Päeva",
       "linux.storage.autoDelete.nextCheck": "Järgmine kontroll: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Järgmine kontroll: kohe",
-      "linux.history.audio.trimmed": "Kärbitud"
+      "linux.history.audio.trimmed": "Kärbitud",
+      "linux.home.updates.version": "Versioon {0}",
+      "linux.home.apiKey.missing": "Lisa oma {0} API võti, et lubada valitud režiim.",
+      "linux.backup.localDownload.message": "{0} taastatud režiimi kasutavad seadmesisese tehisintellekti mudeleid, mida pole veel alla laaditud."
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1409,7 +1436,10 @@
       "linux.storage.autoDelete.unit.days": "Päivät",
       "linux.storage.autoDelete.nextCheck": "Seuraava tarkistus: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Seuraava tarkistus: nyt",
-      "linux.history.audio.trimmed": "Leikattu"
+      "linux.history.audio.trimmed": "Leikattu",
+      "linux.home.updates.version": "Versio {0}",
+      "linux.home.apiKey.missing": "Lisää {0} API-avain ottaaksesi valitun tilan käyttöön.",
+      "linux.backup.localDownload.message": "{0} palautetuista tiloistasi käyttää laitteessa toimivia tekoälymalleja, joita ei ole vielä ladattu."
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1550,7 +1580,10 @@
       "linux.storage.autoDelete.unit.days": "Jours",
       "linux.storage.autoDelete.nextCheck": "Prochaine vérification : {0}",
       "linux.storage.autoDelete.nextCheck.now": "Prochaine vérification : maintenant",
-      "linux.history.audio.trimmed": "Raccourci"
+      "linux.history.audio.trimmed": "Raccourci",
+      "linux.home.updates.version": "Version {0}",
+      "linux.home.apiKey.missing": "Ajoutez votre clé API {0} pour activer le mode sélectionné.",
+      "linux.backup.localDownload.message": "{0} de vos modes restaurés utilisent des modèles d'IA sur l'appareil qui ne sont pas encore téléchargés."
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1691,7 +1724,10 @@
       "linux.storage.autoDelete.unit.days": "ימים",
       "linux.storage.autoDelete.nextCheck": "הבדיקה הבאה: {0}",
       "linux.storage.autoDelete.nextCheck.now": "הבדיקה הבאה: עכשיו",
-      "linux.history.audio.trimmed": "חתוך"
+      "linux.history.audio.trimmed": "חתוך",
+      "linux.home.updates.version": "גרסה {0}",
+      "linux.home.apiKey.missing": "הוסף את מפתח ה-API שלך ל-{0} כדי לאפשר את המצב הנבחר.",
+      "linux.backup.localDownload.message": "{0} מהמצבים ששוחזרו משתמשים במודלי AI מקומיים שטרם הורדו."
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1832,7 +1868,10 @@
       "linux.storage.autoDelete.unit.days": "दिन",
       "linux.storage.autoDelete.nextCheck": "अगली जाँच: {0}",
       "linux.storage.autoDelete.nextCheck.now": "अगली जाँच: अभी",
-      "linux.history.audio.trimmed": "ट्रिम किया गया"
+      "linux.history.audio.trimmed": "ट्रिम किया गया",
+      "linux.home.updates.version": "संस्करण {0}",
+      "linux.home.apiKey.missing": "चयनित मोड सक्षम करने के लिए अपनी {0} API कुंजी जोड़ें।",
+      "linux.backup.localDownload.message": "आपके पुनर्स्थापित किए गए {0} मोड ऐसे ऑन-डिवाइस AI मॉडल का उपयोग करते हैं जो अभी डाउनलोड नहीं हुए हैं।"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1973,7 +2012,10 @@
       "linux.storage.autoDelete.unit.days": "Dana",
       "linux.storage.autoDelete.nextCheck": "Sljedeća provjera: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Sljedeća provjera: sada",
-      "linux.history.audio.trimmed": "Skraćeno"
+      "linux.history.audio.trimmed": "Skraćeno",
+      "linux.home.updates.version": "Verzija {0}",
+      "linux.home.apiKey.missing": "Dodajte svoj {0} API ključ kako biste omogućili odabrani način.",
+      "linux.backup.localDownload.message": "{0} vaših vraćenih načina rada koristi AI modele na uređaju koji još nisu preuzeti."
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -2114,7 +2156,10 @@
       "linux.storage.autoDelete.unit.days": "Nap",
       "linux.storage.autoDelete.nextCheck": "Következő ellenőrzés: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Következő ellenőrzés: most",
-      "linux.history.audio.trimmed": "Vágott"
+      "linux.history.audio.trimmed": "Vágott",
+      "linux.home.updates.version": "Verzió {0}",
+      "linux.home.apiKey.missing": "Add hozzá a(z) {0} API kulcsodat, hogy engedélyezd a kiválasztott módot.",
+      "linux.backup.localDownload.message": "A visszaállított módok közül {0} olyan helyi MI-modellt használ, amely még nincs letöltve."
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -2255,7 +2300,10 @@
       "linux.storage.autoDelete.unit.days": "Hari",
       "linux.storage.autoDelete.nextCheck": "Pemeriksaan berikutnya: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Pemeriksaan berikutnya: sekarang",
-      "linux.history.audio.trimmed": "Dipangkas"
+      "linux.history.audio.trimmed": "Dipangkas",
+      "linux.home.updates.version": "Versi {0}",
+      "linux.home.apiKey.missing": "Tambahkan kunci API {0} Anda untuk mengaktifkan mode yang dipilih.",
+      "linux.backup.localDownload.message": "{0} mode yang Anda pulihkan menggunakan model AI di perangkat yang belum diunduh."
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -2396,7 +2444,10 @@
       "linux.storage.autoDelete.unit.days": "Dagar",
       "linux.storage.autoDelete.nextCheck": "Næsta athugun: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Næsta athugun: núna",
-      "linux.history.audio.trimmed": "Klippt"
+      "linux.history.audio.trimmed": "Klippt",
+      "linux.home.updates.version": "Útgáfa {0}",
+      "linux.home.apiKey.missing": "Bættu við {0} API lykilnum þínum til að virkja valinn ham.",
+      "linux.backup.localDownload.message": "{0} af endurheimtu hömunum þínum nota gervigreindarlíkön í tækinu sem hafa ekki verið sótt."
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2537,7 +2588,10 @@
       "linux.storage.autoDelete.unit.days": "Giorni",
       "linux.storage.autoDelete.nextCheck": "Prossimo controllo: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Prossimo controllo: ora",
-      "linux.history.audio.trimmed": "Ritagliato"
+      "linux.history.audio.trimmed": "Ritagliato",
+      "linux.home.updates.version": "Versione {0}",
+      "linux.home.apiKey.missing": "Aggiungi la tua chiave API {0} per abilitare la modalità selezionata.",
+      "linux.backup.localDownload.message": "{0} delle modalità ripristinate usano modelli IA su dispositivo non ancora scaricati."
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2678,7 +2732,10 @@
       "linux.storage.autoDelete.unit.days": "日",
       "linux.storage.autoDelete.nextCheck": "次回のチェック: {0}",
       "linux.storage.autoDelete.nextCheck.now": "次回のチェック: 今すぐ",
-      "linux.history.audio.trimmed": "トリミング済み"
+      "linux.history.audio.trimmed": "トリミング済み",
+      "linux.home.updates.version": "バージョン {0}",
+      "linux.home.apiKey.missing": "{0}のAPIキーを追加して選択したモードを有効にしてください。",
+      "linux.backup.localDownload.message": "復元したモードのうち {0} 個は、まだダウンロードされていないオンデバイス AI モデルを使用します。"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2819,7 +2876,10 @@
       "linux.storage.autoDelete.unit.days": "일",
       "linux.storage.autoDelete.nextCheck": "다음 확인: {0}",
       "linux.storage.autoDelete.nextCheck.now": "다음 확인: 지금",
-      "linux.history.audio.trimmed": "트리밍됨"
+      "linux.history.audio.trimmed": "트리밍됨",
+      "linux.home.updates.version": "버전 {0}",
+      "linux.home.apiKey.missing": "선택한 모드를 활성화하려면 {0} API 키를 추가하세요.",
+      "linux.backup.localDownload.message": "복원된 모드 중 {0}개가 아직 다운로드되지 않은 온디바이스 AI 모델을 사용합니다."
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2960,7 +3020,10 @@
       "linux.storage.autoDelete.unit.days": "Dienos",
       "linux.storage.autoDelete.nextCheck": "Kitas patikrinimas: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Kitas patikrinimas: dabar",
-      "linux.history.audio.trimmed": "Apkarpyta"
+      "linux.history.audio.trimmed": "Apkarpyta",
+      "linux.home.updates.version": "Versija {0}",
+      "linux.home.apiKey.missing": "Pridėkite savo {0} API raktą, kad suaktyvintumėte pasirinktą režimą.",
+      "linux.backup.localDownload.message": "{0} iš jūsų atkurtų režimų naudoja įrenginyje veikiančius DI modelius, kurie dar neatsisiųsti."
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -3101,7 +3164,10 @@
       "linux.storage.autoDelete.unit.days": "Dienas",
       "linux.storage.autoDelete.nextCheck": "Nākamā pārbaude: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Nākamā pārbaude: tagad",
-      "linux.history.audio.trimmed": "Apgriezts"
+      "linux.history.audio.trimmed": "Apgriezts",
+      "linux.home.updates.version": "Versija {0}",
+      "linux.home.apiKey.missing": "Pievienojiet savu {0} API atslēgu, lai iespējotu atlasīto režīmu.",
+      "linux.backup.localDownload.message": "{0} no atjaunotajiem režīmiem izmanto ierīcē darbināmus AI modeļus, kas vēl nav lejupielādēti."
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -3242,7 +3308,10 @@
       "linux.storage.autoDelete.unit.days": "Hari",
       "linux.storage.autoDelete.nextCheck": "Semakan seterusnya: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Semakan seterusnya: sekarang",
-      "linux.history.audio.trimmed": "Dipangkas"
+      "linux.history.audio.trimmed": "Dipangkas",
+      "linux.home.updates.version": "Versi {0}",
+      "linux.home.apiKey.missing": "Tambah kunci API {0} anda untuk mendayakan mod yang dipilih.",
+      "linux.backup.localDownload.message": "{0} daripada mod yang anda pulihkan menggunakan model AI pada peranti yang belum dimuat turun."
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -3383,7 +3452,10 @@
       "linux.storage.autoDelete.unit.days": "Dager",
       "linux.storage.autoDelete.nextCheck": "Neste kontroll: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Neste kontroll: nå",
-      "linux.history.audio.trimmed": "Trimmet"
+      "linux.history.audio.trimmed": "Trimmet",
+      "linux.home.updates.version": "Versjon {0}",
+      "linux.home.apiKey.missing": "Legg til din {0} API-nøkkel for å aktivere valgt modus.",
+      "linux.backup.localDownload.message": "{0} av modusene du gjenopprettet, bruker lokale AI-modeller som ikke er lastet ned ennå."
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -3524,7 +3596,10 @@
       "linux.storage.autoDelete.unit.days": "Dagen",
       "linux.storage.autoDelete.nextCheck": "Volgende controle: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Volgende controle: nu",
-      "linux.history.audio.trimmed": "Ingekort"
+      "linux.history.audio.trimmed": "Ingekort",
+      "linux.home.updates.version": "Versie {0}",
+      "linux.home.apiKey.missing": "Voeg je {0} API-sleutel toe om de geselecteerde modus in te schakelen.",
+      "linux.backup.localDownload.message": "{0} van je herstelde modi gebruiken lokale AI-modellen die nog niet zijn gedownload."
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -3665,7 +3740,10 @@
       "linux.storage.autoDelete.unit.days": "Dni",
       "linux.storage.autoDelete.nextCheck": "Następne sprawdzenie: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Następne sprawdzenie: teraz",
-      "linux.history.audio.trimmed": "Przycięte"
+      "linux.history.audio.trimmed": "Przycięte",
+      "linux.home.updates.version": "Wersja {0}",
+      "linux.home.apiKey.missing": "Dodaj {0} klucz API, aby włączyć wybrany tryb.",
+      "linux.backup.localDownload.message": "{0} przywróconych trybów korzysta z modeli AI działających na urządzeniu, które nie zostały jeszcze pobrane."
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3806,7 +3884,10 @@
       "linux.storage.autoDelete.unit.days": "Dias",
       "linux.storage.autoDelete.nextCheck": "Próxima verificação: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Próxima verificação: agora",
-      "linux.history.audio.trimmed": "Cortado"
+      "linux.history.audio.trimmed": "Cortado",
+      "linux.home.updates.version": "Versão {0}",
+      "linux.home.apiKey.missing": "Adicione sua chave de API {0} para ativar o modo selecionado.",
+      "linux.backup.localDownload.message": "{0} dos modos restaurados usam modelos de IA no dispositivo que ainda não foram transferidos."
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3947,7 +4028,10 @@
       "linux.storage.autoDelete.unit.days": "Zile",
       "linux.storage.autoDelete.nextCheck": "Următoarea verificare: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Următoarea verificare: acum",
-      "linux.history.audio.trimmed": "Scurtat"
+      "linux.history.audio.trimmed": "Scurtat",
+      "linux.home.updates.version": "Versiunea {0}",
+      "linux.home.apiKey.missing": "Adăugați cheia API {0} pentru a activa modul selectat.",
+      "linux.backup.localDownload.message": "{0} dintre modurile restaurate folosesc modele AI locale care nu sunt încă descărcate."
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -4088,7 +4172,10 @@
       "linux.storage.autoDelete.unit.days": "Дни",
       "linux.storage.autoDelete.nextCheck": "Следующая проверка: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Следующая проверка: сейчас",
-      "linux.history.audio.trimmed": "Обрезанный"
+      "linux.history.audio.trimmed": "Обрезанный",
+      "linux.home.updates.version": "Версия {0}",
+      "linux.home.apiKey.missing": "Добавьте ключ API {0} для включения выбранного режима.",
+      "linux.backup.localDownload.message": "Восстановленных режимов, использующих локальные ИИ-модели, которые ещё не загружены: {0}."
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -4229,7 +4316,10 @@
       "linux.storage.autoDelete.unit.days": "Dni",
       "linux.storage.autoDelete.nextCheck": "Ďalšia kontrola: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Ďalšia kontrola: teraz",
-      "linux.history.audio.trimmed": "Skrátený"
+      "linux.history.audio.trimmed": "Skrátený",
+      "linux.home.updates.version": "Verzia {0}",
+      "linux.home.apiKey.missing": "Ak chcete vybrať vybraný režim, pridajte svoj {0} API kľúč.",
+      "linux.backup.localDownload.message": "{0} z vašich obnovených režimov používa modely AI v zariadení, ktoré ešte nie sú stiahnuté."
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -4370,7 +4460,10 @@
       "linux.storage.autoDelete.unit.days": "Dni",
       "linux.storage.autoDelete.nextCheck": "Naslednje preverjanje: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Naslednje preverjanje: zdaj",
-      "linux.history.audio.trimmed": "Skrajšano"
+      "linux.history.audio.trimmed": "Skrajšano",
+      "linux.home.updates.version": "Različica {0}",
+      "linux.home.apiKey.missing": "Dodaj svoj {0} API ključ za omogočanje izbranega načina.",
+      "linux.backup.localDownload.message": "{0} obnovljenih načinov uporablja modele umetne inteligence v napravi, ki še niso preneseni."
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -4511,7 +4604,10 @@
       "linux.storage.autoDelete.unit.days": "Дана",
       "linux.storage.autoDelete.nextCheck": "Следећа провера: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Следећа провера: сада",
-      "linux.history.audio.trimmed": "Скраћено"
+      "linux.history.audio.trimmed": "Скраћено",
+      "linux.home.updates.version": "Верзија {0}",
+      "linux.home.apiKey.missing": "Додај свој {0} API кључ да омогућиш изабрани режим.",
+      "linux.backup.localDownload.message": "{0} vaših vraćenih režima koristi AI modele na uređaju koji još nisu preuzeti."
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -4652,7 +4748,10 @@
       "linux.storage.autoDelete.unit.days": "Dagar",
       "linux.storage.autoDelete.nextCheck": "Nästa kontroll: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Nästa kontroll: nu",
-      "linux.history.audio.trimmed": "Trimmad"
+      "linux.history.audio.trimmed": "Trimmad",
+      "linux.home.updates.version": "Version {0}",
+      "linux.home.apiKey.missing": "Lägg till din {0} API-nyckel för att aktivera det valda läget.",
+      "linux.backup.localDownload.message": "{0} av dina återställda lägen använder lokala AI-modeller som inte har hämtats än."
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -4793,7 +4892,10 @@
       "linux.storage.autoDelete.unit.days": "วัน",
       "linux.storage.autoDelete.nextCheck": "ตรวจสอบครั้งถัดไป: {0}",
       "linux.storage.autoDelete.nextCheck.now": "ตรวจสอบครั้งถัดไป: ตอนนี้",
-      "linux.history.audio.trimmed": "ตัดแล้ว"
+      "linux.history.audio.trimmed": "ตัดแล้ว",
+      "linux.home.updates.version": "เวอร์ชัน {0}",
+      "linux.home.apiKey.missing": "เพิ่มคีย์ API {0} ของคุณเพื่อเปิดใช้โหมดที่เลือก",
+      "linux.backup.localDownload.message": "โหมดที่กู้คืนมา {0} โหมดใช้โมเดล AI บนอุปกรณ์ที่ยังไม่ได้ดาวน์โหลด"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -4934,7 +5036,10 @@
       "linux.storage.autoDelete.unit.days": "Günler",
       "linux.storage.autoDelete.nextCheck": "Sonraki kontrol: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Sonraki kontrol: şimdi",
-      "linux.history.audio.trimmed": "Kırpılmış"
+      "linux.history.audio.trimmed": "Kırpılmış",
+      "linux.home.updates.version": "Sürüm {0}",
+      "linux.home.apiKey.missing": "Seçilen modu etkinleştirmek için {0} API anahtarınızı ekleyin.",
+      "linux.backup.localDownload.message": "Geri yüklenen modlarınızdan {0} tanesi henüz indirilmemiş, cihaz üzerinde çalışan yapay zeka modellerini kullanıyor."
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -5075,7 +5180,10 @@
       "linux.storage.autoDelete.unit.days": "Днів",
       "linux.storage.autoDelete.nextCheck": "Наступна перевірка: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Наступна перевірка: зараз",
-      "linux.history.audio.trimmed": "Обрізаний"
+      "linux.history.audio.trimmed": "Обрізаний",
+      "linux.home.updates.version": "Версія {0}",
+      "linux.home.apiKey.missing": "Додайте свій API ключ {0} для увімкнення обраного режиму.",
+      "linux.backup.localDownload.message": "{0} з ваших відновлених режимів використовують локальні моделі ШІ, які ще не завантажено."
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -5216,7 +5324,10 @@
       "linux.storage.autoDelete.unit.days": "Ngày",
       "linux.storage.autoDelete.nextCheck": "Lần kiểm tra tiếp theo: {0}",
       "linux.storage.autoDelete.nextCheck.now": "Lần kiểm tra tiếp theo: ngay bây giờ",
-      "linux.history.audio.trimmed": "Đã cắt"
+      "linux.history.audio.trimmed": "Đã cắt",
+      "linux.home.updates.version": "Phiên bản {0}",
+      "linux.home.apiKey.missing": "Thêm khóa API {0} của bạn để bật chế độ được chọn.",
+      "linux.backup.localDownload.message": "{0} chế độ đã khôi phục của bạn dùng mô hình AI trên thiết bị nhưng chưa được tải xuống."
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -5357,7 +5468,10 @@
       "linux.storage.autoDelete.unit.days": "天",
       "linux.storage.autoDelete.nextCheck": "下次检查：{0}",
       "linux.storage.autoDelete.nextCheck.now": "下次检查：现在",
-      "linux.history.audio.trimmed": "已修剪"
+      "linux.history.audio.trimmed": "已修剪",
+      "linux.home.updates.version": "版本 {0}",
+      "linux.home.apiKey.missing": "添加你的 {0} API 密钥以启用所选模式。",
+      "linux.backup.localDownload.message": "在已恢复的模式中，有 {0} 个使用了尚未下载的设备端 AI 模型。"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -5498,7 +5612,10 @@
       "linux.storage.autoDelete.unit.days": "天",
       "linux.storage.autoDelete.nextCheck": "下次檢查：{0}",
       "linux.storage.autoDelete.nextCheck.now": "下次檢查：現在",
-      "linux.history.audio.trimmed": "已修剪"
+      "linux.history.audio.trimmed": "已修剪",
+      "linux.home.updates.version": "版本 {0}",
+      "linux.home.apiKey.missing": "新增您的 {0} API 金鑰以啟用選定的模式。",
+      "linux.backup.localDownload.message": "你還原的模式中有 {0} 個使用尚未下載的裝置端 AI 模型。"
     }
   }
 }

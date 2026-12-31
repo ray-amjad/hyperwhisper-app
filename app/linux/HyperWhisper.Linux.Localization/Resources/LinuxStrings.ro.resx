@@ -505,4 +505,40 @@
   <data name="linux.history.audio.trimmed" xml:space="preserve">
     <value>Scurtat</value>
   </data>
+  <data name="linux.home.stats.wordsThisYear" xml:space="preserve">
+    <value>Cuvinte în acest an</value>
+  </data>
+  <data name="linux.settings.license.recovery.prompt" xml:space="preserve">
+    <value>Ați uitat cheia de licență?</value>
+  </data>
+  <data name="linux.settings.license.recovery.button" xml:space="preserve">
+    <value>Accesați portalul clienților</value>
+  </data>
+  <data name="linux.home.updates.empty" xml:space="preserve">
+    <value>Nicio actualizare recentă disponibilă</value>
+  </data>
+  <data name="linux.home.updates.noNotes" xml:space="preserve">
+    <value>Nicio notă de lansare disponibilă</value>
+  </data>
+  <data name="linux.home.updates.version" xml:space="preserve">
+    <value>Versiunea {0}</value>
+  </data>
+  <data name="linux.home.apiKey.missing" xml:space="preserve">
+    <value>Adăugați cheia API {0} pentru a activa modul selectat.</value>
+  </data>
+  <data name="linux.home.apiKey.add" xml:space="preserve">
+    <value>Adăugați cheia API</value>
+  </data>
+  <data name="linux.backup.localDownload.title" xml:space="preserve">
+    <value>Descarci modelele locale?</value>
+  </data>
+  <data name="linux.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dintre modurile restaurate folosesc modele AI locale care nu sunt încă descărcate.</value>
+  </data>
+  <data name="linux.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Descarcă toate</value>
+  </data>
+  <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignoră</value>
+  </data>
 </root>
