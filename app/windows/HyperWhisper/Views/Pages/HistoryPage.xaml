@@ -38,6 +38,32 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- The outlined buttons beside and under the text. -->
+        <Style x:Key="DetailActionButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Page.InputBindings>
@@ -234,9 +260,9 @@
                         <MenuItem Header="{loc:Loc common.copy}" Command="{Binding CopyTextCommand}" InputGestureText="Ctrl+C"/>
                         <Separator/>
                         <MenuItem Header="{loc:Loc common.retry}" Command="{Binding RetryTranscriptCommand}" InputGestureText="Ctrl+R"
-                                  IsEnabled="{Binding SelectedTranscript.IsRetrying, Converter={StaticResource InverseBool}}"/>
+                                  IsEnabled="{Binding SelectedTranscript.CanRetryNow, FallbackValue=False}"/>
                         <MenuItem Header="{loc:Loc history.context.retryWith}" ItemsSource="{Binding AvailableModes}"
-                                  IsEnabled="{Binding SelectedTranscript.IsRetrying, Converter={StaticResource InverseBool}}">
+                                  IsEnabled="{Binding SelectedTranscript.CanTranscribeAgain, FallbackValue=False}">
                             <MenuItem.ItemTemplate>
                                 <DataTemplate>
                                     <!-- The third mode-name site on this page, and the same
@@ -261,6 +287,9 @@
                                 </Style>
                             </MenuItem.ItemContainerStyle>
                         </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="{loc:Loc settings.storage.showFolder.button}" Command="{Binding ShowInFolderCommand}"
+                                  IsEnabled="{Binding SelectedTranscript.HasAudio, FallbackValue=False}"/>
                         <Separator/>
                         <MenuItem Header="{loc:Loc common.delete}" Command="{Binding DeleteSelectedCommand}" InputGestureText="Del"/>
                     </ContextMenu>
@@ -427,17 +456,56 @@
                 </Border>
 
                 <!-- Transcript Text -->
-                <ScrollViewer Grid.Row="1" Padding="24,16" VerticalScrollBarVisibility="Auto">
-                    <TextBox Text="{Binding CurrentDisplayText, Mode=OneWay}"
-                             IsReadOnly="True"
+                <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Edit / Done -->
+                    <Button Grid.Row="0" HorizontalAlignment="Right" Margin="24,12,24,0"
+                            Command="{Binding ToggleTextEditCommand}"
+                            Visibility="{Binding CanEditText, Converter={StaticResource BoolToVisibility}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DetailActionButtonStyle}">
+                                <Setter Property="Content" Value="{loc:Loc common.edit}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditingText}" Value="True">
+                                        <Setter Property="Content" Value="{loc:Loc common.done}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <ScrollViewer Grid.Row="1" Padding="24,16" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsEditingText, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                        <TextBox Text="{Binding CurrentDisplayText, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 FontSize="14"
+                                 FontFamily="{Binding ShowRawText, Converter={StaticResource BoolToFontFamilyConverter}, FallbackValue=Segoe UI}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 VerticalAlignment="Top"/>
+                    </ScrollViewer>
+
+                    <TextBox x:Name="TextEditBox" Grid.Row="1" Margin="24,12,24,16" Padding="8"
+                             Text="{Binding EditedText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Visibility="{Binding IsEditingText, Converter={StaticResource BoolToVisibility}}"
+                             IsVisibleChanged="TextEditBox_IsVisibleChanged"
+                             KeyDown="TextEditBox_KeyDown"
+                             AcceptsReturn="True"
                              TextWrapping="Wrap"
-                             BorderThickness="0"
-                             Background="Transparent"
+                             VerticalScrollBarVisibility="Auto"
+                             VerticalContentAlignment="Top"
+                             BorderThickness="1"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             Background="{DynamicResource InputBackgroundBrush}"
                              FontSize="14"
-                             FontFamily="{Binding ShowRawText, Converter={StaticResource BoolToFontFamilyConverter}, FallbackValue=Segoe UI}"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
-                             VerticalAlignment="Top"/>
-                </ScrollViewer>
+                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </Grid>
 
                 <!-- Audio Player Section -->
                 <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
@@ -446,6 +514,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
@@ -485,6 +554,19 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                             <Run Text="{Binding FormattedPosition, Mode=OneWay}"/> / <Run Text="{Binding FormattedDuration, Mode=OneWay}"/>
                         </TextBlock>
+
+                        <!-- With or without its silence, when a transcription removed some -->
+                        <CheckBox Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center"
+                                  Content="{loc:Loc history.audio.trimmed}"
+                                  IsChecked="{Binding PlayTrimmedAudio}"
+                                  Visibility="{Binding SelectedTranscript.HasTrimmedAudio, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}">
+                            <CheckBox.ToolTip>
+                                <ToolTip>
+                                    <TextBlock Text="{loc:Loc settings.sound.vad.info}" TextWrapping="Wrap" MaxWidth="360"/>
+                                </ToolTip>
+                            </CheckBox.ToolTip>
+                        </CheckBox>
                     </Grid>
                 </Border>
 
@@ -508,7 +590,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Left Actions -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <WrapPanel Grid.Column="0">
                             <!-- Copy Button -->
                             <Button Command="{Binding CopyTextCommand}"
                                     Foreground="{DynamicResource TextPrimaryBrush}"
@@ -570,6 +652,7 @@
 
                             <!-- Raw/Processed Toggle -->
                             <Button Command="{Binding ToggleRawTextCommand}"
+                                    IsEnabled="{Binding CanChangeTextView}"
                                     Visibility="{Binding SelectedTranscript.HasRawText, Converter={StaticResource BoolToVisibility}}"
                                     Foreground="{DynamicResource TextPrimaryBrush}"
                                     Padding="12,6" Margin="0,0,8,0" Cursor="Hand">
@@ -602,7 +685,13 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
-                        </StackPanel>
+
+                            <!-- Show in Explorer -->
+                            <Button Content="{loc:Loc settings.storage.showFolder.button}"
+                                    Command="{Binding ShowInFolderCommand}"
+                                    Visibility="{Binding SelectedTranscript.HasAudio, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                                    Style="{StaticResource DetailActionButtonStyle}" Margin="0,0,8,0"/>
+                        </WrapPanel>
 
                         <!-- Delete Button (Right aligned) -->
                         <Button Grid.Column="1" Content="{loc:Loc common.delete}"

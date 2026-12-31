@@ -2849,4 +2849,13 @@ Později jej můžete znovu stáhnout.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Nelze opakovat: Zvukovy soubor nenalezen</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Zkrácený</value>
+  </data>
 </root>

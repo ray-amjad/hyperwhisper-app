@@ -2849,4 +2849,13 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Impossible de relancer : fichier audio introuvable</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Raccourci</value>
+  </data>
 </root>

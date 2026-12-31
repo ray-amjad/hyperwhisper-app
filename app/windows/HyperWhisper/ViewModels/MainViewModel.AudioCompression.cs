@@ -65,31 +65,4 @@ public partial class MainViewModel
             LoggingService.Warn($"Background audio compression failed: {ex.Message}");
         }
     }
-
-    /// <summary>
-    /// For a file job cancelled while its compression ran and whose row is already gone:
-    /// once the encode ends, deletes the M4A it wrote (if any) and the WAV (if the encode
-    /// failed and so kept it). The row's own delete could do neither: the encoder held the
-    /// WAV open and the row never named the M4A. Never throws.
-    /// </summary>
-    internal static async Task DeleteRecordingAfterCompressionAsync(
-        Task<string?> compression,
-        string wavPath,
-        Action<string> deleteAudio)
-    {
-        try
-        {
-            var compressedPath = await compression.ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(compressedPath))
-            {
-                deleteAudio(compressedPath);
-            }
-
-            deleteAudio(wavPath);
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Warn($"MainViewModel: Cleanup after a cancelled compression failed: {ex.Message}");
-        }
-    }
 }

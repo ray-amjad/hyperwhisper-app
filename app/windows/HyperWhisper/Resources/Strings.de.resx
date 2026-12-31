@@ -2849,4 +2849,13 @@ Sie können es später erneut herunterladen.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Wiederholen nicht möglich: Audiodatei nicht gefunden</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Erledigt</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Gekürzt</value>
+  </data>
 </root>

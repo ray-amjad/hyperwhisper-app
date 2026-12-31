@@ -2849,4 +2849,13 @@ Du kan downloade den igen senere.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Kan ikke prøve igen: Lydfil ikke fundet</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Færdig</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Trimmet</value>
+  </data>
 </root>

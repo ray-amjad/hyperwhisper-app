@@ -26,7 +26,7 @@ namespace HyperWhisper.Services;
 /// 3. HistoryViewModel calls Search() to display filtered results
 /// 4. User actions trigger Delete/Retry operations
 /// </summary>
-public class HistoryService
+public partial class HistoryService
 {
 
     // =========================================================================
@@ -676,6 +676,7 @@ public class HistoryService
             // pending store, without touching the database (it may still be locked).
             if (Pending.Get(transcript.Id) is { } pending)
             {
+                transcript.TrimmedAudioFilePath ??= pending.TrimmedAudioFilePath;
                 if (keepLiveAudioPath)
                     KeepLiveAudioPath(transcript, pending.AudioFilePath);
 
@@ -699,6 +700,9 @@ public class HistoryService
 
                     if (keepLiveAudioPath)
                         KeepLiveAudioPath(transcript, existing.AudioFilePath);
+                    // Set in the background once the job has ended (SaveTrimmedCopy). A caller
+                    // that read the row earlier must not lose it.
+                    transcript.TrimmedAudioFilePath ??= existing.TrimmedAudioFilePath;
 
                     context.Entry(existing).CurrentValues.SetValues(transcript);
                     // The save that stores the final text also retires the recording ID.

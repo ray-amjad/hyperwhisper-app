@@ -2849,4 +2849,13 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Tidak dapat mencoba lagi: File audio tidak ditemukan</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Dipangkas</value>
+  </data>
 </root>

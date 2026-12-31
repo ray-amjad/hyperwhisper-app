@@ -280,6 +280,15 @@ public class AudioPlaybackService : IDisposable
         _positionTimer.Start();
     }
 
+    /// <summary>
+    /// Stops and closes the loaded file. Windows refuses to delete a file that is still open.
+    /// </summary>
+    public void Unload()
+    {
+        Stop();
+        Cleanup();
+    }
+
     private void StopPositionTimer()
     {
         _positionTimer?.Stop();

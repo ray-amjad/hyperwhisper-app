@@ -87,6 +87,9 @@ NuGet packages — all **MIT** unless noted:
 | Package | License | Author |
 |---|---|---|
 | NAudio | MIT | Mark Heath |
+| NVorbis | MIT | Andrew Ward |
+| Concentus | BSD-3-Clause | Logan Stromberg; Xiph.Org Foundation, Skype and others (Opus) |
+| Concentus.Oggfile | MIT | Logan Stromberg |
 | Whisper.net (+ Runtime, Runtime.NoAvx, Runtime.Vulkan) | MIT | Sandro Hawke / const-me upstream |
 | LLamaSharp (+ Backend.Cpu, Backend.Cuda12) | MIT | SciSharp / LLamaSharp contributors |
 | System.Management | MIT | Microsoft |

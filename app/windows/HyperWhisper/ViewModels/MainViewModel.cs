@@ -54,13 +54,6 @@ public partial class MainViewModel : ViewModelBase
     private volatile RecordingDurationGuard? _durationGuard;
     private CancellationTokenSource? _activeTranscriptionCts;
 
-    /// <summary>
-    /// True while the transcription behind <see cref="_activeTranscriptionCts"/> came
-    /// from a file on disk rather than the microphone. The generic cancel paths cannot
-    /// tell the two apart from <see cref="IsTranscribing"/> alone, and they have to,
-    /// because they name what was cancelled (issue #506).
-    /// </summary>
-    private bool _fileTranscriptionActive;
     private bool _toggleShortcutHeld;
     private bool _isStoppingRecording;
     private bool _isCancellingRecording;
@@ -851,7 +844,7 @@ public partial class MainViewModel : ViewModelBase
     internal static string StatusTextAfterJob(string current, string? busy, string ready) =>
         busy != null && current == busy ? ready : current;
 
-    // The busy line the running dictation or file job put on the status bar, or null.
+    // The busy line the running dictation put on the status bar, or null.
     private string? _jobStatusText;
 
     /// <summary>Shows a job's busy line, over whatever the last job left (#1519).</summary>
@@ -874,7 +867,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private bool EndJobStatus()
     {
-        var ready = Loc.S("status.ready.withHotkey", HotkeyText);
+        // Back to the file job's line while one runs.
+        var ready = _fileJobStatusText ?? Loc.S("status.ready.withHotkey", HotkeyText);
         StatusText = StatusTextAfterJob(StatusText, _jobStatusText, ready);
         _jobStatusText = null;
         return StatusText != ready;
@@ -1195,7 +1189,7 @@ public partial class MainViewModel : ViewModelBase
 
             var mode = SelectedMode;
             if (mode != null && mode.ProviderType != "cloud" && !IsLocalModelDownloaded(mode)
-                && !IsRecording && !IsTranscribing && !IsModelLoading)
+                && !IsRecording && !IsAnyTranscribing && !IsModelLoading)
             {
                 StatusText = Loc.S("errors.modelNotDownloaded", LocalModelLabel(mode));
             }
@@ -1229,7 +1223,7 @@ public partial class MainViewModel : ViewModelBase
                 var mode = SelectedMode;
                 if (mode == null || LocalLibraryModelId(mode) != e.ModelId) return;
                 if (!PlatformHelper.SupportsLocalTranscription || !IsLocalModelDownloaded(mode)) return;
-                if (IsRecording || IsTranscribing || IsModelLoading) return;
+                if (IsRecording || IsAnyTranscribing || IsModelLoading) return;
 
                 StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
                 LoadModelInBackground(mode);
@@ -1335,7 +1329,7 @@ public partial class MainViewModel : ViewModelBase
             // If the newly selected mode does not use Parakeet, tear down the
             // background daemon as soon as the app is idle so it doesn't keep
             // running unnecessarily while the user stays on cloud/Whisper modes.
-            if (!IsRecording && !IsTranscribing)
+            if (!IsRecording && !IsAnyTranscribing)
             {
                 DisposeParakeetIfNotNeededForSelectedMode();
             }
@@ -1400,7 +1394,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private bool ParakeetPreloadWouldEndAJob() =>
         IsRecording
-        || IsTranscribing
+        || IsAnyTranscribing
         || _parakeetFileJobOwnsDaemon
         || _parakeetTranscriptionService.IsInUse;
 
@@ -1424,27 +1418,21 @@ public partial class MainViewModel : ViewModelBase
             _transcriptionService.NotifyWhisperRecordingEnded();
         }
 
-        if (!value && !IsTranscribing)
-        {
-            DisposeParakeetIfNotNeededForSelectedMode();
-            LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
-        }
+        if (!value && !IsTranscribing) SettleModelAfterDictation();
     }
 
     /// <summary>The computer must not fall asleep between the first word and the pasted text.</summary>
-    private void UpdateKeepAwake() => KeepAwakeService.Instance.Update(IsRecording || IsTranscribing);
+    private void UpdateKeepAwake() => KeepAwakeService.Instance.Update(IsRecording || IsAnyTranscribing);
 
     partial void OnIsTranscribingChanged(bool value)
     {
         UpdateKeepAwake();
         if (!value && !IsRecording)
         {
-            DisposeParakeetIfNotNeededForSelectedMode();
+            SettleModelAfterDictation();
             // The mode can change during a dictation that still needed the clean-up model. Posted:
             // this dictation still counts as running until the caller has finished ending it.
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(PrepareLocalTextModel);
-            // File transcription restores its selected model separately.
-            if (!_fileTranscriptionActive) LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
     }
 
@@ -1597,7 +1585,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// True while a dictation the user started is still going: capturing,
-    /// loading a model for it, or transcribing it.
+    /// loading a model for it, or transcribing it. A running file job counts too.
     ///
     /// Read by MainWindow before it opens the onboarding window. Raising the
     /// text-delivery gate over a transcription that is already in flight makes
@@ -1605,7 +1593,7 @@ public partial class MainViewModel : ViewModelBase
     /// and shows nothing — the transcript survives only in History.
     /// </summary>
     public bool HasDictationInFlight =>
-        ActiveRecordingMode != null || IsRecording || IsTranscribing || IsModelLoading;
+        ActiveRecordingMode != null || IsRecording || IsAnyTranscribing || IsModelLoading;
 
     /// <param name="isPreload">
     /// Nobody waits for this load, so a Parakeet one gives way to a job on the daemon
@@ -1721,9 +1709,10 @@ public partial class MainViewModel : ViewModelBase
         // A dictation follows a mode switch until it stops; its mode is fixed from then on.
         var dictating = (IsRecording || IsTranscribing)
             && ActiveRecordingMode is { } mode && UsesLocalParakeet(mode);
-        if (!_parakeetFileJobOwnsDaemon && !dictating) return false;
+        // A file job on another Whisper model needs the loaded one until it ends.
+        if (!_parakeetFileJobOwnsDaemon && !dictating && !FileJobKeepsModelFrom(SelectedMode)) return false;
 
-        LoggingService.Info("LoadWhisperModelAsync: Waiting for the Parakeet job to finish");
+        LoggingService.Info("LoadWhisperModelAsync: Waiting for the job on the loaded model to finish");
         _whisperLoadHeldForParakeetJob = true;
         UpdateModelStatus();
         return true;
@@ -1758,6 +1747,8 @@ public partial class MainViewModel : ViewModelBase
         if (mode == null) return;
         var model = ParakeetModelInfo.AllModels.FirstOrDefault(m => m.Id == mode.LocalParakeetModel);
         if (model == null) return;
+        // The file job's end loads the selected mode's model.
+        if (FileJobKeepsModelFrom(mode)) return;
 
         string? language = mode.Language == "auto" ? null : mode.Language;
 
@@ -2314,6 +2305,8 @@ public partial class MainViewModel : ViewModelBase
                 showSettingsButton: false));
             return;
         }
+
+        if (RefuseDictationBesideFile(SelectedMode)) return;
 
         // One start at a time (#3018): a second one would open the microphone twice.
         // An abandoned start does not count: a quick tap and then a real press must
@@ -2991,8 +2984,8 @@ public partial class MainViewModel : ViewModelBase
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
             // RecordingTranscriptionFlow+StopRecording: recordings of 30 s or more are
             // transcribed from a copy with the silence removed. Any failure, or a trim
-            // that does not pass the macOS checks, transcribes the original. The copy is
-            // scratch: the finally below deletes it, and the History row keeps the original.
+            // that does not pass the macOS checks, transcribes the original. The finally
+            // below keeps the copy on the History row, beside the original.
             // After the row exists: a crash while a long recording is trimmed must not leave
             // its audio without one.
             silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
@@ -3171,9 +3164,6 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            // The silence-trimmed scratch copy ends with the transcription, however it ended.
-            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
-
             // SAFETY NET: Ensure the transcript is never left stuck in Processing.
             // If any code path above returned or threw without writing a terminal
             // status, flip it to Failed here so the History row doesn't spin forever.
@@ -3182,6 +3172,9 @@ public partial class MainViewModel : ViewModelBase
             {
                 EnsureTranscriptTerminalStatus(transcript);
             }
+
+            // After the last write to the row.
+            SilenceTrimService.KeepTrimmedCopy(transcriptDeleted ? null : transcript?.Id, silenceTrim);
 
             _hotkeyBlocked = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Hotkey unblocked");
@@ -3415,10 +3408,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 LoggingService.Debug("Cancelled transcription via Escape");
                 HideOverlayRequested?.Invoke(this, EventArgs.Empty);
-                HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
-                // This branch serves BOTH kinds of transcription, so it has to ask which
-                // one it just cancelled rather than assume the microphone (issue #506).
-                StatusText = CancelledStatusText(_fileTranscriptionActive);
+                StatusText = CancelledStatusText(cancelledFileTranscription: false);
             }
             return;
         }
@@ -3844,6 +3834,7 @@ public partial class MainViewModel : ViewModelBase
         CancelActiveTranscription();
         _activeTranscriptionCts?.Dispose();
         _activeTranscriptionCts = null;
+        CancelFileTranscription();
 
         _recorderService.AudioLevelChanged -= _audioLevelHandler;
         DetachMicSilenceWatcher();

@@ -2849,4 +2849,13 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Nu se poate reîncerca: Fișier audio nu a fost găsit</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Gata</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Scurtat</value>
+  </data>
 </root>

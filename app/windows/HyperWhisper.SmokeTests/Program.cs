@@ -1342,7 +1342,7 @@ internal static class Program
                     Assert(toast == FileTranscriptionService.EmptyFileMessage,
                         $"a 0-byte pick on a cloud Mode toasted '{toast ?? "nothing"}'");
                     Assert(toast != "errors.fileEmpty", "errors.fileEmpty is missing from Strings.resx");
-                    Assert(!vm.IsTranscribing, "a 0-byte pick started a transcription");
+                    Assert(!vm.IsFileTranscribing, "a 0-byte pick started a transcription");
                     // #1519: a refused file says it failed, not what the last job left.
                     Assert(vm.StatusText == HyperWhisper.Localization.Loc.S("status.failed", FileTranscriptionService.EmptyFileMessage),
                         $"a 0-byte pick left the status bar at '{vm.StatusText}'");
@@ -8177,9 +8177,9 @@ internal static class Program
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
                 var trim = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.TrimForTranscriptionAsync), all);
                 Assert(trim != null, "SilenceTrimService.TrimForTranscriptionAsync is gone; update this check");
-                // The trimmed copy is scratch: each flow deletes it once its transcription ends.
-                var delete = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.DeleteTrimmedCopy), all);
-                Assert(delete != null, "SilenceTrimService.DeleteTrimmedCopy is gone; update this check");
+                // Each flow keeps the trimmed copy on its row once its transcription ends.
+                var keep = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.KeepTrimmedCopy), all);
+                Assert(keep != null, "SilenceTrimService.KeepTrimmedCopy is gone; update this check");
                 MethodInfo Method(Type type, string name, params Type[] types) =>
                     (types.Length == 0 ? type.GetMethod(name, all) : type.GetMethod(name, all, types))
                     ?? throw new InvalidOperationException($"{type.Name}.{name} is gone; update this check");
@@ -8187,11 +8187,21 @@ internal static class Program
                 {
                     Method(typeof(MainViewModel), "StopRecordingAndTranscribeAsync"),
                     Method(typeof(MainViewModel), "TranscribeFileAsync", typeof(string), typeof(Mode), typeof(HyperWhisper.Services.FileJobs.FileJobTicket)),
-                    Method(typeof(TranscriptionRetryHandler), nameof(TranscriptionRetryHandler.RetryTranscriptionAsync)),
                 })
                 {
                     Assert(AsyncBodyCalls(flow, trim!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer removes silence before transcribing");
-                    Assert(AsyncBodyCalls(flow, delete!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer deletes its trimmed scratch copy");
+                    Assert(AsyncBodyCalls(flow, keep!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer keeps its trimmed copy");
+                }
+
+                // Retry and Retry With... share one transcription and one place that settles its copy.
+                var shared = Method(typeof(TranscriptionRetryHandler), "TranscribeSavedAudioAsync");
+                var settle = Method(typeof(TranscriptionRetryHandler), "SettleTrimmedCopy");
+                Assert(AsyncBodyCalls(shared, trim!), "a retry no longer removes silence before transcribing");
+                Assert(CalledMethods(settle).Any(m => m.Name == nameof(SilenceTrimService.KeepTrimmedCopy)), "a retry no longer keeps its trimmed copy");
+                foreach (var name in new[] { nameof(TranscriptionRetryHandler.RetryTranscriptionAsync), nameof(TranscriptionRetryHandler.TranscribeNewRowAsync) })
+                {
+                    var retry = Method(typeof(TranscriptionRetryHandler), name);
+                    Assert(AsyncBodyCalls(retry, shared) && AsyncBodyCalls(retry, settle), $"{name} no longer shares the retry's transcription");
                 }
                 Assert(typeof(SettingsService).GetProperty(nameof(SettingsService.EnableVAD)) != null,
                     "SettingsService.EnableVAD is gone; update this check");
@@ -13033,16 +13043,6 @@ internal static class Program
                 await MainViewModel.FinishRecordingCompressionAsync(
                     Task.FromResult<string?>("c.m4a"), id,
                     (_, _) => throw new InvalidOperationException("database is locked"), deleted.Add);
-
-                // Cancelled file job whose row went: both files go once the encode ends.
-                deleted.Clear();
-                await MainViewModel.DeleteRecordingAfterCompressionAsync(
-                    Task.FromResult<string?>("d.m4a"), "d.wav", deleted.Add);
-                Assert(deleted.SequenceEqual(new[] { "d.m4a", "d.wav" }), $"deleted [{string.Join(", ", deleted)}]");
-                deleted.Clear();
-                await MainViewModel.DeleteRecordingAfterCompressionAsync(
-                    Task.FromResult<string?>(null), "e.wav", deleted.Add);
-                Assert(deleted.SequenceEqual(new[] { "e.wav" }), "a failed encode's kept WAV was orphaned");
             });
 
             Run("history: UpdateAudioFilePath re-points only the audio path, and reports a removed row — issue #1499", () =>
@@ -28591,6 +28591,8 @@ internal static class Program
             TranscriptionRetryHandlerChecks.RunAll(Run);
             RecordingIdChecks.RunAll(Run);
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
+            HistoryFilesChecks.RunAll(Run);
+            DictationBesideFileChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);

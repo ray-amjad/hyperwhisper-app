@@ -2853,4 +2853,13 @@
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>无法重试：找不到音频文件</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>已修剪</value>
+  </data>
 </root>

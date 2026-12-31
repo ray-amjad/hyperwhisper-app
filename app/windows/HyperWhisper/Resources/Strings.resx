@@ -2869,4 +2869,13 @@ You can re-download it later.</value>
   <data name="modes.preset.hyper.name" xml:space="preserve">
     <value>Hyper</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Cannot retry: Audio file not found</value>
+  </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Trimmed</value>
+  </data>
 </root>
