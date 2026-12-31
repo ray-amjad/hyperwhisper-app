@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using HyperWhisper.Localization;
 using HyperWhisper.Services.AppShell;
 using HyperWhisper.Utilities;
+using HyperWhisper.Views.Windows;
 
 namespace HyperWhisper.SmokeTests;
 
@@ -15,6 +16,8 @@ internal static class AppShellChecks
 {
     public static void RunAll(Action<string, Action> run)
     {
+        RunMenuChecks(run);
+
         run("tray: the icon is red while recording and the app's own icon again afterwards", () =>
         {
             using var notifyIcon = new NotifyIcon { Icon = new Icon(WindowIconDpi.IconPath) };
@@ -38,6 +41,18 @@ internal static class AppShellChecks
 
             status.Show(TrayActivity.Idle);
             Assert(notifyIcon.Text == "HyperWhisper", $"idle text is '{notifyIcon.Text}'");
+        });
+    }
+
+    private static void RunMenuChecks(Action<string, Action> run)
+    {
+        run("tray: the recording item shows the shortcut beside its text and registers nothing", () =>
+        {
+            using var item = new ToolStripMenuItem(Loc.S("menu.recording.toggle"));
+            MainWindow.ShowShortcut(item, "Ctrl+Alt");
+            Assert(item is { ShowShortcutKeys: true, ShortcutKeyDisplayString: "Ctrl+Alt" },
+                $"the item shows '{item.ShortcutKeyDisplayString}'");
+            Assert(item.ShortcutKeys == Keys.None, "the item registered a shortcut of its own");
         });
     }
 

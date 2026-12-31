@@ -716,6 +716,7 @@ public partial class MainWindow : Window
         _recordingMenu.Text = _viewModel.IsRecording
             ? Loc.S("menu.recording.stop")
             : Loc.S("menu.recording.toggle");
+        ShowShortcut(_recordingMenu, _viewModel.HotkeyText);
         // While onboarding is open the tray sits behind a modal that owns its own
         // recorder and stages the Mode the tray would record with, so no recording
         // may be started (or stopped) from here.
@@ -725,6 +726,16 @@ public partial class MainWindow : Window
              !_viewModel.IsModelLoading &&
              _viewModel.SelectedAudioDevice != null &&
              _viewModel.SelectedMode != null));
+    }
+
+    /// <summary>
+    /// The grey text at the end of a tray item. It shows the shortcut and never registers one:
+    /// KeyboardShortcutService owns the real, system-wide shortcut.
+    /// </summary>
+    internal static void ShowShortcut(System.Windows.Forms.ToolStripMenuItem item, string shortcut)
+    {
+        item.ShortcutKeyDisplayString = MenuItemText.Bound(shortcut);
+        item.ShowShortcutKeys = true;
     }
 
     private async void ToggleRecordingFromTray()
