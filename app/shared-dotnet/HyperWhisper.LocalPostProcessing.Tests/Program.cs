@@ -19,10 +19,13 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("model download cancellation is structured", ModelDownloadCancellation),
     ("model path traversal is rejected", ModelPathTraversal),
     ("packaged runtime resolver fails closed", RuntimeResolver),
+    ("a changed backend still runs after a prewarm loaded another", ChangedBackendAfterPrewarm),
+    ("prewarm and unload reach the engine, and a missing model is no error", PrewarmAndUnload),
 };
 if (Environment.GetEnvironmentVariable("HYPERWHISPER_TEST_GGUF") is { Length: > 0 })
 {
     tests.Add(("actual GGUF inference", ActualGgufInference));
+    tests.Add(("actual GGUF prewarm, answer, unload and answer again", ActualGgufPrewarm));
     tests.Add(("turn close on a prefill batch boundary still answers (#2559)", TurnCloseOnBatchBoundary));
 }
 
@@ -347,6 +350,55 @@ static void Throws<T>(Action action) where T : Exception
     try { action(); }
     catch (T) { return; }
     throw new InvalidOperationException($"Expected {typeof(T).Name}.");
+}
+
+static Task ChangedBackendAfterPrewarm()
+{
+    Equal(LocalLlmBackend.Vulkan, LLamaSharpLocalLlmEngine.UsableBackend(LocalLlmBackend.Vulkan, LocalLlmBackend.Vulkan, false)!.Value);
+    Equal(LocalLlmBackend.Cpu, LLamaSharpLocalLlmEngine.UsableBackend(LocalLlmBackend.Vulkan, LocalLlmBackend.Cpu, false)!.Value);
+    Equal(LocalLlmBackend.Cpu, LLamaSharpLocalLlmEngine.UsableBackend(LocalLlmBackend.Cpu, LocalLlmBackend.Vulkan, true)!.Value);
+    Equal(true, LLamaSharpLocalLlmEngine.UsableBackend(LocalLlmBackend.Cpu, LocalLlmBackend.Vulkan, false) is null);
+    return Task.CompletedTask;
+}
+
+static async Task PrewarmAndUnload()
+{
+    var fake = new ResidentEngine();
+    await using (var service = new LocalPostProcessingService(fake))
+    {
+        Equal(true, await service.PrewarmAsync("/models/a.gguf", LocalLlmBackend.Vulkan, true));
+        Equal(("/models/a.gguf", LocalLlmBackend.Vulkan), fake.Loaded!.Value);
+        Equal(true, await service.UnloadIfIdleAsync());
+        Equal(false, await service.UnloadIfIdleAsync());
+    }
+    await using var engine = new LLamaSharpLocalLlmEngine(_ => true);
+    Equal(false, await engine.PrewarmAsync("/no/such/model.gguf", LocalLlmBackend.Cpu, true));
+    Equal(false, await engine.UnloadIfIdleAsync());
+}
+
+static async Task ActualGgufPrewarm()
+{
+    var path = Environment.GetEnvironmentVariable("HYPERWHISPER_TEST_GGUF")!;
+    await using var engine = new LLamaSharpLocalLlmEngine();
+    var request = new LocalLlmGenerationRequest(path, LocalLlmBackend.Cpu, "Answer briefly.", "Say hello.",
+        true, TimeSpan.FromMinutes(5), 8);
+    Equal(true, await engine.PrewarmAsync(path, LocalLlmBackend.Cpu, true));
+    Equal(true, (await engine.GenerateAsync(request)).IsSuccess);
+    Equal(true, await engine.UnloadIfIdleAsync());
+    Equal(true, (await engine.GenerateAsync(request)).IsSuccess);
+}
+
+file sealed class ResidentEngine : ILocalLlmEngine
+{
+    public (string, LocalLlmBackend)? Loaded { get; private set; }
+    public ValueTask<LocalLlmGenerationResult> GenerateAsync(
+        LocalLlmGenerationRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public ValueTask<bool> PrewarmAsync(string modelPath, LocalLlmBackend backend, bool allowCpuFallback,
+        CancellationToken cancellationToken = default)
+    { Loaded = (modelPath, backend); return ValueTask.FromResult(true); }
+    public ValueTask<bool> UnloadIfIdleAsync()
+    { var had = Loaded is not null; Loaded = null; return ValueTask.FromResult(had); }
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
 file sealed class FakeEngine(LocalLlmGenerationResult result) : ILocalLlmEngine

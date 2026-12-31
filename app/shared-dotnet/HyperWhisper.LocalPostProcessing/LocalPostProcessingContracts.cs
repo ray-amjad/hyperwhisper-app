@@ -86,4 +86,11 @@ public interface ILocalLlmEngine : IAsyncDisposable
     ValueTask<LocalLlmGenerationResult> GenerateAsync(
         LocalLlmGenerationRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Loads a model before its first request. True when it is in memory.</summary>
+    ValueTask<bool> PrewarmAsync(string modelPath, LocalLlmBackend backend, bool allowCpuFallback,
+        CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
+
+    /// <summary>Gives the model's memory back unless a request runs. True when there was any.</summary>
+    ValueTask<bool> UnloadIfIdleAsync() => ValueTask.FromResult(false);
 }

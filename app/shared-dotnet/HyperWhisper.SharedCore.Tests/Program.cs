@@ -11,6 +11,7 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.True(SharedCoreBridge.ContainsCjk("音声"));
         return Task.CompletedTask;
     }),
+    ("the Cloud connection is opened early, once a minute, without a key", CloudWarmUpTests.RunAsync),
     ("application types normalize through the shared catalog", () =>
     {
         Assert.Equal("terminal", SharedCoreBridge.NormalizeAppType("Terminal"));

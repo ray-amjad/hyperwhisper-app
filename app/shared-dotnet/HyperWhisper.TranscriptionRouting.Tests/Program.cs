@@ -23,6 +23,7 @@ try
     await TestParakeetDisposeBoundedByFloorAsync(root);
     await TestParakeetPrewarmAsync(root);
     await TestParakeetLoadActivityAsync(root);
+    await ModelResidencyTests.RunAsync(root);
     TestCredentials();
     TestDefaultModelVectors();
     Console.WriteLine("HyperWhisper.TranscriptionRouting tests passed.");
@@ -1023,6 +1024,9 @@ sealed class FailingCloud(CloudTranscriptionErrorCode code) : IBatchCloudTranscr
 sealed class RecordingCloud : IBatchCloudTranscriptionClient
 {
     public CloudTranscriptionRequest? LastRequest { get; private set; }
+    public List<bool> WarmUps { get; } = [];
+    public Task<bool> WarmUpAsync(bool force = false, CancellationToken token = default)
+    { WarmUps.Add(force); return Task.FromResult(true); }
     public Task<CloudTranscriptionResult> TranscribeAsync(CloudTranscriptionRequest request, CancellationToken token = default)
     {
         LastRequest = request;
@@ -1065,7 +1069,8 @@ sealed class CountingLauncher(Func<FakeProcess> next) : IChildProcessLauncher
 }
 
 sealed class FakeProcess(
-    string stdout, bool blockAfterContent = false, (string Line, TimeSpan Delay)? delayedReply = null) : IChildProcess
+    string stdout, bool blockAfterContent = false, (string Line, TimeSpan Delay)? delayedReply = null,
+    string stderr = "") : IChildProcess
 {
     public MemoryStream Input { get; } = new();
     public bool Terminated { get; private set; }
@@ -1079,7 +1084,7 @@ sealed class FakeProcess(
     public int? ExitCode => HasExited ? 0 : null;
     public Stream StandardInput => Input;
     public Stream StandardOutput => _output;
-    public Stream StandardError => Stream.Null;
+    public Stream StandardError { get; } = new MemoryStream(Encoding.UTF8.GetBytes(stderr));
     public ValueTask<int> WaitForExitAsync(CancellationToken cancellationToken = default)
     { HasExited = true; return ValueTask.FromResult(0); }
     public ValueTask TerminateAsync(CancellationToken cancellationToken = default)

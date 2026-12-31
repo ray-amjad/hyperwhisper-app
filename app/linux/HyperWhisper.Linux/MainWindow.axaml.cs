@@ -457,6 +457,7 @@ public partial class MainWindow : Window
         _interaction.ChangeModeRequested -= OnChangeModeRequested;
         _platformServices.Tray.ActionRequested -= OnTrayActionRequested;
         _platformServices.Tray.Unavailable -= OnTrayUnavailable;
+        StopWarmth();
         _viewModel.Modes.PropertyChanged -= OnModesChangedForParakeetPrewarm;
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged -= OnModesChangedForTray;
@@ -518,7 +519,7 @@ public partial class MainWindow : Window
     /// Loads the batch Parakeet daemon for the mode the next dictation will use, so the first
     /// dictation after launch does not wait for the model load (#1791), as Windows loads
     /// Parakeet on mode select. Fire and forget: a failure is logged, never shown, and the
-    /// dictation then starts the daemon itself as before. Whisper and cloud modes load nothing.
+    /// dictation then starts the daemon itself as before. WarmMode does the rest of the mode.
     /// </summary>
     private void PrewarmSelectedParakeetMode()
     {
@@ -526,6 +527,7 @@ public partial class MainWindow : Window
         // The same pick LinuxInteractionRecordingSession.StartCoreAsync makes.
         var mode = _viewModel.Modes.Selected ?? _viewModel.Modes.Items.FirstOrDefault(item => item.IsDefault)
             ?? _viewModel.Modes.Items.FirstOrDefault();
+        WarmMode(mode);
         if (mode is null
             || string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)

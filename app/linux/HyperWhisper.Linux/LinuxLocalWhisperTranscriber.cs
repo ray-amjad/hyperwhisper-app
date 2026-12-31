@@ -102,8 +102,6 @@ internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTrans
         {
             if (await EnsureLoadedAsync(modelPath, preference, cancellationToken).ConfigureAwait(false) is { } failure)
                 return failure;
-            _lastUsed = TimeProvider.System.GetTimestamp();
-
             var result = await _service.TranscribeAsync(
                 new LocalWhisperRequest(
                     audioPath,
@@ -131,6 +129,7 @@ internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTrans
         }
         finally
         {
+            _lastUsed = TimeProvider.System.GetTimestamp();
             _loadGate.Release();
         }
     }

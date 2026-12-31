@@ -207,6 +207,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("local Whisper timestamps route through portable result", LocalWhisperTimestampsRoute),
     ("local Whisper turns off past-text carry-over without timestamps", LocalWhisperNoCarryOverWithoutTimestamps),
     ("production Whisper CPU fallback policy is enforced", WhisperCpuFallbackPolicyIsEnforced),
+    ("the Whisper model loads before the first dictation, once, and names a damaged file", LocalModelResidencyTests.WhisperAsync),
+    ("memory pressure frees idle models only, as on macOS", LocalModelResidencyTests.MemoryPressureAsync),
+    ("the local text model loads with its mode", LocalModelResidencyTests.TextModelAsync),
     ("production Whisper settings select detected and explicit backends", WhisperSettingsSelectBackends),
     ("Model Library Whisper line names a missing hyperwhisper-cuda package", ModelLibraryWhisperLineNamesMissingCudaPackage),
     ("Local API post-processing matches Windows transient modes", LocalApiPostProcessingTransientModes),
@@ -2630,7 +2633,7 @@ sealed class WhisperTranscriberFixture : IDisposable
     public WhisperTranscriberFixture(LinuxWhisperRuntimePreference preference, string runtime)
     {
         Directory.CreateDirectory(_root);
-        File.WriteAllBytes(Path.Combine(_root, "ggml-test.bin"), [1]);
+        File.WriteAllBytes(ModelPath, [1]);
         AudioPath = Path.Combine(_root, "audio.wav");
         File.WriteAllBytes(AudioPath, [1]);
         Service = new FakeLocalWhisperService(runtime);
@@ -2638,6 +2641,7 @@ sealed class WhisperTranscriberFixture : IDisposable
             _root, Service, new FixedWhisperPreferences(preference));
     }
     public string AudioPath { get; }
+    public string ModelPath => Path.Combine(_root, "ggml-base.bin");
     public FakeLocalWhisperService Service { get; }
     public LinuxLocalWhisperTranscriber Transcriber { get; }
     public void Dispose()
@@ -2655,12 +2659,20 @@ sealed class FixedWhisperPreferences(LinuxWhisperRuntimePreference preference) :
 sealed class FakeLocalWhisperService(string runtime) : ILocalWhisperService
 {
     public LocalWhisperLoadOptions? LoadOptions { get; private set; }
+    /// <summary>Refuses a load, as whisper.cpp does with a file it cannot read.</summary>
+    public Func<LocalWhisperLoadOptions, bool>? Refuses { get; set; }
+    public int LoadCalls { get; private set; }
+    public int UnloadCalls { get; private set; }
+    public Task UnloadAsync() { UnloadCalls++; LoadOptions = null; return Task.CompletedTask; }
     public int TranscribeCalls { get; private set; }
     public LocalWhisperRequest? LastRequest { get; private set; }
     public bool IsLoaded => LoadOptions is not null;
     public string? Runtime => runtime;
     public Task<LocalWhisperResult> LoadAsync(LocalWhisperLoadOptions options, CancellationToken cancellationToken = default)
     {
+        LoadCalls++;
+        if (Refuses?.Invoke(options) == true)
+            return Task.FromResult(LocalWhisperResult.Failed(LocalWhisperErrorCode.ModelLoadFailed, "unreadable"));
         LoadOptions = options;
         return Task.FromResult(LocalWhisperResult.Success(string.Empty, runtime));
     }

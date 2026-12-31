@@ -196,7 +196,7 @@ public sealed partial class ParakeetDaemonTranscriber : IRecordedAudioTranscribe
                 return Failure(PortableTranscriptionErrorCode.TranscriptionFailed, "The Parakeet daemon connection failed.");
             }
         }
-        finally { _gate.Release(); }
+        finally { _lastUsed = TimeProvider.System.GetTimestamp(); _gate.Release(); }
     }
 
     /// <summary>
@@ -233,7 +233,11 @@ public sealed partial class ParakeetDaemonTranscriber : IRecordedAudioTranscribe
                 await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
                 if (await StartDaemonAsync(model, modelDirectory!, resolvedLanguage, linked.Token)
                     .ConfigureAwait(false) is not null) return false;
-                if (await WarmUpAsync(linked.Token).ConfigureAwait(false)) return true;
+                if (await WarmUpAsync(linked.Token).ConfigureAwait(false))
+                {
+                    _lastUsed = TimeProvider.System.GetTimestamp();
+                    return true;
+                }
                 await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
                 return false;
             }

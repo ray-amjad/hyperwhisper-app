@@ -13,12 +13,13 @@ internal sealed partial class LinuxLocalWhisperTranscriber
     /// <summary>
     /// Loads the model of a mode before its first dictation, as macOS does at launch and on a mode
     /// change (TranscriptionModelManager.preload). A dictation that comes meanwhile waits for this
-    /// load instead of starting its own. False when there is nothing to load or it failed.
+    /// load instead of starting its own. False when there is nothing to load, it
+    /// does not fit into the free memory, or it failed.
     /// </summary>
     public async Task<bool> PrewarmAsync(string? modelId, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (TryResolveModelPath(modelId).Path is not { } modelPath) return false;
+        if (TryResolveModelPath(modelId).Path is not { } modelPath || !LinuxMemory.HasRoomFor(modelPath)) return false;
         var preference = _preferences.Resolve();
         if (preference.Unavailable) return false;
         try { await _loadGate.WaitAsync(cancellationToken).ConfigureAwait(false); }
@@ -28,6 +29,23 @@ internal sealed partial class LinuxLocalWhisperTranscriber
             if (_disposed) return false;
             if (await EnsureLoadedAsync(modelPath, preference, cancellationToken).ConfigureAwait(false) is not null) return false;
             _lastUsed = TimeProvider.System.GetTimestamp();
+            return true;
+        }
+        finally { _loadGate.Release(); }
+    }
+
+    /// <summary>
+    /// Frees the model when no dictation uses it and none has for <paramref name="minimumIdle"/>.
+    /// The next dictation loads it again. True when memory was given back.
+    /// </summary>
+    public async Task<bool> UnloadIfIdleAsync(TimeSpan minimumIdle)
+    {
+        if (_disposed || !_loadGate.Wait(0)) return false;
+        try
+        {
+            if (_loadedOptions is null || TimeProvider.System.GetElapsedTime(_lastUsed) < minimumIdle) return false;
+            _loadedOptions = null;
+            await _service.UnloadAsync().ConfigureAwait(false);
             return true;
         }
         finally { _loadGate.Release(); }

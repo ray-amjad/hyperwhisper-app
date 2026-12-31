@@ -92,6 +92,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     public bool HasAudioToRestore => HasPreparedAudio
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
 
+    /// <summary>A recording in this mode begins. Must not block: the microphone is not open yet.</summary>
+    internal Action<Mode>? RecordingStarting { get; set; }
+
     internal bool HasPreparedAudio => Volatile.Read(ref _audioPrepared) != 0;
 
     public async ValueTask<PlatformResult> StartAsync(
@@ -129,6 +132,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _overlay.Failed(LinuxRecordingOverlayError.RecordingFailed);
             return PlatformResult.Failure("interaction.mode_missing", "Create a transcription mode before recording.");
         }
+        RecordingStarting?.Invoke(_mode);
         // #627: refuse to record when nothing is selected. See LinuxRecordingInputDeviceGate.
         // Read the picker once: the id this recording opens and the name its "No sound from {mic}" warning
         // shows (#2411) come from the same device, even if the picker changes during the awaits below.
