@@ -39,6 +39,9 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private double _playbackDurationSeconds;
     private bool _isCopiedRecently;
     private CancellationTokenSource? _copyFeedback;
+    private bool _isEditing;
+    private bool _reloadingRows;
+    private string _editText = string.Empty;
     private bool _disposed;
     private bool _lastQueryWasFiltered;
     private string _hotkeyInstruction = string.Empty;
@@ -104,7 +107,10 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         get => _selected;
         set
         {
+            var sameRow = _selected is not null && _selected.Id == value?.Id;
             if (!Set(ref _selected, value)) return;
+            // As on macOS, moving to another row drops a text that was not saved.
+            if (!sameRow || !CanEdit) IsEditing = false;
             // The error line is about the last action; it goes when the user moves to another row (#3064).
             if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
@@ -132,11 +138,28 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         get => _showRawTranscript;
         set
         {
-            var next = value && HasRawTranscript;
+            var next = value && HasRawTranscript && !IsEditing;
             if (Set(ref _showRawTranscript, next)) NotifyDetail();
         }
     }
     public bool HasRawTranscript => !string.IsNullOrWhiteSpace(Selected?.TranscribedText);
+    /// <summary>
+    /// The user can correct the text, but not the original transcription, nor a text a running
+    /// transcription is about to replace.
+    /// </summary>
+    public bool CanEdit => Selected is { Status: not TranscriptStatus.Processing } && !ShowRawTranscript;
+    public bool IsEditing
+    {
+        get => _isEditing;
+        private set
+        {
+            if (!Set(ref _isEditing, value)) return;
+            Notify(nameof(CanShowRawTranscript));
+        }
+    }
+    public string EditText { get => _editText; set => Set(ref _editText, value); }
+    /// <summary>The toggle for the original transcription, which waits while the text is edited.</summary>
+    public bool CanShowRawTranscript => HasRawTranscript && !IsEditing;
     public string DetailText => ShowRawTranscript && HasRawTranscript
         ? Selected!.TranscribedText!
         : !string.IsNullOrWhiteSpace(Selected?.PostProcessedText)
@@ -254,7 +277,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ReplaceItems(await _repository.ListAsync(cancellationToken));
             // A refresh ignores the filter fields, so its rows are the unfiltered list.
             _loadedFor = (string.Empty, null, null, generation);
-            UpdateSelection(Items.Take(1));
+            SelectAfterLoad();
             Status.Success(Items.Count == 0 ? "No transcripts yet" : Plural.Count(Items.Count, "transcript", "transcripts"));
         }
         catch (OperationCanceledException)
@@ -328,8 +351,61 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         Notify(nameof(IsEmpty));
         Notify(nameof(IsFilteredEmpty));
-        UpdateSelection(Items.Take(1));
+        SelectAfterLoad();
         Status.Success(Plural.Count(Items.Count, "transcript", "transcripts"));
+    }
+
+    /// <summary>The newest row, unless the user is correcting another one, which a finished job must not take away.</summary>
+    private void SelectAfterLoad()
+    {
+        if (IsEditing && Items.FirstOrDefault(item => item.Id == Selected?.Id) is { } edited) UpdateSelection([edited]);
+        else UpdateSelection(Items.Take(1));
+    }
+
+    public void BeginEdit()
+    {
+        if (!CanEdit) return;
+        EditText = DetailText;
+        IsEditing = true;
+    }
+
+    public async Task SaveEditAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsEditing || Selected is not { } edited) return;
+        var text = EditText;
+        // Nothing to save. A failed row keeps its text apart from what the user wrote.
+        if (string.Equals(text, DetailText, StringComparison.Ordinal)) { IsEditing = false; return; }
+        try
+        {
+            if (!await _repository.UpdateTextAsync(edited.Id, text, cancellationToken))
+            {
+                Status.Failure("history.edit_failed", "The transcript could not be saved.");
+                return;
+            }
+            var saved = await _repository.GetAsync(edited.Id, cancellationToken);
+            // Another row was selected while it was saved.
+            if (saved is null || Selected?.Id != edited.Id) { MarkStale(); return; }
+            IsEditing = false;
+            ReplaceRow(saved);
+            Status.Success("Transcript saved");
+        }
+        // The text stays in the box, so nothing the user wrote is lost.
+        catch (Exception) { Status.Failure("history.edit_failed", "The transcript could not be saved."); }
+    }
+
+    /// <summary>Shows a row that was changed here, in its place and still selected.</summary>
+    private void ReplaceRow(Transcript row)
+    {
+        var index = Items.ToList().FindIndex(item => item.Id == row.Id);
+        var grouped = GroupedItems.ToList().FindIndex(item => item is Transcript shown && shown.Id == row.Id);
+        _suspendGroupRebuild = true;
+        try
+        {
+            if (index >= 0) Items[index] = row;
+            if (grouped >= 0) GroupedItems[grouped] = row;
+        }
+        finally { _suspendGroupRebuild = false; }
+        UpdateSelection([row]);
     }
 
     private void RefreshRelativeHeaders(DateTime today)
@@ -364,7 +440,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ReplaceItems(await _repository.SearchAsync(
                 SearchText, fromUtc, toUtcExclusive, cancellationToken));
             _loadedFor = loading;
-            UpdateSelection(Items.Take(1));
+            SelectAfterLoad();
             Status.Success(Plural.Count(Items.Count, "matching transcript", "matching transcripts"));
         }
         catch (Exception)
@@ -417,7 +493,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             || !string.Equals(loaded.SearchText, SearchText ?? string.Empty, StringComparison.Ordinal)
             || loaded.StartDate != StartDate || loaded.EndDate != EndDate)
             return false;
-        UpdateSelection(Items.Take(1));
+        SelectAfterLoad();
         Status.Success(Plural.Count(Items.Count, "matching transcript", "matching transcripts"));
         return true;
     }
@@ -449,8 +525,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     public void UpdateSelection(IEnumerable<Transcript> transcripts)
     {
+        var rows = transcripts.DistinctBy(item => item.Id).ToArray();
+        // The list drops its selection while its rows are replaced. That is not the user leaving the row.
+        if (rows.Length == 0 && _reloadingRows && IsEditing) return;
         SelectedItems.Clear();
-        foreach (var transcript in transcripts.DistinctBy(item => item.Id)) SelectedItems.Add(transcript);
+        foreach (var transcript in rows) SelectedItems.Add(transcript);
         Selected = SelectedItems.Count == 1 ? SelectedItems[0] : null;
         Notify(nameof(HasSelection));
         Notify(nameof(HasMultipleSelection));
@@ -468,7 +547,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         // The caller records what the new rows were loaded for once they are all in (#2099).
         _loadedFor = null;
-        _suspendGroupRebuild = true;
+        _suspendGroupRebuild = _reloadingRows = true;
         try
         {
             Items.Clear();
@@ -478,6 +557,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         {
             _suspendGroupRebuild = false;
             RebuildGroups();
+            _reloadingRows = false;
         }
     }
 
@@ -629,7 +709,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         if (_textInjection is null || Selected is null)
         { Status.Failure("history.copy_unavailable", "Select a transcript to copy."); return; }
-        var copied = await _textInjection.CopyToClipboardAsync(DetailText, cancellationToken);
+        var copied = await _textInjection.CopyToClipboardAsync(IsEditing ? EditText : DetailText, cancellationToken);
         if (copied.IsFailure) { Status.Failure(copied.Error!.Code, copied.Error.Message); return; }
         ResetCopyFeedback();
         IsCopiedRecently = true;
@@ -648,6 +728,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
 
         var selectedId = selected.Id;
+        IsEditing = false;
         IsRetrying = true;
         try
         {
@@ -718,6 +799,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private void NotifyDetail()
     {
         Notify(nameof(HasRawTranscript));
+        Notify(nameof(CanShowRawTranscript));
+        Notify(nameof(CanEdit));
         Notify(nameof(DetailText));
         Notify(nameof(DetailLabel));
         Notify(nameof(ShowFailureReason));

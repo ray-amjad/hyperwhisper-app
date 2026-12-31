@@ -41,6 +41,7 @@ try
     ModelRatingsTests.Run();
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
+    await HistoryEditTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "history-edit"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);

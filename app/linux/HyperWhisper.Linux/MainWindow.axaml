@@ -566,10 +566,16 @@
           <!-- No heading above the body: Windows shows the transcript alone, in a read-only but
                selectable field, and switches to a monospace face for the raw text. -->
           <ScrollViewer Grid.Row="1" Padding="24,16">
-            <TextBox x:Name="HistoryDetailText" Classes="transcript" IsReadOnly="True" TextWrapping="Wrap"
-                     Text="{Binding DetailText, Mode=OneWay}"
-                     FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
-                     Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+            <Panel>
+              <TextBox x:Name="HistoryDetailText" Classes="transcript" IsReadOnly="True" TextWrapping="Wrap"
+                       Text="{Binding DetailText, Mode=OneWay}" IsVisible="{Binding !IsEditing}"
+                       FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
+                       Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+              <!-- As on macOS, an editor takes the text's place until Done. Another row drops the draft. -->
+              <TextBox x:Name="HistoryEditText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240" VerticalContentAlignment="Top"
+                       Text="{Binding EditText, Mode=TwoWay}" IsVisible="{Binding IsEditing}"
+                       AutomationProperties.Name="{ReflectionBinding [common.edit], Source={StaticResource Localization}}"/>
+            </Panel>
           </ScrollViewer>
           <!-- Playback band. Windows hides the transport when the audio cannot play and shows a
                one-line warning in its place, instead of a permanently dead transport. A failed row that
@@ -647,8 +653,14 @@
                     <TextBlock Text="{ReflectionBinding [history.context.retryAgain], Source={StaticResource Localization}}" IsVisible="{Binding HasRetryInfo}"/>
                   </Panel>
                 </Button>
+                <Button x:Name="HistoryEditButton" Classes="outline" Margin="0,0,8,0" Click="OnHistoryEditOrDone" IsVisible="{Binding CanEdit}">
+                  <Panel>
+                    <TextBlock Text="{ReflectionBinding [common.edit], Source={StaticResource Localization}}" IsVisible="{Binding !IsEditing}"/>
+                    <TextBlock Text="{ReflectionBinding [linux.history.edit.done], Source={StaticResource Localization}}" IsVisible="{Binding IsEditing}"/>
+                  </Panel>
+                </Button>
                 <Button x:Name="HistoryShowRawTranscript" Classes="outline" Margin="0,0,8,0"
-                        Click="OnHistoryToggleRawTranscript" IsVisible="{Binding HasRawTranscript}">
+                        Click="OnHistoryToggleRawTranscript" IsVisible="{Binding CanShowRawTranscript}">
                   <Panel>
                     <TextBlock Text="{ReflectionBinding [history.toggle.showOriginal], Source={StaticResource Localization}}" IsVisible="{Binding !ShowRawTranscript}"/>
                     <TextBlock Text="{ReflectionBinding [history.toggle.showProcessed], Source={StaticResource Localization}}" IsVisible="{Binding ShowRawTranscript}"/>

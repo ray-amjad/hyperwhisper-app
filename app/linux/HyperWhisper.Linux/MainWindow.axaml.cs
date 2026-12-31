@@ -3289,6 +3289,21 @@ public partial class MainWindow : Window
     /// <summary>The cap on a Retry With… label, matching the Windows ItemTemplate's MaxWidth.</summary>
     private const double RetryModeLabelMaxWidth = 260;
 
+    /// <summary>The Mac's Edit button, which reads Done while the text is edited.</summary>
+    private async void OnHistoryEditOrDone(object? sender, RoutedEventArgs e)
+    {
+        var history = _viewModel.History;
+        if (!history.IsEditing)
+        {
+            history.BeginEdit();
+            Dispatcher.UIThread.Post(() => FindNamed<TextBox>("HistoryEditText")?.Focus(), DispatcherPriority.Background);
+            return;
+        }
+        await history.SaveEditAsync(_lifetime.Token);
+        // The saved row took the old one's place, and the list let go of its selection.
+        if (!history.IsEditing && FindNamed<ListBox>("HistoryList") is { } list) list.SelectedItem = history.Selected;
+    }
+
     /// <summary>Windows swaps one outlined button's label rather than showing a check box.</summary>
     private void OnHistoryToggleRawTranscript(object? sender, RoutedEventArgs e)
     {
