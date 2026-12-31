@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import { ChevronRight } from "lucide-react";
 
 import {
@@ -53,7 +50,7 @@ function Items({ nodes, current }: { nodes: DocNode[]; current: string }) {
             <Link
               aria-current={active ? "page" : undefined}
               className={active ? "docs-nav-link active" : "docs-nav-link"}
-              href={node.href}
+              to={node.href}
             >
               {node.kind === "endpoint" ? (
                 <span className="docs-method" data-method={node.method}>
@@ -83,7 +80,7 @@ function NavList({ current }: { current: string }) {
 }
 
 export function DocsSidebar() {
-  const current = normalizeDocsPath(usePathname() ?? "/docs");
+  const current = normalizeDocsPath(useLocation().pathname);
   const title = findDocByPath(current)?.title ?? "Contents";
 
   return (

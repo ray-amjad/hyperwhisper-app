@@ -7,7 +7,7 @@
  * that load's first frame still carried the last load's settled classes.
  *
  * HOW. Renders the REAL `DevicesClient` through `renderToStaticMarkup` with
- * the tRPC client mocked (see `devices-skeleton-crossfade.test.ts`) and
+ * the screen API client mocked (see `devices-skeleton-crossfade.test.ts`) and
  * `useRevealAfterLoad` mocked to return true while the query is loading:
  * exactly the first render of a Refresh after a failed first load (the
  * failed load had ended, so the flag is still true). Every layer must already
@@ -28,13 +28,9 @@ moduleMock.module(moduleUrl("../lib/use-reveal-after-load.ts"), {
   namedExports: { useRevealAfterLoad: () => revealed },
 });
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: loading
                 ? undefined
                 : {
@@ -59,25 +55,18 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
               error: null,
               refetch: () => undefined,
             }),
-          },
-          forLicense: {
-            useInfiniteQuery: () => ({
+"admin.devices.forLicense": () => ({
               data: undefined,
               isLoading: false,
               isFetching: false,
               isFetchingNextPage: false,
               hasNextPage: false,
               fetchNextPage: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

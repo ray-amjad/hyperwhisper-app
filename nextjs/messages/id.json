@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Apakah saya perlu membayar untuk akses API?",
-        "answer": "Anda membawa API key sendiri untuk penyedia berikut: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox, dan Google Gemini. Beberapa penyedia memberi kredit gratis untuk pengguna baru; Deepgram memberi $200, AssemblyAI memberi $50. Dalam jangka panjang, ini jauh lebih murah daripada langganan apa pun. \n\nAnda juga bisa memakai HyperWhisper Cloud (built-in) yang tidak memerlukan API key dan menggunakan sistem pay-as-you-go.\n\nIngat, mode offline lokal bekerja tanpa API key dan sepenuhnya gratis."
+        "answer": "Anda dapat menggunakan key sendiri dari Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox, dan Google Gemini.\n\nBeberapa memberi kredit gratis kepada pengguna baru: Deepgram $200, AssemblyAI $50. Dalam jangka panjang, key sendiri jauh lebih murah daripada langganan apa pun.\n\nTidak punya key? Gunakan HyperWhisper Cloud dan bayar sesuai pemakaian. Atau gunakan mode offline lokal, yang sepenuhnya gratis."
       },
       "languages": {
         "question": "Bahasa apa saja yang didukung?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Apa itu HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud adalah transkripsi cloud bawaan yang ditujukan untuk pengguna yang kurang teknis dan ingin segera memulai.\n\nIni adalah kredit bayar-sesuai-pakai. Anda mengisi mulai dari hanya $5 (1.000 kredit per $1) dan menggunakannya hanya saat Anda mentranskripsi. Pembelian kredit pertama Anda otomatis membuat Account Key Anda, jadi tidak ada lagi yang perlu dibeli.\n    \nHyperWhisper Cloud memberi Anda 12 penyedia transkripsi, dari Groq Whisper hingga ElevenLabs Scribe v2 (lihat [daftar lengkap dan tarifnya](https://hyperwhisper.com/docs/cloud-credits)). Instalasi baru dimulai dengan ElevenLabs Scribe v2. Pasca-pemrosesan bersifat otomatis dan instalasi baru dimulai dengan Claude Haiku 5.5. Kami tidak menyimpan apa pun selain berapa banyak kredit yang Anda konsumsi, dan kami telah memilihkan Anda keluar dari pelatihan model pada setiap penyedia hulu yang kami gunakan. Lihat [panduan Privasi Data](https://hyperwhisper.com/docs/data-privacy) kami untuk detailnya.\n\nKredit dibelanjakan sesuai biaya pemrosesan penyedia itu sendiri — tanpa markup pada transkripsi. Checkout menambahkan biaya pemrosesan pembayaran tetap sebesar 6%, ditampilkan sebagai item terpisah. Kredit yang tidak terpakai kedaluwarsa setelah 12 bulan (lihat di bawah).\n\nUntuk ketenangan pikiran, seluruh aplikasi bersifat open source di bawah Apache-2.0 — termasuk backend Cloud. Anda dapat membaca setiap baris kode yang berjalan antara aplikasi Anda dan penyedia yang kami proksikan [di GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transkripsi cloud bawaan agar Anda dapat segera memulai.\n\n**Harga:** bayar sesuai pemakaian, mulai $5 (1.000 kredit per $1), tanpa markup pada transkripsi. Checkout menambahkan biaya pemrosesan pembayaran tetap 6%, ditampilkan terpisah. Kredit yang tidak terpakai kedaluwarsa setelah 12 bulan.\n\n**Mulai:** pembelian pertama Anda membuat Account Key Anda.\n\n**Model:** 12 penyedia transkripsi (lihat [daftar lengkap dan tarif](https://hyperwhisper.com/docs/cloud-credits)). Instalasi baru dimulai dengan ElevenLabs Scribe v2, dan Claude Haiku 5.5 merapikan teks secara otomatis.\n\n**Privasi:** kami tidak menyimpan apa pun selain jumlah kredit yang Anda gunakan. Kami telah memilihkan Anda keluar dari pelatihan model pada setiap penyedia yang kami gunakan. Lihat [panduan Privasi Data](https://hyperwhisper.com/docs/data-privacy).\n\n**Open source:** aplikasi dan backend Cloud, di bawah Apache-2.0. Baca kodenya [di GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Apakah data suara saya akan digunakan untuk melatih model AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Apakah ada langganan?",
-        "answer": "Tidak — tidak akan pernah. HyperWhisper adalah aplikasi open-source yang Anda miliki, bukan langganan yang Anda sewa. Unduh gratis dan gunakan transkripsi lokal offline tanpa biaya selamanya. Saat Anda menginginkan transkripsi cloud tanpa penyiapan, HyperWhisper Cloud adalah kredit bayar-sesuai-pakai yang sederhana — isi ulang hanya saat Anda perlu, tanpa biaya bulanan dan tidak ada yang perlu dibatalkan."
+        "answer": "Tidak, tidak pernah. Unduh aplikasi dan gunakan transkripsi offline tanpa biaya, selamanya.\n\nIngin transkripsi cloud tanpa penyiapan? Beli kredit HyperWhisper Cloud saat Anda membutuhkannya. Tidak ada biaya bulanan dan tidak ada yang perlu dibatalkan."
       },
       "deviceLimit": {
         "question": "Berapa banyak perangkat yang bisa pakai kunci akun saya?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Apakah kredit Cloud saya kedaluwarsa?",
-        "answer": "Ya — kredit kedaluwarsa 12 bulan setelah pembelian. Ini adalah pengaman akuntansi dan kewajiban yang standar, dan sama dengan kebijakan 12 bulan yang digunakan oleh penyedia seperti OpenAI, Google, Anthropic, dan OpenRouter. Saat Anda mentranskripsi, kredit terlama Anda selalu digunakan lebih dulu, sehingga kredit yang paling dekat masa kedaluwarsanya dipakai sebelum top-up yang lebih baru."
+        "answer": "Ya, 12 bulan setelah pembelian.\n\nKami selalu menggunakan kredit Anda yang paling lama terlebih dahulu."
       },
       "dataStorage": {
         "question": "Apakah Anda menyimpan audio atau transkrip saya?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Penyiapan, pintasan, dan model.",
     "chooseModelHint": "Urutkan model sesuai cara Anda bekerja.",
-    "accountHint": "Masuk dengan kunci akun Anda.",
+    "accountHint": "Masuk dengan email Anda.",
     "chooseModelTitle": "Pilih model"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Perintah instalasi Debian",
     "linuxInputGroupNote": "Di X11, pintasan global berfungsi tanpanya. Di GNOME dan KDE Plasma Wayland, pintasan global memerlukan grup input, dan tempel otomatis memerlukannya di setiap desktop. Keluar lalu masuk kembali setelah bergabung dengan grup tersebut.",
     "aptTitle": "Host sendiri repositori APT",
-    "aptBody": "Rilis Linux juga menyertakan arsip repositori APT statis. HyperWhisper saat ini tidak mengoperasikan endpoint APT publik; lihat panduan instalasi Linux untuk penyiapan host sendiri yang ditandatangani, pendamping desktop, detail privasi, dan cara menghapus instalasi.",
+    "aptBody": "HyperWhisper saat ini tidak mengoperasikan endpoint APT publik; lihat panduan instalasi Linux untuk penyiapan host sendiri yang ditandatangani, pendamping desktop, detail privasi, dan cara menghapus instalasi.",
     "linuxGuideCta": "Baca panduan instalasi Linux",
     "learnMoreLinux": "Pelajari lebih lanjut tentang HyperWhisper di Linux",
     "heroLead": "Gratis dan open source. Pilih platform Anda.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} menit tersisa",
+    "minutesRemaining": "~{minutes, number} menit tersisa",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} mnt",
+    "minutes": "~{minutes, number} mnt",
     "custom": "Khusus",
     "customSub": "jumlah Anda",
     "topUp": "Isi ulang"
@@ -402,13 +402,15 @@
     "rotating": "Membuat ulang…",
     "rotated": "Kunci telah dibuat ulang. Masukkan kunci baru di HyperWhisper pada setiap perangkat Anda.",
     "errorRateLimited": "Terlalu sering membuat ulang kunci. Silakan coba lagi nanti.",
-    "errorStale": "Kunci ini sudah dibuat ulang. Kunci saat ini ditampilkan di atas.",
+    "errorStale": "Kunci ini sudah dibuat ulang. Jika Anda tidak memiliki kunci baru, tambahkan kunci lain.",
+    "errorNoReply": "Kunci ini mungkin sudah dibuat ulang. Jika Anda tidak memiliki kunci baru, tambahkan kunci lain.",
     "errorGeneric": "Tidak dapat membuat ulang kunci. Silakan coba lagi.",
     "verifyTitle": "Konfirmasi bahwa ini Anda melalui email",
     "verifyBody": "Untuk membuat ulang kunci Anda, konfirmasi terlebih dahulu bahwa ini Anda melalui email. Kami akan mengirim tautan masuk ke alamat email akun Anda. Buka tautan tersebut, lalu buat ulang kunci dari halaman ini.",
     "sendLink": "Kirimi saya tautan masuk",
     "sendingLink": "Mengirim…",
     "linkSent": "Tautan masuk terkirim. Buka dari kotak masuk Anda, lalu buat ulang kunci.",
+    "linkLimited": "Gunakan tautan di email terbaru atau coba lagi dalam 15 menit.",
     "linkFailed": "Tidak dapat mengirim tautan masuk. Silakan coba lagi.",
     "errorUnavailable": "Kunci ini tidak dapat dibuat ulang lagi. Statusnya saat ini ditampilkan di atas.",
     "delete": "Hapus kunci",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Anda akan mendapatkan satu kunci lagi untuk akun ini. Kunci ini memakai kredit yang sama dengan kunci Anda yang lain, yang tetap berfungsi.",
     "issueConfirm": "Tambah kunci",
     "issuing": "Menambahkan…",
-    "issued": "Kunci baru ditambahkan. Gunakan 'Tampilkan' untuk melihat dan menyalinnya.",
+    "issued": "Kunci baru ditambahkan.",
     "issueCap": "Anda memiliki {max} kunci aktif, jumlah maksimum untuk satu akun. Hapus satu untuk menambahkan yang lain.",
     "issueVerifyBody": "Untuk menambahkan kunci, konfirmasi terlebih dahulu bahwa ini Anda melalui email. Kami akan mengirim tautan masuk ke alamat email akun Anda. Buka tautan tersebut, lalu tambahkan kunci dari halaman ini.",
     "issueLinkSent": "Tautan masuk terkirim. Buka dari kotak masuk Anda, lalu tambahkan kunci.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Tidak dapat menambahkan kunci. Silakan coba lagi.",
     "manageErrorRateLimited": "Terlalu sering mengubah kunci. Silakan coba lagi dalam satu menit.",
     "cloudPurgePending": "Kunci lama mungkin masih berfungsi di HyperWhisper Cloud hingga satu jam.",
-    "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi di HyperWhisper Cloud hingga satu jam."
+    "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi di HyperWhisper Cloud hingga satu jam.",
+    "hiddenNote": "Hanya bagian awal setiap kunci yang ditampilkan. Jika Anda perlu kunci lengkap, tambahkan yang baru: kunci Anda yang lain tetap berfungsi.",
+    "newKeyTitle": "Salin kunci baru Anda sekarang",
+    "newKeyBody": "Kunci ini hanya ditampilkan lengkap satu kali ini. Simpan di tempat yang aman, lalu masukkan di HyperWhisper.",
+    "newKeyCopy": "Salin kunci",
+    "newKeyCopied": "Tersalin",
+    "newKeyCopyFailed": "Gagal menyalin. Pilih kunci di atas dan salin secara manual.",
+    "newKeyDone": "Sudah saya simpan",
+    "topUpNeedsEmail": "Untuk membeli kredit di sini, keluar, lalu masuk dengan tautan yang dikirim ke email Anda.",
+    "billingNeedsEmail": "Untuk membuka portal penagihan Stripe, keluar, lalu masuk dengan tautan yang dikirim ke email Anda."
+  },
+  "accountDashboard": {
+    "pageTitle": "Akun saya",
+    "loadFailed": "Akun Anda tidak dapat dimuat. Coba lagi.",
+    "title": "Dasbor",
+    "loading": "Memuat kunci akun...",
+    "noKeys": "Kunci akun tidak ditemukan",
+    "getKey": "Dapatkan kunci akun",
+    "needHelp": "Butuh bantuan?",
+    "accountKeys": "Kunci akun",
+    "showKey": "Tampilkan kunci akun",
+    "hideKey": "Sembunyikan kunci akun",
+    "copyKey": "Salin ke papan klip",
+    "active": "Aktif",
+    "inactive": "Tidak aktif",
+    "copyFailed": "Gagal menyalin. Tampilkan kunci lalu salin secara manual",
+    "purchases": "Pembelian kredit",
+    "credits": "{count, plural, other {# kredit}}",
+    "expired": "kedaluwarsa pada {date}",
+    "expires": "berlaku hingga {date}",
+    "refunded": "Dana dikembalikan",
+    "creditsRefunded": "{count, number} kredit dikembalikan",
+    "creditsLeft": "Tersisa {count, number}",
+    "showFewer": "Tampilkan lebih sedikit",
+    "showAll": "Tampilkan semua ({count, number})",
+    "billing": "Penagihan dan faktur",
+    "opening": "Membuka",
+    "portalFailed": "Portal penagihan tidak dapat dibuka. Coba lagi.",
+    "noStripeHistory": "Riwayat penagihan Stripe tidak ditemukan.",
+    "portal": "Portal {provider}",
+    "signOut": "Keluar",
+    "signingOut": "Sedang keluar...",
+    "signOutFailed": "Gagal keluar. Silakan coba lagi."
   },
   "openSource": {
     "heading": "Sumber terbuka. Tidak ada yang disembunyikan.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Di halaman ini"
+  },
+  "switchAccount": {
+    "title": "Akun mana yang ingin Anda isi ulang?",
+    "otherAccount": "Tautan ini untuk akun lain, bukan akun yang sedang Anda gunakan.",
+    "unconfirmed": "Kami tidak dapat memastikan bahwa tautan ini untuk akun yang sedang Anda gunakan.",
+    "linkAccount": "Akun di tautan",
+    "currentAccount": "Anda masuk sebagai",
+    "switch": "Ganti akun",
+    "switching": "Sedang keluar…",
+    "stay": "Tetap di akun ini",
+    "switchHelp": "Saat mengganti akun, Anda akan keluar di sini. Setelah itu Anda masuk melalui email.",
+    "switchFailed": "Gagal keluar. Silakan coba lagi."
   }
 }

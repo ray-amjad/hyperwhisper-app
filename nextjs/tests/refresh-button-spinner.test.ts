@@ -6,7 +6,7 @@
  * the old spinning arrow still and the button enabled.
  *
  * HOW. Renders the REAL page components through `renderToStaticMarkup`, with
- * the tRPC client mocked by the file the components load (see
+ * the screen API client mocked by the file the components load (see
  * `authenticated-error-alerts.test.ts`). The list query answers with data,
  * `isLoading: false`, and `isFetching` flipped per test: a refetch in flight.
  *
@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+import "./use-intl-english";
 
 /** Flipped per test; read by both mocked list queries. */
 let fetching = false;
@@ -43,43 +43,21 @@ function idleMutation() {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      customer: {
-        billingProviders: {
-          useQuery: () => ({ data: { hasStripe: true, hasPolar: false } }),
-        },
-        stripePortalUrl: {
-          useMutation: () => ({ ...idleMutation(), isPending: portalPending }),
-        },
-      },
-      useUtils: () => ({
-        admin: { customers: { list: { invalidate: () => undefined } } },
-      }),
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: listQuery({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"customer.billingProviders": () => ({ data: { hasStripe: true, hasPolar: false } }),
+"customer.stripePortalUrl": () => ({ ...idleMutation(), isPending: portalPending }),
+"admin.devices.list": listQuery({
               pages: [{ devices: [], total: 0, nextCursor: null }],
             }),
-          },
-        },
-        customers: {
-          list: {
-            useQuery: listQuery({ customers: [], total: 0, totalPages: 0 }),
-          },
-          grant: { useMutation: idleMutation },
-          refund: { useMutation: idleMutation },
-          addCredits: { useMutation: idleMutation },
-          updateEmail: { useMutation: idleMutation },
-        },
-      },
-    },
-  },
+"admin.customers.list": listQuery({ customers: [], total: 0, totalPages: 0 }),
+"admin.customers.grant": idleMutation,
+"admin.customers.refund": idleMutation,
+"admin.customers.addCredits": idleMutation,
+"admin.customers.updateEmail": idleMutation
 });
 
-const AUTH = "../app/[locale]/user/(authenticated)";
+const AUTH = "../app/routes/portal/authenticated";
 const BILLING_PATH = "../components/customer/dashboard/BillingCard.tsx";
 const PAGES = {
   devices: `${AUTH}/devices/DevicesClient.tsx`,
@@ -124,14 +102,16 @@ for (const [name, path] of Object.entries(PAGES)) {
   });
 }
 
-async function renderBilling(): Promise<string> {
+const NEEDS_EMAIL = "Sign in by email to open billing.";
+
+async function renderBilling(emailProven = true): Promise<string> {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { default: BillingCard } = (await import(BILLING_PATH)) as {
-    default: () => null;
+    default: (props: { emailProven: boolean; needsEmailNote: string }) => null;
   };
 
-  return renderToStaticMarkup(createElement(BillingCard));
+  return renderToStaticMarkup(createElement(BillingCard, { emailProven, needsEmailNote: NEEDS_EMAIL }));
 }
 
 test("Stripe Portal keeps its label and names the pending spinner", async () => {
@@ -150,4 +130,13 @@ test("Stripe Portal idle shows no spinner", async () => {
 
   assert.doesNotMatch(html, SPINNER);
   assert.match(html, />Stripe Portal<\/button>/);
+});
+
+test("a session not proven by email sees the note instead of the portal button", async () => {
+  portalPending = false;
+  const html = await renderBilling(false);
+
+  assert.match(html, new RegExp(NEEDS_EMAIL));
+  assert.doesNotMatch(html, /Stripe Portal/);
+  assert.doesNotMatch(await renderBilling(true), new RegExp(NEEDS_EMAIL));
 });

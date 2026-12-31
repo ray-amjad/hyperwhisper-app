@@ -868,35 +868,6 @@ class AudioRecordingManager: NSObject, ObservableObject {
         toggleRecordingWithTranscription(trigger: trigger)
     }
 
-    /// Entry point for the Quick Capture shortcut.
-    ///
-    /// Same toggle semantics as `toggleRecordingWithTranscription`, but the
-    /// session is tagged so the final transcription is sent to Apple Notes
-    /// instead of being pasted into the focused app. The mode override (if
-    /// any) replaces the active mode for this session only.
-    ///
-    /// - Parameter modeOverride: A specific Mode pinned in Quick Capture
-    ///   settings, or nil to use the mode that is active when the shortcut
-    ///   fires ("Current mode").
-    func toggleQuickCapture(modeOverride: Mode?) {
-        // If a stop is already in progress, `toggleRecordingWithTranscription`
-        // will ignore this call. Skip setting context too, otherwise it leaks
-        // onto the next normal recording and silently routes it to Notes.
-        if recordingTranscriptionFlow.isStopInProgress {
-            AppLogger.audio.info("Quick Capture ignored — stop already in progress")
-            return
-        }
-        let context = QuickCaptureContext(
-            modeId: modeOverride?.id?.uuidString,
-            modeName: modeOverride?.name
-        )
-        recordingTranscriptionFlow.quickCaptureContext = context
-        recordingTranscriptionFlow.toggleRecordingWithTranscription(
-            mode: modeOverride?.name,
-            trigger: .quickCapture
-        )
-    }
-
     /// Stop recording and return the recorded audio file
     ///
     /// **What This Does:**
@@ -1049,8 +1020,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
     ///
     /// **What This Does:**
     /// Saves the choice (UID and name) for HyperWhisper only — the macOS default input is
-    /// NOT changed, so other apps keep theirs. The next recording, the level preview,
-    /// streaming capture and keep-warm open the chosen device directly.
+    /// NOT changed, so other apps keep theirs. The next recording, the level preview
+    /// and keep-warm open the chosen device directly.
     ///
     /// **Parameters:**
     /// - `device`: The device to use (nil = follow the macOS default input)

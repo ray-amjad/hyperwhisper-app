@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Ar reikia mokėti už API prieigą?",
-        "answer": "Naudojate savo API raktą šiems tiekėjams: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ir Google Gemini. Kai kurie tiekėjai naujiems vartotojams siūlo nemokamus kreditus; Deepgram siūlo $200, AssemblyAI siūlo $50. Ilgalaikėje perspektyvoje tai yra gerokai pigiau nei bet kuri prenumerata. \n\nTaip pat galite naudoti HyperWhisper Cloud (įdiegtą), kuriam nereikia API rakto ir kuris veikia pagal mokėjimo už naudojimą modelį.\n\nNepamirškite, vietinis režimas neprisijungus veikia be jokio API rakto ir yra visiškai nemokamas."
+        "answer": "Galite naudoti savo raktą iš Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ir Google Gemini.\n\nKai kurie naujiems naudotojams suteikia nemokamų kreditų: Deepgram $200, AssemblyAI $50. Ilgainiui jūsų raktas kainuoja gerokai mažiau nei bet kuri prenumerata.\n\nNeturite rakto? Naudokite HyperWhisper Cloud ir mokėkite pagal naudojimą. Arba naudokite vietinį neprisijungus veikiantį režimą, kuris visiškai nemokamas."
       },
       "languages": {
         "question": "Kokias kalbas palaiko?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Kas yra HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud yra integruota debesų transkripcija, skirta mažiau techniškai išmanantiems naudotojams, kurie nori greitai pradėti.\n\nTai kreditai, už kuriuos mokama pagal naudojimą. Papildote nuo vos $5 (1000 kreditų už $1) ir išleidžiate juos tik transkribuodami. Pirmasis kreditų pirkimas automatiškai sukuria jūsų Account Key, todėl nieko daugiau pirkti nereikia.\n    \nHyperWhisper Cloud suteikia 12 transkripcijos tiekėjų – nuo Groq Whisper iki ElevenLabs Scribe v2 (žr. [visą sąrašą ir kainas](https://hyperwhisper.com/docs/cloud-credits)). Naujos diegtys pradedamos su ElevenLabs Scribe v2. Tolesnis apdorojimas vyksta automatiškai, o naujos diegtys pradedamos su Claude Haiku 5.5. Nesaugome nieko, išskyrus tai, kiek kreditų sunaudojote, ir atsisakėme jus įtraukti į modelių mokymą pas kiekvieną mūsų naudojamą tiekėją. Daugiau informacijos rasite mūsų [Duomenų privatumo vadove](https://hyperwhisper.com/docs/data-privacy).\n\nKreditai išleidžiami pagal pačių tiekėjų apdorojimo savikainą — jokio antkainio transkripcijai. Atsiskaitant pridedamas fiksuotas 6% mokėjimo apdorojimo mokestis, rodomas kaip atskira eilutė. Nepanaudoti kreditai nustoja galioti po 12 mėnesių (žr. žemiau).\n\nKad būtumėte ramūs, visa programėlė yra atvirojo kodo pagal Apache-2.0 — įskaitant Cloud vidinę sistemą. Galite perskaityti kiekvieną kodo eilutę, kuri veikia tarp jūsų programėlės ir tiekėjų, kuriems perduodame užklausas, [svetainėje GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Integruota transkripcija debesyje, kad galėtumėte greitai pradėti.\n\n**Kaina:** mokėkite pagal naudojimą, nuo $5 (1 000 kreditų už $1), be antkainio transkripcijai. Atsiskaitant pridedamas fiksuotas 6% mokėjimo apdorojimo mokestis, rodomas atskirai. Nepanaudoti kreditai nustoja galioti po 12 mėnesių.\n\n**Pradžia:** pirmas pirkimas sukuria jūsų Account Key.\n\n**Modeliai:** 12 transkripcijos teikėjų (žr. [visą sąrašą ir įkainius](https://hyperwhisper.com/docs/cloud-credits)). Naujos instaliacijos pradeda nuo ElevenLabs Scribe v2, o Claude Haiku 5.5 automatiškai sutvarko tekstą.\n\n**Privatumas:** nesaugome nieko, išskyrus tai, kiek kreditų sunaudojote. Atsisakėme modelių mokymo pas kiekvieną naudojamą tiekėją. Žr. mūsų [duomenų privatumo vadovą](https://hyperwhisper.com/docs/data-privacy).\n\n**Atvirasis kodas:** programėlės ir Cloud backend pagal Apache-2.0. Skaitykite kodą [GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Ar mano balso duomenys bus naudojami DI modeliams mokyti?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Ar yra prenumerata?",
-        "answer": "Ne — niekada. HyperWhisper yra atvirojo kodo programėlė, kuri priklauso jums, o ne prenumerata, kurią nuomojate. Atsisiųskite ją nemokamai ir naudokite vietinę, neprisijungus veikiančią transkripciją nemokamai amžinai. Kai norite debesų transkripcijos be jokio konfigūravimo, HyperWhisper Cloud yra paprasti kreditai, už kuriuos mokama pagal naudojimą — papildykite tik tada, kai reikia, be mėnesinių mokesčių ir be nieko, ką reikėtų atšaukti."
+        "answer": "Ne, niekada. Atsisiųskite programėlę ir naudokite transkripciją neprisijungę nemokamai, visada.\n\nNorite transkripcijos debesyje be sąrankos? Įsigykite HyperWhisper Cloud kreditų, kai jų prireikia. Nėra mėnesinių mokesčių ir nieko nereikia atšaukti."
       },
       "deviceLimit": {
         "question": "Kiek įrenginių galiu naudoti su savo paskyros raktu?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Ar mano Cloud kreditai nustoja galioti?",
-        "answer": "Taip — kreditai nustoja galioti praėjus 12 mėnesių po pirkimo. Tai standartinė apskaitos ir atsakomybės apsaugos priemonė, ir tai ta pati 12 mėnesių politika, kurią taiko tokie tiekėjai kaip OpenAI, Google, Anthropic ir OpenRouter. Kai transkribuojate, visada pirmiausia išleidžiami seniausi jūsų kreditai, todėl tie, kuriems galiojimas baigiasi anksčiausiai, panaudojami prieš bet kokius naujesnius papildymus."
+        "answer": "Taip, praėjus 12 mėnesių po pirkimo.\n\nVisada pirmiausia išleidžiame seniausius jūsų kreditus."
       },
       "dataStorage": {
         "question": "Ar saugote mano garso įrašus ar transkripcijas?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Sąranka, spartieji klavišai ir modeliai.",
     "chooseModelHint": "Surikiuokite modelius pagal tai, kaip dirbate.",
-    "accountHint": "Prisijunkite su paskyros raktu.",
+    "accountHint": "Prisijunkite su savo el. paštu.",
     "chooseModelTitle": "Pasirinkite modelį"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian diegimo komanda",
     "linuxInputGroupNote": "X11 aplinkoje visuotiniai spartieji klavišai veikia ir be jos. GNOME ir KDE Plasma Wayland aplinkose visuotiniams spartiesiems klavišams reikia input grupės, o automatiniam įklijavimui jos reikia bet kurioje darbalaukio aplinkoje. Prisijungę prie grupės, atsijunkite ir vėl prisijunkite.",
     "aptTitle": "Talpinkite savo APT saugyklą",
-    "aptBody": "Linux leidimuose taip pat yra statinis APT saugyklos archyvas. HyperWhisper šiuo metu neteikia viešo APT galinio taško; informacijos apie pasirašytą, savarankiškai talpinamą sąranką, darbalaukio integraciją, privatumą ir pašalinimą rasite Linux diegimo vadove.",
+    "aptBody": "HyperWhisper šiuo metu neteikia viešo APT galinio taško; informacijos apie pasirašytą, savarankiškai talpinamą sąranką, darbalaukio integraciją, privatumą ir pašalinimą rasite Linux diegimo vadove.",
     "linuxGuideCta": "Skaityti Linux diegimo vadovą",
     "learnMoreLinux": "Sužinokite daugiau apie HyperWhisper Linux sistemoje",
     "heroLead": "Nemokama ir atvirojo kodo. Pasirinkite savo platformą.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minučių liko",
+    "minutesRemaining": "Liko ~{minutes, plural, one {# minutė} few {# minutės} other {# minučių}}",
     "creditsCount": "{count, number} kreditų",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Pasirinktinė",
     "customSub": "jūsų suma",
     "topUp": "Papildyti"
@@ -402,13 +402,15 @@
     "rotating": "Generuojama…",
     "rotated": "Naujas raktas sugeneruotas. Įveskite jį HyperWhisper kiekviename savo įrenginyje.",
     "errorRateLimited": "Per daug rakto keitimų. Bandykite vėliau.",
-    "errorStale": "Šis raktas jau pakeistas. Dabartinis raktas rodomas aukščiau.",
+    "errorStale": "Šis raktas jau pakeistas. Jei neturite naujo rakto, pridėkite kitą.",
+    "errorNoReply": "Šis raktas galbūt jau pakeistas. Jei neturite naujo rakto, pridėkite kitą.",
     "errorGeneric": "Nepavyko sugeneruoti naujo rakto. Bandykite dar kartą.",
     "verifyTitle": "Patvirtinkite el. paštu, kad tai jūs",
     "verifyBody": "Norėdami sugeneruoti naują raktą, pirmiausia patvirtinkite el. paštu, kad tai jūs. Išsiųsime prisijungimo nuorodą jūsų paskyros el. pašto adresu. Atidarykite ją, tada šiame puslapyje sugeneruokite naują raktą.",
     "sendLink": "Atsiųskite man prisijungimo nuorodą",
     "sendingLink": "Siunčiama…",
     "linkSent": "Prisijungimo nuoroda išsiųsta. Atidarykite ją iš gautųjų laiškų aplanko, tada sugeneruokite naują raktą.",
+    "linkLimited": "Naudokite nuorodą naujausiame laiške arba bandykite dar kartą po 15 minučių.",
     "linkFailed": "Nepavyko išsiųsti prisijungimo nuorodos. Bandykite dar kartą.",
     "errorUnavailable": "Šiam raktui nebegalima sugeneruoti naujo. Dabartinė jo būsena rodoma aukščiau.",
     "delete": "Ištrinti raktą",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Gausite dar vieną šios paskyros raktą. Jis naudoja tuos pačius kreditus kaip ir kiti jūsų raktai, kurie toliau veikia.",
     "issueConfirm": "Pridėti raktą",
     "issuing": "Pridedama…",
-    "issued": "Naujas raktas pridėtas. Paspauskite 'Rodyti', kad jį pamatytumėte ir nukopijuotumėte.",
+    "issued": "Naujas raktas pridėtas.",
     "issueCap": "Aktyvių raktų skaičius: {max}, tai daugiausia, kiek gali turėti paskyra. Ištrinkite vieną, kad galėtumėte pridėti kitą.",
     "issueVerifyBody": "Norėdami pridėti raktą, pirmiausia patvirtinkite el. paštu, kad tai jūs. Išsiųsime prisijungimo nuorodą jūsų paskyros el. pašto adresu. Atidarykite ją, tada šiame puslapyje pridėkite raktą.",
     "issueLinkSent": "Prisijungimo nuoroda išsiųsta. Atidarykite ją iš gautųjų laiškų aplanko, tada pridėkite raktą.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Nepavyko pridėti rakto. Bandykite dar kartą.",
     "manageErrorRateLimited": "Per daug raktų pakeitimų. Bandykite dar kartą po minutės.",
     "cloudPurgePending": "Senas raktas HyperWhisper Cloud gali veikti dar iki valandos.",
-    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos."
+    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos.",
+    "hiddenNote": "Rodoma tik kiekvieno rakto pradžia. Jei reikia viso rakto, pridėkite naują: kiti jūsų raktai veikia toliau.",
+    "newKeyTitle": "Nukopijuokite naują raktą dabar",
+    "newKeyBody": "Visas jis rodomas tik šį kartą. Išsaugokite jį saugioje vietoje, tada įveskite HyperWhisper.",
+    "newKeyCopy": "Kopijuoti raktą",
+    "newKeyCopied": "Nukopijuota",
+    "newKeyCopyFailed": "Nepavyko nukopijuoti. Pažymėkite raktą viršuje ir nukopijuokite jį patys.",
+    "newKeyDone": "Išsaugojau",
+    "topUpNeedsEmail": "Norėdami čia pirkti kreditų, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
+    "billingNeedsEmail": "Norėdami atidaryti „Stripe“ atsiskaitymo portalą, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą."
+  },
+  "accountDashboard": {
+    "pageTitle": "Mano paskyra",
+    "loadFailed": "Nepavyko įkelti paskyros. Bandykite dar kartą.",
+    "title": "Valdymo skydelis",
+    "loading": "Įkeliami paskyros raktai...",
+    "noKeys": "Paskyros raktų nerasta",
+    "getKey": "Gauti paskyros raktą",
+    "needHelp": "Reikia pagalbos?",
+    "accountKeys": "Paskyros raktai",
+    "showKey": "Rodyti paskyros raktą",
+    "hideKey": "Slėpti paskyros raktą",
+    "copyKey": "Kopijuoti į iškarpinę",
+    "active": "Aktyvus",
+    "inactive": "Neaktyvus",
+    "copyFailed": "Nepavyko nukopijuoti. Parodykite raktą ir nukopijuokite jį rankiniu būdu",
+    "purchases": "Kreditų pirkimai",
+    "credits": "{count, plural, one {# kreditas} few {# kreditai} many {# kredito} other {# kreditų}}",
+    "expired": "nustojo galioti {date}",
+    "expires": "galioja iki {date}",
+    "refunded": "Grąžinta",
+    "creditsRefunded": "Grąžinta {count, number}",
+    "creditsLeft": "Liko: {count, number}",
+    "showFewer": "Rodyti mažiau",
+    "showAll": "Rodyti viską ({count, number})",
+    "billing": "Atsiskaitymas ir sąskaitos",
+    "opening": "Atidaroma",
+    "portalFailed": "Nepavyko atidaryti atsiskaitymo portalo. Bandykite dar kartą.",
+    "noStripeHistory": "Nerasta mokėjimų per Stripe istorijos.",
+    "portal": "„{provider}“ portalas",
+    "signOut": "Atsijungti",
+    "signingOut": "Atsijungiama...",
+    "signOutFailed": "Nepavyko atsijungti. Bandykite dar kartą."
   },
   "openSource": {
     "heading": "Atvirasis kodas. Nėra ko slėpti.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Šiame puslapyje"
+  },
+  "switchAccount": {
+    "title": "Kurią paskyrą norite papildyti?",
+    "otherAccount": "Ši nuoroda skirta kitai paskyrai nei ta, prie kurios esate prisijungę.",
+    "unconfirmed": "Nepavyko patvirtinti, kad ši nuoroda skirta paskyrai, prie kurios esate prisijungę.",
+    "linkAccount": "Nuorodos paskyra",
+    "currentAccount": "Esate prisijungę kaip",
+    "switch": "Pakeisti paskyrą",
+    "switching": "Atsijungiama…",
+    "stay": "Likti šioje paskyroje",
+    "switchHelp": "Pakeitus paskyrą, čia būsite atjungti. Tada prisijungsite el. paštu.",
+    "switchFailed": "Atsijungti nepavyko. Bandykite dar kartą."
   }
 }

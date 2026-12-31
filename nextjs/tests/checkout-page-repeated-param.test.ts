@@ -1,36 +1,31 @@
 /**
  * `/[locale]/checkout` with a repeated query parameter (#2181).
  *
- * Next passes `?license_key=HW-A&license_key=HW-B` to the page as an array.
- * The page handed the array to `URLSearchParams.set`, which comma-joined it
- * into one key that does not exist (`HW-A,HW-B`). These tests call the real
- * page component with the shapes Next hands it and read the redirect Next's
- * `redirect()` throws, so they exercise the same code path as the request.
+ * Read the first value even when an app repeats a parameter.
  */
+import { loaderArgs } from "./loader-args";
 import assert from "node:assert/strict";
 import test from "node:test";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 async function renderCheckout(searchParams: SearchParams) {
-  const { default: CheckoutPage } = await import(
-    "../app/[locale]/checkout/page"
-  );
-  try {
-    await CheckoutPage({
-      params: Promise.resolve({ locale: "en" }),
-      searchParams: Promise.resolve(searchParams),
-    });
-  } catch (error) {
-    // `redirect()` throws an error whose digest is
-    // `NEXT_REDIRECT;<type>;<url>;<status>;`. Anything else is the bug.
-    const digest = (error as { digest?: unknown }).digest;
-    if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT;")) {
-      return digest.split(";")[2];
-    }
-    throw error;
+  const { loader } = await import("../app/routes/marketing/checkout");
+  const args = loaderArgs({ locale: "en" });
+  for (const [key, values] of Object.entries(searchParams)) {
+    for (const value of [values ?? []].flat())
+      args.url.searchParams.append(key, value);
   }
-  assert.fail("the checkout page always redirects");
+  try {
+    await loader(args);
+    assert.fail("checkout must redirect");
+  } catch (error) {
+    if (!(error instanceof Response)) throw error;
+    assert.equal(error.status, 307);
+    const redirectedTo = error.headers.get("location");
+    assert.ok(redirectedTo);
+    return redirectedTo;
+  }
 }
 
 test("a repeated license_key, id and code forward only their first values", async () => {

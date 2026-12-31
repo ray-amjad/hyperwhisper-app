@@ -352,6 +352,7 @@ internal sealed class PendingHistoryStore
     internal static Transcript Clone(Transcript source) => new()
     {
         Id = source.Id,
+        RecordingId = source.RecordingId,
         Text = source.Text,
         TranscribedText = source.TranscribedText,
         PostProcessedText = source.PostProcessedText,

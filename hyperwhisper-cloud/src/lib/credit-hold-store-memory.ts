@@ -27,7 +27,7 @@ export function createMemoryCreditHoldStore(
   options: {
     /**
      * The cached balance, in credits, stored under one Redis key, as the script
-     * reads it: `license:<key>` and `credit_pool_balance:<pool>` (see
+     * reads it: `license_sha256:<hash>` and `credit_pool_balance:<pool>` (see
      * `holdKeys`). Undefined is an absent or unparseable entry.
      */
     cachedCredits?: (redisKey: string) => number | undefined;

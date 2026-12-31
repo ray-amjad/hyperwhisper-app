@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useId, useRef } from "react";
 import {
   Modal,
@@ -10,14 +8,16 @@ import {
 } from "@heroui/modal";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "use-intl";
 
 import { useRouter } from "@/src/i18n/navigation";
 import { useDownloadModal } from "@/contexts/DownloadModalContext";
-import { api } from "@/lib/trpc/client";
-import { isInputValidationError } from "@/lib/trpc/input-error";
+import { recordDownload as submitEmail } from "@/src/lib/api/download";
+import { ApiError } from "@/src/lib/api/errors";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal, shake } from "@/components/ErrorReveal";
+import { INPUT_CLASS_NAMES } from "@/components/landing/dusk-pages";
 
 export default function DownloadModal() {
   const { isOpen, platform, closeModal } = useDownloadModal();
@@ -42,13 +42,14 @@ export default function DownloadModal() {
     ? `/download?platform=${platform}`
     : "/download";
 
-  const recordDownload = api.download.recordDownload.useMutation({
+  const recordDownload = useMutation({
+    mutationFn: submitEmail,
     onSuccess: () => {
       router.push(downloadPath);
       closeModal();
     },
     onError: (err) => {
-      if (isInputValidationError(err)) {
+      if (err instanceof ApiError && err.issues) {
         setError(t("errorEmail"));
         shake(field.current);
 
@@ -98,7 +99,7 @@ export default function DownloadModal() {
         <ModalHeader className="flex flex-col gap-1 items-center pt-8 pb-4">
           {/* App icon */}
           <div className="w-24 h-24 mb-6 relative">
-            <Image
+            <img loading="lazy" decoding="async" data-nimg="1" style={{color:"transparent"}}
               alt={t("logoAlt")}
               className="w-24 h-24 rounded-[20%] outline-1 -outline-offset-1 outline-white/10"
               height={96}
@@ -116,12 +117,7 @@ export default function DownloadModal() {
               aria-describedby={error ? errorId : descriptionId}
               aria-label={t("emailPlaceholder")}
               autoComplete="email"
-              classNames={{
-                base: "w-full",
-                inputWrapper:
-                  "bg-[var(--dusk-night)] border-2 border-[#c4b5fd]/40 hover:border-[#c4b5fd]/70 focus-within:!border-[#c4b5fd]",
-                input: "text-white placeholder:text-[var(--dusk-dim)]",
-              }}
+              classNames={{ base: "w-full", ...INPUT_CLASS_NAMES }}
               placeholder={t("emailPlaceholder")}
               size="lg"
               type="email"
@@ -141,14 +137,9 @@ export default function DownloadModal() {
           <div className="min-h-5">
             <ErrorReveal>
               {error ? (
-                <p
-                  aria-live="polite"
-                  className="text-sm text-red-500"
-                  id={errorId}
-                  role="alert"
-                >
+                <ErrorMessage aria-live="polite" id={errorId}>
                   {error}
-                </p>
+                </ErrorMessage>
               ) : null}
             </ErrorReveal>
             {error ? null : (

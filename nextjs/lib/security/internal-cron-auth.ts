@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 
 import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { env } from "@/src/env/server.mjs";
@@ -9,18 +8,18 @@ import { env } from "@/src/env/server.mjs";
  * required and the value is trimmed — a bare secret with no scheme is not a
  * bearer token, and a stray space after "Bearer" is not a different token.
  */
-function bearerToken(request: NextRequest): string | null {
+function bearerToken(request: Request): string | null {
   const header = request.headers.get("authorization");
   if (!header || !header.startsWith("Bearer ")) return null;
   return header.slice("Bearer ".length).trim();
 }
 
 /**
- * The gate every daily cron route under `app/api/internal/` shares.
+ * The gate every daily cron route under `src/server/http/api/internal/` shares.
  *
  * Accepts the internal secret either as `x-internal-secret` (manual runs) or as
  * `Authorization: Bearer …` (the cron path). The Worker's `scheduled()`
- * handler (worker.ts) sends CRON_SECRET as the bearer, so that is accepted on
+ * handler (workers/scheduled.ts) sends CRON_SECRET as the bearer, so that is accepted on
  * the bearer too — both come from src/env/server.mjs, so an unset one is a named
  * hole in the environment rather than an undefined that quietly never matches.
  *
@@ -31,7 +30,7 @@ function bearerToken(request: NextRequest): string | null {
  * makes that diagnosable from a log line.
  */
 export function isAuthorizedInternalCron(
-  request: NextRequest,
+  request: Request,
   label: string,
 ): boolean {
   const expected = env.HYPERWHISPER_INTERNAL_SECRET;

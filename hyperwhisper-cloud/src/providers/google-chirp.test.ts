@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { AudioTooLargeError, ProviderUnavailableError } from './types';
+import { AudioTooLargeError, AudioTooLongError, ProviderUnavailableError } from './types';
 import { computeGoogleChirpTranscriptionCost } from '../lib/cost-calculator';
 import { GOOGLE_CHIRP_INLINE_MAX_BYTES } from '../lib/constants';
 import * as realGoogleAuth from '../lib/google-auth';
@@ -159,7 +159,10 @@ describe('transcribeWithGoogleChirp — input gates (no upstream call)', () => {
   test('rejects audio over the inline byte cap with AudioTooLargeError when no GCS bucket is configured', async () => {
     gcsConfigured = false;
     const oversized = new ArrayBuffer(GOOGLE_CHIRP_INLINE_MAX_BYTES + 1);
-    await expect(transcribeWithGoogleChirp(oversized, 'audio/wav')).rejects.toThrow(AudioTooLargeError);
+    const error = await transcribeWithGoogleChirp(oversized, 'audio/wav').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AudioTooLargeError);
+    // Over both caps: the size is the one to name.
+    expect(error).not.toBeInstanceOf(AudioTooLongError);
     expect((globalThis.fetch as any).mock.calls.length).toBe(0);
     expect(uploadCalls.length).toBe(0);
   });
@@ -169,7 +172,7 @@ describe('transcribeWithGoogleChirp — input gates (no upstream call)', () => {
     // webm ~8,000 bytes/sec estimate: 480,000 bytes ~= 60s, over the 55s inline
     // cutoff, but nowhere near the 9.5MB byte cap.
     const audio = new ArrayBuffer(480_000);
-    await expect(transcribeWithGoogleChirp(audio, 'audio/webm')).rejects.toThrow(AudioTooLargeError);
+    await expect(transcribeWithGoogleChirp(audio, 'audio/webm')).rejects.toThrow(AudioTooLongError);
     expect((globalThis.fetch as any).mock.calls.length).toBe(0);
   });
 });
@@ -851,6 +854,27 @@ describe('transcribeWithGoogleChirp — explicit network timeout budgets', () =>
 
     expect(pollTimeouts).toEqual([8_000, 8_000, 8_000]);
     expect(deleteCalls).toEqual([{ bucket: 'test-bucket', objectName: 'stt-temp/audio.wav' }]);
+    expect((globalThis.fetch as any).mock.calls.some(
+      ([input]: [RequestInfo | URL]) => String(input).endsWith(':cancel'),
+    )).toBe(false);
+  });
+
+  test('a poll whose body goes silent is retried, not the end of a running operation', async () => {
+    gcsConfigured = true;
+    let polls = 0;
+    fetchHandler = (url) => {
+      if (url.includes(':batchRecognize')) return Response.json({ name: 'operations/silent-poll' });
+      polls += 1;
+      if (polls > 1) return completedBatchResponse('recovered transcript');
+      // What the body timer in response-body.ts raises, without the 8 s wait.
+      return new Response(new ReadableStream({
+        start(controller) { controller.error(new DOMException('no data', 'TimeoutError')); },
+      }));
+    };
+
+    const result = await transcribeWithGoogleChirp(bigAudio(), 'audio/wav');
+    expect(result.text).toBe('recovered transcript');
+    expect(polls).toBe(2);
     expect((globalThis.fetch as any).mock.calls.some(
       ([input]: [RequestInfo | URL]) => String(input).endsWith(':cancel'),
     )).toBe(false);

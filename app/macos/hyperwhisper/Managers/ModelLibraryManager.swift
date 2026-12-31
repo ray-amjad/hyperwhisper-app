@@ -322,6 +322,13 @@ final class ModelLibraryManager: ObservableObject {
     /// Rows whose Speed bar is not measured (only accuracy is). Kept at the default.
     static let cloudSpeedNotMeasured: Set<String> = ["muse-voice-transcribe-1.0"]
 
+    /// New rows with no benchmark yet. They carry NO entry in `cloudRatings`
+    /// (never a predecessor's numbers) and show the (3, 3) "unmeasured" default
+    /// until the ratings thread measures them.
+    static let cloudNotYetRated: Set<String> = [
+        "voxtral-small-transcribe-3",
+    ]
+
     private func cloudSpeed(for model: CloudTranscriptionModel) -> Int {
         Self.cloudRatings[model.id]?.speed ?? 3
     }

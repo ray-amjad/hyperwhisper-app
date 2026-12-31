@@ -158,7 +158,7 @@ final class NemotronModelManager: ObservableObject {
         }
 
         /// Local API requests default an omitted Nemotron model to the
-        /// multilingual variant, matching `SettingsManager.defaultStreamingNemotronVariant`.
+        /// multilingual variant, the broader of the two.
         /// Preserve unknown explicit values so the provider router can reject
         /// them instead of silently changing the requested model.
         static func modelIdForSelection(_ modelId: String?) -> String {

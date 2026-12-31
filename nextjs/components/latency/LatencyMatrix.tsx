@@ -1,6 +1,11 @@
-"use client";
-
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+} from "react";
 import { ChevronRight, MapPin, Pin } from "lucide-react";
 
 import {
@@ -103,6 +108,21 @@ const STICKY_COVER = "shadow-[0_0_0_6px_#0b0c17]";
 /** The spread of STICKY_COVER, in px: how far the column covers past its edge. */
 const STICKY_COVER_PX = 6;
 
+/**
+ * Scrolls a region header that takes keyboard focus clear of the sticky
+ * Provider column (#3053). The browser's own focus scroll skips an element that
+ * is already partly in view, so a header partly under the column stayed there.
+ * "nearest" stops at the region's scroll padding, which is the column's width.
+ * A mouse press focuses the button too; scrolling then would move it from under
+ * the pointer before the click.
+ */
+export function scrollHeaderClear({
+  currentTarget,
+}: FocusEvent<HTMLButtonElement>) {
+  if (!currentTarget.matches(":focus-visible")) return;
+  currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 /** The metric and bucket toggles, and the "Sorted by … — reset" chip. */
 const PILL =
   "flex items-center gap-2 rounded-full border px-4 py-[9px] text-sm transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]";
@@ -161,7 +181,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
   // metric on screen rather than being one number for the whole page.
   const minSamples = minSamplesForMetric(metric);
   // The region list as a value, not an identity: each bucket's matrix builds its
-  // own array, and the props re-cross the RSC boundary, so keying the effect
+  // own array, and the props re-cross the loader boundary, so keying the effect
   // below on `regions` itself would re-run it on every bucket toggle.
   const regionsKey = regions.join(",");
 
@@ -726,6 +746,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                             current === region ? null : region,
                           );
                         }}
+                        onFocus={scrollHeaderClear}
                       >
                         {regionCity(region)}
                         <span className="block text-[11px] tracking-wider text-[var(--dusk-dim)]">
@@ -782,6 +803,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                           </span>
                         ) : (
                           <button
+                            aria-pressed={pinned}
                             className="flex items-center gap-2 rounded transition-colors hover:text-[var(--dusk-lav)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]"
                             title="Pin this provider"
                             type="button"
@@ -824,7 +846,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                               }`}
                               title={
                                 cell
-                                  ? `${cell.samples.toLocaleString()} attempts — fewer than the ${minSamples.toLocaleString()} this metric needs`
+                                  ? `${cell.samples.toLocaleString("en-US")} attempts — fewer than the ${minSamples.toLocaleString("en-US")} this metric needs`
                                   : "No attempts recorded"
                               }
                               onMouseEnter={() =>
@@ -844,7 +866,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                               isHome ? "ring-1 ring-inset ring-white/50" : ""
                             }`}
                             style={cellStyle(cell.value)}
-                            title={`${row.label} in ${regionCity(region)} — ${cell.samples.toLocaleString()} attempts`}
+                            title={`${row.label} in ${regionCity(region)} — ${cell.samples.toLocaleString("en-US")} attempts`}
                             onMouseEnter={() =>
                               setHover({ vendor: row.vendor, region })
                             }
@@ -872,7 +894,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
             {metric === "errorRate"
               ? "Share of attempts that failed, including ones a fallback provider rescued."
               : "Milliseconds, provider call only."}{" "}
-            A cell needs at least {minSamples.toLocaleString()} attempts to show
+            A cell needs at least {minSamples.toLocaleString("en-US")} attempts to show
             a number
             {metric === "p99"
               ? " — p99 asks for more of them than the other metrics, because a 99th percentile drawn from a small sample is really just its slowest call"

@@ -450,7 +450,7 @@ static class MicrophonePickerTests
         public string TemporaryDirectory => root;
     }
 
-    private sealed class DiskPrivateFiles : IPrivateFileService
+    internal sealed class DiskPrivateFiles : IPrivateFileService
     {
         public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents)
         {

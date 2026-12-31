@@ -205,6 +205,21 @@ describe('wsStreamingPreflight', () => {
     expect((await res.json() as { licenseKey: string }).licenseKey).toBe('canonical-credential');
   });
 
+  test('takes the key from the Authorization header, which wins over the query, and logs only which (#2012)', async () => {
+    for (const query of ['', '?account_key=query-credential']) {
+      const res = await buildApp().request(`/ws/streaming-deepgram${query}`, {
+        headers: { ...UPGRADE_HEADERS, Authorization: 'Bearer key-1234-abcd' },
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json() as { licenseKey: string }).licenseKey).toBe('key-1234-abcd');
+    }
+    await buildApp().request('/ws/streaming-deepgram?license_key=key-1234-abcd', { headers: UPGRADE_HEADERS });
+
+    const accepted = loggedLines().filter((line) => line.includes('ws_streaming.auth_done'));
+    expect(accepted.map((line) => JSON.parse(line).accountKeySource)).toEqual(['header', 'header', 'query']);
+    for (const line of loggedLines()) expect(line).not.toContain('key-1234-abcd');
+  });
+
   test('rejects a revoked license without reaching the socket handler', async () => {
     cachedLicenseValue = { isValid: false, credits: 500, cachedAt: 'cached' };
 
@@ -214,6 +229,22 @@ describe('wsStreamingPreflight', () => {
 
     expect(res.status).toBe(401);
     expect(await res.text()).toBe('Unauthorized');
+  });
+
+  test.each<[string, () => Promise<Response>]>([
+    ['a site fault', async () => Response.json({ valid: false, reason: 'lookup_failed' }, { status: 500 })],
+    ['a network failure', async () => { throw new TypeError('fetch failed'); }],
+  ])('refuses an upgrade with a retryable 503 when the key could not be checked: %s', async (_name, site) => {
+    cachedLicenseValue = null;
+    globalThis.fetch = mock(site) as unknown as typeof fetch;
+
+    const res = await buildApp().request('/ws/streaming-deepgram?account_key=key-1234-abcd', {
+      headers: UPGRADE_HEADERS,
+    });
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('10');
+    expect((await res.json() as { code: string }).code).toBe('license_check_unavailable');
   });
 
   test('refuses a balance below the 30 second floor and reports what is required', async () => {
@@ -227,8 +258,8 @@ describe('wsStreamingPreflight', () => {
     const body = await res.json() as { error: string; credits_remaining: number; minutes_required: number };
     expect(body.error).toBe('Insufficient credits');
     expect(body.credits_remaining).toBe(2.7);
-    // ceil(2.8-credit floor / CREDITS_PER_MINUTE 1.67) = ceil(1.68) = 2 (#1657).
-    expect(body.minutes_required).toBe(2);
+    // The same 2.8-credit floor is less than one Scribe v2 minute.
+    expect(body.minutes_required).toBe(1);
     const entry = expectOneRejection('insufficient_credits', 402);
     // The rounded balance the credit check compared, which the 402 body reports too.
     expect(entry.credits).toBe(2.7);
@@ -627,6 +658,72 @@ describe('streaming socket lifecycle', () => {
       expect(harness.upstream.audioFramesForwarded).toBe(0);
       expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
       await harness.endSession();
+    });
+
+    // #3195: text frames are bounded like audio frames.
+    test('refuses an oversized text frame with 1009 before it is parsed', async () => {
+      const harness = openSession();
+      const oversized = JSON.stringify({ type: 'stop', padding: 'x'.repeat(4 * 1024) });
+      const originalParse = JSON.parse;
+      const parsed: string[] = [];
+      JSON.parse = ((text: string, ...rest: []) => {
+        parsed.push(text);
+        return originalParse(text, ...rest);
+      }) as typeof JSON.parse;
+      try {
+        harness.events.onMessage(textMessage(oversized));
+      } finally {
+        JSON.parse = originalParse;
+      }
+
+      expect(parsed).toEqual([]);
+      // Not acted on as a stop.
+      expect(harness.upstream.closes).toHaveLength(0);
+      expect(harness.client.messagesOfType('error')).toEqual([
+        { type: 'error', message: 'Control message too large' },
+      ]);
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('measures a text frame in bytes and accepts one exactly at the limit', async () => {
+      const harness = openSession();
+
+      harness.events.onMessage(textMessage('x'.repeat(4 * 1024)));
+      expect(harness.client.closes).toHaveLength(0);
+
+      harness.events.onMessage(textMessage('語'.repeat(1366)));
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('counts text frames toward the 100 MB session cap', async () => {
+      const harness = openSession({ credits: 1_000_000 });
+      const oneMegabyte = new ArrayBuffer(1024 * 1024);
+      for (let frame = 0; frame < 100; frame += 1) harness.events.onMessage(binaryMessage(oneMegabyte));
+      expect(harness.client.closes).toHaveLength(0);
+
+      harness.events.onMessage(textMessage(JSON.stringify({ type: 'pong' })));
+
+      expect(harness.client.messagesOfType('error')).toEqual([
+        { type: 'error', message: 'Audio stream too large' },
+      ]);
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('counts audio that arrives before the upstream socket is open', async () => {
+      const auth: AuthContext = { identifier: 'k', licenseKey: 'k', credits: 100 };
+      const events = createStreamingEvents(fakeContext(auth, 'https://x/ws?account_key=k'));
+      const client = new FakeClientSocket();
+      events.onOpen(new Event('open'), client);
+      const oneMegabyte = new ArrayBuffer(1024 * 1024);
+
+      for (let frame = 0; frame < 101; frame += 1) events.onMessage(binaryMessage(oneMegabyte));
+
+      expect(client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await events.onClose();
+      await drainPendingDeductions(2000);
     });
 
     test('drops a chunk instead of queueing it when Deepgram is congested', async () => {

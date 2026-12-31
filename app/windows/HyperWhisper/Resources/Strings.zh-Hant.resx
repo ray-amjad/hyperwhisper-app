@@ -889,10 +889,7 @@
     <value>建立此錄音的模式已被刪除，因此未重試。在歷史記錄中以滑鼠右鍵按一下該錄音，然後選擇「重試...」以選取其他模式。</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>錄音已停止 — 已達到 20 分鐘的安全限制。</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>直播已達到 20 分鐘的安全限制。</value>
+    <value>錄音已停止 — 已達到 {0} 分鐘上限</value>
   </data>
 
   <!-- Recording States -->
@@ -1135,14 +1132,8 @@
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>快速鍵衝突</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>串流快速鍵衝突</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>開啟快速鍵設定</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>變更快速鍵</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1365,6 +1356,10 @@
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>此檔案已損毀，或不是 HyperWhisper 能讀取的音訊檔案。</value>
+  </data>
+
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，以非系統管理員權限啟動，然後再試一次。</value>
   </data>
 
   <!-- Mode Change Toast -->
@@ -1613,7 +1608,7 @@
     <value>快速雙擊以保持錄音而無需按住</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>修飾鍵</value>
+    <value>按住說話鍵</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>按住按鍵錄音，完成後放開</value>
@@ -1758,9 +1753,6 @@
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>手動</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>串流</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>需要協助嗎？</value>
   </data>
@@ -1809,6 +1801,18 @@
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>轉錄後將 WAV 錄音轉換為較小的檔案。關閉此選項可保留原始 WAV 檔案。</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>最長錄音時間</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>自動停止並轉錄超過此時間長度的錄音。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 小時</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} 分鐘</value>
+  </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>尋找最新版本。</value>
   </data>
@@ -1847,9 +1851,6 @@
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>無法匯出診斷資料：{0}</value>
-  </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>即時</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>在檔案總管中顯示</value>
@@ -1922,99 +1923,6 @@
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI 後處理可依使用中的應用程式調整格式，例如電子郵件、聊天、文件、程式碼或終端機視窗。Local API 呼叫端可明確傳入 applicationContext；API 要求不會自動擷取此資訊。</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>串流</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>串流</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>啟用串流轉錄</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>使用獨立的快速鍵進行連續轉錄，並將最終的語音片段貼入使用中的應用程式。</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>串流快速鍵</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>服務商</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>使用您的 HyperWhisper Cloud 點數。不需要單獨的 API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>已設定 Deepgram API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram 串流需要在模型庫的 API 金鑰管理員中設定 Deepgram API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>已設定 ElevenLabs API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs 串流需要在模型庫的 API 金鑰管理員中設定 ElevenLabs API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>已設定 OpenAI API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI 串流需要在模型庫的 API 金鑰管理員中設定 OpenAI API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>已設定 SpaceXAI API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI 串流需要在模型庫的 API 金鑰管理員中設定 Grok API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>已設定 Gemini API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe 串流需要在模型庫的 API 金鑰管理員中設定 Google Gemini API 金鑰。</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>即時引擎</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>HyperWhisper Cloud 進行即時轉錄時使用的語音引擎。</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>所選的串流服務商不會使用自訂詞彙。</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>語言設為自動時，串流會停用自訂詞彙。請設定特定語言以啟用詞彙加權。</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>語言</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>模型</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>快速格式化</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>以較低的延遲傳回已格式化的文字。</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>無</value>
@@ -2261,6 +2169,12 @@
   </data>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>備份中沒有 API 金鑰。</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>已移除位址變更的自訂端點所儲存的 API 金鑰。請重新輸入。</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>部分自訂端點未匯入，因為無法移除其儲存的 API 金鑰。</value>
   </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>無法還原設定。</value>

@@ -106,15 +106,15 @@ describe('cost functions', () => {
   // 1,000,000 prompt + 1,000,000 completion tokens → cost == (in$ + out$) per 1M.
   const oneM: GroqUsage = { prompt_tokens: 1_000_000, completion_tokens: 1_000_000, total_tokens: 2_000_000 };
 
-  test('openai bills every id at the one gpt-6-luna rate', () => {
-    expect(computeLLMChatCost('openai', 'gpt-6-luna', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+  test('openai bills every id at the gpt-6-luna long-prompt rate for 1M inputs', () => {
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', oneM)).toBeCloseTo(0.20 + 0.75, 6);
     // Unknown model bills at the default (gpt-6-luna) rate, never $0 — and so
     // do the retired gpt-5.6-luna (old apps) and gpt-5-mini / gpt-5-nano ids.
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.10 + 0.50, 6);
-    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.10 + 0.50, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.10 + 0.50, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.10 + 0.50, 6);
-    expect(computeLLMChatCost('openai', '', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.20 + 0.75, 6);
+    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.20 + 0.75, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.20 + 0.75, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.20 + 0.75, 6);
+    expect(computeLLMChatCost('openai', '', oneM)).toBeCloseTo(0.20 + 0.75, 6);
   });
 
   test('gemini bills every id at the 3.8 Flash row', () => {
@@ -191,11 +191,13 @@ describe('fallback map', () => {
 });
 
 describe('shouldFallback', () => {
-  test('accepts only normalized 5xx and 429 request errors', () => {
+  test('accepts only normalized 5xx, 429 and out-of-credits request errors', () => {
     expect(shouldFallback(new LLMRequestError('upstream failed', 500, 'openai'))).toBe(true);
     expect(shouldFallback(new LLMRequestError('upstream failed', 599, 'openai'))).toBe(true);
     // #1565: the fallback vendor has its own rate limit, so a 429 fails over.
     expect(shouldFallback(new LLMRequestError('rate limited', 429, 'openai'))).toBe(true);
+    expect(shouldFallback(new LLMRequestError('no credits', 402, 'cerebras', 'payment_required', true))).toBe(true);
+    expect(shouldFallback(new LLMRequestError('bare 402', 402, 'groq', 'payment_required'))).toBe(false);
     expect(shouldFallback(new LLMRequestError('bad request', 400, 'openai'))).toBe(false);
     expect(shouldFallback(new LLMRequestError('too early', 428, 'openai'))).toBe(false);
     expect(shouldFallback(new LLMRequestError('header too large', 431, 'openai'))).toBe(false);

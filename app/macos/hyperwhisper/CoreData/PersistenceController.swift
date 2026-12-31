@@ -125,6 +125,10 @@ class PersistenceController: ObservableObject {
     /// the removed Deepgram model migration after V1 read the JSON blob as a dictionary.
     private static let removedDeepgramDefaultModelByModeMigrationDefaultsKey = "didMigrateRemovedDeepgramDefaultModelByModeV2"
 
+    /// UserDefaults flag for the one-shot cleanup of the removed live-streaming
+    /// feature's stored settings and its `startStreaming` shortcut entry.
+    static let removedStreamingSettingsMigrationDefaultsKey = "didRemoveStreamingSettingsV1"
+
     /// UserDefaults flag for one-shot migration that folds legacy standalone
     /// cloudProvider values (`microsoftazurespeech`, `googlespeech`) onto
     /// `hyperwhisper` + the matching accuracy tier. Catalog-driven.
@@ -269,6 +273,7 @@ class PersistenceController: ObservableObject {
             prepareModesOnLaunch()
             normalizeCloudRouteIdentifiersIfNeeded()
             migrateRemovedDeepgramModelsIfNeeded()
+            Self.removeStreamingSettingsIfNeeded(defaults: .standard)
             normalizeCloudProviderIfNeeded()
             // AFTER normalizeCloudProviderIfNeeded: on a user who has never run
             // that migration it can itself write a tier from a legacy
@@ -764,9 +769,8 @@ class PersistenceController: ObservableObject {
         }
     }
 
-    /// One-time data migration that rewrites Modes, the per-mode default-model map,
-    /// and the streaming Deepgram setting away from the 25 Deepgram model IDs that
-    /// were removed in the 2026-05 catalog cleanup. Everything in
+    /// One-time data migration that rewrites Modes and the per-mode default-model map
+    /// away from the 25 Deepgram model IDs that were removed in the 2026-05 catalog cleanup. Everything in
     /// `CloudTranscriptionModels.removedDeepgramModelIds` collapses to `nova-3-general`.
     private func migrateRemovedDeepgramModelsIfNeeded() {
         let defaults = UserDefaults.standard
@@ -785,8 +789,7 @@ class PersistenceController: ObservableObject {
             totalChanges += Self.migrateRemovedDeepgramUserDefaults(
                 defaults: defaults,
                 removed: removed,
-                target: target,
-                migrateStreamingDeepgramModel: false
+                target: target
             )
             defaults.set(true, forKey: Self.removedDeepgramDefaultModelByModeMigrationDefaultsKey)
             AppLogger.coreData.info("Retried defaultModelByMode removed Deepgram model migration · changes=\(totalChanges, privacy: .public)")
@@ -827,8 +830,7 @@ class PersistenceController: ObservableObject {
         let settingsChanges = Self.migrateRemovedDeepgramUserDefaults(
             defaults: defaults,
             removed: removed,
-            target: target,
-            migrateStreamingDeepgramModel: true
+            target: target
         )
         totalChanges += settingsChanges
 
@@ -840,8 +842,7 @@ class PersistenceController: ObservableObject {
     private static func migrateRemovedDeepgramUserDefaults(
         defaults: UserDefaults,
         removed: Set<String>,
-        target: String,
-        migrateStreamingDeepgramModel: Bool
+        target: String
     ) -> Int {
         var changes = 0
 
@@ -863,18 +864,40 @@ class PersistenceController: ObservableObject {
             }
         }
 
-        guard migrateStreamingDeepgramModel else {
-            return changes
-        }
-
-        let streamingDeepgramModelKey = "streamingDeepgramModel"
-        let streamingDeepgramModel = defaults.string(forKey: streamingDeepgramModelKey)
-        if let streamingDeepgramModel, removed.contains(streamingDeepgramModel) {
-            defaults.set(target, forKey: streamingDeepgramModelKey)
-            changes += 1
-        }
-
         return changes
+    }
+
+    /// The UserDefaults keys the removed live-streaming feature stored: its
+    /// settings page, and the `startStreaming` hotkey's entry as the
+    /// KeyboardShortcuts package persists it (`KeyboardShortcuts_<name>`).
+    /// Modes, models and History rows are left alone.
+    static let removedStreamingDefaultsKeys = [
+        "streamingEnabled",
+        "streamingLanguage",
+        "streamingProvider",
+        "streamingCloudTier",
+        "streamingDeepgramModel",
+        "streamingFastFormatting",
+        "streamingLocalParakeetVersion",
+        "streamingLocalNemotronVariant",
+        "KeyboardShortcuts_startStreaming",
+    ]
+
+    /// One-time cleanup after live streaming was removed: drops its stored
+    /// settings and its hotkey entry, so the old key combo is free and nothing
+    /// stale lingers in the preferences. Returns how many keys were removed.
+    /// Static and handed its `UserDefaults` so tests drive it on a scratch suite.
+    @discardableResult
+    static func removeStreamingSettingsIfNeeded(defaults: UserDefaults) -> Int {
+        guard !defaults.bool(forKey: removedStreamingSettingsMigrationDefaultsKey) else { return 0 }
+        var removed = 0
+        for key in removedStreamingDefaultsKeys where defaults.object(forKey: key) != nil {
+            defaults.removeObject(forKey: key)
+            removed += 1
+        }
+        defaults.set(true, forKey: removedStreamingSettingsMigrationDefaultsKey)
+        AppLogger.coreData.info("Removed stored live-streaming settings · keys=\(removed, privacy: .public)")
+        return removed
     }
 
     /// Save-site slug for the serial background writer.
@@ -1098,7 +1121,8 @@ class PersistenceController: ObservableObject {
         duration: TimeInterval,
         mode: String?,
         audioFilePath: String?,
-        trimmedAudioPath: String?
+        trimmedAudioPath: String?,
+        recordingID: String? = nil
     ) async -> NSManagedObjectID? {
         return await performWriteRequiringSave { context -> NSManagedObjectID? in
             let reused = Self.reuseProcessingTranscript(
@@ -1112,7 +1136,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 duration: duration,
                 mode: mode,
-                audioFilePath: audioFilePath
+                audioFilePath: audioFilePath,
+                recordingID: recordingID
             )
 
             if let trimmedAudioPath, !trimmedAudioPath.isEmpty {
@@ -1137,7 +1162,8 @@ class PersistenceController: ObservableObject {
         mode: String?,
         audioFilePath: String?,
         failedReason: String,
-        errorText: String
+        errorText: String,
+        recordingID: String? = nil
     ) async -> NSManagedObjectID? {
         return await performWriteRequiringSave { context -> NSManagedObjectID? in
             let created = Transcript(context: context)
@@ -1146,6 +1172,7 @@ class PersistenceController: ObservableObject {
             created.duration = duration
             created.mode = mode
             created.audioFilePath = audioFilePath
+            created.recordingID = recordingID ?? RecordingID.make()
             created.setValue("failed", forKey: "status")
             created.setValue(failedReason, forKey: "failedReason")
             created.text = errorText
@@ -1205,8 +1232,6 @@ class PersistenceController: ObservableObject {
             }
             // Option A: save the model that ran (route, vendor, id, name) so
             // History can draw the logo + model + route badge.
-            // Live streaming runs the streaming settings' model, not the
-            // mode's, so its caller passes `stampsModeLabel: false`.
             // `modeLabel` is the label of the mode that ran, built by the caller
             // (a Mode cannot cross to this context); without it the row's mode
             // is found by its stored name.
@@ -1222,6 +1247,8 @@ class PersistenceController: ObservableObject {
             // Always overwrite (including clearing to nil) — see the @MainActor variant.
             transcript.setValue(wordTimestampsJSON, forKey: "wordTimestampsJSON")
 
+            // In this same save: a rollback brings the id back with the row.
+            Self.retireRecordingID(of: transcript, in: context)
             Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
             return true
         }
@@ -1320,6 +1347,7 @@ class PersistenceController: ObservableObject {
         primary.mode = mode
         primary.audioFilePath = normalizedPath
         primary.setValue("processing", forKey: "status")
+        primary.claimRecordingID()
         return primary
     }
 
@@ -1331,7 +1359,8 @@ class PersistenceController: ObservableObject {
         in context: NSManagedObjectContext,
         duration: TimeInterval,
         mode: String?,
-        audioFilePath: String?
+        audioFilePath: String?,
+        recordingID: String? = nil
     ) -> Transcript {
         let created = Transcript(context: context)
         created.id = UUID()
@@ -1340,6 +1369,7 @@ class PersistenceController: ObservableObject {
         created.duration = duration
         created.mode = mode
         created.audioFilePath = audioFilePath
+        created.recordingID = recordingID ?? RecordingID.make()
         created.setValue("processing", forKey: "status")
         return created
     }
@@ -1403,7 +1433,8 @@ class PersistenceController: ObservableObject {
     func createProcessingTranscript(
         duration: TimeInterval,
         mode: String? = nil,
-        audioFilePath: String? = nil
+        audioFilePath: String? = nil,
+        recordingID: String? = nil
     ) -> Transcript {
         let context = container.viewContext
 
@@ -1420,7 +1451,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 duration: duration,
                 mode: mode,
-                audioFilePath: audioFilePath
+                audioFilePath: audioFilePath,
+                recordingID: recordingID
             )
         }
 
@@ -1504,10 +1536,18 @@ class PersistenceController: ObservableObject {
         // it nil, which must clear the old one rather than preserve a mismatch.
         transcript.setValue(wordTimestampsJSON, forKey: "wordTimestampsJSON")
 
+        let recordingID = transcript.recordingID
+        let retired = Self.retireRecordingID(of: transcript, in: container.viewContext)
         Self.collapseTransientTwins(of: transcript, in: container.viewContext, transcribedText: transcribedText)
 
         // Save changes and post notification for UI refresh
         save()
+
+        // This context keeps its changes when a save fails, so a retry of this
+        // object would find no id: put it back until the text is stored.
+        if transcript.hasChanges {
+            retired.forEach { $0.recordingID = recordingID }
+        }
 
         // CRITICAL: Force immediate processing of pending changes
         // Without this, there could be a delay before the UI updates

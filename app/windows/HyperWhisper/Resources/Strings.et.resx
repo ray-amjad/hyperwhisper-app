@@ -889,10 +889,7 @@ Seda toimingut ei saa tagasi võtta.</value>
     <value>Režiim, millega see salvestis tehti, on kustutatud, seega uut katset ei tehtud. Paremklõpsa jaotises Ajalugu salvestisel ja vali „Proovi uuesti...“, et valida teine režiim.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Salvestamine peatatud — 20-minutiline ohutuspiir saavutatud.</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Voogedastus jõudis 20-minutilise ohutuspiirini.</value>
+    <value>Salvestamine peatati — {0}-minutiline piirang saavutatud</value>
   </data>
 
   <!-- Recording States -->
@@ -1135,14 +1132,8 @@ You must have at least one mode.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Kiirklahvide konflikt</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Voogedastuse kiirklahvi konflikt</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Ava kiirklahvide seaded</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Muuda kiirklahvi</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1365,6 +1356,10 @@ You can re-download it later.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>See fail on kahjustatud või ei ole helifail, mida HyperWhisper suudab lugeda.</value>
+  </data>
+
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ilma administraatoriõigusteta ja proovige veel kord.</value>
   </data>
 
 
@@ -1614,7 +1609,7 @@ You can re-download it later.</value>
     <value>Vajutage kaks korda kiiresti pideva salvestuse jaoks ilma hoidmiseta</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikaator</value>
+    <value>Rääkimiseks vajutatav klahv</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Hoidke klahvi salvestamiseks, vabastage lõpetamisel</value>
@@ -1759,9 +1754,6 @@ You can re-download it later.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Käsitsi</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Need help?</value>
   </data>
@@ -1810,6 +1802,18 @@ You can re-download it later.</value>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Salvestuse maksimaalne kestus</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 tund</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutit</value>
+  </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>
   </data>
@@ -1848,9 +1852,6 @@ You can re-download it later.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Failed to export diagnostics: {0}</value>
-  </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Live</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Show in Explorer</value>
@@ -1923,99 +1924,6 @@ You can re-download it later.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Voogedastus</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Enable streaming transcription</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Use a separate hotkey to transcribe continuously and paste final speech segments into the active app.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Streaming shortcut</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Provider</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Kasutab teie HyperWhisper Cloud krediiti. Eraldi API-võtit ei ole vaja.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Deepgram API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram streaming requires a Deepgram API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>ElevenLabs API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs streaming requires an ElevenLabs API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>OpenAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI streaming requires an OpenAI API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>SpaceXAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI streaming requires a Grok API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Gemini API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe streaming requires a Google Gemini API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Live engine</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Which speech engine HyperWhisper Cloud uses for live transcription.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not used with the selected streaming provider.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled for streaming when language is set to auto. Set a specific language to enable vocabulary boosting.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Fast formatting</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Return formatted text with lower latency.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>None</value>
@@ -2262,6 +2170,12 @@ You can re-download it later.</value>
   </data>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Varukoopia ei sisalda API-võtmeid.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Salvestatud API-võti eemaldati igalt kohandatud lõpp-punktilt, mille aadress muutus. Sisestage see uuesti.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Mõnda kohandatud lõpp-punkti ei imporditud, sest nende salvestatud API-võtit ei õnnestunud eemaldada.</value>
   </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Seadeid ei õnnestunud taastada.</value>

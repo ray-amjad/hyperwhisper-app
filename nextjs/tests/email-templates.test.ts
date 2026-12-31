@@ -49,8 +49,6 @@ const allEmails = () => [
   welcomeEmailHtml({
     ...base,
     downloadUrl: "https://example.com/download",
-    loomVideoUrl: "https://example.com/video",
-    loomThumbnailUrl: "https://example.com/thumb.png",
   }),
   magicLinkEmailHtml({ url: magicLinkUrl }),
 ];
@@ -62,11 +60,30 @@ const allPlainText = () => [
   welcomeEmailText({
     ...base,
     downloadUrl: "https://example.com/download",
-    loomVideoUrl: "https://example.com/video",
-    loomThumbnailUrl: "https://example.com/thumb.png",
   }),
   magicLinkEmailText({ url: magicLinkUrl }),
 ];
+
+test("both credit receipts promise 365 days in HTML and plain text", () => {
+  const purchase = { ...base, creditAmount: 5000, newBalance: 7500 };
+
+  for (const render of [
+    creditMintEmailHtml, creditMintEmailText, creditTopUpEmailHtml, creditTopUpEmailText,
+  ]) {
+    const body = render(purchase);
+    assert.ok(body.includes("valid for 365 days"), render.name);
+    assert.doesNotMatch(body, /12 months/);
+  }
+});
+
+test("the welcome email links to the download, and to no video (#3298)", () => {
+  const data = { ...base, downloadUrl: "https://example.com/download" };
+
+  for (const body of [welcomeEmailHtml(data), welcomeEmailText(data)]) {
+    assert.ok(body.includes("https://example.com/download"));
+    assert.doesNotMatch(body, /loom|video|walkthrough|watch|undefined/i);
+  }
+});
 
 test("every email renders the shared document shell", () => {
   for (const html of allEmails()) {
@@ -141,9 +158,7 @@ test("the customer name is escaped in every email", () => {
       ...base,
       customerName: name,
       downloadUrl: "https://example.com/download",
-      loomVideoUrl: "https://example.com/video",
-      loomThumbnailUrl: "https://example.com/thumb.png",
-    }),
+        }),
   ];
 
   for (const html of htmls) {

@@ -1,8 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
-import type { ProviderUnavailableKind } from '../lib/errors';
+import type { OutOfCreditsReason, ProviderUnavailableKind } from '../lib/errors';
+import { captureOutOfCredits, type ProviderSurface } from '../lib/error-tracking';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
+import { backgroundWork } from '../lib/background-work';
 import { BYTES_PER_MINUTE_ESTIMATE } from '../lib/constants';
+import { isBodyTimeout, limitBodyRead, readBodyText } from './response-body';
 import { readUpstreamError, upstreamErrorLogFields, upstreamErrorReason, type UpstreamErrorRead } from './upstream-error';
 
 const DEFAULT_PROVIDER_TIMEOUT_MS = 15_000;
@@ -96,10 +99,8 @@ export function isExplicitLanguage(language: string | undefined): language is st
  * the exception: Speech V2 wants the canonical BCP-47 code, so it uses
  * {@link isExplicitLanguage} and passes the tag through untouched.
  *
- * Deliberately does NOT trim: the inline copies did not, and a caller that
- * needs trimming (AssemblyAI's sync path) trims before calling. Callers that
- * must reproduce the inline behaviour for a degenerate tag like `'-en'` (which
- * reduces to `''`) should test against `undefined`, not truthiness.
+ * Callers handle whitespace and empty subtags. Both AssemblyAI paths trim
+ * first and treat an empty primary subtag (as in `'-en'`) as auto-detect.
  */
 export function explicitLanguageSubtag(language: string | undefined): string | undefined {
   return isExplicitLanguage(language) ? language.toLowerCase().split(/[-_]/)[0] : undefined;
@@ -121,7 +122,7 @@ export interface VocabularyTermPolicy {
   maxTermChars?: number;
   /**
    * Drop a term of more than this many whitespace-separated words. Omit for no
-   * word limit. Only ElevenLabs Scribe documents one.
+   * word limit. ElevenLabs Scribe and AssemblyAI both apply one.
    */
   maxTermWords?: number;
   /**
@@ -362,6 +363,78 @@ export function unparsedBodyKind(raw: string): 'html' | 'json_truncated' | 'othe
   return 'other';
 }
 
+type TranscriptField = 'text' | 'combinedPhrases[0].text';
+
+function responseHeadersForLog(response: Response) {
+  return {
+    contentType: response.headers.get('content-type') ?? 'unknown',
+    contentEncoding: response.headers.get('content-encoding') ?? 'none',
+  };
+}
+
+function readErrorShape(error: unknown) {
+  return { errorName: error instanceof Error ? error.name : typeof error };
+}
+
+function malformedBodyShape(raw: string, parsed?: unknown) {
+  const bodyKind = parsed === undefined ? unparsedBodyKind(raw)
+    : Array.isArray(parsed) ? 'json_array'
+    : parsed === null ? 'json_null'
+    : `json_${typeof parsed}`;
+  return { bodyLength: raw.length, bodyKind };
+}
+
+/** Pick safe fields explicitly. Neither the body nor a parser error can be logged. */
+function logParseError(
+  provider: string,
+  context: ProviderRequestContext,
+  failure:
+    | { elapsedMs: number; field: TranscriptField; value: unknown }
+    | { elapsedMs: number; response: Response; raw: string; parsed?: unknown }
+    | { polls: number; response: Response; raw: string | undefined; error: unknown },
+) {
+  let details: Record<string, unknown>;
+  if ('field' in failure) {
+    details = { elapsedMs: failure.elapsedMs, field: failure.field, fieldType: typeof failure.value };
+  } else if ('polls' in failure) {
+    details = {
+      phase: 'poll',
+      failure: failure.raw === undefined ? 'read' : 'parse',
+      polls: failure.polls,
+      ...responseHeadersForLog(failure.response),
+      ...(failure.raw === undefined ? readErrorShape(failure.error) : malformedBodyShape(failure.raw)),
+    };
+  } else {
+    details = {
+      elapsedMs: failure.elapsedMs,
+      ...responseHeadersForLog(failure.response),
+      ...malformedBodyShape(failure.raw, failure.parsed),
+    };
+  }
+  logProviderEvent(provider, 'parse_error', details, context);
+}
+
+/** Missing text means silence. For a malformed field, log only its name and type. */
+export function readTranscriptText(
+  provider: string,
+  label: string,
+  field: TranscriptField,
+  value: unknown,
+  status: number,
+  startTime: number,
+  context: ProviderRequestContext,
+): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value;
+
+  logParseError(provider, context, { elapsedMs: Math.round(performance.now() - startTime), field, value });
+  throw new ProviderUnavailableError(label, 'malformed 200 response body', {
+    kind: 'bad_response',
+    status,
+    elapsedMs: Math.round(performance.now() - startTime),
+  });
+}
+
 /**
  * Read and parse one 200 poll body. On failure, log `parse_error` and return
  * undefined so the caller can retry. It never logs body content (#1069): a
@@ -379,26 +452,18 @@ export async function readPollJson<T>(
   // a read failure from a parse failure.
   let raw: string | undefined;
   try {
-    raw = await resp.text();
+    raw = await readBodyText(resp);
     return JSON.parse(raw) as T;
   } catch (err) {
-    logProviderEvent(provider, 'parse_error', {
-      phase: 'poll',
-      failure: raw === undefined ? 'read' : 'parse',
-      polls,
-      contentType: resp.headers.get('content-type') ?? 'unknown',
-      contentEncoding: resp.headers.get('content-encoding') ?? 'none',
-      ...(raw === undefined
-        ? { errorName: err instanceof Error ? err.name : typeof err }
-        : { bodyLength: raw.length, bodyKind: unparsedBodyKind(raw) }),
-    }, context);
+    logParseError(provider, context, { polls, response: resp, raw, error: err });
     return undefined;
   }
 }
 
 /**
  * Read a 200 body that must be a JSON object, or throw the retryable
- * `ProviderUnavailableError` (`kind: 'bad_response'`) so the route fails over
+ * `ProviderUnavailableError` (`kind: 'bad_response'`, or `'timeout'` when the
+ * body goes silent) so the route fails over
  * instead of answering a 500. A speech vendor's 200 body IS the transcript, so
  * like `readPollJson` this never logs body content or a read error's message
  * (#1069): a read failure logs only the error's name; an empty, non-JSON or
@@ -415,51 +480,56 @@ export async function readJson200<T extends object>(
   context: ProviderRequestContext = {},
 ): Promise<Partial<T>> {
   const elapsedMs = () => Math.round(performance.now() - startTime);
-  const shape = {
-    contentType: response.headers.get('content-type') ?? 'unknown',
-    contentEncoding: response.headers.get('content-encoding') ?? 'none',
-  };
-  const badResponse = (event: string, details: Record<string, unknown>) => {
-    logProviderEvent(provider, event, { elapsedMs: elapsedMs(), ...shape, ...details }, context);
-    return new ProviderUnavailableError(label, 'malformed 200 response body', {
-      kind: 'bad_response',
+  const badResponse = (kind: ProviderUnavailableKind = 'bad_response') =>
+    new ProviderUnavailableError(label, kind === 'timeout' ? 'response body timeout' : 'malformed 200 response body', {
+      kind,
       status: response.status,
       elapsedMs: elapsedMs(),
     });
-  };
 
   let raw: string;
   try {
-    raw = await response.text();
+    raw = await readBodyText(response);
   } catch (readError) {
-    // A reset connection or a cut chunked transfer. Only the name: the
-    // message can quote what was read so far.
-    throw badResponse('body_read_error', {
-      errorName: readError instanceof Error ? readError.name : typeof readError,
-    });
+    // A reset connection, a cut chunked transfer, or a body that went
+    // silent. Only the name: the message can quote what was read so far.
+    logProviderEvent(provider, 'body_read_error', {
+      elapsedMs: elapsedMs(), ...responseHeadersForLog(response), ...readErrorShape(readError),
+    }, context);
+    throw badResponse(isBodyTimeout(readError) ? 'timeout' : 'bad_response');
   }
   if (!raw) {
-    throw badResponse('empty_body', {});
+    logProviderEvent(provider, 'empty_body', { elapsedMs: elapsedMs(), ...responseHeadersForLog(response) }, context);
+    throw badResponse();
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw badResponse('parse_error', { bodyLength: raw.length, bodyKind: unparsedBodyKind(raw) });
+    logParseError(provider, context, { elapsedMs: elapsedMs(), response, raw });
+    throw badResponse();
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw badResponse('parse_error', {
-      bodyLength: raw.length,
-      bodyKind: Array.isArray(parsed) ? 'json_array' : parsed === null ? 'json_null' : `json_${typeof parsed}`,
-    });
+    logParseError(provider, context, { elapsedMs: elapsedMs(), response, raw, parsed });
+    throw badResponse();
   }
   return parsed as Partial<T>;
 }
 
+/**
+ * The runtime's own list without zstd. Its zstd decoder gives nothing until a
+ * whole block is in, so a slow reply that keeps arriving looked silent to the
+ * body timer and was cut. gzip, deflate and br decode as the bytes arrive.
+ */
+const ACCEPT_ENCODING = 'gzip, deflate, br';
+
+/** `headers` must be a plain object: a `Headers` would spread to nothing. */
+type ProviderRequestInit = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> };
+
 export async function fetchWithTimeout(
   provider: string,
   url: string,
-  init: RequestInit,
+  init: ProviderRequestInit,
   context: ProviderRequestContext = {},
   timeoutMsOverride?: number,
 ): Promise<Response> {
@@ -468,6 +538,11 @@ export async function fetchWithTimeout(
     : resolveProviderTimeoutMs();
   const startedAt = performance.now();
   const controller = new AbortController();
+  const requestInit: RequestInit = {
+    ...init,
+    headers: { 'Accept-Encoding': ACCEPT_ENCODING, ...init.headers },
+    signal: controller.signal,
+  };
   const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
   // Before the fetch, not after: a timeout or a connection reset is a provider
@@ -477,10 +552,8 @@ export async function fetchWithTimeout(
   logProviderEvent(provider, 'request_start', { timeoutMs }, context);
 
   try {
-    const response = await fetch(url, {
-      ...init,
-      signal: controller.signal,
-    });
+    // ast-grep-ignore: fetch-without-timeout -- requestInit carries the signal; it is a variable so its body can be let go below
+    const response = await fetch(url, requestInit);
 
     logProviderEvent(provider, 'http_response', {
       elapsedMs: Math.round(performance.now() - startedAt),
@@ -488,6 +561,8 @@ export async function fetchWithTimeout(
       ok: response.ok,
     }, context);
 
+    // The timer below covers the headers only; the body gets its own bound.
+    limitBodyRead(response, { timeoutMs, abort: () => controller.abort() });
     return response;
   } catch (error) {
     const elapsedMs = Math.round(performance.now() - startedAt);
@@ -515,7 +590,32 @@ export async function fetchWithTimeout(
     });
   } finally {
     clearTimeout(timeoutHandle);
+    // A Blob body is a serialized large upload (audio-form.ts), up to 128 MB.
+    // Bun can keep these two objects reachable well after the fetch, which held
+    // that copy in memory next to the one the next provider in the chain makes.
+    if (init.body instanceof Blob) {
+      init.body = undefined;
+      requestInit.body = undefined;
+    }
   }
+}
+
+const vendorCleanup = backgroundWork('vendor_cleanup');
+
+/** Longest a finished request waits for its best-effort vendor DELETEs. */
+const CLEANUP_WAIT_MS = 1_500;
+
+/**
+ * Wait for best-effort cleanup, but not past `CLEANUP_WAIT_MS`: a vendor whose
+ * DELETE hangs must not hold back a transcript already in hand. The cleanup
+ * keeps running after that, and a shutdown waits for it (`background-work.ts`).
+ * `work` logs its own failures.
+ */
+export async function settleCleanup(work: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waitedLongEnough = new Promise<void>((resolve) => { timer = setTimeout(resolve, CLEANUP_WAIT_MS); });
+  await Promise.race([vendorCleanup.track(work), waitedLongEnough]);
+  clearTimeout(timer);
 }
 
 export function sleep(ms: number): Promise<void> {
@@ -591,7 +691,7 @@ interface ProviderHttpErrorPolicyBase {
  * preview may be truncated. Each marker is specific enough that no
  * bad-key or bad-input body carries it.
  */
-const QUOTA_EXHAUSTED_MARKERS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
+const QUOTA_EXHAUSTED_MARKERS: ReadonlyArray<{ pattern: RegExp; reason: OutOfCreditsReason }> = [
   // ElevenLabs sends 401 (not 402) when the plan runs out of credits:
   // `{"detail":{"code":"quota_exceeded","status":"quota_exceeded",…}}`.
   // 641 requests 500'd on it, 2026-10-02 to 10-05. (issue #1228)
@@ -610,9 +710,95 @@ const QUOTA_EXHAUSTED_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 42
  * The greppable reason when `body` says the upstream account is out of
  * credits, or `null` when it does not.
  */
-export function quotaExhaustedReason(status: number, body: string): string | null {
+export function quotaExhaustedReason(status: number, body: string): OutOfCreditsReason | null {
   if (!QUOTA_EXHAUSTED_STATUSES.has(status)) return null;
   return QUOTA_EXHAUSTED_MARKERS.find(({ pattern }) => pattern.test(body))?.reason ?? null;
+}
+
+/**
+ * More ways a vendor says the same thing. For speech they feed the log and the
+ * alert ONLY: they are not in {@link quotaExhaustedReason} because that one
+ * picks the speech failover, and a new marker there would change what the route
+ * does with the response. For text clean-up a `credits_exhausted` here also
+ * picks the fallback, see {@link saysOutOfCredits}.
+ *
+ * A 400 can quote the user's text, so each pattern is tied to the JSON key that
+ * holds it. A quoted copy has its quotes escaped and does not match.
+ */
+const REPORT_ONLY_MARKERS: ReadonlyArray<{ status: number; pattern: RegExp; reason: OutOfCreditsReason }> = [
+  // Anthropic sends a 400 `invalid_request_error`, not its documented 402.
+  // https://github.com/anthropics/anthropic-sdk-typescript/issues/618
+  { status: 400, pattern: /"message"\s*:\s*"Your credit balance is too low to access/, reason: 'credits_exhausted' },
+  // Anthropic: a limit we set (400), and the tier's monthly cap (429).
+  // https://platform.claude.com/docs/en/api/rate-limits#spend-limits
+  { status: 400, pattern: /"message"\s*:\s*"You have reached your specified (?:workspace )?API usage limits/, reason: 'spend_limit_reached' },
+  { status: 429, pattern: /"error_code"\s*:\s*"enforced_spend_limit_reached"/, reason: 'spend_limit_reached' },
+  // Groq: https://console.groq.com/docs/spend-limits
+  { status: 400, pattern: /"code"\s*:\s*"blocked_api_access"/, reason: 'spend_limit_reached' },
+  // AssemblyAI: https://www.assemblyai.com/docs/pre-recorded-audio/guides/common_errors_and_solutions
+  { status: 400, pattern: /"error"\s*:\s*"Your current account balance is negative/, reason: 'credits_exhausted' },
+  // OpenAI: https://developers.openai.com/api/docs/guides/error-codes
+  { status: 429, pattern: /"code"\s*:\s*"credit_balance_exhausted"/, reason: 'credits_exhausted' },
+  { status: 429, pattern: /"code"\s*:\s*"(?:(?:organization|project|api_key)_spend|organization_usage)_limit_exceeded"/, reason: 'spend_limit_reached' },
+  // Gemini, on 402 (documented) and 429 (as users report it). Its ordinary
+  // rate limit says "exceeded your current quota", which is not this.
+  // https://discuss.ai.google.dev/t/169541
+  { status: 429, pattern: /"message"\s*:\s*"Your prepayment credits are depleted/, reason: 'credits_exhausted' },
+];
+
+/**
+ * The reason when a non-2xx reply means OUR account with the upstream cannot
+ * pay, or `null`. Sends the alert as a side effect (at most one an hour per
+ * provider, see `captureOutOfCredits`). Never use the answer alone to route: speech
+ * uses {@link quotaExhaustedReason}, text clean-up {@link saysOutOfCredits}.
+ */
+export function reportIfOutOfCredits(
+  surface: ProviderSurface,
+  provider: string,
+  { fields: { status }, classifierText }: UpstreamErrorRead,
+): OutOfCreditsReason | null {
+  const reason = quotaExhaustedReason(status, classifierText)
+    ?? REPORT_ONLY_MARKERS.find((marker) => marker.status === status && marker.pattern.test(classifierText))?.reason
+    ?? (status === 402 ? 'payment_required' : null);
+  if (reason) captureOutOfCredits(surface, provider, reason);
+  return reason;
+}
+
+/**
+ * xAI's "Your newly created team doesn't have any credits yet", tied to its JSON
+ * key so a quoted copy of the user's text does not match. Its other sentence,
+ * "either used all available credits or reached its monthly spending limit",
+ * covers a limit too and is left out on purpose.
+ */
+const XAI_NO_CREDITS = /"error"\s*:\s*"Your [^"\\]*team[^"\\]*(?:doesn't|does not) have any credits/;
+
+/**
+ * Text clean-up only: whether `reason`, from {@link reportIfOutOfCredits},
+ * surely means our account has no credits left. The privacy policy names only
+ * "run out of credits" as a billing reason to send the text to a second
+ * provider, so a reply that may mean anything else is a no. Widen this only
+ * together with that sentence
+ * (`nextjs/app/[locale]/legal/privacy-policy/page.tsx`).
+ */
+export function saysOutOfCredits(
+  provider: string,
+  reason: OutOfCreditsReason | null,
+  { fields: { status }, classifierText }: UpstreamErrorRead,
+): boolean {
+  // Two vendors document what their 402 means: Cerebras, no active subscription
+  // "or available credit balance"; Gemini, the Prepay credits ran out. From any
+  // other vendor a bare 402 can be a failed card or a limit.
+  // https://support.cerebras.net/articles/5041581099-cerebras-self-serve-paygo-faq
+  // https://aistudio.google.com/docs/billing
+  if (status === 402 && (provider === 'cerebras' || provider === 'gemini')) {
+    return !/spend(?:ing)?[ _-](?:limit|cap)/i.test(classifierText);
+  }
+  if (reason !== 'credits_exhausted') return false;
+  // Not QUOTA_EXHAUSTED_MARKERS: those match anywhere in the body.
+  // A 429 needs no answer here: it goes to the fallback as a rate limit.
+  if (provider === 'grok') return XAI_NO_CREDITS.test(classifierText);
+  return provider === 'anthropic' && REPORT_ONLY_MARKERS.some((marker) =>
+    marker.reason === 'credits_exhausted' && marker.status === status && marker.pattern.test(classifierText));
 }
 
 /**
@@ -663,19 +849,26 @@ export function classifyProviderHttpError(
   const elapsedMs = Math.round(performance.now() - startedAt);
   const kind = status >= 500 ? 'upstream_5xx' : status === 429 ? 'rate_limit' : 'http_error';
   const quotaReason = quotaExhaustedReason(status, errorText);
+  // Wider than `quotaReason`, and before every branch, so a terminal status or a
+  // plain 402 is reported too. It changes the log line and the alert only.
+  const outOfCredits = reportIfOutOfCredits('stt', provider, upstreamError);
 
   logProviderEvent(provider, 'http_error', {
     ...policy.logDetails,
     elapsedMs,
     ...upstreamErrorLogFields(fields),
     kind,
-    ...(quotaReason ? { quotaExhausted: quotaReason } : {}),
+    ...(outOfCredits ? { quotaExhausted: outOfCredits } : {}),
   }, context);
 
   // Only the failover branches below carry details, and each knows its own
   // kind — `http_error` is a log label, not a ProviderUnavailableKind.
-  const details = (unavailableKind: ProviderUnavailableKind) =>
-    policy.attachUnavailableDetails ? { kind: unavailableKind, status, elapsedMs } : undefined;
+  // Out of credits is named even without the opt-in: it needs no `status`.
+  const details = (unavailableKind: ProviderUnavailableKind) => {
+    const kind = outOfCredits ? 'quota_exhausted' : unavailableKind;
+    if (policy.attachUnavailableDetails) return { kind, status, elapsedMs };
+    return outOfCredits ? { kind } : undefined;
+  };
 
   const terminalMessage = policy.terminalStatuses?.[status];
   if (terminalMessage !== undefined) {
@@ -686,7 +879,7 @@ export function classifyProviderHttpError(
   // account can still serve the request — even when the upstream sends it as a
   // 401 or 403. (issue #1228)
   if (quotaReason) {
-    return new ProviderUnavailableError(label, `insufficient funds (${quotaReason})`, details(status === 429 ? 'rate_limit' : 'unknown'));
+    return new ProviderUnavailableError(label, `insufficient funds (${quotaReason})`, details('quota_exhausted'));
   }
   if (policy.authMessage !== undefined && (policy.authStatuses ?? [401]).includes(status)) {
     return new ProviderAuthError(policy.authMessage, status);
@@ -695,7 +888,7 @@ export function classifyProviderHttpError(
     return new ProviderUnavailableError(label, 'rate limit exceeded', details('rate_limit'));
   }
   if (status === 402 && policy.failoverOn402) {
-    return new ProviderUnavailableError(label, 'insufficient funds', details('unknown'));
+    return new ProviderUnavailableError(label, 'insufficient funds', details('quota_exhausted'));
   }
   if (status >= 500) {
     return new ProviderUnavailableError(label, `upstream 5xx: ${status}`, details('upstream_5xx'));
@@ -857,7 +1050,7 @@ export async function readRequiredJsonString(
 ): Promise<string> {
   let value: string;
   try {
-    value = ((await response.json()) as Record<string, string | undefined>)[options.field] || '';
+    value = (JSON.parse(await readBodyText(response)) as Record<string, string | undefined>)[options.field] || '';
   } catch {
     throw new ProviderUnavailableError(options.provider, options.malformedMessage);
   }

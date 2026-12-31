@@ -1,7 +1,5 @@
-"use client";
-
 import { Github, Linkedin, Twitter } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { DownloadCta, downloadPath } from "./DownloadCta";
 import { WRAP } from "./dusk";
@@ -141,7 +139,7 @@ export default function FooterSection() {
   ];
 
   /*
-    IMPORTANT: native <a> for anchor links (/#features, /#cloud). next-intl's
+    IMPORTANT: native <a> for anchor links (/#features, /#cloud). The localized
     Link uses client-side routing, which breaks anchor scrolling.
   */
   const renderLink = (link: FooterLink) => {

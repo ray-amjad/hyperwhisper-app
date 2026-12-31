@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Täytyykö API-käytöstä maksaa?",
-        "answer": "Käytät omaa API-avaintasi seuraaville palveluntarjoajille: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ja Google Gemini. Osa palveluntarjoajista tarjoaa uusille käyttäjille ilmaisia krediittejä; Deepgram tarjoaa $200 ja AssemblyAI tarjoaa $50. Pitkällä aikavälillä tämä tulee huomattavasti halvemmaksi kuin mikään tilaus. \n\nVoit käyttää myös sisäänrakennettua HyperWhisper Cloudia, joka ei vaadi API-avainta ja toimii käyttöperusteisesti.\n\nMuista: paikallinen offline-tila toimii ilman API-avainta ja on täysin ilmainen."
+        "answer": "Voit käyttää omaa avaintasi palveluissa Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ja Google Gemini.\n\nJotkin tarjoavat uusille käyttäjille ilmaisia krediittejä: Deepgram $200, AssemblyAI $50. Oma avain tulee pitkällä aikavälillä huomattavasti halvemmaksi kuin mikään tilaus.\n\nEi avainta? Käytä HyperWhisper Cloudia ja maksa käytön mukaan. Tai käytä paikallista offline-tilaa, joka on täysin ilmainen."
       },
       "languages": {
         "question": "Mitä kieliä se tukee?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Mikä on HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud on sisäänrakennettu pilvitranskriptio, joka on suunnattu vähemmän teknisille käyttäjille, jotka haluavat päästä nopeasti alkuun.\n\nSe on käytön mukaan maksettavia krediittejä. Lataat tiliä jo 5 $ alkaen (1 000 krediittiä / 1 $) ja käytät niitä vain transkriboidessasi. Ensimmäinen krediittiostosi luo automaattisesti Account Keysi, joten muuta ei tarvitse ostaa.\n    \nHyperWhisper Cloud tarjoaa sinulle 12 litterointipalveluntarjoajaa Groq Whisperistä ElevenLabs Scribe v2:een (katso [koko luettelo ja hinnat](https://hyperwhisper.com/docs/cloud-credits)). Uudet asennukset käyttävät aluksi ElevenLabs Scribe v2:ta. Jälkikäsittely on automaattinen, ja uudet asennukset käyttävät aluksi Claude Haiku 5.5:tä. Emme tallenna mitään muuta kuin sen, kuinka monta krediittiä kulutit, ja olemme jättäneet sinut pois mallien koulutuksesta jokaisella käyttämällämme taustapalveluntarjoajalla. Katso lisätiedot [tietosuojaoppaastamme](https://hyperwhisper.com/docs/data-privacy).\n\nKrediitit käytetään palveluntarjoajien omaan käsittelykustannukseen — ei katetta transkriptiosta. Kassalla lisätään kiinteä 6 %:n maksunkäsittelymaksu, joka näytetään erillisenä rivinä. Käyttämättömät krediitit vanhenevat 12 kuukauden kuluttua (katso alta).\n\nMielenrauhan vuoksi koko sovellus on avointa lähdekoodia Apache-2.0-lisenssillä — mukaan lukien Cloud-taustajärjestelmä. Voit lukea jokaisen koodirivin, joka suoritetaan sovelluksesi ja niiden palveluntarjoajien välillä, joille toimimme välityspalvelimena, [GitHubissa](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Sisäänrakennettu pilvitranskriptio, jolla pääset nopeasti alkuun.\n\n**Hinta:** maksat käytön mukaan, alkaen $5 (1 000 krediittiä / $1), ei katetta transkriptiosta. Kassalla lisätään kiinteä 6 %:n maksunkäsittelymaksu, joka näytetään erikseen. Käyttämättömät krediitit vanhenevat 12 kuukauden kuluttua.\n\n**Aloitus:** ensimmäinen ostoksesi luo Account Keysi.\n\n**Mallit:** 12 transkriptiopalveluntarjoajaa (katso [koko luettelo ja hinnat](https://hyperwhisper.com/docs/cloud-credits)). Uudet asennukset käyttävät aluksi ElevenLabs Scribe v2:ta, ja Claude Haiku 5.5 siistii tekstin automaattisesti.\n\n**Tietosuoja:** emme tallenna mitään muuta kuin sen, kuinka monta krediittiä kulutit. Olemme jättäneet sinut pois mallien koulutuksesta kaikilla käyttämillämme taustapalveluntarjoajilla. Katso [tietosuojaoppaamme](https://hyperwhisper.com/docs/data-privacy).\n\n**Avoin lähdekoodi:** sovellukset ja Cloud-taustajärjestelmä ovat Apache-2.0-lisenssillä. Lue koodi [GitHubissa](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Käytetäänkö äänidataani tekoälymallien kouluttamiseen?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Onko tilausta?",
-        "answer": "Ei — ei koskaan. HyperWhisper on avoimen lähdekoodin sovellus, jonka omistat, ei tilaus, jota vuokraat. Lataa se ilmaiseksi ja käytä paikallista, offline-transkriptiota maksutta ikuisesti. Kun haluat ilman määrityksiä toimivaa pilvitranskriptiota, HyperWhisper Cloud on yksinkertaisesti käytön mukaan maksettavia krediittejä — lataa tiliä vain kun tarvitset, ilman kuukausimaksuja ja ilman mitään peruttavaa."
+        "answer": "Ei, ei koskaan. Lataa sovellus ja käytä offline-transkriptiota maksutta ikuisesti.\n\nHaluatko pilvitranskriptiota ilman määrityksiä? Osta HyperWhisper Cloud -krediittejä tarpeen mukaan. Ei kuukausimaksuja eikä mitään peruttavaa."
       },
       "deviceLimit": {
         "question": "Kuinka monella laitteella voin käyttää tiliavaintani?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Vanhenevatko Cloud-krediittini?",
-        "answer": "Kyllä — krediitit vanhenevat 12 kuukautta oston jälkeen. Tämä on tavanomainen kirjanpidollinen ja vastuuseen liittyvä suojatoimi, ja se on sama 12 kuukauden käytäntö, jota käyttävät palveluntarjoajat kuten OpenAI, Google, Anthropic ja OpenRouter. Kun transkriboit, vanhimmat krediittisi käytetään aina ensin, joten lähinnä vanhenemista olevat käytetään ennen uudempia latauksia."
+        "answer": "Kyllä, 12 kuukautta ostoksen jälkeen.\n\nKäytämme aina ensin vanhimmat krediittisi."
       },
       "dataStorage": {
         "question": "Tallennatteko ääneni tai transkriptioni?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Käyttöönotto, pikanäppäimet ja mallit.",
     "chooseModelHint": "Järjestä mallit oman työtapasi mukaan.",
-    "accountHint": "Kirjaudu sisään tiliavaimellasi.",
+    "accountHint": "Kirjaudu sisään sähköpostillasi.",
     "chooseModelTitle": "Valitse malli"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debianin asennuskomento",
     "linuxInputGroupNote": "X11:ssä yleiset pikanäppäimet toimivat ilman sitä. GNOMEn ja KDE Plasman Wayland-istunnoissa yleiset pikanäppäimet edellyttävät input-ryhmää, ja automaattinen liittäminen edellyttää sitä kaikissa työpöytäympäristöissä. Kirjaudu ulos ja takaisin sisään, kun olet liittynyt siihen.",
     "aptTitle": "Isännöi omaa APT-repositoriota",
-    "aptBody": "Linux-julkaisuihin sisältyy myös staattinen APT-repositorioarkisto. HyperWhisper ei tällä hetkellä ylläpidä julkista APT-päätepistettä; katso Linux-asennusoppaasta ohjeet allekirjoitettuun, itse isännöityyn käyttöönottoon, työpöytäintegraatioon, tietosuojaan ja poistamiseen.",
+    "aptBody": "HyperWhisper ei tällä hetkellä ylläpidä julkista APT-päätepistettä; katso Linux-asennusoppaasta ohjeet allekirjoitettuun, itse isännöityyn käyttöönottoon, työpöytäintegraatioon, tietosuojaan ja poistamiseen.",
     "linuxGuideCta": "Lue Linux-asennusopas",
     "learnMoreLinux": "Lue lisää HyperWhisperistä Linuxissa",
     "heroLead": "Ilmainen ja avointa lähdekoodia. Valitse alustasi.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minuuttia jäljellä",
+    "minutesRemaining": "~{minutes, plural, one {# minuutti} other {# minuuttia}} jäljellä",
     "creditsCount": "{count, number} krediittiä",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Mukautettu",
     "customSub": "oma summasi",
     "topUp": "Lisää saldoa"
@@ -402,13 +402,15 @@
     "rotating": "Vaihdetaan…",
     "rotated": "Avain vaihdettu. Syötä uusi avain HyperWhisperiin jokaisella laitteellasi.",
     "errorRateLimited": "Liian monta vaihtoa. Yritä myöhemmin uudelleen.",
-    "errorStale": "Tämä avain on jo vaihdettu. Nykyinen avain näkyy yllä.",
+    "errorStale": "Tämä avain on jo vaihdettu. Jos sinulla ei ole uutta avainta, lisää toinen.",
+    "errorNoReply": "Tämä avain on ehkä jo vaihdettu. Jos sinulla ei ole uutta avainta, lisää toinen.",
     "errorGeneric": "Avaimen vaihtaminen epäonnistui. Yritä uudelleen.",
     "verifyTitle": "Vahvista henkilöllisyytesi sähköpostilla",
     "verifyBody": "Vahvista ensin henkilöllisyytesi sähköpostilla, jotta voit vaihtaa avaimesi. Lähetämme kirjautumislinkin tilisi sähköpostiosoitteeseen. Avaa se ja vaihda sitten avain tällä sivulla.",
     "sendLink": "Lähetä minulle kirjautumislinkki",
     "sendingLink": "Lähetetään…",
     "linkSent": "Kirjautumislinkki lähetetty. Avaa se saapuneista viesteistä ja vaihda sitten avain.",
+    "linkLimited": "Käytä uusimman sähköpostin linkkiä tai yritä uudelleen 15 minuutin kuluttua.",
     "linkFailed": "Kirjautumislinkin lähettäminen epäonnistui. Yritä uudelleen.",
     "errorUnavailable": "Tätä avainta ei voi enää vaihtaa. Sen nykyinen tila näkyy yllä.",
     "delete": "Poista avain",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Saat tälle tilille yhden avaimen lisää. Se käyttää samoja krediittejä kuin muut avaimesi, jotka toimivat edelleen.",
     "issueConfirm": "Lisää avain",
     "issuing": "Lisätään…",
-    "issued": "Uusi avain lisätty. Näet ja kopioit sen Näytä-painikkeella.",
+    "issued": "Uusi avain lisätty.",
     "issueCap": "Aktiivisia avaimia on {max}, mikä on tilin enimmäismäärä. Poista yksi, jotta voit lisätä uuden.",
     "issueVerifyBody": "Vahvista ensin henkilöllisyytesi sähköpostilla, jotta voit lisätä avaimen. Lähetämme kirjautumislinkin tilisi sähköpostiosoitteeseen. Avaa se ja lisää sitten avain tällä sivulla.",
     "issueLinkSent": "Kirjautumislinkki lähetetty. Avaa se saapuneista viesteistä ja lisää sitten avain.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Avaimen lisääminen epäonnistui. Yritä uudelleen.",
     "manageErrorRateLimited": "Liian monta avainmuutosta. Yritä uudelleen minuutin kuluttua.",
     "cloudPurgePending": "Vanha avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
-    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin."
+    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
+    "hiddenNote": "Jokaisesta avaimesta näytetään vain alku. Jos tarvitset koko avaimen, lisää uusi: muut avaimesi toimivat edelleen.",
+    "newKeyTitle": "Kopioi uusi avaimesi nyt",
+    "newKeyBody": "Se näytetään kokonaan vain tämän kerran. Tallenna se turvalliseen paikkaan ja syötä se sitten HyperWhisperiin.",
+    "newKeyCopy": "Kopioi avain",
+    "newKeyCopied": "Kopioitu",
+    "newKeyCopyFailed": "Kopiointi epäonnistui. Valitse yllä oleva avain ja kopioi se käsin.",
+    "newKeyDone": "Tallensin sen",
+    "topUpNeedsEmail": "Jos haluat ostaa krediittejä täällä, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
+    "billingNeedsEmail": "Jos haluat avata Stripen laskutusportaalin, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä."
+  },
+  "accountDashboard": {
+    "pageTitle": "Oma tili",
+    "loadFailed": "Tilin lataaminen epäonnistui. Yritä uudelleen.",
+    "title": "Yleiskatsaus",
+    "loading": "Ladataan tiliavaimia...",
+    "noKeys": "Tiliavaimia ei löytynyt",
+    "getKey": "Hanki tiliavain",
+    "needHelp": "Tarvitsetko apua?",
+    "accountKeys": "Tiliavaimet",
+    "showKey": "Näytä tiliavain",
+    "hideKey": "Piilota tiliavain",
+    "copyKey": "Kopioi leikepöydälle",
+    "active": "Aktiivinen",
+    "inactive": "Ei aktiivinen",
+    "copyFailed": "Kopiointi epäonnistui. Näytä avain ja kopioi se käsin",
+    "purchases": "Krediittiostot",
+    "credits": "{count, plural, one {# krediitti} other {# krediittiä}}",
+    "expired": "vanheni {date}",
+    "expires": "vanhenee {date}",
+    "refunded": "Hyvitetty",
+    "creditsRefunded": "Hyvitetty {count, number}",
+    "creditsLeft": "{count, number} jäljellä",
+    "showFewer": "Näytä vähemmän",
+    "showAll": "Näytä kaikki ({count, number})",
+    "billing": "Laskutus ja laskut",
+    "opening": "Avataan",
+    "portalFailed": "Laskutusportaalin avaaminen epäonnistui. Yritä uudelleen.",
+    "noStripeHistory": "Stripestä ei löytynyt laskutushistoriaa.",
+    "portal": "{provider}-portaali",
+    "signOut": "Kirjaudu ulos",
+    "signingOut": "Kirjaudutaan ulos...",
+    "signOutFailed": "Uloskirjautuminen epäonnistui. Yritä uudelleen."
   },
   "openSource": {
     "heading": "Avoin lähdekoodi. Ei mitään salattavaa.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Tällä sivulla"
+  },
+  "switchAccount": {
+    "title": "Mille tilille haluat ladata krediittejä?",
+    "otherAccount": "Tämä linkki kuuluu eri tilille kuin se, jolle olet kirjautunut.",
+    "unconfirmed": "Emme voineet vahvistaa, että tämä linkki kuuluu tilille, jolle olet kirjautunut.",
+    "linkAccount": "Linkin tili",
+    "currentAccount": "Olet kirjautunut tilille",
+    "switch": "Vaihda tiliä",
+    "switching": "Kirjaudutaan ulos…",
+    "stay": "Pysy tällä tilillä",
+    "switchHelp": "Vaihtaminen kirjaa sinut ulos täällä. Sen jälkeen kirjaudut sisään sähköpostilla.",
+    "switchFailed": "Uloskirjautuminen epäonnistui. Yritä uudelleen."
   }
 }

@@ -11,6 +11,7 @@
  * responses is answered 202 with no body; a POST carrying requests is answered
  * 200 with `application/json` (one response, or an array for a batch).
  */
+import { z } from "zod";
 import { ADMIN_MCP_TOOLS, callAdminTool } from "./tools";
 
 /** Newest first; the first entry is offered when the client asks for another. */
@@ -66,6 +67,8 @@ function isValidId(value: unknown): value is string | number {
   );
 }
 
+const rpcMessage = z.object({ jsonrpc: z.literal("2.0") });
+
 /**
  * Handles one JSON-RPC message. Returns the response to send, or null when the
  * message needs none (a notification, or a client's response to us).
@@ -73,7 +76,7 @@ function isValidId(value: unknown): value is string | number {
 export async function handleMessage(
   message: unknown,
 ): Promise<JsonRpcResponse | null> {
-  if (!isObject(message) || message.jsonrpc !== "2.0") {
+  if (!rpcMessage.safeParse(message).success || !isObject(message)) {
     return rpcError(
       null,
       JSON_RPC.INVALID_REQUEST,

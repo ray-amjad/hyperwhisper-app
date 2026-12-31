@@ -15,8 +15,7 @@ namespace HyperWhisper.Services;
 /// still holding Alt when an on-device transcription (110-170 ms) reaches the
 /// paste. The target then receives Ctrl+Alt+V, pastes nothing (or runs Paste
 /// Special), and the log still says pasted. The same holds for any chord the user
-/// configures, for a push-to-talk combo whose other keys are still down, and for
-/// the streaming stop chord.
+/// configures, and for a push-to-talk combo whose other keys are still down.
 ///
 /// WHICH KEYS. Shift, Alt and Win, left and right. Each one turns Ctrl+V into a
 /// different command. Ctrl is NOT on the list: Ctrl+V with Ctrl already down is

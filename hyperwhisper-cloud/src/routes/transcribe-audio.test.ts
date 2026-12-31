@@ -35,6 +35,14 @@ function contextWithBody(body: ArrayBuffer, onRead?: () => void): Context {
 }
 
 describe('prepareTranscriptionAudio credit enforcement', () => {
+  test('Soniox preflight covers silent audio even when the byte fallback exceeds the WAV duration', () => {
+    // At 32 KB/s the 64 kbps fallback bills four minutes for a one-minute WAV.
+    const held = estimateCreditsForProviderFallbacks({
+      provider: 'soniox', sizeBytes: pcm16Wav(60).byteLength, exactAudioSeconds: 60, initialPrompt: 'alpha, beta',
+    });
+    expect(held).toBe(3.1); // 3 credits of audio plus context, rounded up.
+  });
+
   test('rejects insufficient credits before it allocates an audio body', async () => {
     let bodyReads = 0;
 
@@ -123,5 +131,70 @@ describe('prepareTranscriptionAudio credit enforcement', () => {
     });
 
     expect(result).toEqual({ ok: true, audioBuffer: malformedAudio });
+  });
+});
+
+// #2905: Dictation's credit floor is zero, so its body read is bounded by size.
+describe('prepareTranscriptionAudio for AssemblyAI Dictation', () => {
+  const DICTATION = { ...BASE_INPUT, provider: 'assemblyai' as const, model: 'dictation', language: 'en' };
+
+  /** A body of `chunks` 64 KB chunks that counts how many were pulled and whether it was cancelled. */
+  function chunkedBody(chunks: number) {
+    const state = { pulled: 0, cancelled: false };
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (state.pulled === chunks) return controller.close();
+        state.pulled += 1;
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+      cancel() { state.cancelled = true; },
+    }, { highWaterMark: 0 });
+    return { state, c: { req: { raw: { body: stream } } } as unknown as Context };
+  }
+
+  test('a chunked body past its declared size is stopped there, not read to the end', async () => {
+    const { state, c } = chunkedBody(1_000);
+
+    const result = await prepareTranscriptionAudio({ ...DICTATION, c, contentLength: 128 * 1024 });
+
+    expect(state).toEqual({ pulled: 3, cancelled: true });
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected the size gate to reject the request');
+    expect(result.response.status).toBe(400);
+    expect(await result.response.json()).toMatchObject({
+      error: 'Content-Length mismatch',
+      declared_bytes: 128 * 1024,
+      actual_bytes: 3 * 64 * 1024,
+    });
+  });
+
+  test('a normal WAV that arrives in chunks is handed on byte for byte', async () => {
+    const audio = pcm16Wav(3);
+    new Uint8Array(audio).fill(7, 44);
+    const bytes = new Uint8Array(audio);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let at = 0; at < bytes.length; at += 10_000) controller.enqueue(bytes.slice(at, at + 10_000));
+        controller.close();
+      },
+    });
+
+    const result = await prepareTranscriptionAudio({
+      ...DICTATION,
+      c: { req: { raw: { body: stream } } } as unknown as Context,
+      contentLength: audio.byteLength,
+    });
+
+    if (!result.ok) throw new Error('expected the WAV to pass');
+    expect(Buffer.from(result.audioBuffer).equals(Buffer.from(audio))).toBe(true);
+  });
+
+  test('a body shorter than declared is not padded', async () => {
+    const { c } = chunkedBody(1);
+
+    const result = await prepareTranscriptionAudio({ ...DICTATION, c, contentLength: 128 * 1024 });
+
+    if (!result.ok) throw new Error('expected the adapter to report the audio');
+    expect(result.audioBuffer.byteLength).toBe(64 * 1024);
   });
 });

@@ -1,5 +1,4 @@
-"use client";
-
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Link as LocaleLink } from "@/src/i18n/navigation";
 import { BTN_SECONDARY_XS, CHIP, CHIP_LAV, FOCUS_RING } from "@/components/user/panel-styles";
 
@@ -10,6 +9,8 @@ export interface UserHeaderViewProps {
   signingOut: boolean;
   /** The message from a refused sign-out, or `null` when there is none. */
   signOutError: string | null;
+  /** The button's words, translated by the wrapper (`accountDashboard`). */
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -38,12 +39,13 @@ export default function UserHeaderView({
   isAdmin,
   signingOut,
   signOutError,
+  labels,
   onSignOut,
 }: UserHeaderViewProps) {
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-[var(--dusk-line)] bg-[rgba(5,6,13,.72)] backdrop-blur-[16px]">
+    <header className="sticky top-0 z-30 border-b border-[var(--dusk-line)] bg-[rgba(5,6,13,.72)] backdrop-blur-[16px]">
       <div
-        className={`h-full px-4 sm:px-6 flex items-center justify-between gap-4 ${
+        className={`h-14 px-4 sm:px-6 flex items-center justify-between gap-4 ${
           isAdmin ? "" : "max-w-4xl mx-auto"
         }`}
       >
@@ -54,7 +56,6 @@ export default function UserHeaderView({
             href="/"
           >
             {/* Decorative: the link is named by the word beside it. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized on this site */}
             <img
               alt=""
               className="size-[26px] rounded-[7px]"
@@ -86,28 +87,21 @@ export default function UserHeaderView({
             {user.email}
           </span>
 
-          {/* #2286: the message fades in (@starting-style) instead of
-              arriving in one frame. Not a .t-error-reveal height reveal: this
-              is a row in a fixed h-14 header, and a width reveal would wrap
-              the text mid-tween. */}
-          {signOutError && (
-            <span
-              className="text-rose-300 text-sm transition-opacity duration-[280ms] ease-[var(--motion-ease-smooth-out)] starting:opacity-0 motion-reduce:transition-none"
-              role="alert"
-            >
-              {signOutError}
-            </span>
-          )}
-
           <button
             className={`shrink-0 whitespace-nowrap ${BTN_SECONDARY_XS}`}
             disabled={signingOut}
             onClick={onSignOut}
           >
-            {signingOut ? "Signing Out..." : "Sign Out"}
+            {signingOut ? labels.signingOut : labels.signOut}
           </button>
         </div>
       </div>
+      {/* Keep the alert out of the fixed-height row so it can wrap. */}
+      {signOutError && (
+        <ErrorMessage className="mx-4 mb-2 transition-opacity duration-[280ms] ease-[var(--motion-ease-smooth-out)] starting:opacity-0 motion-reduce:transition-none">
+          {signOutError}
+        </ErrorMessage>
+      )}
     </header>
   );
 }

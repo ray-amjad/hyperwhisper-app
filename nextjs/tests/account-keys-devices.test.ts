@@ -13,7 +13,8 @@ import assert from "node:assert/strict";
 
 import { sql } from "drizzle-orm";
 
-import { db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
+import { insertInPieces, refuseSessionDeletes, db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
+import { accountKeyColumns } from "../src/lib/account-key-fingerprint";
 import * as schema from "../src/db/schema";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,7 +53,7 @@ async function seedKey(
   const [row] = await db
     .insert(schema.accountKeys)
     .values({
-      key,
+      ...accountKeyColumns(key),
       userId,
       email: extra.email ?? `${userId}@example.test`,
       status: extra.status ?? "granted",
@@ -169,6 +170,22 @@ describe("updateAccountKey", () => {
 });
 
 describe("revokeAccountKey", () => {
+  test("returns the key held at revocation, and no key for an owner-deleted row", async () => {
+    await seedUser("owner");
+    const id = await seedKey("before", "owner");
+    const deleted = await seedKey("removed", "owner", { status: "deleted" });
+    const rotation = await L.rotateAccountKey({
+      id, userId: "owner", email: "owner@example.test", expectedKey: "before",
+    });
+    assert.equal(rotation.status, "rotated");
+
+    assert.deepEqual(await L.revokeAccountKey(id, "owner"), {
+      revoked: true,
+      revokedKey: rotation.license.key,
+    });
+    assert.deepEqual(await L.revokeAccountKey(deleted, "owner"), { revoked: false });
+  });
+
   test("revokes the key and deletes every session of its owner, and only theirs", async () => {
     await seedUser("owner");
     await seedUser("other");
@@ -213,15 +230,7 @@ describe("revokeAccountKey", () => {
     await seedUser("owner");
     const id = await seedKey("HW-REV5", "owner");
     await seedSession("s-owner", "owner");
-    await db.execute(sql`
-      CREATE FUNCTION refuse_session_delete() RETURNS trigger AS $$
-      BEGIN RAISE EXCEPTION 'session delete refused'; END;
-      $$ LANGUAGE plpgsql
-    `);
-    await db.execute(sql`
-      CREATE TRIGGER refuse_session_delete BEFORE DELETE ON session
-      FOR EACH ROW EXECUTE FUNCTION refuse_session_delete()
-    `);
+    const allowDeletes = await refuseSessionDeletes();
 
     try {
       await assert.rejects(L.revokeAccountKey(id, "owner"), (err: Error) => {
@@ -232,8 +241,7 @@ describe("revokeAccountKey", () => {
       assert.equal((await keyRow(id)).status, "granted");
       assert.deepEqual(await sessionIds(), ["s-owner"]);
     } finally {
-      await db.execute(sql`DROP TRIGGER refuse_session_delete ON session`);
-      await db.execute(sql`DROP FUNCTION refuse_session_delete()`);
+      await allowDeletes();
     }
   });
 });
@@ -248,6 +256,18 @@ describe("revokeWebAccess", () => {
     await L.revokeWebAccess("u1");
 
     assert.deepEqual(await sessionIds(), ["b"]);
+  });
+
+  test("keepSessionId spares only the named session of the target user", async () => {
+    await seedUser("u1");
+    await seedUser("u2");
+    await seedSession("current", "u1");
+    await seedSession("old", "u1");
+    await seedSession("other", "u2");
+
+    await L.revokeWebAccess("u1", { keepSessionId: "current" });
+
+    assert.deepEqual(await sessionIds(), ["current", "other"]);
   });
 
   test("skips the sweep when the acting user is the user", async () => {
@@ -269,7 +289,12 @@ describe("Account Key lookups", () => {
     assert.equal(found?.id, id);
     assert.equal(found?.userId, "u1");
     assert.equal(await L.findAccountByKey("HW-NOPE"), null);
-    assert.equal(await L.findAccountByKey("hw-look"), null);
+    // Typed in lower case it is the same key (#2938).
+    assert.equal((await L.findAccountByKey("hw-look"))?.id, id);
+    // Only try the upper-case spelling as a fallback. An imported lower-case
+    // key cannot be claimed by typing a different spelling.
+    await seedKey("hw-import", "u1");
+    assert.equal(await L.findAccountByKey("HW-IMPORT"), null);
   });
 
   test("findAccountById returns the row, or null", async () => {
@@ -307,29 +332,35 @@ describe("Account Key lookups", () => {
   });
 });
 
-describe("getGrantedEmails", () => {
-  test("lists each email with a granted key once, normalised, and drops blanks", async () => {
-    await seedUser("u1");
-    await seedUser("u2");
-    await seedUser("u3");
-    await seedKey("HW-G1", "u1", { email: "a@example.test" });
-    await seedKey("HW-G2", "u1", { email: "a@example.test" });
-    await seedKey("HW-G3", "u2", { email: " B@Example.test " });
-    await seedKey("HW-R1", "u3", { email: "revoked@example.test", status: "revoked" });
-    await seedKey("HW-BLANK", "u3", { email: "  " });
-
-    const emails = await L.getGrantedEmails();
-
-    assert.deepEqual([...emails].sort(), ["a@example.test", "b@example.test"]);
-  });
-});
-
 describe("upsertDeviceValidation", () => {
+  test("a validation that read the old key cannot put a device back after rotation", async () => {
+    await seedUser("owner");
+    const id = await seedKey("before", "owner");
+    await seedDevice(id, "device", daysAgo(1));
+
+    // Pause validation after its lookup and let rotation commit before tracking.
+    const old = await L.findAccountByKey("before");
+    assert.ok(old);
+    const rotation = await L.rotateAccountKey({
+      id, userId: old.userId, email: old.email, expectedKey: old.key,
+    });
+    assert.equal(rotation.status, "rotated");
+    assert.equal(rotation.devicesCleared, 1);
+
+    await L.upsertDeviceValidation(old, "device", "Old");
+    assert.equal((await L.getDevicesForLicense(id)).total, 0);
+
+    await L.upsertDeviceValidation(rotation.license, "device", "New");
+    await L.upsertDeviceValidation(old, "device", "Old");
+    const { devices } = await L.getDevicesForLicense(id);
+    assert.deepEqual(devices.map((row) => row.deviceName), ["New"]);
+  });
+
   test("a new device is stored once; a repeat updates its name and time", async () => {
     await seedUser("u1");
-    const lic = await seedKey("HW-DEV1", "u1");
+    const lic = await keyRow(await seedKey("HW-DEV1", "u1"));
     const seededAt = daysAgo(3);
-    await seedDevice(lic, "dev-1", seededAt, "Old name");
+    await seedDevice(lic.id, "dev-1", seededAt, "Old name");
 
     const before = Date.now();
     await L.upsertDeviceValidation(lic, "dev-1", "New name");
@@ -351,7 +382,7 @@ describe("upsertDeviceValidation", () => {
 
   test("a repeat with no name clears the stored name", async () => {
     await seedUser("u1");
-    const lic = await seedKey("HW-DEV2", "u1");
+    const lic = await keyRow(await seedKey("HW-DEV2", "u1"));
     await L.upsertDeviceValidation(lic, "dev-1", "Laptop");
 
     await L.upsertDeviceValidation(lic, "dev-1", "");
@@ -363,8 +394,8 @@ describe("upsertDeviceValidation", () => {
 
   test("the same device id on two keys is two rows", async () => {
     await seedUser("u1");
-    const a = await seedKey("HW-DEV3", "u1");
-    const b = await seedKey("HW-DEV4", "u1");
+    const a = await keyRow(await seedKey("HW-DEV3", "u1"));
+    const b = await keyRow(await seedKey("HW-DEV4", "u1"));
 
     await L.upsertDeviceValidation(a, "dev-1", "A");
     await L.upsertDeviceValidation(b, "dev-1", "B");
@@ -420,7 +451,7 @@ describe("getDevicesForLicense paging and search (#1661)", () => {
   // 120 devices, one per minute, so the order is known: dev-000 is newest.
   async function seedMany(lic: string, n: number): Promise<void> {
     const now = Date.now();
-    await db.insert(schema.deviceValidations).values(
+    await insertInPieces(
       Array.from({ length: n }, (_, i) => {
         const at = new Date(now - i * 60_000);
         return {
@@ -431,6 +462,7 @@ describe("getDevicesForLicense paging and search (#1661)", () => {
           lastValidatedAt: at,
         };
       }),
+      (rows) => db.insert(schema.deviceValidations).values(rows),
     );
   }
 
@@ -595,10 +627,24 @@ describe("getDeviceCountsPerLicense", () => {
 
     assert.equal(total, 2);
     assert.deepEqual(rows, [
-      { licenseKeyId: three, email: "three@example.test", licenseKey: "HW-C3", deviceCount: 3 },
-      { licenseKeyId: one, email: "one@example.test", licenseKey: "HW-C1", deviceCount: 1 },
+      { licenseKeyId: three, email: "three@example.test", licenseKey: "H…", deviceCount: 3 },
+      { licenseKeyId: one, email: "one@example.test", licenseKey: "H…", deviceCount: 1 },
     ]);
     assert.equal(typeof rows[0].deviceCount, "number");
+  });
+
+  test("the email is lower case, as on the Customers page (#1660)", async () => {
+    await seedUser("u1");
+    const key = await seedKey("HW-CASE", "u1", {
+      email: "First.Last+Invoices@Example.test",
+    });
+    await seedDevice(key, "d1", daysAgo(1));
+
+    const { rows } = await L.getDeviceCountsPerLicense(30);
+
+    assert.deepEqual(rows.map((r) => r.email), [
+      "first.last+invoices@example.test",
+    ]);
   });
 
   test("sinceDays counts only devices validated inside the window", async () => {
@@ -614,10 +660,10 @@ describe("getDeviceCountsPerLicense", () => {
     const { rows, total } = await L.getDeviceCountsPerLicense(30);
 
     assert.deepEqual(
-      rows.map((r) => [r.licenseKey, r.deviceCount]),
+      rows.map((r) => [r.licenseKeyId, r.deviceCount]),
       [
-        ["HW-W1", 2],
-        ["HW-W2", 1],
+        [a, 2],
+        [b, 1],
       ],
     );
     assert.equal(total, 2);
@@ -632,7 +678,7 @@ describe("getDeviceCountsPerLicense", () => {
 
     const { rows, total } = await L.getDeviceCountsPerLicense(30);
 
-    assert.deepEqual(rows.map((r) => r.licenseKey), ["HW-T1"]);
+    assert.deepEqual(rows.map((r) => r.licenseKeyId), [a]);
     assert.equal(total, 1);
   });
 });
@@ -641,19 +687,18 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
   // n keys of one owner, key i holding (i % 3) + 1 devices, so counts tie.
   async function seedKeys(n: number): Promise<string[]> {
     await seedUser("u1");
-    const keys = await db
-      .insert(schema.accountKeys)
-      .values(
-        Array.from({ length: n }, (_, i) => ({
-          key: `HW-PAGE-${String(i).padStart(4, "0")}`,
-          userId: "u1",
-          email: `buyer${i}@example.test`,
-          status: "granted",
-        })),
-      )
-      .returning({ id: schema.accountKeys.id });
+    const keys = Array.from({ length: n }, (_, i) => ({
+      id: crypto.randomUUID(),
+      key: `HW-PAGE-${String(i).padStart(4, "0")}`,
+      userId: "u1",
+      email: `buyer${i}@example.test`,
+      status: "granted",
+    }));
+    await insertInPieces(keys, (rows) =>
+      db.insert(schema.accountKeys).values(rows),
+    );
     const at = daysAgo(1);
-    await db.insert(schema.deviceValidations).values(
+    await insertInPieces(
       keys.flatMap((k, i) =>
         Array.from({ length: (i % 3) + 1 }, (_, d) => ({
           licenseKeyId: k.id,
@@ -662,6 +707,7 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
           lastValidatedAt: at,
         })),
       ),
+      (rows) => db.insert(schema.deviceValidations).values(rows),
     );
     return keys.map((k) => k.id);
   }
@@ -699,25 +745,40 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
     assert.deepEqual(seen, expected);
   });
 
-  test("search matches the email or the key, case-insensitive", async () => {
+  test("search matches the email, the hint or the whole key", async () => {
     await seedUser("u1");
-    const ray = await seedKey("HW-ALPHA-1", "u1", { email: "Ray@Example.test" });
-    const key = await seedKey("HW-BRAVO-2", "u1", { email: "other@example.test" });
-    const none = await seedKey("HW-CHARLIE-3", "u1", { email: "third@example.test" });
+    const ray = await seedKey("HW-ALPHA-0000-0000-0001", "u1", { email: "Ray@Example.test" });
+    const key = await seedKey("HW-BRAVO-0000-0000-0002", "u1", { email: "other@example.test" });
+    const none = await seedKey("HW-CHARL-0000-0000-0003", "u1", { email: "third@example.test" });
     for (const k of [ray, key, none]) await seedDevice(k, "d1", daysAgo(1));
 
     const byEmail = await L.getDeviceCountsPerLicense(30, { search: "ray@EX" });
     assert.deepEqual(byEmail.rows.map((r) => r.licenseKeyId), [ray]);
     assert.equal(byEmail.total, 1);
 
-    const byKey = await L.getDeviceCountsPerLicense(30, { search: " hw-bravo " });
-    assert.deepEqual(byKey.rows.map((r) => r.licenseKeyId), [key]);
-    assert.equal(byKey.total, 1);
+    // The hint in any case, as the list shows it, and the whole key.
+    for (const search of [" hw-brav ", "HW-BRAV…", "HW-BRAVO-0000-0000-0002"]) {
+      const byKey = await L.getDeviceCountsPerLicense(30, { search });
+      assert.deepEqual(byKey.rows.map((r) => r.licenseKeyId), [key], search);
+      assert.equal(byKey.rows[0].licenseKey, "HW-BRAV…");
+      assert.equal(byKey.total, 1);
+    }
+
+    // Past the hint a part of a key finds nothing: matching it would let a
+    // reader of the list spell out the rest.
+    for (const search of ["HW-BRAVO", "0000-0002"]) {
+      assert.equal((await L.getDeviceCountsPerLicense(30, { search })).total, 0, search);
+    }
+
+    // A row with no fingerprint yet is still found by its whole key.
+    await db.update(schema.accountKeys).set({ keyHash: null, keyHint: null });
+    const old = await L.getDeviceCountsPerLicense(30, { search: "HW-BRAVO-0000-0000-0002" });
+    assert.deepEqual(old.rows.map((r) => r.licenseKeyId), [key]);
   });
 
   test("% and _ in the search match themselves, not any text", async () => {
     await seedUser("u1");
-    const pct = await seedKey("HW-100%-OFF", "u1", { email: "pct@example.test" });
+    const pct = await seedKey("H%-100-0000-0000-0000", "u1", { email: "pct@example.test" });
     const under = await seedKey("HW-K1", "u1", { email: "first_last@example.test" });
     const plain = await seedKey("HW-K2", "u1", { email: "firstxlast@example.test" });
     for (const k of [pct, under, plain]) await seedDevice(k, "d1", daysAgo(1));

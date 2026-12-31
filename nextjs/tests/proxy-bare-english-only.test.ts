@@ -1,23 +1,22 @@
 /**
  * #2056: /latency, /choosing-a-model and /blog exist only as /en/... (#1135:
- * every other locale calls notFound()). A bare visit went through next-intl's
+ * every other locale calls notFound()). A bare visit went through the locale router's
  * language detection, so a German header or a NEXT_LOCALE=ja cookie sent it
  * to /de/latency or /ja/blog, a 404.
  *
- * A trailing slash is dropped (as next-intl drops it), and no redirect writes
+ * A trailing slash is dropped (as the locale router drops it), and no redirect writes
  * NEXT_LOCALE: main wrote NEXT_LOCALE=en for a visitor with no language.
  *
  * Bare English-only paths 308 to /en/... (permanent: /blog has no other
- * locale). Runs the REAL proxy default export with real NextRequest objects.
+ * locale). Runs the Worker locale middleware with Web Requests.
  * Controls: a bare /download still follows the visitor's language, and a path
  * that only starts like an English-only one is not redirected to /en.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { NextRequest } from "next/server";
 
-import proxy from "../proxy";
+import { localeResponse } from "./locale-response";
 
 const ORIGIN = "https://www.hyperwhisper.com";
 const VISITORS: [string, Record<string, string>][] = [
@@ -35,7 +34,7 @@ const BARE_PATHS: [string, string][] = [
 ];
 
 function request(path: string, headers: Record<string, string>) {
-  return new NextRequest(new URL(path, ORIGIN), {
+  return new Request(new URL(path, ORIGIN), {
     headers: { ...headers, "sec-fetch-dest": "document" },
   });
 }
@@ -50,7 +49,7 @@ function location(response: Response) {
 for (const [path, target] of BARE_PATHS) {
   for (const [who, headers] of VISITORS) {
     test(`bare ${path} with ${who} goes to ${target}`, async () => {
-      const response = await proxy(request(path, headers));
+      const response = await localeResponse(request(path, headers));
 
       assert.equal(response.status, 308);
       assert.equal(location(response), target);
@@ -66,7 +65,7 @@ for (const [path, target] of BARE_PATHS) {
 }
 
 test("the query string survives the redirect", async () => {
-  const response = await proxy(
+  const response = await localeResponse(
     request("/blog/some-post?utm_source=x&a=1", { cookie: "NEXT_LOCALE=ja" }),
   );
 
@@ -74,7 +73,7 @@ test("the query string survives the redirect", async () => {
 });
 
 test("control: bare /download still follows the German header", async () => {
-  const response = await proxy(
+  const response = await localeResponse(
     request("/download", { "accept-language": "de-DE,de;q=0.9" }),
   );
 
@@ -83,15 +82,15 @@ test("control: bare /download still follows the German header", async () => {
 });
 
 test("control: /latency-report is not an English-only path", async () => {
-  const response = await proxy(
+  const response = await localeResponse(
     request("/latency-report", { cookie: "NEXT_LOCALE=ja" }),
   );
 
   assert.equal(location(response), "/ja/latency-report");
 });
 
-test("control: /de/latency is left to next-intl (still the #1135 404)", async () => {
-  const response = await proxy(request("/de/latency", {}));
+test("control: /de/latency is left to the locale router (still the #1135 404)", async () => {
+  const response = await localeResponse(request("/de/latency", {}));
 
   assert.equal(response.headers.get("location"), null);
 });

@@ -1,4 +1,5 @@
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Linux.Platform.Desktop;
 
@@ -9,9 +10,6 @@ public sealed record LinuxInteractionConfiguration(
     GlobalShortcut? CancelShortcut = null,
     GlobalShortcut? ChangeModeShortcut = null)
 {
-    public GlobalShortcut? StreamingShortcut { get; init; } = new(
-        ShortcutModifiers.Control | ShortcutModifiers.Shift, new ShortcutKeyCode("Space"));
-    public bool StreamingEnabled { get; init; }
     public GlobalShortcut? SessionCancelShortcut { get; init; } = new(
         ShortcutModifiers.None, new ShortcutKeyCode("Escape"));
 
@@ -25,7 +23,7 @@ public sealed record LinuxInteractionConfiguration(
         new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Shift, new ShortcutKeyCode("Period")));
 }
 
-public enum InteractionRecordingKind { Batch, Streaming }
+public enum InteractionRecordingKind { Batch }
 
 public sealed record InteractionStopOutcome(PlatformResult Result, bool RestoreClipboard = true)
 {
@@ -39,20 +37,17 @@ public sealed record InteractionStopOutcome(PlatformResult Result, bool RestoreC
 
 /// <summary>
 /// Small application seam used by the Linux input adapters. Implementations own
-/// the actual batch or streaming recording operation; the coordinator owns only
+/// the actual recording operation; the coordinator owns only
 /// input event serialization and the safe text-injection session boundaries.
 /// </summary>
 public interface IInteractionRecordingSession
 {
     bool IsActive { get; }
-    bool IsStreaming => false;
-    /// <summary>A session is held that only Stop or Cancel may end. Wider than IsActive: a live
-    /// stream whose worker already ended (connection lost) is held but not active (#1246).</summary>
+    /// <summary>A session is held that only Stop or Cancel may end.</summary>
     bool HasOpenSession => IsActive;
-    /// <summary>A live stream ended by itself (the provider closed it, the connection failed) while no
-    /// Stop or Cancel had begun. The coordinator ends the held session at once through Stop, so the user
-    /// sees the failure now instead of on their next Stop (#2250).</summary>
-    event EventHandler? LiveSessionEnded { add { } remove { } }
+    /// <summary>A recording has stopped and its result is still in flight (transcription, or a
+    /// history retry). The dictation coordinator ignores a second press then, instead of queueing a Stop.</summary>
+    bool IsProcessing => false;
     ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default);
@@ -101,7 +96,6 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public const string ToggleActionName = "toggle-transcription";
     public const string CancelActionName = "cancel-transcription";
     public const string ChangeModeActionName = "change-mode";
-    public const string StreamingActionName = "streaming-transcription";
     public const string SessionCancelActionName = "session-cancel-transcription";
 
     private readonly IGlobalShortcutService _shortcuts;
@@ -114,16 +108,30 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private readonly SemaphoreSlim _operation = new(1, 1);
     private readonly object _durationGate = new();
     private readonly object _sessionCancelGate = new();
-    private readonly object _streamingStartGate = new();
-    private CancellationTokenSource? _streamingStartCancellation;
     private IDisposable? _durationLimit;
     private long _durationGeneration;
     private LinuxInteractionConfiguration _configuration = LinuxInteractionConfiguration.Default;
+    // Not read from _configuration: that is the last configuration whose shortcuts started, and
+    // recording from the tray or the window works without any (#3340).
+    private TimeSpan _clipboardRestoreDelay = LinuxInteractionConfiguration.Default.ClipboardRestoreDelay;
     private readonly HashSet<string> _heldActions = new(StringComparer.Ordinal);
     private bool _started;
+    private bool _paused;
+    private bool _pushToTalkDown;
     private bool _sessionCancelArmed;
     private long _sessionCancelGeneration;
     private bool _disposed;
+
+    /// <summary>One recording this coordinator started. Operations run one after another, so a cancel can
+    /// run only after its recording ended, when the workflow already runs another job (a waiting file
+    /// import starts at once). A cancel carries the recording it was pressed for, and spares that job.</summary>
+    private sealed class DictationSession
+    {
+        public bool Ended { get; set; }
+    }
+
+    // Read by a press on any thread; written only under _operation. Null while none is open.
+    private volatile DictationSession? _session;
 
     public LinuxInteractionCoordinator(
         IGlobalShortcutService shortcuts,
@@ -159,7 +167,6 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed += OnPushToTalkPressed;
         _pushToTalk.Released += OnPushToTalkReleased;
         _pushToTalk.Interfered += OnPushToTalkInterfered;
-        _recording.LiveSessionEnded += OnLiveSessionEnded;
     }
 
     public event EventHandler<PlatformError>? OperationFailed;
@@ -169,10 +176,22 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     /// </summary>
     public event EventHandler? ChangeModeRequested;
 
+    /// <summary>The user's clipboard restore delay. It applies whether or not the shortcuts can start.</summary>
+    public void SetClipboardRestoreDelay(TimeSpan delay)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(delay, TimeSpan.Zero);
+        _clipboardRestoreDelay = delay;
+    }
+
+    /// <summary>
+    /// A failure keeps the previous shortcuts and push-to-talk. A valid restore delay is applied either way.
+    /// </summary>
     public PlatformResult ConfigureAndStart(LinuxInteractionConfiguration configuration)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (configuration.ClipboardRestoreDelay >= TimeSpan.Zero)
+            SetClipboardRestoreDelay(configuration.ClipboardRestoreDelay);
         var validated = Validate(configuration);
         if (validated.IsFailure) return validated;
 
@@ -183,7 +202,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _heldActions.Clear();
         var armSessionCancel = _recording.HasOpenSession && configuration.SessionCancelShortcut is not null;
         var desiredBindings = Bindings(configuration, armSessionCancel);
-        var registered = _shortcuts.RegisterShortcuts(desiredBindings);
+        var registered = RegisterShortcuts(desiredBindings);
         var registrationFailure = FirstRegistrationFailure(desiredBindings, registered);
         if (registrationFailure is not null)
         {
@@ -210,7 +229,64 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _configuration = configuration;
         _sessionCancelArmed = armSessionCancel;
         _started = true;
+        if (_paused) DisablePushToTalk();
         return PlatformResult.Success();
+    }
+
+    /// <summary>
+    /// Takes every shortcut off the desktop while a recorder box waits for a chord (#3297): a grabbed
+    /// chord fires instead of reaching the box. The configuration stays, and one set meanwhile is
+    /// still checked against the desktop; resuming puts the current one on.
+    /// </summary>
+    public void SetPaused(bool paused)
+    {
+        if (_disposed || _paused == paused) return;
+        _paused = paused;
+        if (!_started) return;
+        if (paused)
+        {
+            // Its release will not be heard any more, so a held press ends here.
+            if (_pushToTalkDown) OnPushToTalkReleased(this, EventArgs.Empty);
+            _heldActions.Clear();
+            _shortcuts.Clear();
+            DisablePushToTalk();
+            return;
+        }
+        var desired = Bindings(_configuration, IsSessionCancelArmed());
+        var shortcuts = FirstRegistrationFailure(desired, RegisterShortcuts(desired));
+        _pushToTalk.Configure(_configuration.PushToTalk);
+        var pushToTalk = _pushToTalk.Start();
+        if ((shortcuts?.Error ?? pushToTalk.Error) is { } error) RaiseFailure(error);
+    }
+
+    private void DisablePushToTalk()
+    {
+        _pushToTalk.Configure(new(PushToTalkMode.Disabled));
+        _ = _pushToTalk.Start();
+    }
+
+    private IReadOnlyDictionary<string, PlatformResult> RegisterShortcuts(IReadOnlyList<NamedShortcut> bindings)
+    {
+        var registered = _shortcuts.RegisterShortcuts(bindings);
+        if (_paused) _shortcuts.Clear();
+        return registered;
+    }
+
+    /// <summary>
+    /// For a refused shortcut set: the working shortcuts stay as they are, and the two settings that
+    /// travel in the same configuration but are not shortcuts still take their new value (#2934).
+    /// </summary>
+    public void KeepShortcuts(TimeSpan clipboardRestoreDelay, bool doublePressLock)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        SetClipboardRestoreDelay(clipboardRestoreDelay);
+        _configuration = _configuration with
+        {
+            ClipboardRestoreDelay = clipboardRestoreDelay,
+            PushToTalk = _configuration.PushToTalk with { DoublePressLock = doublePressLock },
+        };
+        // Not Configure: that drops a press in progress, and its recording would never get a release.
+        _pushToTalk.SetDoublePressLock(doublePressLock);
     }
 
     private static PlatformResult Validate(LinuxInteractionConfiguration configuration)
@@ -269,7 +345,6 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         Add(values, ToggleActionName, configuration.ToggleShortcut);
         Add(values, CancelActionName, configuration.CancelShortcut);
         Add(values, ChangeModeActionName, configuration.ChangeModeShortcut);
-        if (configuration.StreamingEnabled) Add(values, StreamingActionName, configuration.StreamingShortcut);
         if (includeSessionCancel && configuration.SessionCancelShortcut is { } sessionCancel)
             values.Add(new(SessionCancelActionName, sessionCancel));
         return values;
@@ -318,43 +393,94 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _pushToTalk.Reset();
             return;
         }
-        _ = _shortcuts.RegisterShortcuts(Bindings(previous, sessionCancelArmed));
+        _ = RegisterShortcuts(Bindings(previous, sessionCancelArmed));
         _pushToTalk.Configure(previous.PushToTalk);
         _ = _pushToTalk.Start();
         _configuration = previous;
         _sessionCancelArmed = sessionCancelArmed;
         _started = true;
+        if (_paused) DisablePushToTalk();
     }
 
     private void OnShortcutPressed(object? sender, ShortcutTriggeredEventArgs args)
     {
-        if (!_started || !IsInteractionAction(args.Name) || !_heldActions.Add(args.Name)) return;
+        if (!_started || _paused || !IsInteractionAction(args.Name) || !_heldActions.Add(args.Name)) return;
         if (args.Name == SessionCancelActionName && !IsSessionCancelArmed())
         {
             _heldActions.Remove(args.Name);
             return;
         }
-        switch (args.Name)
+        DictationEvent? input = args.Name switch
         {
-            case ToggleActionName:
-                if (IsStreamingStartPending())
-                    RaiseFailure(new PlatformError("interaction.batch_while_streaming_starting", "Batch recording cannot start while live transcription is connecting."));
-                else if (!_recording.HasOpenSession) Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-                else if (!_recording.IsStreaming) Dispatch(StopCoreAsync);
-                else RaiseFailure(new PlatformError("interaction.batch_while_streaming", "Use the live-transcription shortcut to stop live transcription."));
-                break;
-            case StreamingActionName:
-                HandleStreamingShortcut();
-                break;
-            case CancelActionName when _recording.HasOpenSession:
-            case SessionCancelActionName when _recording.HasOpenSession:
-                Dispatch(CancelCoreAsync);
-                break;
-            case ChangeModeActionName:
-                Dispatch(ChangeModeCoreAsync);
-                break;
+            ToggleActionName => DictationEvent.ToggleDown,
+            CancelActionName or SessionCancelActionName => DictationEvent.CancelPressed,
+            ChangeModeActionName => DictationEvent.ChangeModePressed,
+            _ => null,
+        };
+        // The toggle key was just added to the held set; the press itself sees it as not held yet.
+        if (input is { } pressed)
+            Perform(
+                Decide(pressed, toggleHeld: args.Name != ToggleActionName && _heldActions.Contains(ToggleActionName)),
+                recordingOnly: args.Name == SessionCancelActionName);
+    }
+
+    /// <summary>
+    /// Asks the shared dictation coordinator (hw_input::dictation, Rust-unification piece 13) what
+    /// <paramref name="input"/> means right now. The state is rebuilt from the recording session on
+    /// every call rather than kept here, so the coordinator can never drift from what is really running.
+    /// Linux records batch only: it never sends a streaming event and never builds a streaming state.
+    /// </summary>
+    private DictationStepResult Decide(DictationEvent input, bool toggleHeld) =>
+        SharedCoreBridge.DictationStep(
+            CurrentDictationState(toggleHeld),
+            // The recording session plays the start and stop sounds itself, at the same moments.
+            new DictationConfig(StreamingEnabled: false, SoundEffects: false),
+            input,
+            (ulong)Environment.TickCount64);
+
+    private DictationState CurrentDictationState(bool toggleHeld)
+    {
+        if (!_recording.HasOpenSession) return new(ToggleHeld: toggleHeld);
+        return new(_recording.IsProcessing ? DictationPhase.Transcribing : DictationPhase.Recording, DictationKind.Batch, toggleHeld);
+    }
+
+    /// <summary>Performs the effects of an input decision. Sounds and the transcription pipeline are
+    /// the recording session's; this only starts, stops, cancels and reports.</summary>
+    private void Perform(DictationStepResult decision, bool recordingOnly = false)
+    {
+        var session = _session;
+        foreach (var effect in decision.Effects)
+        {
+            switch (effect.Action)
+            {
+                case DictationAction.StartBatch:
+                    Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
+                    break;
+                case DictationAction.StopRecording:
+                    Dispatch(StopCoreAsync);
+                    break;
+                case DictationAction.RequestCancel:
+                    Dispatch(token => CancelCoreAsync(session, recordingOnly, token));
+                    break;
+                case DictationAction.ChangeMode:
+                    Dispatch(ChangeModeCoreAsync);
+                    break;
+                case DictationAction.ResetPushToTalk:
+                    _pushToTalk.ResetToIdle();
+                    _pushToTalkDown = false; // the reset press gets no release
+                    break;
+                case DictationAction.ShowError when effect.Error is { } error:
+                    RaiseFailure(ErrorFor(error));
+                    break;
+            }
         }
     }
+
+    private static PlatformError ErrorFor(DictationError error) => error switch
+    {
+        DictationError.RecordingDurationLimit => new("interaction.recording_duration_limit_reached", "Recording stopped after reaching the 20-minute safety limit."),
+        _ => new("interaction.operation_failed", "The transcription interaction could not be completed."),
+    };
 
     private void OnShortcutReleased(object? sender, ShortcutTriggeredEventArgs args)
     {
@@ -362,48 +488,27 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     private static bool IsInteractionAction(string name) => name is
-        ToggleActionName or CancelActionName or ChangeModeActionName or StreamingActionName or SessionCancelActionName;
+        ToggleActionName or CancelActionName or ChangeModeActionName or SessionCancelActionName;
 
     private void OnPushToTalkPressed(object? sender, EventArgs args)
     {
-        if (IsStreamingStartPending())
-        {
-            _pushToTalk.ResetToIdle();
-            RaiseFailure(new PlatformError("interaction.batch_while_streaming_starting", "Push-to-talk cannot start while live transcription is connecting."));
-        }
-        else if (_started && !_heldActions.Contains(ToggleActionName) && !_recording.HasOpenSession)
-            Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-        else if (_recording.HasOpenSession) _pushToTalk.ResetToIdle();
+        _pushToTalkDown = true;
+        var decision = Decide(DictationEvent.PttDown, _heldActions.Contains(ToggleActionName));
+        // Before the shortcuts are started a press may only reset the monitor.
+        if (!_started && decision.Has(DictationAction.StartBatch)) return;
+        Perform(decision);
     }
 
     private void OnPushToTalkReleased(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive && !_recording.IsStreaming)
-            Dispatch(StopCoreAsync);
+        _pushToTalkDown = false;
+        if (_started) Perform(Decide(DictationEvent.PttUp, _heldActions.Contains(ToggleActionName)));
     }
 
     private void OnPushToTalkInterfered(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive && !_recording.IsStreaming)
-            Dispatch(CancelCoreAsync);
-    }
-
-    // #2250: Windows stops the session as soon as the provider fails (MainViewModel.Streaming.cs,
-    // OnStreamingErrorReceived); Linux left the dead stream held until the user's next Stop.
-    private void OnLiveSessionEnded(object? sender, EventArgs args)
-    {
-        if (_disposed) return;
-        try { Dispatch(StopEndedStreamCoreAsync); }
-        catch { /* A failed UI dispatch leaves the stream held; the user's Stop still ends it. */ }
-    }
-
-    private ValueTask StopEndedStreamCoreAsync(CancellationToken cancellationToken)
-    {
-        // Only a held stream whose worker is gone. A user Stop or Cancel that ran first left nothing
-        // open, and a session started since then is active, so this never ends someone else's session.
-        if (!_recording.IsStreaming || !_recording.HasOpenSession || _recording.IsActive)
-            return ValueTask.CompletedTask;
-        return StopCoreAsync(cancellationToken);
+        _pushToTalkDown = false;
+        if (_started) Perform(Decide(DictationEvent.PttInterfered, _heldActions.Contains(ToggleActionName)));
     }
 
     private void Dispatch(Func<CancellationToken, ValueTask> operation)
@@ -432,17 +537,20 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task StartRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StartCoreAsync(InteractionRecordingKind.Batch, token), cancellationToken);
 
-    public Task StartStreamingAsync(CancellationToken cancellationToken = default) =>
-        RunGuardedAsync(token => StartCoreAsync(InteractionRecordingKind.Streaming, token), cancellationToken);
-
     public Task StopRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StopCoreAsync(token), cancellationToken);
 
-    public Task CancelRecordingAsync(CancellationToken cancellationToken = default) =>
-        RunGuardedAsync(token => CancelCoreAsync(token), cancellationToken);
+    public Task CancelRecordingAsync(CancellationToken cancellationToken = default)
+    {
+        var session = _session;
+        return RunGuardedAsync(token => CancelCoreAsync(session, recordingOnly: false, token), cancellationToken);
+    }
 
-    public Task ConfirmCancelRecordingAsync(CancellationToken cancellationToken = default) =>
-        RunGuardedAsync(token => ConfirmCancelCoreAsync(token), cancellationToken);
+    public Task ConfirmCancelRecordingAsync(CancellationToken cancellationToken = default)
+    {
+        var session = _session;
+        return RunGuardedAsync(token => ConfirmCancelCoreAsync(session, token), cancellationToken);
+    }
 
     public void DismissCancelConfirmation() => _recording.DismissCancelConfirmation();
 
@@ -467,14 +575,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         InteractionRecordingKind kind,
         CancellationToken cancellationToken)
     {
-        if (kind == InteractionRecordingKind.Streaming && !_configuration.StreamingEnabled)
-        {
-            RaiseFailure(new PlatformError(
-                "interaction.streaming_disabled",
-                "Enable live transcription before starting a streaming session."));
-            return;
-        }
         if (_recording.HasOpenSession) return;
+        _session = new DictationSession();
+        var recording = false;
         // On Wayland this launches the AT-SPI walk that records the focused field and returns without
         // waiting for its answer; the paste awaits it, so the walk no longer delays the recording start.
         _textInjection.CaptureTarget();
@@ -484,6 +587,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             var started = await _recording.StartAsync(kind, cancellationToken);
             if (started.IsSuccess)
             {
+                recording = true;
                 var sessionCancel = ArmSessionCancel();
                 if (sessionCancel.IsFailure) RaiseFailure(sessionCancel.Error!);
                 ArmDurationLimit();
@@ -495,8 +599,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
         finally
         {
-            // HasOpenSession, not IsActive: a live stream whose worker ended between a successful
-            // start and here is still held, and Stop or Cancel ends its injection session (#1246).
+            if (!recording) EndDictationSession();
             if (!_recording.HasOpenSession)
             {
                 _textInjection.EndSession();
@@ -506,58 +609,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private void HandleStreamingShortcut()
-    {
-        CancellationTokenSource? pending;
-        lock (_streamingStartGate) pending = _streamingStartCancellation;
-        if (pending is not null)
-        {
-            pending.Cancel();
-            return;
-        }
-        if (_recording.HasOpenSession)
-        {
-            if (_recording.IsStreaming) Dispatch(StopCoreAsync);
-            else RaiseFailure(new PlatformError("interaction.streaming_while_batch", "Live transcription cannot start while batch recording is active."));
-            return;
-        }
-
-        var cancellation = new CancellationTokenSource();
-        lock (_streamingStartGate)
-        {
-            if (_disposed || _streamingStartCancellation is not null)
-            {
-                cancellation.Dispose();
-                return;
-            }
-            _streamingStartCancellation = cancellation;
-        }
-        Dispatch(_ => StartStreamingFromShortcutAsync(cancellation));
-    }
-
-    private bool IsStreamingStartPending()
-    {
-        lock (_streamingStartGate) return _streamingStartCancellation is not null;
-    }
-
-    private async ValueTask StartStreamingFromShortcutAsync(CancellationTokenSource cancellation)
-    {
-        try { await StartCoreAsync(InteractionRecordingKind.Streaming, cancellation.Token); }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        finally
-        {
-            lock (_streamingStartGate)
-                if (ReferenceEquals(_streamingStartCancellation, cancellation))
-                    _streamingStartCancellation = null;
-            cancellation.Dispose();
-        }
-    }
-
     private async ValueTask StopCoreAsync(CancellationToken cancellationToken)
     {
         DisarmSessionCancel();
         DisarmDurationLimit();
-        if (!_recording.HasOpenSession) return;
+        // Only a live recording can be stopped. A stop that waited behind the one that ended its recording
+        // finds none, or another job: a waiting file import starts as soon as the dictation is done.
+        if (!_recording.HasOpenSession || _recording.IsProcessing) return;
         InteractionStopOutcome outcome;
         try
         {
@@ -570,15 +628,26 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
         finally
         {
+            EndDictationSession();
             _textInjection.EndSession();
             _pushToTalk.ResetToIdle();
         }
-        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_configuration.ClipboardRestoreDelay);
+        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
         if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
     }
 
-    private async ValueTask CancelCoreAsync(CancellationToken cancellationToken)
+    /// <param name="session">The recording that was open when the cancel was pressed; null when none was,
+    /// and the cancel then means whatever runs.</param>
+    /// <param name="recordingOnly">Escape: grabbed for a live recording, it never cancels another job.</param>
+    private async ValueTask CancelCoreAsync(
+        DictationSession? session, bool recordingOnly, CancellationToken cancellationToken)
     {
+        if (IsOver(session))
+        {
+            CompleteCancellation();
+            return;
+        }
+        if (recordingOnly && _recording.IsProcessing) return;
         var cancelled = false;
         try
         {
@@ -591,14 +660,25 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private async ValueTask ConfirmCancelCoreAsync(CancellationToken cancellationToken)
+    private async ValueTask ConfirmCancelCoreAsync(DictationSession? session, CancellationToken cancellationToken)
     {
-        try { await _recording.CancelAsync(cancellationToken); }
+        try { if (!IsOver(session)) await _recording.CancelAsync(cancellationToken); }
         finally { CompleteCancellation(); }
+    }
+
+    /// <summary>The recording a cancel was pressed for has ended. A recording that is open now was asked
+    /// for before that press, as operations run in order, so the cancel is meant for it.</summary>
+    private bool IsOver(DictationSession? session) => session is { Ended: true } && _session is null;
+
+    private void EndDictationSession()
+    {
+        if (_session is { } session) session.Ended = true;
+        _session = null;
     }
 
     private void CompleteCancellation()
     {
+        EndDictationSession();
         DisarmSessionCancel();
         DisarmDurationLimit();
         _textInjection.EndSession();
@@ -634,7 +714,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             generation = ++_sessionCancelGeneration;
         }
         var desired = Bindings(_configuration, includeSessionCancel: true);
-        var registered = _shortcuts.RegisterShortcuts(desired);
+        var registered = RegisterShortcuts(desired);
         var failure = FirstRegistrationFailure(desired, registered);
         if (failure is null)
         {
@@ -652,7 +732,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         bool disposed;
         lock (_sessionCancelGate) disposed = _disposed;
         if (disposed) _shortcuts.Clear();
-        else _ = _shortcuts.RegisterShortcuts(Bindings(_configuration));
+        else _ = RegisterShortcuts(Bindings(_configuration));
         if (failure is null) return PlatformResult.Success();
         return PlatformResult.Failure(
             "interaction.session_cancel_registration_failed",
@@ -669,12 +749,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
         _heldActions.Remove(SessionCancelActionName);
         var idle = Bindings(_configuration);
-        var registered = _shortcuts.RegisterShortcuts(idle);
+        var registered = RegisterShortcuts(idle);
         if (FirstRegistrationFailure(idle, registered) is null) return;
 
         // Fail closed: never leave bare Escape grabbed after the session ends.
         _shortcuts.Clear();
-        registered = _shortcuts.RegisterShortcuts(idle);
+        registered = RegisterShortcuts(idle);
         if (FirstRegistrationFailure(idle, registered) is not null)
             RaiseFailure(new PlatformError(
                 "interaction.shortcut_restore_failed",
@@ -730,22 +810,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             {
                 if (_disposed || generation != _durationGeneration) return;
             }
-            if (!_recording.HasOpenSession)
+            var decision = Decide(DictationEvent.DurationLimitReached, toggleHeld: false);
+            if (!decision.Has(DictationAction.StopRecording))
             {
                 DisarmDurationLimit();
                 return;
             }
-            // A held live stream (#1246) is ended through the same Stop path, so the limit still
-            // bounds the session and the Escape grab. It gets no limit message: nothing has been
-            // streaming since the connection was lost, and Stop reports the stream's own failure.
-            if (_recording.IsActive)
-                RaiseFailure(_recording.IsStreaming
-                    ? new PlatformError(
-                        "interaction.streaming_duration_limit_reached",
-                        "Streaming reached the 20-minute safety limit.")
-                    : new PlatformError(
-                        "interaction.recording_duration_limit_reached",
-                        "Recording stopped after reaching the 20-minute safety limit."));
+            if (decision.Error is { } error) RaiseFailure(ErrorFor(error));
             await StopCoreAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -774,7 +845,6 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        lock (_streamingStartGate) _streamingStartCancellation?.Cancel();
         DisarmSessionCancel();
         DisarmDurationLimit();
         _started = false;
@@ -783,7 +853,6 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed -= OnPushToTalkPressed;
         _pushToTalk.Released -= OnPushToTalkReleased;
         _pushToTalk.Interfered -= OnPushToTalkInterfered;
-        _recording.LiveSessionEnded -= OnLiveSessionEnded;
         _shortcuts.Clear();
         _pushToTalk.Reset();
         _textInjection.EndSession();

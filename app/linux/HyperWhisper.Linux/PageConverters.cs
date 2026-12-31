@@ -77,6 +77,23 @@ public sealed class OptionLabelConverter : IValueConverter
 }
 
 /// <summary>
+/// A provider id becomes the mode editor's "OpenAI needs a working key.", with the name the
+/// provider picker beside it shows.
+/// </summary>
+public sealed class ProviderNeedsKeyConverter(AvaloniaLocalizationBridge localization, OptionLabelConverter labels)
+    : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string id
+            ? localization.Format("linux.modes.provider.needsKey",
+                labels.Convert(id, typeof(string), "provider.", culture))
+            : string.Empty;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
 /// "en" becomes "English" and an empty code becomes the automatic string, exactly as the Windows
 /// LanguageCodeToDisplayNameConverter does on a mode card. The names come from the shared core,
 /// so no second language table exists here.
@@ -530,24 +547,6 @@ public sealed class CloudVendorLabelConverter : IValueConverter
     private Dictionary<string, string> Names()
         => _names ??= SharedCoreBridge.CloudSttVendorGroups()
             .ToDictionary(g => g.VendorKey, g => g.DisplayName, StringComparer.OrdinalIgnoreCase);
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => throw new NotSupportedException();
-}
-
-/// <summary>
-/// "elevenLabsScribeV2" becomes "ElevenLabs Scribe v2" — the TIER name, from the catalog.
-///
-/// The streaming picker chooses a tier, not a company: a live session names one upstream
-/// route. So this draws the entry's own <c>displayName</c>, where the Mode editor's
-/// Provider row draws the company that owns it.
-/// </summary>
-public sealed class CloudSttTierLabelConverter : IValueConverter
-{
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is string id && id.Length > 0
-            ? SharedCoreBridge.CloudSttTierLabel(id) ?? id
-            : string.Empty;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

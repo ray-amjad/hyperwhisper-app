@@ -12,6 +12,8 @@ public static class SingleInstanceGuard
 {
     private const string BaseMutexName = "HyperWhisper_SingleInstance_Mutex";
     private const string BaseMessageName = "HyperWhisper_ShowExistingInstance";
+    private const string BaseOpenedFilesPipeName = "HyperWhisper_OpenedFiles";
+    private const string BaseUpdatingEventName = "HyperWhisper_Updating";
 
     /// <summary>
     /// The mutex this process competes for, and the window message a loser
@@ -37,6 +39,26 @@ public static class SingleInstanceGuard
     internal static string MutexName => Decorate(BaseMutexName);
 
     internal static string MessageName => Decorate(BaseMessageName);
+
+    /// <summary>
+    /// The pipe a second process hands its opened files to. Per profile like the two
+    /// names above, so a scratch profile never receives the real app's files. The
+    /// session id is there because pipe names are machine-wide, while the mutex is
+    /// already per logon session.
+    /// </summary>
+    internal static string OpenedFilesPipeName
+    {
+        get
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return Decorate($"{BaseOpenedFilesPipeName}.{process.SessionId}");
+        }
+    }
+
+    /// <summary>
+    /// Exists while an instance closes for an update; see <see cref="MarkUpdating"/>.
+    /// </summary>
+    internal static string UpdatingEventName => Decorate(BaseUpdatingEventName);
 
     private static string Decorate(string baseName) =>
         AppPaths.IsAppDataRootOverridden
@@ -142,6 +164,7 @@ public static class SingleInstanceGuard
     }
 
     private static Mutex? _mutex;
+    private static EventWaitHandle? _updating;
     private static uint _wmShowMe;
 
     /// <summary>
@@ -156,8 +179,78 @@ public static class SingleInstanceGuard
     public static bool TryAcquire()
     {
         _wmShowMe = RegisterWindowMessage(MessageName);
-        _mutex = new Mutex(true, MutexName, out bool createdNew);
-        return createdNew;
+        try
+        {
+            _mutex = new Mutex(true, MutexName, out bool createdNew);
+            return createdNew;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // It exists, but its owner runs as administrator and this process does not.
+            LoggingService.Warn("SingleInstanceGuard: the running instance's mutex is not accessible");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// After <see cref="TryAcquire"/> returned false: waits up to <paramref name="wait"/>
+    /// for the other instance to let go of the mutex, and returns whether this process
+    /// owns it now. Call it on the thread that will call <see cref="Release"/>.
+    ///
+    /// By ownership, not by "created new": this process holds a handle, and so may others
+    /// that wait, so the mutex outlives the old instance. Ownership still goes to exactly
+    /// one of them, and TryAcquire keeps refusing everybody else meanwhile.
+    /// </summary>
+    public static bool TryTakeOver(TimeSpan wait)
+    {
+        if (_mutex == null)
+        {
+            Thread.Sleep(wait);
+            return TryAcquire();
+        }
+
+        try
+        {
+            return _mutex.WaitOne(wait);
+        }
+        catch (AbandonedMutexException)
+        {
+            // The other instance died without Release. The mutex is this thread's now.
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Tells waiting processes, until this one has ended, that it closes for an update.
+    /// </summary>
+    public static void MarkUpdating()
+    {
+        try
+        {
+            _updating ??= new EventWaitHandle(false, EventResetMode.ManualReset, UpdatingEventName);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SingleInstanceGuard: could not announce the update ({ex.GetType().Name}: {ex.Message})");
+        }
+    }
+
+    /// <summary>Whether an instance is closing for an update.</summary>
+    public static bool IsUpdating()
+    {
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(UpdatingEventName, out var updating))
+                return false;
+
+            updating.Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // It exists; its owner runs as administrator.
+            return true;
+        }
     }
 
     /// <summary>
@@ -167,6 +260,11 @@ public static class SingleInstanceGuard
     public static void SignalExistingInstance()
     {
         var wm = RegisterWindowMessage(MessageName);
+
+        // The user just started this process, so it may take the foreground and the
+        // running instance may not. Pass that right on, or its Activate() only
+        // flashes the taskbar button.
+        AllowSetForegroundWindow(ASFW_ANY);
         PostMessage(HWND_BROADCAST, wm, IntPtr.Zero, IntPtr.Zero);
     }
 
@@ -188,9 +286,14 @@ public static class SingleInstanceGuard
     }
 
     private static readonly IntPtr HWND_BROADCAST = new(0xFFFF);
+    private const uint ASFW_ANY = 0xFFFFFFFF;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint dwProcessId);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

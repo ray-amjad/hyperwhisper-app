@@ -121,12 +121,13 @@ matching table**, not editing a native mapper.
 | `textOutput.storeWordTimestamps` | `SettingsManager.storeWordTimestamps` | **No pairs row and no native property, by design.** Preserved, not interpreted: `SettingsData.BackupUnknownSettings["textOutput"]["storeWordTimestamps"]` (see the unknown-key block below). Linux maps `PortableSettingsService` `textOutput.storeWordTimestamps` (local Whisper word/segment timestamps) |
 | `storage.storeAsM4A` | `StorageSettingsManager.storeAsM4A` | `WINDOWS_STORAGE_PAIRS` → `SettingsData.StoreAsM4A` |
 | `storage.keepAudioFiles` | `SettingsManager.keepAudioFiles` (macOS `advanced` category) | `WINDOWS_STORAGE_PAIRS` → `SettingsData.KeepAudioFiles` (default `true`). Windows PERSISTS and round-trips the value but does not yet act on it — retention on Windows runs off `autoDeleteEnabled` / `autoDeleteDaysOld`, and there is no Storage-page toggle. Before it existed the value was discarded outright |
-| `advanced.maxRecordingDuration` | `SettingsManager.maxRecordingDurationSeconds` (seconds, 0 = no limit; macOS treats the value `300` — the old never-exposed default — as unset on import) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.MaxRecordingDuration`, in seconds. **A backup may TIGHTEN this cap and can never loosen it** — see the table below |
+| `advanced.maxRecordingDuration` | `SettingsManager.maxRecordingDurationSeconds` (seconds, 0 = no limit; macOS treats the value `300` — the old never-exposed default — as unset on import) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.MaxRecordingDuration`, in seconds. **A backup may set this cap up to 1 hour and can never switch it off** — see the table below |
 | `advanced.typingSpeedWPM` | — (HomeStatsBar `@AppStorage("homeStats.typingSpeedWPM")` — macOS keeps this device-local, not exported) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.TypingSpeedWPM` |
 
 **`advanced.maxRecordingDuration` is a SAFETY limit, so it is the one key an imported file cannot set
-freely.** Windows enforces a hard 20-minute ceiling (`MainViewModel.MaxRecordingDuration`), which is
-also its default. The rules below are applied in the shared core
+freely.** Windows defaults to 20 minutes and enforces a hard 1-hour ceiling
+(`RecordingDurationLimit.DefaultSeconds` / `.CeilingSeconds`, the two presets of Settings → Storage →
+Max recording duration). The rules below are applied in the shared core
 (`universal_to_windows_settings`, so all three bindings answer identically and
 `shared-conformance/backup-vectors.json` can pin them) and again in
 `SettingsService.MaxRecordingDurationSeconds`, so no writer — not even a hand-edited
@@ -136,10 +137,17 @@ also its default. The rules below are applied in the shared core
 |---|---|
 | `300` — macOS's never-exposed legacy default | ABSENT: keep the live value, exactly as macOS does |
 | `<= 0` — macOS's "no limit" | ABSENT: Windows has no "off"; an unbounded recording is the failure mode the guard exists for |
-| `1`–`1200` | applied verbatim — TIGHTENING the cap is always allowed |
-| `> 1200` (Linux and macOS both default to `3600`) | clamped to `1200` |
+| `1`–`3600` (Linux and macOS both default to `3600`) | applied verbatim; a value that is not a preset gets its own picker row |
+| `> 3600` | clamped to `3600` |
 
-The universal `streaming` block is Windows- and Linux-only today — macOS does not export it. Its six
+**The universal `streaming` block is deprecated.** Streaming mode was removed from Windows and
+Linux (macOS never exported the block). Windows and Linux no longer write it, and on import they
+skip it: none of its values is applied, and the import goes on. The schema keeps it as an optional,
+`deprecated` object so older backups stay valid, and the core's `WINDOWS_STREAMING_PAIRS` /
+`LINUX_STREAMING_PAIRS` rows stay until the core's own live code is removed; the heads drop the
+block before and after calling the core. The table below documents the historical mapping.
+
+Historically the block was Windows- and Linux-only — macOS does not export it. Its six
 Windows native properties are all separately named, which is why `WINDOWS_STREAMING_PAIRS` exists.
 `StreamingShortcut` is a `KeyboardShortcut`, not a scalar: it crosses as its `ToPersistedString()`
 form, and `FromPersistedString` stays native.
@@ -164,8 +172,8 @@ category-keyed extension above) and round-trip losslessly through the universal 
 |---|---|---|
 | `pushToTalkMode` | `SettingsManager.pushToTalkMode` (raw value) | — |
 | `pushToTalkDoublePressEnabled` | `SettingsManager.pushToTalkDoublePressEnabled` | — |
-| `quickCaptureEnabled` | `SettingsManager.quickCaptureEnabled` | — |
-| `quickCaptureModeId` | `SettingsManager.quickCaptureModeId` (UUID string, `""` = current mode) | — |
+| `quickCaptureEnabled` | DEPRECATED: Quick Capture was removed. Not written by new exports; read from an older backup and ignored | — |
+| `quickCaptureModeId` | DEPRECATED, as `quickCaptureEnabled` | — |
 | `keyboardShortcuts` | The KeyboardShortcuts combo of every `KeyboardShortcuts.Name` (`Extensions/KeyboardShortcuts+Names.swift`), keyed by its raw value: `{"carbonKeyCode": Int, "carbonModifiers": Int}` (the Carbon values the package itself persists), or `null` for an action with no shortcut. Written by `BackupKeyboardShortcuts` (#1481) | — |
 
 `keyboardShortcuts` restore rules (macOS, v1 and v2 alike): an absent map leaves every shortcut
@@ -181,7 +189,7 @@ under `platformExtensions.macos.settings`:
 |---|---|---|
 | `autoIncreaseMicVolume` | `SettingsData.AutoIncreaseMicVolume` | Bool; macOS also round-trips this key |
 | `autocapitalizeInsert` | `SettingsData.AutocapitalizeInsert` | Bool |
-| `customEndpoints` | `SettingsData.CustomEndpoints` | Array of custom OpenAI-compatible endpoints (`id`, `name`, `endpointURL`, `modelName`, …). Required so modes whose `postProcessingProvider` is `custom:<uuid>` resolve after restore. API keys are stored separately in Credential Manager and are NOT round-tripped. |
+| `customEndpoints` | `SettingsData.CustomEndpoints` | Array of custom OpenAI-compatible endpoints (`id`, `name`, `endpointURL`, `modelName`, …). Required so modes whose `postProcessingProvider` is `custom:<uuid>` resolve after restore. API keys are stored separately in Credential Manager and are NOT round-tripped; see the stored-key rule below. |
 
 Linux-only settings go into `platformExtensions.linux.settings` (including `themeMode` with `system`, `light`, or `dark`, and `minimizeToTray`):
 
@@ -196,8 +204,8 @@ Linux-only settings go into `platformExtensions.linux.settings` (including `them
 | `cancelShortcutKey` | Linux active-session cancellation key | Stable portable key name; registered only while recording. |
 | `changeModeShortcutModifiers` | Linux mode-cycle shortcut modifiers | `ShortcutModifiers` names, comma separated. |
 | `changeModeShortcutKey` | Linux mode-cycle shortcut key | Stable portable key name. |
-| `streamingShortcutModifiers` | Linux dedicated live-transcription modifiers | `ShortcutModifiers` names, comma separated. |
-| `streamingShortcutKey` | Linux dedicated live-transcription key | Stable portable key name. |
+| `streamingShortcutModifiers` | DEPRECATED. Linux dedicated live-transcription modifiers; ignored on import, no longer exported | `ShortcutModifiers` names, comma separated. |
+| `streamingShortcutKey` | DEPRECATED. Linux dedicated live-transcription key; ignored on import, no longer exported | Stable portable key name. |
 | `pushToTalkMode` | Linux push-to-talk mode | `Disabled`, `Modifier`, or `CustomShortcut`. |
 | `pushToTalkModifier` | Linux modifier-only push-to-talk input | Stable `ModifierSide` name. |
 | `pushToTalkShortcutModifiers` | Linux custom push-to-talk modifiers | `ShortcutModifiers` names, comma separated. |
@@ -208,8 +216,20 @@ Linux-only settings go into `platformExtensions.linux.settings` (including `them
 | `audioEnvironmentPolicy` | Linux other-audio behavior | `unchanged`, `duck`, `mute`, or `muffle`. |
 | `autoDeleteEnabled` | Linux recording-history retention preference | Bool; enables startup/hourly transcript and app-owned audio cleanup. |
 | `autoDeleteDaysOld` | Linux recording-history retention age | Integer clamped to 1–365 days. |
-| `customEndpoints` | Linux custom post-processing endpoints | Windows-compatible array of `id`, `name`, `endpointURL`, and `modelName`; credentials remain in secure storage and are never exported. |
+| `customEndpoints` | Linux custom post-processing endpoints | Windows-compatible array of `id`, `name`, `endpointURL`, and `modelName`; credentials remain in secure storage and are never exported; see the stored-key rule below. |
 | `soundEffectsVolume` | Linux recording cue volume | Number clamped to 0–1; Linux also accepts the equivalent macOS audio-extension value when importing a macOS backup. |
+
+**The stored-key rule for `customEndpoints` (Windows and Linux).** A custom endpoint's API key is
+stored under the endpoint's `id` and belongs to the address the user saved it for. An import keeps
+that key only when the endpoint is already present locally and the imported `endpointURL` is the same
+address (`LlmPostProcessing.IsSameCustomEndpointAddress`; any doubt counts as different). For every
+other imported `id`, one that is not present locally included, the importer removes the stored key
+FIRST and writes the endpoint after it. If the key cannot be removed, that endpoint is not applied
+and the local one, if any, stays. Endpoints are applied last, after the database step, so a failed
+import removes no key. If the endpoint list itself cannot be saved, the removed keys are put back,
+but only after settings.json is read and seen to hold the old list; otherwise they stay removed, and
+the import says that endpoints were left out. A key is never on disk next to an address it was not
+saved for, not even after a crash between these steps. macOS neither exports nor imports custom endpoints.
 
 The Linux `selectedModeId` setting is intentionally device-local and is not exported: a
 mode selection is transient UI state, and importing it could silently change the active

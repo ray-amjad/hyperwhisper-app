@@ -1,21 +1,26 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithElevenLabs } from './elevenlabs';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent } from './test-support';
 import { mockFetchOnce } from '../test-support/fetch-stubs';
 import { computeElevenLabsTranscriptionCost, creditsForCost } from '../lib/cost-calculator';
+import { getProviderDef } from '../lib/stt-models';
 import { pcm16Wav, wav as buildWav, type WavOptions } from '../test-support/wav';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
+let restoreRetention: () => void;
 
 beforeEach(() => {
-  process.env.ELEVENLABS_API_KEY = 'test-key';
+  restoreKey = stubEnv('ELEVENLABS_API_KEY', 'test-key');
+  restoreRetention = stubEnv('ELEVENLABS_ZERO_RETENTION', undefined);
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.ELEVENLABS_API_KEY;
-  delete process.env.ELEVENLABS_ZERO_RETENTION;
+  restoreKey();
+  restoreRetention();
 });
 
 const AUDIO = new ArrayBuffer(1_000);
@@ -181,6 +186,21 @@ describe('transcribeWithElevenLabs — billed duration is the audio length (#260
     expect(creditsForCost(r.costUsd)).toBe(creditsForCost(computeElevenLabsTranscriptionCost(60)));
   });
 
+  test('bills the row of the model it sent, not the default row', async () => {
+    // A probe row with a rate no real row has; see cost-calculator.test.ts.
+    const models = getProviderDef('elevenlabs').models as unknown as Array<Record<string, unknown>>;
+    const id = 'probe-elevenlabs-adapter-row';
+    models.push({ id, supportsVocabulary: false, billing: { kind: 'perMinute', usdPerMinute: 0.5 }, estimatedUsdPerMinute: 0.5 });
+    try {
+      mockFetchOnce(() => jsonResponse({ text: 'Hello there.', language_code: 'en', language_probability: 1 }));
+      const r = await transcribeWithElevenLabs(wav(60), 'audio/wav', 'en', undefined, { model: id });
+      expect(r.durationSeconds).toBeGreaterThanOrEqual(59);
+      expect(r.costUsd).toBeCloseTo((r.durationSeconds / 60) * 0.5, 6);
+    } finally {
+      models.splice(models.findIndex((m) => m.id === id), 1);
+    }
+  });
+
   test('a transcript with no word timings is not billed as zero seconds', async () => {
     mockFetchOnce(() => jsonResponse({ text: 'Hello there, this is a whole minute of dictation.', language_code: 'en', language_probability: 1 }));
     const r = await transcribeWithElevenLabs(wav(60), 'audio/wav', 'en');
@@ -217,7 +237,47 @@ describe('transcribeWithElevenLabs — billed duration is the audio length (#260
     expect(r.durationSeconds).toBeCloseTo(20, 6);
   });
 
-  test('a non-WAV upload falls back to the byte-rate estimate', async () => {
+  test.each([
+    ['mp3-16kbps-id3-3s.mp3', 'audio/mpeg'],
+    ['aac-16kbps-moov-last-3s.m4a', 'audio/mp4'],
+    ['aac-16kbps-moov-first-3s.m4a', 'audio/mp4'],
+    ['aac-adts-3s.aac', 'audio/aac'],
+    ['opus-8kbps-3s.ogg', 'audio/opus'],
+    ['vorbis-3s.ogg', 'audio/ogg'],
+    ['opus-3s.webm', 'audio/webm'],
+    ['flac-silence-3s.flac', 'audio/flac'],
+  ])('bills the three seconds in %s', async (name, type) => {
+    const audio = await Bun.file(`${import.meta.dir}/../test-support/audio-fixtures/${name}`).arrayBuffer();
+    mockFetchOnce(() => jsonResponse({ text: 'hi' }));
+    const result = await transcribeWithElevenLabs(audio, type);
+    expect(Math.abs(result.durationSeconds - 3)).toBeLessThan(0.25);
+    expect(result.costUsd).toBe(computeElevenLabsTranscriptionCost(result.durationSeconds));
+  });
+
+  test('counts variable-rate MP3 frames and keeps the last word as a floor', async () => {
+    // MPEG-1 Layer III at 48 kHz, alternating 64 and 320 kbps. 250 × 1,152 samples.
+    const bytes = new Uint8Array(125 * (192 + 960));
+    for (let offset = 0; offset < bytes.length; offset += 1152) {
+      bytes.set([0xff, 0xfb, 0x54, 0], offset);
+      bytes.set([0xff, 0xfb, 0xe4, 0], offset + 192);
+    }
+    for (const end of [1, 7]) {
+      mockFetchOnce(() => jsonResponse({ text: 'hi', words: [{ end }] }));
+      const result = await transcribeWithElevenLabs(bytes.buffer, 'audio/mpeg');
+      expect(result.durationSeconds).toBeCloseTo(Math.max(6, end), 6);
+    }
+  });
+
+  test('a truncated WebM falls back to the byte-rate estimate', async () => {
+    const bytes = new Uint8Array(80_000);
+    bytes.set([0x1a, 0x45, 0xdf, 0xa3, 0x10, 0xff, 0xff, 0xff]);
+    mockFetchOnce(() => jsonResponse({ text: 'hi' }));
+    const result = await transcribeWithElevenLabs(bytes.buffer, 'audio/webm');
+    expect(result.durationSeconds).toBe(10);
+    expect(result.costUsd).toBeGreaterThan(0);
+  });
+
+  test('an unrecognised upload falls back to the byte-rate estimate', async () => {
     // 16,000 B/s for mp3: 480,000 B ≈ 30 s.
     mockFetchOnce(() => jsonResponse({ text: 'hi', words: [{ start: 0, end: 1, text: 'hi' }] }));
     const r = await transcribeWithElevenLabs(new ArrayBuffer(480_000), 'audio/mpeg', 'en');
@@ -259,6 +319,7 @@ describe('transcribeWithElevenLabs — upstream error mapping', () => {
       expect(error).toBeInstanceOf(ProviderUnavailableError);
       expect((error as ProviderUnavailableError).message).toBe('ElevenLabs unavailable: insufficient funds (quota_exceeded)');
       expect((error as ProviderUnavailableError).status).toBe(401);
+      expect((error as ProviderUnavailableError).kind).toBe('quota_exhausted');
     }
   });
 

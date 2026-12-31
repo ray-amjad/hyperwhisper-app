@@ -37,20 +37,14 @@ public partial class ShortcutsSettingsPage : Page
             _mainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
         }
 
-        _settingsService.SettingsChanged -= OnSettingsChanged;
-        _settingsService.SettingsChanged += OnSettingsChanged;
-
         LoadShortcutSettings();
         MigrateModifierOnlyShortcuts(); // Auto-fix bad shortcuts
         UpdateConflictBanner();
         UpdatePushToTalkVisibility();
-        UpdateStreamingShortcutVisibility();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        _settingsService.SettingsChanged -= OnSettingsChanged;
-
         if (_mainViewModel != null)
         {
             _mainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
@@ -65,16 +59,6 @@ public partial class ShortcutsSettingsPage : Page
         {
             Dispatcher.Invoke(UpdateConflictBanner);
         }
-    }
-
-    /// <summary>
-    /// StreamingEnabled can change while this page is open - the Local API's mode
-    /// endpoints and a backup restore both set it - so the Streaming row follows
-    /// SettingsChanged rather than waiting for the next Loaded.
-    /// </summary>
-    private void OnSettingsChanged(object? sender, EventArgs e)
-    {
-        Dispatcher.Invoke(UpdateStreamingShortcutVisibility);
     }
 
     private void UpdateConflictBanner()
@@ -96,7 +80,6 @@ public partial class ShortcutsSettingsPage : Page
         ToggleShortcutBox.DisplayText = settings.ToggleShortcut.ToDisplayString();
         CancelShortcutBox.DisplayText = settings.CancelShortcut.ToDisplayString();
         ChangeModeShortcutBox.DisplayText = settings.ChangeModeShortcut.ToDisplayString();
-        StreamingShortcutBox.DisplayText = settings.StreamingShortcut.ToDisplayString();
 
         SetPushToTalkModeSelection(settings.PushToTalk.Mode);
         SetPushToTalkModifierSelection(settings.PushToTalk.Modifier);
@@ -107,7 +90,7 @@ public partial class ShortcutsSettingsPage : Page
 
     /// <summary>
     /// A recorder captured a chord. It has already rejected single bare modifiers
-    /// and duplicates against the other three global shortcuts, so all that is left
+    /// and duplicates against the other global shortcuts, so all that is left
     /// is deciding where this role's value goes.
     ///
     /// The switch is what it always was; only the capture, the validation and the
@@ -126,9 +109,6 @@ public partial class ShortcutsSettingsPage : Page
                 break;
             case "ChangeMode":
                 _settingsService.ChangeModeShortcut = e.Shortcut;
-                break;
-            case "Streaming":
-                _settingsService.StreamingShortcut = e.Shortcut;
                 break;
             case "PushToTalkCustom":
                 UpdatePushToTalkSetting(p =>
@@ -176,14 +156,6 @@ public partial class ShortcutsSettingsPage : Page
             LoggingService.Warn($"ChangeMode shortcut would fire while the user types ({_settingsService.ChangeModeShortcut.ToDisplayString()}). Auto-migrating to default.");
             _settingsService.ChangeModeShortcut = SettingsService.DefaultActionShortcut("ChangeMode");
             ChangeModeShortcutBox.DisplayText = _settingsService.ChangeModeShortcut.ToDisplayString();
-            migrated = true;
-        }
-
-        if (ShortcutValidationService.IsUnsafeStoredActionShortcut(_settingsService.StreamingShortcut))
-        {
-            LoggingService.Warn($"Streaming shortcut would fire while the user types ({_settingsService.StreamingShortcut.ToDisplayString()}). Auto-migrating to default.");
-            _settingsService.StreamingShortcut = SettingsService.DefaultActionShortcut("Streaming");
-            StreamingShortcutBox.DisplayText = _settingsService.StreamingShortcut.ToDisplayString();
             migrated = true;
         }
 
@@ -236,20 +208,6 @@ public partial class ShortcutsSettingsPage : Page
         PushToTalkCustomBox.Visibility = customVisibility;
         PushToTalkDoublePressPanel.Visibility = mode == PushToTalkMode.Modifier
             ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>
-    /// The streaming chord is registered only while streaming is on
-    /// (MainViewModel.RegisterShortcutsFromSettings), so hide its row while it is
-    /// off, as the Streaming page does. Loaded re-runs this after the user toggles
-    /// streaming on that page and navigates back; SettingsChanged covers a change
-    /// made while this page is open.
-    /// </summary>
-    private void UpdateStreamingShortcutVisibility()
-    {
-        var visibility = _settingsService.StreamingEnabled ? Visibility.Visible : Visibility.Collapsed;
-        StreamingShortcutSeparator.Visibility = visibility;
-        StreamingShortcutRow.Visibility = visibility;
     }
 
     private PushToTalkMode GetSelectedPushToTalkMode()

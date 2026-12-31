@@ -2,12 +2,14 @@
 // Synchronous multipart. whisper-1 is duration-billed and returns verbose_json
 // (text + language + duration); gpt-4o-transcribe / gpt-4o-mini-transcribe are
 // token-billed and only support response_format=json (no duration/language
-// echoed), so cost comes from the `usage` token counts and duration is
-// estimated from payload size for telemetry only.
+// echoed), so cost comes from the `usage` token counts. For those models we
+// report the WAV duration when available, otherwise a byte estimate.
 
+import { reportedWavSeconds } from '../lib/audio-container-duration';
 import { computeOpenAITranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { findModelRow, getProviderDef } from '../lib/stt-models';
+import { AudioForm } from './audio-form';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
@@ -106,8 +108,8 @@ export async function transcribeWithOpenAI(
   }
 
   const ext = audioExtensionFromContentType(contentType, DEFAULT_AUDIO_EXTENSIONS) ?? 'wav';
-  const formData = new FormData();
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  const formData = new AudioForm();
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
   formData.append('model', model);
   // gpt-4o-* models reject verbose_json; only whisper-1 supports it (and only it
   // returns a duration we can bill on).
@@ -165,7 +167,7 @@ export async function transcribeWithOpenAI(
   const response = await fetchWithTimeout(provider, OPENAI_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
-    body: formData,
+    body: formData.body(),
   }, context);
 
   if (!response.ok) {
@@ -181,14 +183,15 @@ export async function transcribeWithOpenAI(
   const data = await readJson200<{ text?: string; language?: string; duration?: number; usage?: OpenAIUsage }>(provider, 'OpenAI', response, startedAt, context);
 
   const transcript = data.text || '';
-  // whisper-1 verbose_json gives a real duration, and a duration-billed model's
-  // `usage` block carries the seconds OpenAI billed. gpt-4o gives only tokens,
-  // so estimate seconds from payload for telemetry (billing uses tokens
-  // regardless).
+  const durationBilled = isDurationBilled(model);
   const rawWhisperDuration = data.duration ?? data.usage?.seconds ?? 0;
-  let durationSeconds = isDurationBilled(model)
-    ? rawWhisperDuration
+  // Token billing still needs the conservative byte estimate if usage is
+  // missing. Only the reported duration may use the WAV header.
+  const billingSeconds = durationBilled
+    ? billableSeconds(rawWhisperDuration, audio.byteLength)
     : estimateSecondsFromBytes(audio.byteLength);
+  const wavSeconds = !durationBilled && ext === 'wav' ? reportedWavSeconds(audio) : undefined;
+  const durationSeconds = wavSeconds || billingSeconds;
 
   if (!transcript || transcript.trim().length === 0) {
     // A per-minute model (whisper-1, gpt-transcribe) keeps the goodwill $0 its
@@ -198,18 +201,16 @@ export async function transcribeWithOpenAI(
     // so it bills what OpenAI billed — or, with no `usage`, the byte-estimate
     // floor `computeOpenAITranscriptionCost` already falls back to.
     // (issue ray-amjad/hyperwhisper-app#2634)
-    const noSpeechCostUsd = isDurationBilled(model)
+    const noSpeechCostUsd = durationBilled
       ? 0
       : computeOpenAITranscriptionCost(model, {
-        durationSeconds,
+        durationSeconds: billingSeconds,
         inputTokens: data.usage?.input_tokens,
         outputTokens: data.usage?.output_tokens,
       });
     logProviderEvent(provider, 'no_speech', {
       model, elapsedMs: Math.round(performance.now() - startedAt), language: data.language,
-      // NOT `durationSeconds`: on the gpt-4o branch that is already our own
-      // byte estimate, computed above this check. Only the raw upstream field
-      // may be logged as the upstream's number.
+      // Only the raw upstream field may be logged as the upstream's number.
       upstreamDurationSeconds: rawWhisperDuration > 0 ? rawWhisperDuration : null,
       ...(noSpeechCostUsd > 0 ? { costUsd: noSpeechCostUsd } : {}),
     }, context);
@@ -222,15 +223,8 @@ export async function transcribeWithOpenAI(
     };
   }
 
-  // Fail-closed: a duration-billed model's successful transcript with a
-  // missing/non-positive duration falls back to a byte-size estimate (never $0).
-  // The gpt-4o branch already estimates from bytes above.
-  if (isDurationBilled(model)) {
-    durationSeconds = billableSeconds(durationSeconds, audio.byteLength);
-  }
-
   const costUsd = computeOpenAITranscriptionCost(model, {
-    durationSeconds,
+    durationSeconds: billingSeconds,
     inputTokens: data.usage?.input_tokens,
     outputTokens: data.usage?.output_tokens,
   });

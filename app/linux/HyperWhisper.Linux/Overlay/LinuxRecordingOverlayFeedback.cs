@@ -3,8 +3,6 @@ namespace HyperWhisper.Linux.Overlay;
 internal interface ILinuxRecordingOverlayFeedback : IDisposable
 {
     void RecordingStarted(LinuxOverlayModeLabel mode);
-    void StreamingStarted(LinuxOverlayModeLabel mode);
-    void StreamingConnectionChanged(LinuxStreamingOverlayConnectionState state);
     void AudioLevelChanged(float level);
     void Transcribing();
     void Completed(LinuxRecordingOverlayCompletion completion);
@@ -46,9 +44,6 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
     }
 
     public void RecordingStarted(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowRecording(mode));
-    public void StreamingStarted(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowStreaming(mode));
-    public void StreamingConnectionChanged(LinuxStreamingOverlayConnectionState state) =>
-        Post(controller => controller.UpdateStreamingConnection(state));
     public void AudioLevelChanged(float level) => Post(controller => controller.UpdateAudioLevel(level));
     public void Transcribing() => Post(controller => controller.ShowTranscribing());
     public void Completed(LinuxRecordingOverlayCompletion completion) =>
@@ -63,6 +58,25 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         if (microphone is { } shown) controller.ShowMicSilence(shown);
         else controller.HideMicSilence();
     });
+    /// <summary>
+    /// Gives up the keyboard focus the pointer may have put on the overlay, just before a paste (#3349).
+    /// False when the overlay cannot have it.
+    /// </summary>
+    public ValueTask<bool> ReleaseFocusAsync()
+    {
+        var released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            _dispatcher.Post(() =>
+            {
+                var result = false;
+                try { result = !_disposed && _controller?.ReleaseFocus() == true; } catch { }
+                released.SetResult(result);
+            });
+        }
+        catch { released.TrySetResult(false); }
+        return new(released.Task);
+    }
     internal LinuxRecordingOverlaySnapshot? Snapshot => _controller?.ViewModel.Snapshot;
 
     private void Post(Action<LinuxRecordingOverlayController> action)

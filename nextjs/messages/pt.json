@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Preciso pagar pelo acesso à API?",
-        "answer": "Você usa sua própria chave de API para os seguintes provedores: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox e Google Gemini. Alguns provedores oferecem créditos grátis para novos usuários; a Deepgram oferece $200 e a AssemblyAI oferece $50. No longo prazo, isso sai muito mais barato do que qualquer assinatura. \n\nVocê também pode usar o HyperWhisper Cloud (embutido), que não exige chave de API e funciona no modelo pay-as-you-go.\n\nE lembre-se: o modo local offline funciona sem chave de API e é totalmente gratuito."
+        "answer": "Você pode usar sua própria chave da Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox e Google Gemini.\n\nAlguns oferecem créditos grátis para novos usuários: Deepgram $200, AssemblyAI $50. No longo prazo, sua própria chave sai muito mais barata do que qualquer assinatura.\n\nSem chave? Use o HyperWhisper Cloud e pague conforme o uso. Ou use o modo local offline, totalmente gratuito."
       },
       "languages": {
         "question": "Quais idiomas são suportados?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "O que é o HyperWhisper Cloud?",
-        "answer": "O HyperWhisper Cloud é uma transcrição em nuvem integrada, voltada para usuários menos técnicos que querem começar rapidamente.\n\nÉ pague conforme o uso, com créditos. Você recarrega a partir de apenas $5 (1.000 créditos por $1) e os gasta apenas conforme transcreve. A sua primeira compra de créditos cria automaticamente a sua Account Key, então não há mais nada a comprar.\n    \nO HyperWhisper Cloud oferece 12 provedores de transcrição, do Groq Whisper ao ElevenLabs Scribe v2 (veja [a lista completa e as tarifas](https://hyperwhisper.com/docs/cloud-credits)). Novas instalações começam com o ElevenLabs Scribe v2. O pós-processamento é automático e novas instalações começam com o Claude Haiku 5.5. Não armazenamos nada além de quantos créditos você consumiu, e já o excluímos do treinamento de modelos em todos os provedores upstream que utilizamos. Consulte o nosso [guia de Privacidade de Dados](https://hyperwhisper.com/docs/data-privacy) para mais detalhes.\n\nOs créditos são gastos pelo próprio custo de processamento dos provedores — sem margem na transcrição. No pagamento, é adicionada uma taxa fixa de 6% de processamento de pagamento, mostrada como um item separado. Os créditos não utilizados expiram após 12 meses (veja abaixo).\n\nPara a sua tranquilidade, todo o aplicativo é de código aberto sob Apache-2.0 — incluindo o backend do Cloud. Você pode ler cada linha de código que roda entre o seu aplicativo e os provedores para os quais fazemos proxy [no GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Transcrição em nuvem integrada para você começar rapidamente.\n\n**Preço:** pague conforme o uso, a partir de $5 (1.000 créditos por $1), sem margem na transcrição. No pagamento, é adicionada uma taxa fixa de 6% pelo processamento do pagamento, exibida separadamente. Os créditos não utilizados expiram após 12 meses.\n\n**Começo:** sua primeira compra cria sua Account Key.\n\n**Modelos:** 12 provedores de transcrição (veja [a lista completa e as tarifas](https://hyperwhisper.com/docs/cloud-credits)). Novas instalações começam com o ElevenLabs Scribe v2, e o Claude Haiku 5.5 melhora o texto automaticamente.\n\n**Privacidade:** não armazenamos nada além de quantos créditos você consumiu. Excluímos você do treinamento de modelos em todos os provedores que usamos. Consulte nosso [guia de Privacidade de Dados](https://hyperwhisper.com/docs/data-privacy).\n\n**Código aberto:** os aplicativos e o backend do Cloud, sob Apache-2.0. Leia o código [no GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Os meus dados de voz serão usados para treinar modelos de IA?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Existe alguma assinatura?",
-        "answer": "Não — nunca. O HyperWhisper é um aplicativo de código aberto que você possui, não uma assinatura que você aluga. Baixe-o gratuitamente e use a transcrição local e offline sem custo para sempre. Quando você quiser transcrição em nuvem sem configuração, o HyperWhisper Cloud são simples créditos pagos conforme o uso — recarregue apenas quando precisar, sem mensalidades e sem nada para cancelar."
+        "answer": "Não, nunca. Baixe o aplicativo e use a transcrição offline sem custo, para sempre.\n\nQuer transcrição em nuvem sem configuração? Compre créditos do HyperWhisper Cloud quando precisar. Não há mensalidades nem nada para cancelar."
       },
       "deviceLimit": {
         "question": "Em quantos dispositivos posso usar minha chave da conta?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Os meus créditos do Cloud expiram?",
-        "answer": "Sim — os créditos expiram 12 meses após a compra. Essa é uma salvaguarda contábil e de responsabilidade padrão, e é a mesma política de 12 meses usada por provedores como OpenAI, Google, Anthropic e OpenRouter. Quando você transcreve, os seus créditos mais antigos são sempre gastos primeiro, de modo que os mais próximos de expirar são usados antes de quaisquer recargas mais recentes."
+        "answer": "Sim, 12 meses após a compra.\n\nSempre gastamos primeiro os seus créditos mais antigos."
       },
       "dataStorage": {
         "question": "Vocês armazenam o meu áudio ou as minhas transcrições?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Configuração, atalhos e modelos.",
     "chooseModelHint": "Classifique os modelos de acordo com o seu jeito de trabalhar.",
-    "accountHint": "Entre com a chave da sua conta.",
+    "accountHint": "Entre com o seu e-mail.",
     "chooseModelTitle": "Escolha um modelo"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comando de instalação do Debian",
     "linuxInputGroupNote": "No X11, os atalhos globais funcionam sem ele. No GNOME e no KDE Plasma com Wayland, os atalhos globais precisam do grupo input, e a colagem automática precisa dele em todos os ambientes de trabalho. Saia e entre novamente na sessão depois de entrar no grupo.",
     "aptTitle": "Hospede seu próprio repositório APT",
-    "aptBody": "As versões para Linux também incluem um arquivo estático de repositório APT. No momento, o HyperWhisper não mantém um endpoint APT público; consulte o guia de instalação do Linux para configuração assinada e auto-hospedada, componentes complementares de desktop, detalhes de privacidade e remoção.",
+    "aptBody": "No momento, o HyperWhisper não mantém um endpoint APT público; consulte o guia de instalação do Linux para configuração assinada e auto-hospedada, componentes complementares de desktop, detalhes de privacidade e remoção.",
     "linuxGuideCta": "Ler o guia de instalação do Linux",
     "learnMoreLinux": "Saiba mais sobre o HyperWhisper no Linux",
     "heroLead": "Gratuito e de código aberto. Escolha a sua plataforma.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutos restantes",
+    "minutesRemaining": "~{minutes, plural, one {# minuto restante} other {# minutos restantes}}",
     "creditsCount": "{count, number} créditos",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Personalizado",
     "customSub": "seu valor",
     "topUp": "Recarregar"
@@ -402,13 +402,15 @@
     "rotating": "Regenerando…",
     "rotated": "Chave regenerada. Digite a nova chave no HyperWhisper em cada um dos seus dispositivos.",
     "errorRateLimited": "Muitas regenerações. Tente novamente mais tarde.",
-    "errorStale": "Esta chave já foi regenerada. A chave atual é exibida acima.",
+    "errorStale": "Esta chave já foi regenerada. Se você não tem a nova chave, adicione outra.",
+    "errorNoReply": "Esta chave talvez já tenha sido regenerada. Se você não tem a nova chave, adicione outra.",
     "errorGeneric": "Não foi possível regenerar a chave. Tente novamente.",
     "verifyTitle": "Confirme por e-mail que é você",
     "verifyBody": "Para regenerar sua chave, primeiro confirme por e-mail que é você. Enviaremos um link de acesso para o endereço de e-mail da sua conta. Abra-o e, em seguida, regenere a chave nesta página.",
     "sendLink": "Enviar link de acesso por e-mail",
     "sendingLink": "Enviando…",
     "linkSent": "Link de acesso enviado. Abra-o na sua caixa de entrada e, em seguida, regenere a chave.",
+    "linkLimited": "Use o link do e-mail mais recente ou tente novamente em 15 minutos.",
     "linkFailed": "Não foi possível enviar o link de acesso. Tente novamente.",
     "errorUnavailable": "Esta chave não pode mais ser regenerada. O status atual dela é exibido acima.",
     "delete": "Excluir chave",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Você receberá mais uma chave para esta conta. Ela usa os mesmos créditos das suas outras chaves, que continuam funcionando.",
     "issueConfirm": "Adicionar chave",
     "issuing": "Adicionando…",
-    "issued": "Nova chave adicionada. Use 'Mostrar' para vê-la e copiá-la.",
+    "issued": "Nova chave adicionada.",
     "issueCap": "Você tem {max} chaves ativas, o máximo que uma conta pode ter. Exclua uma para adicionar outra.",
     "issueVerifyBody": "Para adicionar uma chave, primeiro confirme por e-mail que é você. Enviaremos um link de acesso para o endereço de e-mail da sua conta. Abra-o e, em seguida, adicione a chave nesta página.",
     "issueLinkSent": "Link de acesso enviado. Abra-o na sua caixa de entrada e, em seguida, adicione a chave.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Não foi possível adicionar a chave. Tente novamente.",
     "manageErrorRateLimited": "Muitas alterações de chaves. Tente novamente em um minuto.",
     "cloudPurgePending": "A chave antiga pode continuar funcionando no HyperWhisper Cloud por até uma hora.",
-    "deleteCloudPurgePending": "Esta chave pode continuar funcionando no HyperWhisper Cloud por até uma hora."
+    "deleteCloudPurgePending": "Esta chave pode continuar funcionando no HyperWhisper Cloud por até uma hora.",
+    "hiddenNote": "Só o início de cada chave é mostrado. Se você precisar de uma chave completa, adicione uma nova: suas outras chaves continuam funcionando.",
+    "newKeyTitle": "Copie sua nova chave agora",
+    "newKeyBody": "Esta é a única vez que ela aparece por completo. Guarde-a em um lugar seguro e depois digite-a no HyperWhisper.",
+    "newKeyCopy": "Copiar chave",
+    "newKeyCopied": "Copiada",
+    "newKeyCopyFailed": "Não foi possível copiar. Selecione a chave acima e copie-a manualmente.",
+    "newKeyDone": "Já guardei",
+    "topUpNeedsEmail": "Para comprar créditos aqui, saia e entre com um link enviado para o seu e-mail.",
+    "billingNeedsEmail": "Para abrir o portal de cobrança da Stripe, saia e entre com um link enviado para o seu e-mail."
+  },
+  "accountDashboard": {
+    "pageTitle": "Minha conta",
+    "loadFailed": "Não foi possível carregar sua conta. Tente novamente.",
+    "title": "Painel",
+    "loading": "Carregando chaves da conta...",
+    "noKeys": "Nenhuma chave da conta encontrada",
+    "getKey": "Obter uma chave da conta",
+    "needHelp": "Precisa de ajuda?",
+    "accountKeys": "Chaves da conta",
+    "showKey": "Mostrar chave da conta",
+    "hideKey": "Ocultar chave da conta",
+    "copyKey": "Copiar para a área de transferência",
+    "active": "Ativa",
+    "inactive": "Inativa",
+    "copyFailed": "Não foi possível copiar. Mostre a chave e copie-a manualmente",
+    "purchases": "Compras de créditos",
+    "credits": "{count, plural, one {# crédito} other {# créditos}}",
+    "expired": "expiraram em {date}",
+    "expires": "expiram em {date}",
+    "refunded": "Reembolsado",
+    "creditsRefunded": "Reembolso de {count, number}",
+    "creditsLeft": "Restam {count, number}",
+    "showFewer": "Mostrar menos",
+    "showAll": "Mostrar tudo ({count, number})",
+    "billing": "Cobrança e faturas",
+    "opening": "Abrindo",
+    "portalFailed": "Não foi possível abrir o portal de faturamento. Tente novamente.",
+    "noStripeHistory": "Nenhum histórico de faturamento encontrado na Stripe.",
+    "portal": "Portal da {provider}",
+    "signOut": "Sair",
+    "signingOut": "Saindo...",
+    "signOutFailed": "Não foi possível sair. Tente novamente."
   },
   "openSource": {
     "heading": "Código aberto. Nada a esconder.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Nesta página"
+  },
+  "switchAccount": {
+    "title": "Qual conta você quer recarregar?",
+    "otherAccount": "Este link é de uma conta diferente daquela em que você está conectado.",
+    "unconfirmed": "Não foi possível confirmar que este link é da conta em que você está conectado.",
+    "linkAccount": "Conta do link",
+    "currentAccount": "Você está conectado como",
+    "switch": "Trocar de conta",
+    "switching": "Saindo…",
+    "stay": "Continuar nesta conta",
+    "switchHelp": "Ao trocar, você sai desta conta aqui. Depois, faz login por e-mail.",
+    "switchFailed": "Não foi possível sair. Tente novamente."
   }
 }

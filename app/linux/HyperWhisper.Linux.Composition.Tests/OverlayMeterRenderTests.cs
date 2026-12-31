@@ -10,7 +10,7 @@ using HyperWhisper.Linux.Overlay;
 // PR #2711. Ray asked for the Linux recording pill to look like the macOS one, so its meter is now a
 // port of macOS's WaveformCAView: 25 white bars, 2 px wide on a 4 px pitch, under a center-peaked
 // envelope, that scale with a smoothed audio level and animate on a ~30 fps timer. This opens the real
-// overlay window in the Recording and Streaming states and checks the waveform: its 25 bars sit inside
+// overlay window in the Recording state and checks the waveform: its 25 bars sit inside
 // the pill at their 2 px width, they are drawn (25 lit columns in a render of the window), they are
 // taller at level 1 than at silence, the middle bar outgrows the edge bars, and the real timer moves
 // them. Then it checks the timer stops once the waveform is hidden (Transcribing) and the
@@ -37,7 +37,7 @@ static class OverlayMeterRenderTests
             var window = new LinuxRecordingOverlayWindow(viewModel, new MemoryPlacementStore());
             var failures = new List<string>();
             var waveforms = new List<LinuxOverlayWaveform>();
-            foreach (var state in new[] { LinuxRecordingOverlayState.Recording, LinuxRecordingOverlayState.Streaming })
+            foreach (var state in new[] { LinuxRecordingOverlayState.Recording })
             {
                 var waveform = CheckWaveform(window, viewModel, state, failures);
                 waveforms.Add(waveform);
@@ -92,13 +92,10 @@ static class OverlayMeterRenderTests
                 foreach (var (name, snapshot) in new (string, LinuxRecordingOverlaySnapshot)[]
                 {
                     ("cancel-confirm", new(LinuxRecordingOverlayState.CancelConfirmation, true, "Cancel recording?", "Default", "00:03")),
-                    ("streaming-reconnecting", new(LinuxRecordingOverlayState.Streaming, true, "Live transcription reconnecting…", "Default", "00:03", 0.3, LinuxStreamingOverlayConnectionState.Reconnecting)),
-                    ("streaming-error", new(LinuxRecordingOverlayState.Streaming, true, "Live transcription connection lost", "Default", "01:12", 0, LinuxStreamingOverlayConnectionState.Error)),
                     ("recording-long-mode", new(LinuxRecordingOverlayState.Recording, true, "Recording", "A very long custom mode name", "12:34", 0.9)),
                     ("recording-silence", new(LinuxRecordingOverlayState.Recording, true, "Recording", "Default", "00:01")),
                     ("recording-normal-speech", new(LinuxRecordingOverlayState.Recording, true, "Recording", "Default", "00:07", LinuxRecordingOverlayController.WaveformLevel(NormalSpeech))),
                     ("recording-hour", new(LinuxRecordingOverlayState.Recording, true, "Recording", new string('W', 64), "01:00:00", LinuxRecordingOverlayController.WaveformLevel(NormalSpeech))),
-                    ("streaming-hour", new(LinuxRecordingOverlayState.Streaming, true, "Live transcription connection lost", "Default", "01:00:00", 0.6, LinuxStreamingOverlayConnectionState.Error)),
                 })
                 {
                     viewModel.Apply(snapshot);
@@ -177,7 +174,7 @@ static class OverlayMeterRenderTests
     }
 
     /// <summary>
-    /// A long mode name or connection caption trims or wraps; it never squeezes the waveform's 25 bars.
+    /// A long mode name trims or wraps; it never squeezes the waveform's 25 bars.
     /// An hour-long timer ("01:00:00") beside them leaves less than the row's 98 px: the row then narrows
     /// evenly inside the waveform, every bar still drawn, none left of it or past its right edge.
     /// </summary>
@@ -187,10 +184,7 @@ static class OverlayMeterRenderTests
         foreach (var snapshot in new LinuxRecordingOverlaySnapshot[]
         {
             new(LinuxRecordingOverlayState.Recording, true, "Recording", longMode, "59:59", 0.5),
-            new(LinuxRecordingOverlayState.Streaming, true, "Live transcription connection lost", "Default", "59:59", 0.5, LinuxStreamingOverlayConnectionState.Error),
-            new(LinuxRecordingOverlayState.Streaming, true, "Live transcription reconnecting…", "Default", "59:59", 0.5, LinuxStreamingOverlayConnectionState.Reconnecting),
             new(LinuxRecordingOverlayState.Recording, true, "Recording", longMode, "99:59:59", 0.5),
-            new(LinuxRecordingOverlayState.Streaming, true, "Live transcription connection lost", "Default", "01:00:00", 0.5, LinuxStreamingOverlayConnectionState.Error),
         })
         {
             viewModel.Apply(snapshot);
@@ -309,8 +303,7 @@ static class OverlayMeterRenderTests
     }
 
     private static void Apply(LinuxRecordingOverlayViewModel viewModel, LinuxRecordingOverlayState state, double level) =>
-        viewModel.Apply(new(state, true, state == LinuxRecordingOverlayState.Streaming ? "Streaming" : "Recording", "Default", "00:03", level,
-            state == LinuxRecordingOverlayState.Streaming ? LinuxStreamingOverlayConnectionState.Connected : null));
+        viewModel.Apply(new(state, true, "Recording", "Default", "00:03", level));
 
     /// <summary>Counts runs of columns inside <paramref name="area"/> that hold a bright pixel in a render of the window.</summary>
     private static int LitColumns(Window window, Rect area)

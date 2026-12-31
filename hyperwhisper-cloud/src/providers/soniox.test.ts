@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithSoniox } from './soniox';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent, captureProviderEvent } from './test-support';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
 
 beforeEach(() => {
-  process.env.SONIOX_API_KEY = 'test-key';
+  restoreKey = stubEnv('SONIOX_API_KEY', 'test-key');
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.SONIOX_API_KEY;
+  restoreKey();
 });
 
 const BASE = 'https://api.soniox.com';
@@ -108,6 +110,73 @@ function readErrorResponse(status: number): Response {
     },
   }), { status, headers: { 'content-type': 'application/json' } });
 }
+
+describe('transcribeWithSoniox — reading a finished transcript', () => {
+  /** Answers the transcript GETs in order; the last answer repeats. */
+  function mockTranscriptReads(...answers: Array<() => Response>) {
+    const calls = mockSonioxFlow({ pollBodies: [completedPoll()] });
+    const routed = globalThis.fetch;
+    let reads = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await routed(input as never, init as never);
+      if (String(input) !== `${JOB_URL}/transcript`) return response;
+      reads += 1;
+      return answers[Math.min(reads, answers.length) - 1]!();
+    }) as typeof fetch;
+    return { calls, reads: () => reads };
+  }
+
+  test.each([
+    ['a 429', () => jsonResponse({}, 429)],
+    ['a 500', () => jsonResponse({}, 500)],
+    ['a cut body', () => readErrorResponse(200)],
+  ])('%s is retried, and the job is created once', async (_label, bad) => {
+    const { calls, reads } = mockTranscriptReads(bad, () => jsonResponse({ text: 'hola' }));
+
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    expect(result.text).toBe('hola');
+    expect(result.durationSeconds).toBe(120);
+    expect(reads()).toBe(2);
+    expect(calls.filter((c) => c.url === CREATE_URL).length).toBe(1);
+    // Never deleted before it was read.
+    const order = calls.map((c) => `${c.method} ${c.url}`);
+    expect(order.indexOf(`DELETE ${JOB_URL}`)).toBeGreaterThan(order.lastIndexOf(`GET ${JOB_URL}/transcript`));
+  }, 10_000);
+
+  test('a transcript that never reads gives up after three tries', async () => {
+    const { reads } = mockTranscriptReads(() => jsonResponse({}, 500));
+    await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow(ProviderUnavailableError);
+    expect(reads()).toBe(3);
+  }, 10_000);
+
+  test('no new try starts once the retry window has passed', async () => {
+    const realNow = performance.now;
+    let skippedMs = 0;
+    performance.now = () => realNow.call(performance) + skippedMs;
+    try {
+      const { reads } = mockTranscriptReads(() => {
+        skippedMs += 21_000;
+        return jsonResponse({}, 500);
+      });
+      await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow(ProviderUnavailableError);
+      expect(reads()).toBe(1);
+    } finally {
+      performance.now = realNow;
+    }
+  }, 10_000);
+
+  test.each([
+    [401, {}],
+    [402, {}],
+    [403, {}],
+    [404, {}],
+    [429, { error: { code: 'insufficient_quota' } }],
+  ])('a %i %j is not retried', async (status, body) => {
+    const { reads } = mockTranscriptReads(() => jsonResponse(body, status));
+    await expect(transcribeWithSoniox(SMALL_AUDIO, 'audio/wav')).rejects.toThrow();
+    expect(reads()).toBe(1);
+  }, 10_000);
+});
 
 describe('transcribeWithSoniox — configuration', () => {
   test('a missing SONIOX_API_KEY throws before any upstream call', async () => {
@@ -407,16 +476,28 @@ describe('transcribeWithSoniox — failed-job classification', () => {
 });
 
 describe('transcribeWithSoniox — transcript fetch and billing', () => {
-  test('an empty transcript is a zero-cost, zero-duration no_speech result', async () => {
+  test('Soniox bills only the audio of a silent completed job', async () => {
     mockSonioxFlow({
-      pollBodies: [completedPoll()],
+      pollBodies: [completedPoll({ audio_duration_ms: 60_000 })],
+      transcriptStatus: { status: 200, body: { text: '' } },
+    });
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    expect(result.source).toBe('no_speech');
+    expect(result.durationSeconds).toBe(60);
+    expect(result.costUsd).toBe(0.00075);
+  });
+
+  test('silent jobs without a duration bill the byte estimate and submitted context', async () => {
+    mockSonioxFlow({
+      pollBodies: [completedPoll({ audio_duration_ms: undefined })],
       transcriptStatus: { status: 200, body: { text: '   ', tokens: [{ language: 'en' }] } },
     });
 
-    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav', undefined, 'alpha, beta');
     expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBe(0);
-    expect(result.durationSeconds).toBe(0);
+    expect(result.durationSeconds).toBe(6);
+    // Six seconds at $0.045/hour plus three context tokens for 'alpha beta'.
+    expect(result.costUsd).toBe(0.000086);
     expect(result.language).toBe('en');
   }, 10_000);
 

@@ -6,17 +6,24 @@
 // error_type slug + error_message; the poll loop classifies by error_type.
 
 import { computeSonioxTranscriptionCost, estimateSonioxContextTokens } from '../lib/cost-calculator';
+import { captureOutOfCredits } from '../lib/error-tracking';
+import type { OutOfCreditsReason } from '../lib/errors';
 import { getProviderDef } from '../lib/stt-models';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
-import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, readRequiredJsonString, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, classifyProviderHttpError, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, quotaExhaustedReason, readRequiredJsonString, settleCleanup, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { readBodyText } from './response-body';
 import { readUpstreamError, safeErrorToken, upstreamErrorLogFields } from './upstream-error';
 
 const SONIOX_BASE = 'https://api.soniox.com';
 // v5 is canonical; v4 remains accepted only as an old-caller compatibility alias.
 const POLL_INTERVAL_MS = 1_000;
 const POLL_DEADLINE_MS = 240_000;
+const TRANSCRIPT_FETCH_ATTEMPTS = 3;
+// No new try after this long: Fly's proxy drops a request idle for 60 s, and one
+// try can take two provider timeouts (silent before, then after, the headers).
+const TRANSCRIPT_RETRY_WINDOW_MS = 20_000;
 const MAX_CONTEXT_TERMS = 200;
 const MAX_CONTEXT_TERM_CHARS = 80;
 // The cap (and why Soniox needs one) is SONIOX_MAX_BYTES in lib/constants.ts;
@@ -34,6 +41,15 @@ const SONIOX_INPUT_ERROR_TYPES = new Set([
   'invalid_request',
   'invalid_audio_file',
   'model_not_available',
+]);
+
+// The `error_type` slugs of a job that failed because OUR account cannot pay.
+// The job is accepted first and fails on a 200 poll, so no HTTP status says it.
+// Same page as above.
+const SONIOX_OUT_OF_CREDITS: ReadonlyMap<string, OutOfCreditsReason> = new Map([
+  ['organization_balance_exhausted', 'credits_exhausted'],
+  ['organization_monthly_budget_exhausted', 'spend_limit_reached'],
+  ['project_monthly_budget_exhausted', 'spend_limit_reached'],
 ]);
 
 function authHeader(apiKey: string): Record<string, string> {
@@ -85,6 +101,51 @@ async function bestEffortDelete(
     logProviderEvent('soniox', 'cleanup_failed', {
       path, message: error instanceof Error ? error.message : String(error),
     }, context);
+  }
+}
+
+type SonioxTranscript = { text?: string; tokens?: Array<{ language?: string }> };
+
+/**
+ * Read a completed job's transcript. The job is finished, so a failed read is
+ * retried like a failed poll (#2923): giving up would delete the transcript and
+ * make the client's resend start a second job. Only a failure another try can
+ * fix: 429, 5xx, a lost connection or an unreadable body. A bad key, an account
+ * out of credits and any other 4xx end at once.
+ */
+async function readFinishedTranscript(
+  jobUrl: string,
+  apiKey: string,
+  startedAt: number,
+  deadline: number,
+  context: ProviderRequestContext,
+): Promise<SonioxTranscript> {
+  const retryUntil = Math.min(deadline, performance.now() + TRANSCRIPT_RETRY_WINDOW_MS);
+  for (let attempt = 1; ; attempt += 1) {
+    let failure: Error;
+    let retryable = true;
+    try {
+      const response = await fetchWithTimeout('soniox', `${jobUrl}/transcript`, {
+        method: 'GET',
+        headers: authHeader(apiKey),
+      }, context);
+      if (response.ok) return JSON.parse(await readBodyText(response));
+
+      const upstreamError = await readUpstreamError(response);
+      failure = classifyProviderHttpError('soniox', upstreamError, startedAt, context, {
+        ...HTTP_ERROR_POLICY,
+        logDetails: { phase: 'transcript' },
+      });
+      retryable = (response.status === 429 || response.status >= 500)
+        && !quotaExhaustedReason(response.status, upstreamError.classifierText);
+    } catch (error) {
+      failure = error instanceof ProviderUnavailableError
+        ? error
+        : new ProviderUnavailableError('Soniox', 'malformed transcript response');
+    }
+    if (!retryable || attempt >= TRANSCRIPT_FETCH_ATTEMPTS || performance.now() >= retryUntil) throw failure;
+    logProviderEvent('soniox', 'transcript_fetch_retry', { attempt }, context);
+    await sleep(POLL_INTERVAL_MS);
   }
 }
 
@@ -251,7 +312,10 @@ export async function transcribeWithSoniox(
           model, polls, errorType: safeType ?? null, errorMessageLength: job.error_message?.length ?? 0,
         }, context);
         if (errorType && !SONIOX_INPUT_ERROR_TYPES.has(errorType)) {
-          throw new ProviderUnavailableError('Soniox', `async job failed: ${safeType ?? 'unknown'}`);
+          const outOfCredits = SONIOX_OUT_OF_CREDITS.get(errorType);
+          if (outOfCredits) captureOutOfCredits('stt', provider, outOfCredits);
+          throw new ProviderUnavailableError('Soniox', `async job failed: ${safeType ?? 'unknown'}`,
+            outOfCredits ? { kind: 'quota_exhausted' } : {});
         }
         throw new ProviderInputError(
           'Soniox', 422, safeType ?? 'transcription failed', job.error_message || 'transcription failed',
@@ -270,28 +334,14 @@ export async function transcribeWithSoniox(
     }
 
     // ── 4. Fetch the transcript text ──
-    const transcriptResp = await fetchWithTimeout(provider, `${jobUrl}/transcript`, {
-      method: 'GET',
-      headers: authHeader(apiKey),
-    }, context);
-
-    if (!transcriptResp.ok) {
-      throw await providerHttpError(provider, transcriptResp, startedAt, context, {
-        ...HTTP_ERROR_POLICY,
-        logDetails: { phase: 'transcript' },
-      });
-    }
-
-    let transcriptData: { text?: string; tokens?: Array<{ language?: string }> };
-    try {
-      transcriptData = await transcriptResp.json();
-    } catch {
-      throw new ProviderUnavailableError('Soniox', 'malformed transcript response');
-    }
+    const transcriptData = await readFinishedTranscript(jobUrl, apiKey, startedAt, deadline, context);
 
     const transcript = (transcriptData.text || '').trim();
     const language_ = transcriptData.tokens?.find((t) => t.language)?.language;
 
+    // Completed jobs always bill the audio and the context actually submitted.
+    const billedSeconds = billableSeconds(durationSeconds, audio.byteLength);
+    const contextTextTokens = estimateSonioxContextTokens(terms.join(' '));
     if (!transcript) {
       logProviderEvent(provider, 'no_speech', {
         model,
@@ -302,12 +352,12 @@ export async function transcribeWithSoniox(
           ? durationSeconds
           : null,
       }, context);
-      return { text: '', language: language_, durationSeconds: 0, costUsd: 0, source: 'no_speech' };
+      return {
+        text: '', language: language_, durationSeconds: billedSeconds,
+        costUsd: computeSonioxTranscriptionCost(billedSeconds, contextTextTokens, 'no_speech'),
+        source: 'no_speech',
+      };
     }
-
-    // Fail-closed: a successful transcript with a missing/non-positive duration
-    // falls back to a byte-size estimate so we never bill $0.
-    const billedSeconds = billableSeconds(durationSeconds, audio.byteLength);
 
     logProviderEvent(provider, 'success', {
       model, polls,
@@ -317,10 +367,6 @@ export async function transcribeWithSoniox(
       language: language_,
     }, context);
 
-    // Soniox bills the custom-context terms as async input-text tokens on top
-    // of the audio/output blend — include them so we don't under-charge a clip
-    // sent with a large vocabulary context.
-    const contextTextTokens = estimateSonioxContextTokens(terms.join(' '));
     return {
       text: transcript,
       language: language_,
@@ -331,12 +377,13 @@ export async function transcribeWithSoniox(
     };
   } finally {
     // Mandatory cleanup — Soniox never auto-deletes. Best-effort; failures are
-    // logged but never mask the transcription result/error.
-    if (transcriptionId) {
-      await bestEffortDelete(apiKey, `/v1/transcriptions/${transcriptionId}`, context);
-    }
-    if (fileId) {
-      await bestEffortDelete(apiKey, `/v1/files/${fileId}`, context);
-    }
+    // logged but never mask the transcription result/error, or hold it back.
+    const paths = [
+      ...(transcriptionId ? [`/v1/transcriptions/${transcriptionId}`] : []),
+      ...(fileId ? [`/v1/files/${fileId}`] : []),
+    ];
+    await settleCleanup((async () => {
+      for (const path of paths) await bestEffortDelete(apiKey, path, context);
+    })());
   }
 }

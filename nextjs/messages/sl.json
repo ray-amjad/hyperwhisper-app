@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Ali moram plačati za API dostop?",
-        "answer": "Uporabljate lasten API ključ za naslednje ponudnike: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox in Google Gemini. Nekateri ponudniki novim uporabnikom ponujajo brezplačno dobroimetje; Deepgram ponuja $200, AssemblyAI ponuja $50. Dolgoročno je to občutno ceneje kot katerakoli naročnina. \n\nUporabite lahko tudi HyperWhisper Cloud (vgrajen), ki ne zahteva API ključa in deluje po modelu plačila glede na uporabo.\n\nNe pozabite, lokalni način brez povezave deluje brez API ključa in je popolnoma brezplačen."
+        "answer": "Uporabite lahko svoj ključ pri ponudnikih Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox in Google Gemini.\n\nNekateri novim uporabnikom ponudijo brezplačne kredite: Deepgram $200, AssemblyAI $50. Dolgoročno je lastni ključ občutno cenejši od katere koli naročnine.\n\nNimate ključa? Uporabite HyperWhisper Cloud in plačujte sproti. Ali pa uporabite lokalni način brez povezave, ki je povsem brezplačen."
       },
       "languages": {
         "question": "Katere jezike podpira?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Kaj je HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud je vgrajeno cloud prepisovanje, namenjeno manj tehnicnim uporabnikom, ki zelijo hitro zaceti.\n\nGre za kredite po nacelu placaj sproti. Napolnite ze od $5 (1.000 kreditov na $1) in jih porabljate sele med prepisovanjem. Vas prvi nakup kreditov samodejno ustvari vas Account Key, tako da ni treba kupiti nicesar drugega.\n    \nHyperWhisper Cloud vam ponuja 12 ponudnikov prepisovanja, od Groq Whisper do ElevenLabs Scribe v2 (glejte [celoten seznam in cene](https://hyperwhisper.com/docs/cloud-credits)). Nove namestitve zacnejo z ElevenLabs Scribe v2. Naknadna obdelava je samodejna, nove namestitve pa zacnejo s Claude Haiku 5.5. Ne hranimo nicesar razen tega, koliko kreditov ste porabili, in pri vsakem ponudniku, ki ga uporabljamo, smo vas izkljucili iz ucenja modelov. Za podrobnosti si oglejte nas [vodnik o zasebnosti podatkov](https://hyperwhisper.com/docs/data-privacy).\n\nKrediti se porabljajo po lastni obdelovalni ceni ponudnikov — brez pribitka na prepisovanje. Ob placilu se doda fiksna 6 % provizija za obdelavo placila, prikazana kot locena postavka. Neporabljeni krediti potecejo po 12 mesecih (glejte spodaj).\n\nZa mirno vest je celotna aplikacija odprtokodna pod Apache-2.0 — vkljucno s Cloud zaledjem. Vsako vrstico kode, ki tece med vaso aplikacijo in ponudniki, do katerih posredujemo, lahko preberete [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Vgrajeno prepisovanje v oblaku, da lahko hitro začnete.\n\n**Cena:** plačilo sproti, od $5 (1.000 kreditov na $1), brez pribitka pri prepisovanju. Ob plačilu se doda fiksna 6 % provizija za obdelavo plačila, prikazana ločeno. Neporabljeni krediti potečejo po 12 mesecih.\n\n**Začetek:** prvi nakup ustvari vaš Account Key.\n\n**Modeli:** 12 ponudnikov prepisovanja (glejte [celoten seznam in cene](https://hyperwhisper.com/docs/cloud-credits)). Nove namestitve začnejo z ElevenLabs Scribe v2, Claude Haiku 5.5 pa samodejno izboljša besedilo.\n\n**Zasebnost:** ne hranimo ničesar razen podatka, koliko kreditov ste porabili. Pri vsakem ponudniku, ki ga uporabljamo, smo vas izključili iz učenja modelov. Oglejte si naš [vodnik o zasebnosti podatkov](https://hyperwhisper.com/docs/data-privacy).\n\n**Odprtokodno:** aplikacije in zaledje Cloud pod licenco Apache-2.0. Preberite kodo [na GitHubu](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Ali bodo moji glasovni podatki uporabljeni za učenje modelov UI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Ali obstaja narocnina?",
-        "answer": "Ne — nikoli. HyperWhisper je odprtokodna aplikacija, ki jo imate v lasti, ne narocnina, ki jo najemate. Brezplacno jo prenesite in za vedno brezplacno uporabljajte lokalno prepisovanje brez povezave. Ko zelite cloud prepisovanje brez nastavitev, je HyperWhisper Cloud preprosto placilo sproti s krediti — napolnite le, ko potrebujete, brez mesecnih stroskov in brez cesarkoli za preklic."
+        "answer": "Ne, nikoli. Prenesite aplikacijo in za vedno brezplačno uporabljajte prepisovanje brez povezave.\n\nŽelite prepisovanje v oblaku brez nastavitev? Kupite kredite HyperWhisper Cloud, ko jih potrebujete. Ni mesečnih stroškov in ničesar ni treba preklicati."
       },
       "deviceLimit": {
         "question": "Na koliko napravah lahko uporabljam ključ računa?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Ali moji Cloud krediti potecejo?",
-        "answer": "Da — krediti potecejo 12 mesecev po nakupu. To je standardno racunovodsko in pravno varovalo ter enaka 12-mesecna politika, kakrsno uporabljajo ponudniki, kot so OpenAI, Google, Anthropic in OpenRouter. Ko prepisujete, se vedno najprej porabijo vasi najstarejsi krediti, tako da se tisti, ki so najblizje poteku, uporabijo pred morebitnimi novejsimi dopolnitvami."
+        "answer": "Da, 12 mesecev po nakupu.\n\nVedno najprej porabimo vaše najstarejše kredite."
       },
       "dataStorage": {
         "question": "Ali shranjujete moj zvok ali prepise?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Nastavitev, bližnjice in modeli.",
     "chooseModelHint": "Razvrstite modele glede na to, kako delate.",
-    "accountHint": "Prijavite se s ključem računa.",
+    "accountHint": "Prijavite se s svojim e-poštnim naslovom.",
     "chooseModelTitle": "Izberite model"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Namestitveni ukaz za Debian",
     "linuxInputGroupNote": "Na X11 globalne bližnjice delujejo tudi brez nje. V okoljih GNOME in KDE Plasma z Waylandom globalne bližnjice potrebujejo skupino input, samodejno lepljenje pa jo potrebuje v vsakem namiznem okolju. Ko se pridružite skupini, se odjavite in znova prijavite.",
     "aptTitle": "Lastno skladišče APT",
-    "aptBody": "Izdaje za Linux vključujejo tudi arhiv statičnega skladišča APT. HyperWhisper trenutno ne upravlja javne končne točke APT; za podpisano lastno namestitev, namizne dodatke, podrobnosti o zasebnosti in odstranitev glejte vodnik za namestitev na Linuxu.",
+    "aptBody": "HyperWhisper trenutno ne upravlja javne končne točke APT; za podpisano lastno namestitev, namizne dodatke, podrobnosti o zasebnosti in odstranitev glejte vodnik za namestitev na Linuxu.",
     "linuxGuideCta": "Preberite vodnik za namestitev na Linuxu",
     "learnMoreLinux": "Več o HyperWhisper na Linuxu",
     "heroLead": "Brezplačno in odprtokodno. Izberite svojo platformo.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minut preostalo",
+    "minutesRemaining": "{minutes, plural, one {Preostala je ~# minuta} two {Preostali sta ~# minuti} few {Preostale so ~# minute} other {Preostalo je ~# minut}}",
     "creditsCount": "{count, number} kreditov",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Po meri",
     "customSub": "vas znesek",
     "topUp": "Doplacaj"
@@ -402,13 +402,15 @@
     "rotating": "Ustvarjanje…",
     "rotated": "Nov ključ je ustvarjen. Vnesite ga v HyperWhisper v vsaki svoji napravi.",
     "errorRateLimited": "Preveč zamenjav ključa. Poskusite znova pozneje.",
-    "errorStale": "Ta ključ je že bil zamenjan. Trenutni ključ je prikazan zgoraj.",
+    "errorStale": "Ta ključ je že bil zamenjan. Če novega ključa nimate, dodajte drugega.",
+    "errorNoReply": "Ta ključ je morda že zamenjan. Če novega ključa nimate, dodajte drugega.",
     "errorGeneric": "Novega ključa ni bilo mogoče ustvariti. Poskusite znova.",
     "verifyTitle": "Po e-pošti potrdite, da ste to vi",
     "verifyBody": "Če želite ustvariti nov ključ, najprej po e-pošti potrdite, da ste to vi. Na e-poštni naslov vašega računa bomo poslali povezavo za prijavo. Odprite jo in nato na tej strani ustvarite nov ključ.",
     "sendLink": "Pošlji mi povezavo za prijavo",
     "sendingLink": "Pošiljanje…",
     "linkSent": "Povezava za prijavo je poslana. Odprite jo v nabiralniku in nato ustvarite nov ključ.",
+    "linkLimited": "Uporabite povezavo v zadnjem e-poštnem sporočilu ali poskusite znova čez 15 minut.",
     "linkFailed": "Povezave za prijavo ni bilo mogoče poslati. Poskusite znova.",
     "errorUnavailable": "Za ta ključ ni več mogoče ustvariti novega. Njegovo trenutno stanje je prikazano zgoraj.",
     "delete": "Izbriši ključ",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Za ta račun boste prejeli še en ključ. Uporablja iste kredite kot vaši drugi ključi, ki še naprej delujejo.",
     "issueConfirm": "Dodaj ključ",
     "issuing": "Dodajanje…",
-    "issued": "Nov ključ je dodan. Z gumbom 'Pokaži' ga lahko vidite in kopirate.",
+    "issued": "Nov ključ je dodan.",
     "issueCap": "Število aktivnih ključev: {max}, kar je največ, kolikor jih račun lahko ima. Izbrišite enega, če želite dodati drugega.",
     "issueVerifyBody": "Če želite dodati ključ, najprej po e-pošti potrdite, da ste to vi. Na e-poštni naslov vašega računa bomo poslali povezavo za prijavo. Odprite jo in nato na tej strani dodajte ključ.",
     "issueLinkSent": "Povezava za prijavo je poslana. Odprite jo v nabiralniku in nato dodajte ključ.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Ključa ni bilo mogoče dodati. Poskusite znova.",
     "manageErrorRateLimited": "Preveč sprememb ključev. Poskusite znova čez minuto.",
     "cloudPurgePending": "Stari ključ lahko v HyperWhisper Cloud deluje še največ eno uro.",
-    "deleteCloudPurgePending": "Ta ključ lahko v HyperWhisper Cloud deluje še največ eno uro."
+    "deleteCloudPurgePending": "Ta ključ lahko v HyperWhisper Cloud deluje še največ eno uro.",
+    "hiddenNote": "Prikazan je samo začetek vsakega ključa. Če potrebujete cel ključ, dodajte novega: vaši drugi ključi delujejo naprej.",
+    "newKeyTitle": "Kopirajte svoj novi ključ zdaj",
+    "newKeyBody": "V celoti je prikazan samo tokrat. Shranite ga na varno mesto in ga nato vnesite v HyperWhisper.",
+    "newKeyCopy": "Kopiraj ključ",
+    "newKeyCopied": "Kopirano",
+    "newKeyCopyFailed": "Kopiranje ni uspelo. Izberite ključ zgoraj in ga kopirajte ročno.",
+    "newKeyDone": "Ključ je shranjen",
+    "topUpNeedsEmail": "Če želite tukaj kupiti kredite, se odjavite in nato prijavite s povezavo, poslano na vaš e-poštni naslov.",
+    "billingNeedsEmail": "Če želite odpreti portal za obračunavanje Stripe, se odjavite in nato prijavite s povezavo, poslano na vaš e-poštni naslov."
+  },
+  "accountDashboard": {
+    "pageTitle": "Moj račun",
+    "loadFailed": "Računa ni bilo mogoče naložiti. Poskusite znova.",
+    "title": "Nadzorna plošča",
+    "loading": "Nalaganje ključev računa...",
+    "noKeys": "Ni najdenih ključev računa",
+    "getKey": "Pridobite ključ računa",
+    "needHelp": "Potrebujete pomoč?",
+    "accountKeys": "Ključi računa",
+    "showKey": "Pokaži ključ računa",
+    "hideKey": "Skrij ključ računa",
+    "copyKey": "Kopiraj v odložišče",
+    "active": "Aktiven",
+    "inactive": "Neaktiven",
+    "copyFailed": "Kopiranje ni uspelo. Prikažite ključ in ga kopirajte ročno",
+    "purchases": "Nakupi kreditov",
+    "credits": "{count, plural, one {# kredit} two {# kredita} few {# krediti} other {# kreditov}}",
+    "expired": "poteklo {date}",
+    "expires": "poteče {date}",
+    "refunded": "Povrnjeno",
+    "creditsRefunded": "Povrnjeno {count, number}",
+    "creditsLeft": "Preostalo: {count, number}",
+    "showFewer": "Pokaži manj",
+    "showAll": "Pokaži vse ({count, number})",
+    "billing": "Obračun in računi",
+    "opening": "Odpiranje",
+    "portalFailed": "Portala za obračunavanje ni bilo mogoče odpreti. Poskusite znova.",
+    "noStripeHistory": "V storitvi Stripe ni zgodovine plačil.",
+    "portal": "Portal {provider}",
+    "signOut": "Odjava",
+    "signingOut": "Odjavljanje...",
+    "signOutFailed": "Odjava ni uspela. Poskusite znova."
   },
   "openSource": {
     "heading": "Odprta koda. Nicesar za skrivati.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Na tej strani"
+  },
+  "switchAccount": {
+    "title": "Kateri račun želite napolniti?",
+    "otherAccount": "Ta povezava pripada drugemu računu, ne tistemu, v katerega ste prijavljeni.",
+    "unconfirmed": "Nismo mogli potrditi, da ta povezava pripada računu, v katerega ste prijavljeni.",
+    "linkAccount": "Račun v povezavi",
+    "currentAccount": "Prijavljeni ste kot",
+    "switch": "Zamenjaj račun",
+    "switching": "Odjavljanje…",
+    "stay": "Ostani pri tem računu",
+    "switchHelp": "Z zamenjavo se tukaj odjavite. Nato se prijavite prek e-pošte.",
+    "switchFailed": "Odjava ni uspela. Poskusite znova."
   }
 }

@@ -1,12 +1,10 @@
 /**
- * customer.stripePortalUrl over a real tRPC HTTP request, when Stripe refuses
+ * customer.stripePortalUrl over a real screen API HTTP request, when Stripe refuses
  * to open the billing portal (#2082).
  *
- * The dashboard's BillingCard prints `error.message` as is, and the tRPC
- * `errorFormatter` only rewrites a DB error's 5xx message. So whatever message
- * the procedure throws is what the customer reads. A Stripe error's message is
- * developer text (it names the customer id and the key mode); the customer must
- * get fixed copy, and the Stripe detail must still reach the server log.
+ * The API must be safe even before the dashboard translates the failure.
+ * A Stripe error can name the customer id and the key mode. The details
+ * belong in the server log and the API response gets fixed copy.
  *
  * Better Auth, the database layer, the Stripe client and the validated env are
  * replaced with `mock.module`; the fetch adapter, superjson, the context
@@ -15,7 +13,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import superjson from "superjson";
 
 import { accountKeyRow } from "./account-key-fixture";
@@ -32,18 +29,14 @@ const behaviour = {
 
 moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   namedExports: {
-    auth: {
-      api: {
-        getSession: async () => ({
-          user: {
-            id: "user_portal_error",
-            email: "portal-error@example.test",
-            role: "user",
-          },
-        }),
+    getPortalSession: async () => ({
+      user: {
+        id: "user_portal_error",
+        email: "portal-error@example.test",
+        role: "user",
       },
-    },
-    getPortalSession: async () => null,
+      session: { id: "session_1", signInMethod: "email" },
+    }),
   },
 });
 
@@ -102,23 +95,17 @@ function stripeInvalidRequestError(): Error {
 
 /** POSTs the mutation through the real fetch adapter, as the browser does. */
 async function callStripePortalUrl() {
-  const { customerRouter } = await import("@/server/api/routers/customer");
-  const { createTRPCContext } = await import("@/server/api/trpc");
-
-  const req = new Request("http://localhost:3000/api/trpc/stripePortalUrl", {
+  const { customer } = await import("@/src/server/http/app/customer");
+  const req = new Request("http://localhost:3000/stripePortalUrl", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       cookie: "hw-session=opaque",
+      origin: "http://localhost:3000",
     },
     body: JSON.stringify({ json: null }),
   });
-  const res = await fetchRequestHandler({
-    endpoint: "/api/trpc",
-    req,
-    router: customerRouter,
-    createContext: () => createTRPCContext({ headers: req.headers }),
-  });
+  const res = await customer.request(req);
   return {
     status: res.status,
     body: (await res.json()) as Record<string, unknown>,
@@ -152,7 +139,7 @@ afterEach(() => {
 
 test("a Stripe failure in stripePortalUrl reaches the customer as fixed copy, not Stripe's text", async () => {
   const { STRIPE_PORTAL_ERROR_MESSAGE } = await import(
-    "@/server/api/routers/customer"
+    "@/src/lib/portal/customer"
   );
   behaviour.portalError = stripeInvalidRequestError();
 
@@ -164,12 +151,9 @@ test("a Stripe failure in stripePortalUrl reaches the customer as fixed copy, no
     log.restore();
   }
 
-  const error = superjson.deserialize(
-    result.body.error as Parameters<typeof superjson.deserialize>[0],
-  ) as { message: string; data: { code: string; httpStatus: number } };
-
+  const error = result.body.error as { message: string; code: string };
   assert.equal(result.status, 500);
-  assert.equal(error.data.code, "INTERNAL_SERVER_ERROR");
+  assert.equal(error.code, "INTERNAL_SERVER_ERROR");
   assert.equal(error.message, STRIPE_PORTAL_ERROR_MESSAGE);
   assert.doesNotMatch(
     JSON.stringify(result.body),
@@ -190,11 +174,7 @@ test("stripePortalUrl still returns the portal URL when Stripe opens a session",
 
   assert.equal(result.status, 200);
   const data = superjson.deserialize(
-    (
-      result.body.result as {
-        data: Parameters<typeof superjson.deserialize>[0];
-      }
-    ).data,
+    result.body as unknown as Parameters<typeof superjson.deserialize>[0],
   );
   assert.deepEqual(data, { url: behaviour.portalUrl });
 });

@@ -39,13 +39,8 @@ struct MicrophonePickerRow: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localized: "settings.sound.microphone.title")
-                        .font(.headline)
-                    Text(localized: "settings.sound.microphone.subtitle")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
+                Text(localized: "settings.sound.microphone.title")
+                    .font(.headline)
 
                 Spacer(minLength: 12)
 
@@ -64,6 +59,9 @@ struct MicrophonePickerRow: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .frame(width: 240)
+
+                // Lines the picker up with the toggles below it.
+                SettingsInfoSlot(info: nil)
             }
 
             if let missingChoice {
@@ -94,9 +92,11 @@ struct MicrophonePickerRow: View {
                         .frame(minWidth: 44)
                 }
                 .disabled(!isTesting && (!audioManager.hasMicrophonePermission || audioManager.isRecording))
+
+                SettingsInfoSlot(info: nil)
             }
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onDisappear {
             // Leaving the Sound page or closing Settings ends a running test.

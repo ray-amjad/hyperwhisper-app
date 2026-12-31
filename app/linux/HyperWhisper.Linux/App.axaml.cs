@@ -31,9 +31,10 @@ public partial class App : Application
         Resources["CloudSttModelLabelConverter"] = new CloudSttModelLabelConverter();
         Resources["CloudVendorLabelConverter"] = new CloudVendorLabelConverter();
         Resources["CloudTierModelLabelConverter"] = new CloudTierModelLabelConverter();
-        Resources["CloudSttTierLabelConverter"] = new CloudSttTierLabelConverter();
         Resources["ModeProviderLineConverter"] = new ModeProviderLineConverter(
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["ProviderNeedsKeyConverter"] = new ProviderNeedsKeyConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter();
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);
@@ -78,12 +79,7 @@ public partial class App : Application
             }
             var window = new MainWindow(_platformServices);
             desktop.MainWindow = window;
-            _platformServices.SingleInstance.ActivationRequested += (_, _) => Dispatcher.UIThread.Post(() =>
-            {
-                window.Show();
-                window.WindowState = Avalonia.Controls.WindowState.Normal;
-                window.Activate();
-            });
+            _platformServices.SingleInstance.ActivationRequested += (_, _) => Dispatcher.UIThread.Post(window.ShowFromTray);
             // A SIGTERM from a logout or a package upgrade runs the tray's Quit, so OnClosing restores
             // the sink and the mic (#1038). Disposed last, so its watchdog also covers this handler.
             var shutdownSignals = Program.IsSmokeTest ? null : LinuxShutdownSignals.Register(() => Dispatcher.UIThread.Post(window.Quit));

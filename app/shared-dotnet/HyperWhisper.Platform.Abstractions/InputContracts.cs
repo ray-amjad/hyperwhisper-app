@@ -107,6 +107,8 @@ public interface IPushToTalkMonitor : IDisposable
     event EventHandler? Interfered;
 
     void Configure(PushToTalkConfiguration configuration);
+    /// <summary>Changes only the lock. Unlike <see cref="Configure"/>, a press in progress goes on.</summary>
+    void SetDoublePressLock(bool enabled);
     PlatformResult Start();
     void Reset();
     void ResetToIdle();

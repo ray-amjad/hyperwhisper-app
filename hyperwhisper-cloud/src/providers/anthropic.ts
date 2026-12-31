@@ -2,10 +2,11 @@
 // Used by the /post-process endpoint for text correction.
 
 import type { GroqUsage } from '../lib/cost-calculator';
-import { computeAnthropicCost, defaultModelFor, llmModelRow } from '../lib/llm-models';
+import { computeAnthropicCost, correctionOutputLimit, defaultModelFor } from '../lib/llm-models';
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError } from './upstream-error';
+import { reportIfOutOfCredits, saysOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
@@ -14,12 +15,12 @@ const ANTHROPIC_VERSION = '2023-06-01';
 export const ANTHROPIC_MODEL = defaultModelFor('anthropic');
 
 /**
- * `max_tokens` for `model`: its row's output cap (an id with no row takes the
- * default row's). The Messages API requires one, so every anthropic row in
+ * Size `max_tokens` for the correction. The Messages API requires an
+ * explicit limit, so every anthropic row in
  * llm-models.ts sets maxOutputTokens (pinned by llm-dispatch.test.ts).
  */
-function anthropicMaxTokens(model: string): number {
-  const cap = llmModelRow('anthropic', model).maxOutputTokens;
+function anthropicMaxTokens(model: string, transcript: string): number {
+  const cap = correctionOutputLimit('anthropic', model, transcript);
   if (cap === undefined) throw new Error(`llm-models: anthropic/${model} has no maxOutputTokens`);
   return cap;
 }
@@ -82,6 +83,7 @@ export async function requestAnthropicChat(
   payload: CorrectionRequestPayload,
   requestId: string,
   model: string = ANTHROPIC_MODEL,
+  signal?: AbortSignal,
 ): Promise<{ raw: unknown; usage?: GroqUsage; costUsd: number }> {
   const apiKey = requireLLMApiKey('anthropic', 'ANTHROPIC_API_KEY');
 
@@ -101,6 +103,7 @@ export async function requestAnthropicChat(
     ANTHROPIC_API_URL,
     {
       method: 'POST',
+      signal,
       headers: {
         'x-api-key': apiKey,
         'anthropic-version': ANTHROPIC_VERSION,
@@ -108,7 +111,7 @@ export async function requestAnthropicChat(
       },
       body: JSON.stringify(withThinking(model, {
         model,
-        max_tokens: anthropicMaxTokens(model),
+        max_tokens: anthropicMaxTokens(model, userContent),
         system: systemContent,
         messages: [{ role: 'user', content: userContent }],
         stream: false,
@@ -119,11 +122,16 @@ export async function requestAnthropicChat(
         // The message is logged by post-process.ts and llm-provider.ts, so it
         // names the status and Anthropic's error type, never the body: an
         // Anthropic 400 can quote the transcript it rejected (#2163).
-        const { fields } = await readUpstreamError(response);
+        const upstreamError = await readUpstreamError(response);
+        const outOfCredits = reportIfOutOfCredits('llm', 'anthropic', upstreamError);
+        const { fields } = upstreamError;
         const errorType = fields.errorType ?? fields.errorCode;
         throw new LLMRequestError(
           `Anthropic API error: ${response.status}${errorType ? ` ${errorType}` : ''}`,
           response.status,
+          undefined,
+          outOfCredits ?? undefined,
+          saysOutOfCredits('anthropic', outOfCredits, upstreamError),
         );
       }
 

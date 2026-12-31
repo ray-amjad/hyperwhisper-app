@@ -39,6 +39,38 @@ extension SentryService {
     /// An empty check alone therefore never fires in the field.
     private static let unreadableHangSymbols: Set<String> = ["", "<redacted>"]
 
+    /// Images whose innermost frame means the main thread was waiting on a
+    /// synchronous WindowServer round trip, not on HyperWhisper's own work.
+    ///
+    /// Only SkyLight, on purpose. SkyLight is the WindowServer client library:
+    /// every `SLS*`/`CGS*` call that IPCs to WindowServer ends in its
+    /// `mach_msg`, so a hang that WAITS on WindowServer has SkyLight as its
+    /// innermost non-trap image whatever called it. The HYPERWHISPER-10F
+    /// stacks bear that out: display timing (`NSDisplayTiming` ->
+    /// `SLSGetActiveDisplayList`), display-change notifications
+    /// (`CGSPostLocalNotification` -> `SLSSetDisplayOption_`) and window
+    /// routing (`SLSCopyWindowRoutingRecordsForScreenLocation`) all end in
+    /// SkyLight. AppKit, CoreGraphics and HIToolbox sit ABOVE SkyLight in those
+    /// stacks; when one of them is the innermost image the thread is busy in
+    /// that framework, not waiting on WindowServer, so they stay out.
+    private static let windowServerClientImages: Set<String> = ["SkyLight"]
+
+    /// `hang_kind` for a hang blocked in a WindowServer client call.
+    static let windowServerHangKind = "windowserver_ipc"
+
+    /// `hang_kind` for every other hang, including the no-frame fallback.
+    /// Always present, so `hang_kind:app_or_other` is as searchable as the
+    /// WindowServer value and a missing tag only ever means "not an app hang"
+    /// (or an event from a build before #3192).
+    static let otherHangKind = "app_or_other"
+
+    /// The `hang_kind` tag for a blocking image as `hangGrouping` resolved it
+    /// (a basename, or `"unknown"` for the fallback). Labels only: it does not
+    /// change the fingerprint, so no Issue regroups.
+    static func hangKind(forImage image: String) -> String {
+        windowServerClientImages.contains(image) ? windowServerHangKind : otherHangKind
+    }
+
     /// The blocking site of an app hang, as the (image, symbol) pair to group on.
     ///
     /// `imagesAndSymbols` is the main thread's frames in Sentry's own order:
@@ -78,10 +110,9 @@ extension SentryService {
     ///
     /// **`mechanismType` is a PARAMETER, not an `if` around the call.** That is
     /// the load-bearing part of the shape. `beforeSend` sees every event the SDK
-    /// sends, and six other sites set a deliberate custom fingerprint —
-    /// `capture(error:)` in SentryService+Diagnostics.swift, `AppLogger.swift`, `LocalModelManager.swift`,
-    /// `HyperWhisperCloudProvider.swift` and `StreamingTranscriptionClient.swift`
-    /// (twice). A hang fingerprint that escaped the mechanism check would
+    /// sends, and other sites set a deliberate custom fingerprint —
+    /// `capture(error:)` in SentryService+Diagnostics.swift, `AppLogger.swift`, `LocalModelManager.swift`
+    /// and `HyperWhisperCloudProvider.swift`. A hang fingerprint that escaped the mechanism check would
     /// overwrite all of them on every event. With the check inside this
     /// function, "a non-hang event is left alone" is a case a unit test runs,
     /// rather than a shape a reader has to eyeball in a closure nothing calls.
@@ -103,6 +134,10 @@ extension SentryService {
     /// Sentry group than the issue asked for. Both tags are set either way,
     /// because step 5 wants `hang_image:unknown` searchable before the regroup
     /// lands.
+    ///
+    /// `hang_kind` (issue #3192) rides along on every app hang: see
+    /// `hangKind(forImage:)`. It is a third tag, never a fingerprint element,
+    /// so both fingerprint shapes above are unchanged.
     static func hangGrouping(
         mechanismType: String?,
         imagesAndSymbols: [(image: String, symbol: String)],
@@ -129,6 +164,7 @@ extension SentryService {
         var tags = existingTags ?? [:]
         tags["hang_image"] = image
         tags["hang_symbol"] = symbol
+        tags["hang_kind"] = hangKind(forImage: image)
         return (fingerprint: fingerprint, tags: tags)
     }
 }

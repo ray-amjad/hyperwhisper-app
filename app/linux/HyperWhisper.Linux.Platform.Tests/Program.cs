@@ -74,6 +74,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("StatusNotifierItem helper outlives a stdin that is not the app's pipe", StatusNotifierHelperIgnoresNonPipeStdinEnd),
     ("event dispatch isolates failing subscribers", IsolatesSubscribers),
     ("Pulse recorder writes private canonical WAV", PulseRecorderWritesWave),
+    ("Pulse recorder names the file of a capture that failed", PulseRecorderNamesFailedCapture),
     ("Pulse recorder reports unavailable capability", PulseRecorderUnavailable),
     ("Pulse record fragment is 20 ms of whole frames", PulseRecordFragmentSize),
     ("Pulse buffer attributes match the pa_buffer_attr layout", PulseBufferAttributesLayout),
@@ -143,6 +144,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland changed or lost target copies only with the opt-in on", AtSpiCaptureTests.SettingOnChangedOrLostTargetCopiesOnly),
     ("Wayland node focused only at paste time copies only with the opt-in on", AtSpiCaptureTests.SettingOnNodeAppearedAtPasteCopiesOnly),
     ("Wayland password field is skipped with the opt-in on", AtSpiCaptureTests.SettingOnSecureFieldIsSkipped),
+    ("Wayland paste waits for the focus the overlay gave up, and still pastes only into the captured field (#3349)", AtSpiCaptureTests.PasteWaitsForReleasedFocus),
     ("X11 target path is unchanged by the Wayland capture and opt-in", AtSpiCaptureTests.X11TargetPathUnchanged),
     ("AT-SPI insertion context matches Windows terminators", AtSpiInsertionContextClassification),
     ("AT-SPI insertion context rejects content-bearing output", AtSpiInsertionContextPrivacy),
@@ -168,8 +170,15 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland fallback advertises partial multi-MIME restore", CommandClipboardCapability),
     ("Wayland capture reads with --no-newline", CommandClipboardReadArguments),
     ("clipboard write returns when the helper forks a selection server", CommandClipboardWriteForkingHelper),
+    ("a clipboard write Hyprland dropped goes through wl-copy, and one that arrived does not (#3349)", CommandClipboardDroppedNativeWrite),
+    ("a clipboard readback that fails or hangs keeps every restored format and ends in time (#3349)", CommandClipboardUnreadableReadback),
     ("real wl-copy and xclip writes return at once", CommandClipboardRealWriteReturnsPromptly),
     ("Wayland native owner receives every MIME format", NativeWaylandRestore),
+    ("Hyprland bridge: the user's text survives repeated dictations", HyprlandRepeatedDictationsKeepUserText),
+    ("Hyprland bridge: rich content survives repeated dictations", HyprlandRepeatedDictationsKeepRichContent),
+    ("Hyprland bridge: a user copy in the restore window stays", HyprlandUserCopyStays),
+    ("Hyprland bridge: an empty text type is filled only from other text", HyprlandEmptyTextFilledFromOtherText),
+    ("Hyprland bridge: an empty copy is restored, not replaced by the transcript", HyprlandEmptyCopyIsRestored),
     ("clipboard restore rejects snapshots above 32 MiB", ClipboardSnapshotBound),
     ("native X11 owner receives every MIME format", NativeX11Restore),
     ("native X11 owner serves every MIME format", NativeX11RoundTrip),
@@ -236,19 +245,25 @@ var tests = new (string Name, Func<Task> Run)[]
     ("push-to-talk active interference cancels without key data", PushToTalkActiveInterference),
     ("interaction registers cancel and change-mode actions atomically", InteractionActionRegistration),
     ("interaction suppresses repeats and emits content-free mode changes", InteractionActionPrivacy),
-    ("streaming startup is cancellable and excludes batch starts", StreamingStartupCancellation),
-    ("batch and streaming shortcuts refuse the opposite active kind", InteractionKindMutualExclusion),
-    ("Stop ends a live stream held after its connection was lost", InteractionStopEndsHeldStream),
-    ("shortcuts stop or cancel a held live stream and never start over it", InteractionShortcutsRespectHeldStream),
-    ("duration limit ends a held live stream without a false limit message", InteractionDurationLimitEndsHeldStream),
-    ("a stream held during start keeps its injection session until Stop", InteractionStartKeepsHeldStreamSession),
-    ("a live stream that ends by itself is stopped at once and its failure shown", InteractionLiveSessionEndedStopsAtOnce),
-    ("a late live-stream end never stops a stopped or newer session", InteractionLiveSessionEndedIgnoresOtherSessions),
+    ("interaction ignores toggle and push-to-talk while a result is in flight", InteractionIgnoresInputWhileProcessing),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
+    ("a refused shortcut set still takes the restore delay and double-press lock (#2934)", InteractionKeepShortcuts),
+    ("a refused shortcut set does not strand a held push-to-talk press (#2934)", InteractionKeepShortcutsWhileHeld),
+    ("a shortcut recorder pauses every shortcut and gets them back after (#3297)", InteractionPause),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
+    ("clipboard restore delay applies when shortcuts cannot start", RestoreDelayWithoutShortcuts),
+    ("clipboard restore delay applies when push-to-talk cannot start", RestoreDelayWithoutPushToTalk),
+    ("clipboard restore delay applies when a new configuration is rejected", RestoreDelayAfterRejectedConfiguration),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
+    ("a late second Stop leaves the import that started after the dictation", LateInteractionTests.LateStopLeavesTheNextJob),
+    ("a second Escape leaves the import that started after the dictation", LateInteractionTests.SecondEscapeLeavesTheNextJob),
+    ("a second cancel shortcut leaves the import that started after the dictation", LateInteractionTests.SecondCancelShortcutLeavesTheNextJob),
+    ("a second Cancel click leaves the import that started after the dictation", LateInteractionTests.SecondCancelButtonLeavesTheNextJob),
+    ("a second overlay confirm leaves the import that started after the dictation", LateInteractionTests.SecondOverlayConfirmLeavesTheNextJob),
+    ("a cancel pressed after the next dictation was asked for reaches it", LateInteractionTests.CancelReachesTheNextDictation),
+    ("Escape never cancels a job that is not a recording", LateInteractionTests.EscapeNeverCancelsAJobThatIsNoRecording),
     ("session cancel registration failure restores idle bindings", SessionCancelRegistrationRollback),
     ("session cancel arm racing disposal restores idle bindings", SessionCancelDisposalRace),
     ("X11 session cancel failure restores existing grabs", SessionCancelX11Rollback),
@@ -1753,6 +1768,21 @@ static async Task PulseRecorderWritesWave()
     });
 }
 
+static async Task PulseRecorderNamesFailedCapture()
+{
+    await WithTemporaryDirectoryAsync(async directory =>
+    {
+        var session = new FakeRecordSession([1, 0, 2, 0]) { FailAfterFirstRead = true };
+        using var recorder = new PulseAudioRecorder(new FakePulseApi { RecordSession = session }, new FakeAppPaths(directory));
+        Assert.True(recorder.RecordingPath is null);
+        Assert.Success(recorder.Start(new AudioRecordingOptions("default")));
+        await session.Completed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.True(recorder.Stop().IsFailure);
+        // What was captured before the failure is on disk, and the workflow keeps or deletes it by this path.
+        Assert.Equal(48L, new FileInfo(recorder.RecordingPath!).Length);
+    });
+}
+
 static Task PulseRecorderUnavailable()
 {
     using var recorder = new PulseAudioRecorder(
@@ -2966,6 +2996,132 @@ static async Task CommandClipboardWriteForkingHelper()
     finally { directory.Delete(true); }
 }
 
+// #3349: Hyprland drops an X11 client's clipboard write while no X11 window has the focus. The fake owner says
+// yes as the real one does. The clipboard is a folder with one file per type, written by the owner and by the
+// fake wl-copy; the fake wl-paste lists and reads it, with the errors of the real one.
+static async Task WithFakeWaylandClipboardAsync(Func<string, Func<string, string, Task<string>>, string, Task> run)
+{
+    var directory = Directory.CreateTempSubdirectory("hyperwhisper-clipboard-dropped-");
+    try
+    {
+        var board = Path.Combine(directory.FullName, "board");
+        async Task<string> HelperAsync(string name, string script)
+        {
+            var path = Path.Combine(directory.FullName, name);
+            await File.WriteAllTextAsync(path, "#!/bin/sh\n" + script + "\n");
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            return path;
+        }
+        var paste = await HelperAsync("paste", $$"""
+            cd '{{board}}' || exit 1
+            if [ "$1" = --list-types ]; then
+              [ -n "$(ls)" ] || { echo "Nothing is copied" >&2; exit 1; }
+              ls | tr '_' '/'; exit 0
+            fi
+            file=$(echo "$3" | tr '/' '_')
+            [ -f "$file" ] || { echo "Clipboard content is not available as requested type" >&2; exit 1; }
+            cat "$file"
+            """);
+        await run(board, HelperAsync, paste);
+    }
+    finally { directory.Delete(true); }
+}
+
+static void FillBoard(string board, params (string Format, string Value)[] formats)
+{
+    if (Directory.Exists(board)) Directory.Delete(board, true);
+    Directory.CreateDirectory(board);
+    foreach (var (format, value) in formats) File.WriteAllText(Path.Combine(board, format.Replace('/', '_')), value);
+}
+
+static ClipboardSnapshot TextSnapshot(params (string Format, string Value)[] formats) =>
+    new(formats.ToDictionary(pair => pair.Format, pair => System.Text.Encoding.UTF8.GetBytes(pair.Value), StringComparer.Ordinal));
+
+static string ShowBoard(string board) => string.Join(" ", Directory.GetFiles(board).Order(StringComparer.Ordinal)
+    .Select(path => $"{Path.GetFileName(path).Replace('_', '/')}={File.ReadAllText(path)}"));
+
+static Task CommandClipboardDroppedNativeWrite() => WithFakeWaylandClipboardAsync(async (board, helperAsync, paste) =>
+{
+    var arguments = board + "-arguments";
+    var copy = await helperAsync("copy", $$"""
+        echo "[$*]" >> '{{arguments}}'
+        rm -f '{{board}}'/*
+        type=text/plain
+        while [ $# -gt 0 ]; do [ "$1" = --type ] && type=$2; shift; done
+        cat > '{{board}}'/"$(echo "$type" | tr '/' '_')"
+        """);
+    var oldCopy = await helperAsync("old-copy", $"case \"$*\" in *--sensitive*) exit 1;; esac; exec '{copy}' \"$@\"");
+    var html = TextSnapshot(("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+    var image = TextSnapshot(("image/png", "PNG"));
+    (string, string)[] text = [("text/plain", "before")];
+
+    // arrives: what the clipboard offers once the owner's write reached it; null when it was dropped.
+    async Task CheckAsync(string helper, (string, string)[] before, (string, string)[]? arrives, bool canBeDropped,
+        Func<CommandClipboardBackend, ValueTask<PlatformResult>> write, string expectedBoard, string? expectedArguments)
+    {
+        FillBoard(board, before);
+        File.Delete(arguments);
+        var owner = new FakeNativeClipboardOwner { OnOwn = _ => { if (arrives is not null) FillBoard(board, arrives); } };
+        using var backend = new CommandClipboardBackend(helper, paste, true, owner, canBeDropped);
+        Assert.Success(await write(backend));
+        Assert.Equal(expectedBoard, ShowBoard(board));
+        Assert.Equal(expectedArguments, File.Exists(arguments) ? (await File.ReadAllTextAsync(arguments)).Trim() : null);
+    }
+    ValueTask<PlatformResult> Transcript(CommandClipboardBackend backend) =>
+        backend.SetTextAsync("transcript", ClipboardHistoryPrivacyPolicy.BestEffort, CancellationToken.None);
+    Func<CommandClipboardBackend, ValueTask<PlatformResult>> Restore(ClipboardSnapshot snapshot) =>
+        backend => backend.RestoreAsync(snapshot, CancellationToken.None);
+
+    // Dropped over text, over an image, and over an empty clipboard.
+    await CheckAsync(copy, text, null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(copy, [("image/png", "old")], null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(copy, [], null, true, Transcript, "text/plain=transcript", "[--sensitive]");
+    await CheckAsync(oldCopy, text, null, true, Transcript, "text/plain=transcript", "[]");
+    await CheckAsync(copy, text, null, true, Restore(html), "text/plain=mine", "[]");
+    await CheckAsync(copy, text, null, true, Restore(image), "image/png=PNG", "[--type image/png]");
+    // Arrived.
+    await CheckAsync(copy, text, [("text/plain", "transcript")], true, Transcript, "text/plain=transcript", null);
+    await CheckAsync(copy, text, [("text/html", "<b>mine</b>"), ("text/plain", "mine")], true, Restore(html),
+        "text/html=<b>mine</b> text/plain=mine", null);
+    // Hyprland offers UTF8_STRING under its MIME name.
+    await CheckAsync(copy, text, [("text/plain;charset=utf-8", "mine")], true, Restore(TextSnapshot(("UTF8_STRING", "mine"))),
+        "text/plain;charset=utf-8=mine", null);
+    // Every other desktop: the owner's answer stands and nothing is read back.
+    await CheckAsync(copy, text, null, false, Transcript, "text/plain=before", null);
+});
+
+// #3349: a read that failed is no proof that the write was dropped. wl-copy would cut the user's text with HTML
+// down to the text, and a hanging wl-paste must not hold the transcript back.
+static Task CommandClipboardUnreadableReadback() => WithFakeWaylandClipboardAsync(async (board, helperAsync, paste) =>
+{
+    var copied = board + "-copied";
+    var copy = await helperAsync("copy", $"touch '{copied}'; cat > /dev/null");
+    var html = TextSnapshot(("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+    async Task KeepsOwnersWriteAsync(string name, string script, Func<CommandClipboardBackend, ValueTask<PlatformResult>> write)
+    {
+        FillBoard(board, ("text/html", "<b>mine</b>"), ("text/plain", "mine"));
+        using var backend = new CommandClipboardBackend(copy, await helperAsync(name, script), true, new FakeNativeClipboardOwner(), true);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Success(await write(backend));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(4), $"{name}: the readback took {clock.Elapsed.TotalSeconds:0.0} s.");
+        Assert.True(!File.Exists(copied), $"{name}: wl-copy replaced the owner's write.");
+    }
+    ValueTask<PlatformResult> Restore(CommandClipboardBackend backend) => backend.RestoreAsync(html, CancellationToken.None);
+    ValueTask<PlatformResult> Transcript(CommandClipboardBackend backend) =>
+        backend.SetTextAsync("transcript", ClipboardHistoryPrivacyPolicy.BestEffort, CancellationToken.None);
+    var list = $"[ \"$1\" = --list-types ] && exec '{paste}' \"$@\"";
+
+    await KeepsOwnersWriteAsync("paste-fails", "echo 'Failed to connect to a Wayland server' >&2; exit 1", Restore);
+    await KeepsOwnersWriteAsync("paste-read-fails", list + "; exit 1", Restore);
+    // The HTML could not be read and the text reads as something else.
+    await KeepsOwnersWriteAsync("paste-html-fails", list + "; [ \"$3\" = text/html ] && exit 1; echo other", Restore);
+    // wl-paste exits 0 with no bytes when the owner refused the read.
+    await KeepsOwnersWriteAsync("paste-reads-nothing", list + "; exit 0", Restore);
+    await KeepsOwnersWriteAsync("paste-hangs", "exec sleep 30", Restore);
+    await KeepsOwnersWriteAsync("paste-read-hangs", list + "; exec sleep 30", Transcript);
+    await KeepsOwnersWriteAsync("paste-hangs-for-transcript", "exec sleep 30", Transcript);
+});
+
 // With a real compositor (or X server) and its helper, a transcript write returns as soon as the
 // helper has taken the selection, and the text is on the clipboard (#1528).
 static async Task CommandClipboardRealWriteReturnsPromptly()
@@ -3019,12 +3175,132 @@ static async Task NativeWaylandRestore()
     });
     Assert.Success(await backend.RestoreAsync(snapshot, CancellationToken.None));
     Assert.True(backend.GetCapabilities().PreservesAllClipboardFormats);
-    Assert.Equal(3, owner.Owned!.Formats.Count);
+    // Every captured format, plus the four plain-text targets it lacked (#3341).
+    Assert.Equal(7, owner.Owned!.Formats.Count);
+    foreach (var format in new[] { "text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT" })
+        Assert.SequenceEqual("text"u8.ToArray(), owner.Owned.Formats[format]);
+    Assert.SequenceEqual(snapshot.Formats["text/html"], owner.Owned.Formats["text/html"]);
     Assert.SequenceEqual(snapshot.Formats["image/png"], owner.Owned.Formats["image/png"]);
     using var cancelled = new CancellationTokenSource();
     cancelled.Cancel();
     await Assert.ThrowsAsync<OperationCanceledException>(async () =>
         await backend.RestoreAsync(snapshot, cancelled.Token));
+}
+
+// #3341: the second dictation used to leave text/plain and text/plain;charset=utf-8 offered but empty.
+static async Task HyprlandRepeatedDictationsKeepUserText()
+{
+    string[] all = ["text/plain", "text/plain;charset=utf-8", "TEXT", "STRING", "UTF8_STRING"];
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var offered in new[] { all, ["text/plain;charset=utf-8"], ["text/plain"] })
+    {
+        using var desktop = new FakeHyprlandClipboard();
+        using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        desktop.UserCopy(offered.ToDictionary(format => format, _ => "MINE-A \u00e9"u8.ToArray()));
+        for (var round = 1; round <= 4; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+                Assert.Equal("MINE-A \u00e9", await desktop.PasteTextAsync(format));
+        }
+    }
+}
+
+static async Task HyprlandRepeatedDictationsKeepRichContent()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    byte[] html = "<b>MINE</b>"u8.ToArray(), png = [0x89, 0x50, 0x00, 0x0a, 0xff];
+    foreach (var withText in new[] { true, false })
+    {
+        var copy = new Dictionary<string, byte[]> { ["text/html"] = html, ["image/png"] = png };
+        if (withText) copy["text/plain"] = "MINE"u8.ToArray();
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.SequenceEqual(html, await desktop.PasteAsync("text/html"));
+            Assert.SequenceEqual(png, await desktop.PasteAsync("image/png"));
+            Assert.Equal(withText ? "MINE" : "", await desktop.PasteTextAsync("text/plain"));
+            // Content with no plain text gains none.
+            if (!withText) Assert.Equal(2, desktop.OfferedCount);
+        }
+    }
+}
+
+static async Task HyprlandUserCopyStays()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    service.SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy.BestEffort);
+    desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+    // The same words are still a copy the user made (#1590) when a type our own write always fills,
+    // or never has, is empty; so is a copy that is empty as a whole.
+    foreach (var copy in new Dictionary<string, byte[]>[]
+    {
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/html"] = [] },
+        new() { ["text/plain"] = "transcript 1"u8.ToArray(), ["text/plain;charset=utf-8"] = [] },
+        new() { ["text/plain;charset=utf-8"] = "transcript 1"u8.ToArray(), ["text/plain"] = [] },
+        new() { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] },
+    })
+    {
+        desktop.UserCopy(new() { ["text/plain"] = "MINE-A"u8.ToArray() });
+        await DictateAsync(service, "transcript 1");
+        desktop.UserCopy(copy);
+        Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+        Assert.Equal(copy.Count, desktop.OfferedCount);
+        foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+    }
+}
+
+static async Task HyprlandEmptyTextFilledFromOtherText()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    // The state an earlier version left behind: both MIME types empty, only STRING with the text.
+    desktop.UserCopy(new()
+    {
+        ["text/plain"] = [], ["text/plain;charset=utf-8"] = [], ["STRING"] = "MINE-A"u8.ToArray(), ["x-app/marker"] = [],
+    });
+    var captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    foreach (var format in new[] { "text/plain", "text/plain;charset=utf-8", "STRING" })
+        Assert.Equal("MINE-A", await desktop.PasteTextAsync(format));
+    // An empty type that is not plain text is still offered, and still empty.
+    Assert.Equal(6, desktop.OfferedCount);
+    Assert.Equal(0, (await desktop.PasteAsync("x-app/marker")).Length);
+
+    // Latin-1 bytes are not UTF-8, so they are not offered as such.
+    desktop.UserCopy(new() { ["STRING"] = [0xe9] });
+    captured = await desktop.Backend.CaptureAsync(CancellationToken.None);
+    Assert.Success(await desktop.Backend.RestoreAsync(captured.Value!, CancellationToken.None));
+    Assert.Equal(1, desktop.OfferedCount);
+}
+
+static async Task HyprlandEmptyCopyIsRestored()
+{
+    using var desktop = new FakeHyprlandClipboard();
+    using var service = NewInjection(desktop.Backend, new FakeUInput(true), targets: new FakeTargetService());
+    foreach (var policy in new[] { ClipboardHistoryPrivacyPolicy.BestEffort, ClipboardHistoryPrivacyPolicy.Disabled })
+    foreach (var html in new byte[]?[] { null, "<b>MINE</b>"u8.ToArray() })
+    {
+        service.SetClipboardHistoryPrivacyPolicy(policy);
+        var copy = new Dictionary<string, byte[]> { ["text/plain"] = [], ["text/plain;charset=utf-8"] = [] };
+        if (html is not null) copy["text/html"] = html;
+        desktop.UserCopy(copy);
+        for (var round = 1; round <= 3; round++)
+        {
+            await DictateAsync(service, $"transcript {round}");
+            Assert.Equal($"transcript {round}", await desktop.PasteTextAsync("text/plain"));
+            Assert.Success(await service.RestoreClipboardImmediatelyAsync());
+            Assert.Equal(copy.Count, desktop.OfferedCount);
+            foreach (var (format, value) in copy) Assert.SequenceEqual(value, await desktop.PasteAsync(format));
+        }
+    }
 }
 
 static async Task ClipboardSnapshotBound()
@@ -4289,160 +4565,53 @@ static Task InteractionActionPrivacy()
     return Task.CompletedTask;
 }
 
-static async Task StreamingStartupCancellation()
+// Rust-unification piece 13: the shared dictation coordinator sees an open session whose result is
+// in flight (stopping, transcribing, a history retry) as Transcribing. Only Cancel and Change mode act
+// there; a toggle, a push-to-talk release or an interference no longer queue a Stop or a Cancel.
+static Task InteractionIgnoresInputWhileProcessing()
 {
     var shortcuts = new FakeInteractionShortcutService();
-    var recording = new BlockingInteractionRecordingSession();
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    var configuration = InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    };
-    Assert.Success(coordinator.ConfigureAndStart(configuration));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await recording.StreamingStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming_starting", failures.Single().Code);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, false);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await recording.StreamingCancelled.Task.WaitAsync(TimeSpan.FromSeconds(2));
-    await Task.Delay(30);
-    Assert.True(recording.StartKinds.SequenceEqual([InteractionRecordingKind.Streaming]));
-}
-
-static Task InteractionKindMutualExclusion()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new FakeInteractionRecordingSession { Active = true, Streaming = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming", failures.Single().Code);
-    recording.Streaming = false;
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    Assert.Equal("interaction.streaming_while_batch", failures.Last().Code);
-    Assert.Equal(0, recording.StopCalls);
-    return Task.CompletedTask;
-}
-
-// #1246: the live worker ended (connection lost), so IsActive is false, but the session is still
-// held. Stop must reach the session's stop path, not return early and leave it open.
-static async Task InteractionStopEndsHeldStream()
-{
-    var recording = new FakeInteractionRecordingSession { Streaming = true, Held = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
-        recording, new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.True(!recording.HasOpenSession);
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(0, recording.StartCalls);
-}
-
-static Task InteractionShortcutsRespectHeldStream()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new FakeInteractionRecordingSession { Streaming = true, Held = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming", failures.Single().Code);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(0, recording.StartCalls);
-    Assert.True(!recording.HasOpenSession);
-
-    recording.Streaming = true;
-    recording.Held = true;
-    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, true);
-    Assert.Equal(1, recording.CancelCalls);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal(0, recording.StartCalls);
-    return Task.CompletedTask;
-}
-
-// #1246: the worker ended after a lost connection, so IsActive is false but the stream is held and
-// Escape is still grabbed. The limit must end it through Stop, and must not claim it hit the limit.
-static async Task InteractionDurationLimitEndsHeldStream()
-{
-    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
     var recording = new FakeInteractionRecordingSession();
-    var scheduler = new FakeInteractionDurationScheduler();
     using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher(), scheduler, TimeSpan.FromMilliseconds(25));
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var errors = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => errors.Add(error);
-    await coordinator.StartStreamingAsync();
-    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.SessionCancelActionName));
-    recording.Active = false;
-    recording.Held = true;
+        shortcuts, pushToTalk, new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration()));
 
-    scheduler.Advance(TimeSpan.FromMilliseconds(25));
+    // Idle: a push-to-talk press starts a batch recording; its release stops it.
+    pushToTalk.Press();
+    Assert.Equal(1, recording.StartCalls);
+    Assert.Equal(InteractionRecordingKind.Batch, recording.StartKinds.Single());
+    pushToTalk.Release();
     Assert.Equal(1, recording.StopCalls);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal(0, errors.Count);
-    Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
-    scheduler.Advance(TimeSpan.FromMinutes(1));
-    Assert.Equal(1, recording.StopCalls);
-}
 
-// #1246: the worker ends between a successful start and the start's cleanup. The stream is held, so
-// the injection session and the clipboard belong to its Stop, not to the failed-start cleanup.
-static async Task InteractionStartKeepsHeldStreamSession()
-{
-    var injection = new FakeInteractionTextInjection();
-    var recording = new FakeInteractionRecordingSession { WorkerEndsOnStart = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StartStreamingAsync();
-    Assert.True(!recording.IsActive && recording.HasOpenSession);
-    Assert.Equal(0, injection.EndSessionCalls);
-    Assert.Equal(0, injection.RestoreClipboardImmediatelyCalls);
-
-    await coordinator.StopRecordingAsync();
+    // A result in flight: toggle, release and interference do nothing; a press only resets the monitor.
+    recording.Active = true;
+    recording.Processing = true;
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, false);
+    pushToTalk.Release();
+    pushToTalk.Interfere();
+    var resets = pushToTalk.ResetToIdleCalls;
+    pushToTalk.Press();
+    Assert.Equal(resets + 1, pushToTalk.ResetToIdleCalls);
+    Assert.Equal(1, recording.StartCalls);
     Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(1, injection.EndSessionCalls);
+    Assert.Equal(0, recording.CancelRequestCalls);
+
+    // Cancel still reaches the work in flight.
+    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, true);
+    Assert.Equal(1, recording.CancelRequestCalls);
+    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, false);
+
+    // Recording again: interference cancels it, and the toggle stops it.
+    recording.Processing = false;
+    recording.Active = true;
+    pushToTalk.Interfere();
+    Assert.Equal(2, recording.CancelRequestCalls);
+    recording.Active = true;
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    Assert.Equal(2, recording.StopCalls);
+    return Task.CompletedTask;
 }
 
 static Task InteractionFlexibleShortcutValidation()
@@ -4520,88 +4689,120 @@ static Task InteractionActionRollback()
     return Task.CompletedTask;
 }
 
-// #2250: the provider closed the stream while the user was still talking. The session raises
-// LiveSessionEnded, and the coordinator ends it through Stop at once, so its failure is shown now
-// and the injection session closes, not on the user's next Stop.
-static async Task InteractionLiveSessionEndedStopsAtOnce()
+static async Task InteractionKeepShortcuts()
 {
-    var recording = new SelfEndingInteractionRecordingSession();
-    var injection = new FakeInteractionTextInjection();
     var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var injection = new FakeInteractionTextInjection();
     using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), injection, recording, new ImmediateUiDispatcher());
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
+        shortcuts, pushToTalk, injection, new FakeInteractionRecordingSession { Active = true }, new ImmediateUiDispatcher());
+    var original = InteractionConfiguration() with
     {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await WaitUntilAsync(() => recording.Active);
-    Assert.Equal(0, recording.StopCalls);
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control, new("F9"))),
+    };
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    var bindings = string.Join(',', shortcuts.Current);
+    Assert.True(coordinator.ConfigureAndStart(original with { ChangeModeShortcut = original.ToggleShortcut }).IsFailure);
 
-    recording.EndWorker();
-    await WaitUntilAsync(() => recording.StopCalls == 1);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal("streaming.transcription_failed", failures.Single().Code);
-    Assert.Equal(1, injection.EndSessionCalls);
-
-    // The user's own Stop that follows finds nothing open and stops nothing twice.
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(1, failures.Count);
-
-    // Disposed: a late end is ignored.
-    coordinator.Dispose();
-    recording.Held = true;
-    recording.Streaming = true;
-    recording.RaiseEnded();
-    Assert.Equal(1, recording.StopCalls);
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    Assert.Equal(original.PushToTalk with { DoublePressLock = true }, pushToTalk.Configuration);
+    Assert.Equal(1, shortcuts.RegistrationHistory.Count);
+    Assert.Equal(bindings, string.Join(',', shortcuts.Current));
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(TimeSpan.FromSeconds(3), injection.ScheduledRestoreDelays[^1]);
 }
 
-static async Task InteractionLiveSessionEndedIgnoresOtherSessions()
+static async Task InteractionPause()
 {
-    var recording = new SelfEndingInteractionRecordingSession();
+    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var recording = new FakeInteractionRecordingSession();
     using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
-        recording, new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
+        shortcuts, pushToTalk, new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    var failures = new List<string>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error.Code);
+    var original = InteractionConfiguration() with
     {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-
-    // An end that arrives after the user already stopped: nothing is open.
-    recording.RaiseEnded();
-    Assert.Equal(0, recording.StopCalls);
-
-    // An end that arrives while a newer stream is live: that session is active, not held.
-    await coordinator.StartStreamingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.True(recording.Active);
-    recording.RaiseEnded();
-    await Task.Delay(50);
-    Assert.Equal(0, recording.StopCalls);
-    Assert.True(recording.Active);
-
-    // A batch recording is never stopped by a live-stream end.
-    await coordinator.CancelRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    await coordinator.StartRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    recording.Active = false;
-    recording.Held = true;
-    recording.RaiseEnded();
-    await Task.Delay(50);
-    Assert.Equal(0, recording.StopCalls);
-}
-
-static async Task WaitUntilAsync(Func<bool> condition)
-{
-    var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-    while (!condition())
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control, new("F9"))),
+    };
+    void Live(string expected, PushToTalkMode mode)
     {
-        if (DateTime.UtcNow > deadline) throw new InvalidOperationException("Timed out waiting for the condition.");
-        await Task.Delay(10);
+        Assert.Equal(expected, string.Join(',', shortcuts.Current.Select(item => item.Name)));
+        Assert.Equal(mode, pushToTalk.Configuration.Mode);
     }
+    const string All = "toggle-transcription,cancel-transcription,change-mode";
+    Assert.Success(coordinator.ConfigureAndStart(original));
+
+    // A push-to-talk recording whose key is still down gets its release: nothing would hear it later.
+    pushToTalk.Press();
+    Assert.Equal(1, recording.StartCalls);
+    coordinator.SetPaused(true);
+    Assert.Equal(1, recording.StopCalls);
+    Live("", PushToTalkMode.Disabled);
+
+    // A recording from the button must not bring Escape or the rest back while paused.
+    await coordinator.StartRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+    coordinator.SetPaused(false);
+    Live(All + ",session-cancel-transcription", PushToTalkMode.CustomShortcut);
+    coordinator.SetPaused(true);
+    await coordinator.StopRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+
+    // A push-to-talk press ignored during another recording must not end that recording later.
+    coordinator.SetPaused(false);
+    await coordinator.StartRecordingAsync();
+    var stops = recording.StopCalls;
+    pushToTalk.Press();
+    coordinator.SetPaused(true);
+    Assert.Equal(stops, recording.StopCalls);
+    await coordinator.StopRecordingAsync();
+    Live("", PushToTalkMode.Disabled);
+
+    // A chord recorded meanwhile is still refused when the desktop refuses it, and goes live on resume.
+    shortcuts.FailNextName = "toggle-transcription";
+    Assert.True(coordinator.ConfigureAndStart(original).IsFailure);
+    Live("", PushToTalkMode.Disabled);
+    var changed = new GlobalShortcut(ShortcutModifiers.Control, new("F10"));
+    Assert.Success(coordinator.ConfigureAndStart(original with { ToggleShortcut = changed }));
+    Live("", PushToTalkMode.Disabled);
+    coordinator.SetPaused(false);
+    Live(All, PushToTalkMode.CustomShortcut);
+    Assert.Equal(changed, shortcuts.Current[0].Shortcut);
+    Assert.Equal(0, failures.Count);
+
+    // Another program took a chord meanwhile: say so.
+    coordinator.SetPaused(true);
+    shortcuts.FailNextName = "toggle-transcription";
+    coordinator.SetPaused(false);
+    Assert.Equal("shortcut.conflict", string.Join(',', failures));
+}
+
+static Task InteractionKeepShortcutsWhileHeld()
+{
+    var keys = new FakeGlobalShortcutService(); var scheduler = new FakePushToTalkScheduler();
+    using var monitor = new LinuxPushToTalkMonitor(keys, scheduler);
+    var pressed = 0; var released = 0;
+    monitor.Pressed += (_, _) => pressed++; monitor.Released += (_, _) => released++;
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), monitor, new FakeInteractionTextInjection(),
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.Modifier, ModifierSide.LeftAlt),
+    }));
+    keys.Emit("push-to-talk", true); scheduler.Advance(TimeSpan.FromMilliseconds(250));
+    Assert.Equal(1, pressed);
+
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    Assert.Equal(1, released);
+
+    // The new lock value counts from the next press: a quick double tap now stays on.
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(1500));
+    Assert.Equal(2, pressed); Assert.Equal(1, released);
+    return Task.CompletedTask;
 }
 
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
@@ -4637,6 +4838,96 @@ static Task InteractionX11Rollback()
         string.Join(',', originalGrabs.Select(value => $"{value.Keycode}:{value.Modifiers}")),
         string.Join(',', connection.Grabs.Select(value => $"{value.Keycode}:{value.Modifiers}")));
     return Task.CompletedTask;
+}
+
+static async Task<TimeSpan> RestoreDelayOfNextStop(
+    LinuxInteractionCoordinator coordinator, FakeInteractionTextInjection injection)
+{
+    var before = injection.ScheduledRestoreDelays.Count;
+    await coordinator.StartRecordingAsync();
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(before + 1, injection.ScheduledRestoreDelays.Count);
+    return injection.ScheduledRestoreDelays[^1];
+}
+
+// #3340: without keyboard access nothing starts, and recording still works from the tray.
+static async Task RestoreDelayWithoutShortcuts()
+{
+    var shortcuts = new FakeInteractionShortcutService
+    {
+        StartResult = PlatformResult.Failure("shortcut_permission_denied", "denied"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    foreach (var seconds in new[] { 15, 30 })
+    {
+        Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+        {
+            ClipboardRestoreDelay = TimeSpan.FromSeconds(seconds),
+        }).IsFailure);
+        Assert.Equal(TimeSpan.FromSeconds(seconds), await RestoreDelayOfNextStop(coordinator, injection));
+    }
+
+    // The window sets the delay on its own when a saved shortcut cannot even be parsed.
+    coordinator.SetClipboardRestoreDelay(TimeSpan.FromSeconds(45));
+    Assert.Equal(TimeSpan.FromSeconds(45), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayWithoutPushToTalk()
+{
+    var pushToTalk = new FakeInteractionPushToTalk
+    {
+        StartResult = PlatformResult.Failure("push_to_talk.failed", "failed"),
+    };
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), pushToTalk, injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(15),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(15), await RestoreDelayOfNextStop(coordinator, injection));
+}
+
+static async Task RestoreDelayAfterRejectedConfiguration()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection,
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    var original = InteractionConfiguration();
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    Assert.Equal(original.ClipboardRestoreDelay, await RestoreDelayOfNextStop(coordinator, injection));
+
+    // The desktop refuses a shortcut: the old shortcuts come back, the new delay stays.
+    shortcuts.FailNextName = LinuxInteractionCoordinator.ToggleActionName;
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ToggleShortcut = new(ShortcutModifiers.Control, new("F8")),
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(20),
+    }).IsFailure);
+    Assert.Equal(original.ToggleShortcut!,
+        shortcuts.Current.Single(item => item.Name == LinuxInteractionCoordinator.ToggleActionName).Shortcut);
+    Assert.Equal(TimeSpan.FromSeconds(20), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // Two actions share a shortcut: refused before anything is registered.
+    Assert.True(coordinator.ConfigureAndStart(original with
+    {
+        ChangeModeShortcut = original.ToggleShortcut,
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(25),
+    }).IsFailure);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
+
+    // A negative delay is refused and changes nothing.
+    Assert.Equal("interaction.restore_delay_invalid", coordinator.ConfigureAndStart(original with
+    {
+        ClipboardRestoreDelay = TimeSpan.FromSeconds(-1),
+    }).Error!.Code);
+    Assert.Equal(TimeSpan.FromSeconds(25), await RestoreDelayOfNextStop(coordinator, injection));
 }
 
 static async Task SessionCancelLifecycle()
@@ -4767,17 +5058,6 @@ static async Task InteractionDurationLimitStopsOnce()
     Assert.Equal("interaction.recording_duration_limit_reached", errors.Single().Code);
     scheduler.Advance(TimeSpan.FromMinutes(1));
     Assert.Equal(1, recording.StopCalls);
-
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StartStreamingAsync();
-    scheduler.Advance(TimeSpan.FromMilliseconds(25));
-    Assert.Equal(2, recording.StopCalls);
-    Assert.Equal(2, errors.Count);
-    Assert.Equal("interaction.streaming_duration_limit_reached", errors[1].Code);
 }
 
 static async Task InteractionDurationLimitManualCompletion()
@@ -5094,7 +5374,7 @@ static async Task UiDispatcherCancellation()
     context.RunOne(); Assert.True(!reached);
 }
 
-static LinuxTextInjectionService NewInjection(FakeClipboard clipboard, IUInputPasteBackend uinput,
+static LinuxTextInjectionService NewInjection(ILinuxClipboardBackend clipboard, IUInputPasteBackend uinput,
     ISecureFieldGuard? guard = null, ICapturedTargetService? targets = null) =>
     new(clipboard, uinput, guard ?? new FakeSecureFieldGuard(SecureFieldState.NotSecure),
         targets ?? new FakeTargetService(TargetFocusState.Ready, TargetFocusState.Ready));
@@ -5322,13 +5602,16 @@ sealed class FakeRecordSession(byte[] bytes) : IPulseAudioRecordSession
     private bool _read;
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public List<int> BufferLengths { get; } = [];
+    public bool FailAfterFirstRead { get; init; }
     public PlatformResult<int> Read(byte[] buffer)
     {
         BufferLengths.Add(buffer.Length);
         if (_read)
         {
             Completed.TrySetResult();
-            return PlatformResult<int>.Success(0);
+            return FailAfterFirstRead
+                ? PlatformResult<int>.Failure("pulse_read_failed", "expected")
+                : PlatformResult<int>.Success(0);
         }
         _read = true;
         bytes.CopyTo(buffer, 0);
@@ -5506,14 +5789,92 @@ sealed class FakeNativeClipboardOwner : INativeClipboardOwner
 {
     public bool IsAvailable => true;
     public ClipboardSnapshot? Owned { get; private set; }
+    public Action<ClipboardSnapshot>? OnOwn { get; init; }
     public void Clear() => Owned = null;
     public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Owned = snapshot;
+        OnOwn?.Invoke(snapshot);
         return ValueTask.FromResult(PlatformResult.Success());
     }
     public void Dispose() { }
+}
+
+/// <summary>
+/// The clipboard as Hyprland shows it to wl-paste (#3341). A native Wayland copy is served under
+/// its own names. For a selection an X11 owner holds it follows Hyprland's XDataSource.cpp:
+/// UTF8_STRING and TEXT are listed under the MIME names, text/plain is always read from TEXT and
+/// text/plain;charset=utf-8 from UTF8_STRING, and a target the owner lacks reads as empty with exit 0.
+/// </summary>
+sealed class FakeHyprlandClipboard : INativeClipboardOwner
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("hw-hyprland-");
+    private readonly string _paste;
+
+    public FakeHyprlandClipboard()
+    {
+        _paste = Script("paste", """
+            case "$1" in --list-types) cat "$d/types"; exit 0;; esac
+            type="$3"
+            if [ -e "$d/x11" ]; then
+              case "$type" in
+                "text/plain") type=TEXT;;
+                "text/plain;charset=utf-8") type=UTF8_STRING;;
+              esac
+            fi
+            file="$d/data/$(printf %s "$type" | tr / _)"
+            if [ -e "$file" ]; then cat "$file"; fi
+            """);
+        var copy = Script("copy", """
+            rm -rf "$d/data" "$d/x11"; mkdir "$d/data"; : > "$d/types"
+            cat > "$d/text"
+            for type in "text/plain" "text/plain;charset=utf-8" TEXT STRING UTF8_STRING; do
+              printf '%s\n' "$type" >> "$d/types"
+              cp "$d/text" "$d/data/$(printf %s "$type" | tr / _)"
+            done
+            """);
+        Backend = new CommandClipboardBackend(copy, _paste, true, this);
+    }
+
+    public CommandClipboardBackend Backend { get; }
+    public bool IsAvailable => true;
+    public int OfferedCount => File.ReadAllLines(Path.Combine(_directory.FullName, "types")).Length;
+
+    public void UserCopy(Dictionary<string, byte[]> formats) => Publish(formats, x11: false);
+
+    public ValueTask<PlatformResult> OwnAsync(ClipboardSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        Publish(snapshot.Formats, x11: true);
+        return ValueTask.FromResult(PlatformResult.Success());
+    }
+
+    public async Task<byte[]> PasteAsync(string format) => (await ExternalProcessRunner.RunAsync(_paste,
+        ["--no-newline", "--type", format], null, CancellationToken.None)).Output;
+    public async Task<string> PasteTextAsync(string format) =>
+        System.Text.Encoding.UTF8.GetString(await PasteAsync(format));
+
+    private void Publish(IReadOnlyDictionary<string, byte[]> formats, bool x11)
+    {
+        var data = Path.Combine(_directory.FullName, "data");
+        if (Directory.Exists(data)) Directory.Delete(data, true);
+        Directory.CreateDirectory(data);
+        foreach (var (format, value) in formats) File.WriteAllBytes(Path.Combine(data, format.Replace('/', '_')), value);
+        File.WriteAllLines(Path.Combine(_directory.FullName, "types"), formats.Keys.Select(format => !x11 ? format
+            : format switch { "UTF8_STRING" => "text/plain;charset=utf-8", "TEXT" => "text/plain", _ => format }));
+        var marker = Path.Combine(_directory.FullName, "x11");
+        if (x11) File.WriteAllText(marker, ""); else File.Delete(marker);
+    }
+
+    private string Script(string name, string body)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        File.WriteAllText(path, $"#!/bin/sh\nd='{_directory.FullName}'\n{body}\n");
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return path;
+    }
+
+    public void Dispose() { if (_directory.Exists) try { _directory.Delete(true); } catch (DirectoryNotFoundException) { } }
 }
 
 sealed record DesktopCommandCall(string Executable, IReadOnlyList<string> Arguments, byte[]? Input, TimeSpan Timeout);
@@ -5605,9 +5966,10 @@ sealed class FakeInteractionShortcutService : IGlobalShortcutService
     public string? FailNextName { get; set; }
     public Action<IReadOnlyCollection<NamedShortcut>>? Registering { get; set; }
     public int StartCalls { get; private set; }
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutPressed;
     public event EventHandler<ShortcutTriggeredEventArgs>? ShortcutReleased;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public IReadOnlyDictionary<string, PlatformResult> RegisterShortcuts(IReadOnlyCollection<NamedShortcut> shortcuts)
     {
         var snapshot = shortcuts.ToArray();
@@ -5643,13 +6005,19 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
 {
     public int StartCalls { get; private set; }
     public PushToTalkConfiguration Configuration { get; private set; } = new(PushToTalkMode.Disabled);
-    public event EventHandler? Pressed { add { } remove { } }
-    public event EventHandler? Released { add { } remove { } }
-    public event EventHandler? Interfered { add { } remove { } }
+    public int ResetToIdleCalls { get; private set; }
+    public event EventHandler? Pressed;
+    public event EventHandler? Released;
+    public event EventHandler? Interfered;
+    public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
+    public void Release() => Released?.Invoke(this, EventArgs.Empty);
+    public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
-    public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
+    public void SetDoublePressLock(bool enabled) => Configuration = Configuration with { DoublePressLock = enabled };
+    public PlatformResult StartResult { get; set; } = PlatformResult.Success();
+    public PlatformResult Start() { StartCalls++; return StartResult; }
     public void Reset() { }
-    public void ResetToIdle() { }
+    public void ResetToIdle() => ResetToIdleCalls++;
     public void Dispose() { }
 }
 
@@ -5657,12 +6025,8 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
 {
     public bool Active { get; set; }
     public bool IsActive => Active;
-    public bool Streaming { get; set; }
-    public bool IsStreaming => Streaming;
-    public bool Held { get; set; }
-    public bool HasOpenSession => Active || Held;
-    /// <summary>A streaming start succeeds but the worker is already gone, leaving the stream held.</summary>
-    public bool WorkerEndsOnStart { get; set; }
+    public bool Processing { get; set; }
+    public bool IsProcessing => Active && Processing;
     public int StartCalls { get; private set; }
     public int StopCalls { get; private set; }
     public int CancelCalls { get; private set; }
@@ -5673,45 +6037,19 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
     public ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); Streaming = kind == InteractionRecordingKind.Streaming; Active = StartResult.IsSuccess && !WorkerEndsOnStart; Held = StartResult.IsSuccess && WorkerEndsOnStart && Streaming; return ValueTask.FromResult(StartResult); }
+    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); Active = StartResult.IsSuccess; return ValueTask.FromResult(StartResult); }
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; Active = false; Held = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success())); }
+    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; Active = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success())); }
     public ValueTask CancelAsync(CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); CancelCalls++; Active = false; Held = false; return ValueTask.CompletedTask; }
+    { cancellationToken.ThrowIfCancellationRequested(); CancelCalls++; Active = false; return ValueTask.CompletedTask; }
     public ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         CancelRequestCalls++;
         if (DeferCancelRequest) return ValueTask.FromResult(false);
-        CancelCalls++; Active = false; Held = false;
+        CancelCalls++; Active = false;
         return ValueTask.FromResult(true);
     }
-}
-
-sealed class BlockingInteractionRecordingSession : IInteractionRecordingSession
-{
-    public bool IsActive => false;
-    public List<InteractionRecordingKind> StartKinds { get; } = [];
-    public TaskCompletionSource StreamingStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public TaskCompletionSource StreamingCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public async ValueTask<PlatformResult> StartAsync(
-        InteractionRecordingKind kind,
-        CancellationToken cancellationToken = default)
-    {
-        StartKinds.Add(kind);
-        if (kind == InteractionRecordingKind.Batch) return PlatformResult.Success();
-        StreamingStarted.TrySetResult();
-        try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            StreamingCancelled.TrySetResult();
-            throw;
-        }
-        return PlatformResult.Success();
-    }
-    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success()));
-    public ValueTask CancelAsync(CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 }
 
 sealed class FakeInteractionDurationScheduler : IInteractionDurationScheduler
@@ -5751,12 +6089,13 @@ sealed class FakeInteractionTextInjection : ITextInjectionService
 {
     public int EndSessionCalls { get; private set; }
     public int RestoreClipboardImmediatelyCalls { get; private set; }
+    public List<TimeSpan> ScheduledRestoreDelays { get; } = [];
     public bool IsCapturedTargetAvailable => true;
     public void CaptureTarget() { }
     public void StartSession() { }
     public void EndSession() => EndSessionCalls++;
     public void CancelPendingClipboardRestore() { }
-    public void ScheduleClipboardRestore(TimeSpan delay) { }
+    public void ScheduleClipboardRestore(TimeSpan delay) => ScheduledRestoreDelays.Add(delay);
     public ValueTask<PlatformResult> RestoreClipboardImmediatelyAsync(CancellationToken cancellationToken = default)
     { cancellationToken.ThrowIfCancellationRequested(); RestoreClipboardImmediatelyCalls++; return ValueTask.FromResult(PlatformResult.Success()); }
     public ValueTask<PlatformResult> CopyToClipboardAsync(string text, CancellationToken cancellationToken = default)
@@ -5928,56 +6267,6 @@ static class Assert
         catch (T) { return; }
         throw new InvalidOperationException($"Expected {typeof(T).Name}.");
     }
-}
-
-/// <summary>#2250: a live-stream session whose worker can end by itself, as the provider closing it.</summary>
-sealed class SelfEndingInteractionRecordingSession : IInteractionRecordingSession
-{
-    public bool Active { get; set; }
-    public bool IsActive => Active;
-    public bool Streaming { get; set; }
-    public bool IsStreaming => Streaming;
-    public bool Held { get; set; }
-    public bool HasOpenSession => Active || Held;
-    public int StopCalls { get; private set; }
-    public event EventHandler? LiveSessionEnded;
-    public ValueTask<PlatformResult> StartAsync(
-        InteractionRecordingKind kind,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Streaming = kind == InteractionRecordingKind.Streaming;
-        Active = true;
-        return ValueTask.FromResult(PlatformResult.Success());
-    }
-    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        StopCalls++;
-        var failed = Held && !Active;
-        Active = false;
-        Held = false;
-        Streaming = false;
-        return ValueTask.FromResult(new InteractionStopOutcome(failed
-            ? PlatformResult.Failure("streaming.transcription_failed", "The streaming provider closed the session unexpectedly.")
-            : PlatformResult.Success()));
-    }
-    public ValueTask CancelAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Active = false;
-        Held = false;
-        Streaming = false;
-        return ValueTask.CompletedTask;
-    }
-    /// <summary>The worker ends: the stream is held, no longer active, and says so.</summary>
-    public void EndWorker()
-    {
-        Active = false;
-        Held = true;
-        RaiseEnded();
-    }
-    public void RaiseEnded() => LiveSessionEnded?.Invoke(this, EventArgs.Empty);
 }
 
 sealed class ModeProbe : IAsyncDisposable

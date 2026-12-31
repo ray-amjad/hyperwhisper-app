@@ -34,8 +34,6 @@ enum MainActorUIProperty: String, CaseIterable {
     case showRecordingDialog = "show_recording_dialog"
     case showCancelConfirmation = "show_cancel_confirmation"
     case showOnboarding = "show_onboarding"
-    case streamingConnectionState = "streaming_connection_state"
-    case showStreamingPreview = "show_streaming_preview"
 }
 
 enum MainActorUIState: String, CaseIterable {
@@ -43,7 +41,6 @@ enum MainActorUIState: String, CaseIterable {
     case modes
     case vocabulary
     case modelLibrary = "model_library"
-    case streaming
     case history
     case settings
     case idle
@@ -53,11 +50,6 @@ enum MainActorUIState: String, CaseIterable {
     case postProcessing = "post_processing"
     case complete
     case error
-    case warmingUp = "warming_up"
-    case connecting
-    case ready
-    case reconnecting
-    case disconnecting
     case booleanTrue = "true"
     case booleanFalse = "false"
 }
@@ -69,7 +61,6 @@ extension NavigationItem {
         case .modes: return .modes
         case .vocabulary: return .vocabulary
         case .modelLibrary: return .modelLibrary
-        case .streaming: return .streaming
         case .history: return .history
         case .settings: return .settings
         }
@@ -85,21 +76,6 @@ extension RecordingState {
         case .transcribing: return .transcribing
         case .postProcessing: return .postProcessing
         case .complete: return .complete
-        case .error: return .error
-        }
-    }
-}
-
-extension StreamingConnectionState {
-    var mainActorUIState: MainActorUIState {
-        switch self {
-        case .idle: return .idle
-        case .warmingUp: return .warmingUp
-        case .connecting: return .connecting
-        case .ready: return .ready
-        case .streaming: return .streaming
-        case .reconnecting: return .reconnecting
-        case .disconnecting: return .disconnecting
         case .error: return .error
         }
     }

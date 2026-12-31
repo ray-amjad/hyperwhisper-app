@@ -1,11 +1,11 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import RotateAccountKeyView, { deleteRefusal } from "./RotateAccountKeyView";
 import { useKeyAction } from "./use-key-action";
 
-import { api } from "@/lib/trpc/client";
+import { ApiError } from "@/src/lib/api/errors";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 interface DeleteAccountKeyControlProps {
   license: { id: string; key: string };
@@ -55,7 +55,7 @@ export default function DeleteAccountKeyControl({
   onNotice,
 }: DeleteAccountKeyControlProps) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const utils = useQueryClient();
   const { phase, setPhase, error, onRefusal, viewHandlers } = useKeyAction({
     email,
     emailProven,
@@ -63,19 +63,20 @@ export default function DeleteAccountKeyControl({
     linkSentKey: "deleteLinkSent",
   });
 
-  const remove = api.customer.deleteAccountKey.useMutation({
+  const remove = useMutation({
+    mutationFn: customer.deleteAccountKey,
     onSuccess: (data) => {
-      utils.customer.licensesWithCredits.setData(undefined, (prev) =>
+      utils.setQueryData(customer.licensesWithCredits().queryKey, (prev) =>
         prev
           ? { ...prev, licenses: prev.licenses.filter((l) => l.id !== data.id) }
           : prev,
       );
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
       setPhase("idle");
       onDeleted({ cloudCleared: data.cloudCleared });
     },
     onError: (err) => {
-      onRefusal(deleteRefusal(err.data?.code));
+      onRefusal(deleteRefusal(err instanceof ApiError ? err.code : undefined));
     },
   });
 

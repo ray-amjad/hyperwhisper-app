@@ -109,8 +109,6 @@ public sealed partial class ApplicationBackupService(
         linuxSettings["cancelShortcutKey"] = _settings.Get("cancelShortcutKey", "Escape");
         linuxSettings["changeModeShortcutModifiers"] = _settings.Get("changeModeShortcutModifiers", "Control, Shift");
         linuxSettings["changeModeShortcutKey"] = _settings.Get("changeModeShortcutKey", "Period");
-        linuxSettings["streamingShortcutModifiers"] = _settings.Get("streamingShortcutModifiers", "Control, Shift");
-        linuxSettings["streamingShortcutKey"] = _settings.Get("streamingShortcutKey", "Space");
         linuxSettings["pushToTalkMode"] = _settings.Get("pushToTalkMode", "Disabled");
         linuxSettings["pushToTalkModifier"] = _settings.Get("pushToTalkModifier", "LeftAlt");
         linuxSettings["pushToTalkShortcutModifiers"] = _settings.Get("pushToTalkShortcutModifiers", "None");
@@ -134,6 +132,12 @@ public sealed partial class ApplicationBackupService(
         if (source[key] is not null) _settings.Set(key, source[key]!.GetValue<T>());
     }
 
+    // By value (#2945): GetValue<int> throws on `14.0`, and that rejects the whole restore.
+    private void CopyIntegerSetting(JsonObject source, string key)
+    {
+        if (source[key] is not null) _settings.Set(key, Int(source, key));
+    }
+
     /// <summary>
     /// Builds the universal-v2 shared <c>settings</c> block from the live settings
     /// store, through the shared core's Linux settings adapter
@@ -153,9 +157,16 @@ public sealed partial class ApplicationBackupService(
     private JsonObject BuildSharedSettings()
     {
         var nativeJson = JsonSerializer.Serialize(_settings.Snapshot(), SerializerOptions);
-        return JsonNode.Parse(SharedCoreBridge.LinuxSettingsToUniversal(nativeJson)) as JsonObject
+        var shared = JsonNode.Parse(SharedCoreBridge.LinuxSettingsToUniversal(nativeJson)) as JsonObject
             ?? new JsonObject();
+        // Streaming mode was removed. The core still has a Linux row for the block and fills it with
+        // its defaults, so it is dropped here: new exports carry no streaming settings at all.
+        shared.Remove(RetiredStreamingCategory);
+        return shared;
     }
+
+    /// <summary>The universal settings category of the removed streaming mode.</summary>
+    private const string RetiredStreamingCategory = "streaming";
 
     // The universal settings the schema types "integer" (shared-backup/hyperwhisper-backup.schema.json).
     private static readonly string[] IntegerSettingKeys = ["advanced.maxRecordingDuration", "advanced.typingSpeedWPM"];
@@ -188,9 +199,15 @@ public sealed partial class ApplicationBackupService(
     /// </remarks>
     private void ApplySharedSettings(JsonObject settings)
     {
+        // An older backup may carry the removed streaming block: it is skipped, not applied, and
+        // the import goes on. Any native key the core still maps from it is dropped as well.
+        var withoutStreaming = settings.DeepClone().AsObject();
+        withoutStreaming.Remove(RetiredStreamingCategory);
         var fromCore = JsonNode.Parse(
-            SharedCoreBridge.UniversalSettingsToLinuxSettings(settings.ToJsonString())) as JsonObject
+            SharedCoreBridge.UniversalSettingsToLinuxSettings(withoutStreaming.ToJsonString())) as JsonObject
             ?? new JsonObject();
+        foreach (var key in PortableApplication.ViewModels.SettingsViewModel.RetiredStreamingSettingKeys)
+            fromCore.Remove(key);
         // The core copies these schema integers raw, so a valid `60.0` would be stored as a double
         // and every later Get<int> of it would throw (#2115). Store the whole number instead.
         // A value no Int32 read accepts (3000000000, 2.5) is dropped, so the live value stays:

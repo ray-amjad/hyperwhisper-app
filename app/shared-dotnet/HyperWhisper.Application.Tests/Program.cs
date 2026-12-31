@@ -33,10 +33,13 @@ try
     await RunTranscriptionWorkflowTestsAsync(root);
     MicrophoneSelectionTests.Run();
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
+    await CompletionSignalTests.RunAsync(Path.Combine(root, "completion-signal"));
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
+    await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
+    await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
@@ -45,6 +48,10 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    await CompletedAudioRetentionTests.RunAsync(Path.Combine(root, "completed-audio"));
+    await FullDiskTests.RunAsync(Path.Combine(root, "full-disk"));
+    RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
+    RunInvalidShortcutSaveTests(Path.Combine(root, "invalid-shortcut-save"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
     await freshDatabase.InitializeAsync();
@@ -67,7 +74,7 @@ try
     await using (var context = database.CreateContext())
     {
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        Assert(applied.Count() == 17, $"expected all 17 EF migrations, got {applied.Count()}");
+        Assert(applied.Count() == 18, $"expected all 18 EF migrations, got {applied.Count()}");
         Assert(await context.Database.CanConnectAsync(), "SQLite database is not connectable");
     }
 
@@ -94,6 +101,8 @@ try
     await RunLocalEngineVocabularyOnceTestsAsync(Path.Combine(root, "local-vocabulary-once"));
     await RunFileTranscriptionDurationTestsAsync(Path.Combine(root, "file-duration"));
     await RunVocabularyDuplicateTestsAsync(Path.Combine(root, "vocabulary-duplicate"));
+    RunUiStatusFailureEventTests();
+    await RunVocabularyDeleteEditedRowTestsAsync(Path.Combine(root, "vocabulary-delete-edited"));
     await VocabularyTransferTests.RunAsync(Path.Combine(root, "vocabulary-transfer"));
 
     var history = new HistoryRepository(database);
@@ -240,8 +249,7 @@ try
     Assert(outputSettings.ToggleShortcutModifiers == "Control, Alt"
         && outputSettings.ToggleShortcutKey == string.Empty
         && outputSettings.CancelShortcutKey == "Escape"
-        && outputSettings.ChangeModeShortcutKey == "Period"
-        && outputSettings.StreamingShortcutKey == "Space",
+        && outputSettings.ChangeModeShortcutKey == "Period",
         "shortcut reset did not restore Linux parity defaults");
     outputSettings.Save();
     Assert(!outputSettings.Status.HasError
@@ -344,10 +352,14 @@ try
     var exportedLinuxSettings = JsonNode.Parse(exported)!["platformExtensions"]!["linux"]!["settings"]!;
     Assert(exportedLinuxSettings["cancelShortcutKey"]!.GetValue<string>() == "Escape"
         && exportedLinuxSettings["changeModeShortcutKey"]!.GetValue<string>() == "Period"
-        && exportedLinuxSettings["streamingShortcutKey"]!.GetValue<string>() == "Space"
         && exportedLinuxSettings["soundEffectsVolume"]!.GetValue<double>() == 0.375d
         && !exported.Contains("selectedModeId", StringComparison.Ordinal),
         "Linux backup did not map shortcut settings or exported device-local mode selection");
+    // Streaming mode was removed: a new export carries no streaming block and no streaming shortcut.
+    Assert(JsonNode.Parse(exported)!["settings"]!["streaming"] is null
+        && exportedLinuxSettings["streamingShortcutKey"] is null
+        && exportedLinuxSettings["streamingShortcutModifiers"] is null,
+        "a new Linux backup still exported the removed streaming settings");
     Assert(!exported.Contains("apiKeys", StringComparison.Ordinal), "backup exported an API-key container without explicit opt-in");
     // #2153: an export with plaintext API keys is owner-only (0600), new file or overwrite.
     if (!OperatingSystem.IsWindows())
@@ -425,6 +437,19 @@ try
             $"a backup with typingSpeedWPM {outOfRange} was refused: {outOfRangeImport.Error?.Code} {outOfRangeImport.Error?.Message}");
         Assert(reloadedSettings.Get<int>("advanced.typingSpeedWPM") == 61,
             $"typingSpeedWPM {outOfRange} replaced the live value 61 instead of being dropped");
+    }
+    // #2945: the integers of the Linux slice are read by value too; a fraction is still refused.
+    foreach (var (key, raw, whole) in new[] { ("autoDeleteDaysOld", "14.0", 14), ("localApiPort", "51672.0", 51672) })
+    {
+        var wholeFloatSlice = JsonNode.Parse(exported)!.AsObject();
+        wholeFloatSlice["platformExtensions"]!["linux"]!["settings"]![key] = JsonNode.Parse(raw);
+        var wholeFloatSliceImport = await backupService.ImportAsync(wholeFloatSlice.ToJsonString());
+        Assert(wholeFloatSliceImport.IsSuccess,
+            $"a backup with Linux {key} {raw} was refused: {wholeFloatSliceImport.Error?.Code} {wholeFloatSliceImport.Error?.Message}");
+        Assert(reloadedSettings.Get<int>(key) == whole, $"Linux {key} {raw} was not stored as the integer {whole}");
+        wholeFloatSlice["platformExtensions"]!["linux"]!["settings"]![key] = JsonNode.Parse("14.5");
+        Assert((await backupService.ImportAsync(wholeFloatSlice.ToJsonString())).Error?.Code == "backup.invalid_settings",
+            $"a fractional Linux {key} 14.5 was accepted");
     }
     var fractionalSortOrder = JsonNode.Parse(exported)!.AsObject();
     fractionalSortOrder["vocabulary"]!.AsArray()[0]!["sortOrder"] = JsonNode.Parse("1.5");
@@ -1576,6 +1601,8 @@ try
         settings);
     await failingHome.RefreshAsync();
     Assert(failingHome.Status.ErrorCode == "home.refresh_failed", "repository failure was reported as success");
+    await failingHome.RefreshGettingStartedAsync();
+    Assert(!failingHome.ShowGettingStarted, "a failed first read showed every Getting Started step as undone (#638)");
 
     var statisticsRoot = Path.Combine(root, "home-statistics");
     var statisticsPaths = new TestPaths(statisticsRoot);
@@ -1619,16 +1646,60 @@ try
         && reloadedStatisticsSettings.Get("advanced.typingSpeedWPM", 0) == 80,
         "home typing speed did not persist");
 
-    // #2546: the Linux Start Recording card marks its step complete after every successful start.
-    // A second start must leave it ticked (it used to toggle it off) and keep the saved setting.
-    statisticsHome.CompleteGettingStartedStep("recording");
-    statisticsHome.CompleteGettingStartedStep("recording");
-    var reloadedGettingStartedSettings = new PortableSettingsService(
-        statisticsFiles, Path.Combine(statisticsRoot, "settings.json"));
-    Assert(statisticsHome.IsRecordingStepComplete
-        && reloadedGettingStartedSettings.Load().IsSuccess
-        && reloadedGettingStartedSettings.Get("GettingStartedCompletedSteps", string.Empty) == "recording",
-        "completing the recording step twice un-ticked it or did not persist it as 'recording'");
+    // #638: every Getting Started tick follows real state, and the section goes once all four are done.
+    // The settings click record of an older version says "all done" and must count for nothing.
+    var stepsPaths = new TestPaths(Path.Combine(root, "getting-started"));
+    var stepsDatabase = new ApplicationDb(stepsPaths);
+    await stepsDatabase.InitializeAsync();
+    var stepsSettings = new PortableSettingsService(new MemoryPrivateFileService(), Path.Combine(root, "getting-started", "settings.json"));
+    stepsSettings.Set("GettingStartedCompletedSteps", "mode,recording,shortcuts,vocabulary");
+    var stepsHistory = new HistoryRepository(stepsDatabase);
+    var stepsVocabulary = new VocabularyRepository(stepsDatabase);
+    var stepsModes = new ModeRepository(stepsDatabase);
+    var customShortcut = false;
+    var stepsHome = new HyperWhisper.PortableApplication.ViewModels.HomeViewModel(
+        stepsHistory, stepsVocabulary, stepsModes,
+        new HomeStatisticsService(new StatisticsTranscriptProvider(stepsDatabase)), stepsSettings,
+        hasCustomShortcut: () => customShortcut);
+    async Task ExpectSteps(string when, bool recording, bool shortcuts, bool mode, bool vocabulary)
+    {
+        await stepsHome.RefreshGettingStartedAsync();
+        var actual = (stepsHome.IsRecordingStepComplete, stepsHome.IsShortcutsStepComplete, stepsHome.IsModeStepComplete,
+            stepsHome.IsVocabularyStepComplete, stepsHome.ShowGettingStarted);
+        var expected = (recording, shortcuts, mode, vocabulary, !(recording && shortcuts && mode && vocabulary));
+        Assert(actual == expected, $"getting started, {when}: {actual}, expected {expected}");
+    }
+    Assert((await stepsModes.ListAsync()).Any(mode => mode.Id == PortableModeDefaults.HyperModeId), "the new profile has no seeded mode");
+    var failedTranscript = new Transcript { Text = "failed", Status = TranscriptStatus.Failed, Date = DateTime.UtcNow };
+    await stepsHistory.AddAsync(failedTranscript);
+    await ExpectSteps("only the seeded mode and a failed recording", false, false, false, false);
+    await stepsHistory.AddAsync(new Transcript { Text = "one", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow });
+    await ExpectSteps("a finished recording", true, false, false, false);
+    customShortcut = true;
+    await ExpectSteps("a changed shortcut", true, true, false, false);
+    await stepsModes.CreateSafelyAsync(new Mode { Name = "Mine" });
+    await ExpectSteps("a mode of the user's own", true, true, true, false);
+    var stepsWord = new VocabularyItem { Word = "HyperWhisper" };
+    await stepsVocabulary.AddAsync(stepsWord);
+    await ExpectSteps("a word", true, true, true, true);
+    await stepsVocabulary.DeleteAsync(stepsWord.Id);
+    await ExpectSteps("the word deleted", true, true, true, false);
+
+    var shortcutSettings = new SettingsViewModel(new PortableSettingsService(new MemoryPrivateFileService(), Path.Combine(root, "getting-started", "shortcuts.json")));
+    Assert(!shortcutSettings.HasCustomShortcut, "the default shortcuts counted as the user's own");
+    foreach (var change in new Action[]
+    {
+        () => shortcutSettings.ToggleShortcutKey = "F9",
+        () => shortcutSettings.CancelShortcutKey = "F10",
+        () => shortcutSettings.ChangeModeShortcutModifiers = "Control, Alt",
+        () => shortcutSettings.PushToTalkMode = "Hold",
+    })
+    {
+        change();
+        Assert(shortcutSettings.HasCustomShortcut, "a changed shortcut did not count as the user's own");
+        shortcutSettings.ResetShortcuts();
+        Assert(!shortcutSettings.HasCustomShortcut, "reset shortcuts still counted as the user's own");
+    }
 
     var diagnosticsDirectory = Path.Combine(root, "about-diagnostics");
     var about = new AboutViewModel(
@@ -1913,6 +1984,129 @@ static async Task RunVocabularyDuplicateTestsAsync(string root)
     page.TransferPath = import;
     await page.ImportAsync();
     Assert(await Rows() == "openai -> Z, Beta -> b, gamma, delta", $"import stopped merging a duplicate into its row (#633 non-goal, #2409): {await Rows()}");
+}
+
+// #1272: an equal failure changes no property, so a toast that must show per failure needs its own event.
+static void RunUiStatusFailureEventTests()
+{
+    var status = new HyperWhisper.PortableApplication.ViewModels.UiStatus();
+    var seen = new List<string>();
+    var changes = 0;
+    status.FailureWritten += (_, _) => seen.Add($"{status.ErrorCode}: {status.Message}");
+    status.Failure("a", "one");
+    status.PropertyChanged += (_, _) => changes++;
+    status.Failure("a", "one");
+    Assert(changes == 0 && seen.SequenceEqual(["a: one", "a: one"]),
+        $"a repeated failure did not raise FailureWritten each time (#1272): {string.Join(", ", seen)}");
+    status.Busy("busy"); status.Success("done"); status.Clear();
+    Assert(seen.Count == 2, "a write that is not a failure raised FailureWritten (#1272)");
+}
+
+// #3066: deleting the row being edited left it selected, so the next save wrote its id back.
+static async Task RunVocabularyDeleteEditedRowTestsAsync(string root)
+{
+    Directory.CreateDirectory(root);
+    var database = new ApplicationDb(new TestPaths(root));
+    await database.InitializeAsync();
+    var repository = new VocabularyRepository(database);
+    var page = new HyperWhisper.PortableApplication.ViewModels.VocabularyViewModel(repository);
+    await repository.AddAsync(new VocabularyItem { Word = "Alpha", SortOrder = 0 });
+    await repository.AddAsync(new VocabularyItem { Word = "Beta", SortOrder = 1 });
+    await page.RefreshAsync();
+    var edited = page.Items.Single(item => item.Word == "Alpha");
+    var other = page.Items.Single(item => item.Word == "Beta");
+
+    page.Selected = edited;
+    page.Word = "Gamma";
+    await page.DeleteAsync(edited);
+    Assert(page.Selected is null && page.Word == "Gamma", $"deleting the edited row kept it selected or dropped the typed word (#3066): '{page.Word}'");
+    await page.SaveAsync();
+    var saved = await repository.ListAsync();
+    Assert(saved.Select(item => item.Word).Order().SequenceEqual(["Beta", "Gamma"]) && saved.All(item => item.Id != edited.Id),
+        $"the save after deleting the edited row brought its id back (#3066): {string.Join(", ", saved.Select(item => item.Word))}");
+
+    // Deleting another row leaves the edit alone.
+    page.Selected = page.Items.Single(item => item.Word == "Gamma");
+    await page.DeleteAsync(page.Items.Single(item => item.Id == other.Id));
+    Assert(page.Selected?.Word == "Gamma", "deleting another row ended the edit (#3066)");
+}
+
+// Streaming mode was removed. A profile that still stores its settings (the Ctrl+Shift+Space
+// hotkey, the provider, the language...) is cleaned once, on the first load, and saved, so the
+// hotkey is freed and the keys never reach an export. A profile without them is not rewritten.
+static void RunRetiredStreamingSettingsTests(string root)
+{
+    var files = new MemoryPrivateFileService();
+    var path = Path.Combine(root, "settings.json");
+    var seeded = new PortableSettingsService(files, path);
+    seeded.Set("language", "de");
+    seeded.Set("streamingShortcutModifiers", "Control, Shift");
+    seeded.Set("streamingShortcutKey", "Space");
+    seeded.Set("streaming.enabled", true);
+    seeded.Set("streaming.provider", "hyperwhisper");
+    seeded.Set("streaming.cloudTier", "deepgramNova3");
+    seeded.Set("streaming.language", "en");
+    seeded.Set("streaming.deepgramModel", "nova-3-general");
+    seeded.Set("streaming.fastFormatting", true);
+    seeded.Set("streaming.shortcut", "Ctrl+Shift+Space");
+    Assert(seeded.Save().IsSuccess, "the legacy streaming profile could not be seeded");
+
+    var settings = new SettingsViewModel(new PortableSettingsService(files, path));
+    settings.Load();
+    Assert(!settings.Status.HasError, $"loading a legacy streaming profile failed: {settings.Status.Message}");
+    var onDisk = new PortableSettingsService(files, path);
+    Assert(onDisk.Load().IsSuccess, "the cleaned profile did not load back");
+    var leftover = onDisk.Snapshot().Keys
+        .Where(key => key.StartsWith("streaming", StringComparison.Ordinal)).ToArray();
+    Assert(leftover.Length == 0, $"retired streaming settings survived the first load: {string.Join(", ", leftover)}");
+    Assert(onDisk.Get("language", "") == "de", "the cleanup dropped a setting that is still in use");
+
+    var cleanPath = Path.Combine(root, "clean-settings.json");
+    var clean = new PortableSettingsService(files, cleanPath);
+    clean.Set("language", "fr");
+    Assert(clean.Save().IsSuccess, "the clean profile could not be seeded");
+    var before = files.ReadAllBytes(cleanPath).Value!;
+    new SettingsViewModel(new PortableSettingsService(files, cleanPath)).Load();
+    Assert(files.ReadAllBytes(cleanPath).Value!.AsSpan().SequenceEqual(before),
+        "loading a profile with no streaming settings rewrote it");
+}
+
+// #2934: every settings change is autosaved through one Save(). A shortcut set it refuses must not
+// take the rest of the page down with it.
+static void RunInvalidShortcutSaveTests(string root)
+{
+    var invalidSets = new (string Name, string Code, Action<SettingsViewModel> Apply)[]
+    {
+        ("push-to-talk on the toggle chord", "settings.shortcut_conflict", settings =>
+        {
+            settings.PushToTalkMode = "CustomShortcut";
+            settings.PushToTalkShortcutModifiers = "Control, Alt";
+        }),
+        ("custom push-to-talk with no chord recorded yet", "settings.shortcut_invalid",
+            settings => settings.PushToTalkMode = "CustomShortcut"),
+        ("cancel on the toggle chord", "settings.shortcut_conflict", settings =>
+        {
+            settings.CancelShortcutModifiers = "Control, Alt";
+            settings.CancelShortcutKey = string.Empty;
+        }),
+    };
+    foreach (var (name, code, apply) in invalidSets)
+    {
+        var files = new MemoryPrivateFileService();
+        var path = Path.Combine(root, "settings.json");
+        var settings = new SettingsViewModel(new PortableSettingsService(files, path));
+        settings.Load();
+        apply(settings);
+        settings.Save();
+        settings.ThemeMode = "dark";
+        settings.Save();
+        Assert(settings.Status.ErrorCode == code, $"{name}: the refused shortcut was not reported ({settings.Status.ErrorCode})");
+        var restarted = new SettingsViewModel(new PortableSettingsService(files, path));
+        restarted.Load();
+        Assert(restarted.ThemeMode == "dark", $"{name}: the theme change was lost on restart (actual {restarted.ThemeMode})");
+        restarted.Save();
+        Assert(!restarted.Status.HasError, $"{name}: a refused shortcut set reached the disk ({restarted.Status.ErrorCode})");
+    }
 }
 
 // #1632: the status bar must not say Ready while the selected mode's local model is missing or
@@ -4160,6 +4354,36 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             $"a mode edited mid-request relabelled the row: {row.TranscriptionRoute}/{row.TranscriptionModelId}");
     }
 
+    // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
+    // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
+    foreach (var (served, isFallback) in new[]
+    {
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
+        ("elevenlabs/scribe_v2", false),
+    })
+    {
+        var servedStore = await CreateStoreAsync(root, $"workflow-served-{isFallback}");
+        var servedAudio = Path.Combine(root, "served.wav");
+        await File.WriteAllBytesAsync(servedAudio, [1]);
+        var servedMode = new Mode
+        {
+            Name = "Served", ProviderType = "cloud", Model = "cloud", CloudProvider = "hyperwhisper",
+            CloudAccuracyTier = "elevenLabs", CloudTranscriptionModel = "scribe_v2", PostProcessingMode = 0,
+        };
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            new CloudTranscript("answered", null, null, served), null, 1)));
+        using var recorder = new FakeRecorder(servedAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, servedStore.History);
+        var result = await workflow.TranscribeFileAsync(servedAudio, new TranscriptionWorkflowRequest("en", SelectedMode: servedMode));
+        var row = (await servedStore.History.ListAsync()).Single();
+        Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
+            $"the row lost the provider that answered: {row.TranscriptionProvider}");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+            $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
+    }
+
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");
     var outputAudio = Path.Combine(root, "speech-output.wav");
     await File.WriteAllBytesAsync(outputAudio, [1]);
@@ -4438,11 +4662,37 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         await workflow.StartRecordingAsync();
         var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest());
         Assert(!result.IsSuccess && result.InjectionOutcome is null
-            && workflow.Snapshot.ErrorCode == "workflow.no_speech",
-            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+            && workflow.Snapshot.ErrorCode == "workflow.no_speech"
+            // The result carries it too: a waiting import can replace the snapshot at once.
+            && result.WorkflowErrorCode == "workflow.no_speech",
+            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}/{result.WorkflowErrorCode}");
         var failed = (await silentStore.History.ListAsync()).Single();
         Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected.",
             "an empty transcript did not leave a no-speech history row");
+    }
+
+    // The cloud client reports the same silence as a NoSpeech failure. Its row and its code must match.
+    var cloudSilentStore = await CreateStoreAsync(root, "workflow-cloud-no-speech");
+    var cloudSilentAudio = Path.Combine(root, "cloud-silent.wav");
+    await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
+    {
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            null, new CloudTranscriptionFailure(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.",
+                CloudTranscriptionProvider.HyperWhisperCloud), 1)));
+        using var recorder = new FakeRecorder(cloudSilentAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, cloudSilentStore.History);
+        workflow.RefreshDevices();
+        await workflow.StartRecordingAsync();
+        var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest(
+            SelectedMode: new Mode { Name = "Cloud", ProviderType = "cloud", CloudProvider = "hyperwhisper" }));
+        Assert(!result.IsSuccess && workflow.Snapshot.ErrorCode == "workflow.no_speech",
+            $"a silent cloud dictation was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+        var failed = (await cloudSilentStore.History.ListAsync()).Single();
+        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected."
+            && failed.TranscriptionProvider == "HyperWhisper Cloud" && File.Exists(cloudSilentAudio),
+            "a silent cloud dictation did not leave a retryable no-speech history row");
     }
 
     var exceptionStore = await CreateStoreAsync(root, "workflow-exception");
@@ -5466,6 +5716,12 @@ file sealed class SwitchableDevices : IAudioInputDeviceService
     public PlatformResult<IReadOnlyList<AudioInputDevice>> GetAvailableDevices() =>
         PlatformResult<IReadOnlyList<AudioInputDevice>>.Success(Available);
     public void Dispose() { }
+}
+
+file sealed class FixedCloud(CloudTranscriptionResult answer) : IBatchCloudTranscriptionClient
+{
+    public Task<CloudTranscriptionResult> TranscribeAsync(
+        CloudTranscriptionRequest request, CancellationToken cancellationToken = default) => Task.FromResult(answer);
 }
 
 file sealed class LanguageRecordingCloud : IBatchCloudTranscriptionClient

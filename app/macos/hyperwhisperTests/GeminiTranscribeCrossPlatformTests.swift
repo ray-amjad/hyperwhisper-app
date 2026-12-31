@@ -232,59 +232,6 @@ struct GeminiTranscribeBackupKeyTests {
     }
 }
 
-// MARK: - F3 (related) · the streaming provider id is the cross-platform one
-
-@Suite("The streaming provider id matches Windows and Linux")
-struct StreamingProviderIdParityTests {
-
-    @Test("Gemini's streaming id is `geminiTranscribe`")
-    func geminiStreamingIdIsTheCrossPlatformSpelling() {
-        // The id travels in `settings.streaming.provider` of the cross-platform
-        // backup, and Windows/Linux already write `geminiTranscribe` (see the
-        // `Tag="geminiTranscribe"` ComboBoxItem in StreamingSettingsPage.xaml).
-        // macOS pinned `streaming: None` on export, so nothing in the wild
-        // carries the old macOS spelling — the format is the constraint, and it
-        // is already decided.
-        #expect(StreamingTranscriptionProvider.gemini.rawValue == "geminiTranscribe")
-
-        // And `gemini` unqualified means the vendor's OTHER product everywhere
-        // else in this app, which is why the id may not be it.
-        #expect(CloudProvider.gemini.rawValue == "gemini")
-        #expect(StreamingTranscriptionProvider.gemini.apiKeyType == .geminiTranscribe)
-    }
-
-    @Test("The pre-release `gemini` value still resolves")
-    func legacyStorageValueStillResolves() {
-        #expect(StreamingTranscriptionProvider.fromStorageValue("geminiTranscribe") == .gemini)
-        #expect(StreamingTranscriptionProvider.fromStorageValue("gemini") == .gemini)
-        #expect(StreamingTranscriptionProvider.fromStorageValue(" gemini ") == .gemini)
-    }
-
-    @Test("No other provider's id moved")
-    func theOtherProviderIdsAreUnchanged() {
-        // A rename here silently unsets the user's streaming provider, because
-        // every read falls back to HyperWhisper Cloud.
-        #expect(StreamingTranscriptionProvider.hyperwhisperCloud.rawValue == "hyperwhisperCloud")
-        #expect(StreamingTranscriptionProvider.deepgram.rawValue == "deepgram")
-        #expect(StreamingTranscriptionProvider.elevenLabs.rawValue == "elevenLabs")
-        #expect(StreamingTranscriptionProvider.openAI.rawValue == "openAI")
-        #expect(StreamingTranscriptionProvider.xai.rawValue == "xai")
-        #expect(StreamingTranscriptionProvider.parakeetLocal.rawValue == "parakeetLocal")
-        #expect(StreamingTranscriptionProvider.nemotronLocal.rawValue == "nemotronLocal")
-
-        for provider in StreamingTranscriptionProvider.allCases {
-            #expect(StreamingTranscriptionProvider.fromStorageValue(provider.rawValue) == provider)
-        }
-    }
-
-    @Test("An unknown or blank value does not resolve")
-    func unknownStreamingValuesDoNotResolve() {
-        for value in [nil, "", "   ", "notAProvider"] as [String?] {
-            #expect(StreamingTranscriptionProvider.fromStorageValue(value) == nil)
-        }
-    }
-}
-
 // MARK: - F8 · a WebSocket-only model must never be a dictation model
 
 @Suite("Live-only cloud models are not selectable for dictation")
@@ -435,14 +382,6 @@ struct LiveOnlyCloudModelTests {
                 ) == sibling.id
             )
         }
-    }
-
-    @Test("The live model is still reachable on the streaming path")
-    func theLiveModelIsNotRemovedFromStreaming() {
-        // The filter is dictation-only. Google's tier must stay in the live
-        // picker, or the fix would delete the feature this PR adds.
-        #expect(CloudAccuracyTier.streamingEligibleTiers.contains(.geminiTranscribe))
-        #expect(CloudAccuracyTier.geminiTranscribe.models.contains(where: { $0.id == Self.liveModelId }))
     }
 }
 

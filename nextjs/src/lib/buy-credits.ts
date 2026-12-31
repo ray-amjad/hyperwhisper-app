@@ -1,13 +1,13 @@
 // Relative, not the `@/` alias: `tests/*.test.ts` imports this module directly
 // under `tsx`, and a sibling import that needs no path mapping cannot break
-// there (`auth-license-key-plugin.ts:6-7` does the same).
+// there.
 import { isRecord } from "./type-guards";
 
 /**
  * The endpoint the dashboard's buy-credits button posts to. It is the same
  * route the public `/credits` form uses, and it answers a refusal with
  * `{ error: "..." }` and a 4xx/5xx status on six separate paths — see
- * `app/api/checkout/credits/route.ts`.
+ * `src/server/http/api/checkout/credits/route.ts`.
  */
 export const BUY_CREDITS_ENDPOINT = "/api/checkout/credits";
 
@@ -81,35 +81,46 @@ export type BuyCreditsFetch = (
 ) => Promise<BuyCreditsResponse>;
 
 /**
- * WHO the credits are for: exactly one of a licence key or an email (#949).
+ * WHO the credits are for: exactly one of an Account Key or an email (#949).
  *
- * The route reads either one (`app/api/checkout/credits/route.ts`): a
- * `licenseKey` tops up that licence's wallet (the dashboard card), an `email`
+ * The route reads either one (`src/server/http/api/checkout/credits/route.ts`): a
+ * `accountKeyId`, the key's row id, tops up that key's wallet (the dashboard
+ * card, which no longer holds the key itself, #2012), an `email`
  * mints a new key and mails it there (the public `/credits` form). A union of
  * two shapes, each of which forbids the other's field, so "both" and "neither"
  * are type errors at every call site rather than a body the route has to
  * guess about.
  *
- * Both values are personal data. Neither may ever reach `reportError`'s
- * properties or a console line — the request body is the only place they go.
+ * An email is personal data. It may never reach `reportError`'s properties or
+ * a console line — the request body is the only place it goes.
  */
 export type BuyCreditsIdentity =
-  | { licenseKey: string; email?: never }
-  | { email: string; licenseKey?: never };
+  | { accountKeyId: string; email?: never }
+  | { email: string; accountKeyId?: never };
 
 /**
  * The exact JSON body the route expects for an identity. Field order is part
- * of the wire contract the tests pin: `{ licenseKey, amount }` for the
- * dashboard, byte-for-byte what it sent before #949, and `{ email, amount }`
- * for the public form.
+ * of the wire contract the tests pin: `{ accountKeyId, licenseKey, amount }`
+ * for the dashboard, and `{ email, amount }` for the public form. A promo
+ * link adds its code last on either path.
+ *
+ * `licenseKey: null` is for a server rolled back to before `accountKeyId`: it
+ * refuses a null key. Without the field it would take the top-up for a guest's
+ * first purchase and could sell the buyer a second wallet (#2081).
  */
-function checkoutBody(identity: BuyCreditsIdentity, amount: number): string {
-  return typeof identity.email === "string"
-    ? JSON.stringify({ email: identity.email, amount })
-    : JSON.stringify({ licenseKey: identity.licenseKey, amount });
+function checkoutBody({
+  email,
+  accountKeyId,
+  amount,
+  code,
+}: BuyCreditsRequest): string {
+  return typeof email === "string"
+    ? JSON.stringify({ email, amount, code })
+    : JSON.stringify({ accountKeyId, licenseKey: null, amount, code });
 }
 
 export type BuyCreditsRequest = BuyCreditsIdentity & {
+  code?: string;
   /** An identity is required HERE. The missing case is the factory's job. */
   amount: number;
   fetchImpl: BuyCreditsFetch;
@@ -147,7 +158,6 @@ export async function buyCreditsAndRedirect(
   request: BuyCreditsRequest,
 ): Promise<boolean> {
   const {
-    amount,
     fetchImpl,
     navigate,
     onError,
@@ -165,7 +175,7 @@ export async function buyCreditsAndRedirect(
     response = await fetchImpl(BUY_CREDITS_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: checkoutBody(request, amount),
+      body: checkoutBody(request),
     });
   } catch (thrown) {
     // Deliberate: the developer still gets the throw itself, which never
@@ -218,7 +228,7 @@ export async function buyCreditsAndRedirect(
   // The server's own `error` string is shown on a 4xx ONLY (#947 review
   // round 2, finding 3).
   //
-  // Read `app/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
+  // Read `src/server/http/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
   // are written for THIS customer about THIS request — "Amount too large",
   // "Invalid license key", "License is revoked", "License has no email
   // associated" — each of them a sentence that tells the customer what to do
@@ -253,8 +263,8 @@ export async function buyCreditsAndRedirect(
   );
 
   // The properties are built HERE so a test can assert on what is NOT in
-  // them. `licenseKey` is a credential (#737, #739) and `email` is personal
-  // data (#949). The PostHog init's `before_send` (#1897) only catches a key
+  // them. `email` is personal data (#949), and a key is a credential
+  // (#737, #739). The PostHog init's `before_send` (#1897) only catches a key
   // in its usual shapes, in top-level string properties, and nothing at all
   // catches an email, so do not rely on it: never add the licence key, the
   // email, the request body, or `data`.
@@ -277,15 +287,15 @@ export type BuyCreditsTier = number | "custom";
 
 /**
  * The factory's identity: the same exactly-one-of as `BuyCreditsIdentity`,
- * except that the licence key is nullable here, and only here. A dashboard
- * customer with no active licence has no wallet to top up, so the handler
+ * except that the key id is nullable here, and only here. A dashboard
+ * customer with no active key has no wallet to top up, so the handler
  * refuses before it touches state. An empty email is refused the same way;
  * the public form validates the address before it ever calls the handler, so
  * that guard is a backstop, not the form's validation.
  */
 export type BuyCreditsHandlerIdentity =
-  | { licenseKey: string | null; email?: never }
-  | { email: string; licenseKey?: never };
+  | { accountKeyId: string | null; email?: never }
+  | { email: string; accountKeyId?: never };
 
 /**
  * The identity to send, or `null` when there is none and the handler must
@@ -299,10 +309,13 @@ function resolveIdentity(
     return identity.email ? { email: identity.email } : null;
   }
 
-  return identity.licenseKey ? { licenseKey: identity.licenseKey } : null;
+  return identity.accountKeyId
+    ? { accountKeyId: identity.accountKeyId }
+    : null;
 }
 
 export type BuyCreditsHandlerRequest = BuyCreditsHandlerIdentity & {
+  code?: string;
   fetchImpl: BuyCreditsFetch;
   navigate: (destination: string) => void;
   reportError: (error: unknown, properties: Record<string, unknown>) => void;
@@ -460,6 +473,7 @@ export function createBuyCreditsHandler(
       navigated = await buyCreditsAndRedirect({
         ...identity,
         amount,
+        code: request.code,
         fetchImpl,
         navigate,
         onError: setError,

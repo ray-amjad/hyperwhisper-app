@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Github } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import { GLASS, SECTION } from "@/components/landing/dusk-pages";
@@ -9,8 +9,8 @@ import { DuskPage, PageHero, delay } from "@/components/landing/DuskPage";
 import Reveal from "@/components/landing/Reveal";
 
 // The /open-source page body (#1059). It reads the `openSource` namespace with
-// useTranslations, which works in a server component and under a
-// NextIntlClientProvider alike, so a test can render it in every locale.
+// useTranslations, which works during server rendering and under a
+// IntlProvider alike, so a test can render it in every locale.
 
 export const GITHUB_URL = "https://github.com/ray-amjad/hyperwhisper-app";
 export const LICENSE_URL =

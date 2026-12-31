@@ -11,14 +11,17 @@ import {
   isExplicitLanguage,
   providerHttpError,
   quotaExhaustedReason,
-  readRequiredJsonString,
+  readJson200,
   readPollJson,
+  readRequiredJsonString,
+  readTranscriptText,
   splitVocabularyTerms,
   upstreamDurationOrNull,
 } from './utils';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import { readUpstreamError } from './upstream-error';
 import type { TranscriptionResult } from './types';
+import { captureProviderEvent } from './test-support';
 import { saveEnv } from '../test-support/env';
 
 describe('computeUploadTimeoutMs (size-scaled audio-upload budget)', () => {
@@ -187,6 +190,25 @@ function fetchThatRejectsOnAbort(rejection: () => Error) {
 }
 
 describe('fetchWithTimeout', () => {
+  test.each([['answers', false], ['throws', true]])('lets go of a serialized upload once the fetch %s', async (_, fails) => {
+    const body = new Blob(['a large multipart body']);
+    const init: Parameters<typeof fetchWithTimeout>[2] = { method: 'POST', body };
+    let sentInit: RequestInit | undefined;
+    let sentBody: unknown;
+    globalThis.fetch = mock(async (_url: string, requestInit: RequestInit) => {
+      sentInit = requestInit;
+      sentBody = requestInit.body;
+      if (fails) throw new Error('reset');
+      return new Response('down', { status: 503 });
+    }) as unknown as typeof fetch;
+
+    await fetchWithTimeout('test-provider', 'https://example.com', init, {}, 5_000).catch(() => {});
+
+    expect(sentBody).toBe(body);
+    expect(sentInit?.body).toBeUndefined();
+    expect(init.body).toBeUndefined();
+  });
+
   test('resolves with the response and passes an AbortSignal through init', async () => {
     globalThis.fetch = mock(async (_url: string, init?: RequestInit) => {
       expect(init?.signal).toBeInstanceOf(AbortSignal);
@@ -606,6 +628,34 @@ describe('emptyTranscriptOutcome — request-length fallback is opt-in (issue #7
       }));
       expect(result).toBe(noSpeechResult);
     }
+  });
+});
+
+test.each([
+  ['null', 'json_null'],
+  ['["private"]', 'json_array'],
+  ['"private"', 'json_string'],
+])('readJson200 logs only the shape of a %s response', async (raw, bodyKind) => {
+  const details = await captureProviderEvent('provider.parse_error', async () => {
+    const response = new Response(raw, { headers: { 'content-type': 'application/json' } });
+    await expect(readJson200('test', 'Test', response, performance.now())).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+  expect(details).toEqual({
+    provider: 'test', requestId: undefined, attempt: undefined, elapsedMs: expect.any(Number),
+    contentType: 'application/json', contentEncoding: 'none', bodyLength: raw.length, bodyKind,
+  });
+});
+
+describe('readTranscriptText', () => {
+  test('reports only the field and its type when a transcript is not a string', async () => {
+    const details = await captureProviderEvent('provider.parse_error', async () => {
+      expect(() => readTranscriptText(
+        'test', 'Test', 'text', { content: 'private' }, 200, performance.now(), { requestId: 'r1', attempt: 2 },
+      )).toThrow(ProviderUnavailableError);
+    });
+    expect(details).toEqual({
+      provider: 'test', requestId: 'r1', attempt: 2, elapsedMs: expect.any(Number), field: 'text', fieldType: 'object',
+    });
   });
 });
 

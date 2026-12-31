@@ -76,16 +76,6 @@ public partial class MainWindow : Window
                 _recordingOverlay.ShowRecording();
             }
         });
-        _viewModel.ShowStreamingOverlayRequested += (s, providerName) => Dispatcher.Invoke(() =>
-        {
-            if (SettingsService.Instance.ShowRecordingWindow)
-            {
-                EnsureOverlayCreated();
-                _recordingOverlay!.ShowStreaming(providerName);
-            }
-        });
-        _viewModel.StreamingConnectionStateChanged += (s, state) => Dispatcher.Invoke(() =>
-            _recordingOverlay?.UpdateStreamingConnectionState(state));
         _viewModel.HideOverlayRequested += (s, e) => Dispatcher.Invoke(() => _recordingOverlay?.Hide());
         _viewModel.HideOverlayAfterHoldRequested += (s, hold) => Dispatcher.Invoke(() => _recordingOverlay?.HideAfter(hold));
         _viewModel.ShowTranscribingRequested += (s, e) => Dispatcher.Invoke(() =>
@@ -208,6 +198,13 @@ public partial class MainWindow : Window
                 _notifyIcon?.ShowBalloonTip(2000, "HyperWhisper", $"Running in background. Press {_viewModel.HotkeyText} to record.", System.Windows.Forms.ToolTipIcon.Info);
                 LoggingService.Info("MainWindow: Started minimized to system tray");
             }
+
+            // OPENED FILES (Open With, command line)
+            // Last: the selected Mode is restored, and first run onboarding, which is
+            // modal above, has closed.
+            App.OpenedFiles.Configure(
+                canStart: () => _viewModel.CanStartOpenedFile,
+                transcribe: _viewModel.TranscribeOpenedFileAsync);
         };
 
         // FOREGROUND KEEPALIVE
@@ -249,6 +246,9 @@ public partial class MainWindow : Window
             return;
 
         _shutdownStarted = true;
+
+        // Before CleanupAsync ends the running file job, or the next one would start.
+        App.StopOpenedFiles();
 
         try
         {
@@ -312,7 +312,6 @@ public partial class MainWindow : Window
             MainViewModel.NavigationPage.Home => new HomePage(),
             MainViewModel.NavigationPage.Modes => new ModesPage(),
             MainViewModel.NavigationPage.Vocabulary => new VocabularyPage(),
-            MainViewModel.NavigationPage.Streaming => new StreamingSettingsPage(),
             MainViewModel.NavigationPage.ModelLibrary => new ModelsSettingsPage(),
             MainViewModel.NavigationPage.History => new HistoryPage(),
             MainViewModel.NavigationPage.Settings => string.IsNullOrWhiteSpace(settingsSection) ? new SettingsPage() : new SettingsPage(settingsSection),
@@ -398,6 +397,13 @@ public partial class MainWindow : Window
         _errorToast = new ErrorToastWindow();
         _errorToast.SettingsRequested += (s, e) =>
         {
+            if (args.OpenMicrophonePrivacy)
+            {
+                // Before Show(): raising the main window would cover the Settings page.
+                MicrophonePrivacyService.OpenPrivacySettings();
+                return;
+            }
+
             Show();
             Activate();
 
@@ -470,8 +476,7 @@ public partial class MainWindow : Window
         // SetActive(true) below raises the text-delivery gate, and a
         // transcription that completes after that lands on
         // SmartPasteResult.Failed: SmartPasteService returns Failed before any
-        // clipboard write, the batch arm is an empty `case Failed: break;` and
-        // the streaming finalise switch has no Failed case at all. The user's
+        // clipboard write, and the batch arm is an empty `case Failed: break;`. The user's
         // sentence reaches no application, no clipboard and no overlay, and the
         // tray's Stop item is disabled the moment the window appears, so the
         // hotkey is the only way out.
@@ -576,9 +581,9 @@ public partial class MainWindow : Window
             // macOS has no in-app re-run; Windows needs one because the only other
             // levers are a scratch HYPERWHISPER_WINDOWS_APPDATA_ROOT profile and
             // hand-editing settings.json with the app closed. A --onboarding switch
-            // is NOT the answer: SingleInstanceGuard.TryAcquire() kills the second
-            // instance before e.Args is ever inspected, so the flag would silently
-            // do nothing whenever the app was already running.
+            // is NOT the answer: a second instance hands its arguments to the
+            // running one as files to transcribe and exits, so the flag would be
+            // dropped as "not an audio file" whenever the app was already running.
             _runSetupAgainMenu = new System.Windows.Forms.ToolStripMenuItem(Loc.S("onboarding.menu.runAgain"));
             _runSetupAgainMenu.Click += (s, e) => Dispatcher.Invoke(RunSetupAgainFromTray);
             menu.Items.Add(_runSetupAgainMenu);

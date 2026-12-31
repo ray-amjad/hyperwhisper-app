@@ -1,6 +1,72 @@
-import { createNavigation } from "next-intl/navigation";
+import { createElement, type Ref } from "react";
+import {
+  Link as RouterLink,
+  redirect as routerRedirect,
+  useLocation,
+  useNavigate,
+  type LinkProps,
+} from "react-router";
+import { useLocale } from "use-intl";
+import { isSupportedLocale } from "./locales";
 
-import { routing } from "./routing";
-
-export const { Link, redirect, usePathname, useRouter } =
-  createNavigation(routing);
+type Destination = { href: string; locale: string };
+const documentPath =
+  /^\/(?:api(?:\/|$)|models(?:\/|$)|docs(?:\/|$)|[^?#]*\.[^/?#]+(?:[?#]|$))/;
+export function getPathname({ href, locale }: Destination) {
+  if (!href.startsWith("/") || href.startsWith("//") || documentPath.test(href))
+    return href;
+  return "/" + locale + href.replace(/^\/(?=[?#]|$)/, "");
+}
+type Props = Omit<LinkProps, "to" | "prefetch"> & {
+  href: string;
+  ref?: Ref<HTMLAnchorElement>;
+  locale?: string;
+  prefetch?: boolean;
+};
+export function Link({ href, locale, prefetch, ...props }: Props) {
+  const current = useLocale();
+  return createElement(RouterLink, {
+    ...props,
+    to: getPathname({ href, locale: locale ?? current }),
+    reloadDocument: props.reloadDocument ?? documentPath.test(href),
+    hrefLang: locale ?? props.hrefLang,
+    prefetch: prefetch ? "intent" : "none",
+  });
+}
+export function usePathname() {
+  const { pathname } = useLocation();
+  const [, locale, ...rest] = pathname.split("/");
+  return isSupportedLocale(locale) ? "/" + rest.join("/") : pathname;
+}
+export function useRouter() {
+  const navigate = useNavigate();
+  const current = useLocale();
+  const go =
+    (replace: boolean) =>
+    (
+      href: string,
+      {
+        locale = current,
+        scroll = true,
+      }: { locale?: string; scroll?: boolean } = {},
+    ) => {
+      if (locale !== current)
+        document.cookie = `NEXT_LOCALE=${encodeURIComponent(locale)}; Path=/; SameSite=Lax`;
+      const to = getPathname({ href, locale });
+      if (documentPath.test(href) || /^(?:[\w+.-]+:|\/\/)/.test(href)) {
+        if (replace) location.replace(to);
+        else location.assign(to);
+        return;
+      }
+      void navigate(to, { replace, preventScrollReset: !scroll });
+    };
+  return {
+    push: go(false),
+    replace: go(true),
+    back: () => navigate(-1),
+    forward: () => navigate(1),
+  };
+}
+export function redirect(destination: Destination): never {
+  throw routerRedirect(getPathname(destination), 307);
+}

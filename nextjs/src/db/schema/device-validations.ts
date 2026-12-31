@@ -6,10 +6,12 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 import { relations } from "drizzle-orm";
 import { accountKeys } from "./account-keys";
 
-export const deviceValidations = pgTable(
+const pgDeviceValidations = pgTable(
   "device_validations",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -34,6 +36,8 @@ export const deviceValidations = pgTable(
     index("idx_device_validations_last_validated").on(table.lastValidatedAt),
   ]
 );
+
+export const deviceValidations = pickTable(pgDeviceValidations, d1.deviceValidations);
 
 // Relations
 

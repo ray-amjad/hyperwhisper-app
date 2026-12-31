@@ -1,4 +1,3 @@
-using HyperWhisper.Services.Streaming;
 using PlatformContracts = HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Services.Platform;
@@ -116,85 +115,6 @@ public sealed class WindowsAudioRecorder : PlatformContracts.IAudioRecorder
         try { _inner.AudioLevelChanged -= OnAudioLevelChanged; }
         finally { _inner.Dispose(); }
         AudioLevelChanged = null;
-    }
-}
-
-public sealed class WindowsStreamingAudioCapture : PlatformContracts.IStreamingAudioCapture
-{
-    private readonly StreamingAudioCapture _inner = new();
-    private bool _disposed;
-
-    public WindowsStreamingAudioCapture()
-    {
-        _inner.AudioChunkAvailable += OnAudioChunkAvailable;
-        _inner.AudioLevelChanged += OnAudioLevelChanged;
-        _inner.CaptureStopped += OnCaptureStopped;
-    }
-
-    public event EventHandler<ReadOnlyMemory<byte>>? AudioChunkAvailable;
-    public event EventHandler<float>? AudioLevelChanged;
-    public event EventHandler<PlatformContracts.PlatformError?>? CaptureStopped;
-    public bool IsCapturing => _inner.IsCapturing;
-    public TimeSpan Duration => _inner.Duration;
-
-    public PlatformContracts.PlatformResult Start(PlatformContracts.AudioRecordingOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        if (_disposed)
-            return PlatformContracts.PlatformResult.Failure("streaming_capture.disposed", "The Windows streaming capture has been disposed.");
-        if (!WindowsAudioRecorder.TryGetDeviceNumber(options.DeviceId, out var deviceNumber))
-            return PlatformContracts.PlatformResult.Failure("streaming_capture.invalid_device", "The Windows audio device identifier is invalid.");
-        if (options.BitsPerSample != 16 || options.ChannelCount != 1)
-            return PlatformContracts.PlatformResult.Failure("streaming_capture.unsupported_format", "Windows streaming capture emits 16-bit mono PCM only.");
-        try
-        {
-            _inner.Start(deviceNumber, options.SampleRate);
-            return PlatformContracts.PlatformResult.Success();
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Error("WindowsStreamingAudioCapture: start failed", ex);
-            return PlatformContracts.PlatformResult.Failure("streaming_capture.start_failed", "Windows could not start streaming audio capture.");
-        }
-    }
-
-    public void Stop()
-    {
-        if (_disposed) return;
-        _inner.Stop();
-    }
-
-    private void OnAudioChunkAvailable(byte[] chunk) => Raise(AudioChunkAvailable, new ReadOnlyMemory<byte>(chunk), "audio-chunk");
-    private void OnAudioLevelChanged(float level) => Raise(AudioLevelChanged, level, "audio-level");
-    private void OnCaptureStopped(Exception? exception) => Raise(
-        CaptureStopped,
-        exception == null ? null : new PlatformContracts.PlatformError("streaming_capture.stopped", "Windows audio capture stopped unexpectedly."),
-        "capture-stopped");
-
-    private void Raise<T>(EventHandler<T>? handlers, T value, string eventName)
-    {
-        if (handlers == null) return;
-        foreach (EventHandler<T> handler in handlers.GetInvocationList())
-        {
-            try { handler(this, value); }
-            catch (Exception ex) { LoggingService.Error($"WindowsStreamingAudioCapture: {eventName} handler failed", ex); }
-        }
-    }
-
-    public void Dispose()
-    {
-        if (_disposed) return;
-        _disposed = true;
-        try
-        {
-            _inner.AudioChunkAvailable -= OnAudioChunkAvailable;
-            _inner.AudioLevelChanged -= OnAudioLevelChanged;
-            _inner.CaptureStopped -= OnCaptureStopped;
-        }
-        finally { _inner.Dispose(); }
-        AudioChunkAvailable = null;
-        AudioLevelChanged = null;
-        CaptureStopped = null;
     }
 }
 

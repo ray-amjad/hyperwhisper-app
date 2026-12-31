@@ -188,17 +188,10 @@ struct SettingsContractVectorTests {
     /// `currentModeId` is left out: the mode store writes the default mode's id
     /// there as soon as modes load, so "unset" is not observable in a test run.
     @Test func appStorageDefaultsMatchTheRegistry() throws {
-        let settings = SettingsManager.shared
         let audio = AudioSettingsManager()
         let storage = StorageSettingsManager()
         let autoDelete = AutoDeleteSettingsManager()
         let reads: [(String, () -> Any)] = [
-            ("streamingEnabled", { settings.streamingEnabled }),
-            ("streamingProvider", { settings.streamingProvider }),
-            ("streamingLanguage", { settings.streamingLanguage }),
-            ("streamingDeepgramModel", { settings.streamingDeepgramModel }),
-            ("streamingCloudTier", { settings.streamingCloudTier }),
-            ("streamingFastFormatting", { settings.streamingFastFormatting }),
             ("selectedMicrophoneId", { audio.selectedMicrophoneId }),
             ("mediaControlMode", { audio.mediaControlMode.rawValue }),
             ("storeAsM4A", { storage.storeAsM4A }),
@@ -216,7 +209,7 @@ struct SettingsContractVectorTests {
 
     @Test func shortcutDefaultsMatchTheRegistry() throws {
         let names: [KeyboardShortcuts.Name] = [
-            .toggleRecordingWithTranscription, .cancelRecording, .changeMode, .startStreaming,
+            .toggleRecordingWithTranscription, .cancelRecording, .changeMode,
         ]
         for name in names {
             let key = "KeyboardShortcuts_\(name.rawValue)"
@@ -239,7 +232,6 @@ struct SettingsContractVectorTests {
         func macosSpellings(_ key: String) throws -> Set<String> {
             Set(try spec(key).allowed.compactMap(\.macos))
         }
-        #expect(try macosSpellings("streaming.provider") == Set(StreamingTranscriptionProvider.allCases.map(\.rawValue)))
         #expect(try macosSpellings("sound.mediaWhileRecording") == Set(MediaControlMode.allCases.map(\.rawValue)))
         #expect(try macosSpellings("shortcuts.pushToTalkMode") == Set(PushToTalkMode.allCases.map(\.rawValue)))
     }

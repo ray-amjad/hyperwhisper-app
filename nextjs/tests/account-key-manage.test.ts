@@ -1,7 +1,7 @@
 /**
  * Issuing and deleting Account Keys from the dashboard, end to end:
  * `customer.issueAccountKey` and `customer.deleteAccountKey` reached through
- * the real tRPC route, authenticated by real Better Auth sessions (magic link
+ * the real screen API route, authenticated by real Better Auth sessions (magic link
  * or license-key sign-in), against a real Postgres (PGlite with every
  * migration, see `credit-ledger-harness.ts`). Licence verdicts come from the
  * real `/api/license/validate` and `/api/account/validate` routes, and the
@@ -85,6 +85,7 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
     downloadEmailRateLimiter: allow,
     licenseValidateRateLimiter: allow,
+    licenseValidateCloudRateLimiter: allow,
     licenseCreditsRateLimiter: allow,
     latencyIngestRateLimiter: allow,
     checkoutRateLimiter: allow,
@@ -118,24 +119,20 @@ const logging = consoleSilencer(["log", "warn", "error"], logLines);
 type Handler = (request: Request) => Promise<Response>;
 let authPOST: Handler;
 let authGET: Handler;
-let trpcPOST: Handler;
-let trpcGET: Handler;
+import { screenRequest } from "./screen-request";
 let validatePOST: Handler;
 let accountValidatePOST: Handler;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 
-const AUTH_ROUTE = "../app/api/auth/[...all]/route.ts";
-const TRPC_ROUTE = "../app/api/trpc/[trpc]/route.ts";
-const VALIDATE_ROUTE = "../app/api/license/validate/route.ts";
-const ACCOUNT_VALIDATE_ROUTE = "../app/api/account/validate/route.ts";
-const PROFILE_ROUTE = "../app/api/customer/profile/route.ts";
+const AUTH_ROUTE = "../src/server/http/api/auth/route.ts";
+const VALIDATE_ROUTE = "../src/server/http/api/license/validate/route.ts";
+const ACCOUNT_VALIDATE_ROUTE = "../src/server/http/api/account/validate/route.ts";
+const PROFILE_ROUTE = "../src/server/http/api/customer/profile/route.ts";
 
 before(async () => {
   L = await loadDbLayer();
   authPOST = (await import(AUTH_ROUTE)).POST;
   authGET = (await import(AUTH_ROUTE)).GET;
-  trpcPOST = (await import(TRPC_ROUTE)).POST;
-  trpcGET = (await import(TRPC_ROUTE)).GET;
   validatePOST = (await import(VALIDATE_ROUTE)).POST;
   accountValidatePOST = (await import(ACCOUNT_VALIDATE_ROUTE)).POST;
 
@@ -199,22 +196,23 @@ async function seedOwner(id: string, status = "granted"): Promise<Owner> {
   return { userId, email, keyId: row.id, key };
 }
 
-async function signIn(licenseKey: string): Promise<{ cookie: string | null; error: unknown }> {
-  const response = await authPOST(
-    new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: ORIGIN,
-        "user-agent": "manage-test",
-      },
-      body: JSON.stringify({ licenseKey }),
-    }),
-  );
-  const setCookie = response.headers.getSetCookie?.() ?? [];
-  const session = setCookie.find((c) => c.includes("session_token="));
-  const body = (await response.json()) as { error?: unknown };
-  return { cookie: session ? session.split(";")[0] : null, error: body.error };
+/**
+ * A session an Account Key opened, as the old sign-in stored it: the endpoint
+ * is gone (2026-12-29), but the ones that were open then run out by themselves.
+ */
+async function openedWithKey(owner: { keyId: string; userId: string; email: string }): Promise<string> {
+  const cookie = await signInByEmail(owner.email);
+  const [latest] = await db
+    .select({ id: schema.session.id })
+    .from(schema.session)
+    .where(sql`${schema.session.userId} = ${owner.userId}`)
+    .orderBy(sql`${schema.session.createdAt} DESC`)
+    .limit(1);
+  await db
+    .update(schema.session)
+    .set({ signInMethod: "account_key", signInLicenseId: owner.keyId })
+    .where(sql`${schema.session.id} = ${latest.id}`);
+  return cookie;
 }
 
 /** Sign in by magic link through the real endpoints (an email-proven session). */
@@ -241,7 +239,7 @@ async function signInByEmail(email: string): Promise<string> {
   return cookie.split(";")[0];
 }
 
-interface TrpcReply<T> {
+interface ScreenReply<T> {
   status: number;
   data?: T;
   code?: string;
@@ -251,11 +249,12 @@ async function mutate<T>(
   path: string,
   cookie: string | null,
   input?: unknown,
-): Promise<TrpcReply<T>> {
-  const response = await trpcPOST(
-    new Request(`${ORIGIN}/api/trpc/${path}`, {
+): Promise<ScreenReply<T>> {
+  const response = await screenRequest(
+    new Request(`${ORIGIN}/api/app/${path.replaceAll(".", "/")}`, {
       method: "POST",
       headers: {
+        origin: ORIGIN,
         "content-type": "application/json",
         ...(cookie ? { cookie } : {}),
       },
@@ -263,13 +262,13 @@ async function mutate<T>(
     }),
   );
   const body = (await response.json()) as {
-    result?: { data: { json: T } };
-    error?: { json: { data: { code: string } } };
+    json?: T;
+    error?: { code: string };
   };
   return {
     status: response.status,
-    data: body.result?.data.json,
-    code: body.error?.json.data.code,
+    data: body.json,
+    code: body.error?.code,
   };
 }
 
@@ -284,16 +283,16 @@ const remove = (cookie: string | null, input: { id: string; currentKey: string }
 
 /** The dashboard's list, through the real query. */
 async function dashboardKeys(cookie: string): Promise<Array<{ id: string; status: string }>> {
-  const response = await trpcGET(
-    new Request(`${ORIGIN}/api/trpc/customer.licensesWithCredits`, {
+  const response = await screenRequest(
+    new Request(`${ORIGIN}/api/app/customer/licensesWithCredits`, {
       headers: { cookie },
     }),
   );
   const body = (await response.json()) as {
-    result: { data: { json: { licenses: Array<{ id: string; status: string }> } } };
+    json: { licenses: Array<{ id: string; status: string }> };
   };
   assert.equal(response.status, 200);
-  return body.result.data.json.licenses;
+  return body.json.licenses;
 }
 
 async function validate(
@@ -449,8 +448,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
       assert.equal((await validate(owner.key, { device_id })).status, 200);
     }
     assert.equal(await deviceCount(owner.keyId), 2);
-    const elsewhere = await signIn(owner.key);
-    assert.ok(elsewhere.cookie);
+    const elsewhere = { cookie: await openedWithKey(owner) };
 
     const deleted = await remove(here, { id: owner.keyId, currentKey: owner.key });
     assert.equal(deleted.status, 200, `delete answered ${deleted.code}`);
@@ -466,8 +464,6 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     const deadAccount = await validate(owner.key, {}, accountValidatePOST, "/api/account/validate");
     assert.equal(deadAccount.status, 400);
     assert.equal(deadAccount.body.valid, false);
-    const deadSignIn = await signIn(owner.key);
-    assert.equal(deadSignIn.cookie, null);
 
     // Devices cleared; the key's web session swept; this tab kept.
     assert.equal(await deviceCount(owner.keyId), 0);
@@ -692,8 +688,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     manageCalls.clear();
     const from = logLines.length;
 
-    const leaker = await signIn(owner.key);
-    assert.ok(leaker.cookie);
+    const leaker = { cookie: await openedWithKey(owner) };
 
     const issued = await issue(leaker.cookie);
     assert.equal(issued.status, 403);
@@ -827,7 +822,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     // A live key is still revoked by it.
     assert.deepEqual(
       await L.revokeAccountKey(spare.data!.id, owner.userId, { actingUserId: "admin" }),
-      { revoked: true },
+      { revoked: true, revokedKey: spare.data!.key },
     );
     assert.equal((await keyRow(spare.data!.id)).status, "revoked");
   });

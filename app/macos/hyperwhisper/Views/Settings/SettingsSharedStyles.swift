@@ -15,6 +15,16 @@ enum SettingsLayout {
 
     /// Standard width used when a card needs a narrower appearance than the full column.
     static let cardWidth: CGFloat = 520
+
+    /// Space between the cards of a page (and between the title and the first card).
+    static let sectionSpacing: CGFloat = 24
+
+    /// Inner padding of a card, around its rows.
+    static let cardHorizontalPadding: CGFloat = 12
+    static let cardVerticalPadding: CGFloat = 4
+
+    /// Padding of one row inside a card.
+    static let rowPadding: CGFloat = 12
 }
 
 /// Wrapper that applies the common section title styling and constrains content to the shared width.
@@ -40,7 +50,7 @@ struct SettingsSection<Content: View, Accessory: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(.title)
@@ -68,22 +78,22 @@ struct SettingsGroupHeader: View {
 }
 
 /// Card-style container with the translucent background used throughout Settings.
+/// Every card has the same inner padding (`SettingsLayout.cardHorizontalPadding`
+/// and `cardVerticalPadding`); its rows bring their own `rowPadding`.
 struct SettingsCard<Content: View>: View {
     @ViewBuilder var content: Content
-    var horizontalPadding: CGFloat
 
     var maxWidth: CGFloat
 
-    init(horizontalPadding: CGFloat = 8, maxWidth: CGFloat = SettingsLayout.cardWidth, @ViewBuilder content: () -> Content) {
-        self.horizontalPadding = horizontalPadding
+    init(maxWidth: CGFloat = SettingsLayout.cardWidth, @ViewBuilder content: () -> Content) {
         self.maxWidth = maxWidth
         self.content = content()
     }
 
     var body: some View {
         content
-            .padding(.vertical, 0)
-            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, SettingsLayout.cardVerticalPadding)
+            .padding(.horizontal, SettingsLayout.cardHorizontalPadding)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.thinMaterial))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
             .frame(maxWidth: maxWidth, alignment: .leading)

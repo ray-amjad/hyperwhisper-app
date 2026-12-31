@@ -85,13 +85,7 @@
     "provider.soniox": "Vendor name",
     "settings.about.appTitle": "Product name: HyperWhisper",
     "settings.localApi.tab.curl": "Tool name: cURL",
-    "settings.nav.cloud": "Product name: HyperWhisper Cloud",
-    "settings.streaming.provider.deepgram": "Vendor name",
-    "settings.streaming.provider.elevenLabs": "Vendor name",
-    "settings.streaming.provider.geminiTranscribe": "Model id: Gemini 3.5 Transcribe",
-    "settings.streaming.provider.hyperwhisperCloud": "Product name: HyperWhisper Cloud",
-    "settings.streaming.provider.openAI": "Vendor name",
-    "settings.streaming.provider.xai": "Vendor name: SpaceXAI"
+    "settings.nav.cloud": "Product name: HyperWhisper Cloud"
   },
   "ceilings": {
     "ar": 339,

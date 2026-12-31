@@ -5,12 +5,12 @@
 // forever, so callWithRetry never saw a rejection and post-process.ts never
 // reached its fallback provider.
 //
-// Why not providers/utils.ts fetchWithTimeout: its timer is cleared once the
-// response headers arrive, so a body that stalls after the headers still hangs.
-// Here one timer covers the request AND the body read done in `read`.
+// Why not providers/utils.ts fetchWithTimeout: its body timer restarts on
+// every chunk (response-body.ts) and it raises the speech errors. Here one
+// timer covers the request AND the body read done in `read`.
 //
 // Error mapping. shouldFallback() only accepts an LLMRequestError with a 5xx
-// or 429 status, so the mapping is what lets a silent upstream reach the
+// or 429 status (or an out-of-credits refusal), so the mapping is what lets a silent upstream reach the
 // FALLBACK:
 //   - our timer fired           -> LLMTimeoutError (an LLMRequestError, 504,
 //                                  provider). callWithRetry does NOT retry it on
@@ -50,7 +50,8 @@ export const LLM_REQUEST_TIMEOUT_MS = 20_000;
 // token (English runs about 4; non-Latin scripts run fewer characters per
 // token). 1,000 chars ~ 500 tokens ~ 10 s.
 //
-// Ceiling: 180 s, the Windows client's /post-process wait
+// Ceiling: 180 s across the entire route, including retries and fallback.
+// This is the Windows client's /post-process wait
 // (HyperWhisperCloudService DefaultTimeoutSeconds, the longest client budget in
 // the repo; macOS waits 60 s). An attempt that could only finish after the
 // client has hung up buys nothing, and the ceiling is what still ends a silent
@@ -122,7 +123,9 @@ export async function fetchLLMWithTimeout<T>(
   };
 
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
+    // The route's signal spans all attempts, including fallback and backoff.
+    const signal = init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal;
+    const response = await fetch(url, { ...init, signal });
     return await read(response);
   } catch (error) {
     // Only our own timer becomes an LLMTimeoutError (504). The non-2xx LLMRequestError thrown by

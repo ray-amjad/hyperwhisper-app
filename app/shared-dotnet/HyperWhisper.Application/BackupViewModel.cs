@@ -54,6 +54,7 @@ public sealed class BackupViewModel : ViewModelBase
     private string _contentsSummary = "Inspect a universal backup to see its contents.";
     private string _previewSummary = "Preview the selected import before confirming.";
     private string _operationSummary = string.Empty;
+    private string _successMessage = string.Empty;
     private bool _importConfirmed;
 
     public BackupViewModel(ApplicationBackupService service)
@@ -63,7 +64,12 @@ public sealed class BackupViewModel : ViewModelBase
         PreviewCommand = new AsyncCommand(_ => PreviewAsync());
         ExportCommand = new AsyncCommand(_ => ExportAsync());
         ImportCommand = new AsyncCommand(_ => ImportAsync(), _ => CanConfirmImport);
+        // The line speaks for the last operation only: anything after it takes it away.
+        Status.PropertyChanged += (_, _) => { if (Status.IsBusy || Status.HasError) SuccessMessage = string.Empty; };
     }
+
+    /// <summary>The page's text by resource key; English where the head passes no localizer.</summary>
+    public Func<string, string?>? Localize { get; init; }
 
     public string Path
     {
@@ -124,6 +130,13 @@ public sealed class BackupViewModel : ViewModelBase
     public string ContentsSummary { get => _contentsSummary; private set => Set(ref _contentsSummary, value); }
     public string PreviewSummary { get => _previewSummary; private set => Set(ref _previewSummary, value); }
     public string OperationSummary { get => _operationSummary; private set => Set(ref _operationSummary, value); }
+    /// <summary>What the last export or import did, for the page to show; empty when there is nothing to say.</summary>
+    public string SuccessMessage
+    {
+        get => _successMessage;
+        private set { if (Set(ref _successMessage, value)) Notify(nameof(HasSuccessMessage)); }
+    }
+    public bool HasSuccessMessage => SuccessMessage.Length > 0;
     public bool HasInspectedBackup => Contents is not null;
     public bool ContainsImportableCredentials => Contents is { ContainsCredentials: true };
     public bool ContainsUnsupportedSensitiveData => Contents is { ContainsLicenseKey: true };
@@ -225,6 +238,7 @@ public sealed class BackupViewModel : ViewModelBase
             OperationSummary = $"Exported settings: {ExportSettings}; modes: {ExportModes}; vocabulary: {ExportVocabulary}; "
                 + $"API keys: {ExportCredentials}. Account, license, and entitlement keys were excluded.";
             Status.Success("Universal backup exported");
+            SuccessMessage = Text("settings.backup.export.success", "Backup exported successfully.") + " " + System.IO.Path.GetFileName(Path);
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup export was cancelled."); }
         catch (IOException) { Status.Failure("backup.export_failed", "Could not write the universal backup file."); }
@@ -256,6 +270,27 @@ public sealed class BackupViewModel : ViewModelBase
         await output.WriteAsync(Encoding.UTF8.GetBytes(contents), cancellationToken);
     }
 
+    // Windows' BuildImportSummary: the counts only when a mode or vocabulary section was picked, so a
+    // settings-only import does not read as "Modes: 0". A section that fails here fails the import.
+    private string ImportedText(BackupImportSummary summary)
+    {
+        var parts = new List<string>();
+        if (summary.SettingsImported)
+            parts.Add(Text("settings.backup.import.summary.settings", "Settings restored."));
+        if (ImportModes || ImportVocabulary || (parts.Count == 0 && !ImportCredentials))
+            parts.Add(Text("settings.backup.import.summary", "Modes: {0}, vocabulary added: {1}, conflicts: {2}.",
+                summary.ModesAdded + summary.ModesReplaced, summary.VocabularyAdded,
+                summary.VocabularyReplaced + summary.VocabularySkipped));
+        if (ImportCredentials)
+            parts.Add(summary.CredentialsImported > 0
+                ? Text("settings.backup.import.summary.apiKeys", "API keys restored.")
+                : Text("settings.backup.import.summary.apiKeysNone", "The backup holds no API keys."));
+        return string.Join(" ", parts);
+    }
+
+    private string Text(string key, string english, params object?[] arguments) =>
+        LocalizedText.Format(Localize, key, english, arguments);
+
     public async Task ImportAsync(CancellationToken cancellationToken = default)
     {
         if (!CanConfirmImport) { Status.Failure("backup.confirmation_required", "Preview the selected import before confirming it."); return; }
@@ -270,8 +305,18 @@ public sealed class BackupViewModel : ViewModelBase
                 + $"replaced {summary.ModesReplaced}, removed {summary.ModesRemoved}; vocabulary +{summary.VocabularyAdded}, "
                 + $"replaced {summary.VocabularyReplaced}, skipped {summary.VocabularySkipped}; API keys {summary.CredentialsImported}. "
                 + "Account, license, and entitlement keys were ignored.";
+            if (summary.CustomEndpointKeysRemoved > 0)
+                OperationSummary += " API keys were removed for custom endpoints whose address changed. Enter them again.";
             InvalidatePreview();
-            Status.Success("Universal backup imported");
+            if (summary.CustomEndpointsNotApplied > 0)
+                Status.Failure("backup.custom_endpoints_not_applied",
+                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated."
+                    + (summary.CustomEndpointKeysRemoved > 0 ? " Some saved API keys were removed. Enter them again." : ""));
+            else
+            {
+                Status.Success("Universal backup imported");
+                SuccessMessage = Text("settings.backup.import.success", "Backup imported successfully. {0}", ImportedText(summary));
+            }
             Imported?.Invoke(this, EventArgs.Empty);
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup import was cancelled."); }

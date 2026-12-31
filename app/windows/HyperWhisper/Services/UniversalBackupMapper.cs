@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.SharedCore;
 using uniffi.hyperwhisper_core;
 
 namespace HyperWhisper.Services;
@@ -105,11 +106,16 @@ public static class UniversalBackupMapper
     /// </summary>
     /// <remarks>
     /// The (native, universal) renames — <c>textOutput.pasteResultText</c> ←
-    /// <c>AutoPasteEnabled</c>, and all seven <c>Streaming*</c> keys — live in the
-    /// core's <c>WINDOWS_*_PAIRS</c> tables, so Windows, Linux and macOS answer
-    /// from one map. The core emits the five universal categories and nothing
-    /// else; <see cref="BuildPlatformExtensions"/> is still the only thing that
-    /// writes <c>platformExtensions.windows</c>, and it stays a CURATED list.
+    /// <c>AutoPasteEnabled</c> — live in the core's <c>WINDOWS_*_PAIRS</c> tables,
+    /// so Windows, Linux and macOS answer from one map. The core emits the
+    /// universal categories and nothing else; <see cref="BuildPlatformExtensions"/>
+    /// is still the only thing that writes <c>platformExtensions.windows</c>, and it
+    /// stays a CURATED list.
+    /// <para>
+    /// Streaming mode was removed, so the snapshot carries no <c>Streaming*</c> key
+    /// and a new backup has no <c>settings.streaming</c> block. It is cleared here
+    /// as well, so nothing (a core default, a preserved key) can bring it back.
+    /// </para>
     /// </remarks>
     public static UniversalSettings MapSettings(SettingsService settings)
     {
@@ -119,6 +125,7 @@ public static class UniversalBackupMapper
             ?? new UniversalSettings();
 
         MergeUnknownSettings(universal, settings.BackupUnknownSettings);
+        universal.Streaming = null;
         return universal;
     }
 
@@ -126,7 +133,11 @@ public static class UniversalBackupMapper
     // UNKNOWN SETTINGS KEYS — capture on import, re-emit on export
     // =========================================================================
 
-    /// <summary>The five known universal settings categories.</summary>
+    /// <summary>
+    /// The five known universal settings categories. <c>streaming</c> stays known
+    /// (so an old backup's block is never mistaken for a future section) but is
+    /// retired: its keys are neither applied nor preserved.
+    /// </summary>
     private static readonly string[] SettingsSections =
         ["general", "textOutput", "storage", "streaming", "advanced"];
 
@@ -165,7 +176,8 @@ public static class UniversalBackupMapper
         AddSection(blob, "general", universal.General?.Additional, typeof(UniversalGeneralSettings));
         AddSection(blob, "textOutput", universal.TextOutput?.Additional, typeof(UniversalTextOutputSettings));
         AddSection(blob, "storage", universal.Storage?.Additional, typeof(UniversalStorageSettings));
-        AddSection(blob, "streaming", universal.Streaming?.Additional, typeof(UniversalStreamingSettings));
+        // Not "streaming": streaming mode was removed, so an old backup's streaming
+        // block (known or unknown keys) is skipped, not preserved for re-export.
         AddSection(blob, "advanced", universal.Advanced?.Additional, typeof(UniversalAdvancedSettings));
 
         return blob.Count == 0 ? null : blob.ToJsonString();
@@ -245,8 +257,8 @@ public static class UniversalBackupMapper
                                 typeof(UniversalStorageSettings), keyed.Key, keyed.Value);
                             break;
                         case "streaming":
-                            Assign((universal.Streaming ??= new()).Additional ??= [],
-                                typeof(UniversalStreamingSettings), keyed.Key, keyed.Value);
+                            // Retired with streaming mode: a blob preserved by an
+                            // older build is not re-emitted.
                             break;
                         case "advanced":
                             Assign((universal.Advanced ??= new()).Additional ??= [],
@@ -511,12 +523,6 @@ public static class UniversalBackupMapper
             ToggleShortcut = settings.ToggleShortcut.ToPersistedString(),
             CancelShortcut = settings.CancelShortcut.ToPersistedString(),
             ChangeModeShortcut = settings.ChangeModeShortcut.ToPersistedString(),
-            StreamingShortcut = settings.StreamingShortcut.ToPersistedString(),
-            StreamingEnabled = settings.StreamingEnabled,
-            StreamingProvider = settings.StreamingProvider,
-            StreamingLanguage = settings.StreamingLanguage,
-            StreamingDeepgramModel = settings.StreamingDeepgramModel,
-            StreamingFastFormatting = settings.StreamingFastFormatting,
             AutoIncreaseMicVolume = settings.AutoIncreaseMicVolume,
             AutocapitalizeInsert = settings.AutocapitalizeInsert,
             CustomEndpoints = settings.CustomEndpoints
@@ -623,12 +629,12 @@ public static class UniversalBackupMapper
     /// </para>
     /// <para>
     /// The VALUE rewrites stay native too, and stay in the setters where they
-    /// already were: <c>StreamingProvider</c> falls back to
-    /// <c>hyperwhisperCloud</c> for an unknown value, <c>StreamingDeepgramModel</c>
-    /// collapses to <c>nova-3-general</c>, <c>StreamingShortcut</c> is
-    /// re-canonicalised through <c>FromPersistedString</c>/<c>ToPersistedString</c>
-    /// and <c>ClipboardRestoreDelaySeconds</c> is clamped to [1, 60]. The core
-    /// renames and regroups; it never interprets.
+    /// already were: <c>ClipboardRestoreDelaySeconds</c> is clamped to [1, 60].
+    /// The core renames and regroups; it never interprets.
+    /// </para>
+    /// <para>
+    /// Streaming mode was removed: an old backup's <c>settings.streaming</c> block
+    /// still imports without error, and its keys are ignored.
     /// </para>
     /// </remarks>
     public static void ApplySettings(UniversalSettings universalSettings, SettingsService settings)
@@ -660,25 +666,10 @@ public static class UniversalBackupMapper
         if (TryBool(n, "StoreAsM4A", out var storeAsM4A)) settings.StoreAsM4A = storeAsM4A;
         if (TryBool(n, "KeepAudioFiles", out var keepAudioFiles)) settings.KeepAudioFiles = keepAudioFiles;
 
-        // streaming — the five string arms are whitespace-gated, the two bool arms are not
-        if (TryBool(n, "StreamingEnabled", out var streamingEnabled)) settings.StreamingEnabled = streamingEnabled;
-        if (TryNonBlankString(n, "StreamingProvider", out var streamingProvider)) settings.StreamingProvider = streamingProvider;
-        if (TryNonBlankString(n, "StreamingLanguage", out var streamingLanguage)) settings.StreamingLanguage = streamingLanguage;
-        if (TryNonBlankString(n, "StreamingDeepgramModel", out var deepgramModel)) settings.StreamingDeepgramModel = deepgramModel;
-        // An unknown or non-live tier is rejected back to deepgramNova3 by the
-        // setter, so a backup from a newer build cannot import a route we would
-        // 404 on. That rewrite is why the vector row exempts this key's VALUE.
-        if (TryNonBlankString(n, "StreamingCloudTier", out var streamingCloudTier)) settings.StreamingCloudTier = streamingCloudTier;
-        if (TryBool(n, "StreamingFastFormatting", out var fastFormatting)) settings.StreamingFastFormatting = fastFormatting;
-        // #2114: a bare typing key or a single bare modifier resets the role to its default.
-        if (TryNonBlankString(n, "StreamingShortcut", out var streamingShortcut))
-            settings.StreamingShortcut = SettingsService.SafeActionShortcut(
-                "Streaming", KeyboardShortcut.FromPersistedString(streamingShortcut), "backup");
-
         // advanced
         if (TryInt(n, "TypingSpeedWPM", out var typingSpeedWPM)) settings.TypingSpeedWPM = typingSpeedWPM;
         // The core has already dropped macOS's 300 / "no limit" sentinels and
-        // clamped anything above 20 minutes; the setter clamps again.
+        // clamped anything above 1 hour; the setter clamps again.
         if (TryInt(n, "MaxRecordingDuration", out var maxRecordingDuration))
             settings.MaxRecordingDurationSeconds = maxRecordingDuration;
 
@@ -698,10 +689,8 @@ public static class UniversalBackupMapper
     /// <remarks>
     /// The merge is currently INERT by construction: the core is present-only, so
     /// every key it omits is filled from the baseline, and a baseline value written
-    /// back through its own setter fails that setter's dirty-check and does nothing
-    /// (<c>SettingsService.ApplyDefaults</c> materialises the four streaming fields
-    /// whose setters compare the raw stored value, so even those are inert). It is
-    /// wired anyway because it is the defence the day the core returns a COMPLETE
+    /// back through its own setter fails that setter's dirty-check and does nothing.
+    /// It is wired anyway because it is the defence the day the core returns a COMPLETE
     /// native blob — at that point an absent backup key would otherwise arrive as a
     /// core default and clobber a live setting. <c>SmokeTests</c> asserts the
     /// no-op, so the wiring cannot rot unnoticed.
@@ -779,33 +768,26 @@ public static class UniversalBackupMapper
             && property.TryGetInt32(out value);
     }
 
-    private static bool TryNonBlankString(JsonElement element, string name, out string value)
-    {
-        value = "";
-        if (!element.TryGetProperty(name, out var property)) return false;
-        if (property.ValueKind != JsonValueKind.String) return false;
-        var raw = property.GetString();
-        if (string.IsNullOrWhiteSpace(raw)) return false;
-        value = raw;
-        return true;
-    }
-
     /// <summary>
     /// Applies Windows-specific settings from platformExtensions.windows.settings,
     /// and preserves every OTHER platform's top-level slice for re-export.
     /// </summary>
-    public static void ApplyWindowsPlatformSettings(
+    /// <returns>
+    /// The backup's custom endpoints, NOT applied here: the caller passes them to
+    /// <see cref="ApplyCustomEndpoints"/> once nothing later can fail the import.
+    /// Null when the backup carries none.
+    /// </returns>
+    public static List<CustomPostProcessingEndpoint>? ApplyWindowsPlatformSettings(
         Dictionary<string, JsonElement>? platformExtensions,
-        SettingsService settings,
-        bool replaceExisting = false)
+        SettingsService settings)
     {
         // BEFORE the "windows" lookup, and unconditionally: a macOS or Linux backup
         // has no "windows" slice at all, and that is exactly the case whose foreign
         // slices must survive.
         CaptureForeignPlatformExtensions(platformExtensions, settings);
 
-        if (platformExtensions == null) return;
-        if (!platformExtensions.TryGetValue(WindowsPlatformKey, out var windowsElement)) return;
+        if (platformExtensions == null) return null;
+        if (!platformExtensions.TryGetValue(WindowsPlatformKey, out var windowsElement)) return null;
 
         try
         {
@@ -814,7 +796,7 @@ public static class UniversalBackupMapper
                 var winSettings = JsonSerializer.Deserialize<WindowsSettingsExtensions>(
                     settingsElement.GetRawText(), CamelCaseOptions);
 
-                if (winSettings == null) return;
+                if (winSettings == null) return null;
 
                 if (winSettings.MinimizeToTray.HasValue) settings.MinimizeToTray = winSettings.MinimizeToTray.Value;
                 if (winSettings.HideFromClipboardHistory.HasValue) settings.HideFromClipboardHistory = winSettings.HideFromClipboardHistory.Value;
@@ -836,41 +818,72 @@ public static class UniversalBackupMapper
                 if (!string.IsNullOrEmpty(winSettings.ChangeModeShortcut))
                     settings.ChangeModeShortcut = SettingsService.SafeActionShortcut(
                         "ChangeMode", KeyboardShortcut.FromPersistedString(winSettings.ChangeModeShortcut), "backup");
-                if (!string.IsNullOrEmpty(winSettings.StreamingShortcut))
-                    settings.StreamingShortcut = SettingsService.SafeActionShortcut(
-                        "Streaming", KeyboardShortcut.FromPersistedString(winSettings.StreamingShortcut), "backup");
-
-                if (winSettings.StreamingEnabled.HasValue) settings.StreamingEnabled = winSettings.StreamingEnabled.Value;
-                if (!string.IsNullOrEmpty(winSettings.StreamingProvider)) settings.StreamingProvider = winSettings.StreamingProvider;
-                if (!string.IsNullOrEmpty(winSettings.StreamingLanguage)) settings.StreamingLanguage = winSettings.StreamingLanguage;
-                if (!string.IsNullOrEmpty(winSettings.StreamingDeepgramModel)) settings.StreamingDeepgramModel = winSettings.StreamingDeepgramModel;
-                if (winSettings.StreamingFastFormatting.HasValue) settings.StreamingFastFormatting = winSettings.StreamingFastFormatting.Value;
+                // The six Streaming* keys of an older backup are ignored: streaming
+                // mode was removed.
 
                 if (winSettings.AutoIncreaseMicVolume.HasValue) settings.AutoIncreaseMicVolume = winSettings.AutoIncreaseMicVolume.Value;
                 if (winSettings.AutocapitalizeInsert.HasValue) settings.AutocapitalizeInsert = winSettings.AutocapitalizeInsert.Value;
-                var customEndpoints = ResolveCustomEndpointImport(
-                    settings.CustomEndpoints,
-                    winSettings.CustomEndpoints,
-                    replaceExisting);
-                if (customEndpoints != null) settings.CustomEndpoints = customEndpoints;
+                return winSettings.CustomEndpoints;
             }
         }
         catch (Exception ex)
         {
             LoggingService.Warn($"UniversalBackupMapper: Failed to apply Windows platform settings: {ex.Message}");
         }
+
+        return null;
     }
 
-    private static List<CustomPostProcessingEndpoint>? ResolveCustomEndpointImport(
-        List<CustomPostProcessingEndpoint> existingEndpoints,
+    /// <summary>
+    /// Merges (or, with <paramref name="replaceExisting"/>, replaces) the custom endpoints.
+    /// A stored API key belongs to the address the user saved it for, so it stays only when
+    /// the endpoint is already here with that same address. Any other imported id, a new
+    /// one included, has its stored key removed BEFORE the endpoint is written; when the
+    /// key cannot be removed, the imported endpoint is not applied and the local one, if
+    /// any, stays. When the list cannot be saved, the removed keys are put back, but only
+    /// once settings.json is seen to hold the old list: a key is never on disk next to an
+    /// address it was not saved for.
+    /// </summary>
+    internal static (int KeysRemoved, int NotApplied) ApplyCustomEndpoints(
         List<CustomPostProcessingEndpoint>? importedEndpoints,
-        bool replaceExisting)
+        SettingsService settings,
+        bool replaceExisting,
+        ApiKeyService apiKeys)
     {
-        if (importedEndpoints == null) return null;
-        if (replaceExisting) return importedEndpoints;
-        if (importedEndpoints.Count == 0) return null;
+        if (importedEndpoints == null) return (0, 0);
+        if (importedEndpoints.Count == 0 && !replaceExisting) return (0, 0);
 
-        return MergeCustomEndpoints(existingEndpoints, importedEndpoints);
+        var existing = settings.CustomEndpoints;
+        var imported = importedEndpoints.Where(e => e != null).ToList();
+        var removedKeys = new Dictionary<Guid, string>();
+        var refused = new HashSet<Guid>();
+
+        foreach (var sameId in imported.GroupBy(e => e.Id))
+        {
+            var current = existing.FirstOrDefault(e => e.Id == sameId.Key);
+            if (current != null && sameId.All(e =>
+                    LlmPostProcessing.IsSameCustomEndpointAddress(current.EndpointURL, e.EndpointURL)))
+                continue;
+
+            var removed = apiKeys.RemoveCustomEndpointApiKey(sameId.Key);
+            if (removed.IsFailure) refused.Add(sameId.Key);
+            else if (removed.Value is { } key) removedKeys[sameId.Key] = key;
+        }
+
+        if (refused.Count > 0)
+            LoggingService.Warn($"UniversalBackupMapper: {refused.Count} custom endpoint(s) not imported: the stored key could not be removed");
+
+        var accepted = imported.Where(e => !refused.Contains(e.Id)).ToList();
+        var saved = settings.SaveImportedCustomEndpoints(replaceExisting
+            ? accepted.Concat(existing.Where(e => refused.Contains(e.Id))).ToList()
+            : MergeCustomEndpoints(existing, accepted));
+        if (saved == true) return (removedKeys.Count, refused.Count);
+
+        var keysLost = saved == false
+            ? removedKeys.Count(item => apiKeys.SetCustomEndpointApiKey(item.Key, item.Value).IsFailure)
+            : removedKeys.Count;
+        LoggingService.Warn($"UniversalBackupMapper: the custom endpoints were not imported: settings.json could not be written; {keysLost} removed key(s) not put back");
+        return (keysLost, imported.Select(e => e.Id).Distinct().Count());
     }
 
     private static List<CustomPostProcessingEndpoint> MergeCustomEndpoints(

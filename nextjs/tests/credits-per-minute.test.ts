@@ -21,16 +21,37 @@ const IMPORT_LINE =
   'import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";';
 
 const ADMIN_PAGE =
-  "app/[locale]/user/(authenticated)/customers/CustomersClient.tsx";
-const DASHBOARD_ROUTER = "server/api/routers/customer.ts";
+  "app/routes/portal/authenticated/customers/CustomersClient.tsx";
+const DASHBOARD_ROUTER = "src/lib/portal/customer.ts";
 const CLOUD_CONSTANTS = "../hyperwhisper-cloud/src/lib/constants.ts";
 
 function source(path: string): string {
   return readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 }
 
-test("the shared rate is 1.67 credits per minute (Ray, #1657)", () => {
-  assert.equal(CREDITS_PER_MINUTE, 1.67);
+test("the portal estimates 5,000 credits at the Scribe v2 base rate", () => {
+  assert.equal(CREDITS_PER_MINUTE, 9.83);
+  assert.equal(Math.floor(5000 / CREDITS_PER_MINUTE), 508);
+});
+
+test("the balance instructions use the same default estimate on every platform", () => {
+  const balance = source("src/content/docs/cloud-credits.mdx")
+    .split("## See your balance")[1]
+    .split("## Buy more credits")[0];
+  assert.ok(
+    balance.includes(`ElevenLabs Scribe v2 (${CREDITS_PER_MINUTE} credits per minute)`),
+  );
+  assert.doesNotMatch(balance, /1\.67|one sixth/);
+});
+
+test("the old license grant is expressed in hours at today's default rate", () => {
+  const grant = source("src/content/docs/going-open-source.mdx")
+    .split("\n")
+    .find((line) => line.includes("**5,000 HyperWhisper Cloud credits**"));
+  assert.ok(grant);
+  const hours = (5000 / CREDITS_PER_MINUTE / 60).toFixed(1);
+  assert.equal(grant.match(/([\d.]+) hours/)?.[1], hours);
+  assert.match(grant, /\/docs\/cloud-credits#/);
 });
 
 for (const path of [ADMIN_PAGE, DASHBOARD_ROUTER]) {
@@ -44,10 +65,12 @@ for (const path of [ADMIN_PAGE, DASHBOARD_ROUTER]) {
 
 test("every minutes figure on the admin page divides by the shared rate", () => {
   const text = source(ADMIN_PAGE);
-  const divisions = text.match(/\/ CREDITS_PER_MINUTE\)/g) ?? [];
+  // One division, in the helper every figure goes through (#1662).
+  assert.equal(text.match(/\/ CREDITS_PER_MINUTE\)/g)?.length, 1);
+  const figures = text.match(/\{formatMinutes\(/g) ?? [];
   // Total's "(… min)", the dialog's current balance, and the dialog's
   // "= … minutes of transcription" preview.
-  assert.equal(divisions.length, 3);
+  assert.equal(figures.length, 3);
 });
 
 test("the cloud's CREDITS_PER_MINUTE equals the portal's", () => {

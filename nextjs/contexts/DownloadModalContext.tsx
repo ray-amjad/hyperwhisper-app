@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, useContext, useState, ReactNode } from "react";
 
 /** The platforms /download accepts as `?platform=`. */

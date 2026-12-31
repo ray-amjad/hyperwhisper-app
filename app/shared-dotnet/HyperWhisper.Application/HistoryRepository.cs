@@ -71,6 +71,13 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         return await context.Transcripts.CountAsync(cancellationToken);
     }
 
+    /// <summary>Whether any transcription has ever finished and is still stored (#638).</summary>
+    public async Task<bool> AnyCompletedAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = _database.CreateContext();
+        return await context.Transcripts.AnyAsync(item => item.Status == TranscriptStatus.Completed, cancellationToken);
+    }
+
     /// <summary>
     /// One Local API <c>/recordings</c> page, filtered, counted and limited in
     /// SQL rather than over the whole table (issue #1087). The match rule is
@@ -183,7 +190,9 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         if (candidate.Status != TranscriptStatus.Failed) return new(HistoryRetryStartStatus.NotFailed);
 
         // The retry counter is also the optimistic concurrency token. This
-        // prevents two app processes from claiming the same failed row.
+        // prevents two app processes from claiming the same failed row. A row
+        // without a recording id gets one in the same write, before the send.
+        Guid? newRecordingId = Guid.NewGuid();
         var affected = await context.Transcripts
             .Where(item => item.Id == id
                 && item.Status == TranscriptStatus.Failed
@@ -191,7 +200,8 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Status, TranscriptStatus.Processing)
                 .SetProperty(item => item.RetryCount, item => item.RetryCount + 1)
-                .SetProperty(item => item.LastRetryDate, retryDateUtc), cancellationToken);
+                .SetProperty(item => item.LastRetryDate, retryDateUtc)
+                .SetProperty(item => item.RecordingId, item => item.RecordingId ?? newRecordingId), cancellationToken);
         if (affected != 1) return new(HistoryRetryStartStatus.ConcurrentlyChanged);
         NoteWrite();
 

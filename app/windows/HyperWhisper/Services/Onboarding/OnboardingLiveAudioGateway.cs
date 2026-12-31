@@ -498,6 +498,13 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
 
     public event EventHandler? TranscriptWarningChanged;
 
+    /// <summary>
+    /// The toggle can go off after the microphone step passed, so ask again at the
+    /// failure, as the dictation path does.
+    /// </summary>
+    private static string MicrophoneFailureText(string otherwiseKey) =>
+        Loc.S(MicrophonePrivacyService.IsBlocked() ? "onboarding.error.microphone.denied" : otherwiseKey);
+
     public bool StartTestRecording()
     {
         if (_isRecording) return true;
@@ -522,7 +529,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         {
             LoggingService.Error($"LiveOnboardingAudioGateway: could not start recording: {ex.Message}", ex);
             SetRecording(false);
-            PublishTranscript(Error(Loc.S("errors.recordingStartFailed")));
+            PublishTranscript(Error(MicrophoneFailureText("errors.recordingStartFailed")));
             return false;
         }
     }
@@ -594,7 +601,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         {
             LoggingService.Warn("LiveOnboardingAudioGateway: the input device delivered no audio; not transcribing");
             TryDelete(stopped.Value!);
-            PublishTranscript(Error(Loc.S("errors.microphoneSentNoAudio")));
+            PublishTranscript(Error(MicrophoneFailureText("errors.microphoneSentNoAudio")));
             return;
         }
 

@@ -120,7 +120,7 @@ extension SentryService {
         "hasMicrophonePermission", "recordingLifecycleHasPermission",
         "selectedDeviceTransportType", "recordingsFolderIsDefault", "recordingsFolderIsInHome",
         "recordingsFolderWritable", "recordingsFolderExists", "recordingsFolderIsDirectory",
-        "recordingsFolderFreeBytes", "isStreamingShortcutTriggered",
+        "recordingsFolderFreeBytes",
         "recordingLifecycleIsRecording", "toggleTaskCancelled", "recordingState",
         "mediaControlMode", "autoIncreaseMicVolume", "activeDeviceIsDefault",
         "activeDeviceTransportType", "inputSampleRateHz", "inputChannelCount", "inputBitDepth",
@@ -159,30 +159,8 @@ extension SentryService {
         "paste_elapsed_ms", "paste_has_accessibility_permission", "paste_delivery_suppressed",
         "paste_reported_at",
 
-        // Streaming client session diagnostics and captures
-        // (StreamingTranscriptionClient, RecordingTranscriptionFlow+Streaming).
-        "streaming_provider", "streaming_model", "streaming_stage",
-        "streaming_session_elapsed_ms", "streaming_connection_elapsed_ms",
-        "streaming_audio_elapsed_ms", "streaming_finals_delivered",
-        "streaming_partials_delivered", "streaming_reconnect_count",
-        "streaming_audio_send_failures", "streaming_close_code",
-        "streaming_session_complete_received", "streaming_did_initiate_close",
-        "streaming_stop_frame_send_started", "streaming_stop_frame_send_started_elapsed_ms",
-        "streaming_stop_frame_sent", "streaming_stop_frame_sent_elapsed_ms",
-        "streaming_post_stop_elapsed_ms", "streaming_receive_loop_active",
-        "streaming_receive_pending", "streaming_receive_loop_active_at_stop",
-        "streaming_receive_pending_at_stop", "streaming_post_stop_receive_attempts",
-        "streaming_post_stop_receive_completions", "streaming_post_stop_receive_failures",
-        "streaming_post_stop_string_frames", "streaming_post_stop_string_bytes",
-        "streaming_post_stop_binary_frames", "streaming_post_stop_binary_bytes",
-        "streaming_post_stop_utf8_decode_failures", "streaming_post_stop_event_session_started",
-        "streaming_post_stop_event_partial", "streaming_post_stop_event_final",
-        "streaming_post_stop_event_final_and_complete",
-        "streaming_post_stop_event_session_complete", "streaming_post_stop_event_error",
-        "streaming_post_stop_event_warning", "streaming_post_stop_event_metadata",
-        "streaming_post_stop_event_ignored",
-        "detail", "stopStep", "reconnectCount", "closeCode", "terminal",
-        "repeatAfterTerminal", "attemptId",
+        // Recording attempt correlation id.
+        "attemptId",
 
         // HyperWhisper Cloud auth-recovery trace (`hwcloud_recovery_` + fixed
         // suffixes) and the post-process failure tags.
@@ -308,8 +286,17 @@ extension SentryService {
         // app hang. The guard is an argument, not an `if` wrapped round
         // the call, so a unit test can execute it; this function takes the
         // Sentry package's `Event`, which `hyperwhisperTests` does not
-        // link, so no test can execute this. What is left here is two
-        // reads and two writes.
+        // link, so no test can execute this. What is left here is the
+        // reads and the writes.
+        //
+        // SYSTEM CONTEXT (issue #3192), on app hangs only, so it sits
+        // inside the same guard: `thermal_state` and `screen_count` tags
+        // and a `hang_system` context of seconds since launch, the last
+        // screen change main processed and the last wake (recorded off
+        // main). `mergedHangContext` keeps every other context section.
+        // Counts and enum names only;
+        // `hangSystemContext` decides, the recorder only copies under a
+        // lock and never calls AppKit from this thread.
         let hangFrames: [(image: String, symbol: String)] =
             (event.exceptions?.first?.stacktrace?.frames ?? []).map {
                 (image: $0.package ?? "", symbol: $0.function ?? "")
@@ -319,8 +306,10 @@ extension SentryService {
             imagesAndSymbols: hangFrames,
             existingTags: event.tags
         ) {
+            let system = Self.hangSystemContext(HangSystemRecorder.shared.snapshot())
             event.fingerprint = grouping.fingerprint
-            event.tags = grouping.tags
+            event.tags = grouping.tags.merging(system.tags) { _, fresh in fresh }
+            event.context = Self.mergedHangContext(event.context, adding: system.context)
         }
 
         return event
