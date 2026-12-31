@@ -858,7 +858,7 @@ if (Test-Path -LiteralPath $MainViewModelPath) {
         "the active Mode has ONE user-initiated funnel, which the changeMode hotkey and the tray both use"
     Assert-Wired $viewModelSource "public bool TrySelectAudioDevice(" `
         "and so does the input device"
-    Assert-Wired $viewModelSource "return TrySelectMode(Modes[nextIndex]);" `
+    Assert-Wired $viewModelSource "return TrySelectMode(next);" `
         "CycleMode (the changeMode global shortcut) goes through the funnel"
 
     $trayWrites = @([regex]::Matches($viewModelSource, 'OnboardingSession\.BlocksStateChange\('))
