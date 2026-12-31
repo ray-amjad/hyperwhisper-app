@@ -300,6 +300,7 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not null)
         {
             _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
+            _viewModel.Recording.FileTranscribed += OnFileTranscribed;
             _viewModel.Recording.PropertyChanged += OnRecordingStatusChanged;
         }
         UpdateHomeRecordingState();
@@ -467,6 +468,7 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not null)
         {
             _viewModel.Recording.TranscriptionSaved -= OnOnboardingTranscriptionSaved;
+            _viewModel.Recording.FileTranscribed -= OnFileTranscribed;
             _viewModel.Recording.PropertyChanged -= OnRecordingStatusChanged;
         }
         if (_modeToast is not null)

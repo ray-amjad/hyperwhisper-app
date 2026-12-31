@@ -83,6 +83,18 @@ static class OpenedFilesWindowTests
         // Closing: the file it cuts off is told, then what never started, and not the one whose error
         // was shown. The app promises no more files.
         await Until(() => Toast() is { IsVisible: true }, "the second file's error was not shown");
+        Toast()!.Hide();
+
+        // A file that is done brings up History, but not away from a word that is being edited.
+        void FileDone() => typeof(MainWindow).GetMethod("OnFileTranscribed", Hidden)!.Invoke(window, [null, EventArgs.Empty]);
+        var editing = typeof(MainWindow).GetField("_vocabularyEditingItem", Hidden)!;
+        shell.Navigate("home");
+        editing.SetValue(window, new HyperWhisper.Data.Entities.VocabularyItem { Word = "word" });
+        FileDone();
+        Check(shell.CurrentPage == shell.Home, "a finished file took the user away from an edit");
+        editing.SetValue(window, null);
+        FileDone();
+        Check(shell.CurrentPage == shell.History, "a finished file did not bring up History");
         var endless = new EndlessFile();
         recording.GetType().GetField("_filePreflight", Hidden)!.SetValue(recording, new PortableFileTranscriptionPreflight(endless, endless, endless));
         queue.Add(["/nowhere/third.wav", "/nowhere/fourth.wav"]);

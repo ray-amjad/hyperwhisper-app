@@ -227,6 +227,12 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         return _files.CancelAsync();
     }
+    /// <summary>A file the user picked here is transcribed and in History. Not raised for an opened file.</summary>
+    public event EventHandler? FileTranscribed;
+    /// <summary>
+    /// The last file is transcribed and in History. <see cref="State"/> can tell of a dictation instead.
+    /// </summary>
+    public bool LastFileTranscribed { get; private set; }
     private enum OpenedFileStage { None, Importing, Transcribing }
     private volatile OpenedFileStage _openedFile;
 
@@ -297,15 +303,24 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         // Busy is the one refusal the workflow's state does not carry.
         if (TranscriptionWorkflow.IsBusyRefusal(result))
             ReportInputFailure(TranscriptionWorkflow.BusyErrorCode, result!.Failure!.Message);
+        if (LastFileTranscribed) FileTranscribed?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task<PortableTranscriptionResult?> RunFileJobAsync(
         FileJobTicket? ticket, string path, CancellationToken cancellationToken)
     {
-        if (ticket is null) return await ImportAndTranscribeAsync(path, cancellationToken);
-        using var job = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Token);
-        try { return await ImportAndTranscribeAsync(path, job.Token); }
-        finally { _fileJobs!.End(ticket); }
+        LastFileTranscribed = false;
+        PortableTranscriptionResult? result;
+        if (ticket is null) result = await ImportAndTranscribeAsync(path, cancellationToken);
+        else
+        {
+            using var job = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Token);
+            try { result = await ImportAndTranscribeAsync(path, job.Token); }
+            finally { _fileJobs!.End(ticket); }
+        }
+        // A row that could not be saved is not in History, and the state says so.
+        LastFileTranscribed = result is { IsSuccess: true } && _files.Snapshot.ErrorCode is null;
+        return result;
     }
 
     /// <returns>Null when the import ended before the workflow got the file.</returns>

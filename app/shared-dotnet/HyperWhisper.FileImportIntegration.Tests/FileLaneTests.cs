@@ -29,17 +29,21 @@ static partial class ImportDuringOtherJobTests
 
     public static Task FileStartsDuringADictation(string root) => RunAsync(root, async rig =>
     {
+        var opened = 0;
+        rig.ViewModel.FileTranscribed += (_, _) => opened++;
         await rig.ViewModel.StartAsync();
         Check(rig.ViewModel.CanTranscribeFile, "a dictation blocks a file");
         rig.Normalizer.Release.SetResult();
         await rig.ViewModel.TranscribeFileAsync().WaitAsync(Rig.Limit);
         Check((await rig.History.ListAsync()).Single().Text == "imported words", "the file waited for the dictation");
         Check(rig.ViewModel is { State: "Recording", CanStop: true, CanCancel: true }, $"the file hid the dictation: {rig.ViewModel.State}");
+        Check(opened == 1 && rig.ViewModel.LastFileTranscribed, "the window was not told that the file is in History");
         await rig.ViewModelStopAsync();
     }, lane: true);
 
     public static Task CancelStaysUntilTheTextIsThere(string root) => RunAsync(root, async rig =>
     {
+        rig.ViewModel.FileTranscribed += (_, _) => throw new InvalidOperationException("a cancelled file would open History");
         var (import, _) = await rig.TranscribingFileAsync();
         Check(rig.ViewModel is { IsImporting: true, IsImportTranscribing: true, ImportFileName: "picked by the user.mp3" }
             && rig.ViewModel.CancelFileCommand.CanExecute(null), "the progress window closed before the transcription");

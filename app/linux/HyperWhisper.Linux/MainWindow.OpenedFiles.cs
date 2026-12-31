@@ -38,20 +38,29 @@ public partial class MainWindow
             recording.ReportInputFailure("opened_files.failed", L("linux.error.opened_files_not_transcribed")
                 + "\n" + LinuxOpenedFileArguments.DisplayName(path));
         }
-        if (recording is { HasError: false, State: nameof(TranscriptionWorkflowState.Completed) }) _openedFileSaved = true;
+        if (recording.LastFileTranscribed) _openedFileSaved = true;
         // The error toast is queued at this priority; the next import would clear the error first.
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-        if (_openedFiles is { PendingCount: 0 } && _openedFileSaved) ShowOpenedFilesInHistory();
+        if (_openedFiles is { PendingCount: 0 } && _openedFileSaved) ShowFileInHistory();
         return true;
     }
 
-    // As on macOS: once the files are done, the main window comes up with History. Not over a dictation
-    // that has begun (it would take the focus the text goes to), nor under an open dialog.
-    private void ShowOpenedFilesInHistory()
+    // As on macOS: once a file is done, the main window comes up with History. Not over a dictation
+    // that has begun (it would take the focus the text goes to), nor under an open dialog, nor away
+    // from a word that is being edited, which leaving the page would undo.
+    private void ShowFileInHistory()
     {
         _openedFileSaved = false;
-        if (_closing || OwnedWindows.Count > 0 || IsRecordingInFlight(_recordingSession, _viewModel.Recording)) return;
+        if (_closing || OwnedWindows.Count > 0 || _vocabularyEditingItem is not null
+            || IsRecordingInFlight(_recordingSession, _viewModel.Recording)) return;
         NavigateFromTray("history");
+    }
+
+    // Opened files that wait show History after the last of them.
+    private void OnFileTranscribed(object? sender, EventArgs e)
+    {
+        if (_openedFiles is { PendingCount: > 0 }) _openedFileSaved = true;
+        else ShowFileInHistory();
     }
 
     /// <summary>Keeps opened files waiting while the user picks a file.</summary>
