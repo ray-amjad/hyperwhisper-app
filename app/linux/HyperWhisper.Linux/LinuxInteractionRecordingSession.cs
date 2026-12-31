@@ -26,6 +26,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private readonly MicSilenceWatcher _micSilence;
     private ApplicationContextSnapshot? _context;
     private Mode? _mode;
+    private LinuxScreenTextRead? _screenText;
     private IAudioEnvironmentSession? _audioEnvironment;
     private int _audioPrepared;
     private bool _showingCancelConfirmation;
@@ -142,18 +143,12 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             return deviceGate;
         }
 
-            await _services.InsertionContext.GetCursorContextAsync(cancellationToken));
-
-        var captured = await _contextCapture.CaptureAsync(_mode.EnableScreenOCR, cancellationToken: cancellationToken);
+        var captured = await _contextCapture.CaptureAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         _context = captured.Snapshot;
-        if (captured.OcrFailure is not null)
-        {
-            await ReportAsync(DiagnosticComponent.Portal, DiagnosticOutcome.Degraded);
-            _viewModel.Status.Failure(captured.OcrFailure.Code, captured.OcrFailure.Message);
-        }
-        else if (_mode.EnableScreenOCR)
-            await ReportAsync(DiagnosticComponent.Portal, DiagnosticOutcome.Succeeded);
+        // Reading the screen takes seconds, so the recording does not wait for it.
+        if (_mode.EnableScreenOCR && LinuxContextCaptureCoordinator.MayReadScreen(captured))
+            _screenText = LinuxScreenTextRead.Start(_contextCapture, _mode.Language, _viewModel.Settings.Language);
 
         _overlay.RecordingStarted(LinuxOverlayModeLabel.Create(_mode.Name));
         // The gate above proved this is a real, enumerated, user-selectable source, so no `"default"`
@@ -401,6 +396,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _ => DiagnosticOutcome.Failed,
         };
 
+    // Nothing about it is shown: like the Mac app, a dictation without screen text is just that.
+    private async ValueTask<string?> ReadScreenTextAsync(LinuxScreenTextRead read, CancellationToken cancellationToken)
+    {
+        var outcome = await read.FinishAsync(cancellationToken);
+        await ReportAsync(DiagnosticComponent.Portal,
+            outcome is { Failure: null } ? DiagnosticOutcome.Succeeded : DiagnosticOutcome.Degraded);
+        return outcome?.Text;
+    }
+
     private TranscriptionWorkflowRequest BuildRequest() =>
         _viewModel.CreateTranscriptionRequest(_mode, _context) with
         {
@@ -463,6 +467,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private void ClearSession()
     {
         _micSilence.Stop();
+        Interlocked.Exchange(ref _screenText, null)?.Cancel();
         _context = null;
         _mode = null;
         _showingCancelConfirmation = false;

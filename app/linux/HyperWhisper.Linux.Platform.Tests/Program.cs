@@ -367,6 +367,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("site, tab and field reach the context", ScreenContextTests.SiteAndTabReachTheContext),
     ("field context belongs to the window in front", ScreenContextTests.FieldBelongsToTheWindowInFront),
     ("private apps give no field text", ScreenContextTests.PrivateAppsGiveNoText),
+    ("screen text is read in the user's language", ScreenContextTests.OcrReadsTheUsersLanguage),
+    ("screen image is the right monitor", ScreenContextTests.ScreenImageIsTheRightMonitor),
+    ("real windows and fields", LiveDesktopTests.RealWindowsAndFields),
 };
 
 var failed = 0;
@@ -3953,7 +3956,10 @@ static async Task ApplicationContextTimeout()
 static Task OcrPrivateCleanup() => WithTemporaryDirectoryAsync(async directory =>
 {
     var capture = new FakeCaptureHook([1, 2, 3, 4]);
-    var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0, "recognized private text"u8.ToArray()));
+    var runner = new FakeDesktopCommandRunner(
+        new ExternalProcessResult(0, "List of available languages in \"/usr/share/\" (3):\ndeu\neng\nosd\n"u8.ToArray()),
+        new ExternalProcessResult(0, "recognized private text"u8.ToArray()),
+        new ExternalProcessResult(0, "more"u8.ToArray()));
     var service = new LinuxScreenOcrService(capture, runner, new FakeAppPaths(directory), "/usr/bin/tesseract");
     var result = await service.CaptureAndRecognizeAsync(10);
     Assert.True(result.IsSuccess);
@@ -3962,8 +3968,12 @@ static Task OcrPrivateCleanup() => WithTemporaryDirectoryAsync(async directory =
     Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, capture.DirectoryModeDuringCapture);
     Assert.Equal(0, Directory.GetFiles(directory).Length);
     Assert.Equal(0, Directory.GetDirectories(directory).Length);
-    Assert.Equal("stdout", runner.Calls[0].Arguments[1]);
-    Assert.True(Path.IsPathFullyQualified(runner.Calls[0].Arguments[0]));
+    Assert.Equal("--list-langs", runner.Calls[0].Arguments[0]);
+    Assert.Equal("stdout,-l,eng", string.Join(',', runner.Calls[1].Arguments.Skip(1)));
+    Assert.True(Path.IsPathFullyQualified(runner.Calls[1].Arguments[0]));
+    // The installed languages are read once.
+    await service.CaptureAndRecognizeAsync(10, ["de-DE"]);
+    Assert.Equal("stdout,-l,deu+eng", string.Join(',', runner.Calls[2].Arguments.Skip(1)));
 });
 
 static Task OcrCaptureFailureCleanup() => WithTemporaryDirectoryAsync(async directory =>
@@ -4016,7 +4026,7 @@ static async Task PortalScreenshotOutcomes()
         var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0,
             System.Text.Encoding.UTF8.GetBytes(test.Outcome + "\n")));
         var hook = new PortalScreenshotCaptureHook(runner, "/usr/bin/python3", true);
-        var result = await hook.CaptureSelectionAsync("/tmp/private-capture-test.png");
+        var result = await hook.CaptureScreenAsync("/tmp/private-capture-test.png");
         Assert.Equal(test.Error, result.Error?.Code);
         Assert.True(hook.GetCapabilities().UsesDesktopPortal);
         Assert.Equal("-c", runner.Calls[0].Arguments[0]);
@@ -4030,9 +4040,9 @@ static async Task PortalScreenshotCancellation()
     cancellation.Cancel();
     var hook = new PortalScreenshotCaptureHook(new FakeDesktopCommandRunner(), "/usr/bin/python3", true);
     await Assert.ThrowsAsync<OperationCanceledException>(async () =>
-        await hook.CaptureSelectionAsync("/tmp/not-created", cancellation.Token));
+        await hook.CaptureScreenAsync("/tmp/not-created", cancellation.Token));
     var unavailable = new PortalScreenshotCaptureHook(new FakeDesktopCommandRunner(), null, false);
-    var result = await unavailable.CaptureSelectionAsync("/tmp/not-created");
+    var result = await unavailable.CaptureScreenAsync("/tmp/not-created");
     Assert.Equal("screen_capture_unsupported", result.Error!.Code);
 }
 
@@ -4058,7 +4068,7 @@ static Task PortalScreenshotIntegration() => WithTemporaryDirectoryAsync(async d
         UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
     })) { }
     var hook = new PortalScreenshotCaptureHook(new DesktopCommandRunner(), python, true);
-    var result = await hook.CaptureSelectionAsync(destination);
+    var result = await hook.CaptureScreenAsync(destination);
     Assert.True(result.IsSuccess);
     Assert.True(new FileInfo(destination).Length > 0);
 });
@@ -6453,7 +6463,7 @@ sealed class FakeCaptureHook(byte[] contents) : IScreenCaptureHook
     public UnixFileMode ModeDuringCapture { get; private set; }
     public UnixFileMode DirectoryModeDuringCapture { get; private set; }
     public ScreenCaptureCapabilities GetCapabilities() => new(true, "fake", UsesPortal);
-    public ValueTask<PlatformResult> CaptureSelectionAsync(string privateDestinationPath,
+    public ValueTask<PlatformResult> CaptureScreenAsync(string privateDestinationPath,
         CancellationToken cancellationToken = default)
     {
         if (Cancel) cancellationToken.ThrowIfCancellationRequested();

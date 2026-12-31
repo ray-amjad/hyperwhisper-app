@@ -2,75 +2,71 @@ using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Desktop;
 
-public sealed record LinuxContextCaptureOutcome(
-    ApplicationContextSnapshot? Snapshot,
-    PlatformError? ContextFailure = null,
-    PlatformError? OcrFailure = null);
+/// <param name="OwnWindow">The user is in HyperWhisper itself, or in no app at all.</param>
+public sealed record LinuxContextCaptureOutcome(ApplicationContextSnapshot? Snapshot, PlatformError? ContextFailure = null)
+{
+    public bool OwnWindow => Snapshot is null && ContextFailure is null;
+}
+
+public sealed record LinuxScreenTextOutcome(string? Text, PlatformError? Failure = null);
 
 /// <summary>
-/// Gathers application metadata first, then performs user-consented OCR only
-/// when the active mode requests it. Either capability may fail without losing
-/// data produced by the other capability.
+/// Gathers application metadata, and the text on the screen when the active mode asks for it. The two
+/// are apart because metadata is quick and screen text is not: a recording must not wait for it.
 /// </summary>
 public sealed class LinuxContextCaptureCoordinator(
     IApplicationContextProvider contextProvider,
     IScreenOcrService screenOcr)
 {
+    public const int MaximumScreenCharacters = 2000;
+
     private readonly IApplicationContextProvider _contextProvider =
         contextProvider ?? throw new ArgumentNullException(nameof(contextProvider));
     private readonly IScreenOcrService _screenOcr =
         screenOcr ?? throw new ArgumentNullException(nameof(screenOcr));
 
-    public async ValueTask<LinuxContextCaptureOutcome> CaptureAsync(
-        bool enableScreenOcr,
-        int maximumOcrCharacters = 2000,
-        CancellationToken cancellationToken = default)
+    public async ValueTask<LinuxContextCaptureOutcome> CaptureAsync(CancellationToken cancellationToken = default)
     {
-        if (maximumOcrCharacters is <= 0 or > 10_000)
-            throw new ArgumentOutOfRangeException(nameof(maximumOcrCharacters));
-
-        ApplicationContextSnapshot? snapshot = null;
-        PlatformError? contextFailure = null;
         try
         {
             var context = await _contextProvider.GatherAsync(cancellationToken).ConfigureAwait(false);
-            if (context.IsSuccess) snapshot = context.Value;
-            else contextFailure = context.Error;
+            return context.IsSuccess ? new(context.Value) : new(null, context.Error);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch
         {
-            contextFailure = new PlatformError(
-                "application_context_failed", "Application context could not be gathered.");
+            return new(null, new PlatformError("application_context_failed", "Application context could not be gathered."));
         }
-
-        if (!enableScreenOcr)
-            return new LinuxContextCaptureOutcome(snapshot, contextFailure);
-
-        PlatformError? ocrFailure = null;
-        string? screenText = null;
-        try
-        {
-            var ocr = await _screenOcr.CaptureAndRecognizeAsync(maximumOcrCharacters, cancellationToken)
-                .ConfigureAwait(false);
-            if (ocr.IsSuccess) screenText = Normalize(ocr.Value, maximumOcrCharacters);
-            else ocrFailure = ocr.Error;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch
-        {
-            ocrFailure = new PlatformError("screen_ocr_failed", "Screen recognition could not be completed.");
-        }
-
-        if (screenText is not null)
-            snapshot = (snapshot ?? new ApplicationContextSnapshot()) with { ScreenOcrText = screenText };
-        return new LinuxContextCaptureOutcome(snapshot, contextFailure, ocrFailure);
     }
 
-    private static string? Normalize(string? value, int maximumCharacters)
+    /// <summary>
+    /// Whether the screen may be read for this recording: never when HyperWhisper is in front, as on the
+    /// Mac, and never with a password manager open, because its screen must not be read at all.
+    /// </summary>
+    public static bool MayReadScreen(LinuxContextCaptureOutcome context) =>
+        !context.OwnWindow && context.Snapshot?.AppType != "sensitive";
+
+    /// <summary>Never throws: a dictation goes on without the screen's text.</summary>
+    public async Task<LinuxScreenTextOutcome> ReadScreenTextAsync(IReadOnlyList<string?> languages, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var ocr = await (_screenOcr is ILanguageScreenOcrService byLanguage
+                ? byLanguage.CaptureAndRecognizeAsync(MaximumScreenCharacters, languages, cancellationToken)
+                : _screenOcr.CaptureAndRecognizeAsync(MaximumScreenCharacters, cancellationToken)).ConfigureAwait(false);
+            return ocr.IsSuccess ? new(Normalize(ocr.Value)) : new(null, ocr.Error);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return new(null); }
+        catch
+        {
+            return new(null, new PlatformError("screen_ocr_failed", "Screen recognition could not be completed."));
+        }
+    }
+
+    private static string? Normalize(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var normalized = value.Trim();
-        return normalized.Length <= maximumCharacters ? normalized : normalized[..maximumCharacters];
+        return normalized.Length <= MaximumScreenCharacters ? normalized : normalized[..MaximumScreenCharacters];
     }
 }

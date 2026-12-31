@@ -57,4 +57,39 @@ static class ScreenContextTests
         Assert.True(await GatherAsync(null, Field(999999, "HyperWhisper", "HyperWhisper", true, "TextField", "own")) is null,
             "the app described itself");
     }
+
+    public static Task OcrReadsTheUsersLanguage()
+    {
+        var installed = OcrLanguages.ParseInstalled("List of available languages in \"/usr/share/tessdata/\" (4):\nchi_tra\ndeu\neng\nosd\n");
+        Assert.Equal("chi_tra,deu,eng,osd", string.Join(',', installed));
+        Assert.Equal("deu+eng", OcrLanguages.Choose(["de"], installed)!);
+        Assert.Equal("eng", OcrLanguages.Choose(["auto", null, "fr"], installed)!);
+        Assert.Equal("chi_tra+eng", OcrLanguages.Choose(["zh-Hant"], installed)!);
+        // Only one other language installed: a poor read beats none.
+        Assert.Equal("rus", OcrLanguages.Choose(["de"], ["osd", "rus"])!);
+        Assert.True(OcrLanguages.Choose(["de"], ["osd"]) is null);
+        return Task.CompletedTask;
+    }
+
+    public static Task ScreenImageIsTheRightMonitor()
+    {
+        var left = new X11MonitorCapture.ScreenArea(0, 0, 100, 80);
+        var right = new X11MonitorCapture.ScreenArea(100, 0, 100, 80);
+        var screen = new X11MonitorCapture.ScreenArea(0, 0, 200, 80);
+        Assert.Equal(right, X11MonitorCapture.PickMonitor([left, right], (150, 40), screen));
+        Assert.Equal(left, X11MonitorCapture.PickMonitor([left, right], null, screen));
+        Assert.Equal(screen, X11MonitorCapture.PickMonitor([], (1, 1), screen));
+        // Reading outside the screen would be an X error.
+        Assert.Equal(new X11MonitorCapture.ScreenArea(100, 0, 100, 80),
+            X11MonitorCapture.PickMonitor([new(100, 0, 300, 200)], null, screen));
+        Assert.Equal(screen, X11MonitorCapture.PickMonitor([new(500, 0, 100, 80)], null, screen));
+
+        // Two pixels a row with four bytes of padding, blue first in memory.
+        var image = X11MonitorCapture.ToPixmap([3, 2, 1, 0, 6, 5, 4, 0, 9, 9, 9, 9], 2, 1, 12, false, 0xFF0000, 0xFF00, 0xFF);
+        Assert.Equal("P6\n2 1\n255\n", Encoding.ASCII.GetString(image, 0, 11));
+        Assert.Equal("1,2,3,4,5,6", string.Join(',', image[11..]));
+        var deep = X11MonitorCapture.ToPixmap([0xFF, 0xFF, 0xFF, 0x3F], 1, 1, 4, false, 0x3FF00000, 0xFFC00, 0x3FF);
+        Assert.Equal("255,255,255", string.Join(',', deep[11..]));
+        return Task.CompletedTask;
+    }
 }
