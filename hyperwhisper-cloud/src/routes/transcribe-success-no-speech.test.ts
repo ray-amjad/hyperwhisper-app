@@ -81,7 +81,7 @@ afterEach(() => {
   while (restores.length > 0) restores.pop()!();
 });
 
-describe('/transcribe reports WAV duration independently of the OpenAI charge', () => {
+describe('/transcribe charges a retired OpenAI id at the gpt-transcribe minute rate', () => {
   test('a per-minute model with no upstream duration still charges the byte estimate', async () => {
     upstreamBody = { text: 'hello' };
     const { status, body } = await send('openai', 'gpt-transcribe', pcm16Wav(5));
@@ -91,35 +91,43 @@ describe('/transcribe reports WAV duration independently of the OpenAI charge', 
     expect(charges[0].amount).toBe(1.5);
   });
 
-  for (const text of ['hello', '']) {
-    const outcome = text ? 'speech' : 'no speech';
-    const tokens = { type: 'tokens', input_tokens: 200, output_tokens: 10 };
-    for (const { highRate, usage, usd, credits } of [
-      { highRate: false, usage: tokens, usd: 0.0003, credits: 0.3 },
-      { highRate: true, usage: tokens, usd: 0.0003, credits: 0.3 },
-      // Without usage, charge all bytes at 64 kbps (~20 s or ~360 s).
-      { highRate: false, usage: undefined, usd: 0.001, credits: 1 },
-      { highRate: true, usage: undefined, usd: 0.018, credits: 18 },
-    ]) {
-      const format = highRate ? '96 kHz stereo PCM24' : '16 kHz mono PCM16';
-      test(`${outcome}, ${format}, ${usage ? 'token charge' : 'byte fallback'}`, async () => {
-        const audio = highRate
-          ? wav({ sampleRate: 96_000, channels: 2, bitsPerSample: 24, dataBytes: 5 * 576_000 })
-          : pcm16Wav(5);
-        if (highRate) {
-          expect(readAudioContainerDuration(audio)).toMatchObject({ maxBytesPerSecond: 384_000, durationSeconds: 7.5 });
-          expect(reservationAudioSeconds(audio)).toBe(10);
-        }
-        upstreamBody = { text, usage };
-        const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', audio);
-        expect(status).toBe(200);
-        expect(body.cost).toEqual({ usd, credits });
-        expect(charges).toHaveLength(1);
-        expect(charges[0]).toMatchObject({ amount: credits, metadata: { transcription_cost_usd: usd } });
-        expect(body.duration).toBe(5);
-        expect(charges[0]).toMatchObject({ metadata: { audio_duration_seconds: 5 } });
-      });
-    }
+  const reported = { type: 'duration', seconds: 5 };
+  for (const { highRate, usage, usd, credits, seconds } of [
+    { highRate: false, usage: reported, usd: 0.000375, credits: 0.4, seconds: 5 },
+    { highRate: true, usage: reported, usd: 0.000375, credits: 0.4, seconds: 5 },
+    // Without a reported duration, charge all bytes at 64 kbps (~20 s or ~360 s).
+    { highRate: false, usage: undefined, usd: 0.0015, credits: 1.5, seconds: 20 },
+    { highRate: true, usage: undefined, usd: 0.027, credits: 27, seconds: 360 },
+  ]) {
+    const format = highRate ? '96 kHz stereo PCM24' : '16 kHz mono PCM16';
+    const clip = () => {
+      const audio = highRate
+        ? wav({ sampleRate: 96_000, channels: 2, bitsPerSample: 24, dataBytes: 5 * 576_000 })
+        : pcm16Wav(5);
+      if (highRate) {
+        expect(readAudioContainerDuration(audio)).toMatchObject({ maxBytesPerSecond: 384_000, durationSeconds: 7.5 });
+        expect(reservationAudioSeconds(audio)).toBe(10);
+      }
+      return audio;
+    };
+
+    test(`speech, ${format}, ${usage ? 'reported seconds' : 'byte fallback'}`, async () => {
+      upstreamBody = { text: 'hello', usage };
+      const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', clip());
+      expect(status).toBe(200);
+      expect(body.cost).toEqual({ usd, credits });
+      expect(charges).toHaveLength(1);
+      expect(charges[0]).toMatchObject({ amount: credits, metadata: { transcription_cost_usd: usd } });
+      expect(body.duration).toBeCloseTo(seconds, 1);
+    });
+
+    test(`no speech, ${format}, ${usage ? 'reported seconds' : 'byte fallback'}: free`, async () => {
+      upstreamBody = { text: '', usage };
+      const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', clip());
+      expect(status).toBe(200);
+      expect(body.cost.credits).toBe(0);
+      expect(charges).toEqual([]);
+    });
   }
 });
 
