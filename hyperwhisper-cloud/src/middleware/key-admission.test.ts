@@ -189,7 +189,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     await settle();
     expect(charges).toHaveLength(1);
     expect(charges[0]).toMatchObject({ admitted_key: KEY, settlement_ref: settlementRef });
-    expect(await client.get(licenseCacheKey(KEY))).toEqual(entry);
+    expect(await client.get<unknown>(licenseCacheKey(KEY))).toEqual(entry);
     const ttl = Number(await redis.send('TTL', licenseCacheKey(KEY)));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(30);
