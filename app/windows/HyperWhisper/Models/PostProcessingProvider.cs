@@ -152,7 +152,6 @@ public static class PostProcessingProviderExtensions
     /// Each provider has a unique key stored via ApiKeyService.
     /// HyperWhisperCloud doesn't require an API key.
     /// </summary>
-
     public static string GetApiKeySettingName(this PostProcessingProvider provider) => provider switch
     {
         PostProcessingProvider.HyperWhisperCloud => "", // No API key required

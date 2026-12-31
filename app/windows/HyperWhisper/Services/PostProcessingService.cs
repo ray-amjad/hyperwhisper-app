@@ -733,6 +733,7 @@ public class PostProcessingService : IDisposable
     /// <summary>Loads dictation's local LLM before the first clean-up needs it.</summary>
     internal Task PreloadLocalLlmAsync(string modelPath) =>
         _disposed ? Task.CompletedTask : LocalLlm.LoadModelAsync(modelPath);
+
     /// <summary>The injected local LLM or dictation's, without creating one just to ask.</summary>
     private LocalLlmService? ExistingLocalLlm =>
         _disposed ? null : _ownedLocalLlm ?? (DictationLlm.IsValueCreated ? DictationLlm.Value : null);
