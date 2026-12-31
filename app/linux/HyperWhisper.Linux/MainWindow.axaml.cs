@@ -698,9 +698,8 @@ public partial class MainWindow : Window
         {
             await new CredentialsWindow(credentials).ShowDialog(this);
         }
-        // Windows re-runs provider health once the modal closes.
-        if (_viewModel.Models?.RefreshReadinessCommand.CanExecute(null) == true)
-            _viewModel.Models.RefreshReadinessCommand.Execute(null);
+        // A saved or removed key was checked as it changed; this asks again about an old answer.
+        _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
     }
 
     /// <summary>
@@ -2824,6 +2823,7 @@ public partial class MainWindow : Window
             // Create Mode belongs on the header band beside the title, as on Windows.
             if (ModeNewButton is not null) ModeNewButton.IsVisible = pageId == "modes";
             if (pageId == "models") Dispatcher.UIThread.Post(UpdateModelLibrarySubtitle);
+            if (pageId is "models" or "credentials") _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
             if (pageId == "sound") Dispatcher.UIThread.Post(UpdateSoundUi);
             if (pageId == "settings") Dispatcher.UIThread.Post(UpdateGeneralVersionText);
             // Windows draws no page heading on Home, on History or on any settings section: each

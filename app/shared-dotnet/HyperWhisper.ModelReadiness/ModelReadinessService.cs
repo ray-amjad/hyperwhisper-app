@@ -6,6 +6,9 @@ namespace HyperWhisper.ModelReadiness;
 
 public sealed class ModelReadinessService
 {
+    /// <summary>The credential account of every row that runs on the HyperWhisper Cloud account.</summary>
+    public const string AccountCredential = "LicenseKey";
+
     private readonly IProviderCredentialSource _credentials;
     private readonly IProviderHealthProbe _probe;
     private readonly ILocalModelReadinessSource _local;
@@ -60,6 +63,11 @@ public sealed class ModelReadinessService
         {
             credential = new ProviderCredential(string.Empty);
         }
+
+        // These rows run on the HyperWhisper Cloud account. The account page checks that key; no
+        // provider is asked about it, as on macOS, where they are never checked either.
+        if (string.Equals(capability.CredentialAccount, AccountCredential, StringComparison.Ordinal))
+            return Publish(capability.Key, ReadinessState.Healthy);
 
         // Meta documents no content-free key validation endpoint. A saved key
         // is configured, but only the first user-requested transcription can

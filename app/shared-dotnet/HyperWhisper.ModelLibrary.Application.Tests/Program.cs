@@ -206,6 +206,7 @@ try
 
     CustomEndpointStoreTests.Run();
     CustomEndpointStoreTests.RunRows(manager);
+    await LibraryKeyCheckTests.RunAsync(manager);
 
     Console.WriteLine("Model library application tests passed (26/26).");
 }

@@ -100,6 +100,11 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             database, settings, credentials, about?.AppVersion ?? "unknown"))
         { Localize = localize is null ? null : key => localize(key) };
         Credentials = credentials is null ? null : new CredentialManagementViewModel(credentials);
+        if (Credentials is not null) Credentials.KeyChanged += account =>
+        {
+            modelReadiness?.NotifyCredentialChanged(account);
+            _ = Models?.CheckKeysAsync(_lifetime.Token);
+        };
         Account = cloudAccount is not null && deviceIdentity is not null && openAccountUri is not null
             ? new CloudAccountViewModel(cloudAccount, deviceIdentity, deviceName, openAccountUri)
             : null;

@@ -39,6 +39,9 @@ public sealed class CredentialManagementViewModel : ViewModelBase
     }
     public string Secret { get => _secret; set => Set(ref _secret, value); }
     public UiStatus Status { get; } = new();
+
+    /// <summary>A key was saved or removed. The argument is its credential account.</summary>
+    public event Action<string>? KeyChanged;
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
     public void Refresh()
@@ -66,12 +69,19 @@ public sealed class CredentialManagementViewModel : ViewModelBase
     public Task SaveAsync()
     {
         if (Selected is null || string.IsNullOrWhiteSpace(Secret)) { Status.Failure("credentials.value_required", "Select a credential and enter its value."); return Task.CompletedTask; }
+        var account = Selected.Account;
         var bytes = Encoding.UTF8.GetBytes(Secret.Trim());
         try
         {
             var result = _store.Write(Resource, Selected.Account, bytes);
             if (result.IsFailure) Status.Failure(result.Error!.Code, result.Error.Message);
-            else { Secret = string.Empty; Refresh(); Status.Success("Credential saved securely", "credentials.saved"); }
+            else
+            {
+                Secret = string.Empty;
+                Refresh();
+                Status.Success("Credential saved securely", "credentials.saved");
+                KeyChanged?.Invoke(account);
+            }
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }
         return Task.CompletedTask;
@@ -79,10 +89,16 @@ public sealed class CredentialManagementViewModel : ViewModelBase
     public Task DeleteAsync()
     {
         if (Selected is null) { Status.Failure("credentials.selection_required", "Select a credential."); return Task.CompletedTask; }
-        var result = _store.Delete(Resource, Selected.Account);
+        var account = Selected.Account;
+        var result = _store.Delete(Resource, account);
         Secret = string.Empty;
         if (result.IsFailure) Status.Failure(result.Error!.Code, result.Error.Message);
-        else { Refresh(); Status.Success("Credential deleted", "credentials.deleted"); }
+        else
+        {
+            Refresh();
+            Status.Success("Credential deleted", "credentials.deleted");
+            KeyChanged?.Invoke(account);
+        }
         return Task.CompletedTask;
     }
     private static readonly (string Account, string Name)[] Accounts =

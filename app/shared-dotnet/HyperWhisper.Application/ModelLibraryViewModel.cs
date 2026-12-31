@@ -271,8 +271,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
         ReadinessState.Unauthorized or ReadinessState.Unreachable or ReadinessState.Malformed
             or ReadinessState.Unsupported or ReadinessState.RateLimited => "HwWarningBrush",
         ReadinessState.MissingCredential or ReadinessState.Downloadable => "HwTextSecondaryBrush",
-        ReadinessState.Installed or ReadinessState.Healthy => "HwAccentBrush",
-        // Unknown and Checking. A cloud row starts Unknown and only becomes MissingCredential
+        ReadinessState.Installed or ReadinessState.Healthy or ReadinessState.Checking => "HwAccentBrush",
+        // Unknown. A cloud row starts Unknown and only becomes MissingCredential
         // once a readiness probe has run, so keying purely off the state painted every
         // unconfigured provider in the full accent on first paint, as if it were connected.
         // Windows has no such window: its rows are Locked from the start whenever there is no
@@ -282,11 +282,17 @@ public sealed class ManagedModelViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// Windows labels the row button with the ACTION, not with the readiness: Connect for a
-    /// cloud model, Download for one that has to come down first. The readiness column already
-    /// carries the state, so repeating it in the button said the same thing twice.
+    /// The word on the row's button, in the Windows words (LibraryModelViewModel.StatusText): what a
+    /// row still needs, or how it stands. A key that is being checked counts as connected, as on
+    /// macOS and Windows.
     /// </summary>
-    public string PrimaryActionText => IsLocal ? (Installed ? "Installed" : "Download") : "Connect";
+    public string PrimaryActionText => IsLocal ? (Installed ? "Installed" : "Download") : Readiness switch
+    {
+        ReadinessState.Healthy or ReadinessState.Checking => "Connected",
+        ReadinessState.Unauthorized => "Key invalid",
+        ReadinessState.Unreachable or ReadinessState.Malformed or ReadinessState.RateLimited => "Provider unreachable",
+        _ => "Connect",
+    };
 
     /// <summary>
     /// Windows right-aligns the download size in the last column and leaves it blank for a
@@ -307,9 +313,11 @@ public sealed class ManagedModelViewModel : ViewModelBase
     /// </summary>
     public string StatusGlyphKey => Readiness switch
     {
-        ReadinessState.Installed or ReadinessState.Healthy => "HwIconCheck",
+        // Checking: the key is there, and the row must not flash a padlock while it is asked about.
+        ReadinessState.Installed or ReadinessState.Healthy or ReadinessState.Checking => "HwIconCheck",
         ReadinessState.MissingCredential => "HwIconLock",
-        ReadinessState.Unauthorized or ReadinessState.Unreachable or ReadinessState.Unsupported => "HwIconWarning",
+        ReadinessState.Unauthorized or ReadinessState.Unreachable or ReadinessState.Unsupported
+            or ReadinessState.Malformed or ReadinessState.RateLimited => "HwIconWarning",
         ReadinessState.Downloadable => "HwIconDownload",
         // A cloud row starts at Unknown and only becomes MissingCredential once a readiness probe
         // has run, so the whole page drew an info circle beside "Connect" until then. Windows has
@@ -370,6 +378,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
             if (!Set(ref _readiness, value)) return;
             Notify(nameof(StatusGlyphKey));
             Notify(nameof(GaugeBrushKey));
+            Notify(nameof(PrimaryActionText));
         }
     }
     public string? ReadinessDetail { get => _readinessDetail; private set => Set(ref _readinessDetail, value); }
@@ -405,7 +414,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
 
 public enum ModelLibrarySort { Recommended, Name, Provider, Readiness, Type, Location }
 
-public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
+public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
 {
     private readonly PortableModelManager _manager;
     private readonly ModelReadinessService? _readiness;
@@ -688,7 +697,10 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
         => _readiness is null ? Task.CompletedTask : RefreshAsync(
             // There is no content-free probe for a user's own server, so checking its row could only
             // ever paint it as a failure. The endpoint window has Test Connection.
-            Items.Where(item => !item.IsCustomEndpoint).ToArray(), cancellationToken);
+            // One row per key: its answer goes to every row that uses the key.
+            Items.Where(item => !item.IsCustomEndpoint)
+                .DistinctBy(item => item.IsLocal ? item.Id : item.CredentialAccount ?? item.Id).ToArray(),
+            cancellationToken);
 
     private IEnumerable<ManagedModelViewModel> RowsFor(ManagedModel model)
         => _allItems.Where(row => string.Equals(row.Model?.Id, model.Id, StringComparison.Ordinal));
@@ -881,11 +893,12 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     }
 
     private void OnReadinessChanged(object? sender, ModelReadinessChangedEventArgs e)
-        => OnUi(() => _allItems.FirstOrDefault(item => item.Id == e.Readiness.CapabilityKey)?.ApplyReadiness(e.Readiness));
+        => OnUi(() => ApplyReadiness(e.Readiness));
 
     private void OnCredentialInvalidated(object? sender, string account)
         => OnUi(() =>
         {
+            ForgetKeyCheck(account, replaced: true);
             foreach (var item in _allItems.Where(item => string.Equals(item.CredentialAccount, account, StringComparison.Ordinal)))
                 item.InvalidateCredential();
         });
