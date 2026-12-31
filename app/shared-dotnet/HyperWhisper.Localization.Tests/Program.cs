@@ -202,7 +202,9 @@ static void AllCatalogsLoad()
     // 853 -> 854 (#1453): the Mode editor offers a retry when a delete fails.
     // 854 -> 857: errors.insufficientCredits, settings.shortcuts.mouseButton and settings.models.unloadIdle.
     // 857 -> 858: errors.audioTooLong shows the duration and provider limit.
-    Equal(858, PortableLocalizer.BaseKeyCount, "base key count");
+    // 858 -> 859 (macOS #3151 parity): `recording.state.loadingModel` (the overlay says
+    // "Loading model…" while Parakeet cold-loads).
+    Equal(859, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

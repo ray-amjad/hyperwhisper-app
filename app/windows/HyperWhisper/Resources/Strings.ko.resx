@@ -721,6 +721,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>음성 인식 중...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>모델 불러오는 중…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>붙여넣기 완료!</value>
   </data>

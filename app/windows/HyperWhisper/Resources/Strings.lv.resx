@@ -721,6 +721,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>Transkribēšana...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>Ielādē modeli…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>Ielīmēts!</value>
   </data>

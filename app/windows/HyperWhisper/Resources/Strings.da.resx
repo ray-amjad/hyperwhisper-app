@@ -721,6 +721,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>Transskriberer...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>Indlæser model…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>Indsat!</value>
   </data>
