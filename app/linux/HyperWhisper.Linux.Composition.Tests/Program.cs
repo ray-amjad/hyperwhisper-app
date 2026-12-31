@@ -1512,8 +1512,10 @@ static Task ClipboardRestoreRespectsOutcome()
         "secure-field clipboard would be restored");
     Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.Pasted, true).RestoreClipboard,
         "pasted outcome ignored restore preference");
-    Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.CopiedToClipboard, true).RestoreClipboard,
-        "copied outcome ignored restore preference");
+    Assert(!InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.CopiedToClipboard, true).RestoreClipboard,
+        "text that was only copied would be wiped from the clipboard");
+    Assert(InteractionStopOutcome.FromInjection(PlatformResult.Success(), null, true).RestoreClipboard,
+        "a stop with no text left the clipboard session open");
     Assert(!InteractionStopOutcome.FromInjection(PlatformResult.Success(), TextInjectionOutcome.Pasted, false).RestoreClipboard,
         "disabled restore preference was ignored");
     return Task.CompletedTask;
