@@ -39,9 +39,6 @@ ACTIONS = {
     2: "record-stop",
     5: "history",
     6: "settings",
-    9: "microphone-default",
-    10: "microphone-previous",
-    11: "microphone-next",
     14: "transcribe-file",
     17: "help",
     18: "support",
@@ -57,8 +54,7 @@ ACTIONS = {
 # back to English, matching the application ResourceManager behavior.
 TRAY_CATALOG = {
     "en": {
-        "menu.microphone": "Microphone", "linux.tray.microphone.default": "Use system default",
-        "linux.tray.microphone.previous": "Previous microphone", "linux.tray.microphone.next": "Next microphone",
+        "menu.microphone": "Microphone",
         "linux.tray.record.start": "Start recording", "menu.recording.stop": "Stop Recording",
         "sidebar.history": "History", "sidebar.settings": "Settings", "menu.select.mode": "Select Mode",
         "menu.mode.none": "No modes available", "menu.mode.unnamed": "Unnamed", "menu.mode.more": "More...",
@@ -76,8 +72,7 @@ TRAY_CATALOG = {
         "menu.select.mode": "تحديد الوضع", "menu.mode.unnamed": "بدون اسم", "menu.mode.more": "المزيد...",
     },
     "zh-Hans": {
-        "menu.microphone": "麦克风", "linux.tray.microphone.default": "使用系统默认值",
-        "linux.tray.microphone.previous": "上一个麦克风", "linux.tray.microphone.next": "下一个麦克风",
+        "menu.microphone": "麦克风",
         "linux.tray.record.start": "开始录音", "menu.recording.stop": "停止录音",
         "sidebar.history": "历史记录", "sidebar.settings": "设置", "menu.select.mode": "选择模式",
         "menu.mode.none": "没有可用模式", "menu.mode.unnamed": "未命名", "menu.mode.more": "更多...",
@@ -137,7 +132,7 @@ def item_property(_conn, _sender, _path, _iface, prop):
     return GLib.Variant({"Menu": "o", "ItemIsMenu": "b"}.get(prop, "s"), values[prop])
 
 
-def properties(label=None, separator=False, children=False, enabled=True, toggle=None):
+def properties(label=None, separator=False, children=False, enabled=True, toggle=None, visible=None):
     if separator:
         return {"type": GLib.Variant("s", "separator")}
     result = {}
@@ -147,6 +142,8 @@ def properties(label=None, separator=False, children=False, enabled=True, toggle
         result["children-display"] = GLib.Variant("s", "submenu")
     if toggle is not None:
         result.update({"toggle-type": GLib.Variant("s", "radio"), "toggle-state": GLib.Variant("i", 1 if toggle else 0)})
+    if visible is not None:
+        result["visible"] = GLib.Variant("b", visible)
     return result
 
 
@@ -194,15 +191,20 @@ def find_item(item, item_id):
     return None
 
 
-# Mode list pushed by the application on stdin, one JSON object per line:
+# Lists pushed by the application on stdin, one JSON object per line. The modes:
 #   {"v":1,"generation":<int>,"active":<int>,"enabled":<bool>,"more":<bool>,"modes":[<str>,...]}
+# and the microphones, whose first row is "Default", whose second is the saved but
+# unplugged device when "missing" is true, and whose other rows are the connected devices:
+#   {"v":1,"menu":"microphones","generation":<int>,"active":<int>,"enabled":<bool>,"missing":<bool>,"rows":[<str>,...]}
 # This is the ONLY input the helper reads, and it is output-only from the user's
 # point of view: names become dbusmenu labels on the user's own desktop. Nothing
 # from here, and nothing from D-Bus, is ever echoed back to the application. A
-# click on a mode row emits the closed token "mode-select|<generation>|<index>",
-# two bounded integers the application resolves against the list it sent.
+# click on a row emits the closed token "mode-select|<generation>|<index>" or
+# "microphone-select|<generation>|<index>", two bounded integers the application
+# resolves against the list it sent.
 MAXIMUM_INPUT_LINE = 65536
 MAXIMUM_MODES = 51            # the app's 50-row cap plus the active mode past it
+MAXIMUM_MICROPHONES = 53      # Default, the unplugged one, 50 devices and the selected one past them
 MAXIMUM_LABEL_LENGTH = 60     # MenuItemText.MaxLength on Windows
 MAXIMUM_GENERATION = 2 ** 31 - 1
 ELLIPSIS = "…"
@@ -211,12 +213,14 @@ HANGUL_FILLERS = {"\u115f", "\u1160", "\u3164", "\uffa0"}  # default-ignorable l
 # Variation selectors (FE00-FE0F and the supplementary E0100-E01EF) and tags (E0000-E007F) included.
 INVISIBLE_CHARACTERS = (KEPT_FORMAT_CHARACTERS | {" ", "\u034f"} | {chr(c) for c in range(0xFE00, 0xFE10)}
                         | {chr(c) for c in range(0xE0000, 0xE0080)} | {chr(c) for c in range(0xE0100, 0xE01F0)})
+MICROPHONE_ID = 8
 SELECT_MODE_ID = 12
-MODE_ROW_FIRST_ID = 1000
-MODE_ROW_LAST_ID = 2 ** 31 - 1
+# Disjoint, so a row id of one list is never a live row of the other.
+MODE_ROW_IDS = (1000, 2 ** 30 - 1)
+MICROPHONE_ROW_IDS = (2 ** 30, 2 ** 31 - 1)
 
 
-def mode_label(name):
+def row_label(name):
     """One bounded, single-line label. Control, separator, bidi-override and other
     format characters go; whitespace runs collapse; '_' is doubled because dbusmenu
     reads a single underscore as a mnemonic marker."""
@@ -239,79 +243,140 @@ def mode_label(name):
     return text.replace("_", "__")
 
 
-def parse_mode_message(line):
-    """A validated (generation, active, enabled, more, labels) tuple, or None."""
+def parse_message(line):
+    """The JSON object of one line, or None."""
     try:
         message = json.loads(line)
     except (ValueError, RecursionError):
         return None
     if type(message) is not dict or message.get("v") != 1:
         return None
+    return message
+
+
+def parse_rows(message, key, maximum):
+    """The fields both lists share: a validated (generation, active, enabled, labels), or None."""
     generation, active = message.get("generation"), message.get("active")
-    enabled, more, modes = message.get("enabled"), message.get("more"), message.get("modes")
+    enabled, rows = message.get("enabled"), message.get(key)
     if type(generation) is not int or not 0 <= generation <= MAXIMUM_GENERATION:
         return None
-    if type(enabled) is not bool or type(more) is not bool:
+    if type(enabled) is not bool:
         return None
-    if type(modes) is not list or len(modes) > MAXIMUM_MODES or any(type(m) is not str for m in modes):
+    if type(rows) is not list or len(rows) > maximum or any(type(row) is not str for row in rows):
         return None
-    if type(active) is not int or not -1 <= active < len(modes):
+    if type(active) is not int or not -1 <= active < len(rows):
         return None
-    return generation, active, enabled, more, [mode_label(m) for m in modes]
+    return generation, active, enabled, [row_label(row) for row in rows]
 
 
-class ModeMenu:
-    def __init__(self):
+class RowMenu:
+    """A submenu whose rows the application pushes. Its nodes are built once per pushed
+    list, so a change to the other list never re-ids the rows of a menu the user has open."""
+
+    def __init__(self, id_range):
+        self.first_id, self.last_id = id_range
+        self.next_row_id = self.first_id
         self.generation = None
         self.active = -1
         self.enabled = False
-        self.more = False
         self.labels = []
-        self.next_row_id = MODE_ROW_FIRST_ID
         self.rows = {}  # dbusmenu id -> index, for the current layout only
-
-    def apply(self, parsed):
-        self.generation, self.active, self.enabled, self.more, self.labels = parsed
-        self.rows = {}
+        self.nodes = []
 
     def allocate_row_ids(self):
         # Fresh ids per layout, so a click a desktop host sends against a menu it
         # fetched before the last update matches nothing instead of the row that
         # now sits at the same position.
-        if self.next_row_id + MAXIMUM_MODES > MODE_ROW_LAST_ID:
-            self.next_row_id = MODE_ROW_FIRST_ID
+        if self.next_row_id + len(self.labels) > self.last_id:
+            self.next_row_id = self.first_id
         ids = list(range(self.next_row_id, self.next_row_id + len(self.labels)))
         self.next_row_id += max(len(self.labels), 1)
         self.rows = {item_id: index for index, item_id in enumerate(ids)}
         return ids
 
-    def children(self):
-        if self.generation is None or not self.labels:
-            self.rows = {}
+    def row_enabled(self, _index):
+        return self.enabled
+
+    def row_nodes(self):
+        return [node(item_id, text, enabled=self.row_enabled(index), toggle=index == self.active)
+                for index, (item_id, text) in enumerate(zip(self.allocate_row_ids(), self.labels))]
+
+    def clicked_index(self, item_id):
+        index = self.rows.get(item_id)
+        return index if index is not None and self.row_enabled(index) else None
+
+
+class ModeMenu(RowMenu):
+    def __init__(self):
+        super().__init__(MODE_ROW_IDS)
+        self.nodes = self.build(False)
+
+    def apply(self, message):
+        parsed, more = parse_rows(message, "modes", MAXIMUM_MODES), message.get("more")
+        if parsed is None or type(more) is not bool:
+            return False
+        self.generation, self.active, self.enabled, self.labels = parsed
+        self.nodes = self.build(more)
+        return True
+
+    def build(self, more):
+        rows = self.row_nodes()
+        if not rows:
             return [node(16, label("menu.mode.none"), enabled=False)]
-        ids = self.allocate_row_ids()
-        rows = [node(item_id, text, enabled=self.enabled, toggle=index == self.active)
-                for index, (item_id, text) in enumerate(zip(ids, self.labels))]
-        if self.more:
+        if more:
             rows += [node(4, separator=True), node(21, label("menu.mode.more"))]
         return rows
 
     def token(self, item_id):
-        index = self.rows.get(item_id)
-        if index is None or not self.enabled or self.generation is None:
-            return None
-        return "mode-select|%d|%d" % (self.generation, index)
+        index = self.clicked_index(item_id)
+        return None if index is None else "mode-select|%d|%d" % (self.generation, index)
+
+
+class MicrophoneMenu(RowMenu):
+    def __init__(self):
+        super().__init__(MICROPHONE_ROW_IDS)
+        self.missing = False
+
+    @property
+    def published(self):
+        return self.generation is not None
+
+    def apply(self, message):
+        parsed, missing = parse_rows(message, "rows", MAXIMUM_MICROPHONES), message.get("missing")
+        # "Default" is always there, and the unplugged device is always the row after it.
+        if parsed is None or type(missing) is not bool or len(parsed[3]) < (2 if missing else 1):
+            return False
+        self.generation, self.active, self.enabled, self.labels = parsed
+        self.missing = missing
+        rows = self.row_nodes()
+        head = 2 if missing else 1
+        separator = [node(10, separator=True)] if len(rows) > head else []
+        self.nodes = rows[:head] + separator + rows[head:]
+        return True
+
+    def row_enabled(self, index):
+        return self.enabled and not (self.missing and index == 1)
+
+    def token(self, item_id):
+        index = self.clicked_index(item_id)
+        return None if index is None else "microphone-select|%d|%d" % (self.generation, index)
 
 
 MODES = ModeMenu()
+MICROPHONES = MicrophoneMenu()
+
+
+def microphone_item():
+    """The Microphone submenu, hidden until the application has sent a list: there is
+    nothing true to show in it before that. It is a submenu from the start and always
+    states "visible", because hosts (KDE, the GNOME extension) update the properties a
+    layout names on an item they already built, but never turn a plain item into a submenu
+    or reset a property that went away."""
+    props = properties(label("menu.microphone"), children=True, visible=MICROPHONES.published)
+    return (MICROPHONE_ID, props, MICROPHONES.nodes)
 
 
 def menu_layout():
-    microphone = node(8, label("menu.microphone"), [
-        node(9, label("linux.tray.microphone.default")),
-        node(10, label("linux.tray.microphone.previous")),
-        node(11, label("linux.tray.microphone.next")),
-    ])
     children = [
         node(1, label("linux.tray.record.start")),
         node(2, label("menu.recording.stop")),
@@ -319,8 +384,8 @@ def menu_layout():
         node(5, label("sidebar.history")),
         node(6, label("sidebar.settings")),
         node(7, separator=True),
-        microphone,
-        node(SELECT_MODE_ID, label("menu.select.mode"), MODES.children()),
+        microphone_item(),
+        node(SELECT_MODE_ID, label("menu.select.mode"), MODES.nodes),
         node(14, label("menu.transcribe.file")),
         node(15, separator=True),
         node(17, label("settings.resources.help.center")),
@@ -336,21 +401,22 @@ def menu_layout():
 
 
 class Menu:
-    """The whole layout is rebuilt only when the mode list changes; every other
+    """The whole layout is rebuilt only when a pushed list changes; every other
     label depends on the module constant CULTURE alone."""
 
     def __init__(self):
         self.revision = 0
         self.served = {}   # submenu id -> the revision whose children a host last fetched
         self.changed = {}  # submenu id -> the revision its children last changed (default 1)
-        self.rebuild()
+        self.rebuild(SELECT_MODE_ID)
 
-    def rebuild(self):
+    def rebuild(self, changed_id):
+        """changed_id is the one item whose children (or, for the root, whose children's
+        properties) differ from the last revision."""
         self.revision += 1
         self.root = menu_layout()
         self.items = item_properties(self.root)
-        # Every rebuild is a new mode list; nothing else in the menu ever changes.
-        self.changed[SELECT_MODE_ID] = self.revision
+        self.changed[changed_id] = self.revision
 
     def mark_served(self, item, depth):
         for item_id in served_submenus(item, depth):
@@ -371,18 +437,29 @@ MENU = Menu()
 BUS = None
 
 
-def update_modes(line):
-    parsed = parse_mode_message(line)
-    if parsed is None:
+def update_menu(line):
+    message = parse_message(line)
+    if message is None:
         return False
-    MODES.apply(parsed)
-    MENU.rebuild()
+    kind = message.get("menu", "modes")
+    if kind == "modes":
+        changed_id = SELECT_MODE_ID
+        applied = MODES.apply(message)
+    elif kind == "microphones":
+        # The first list also makes the hidden submenu visible, which is a change to the root.
+        changed_id = MICROPHONE_ID if MICROPHONES.published else 0
+        applied = MICROPHONES.apply(message)
+    else:
+        return False
+    if not applied:
+        return False
+    MENU.rebuild(changed_id)
     if BUS is not None:
-        # Only the Select Mode submenu's children change. KDE refreshes exactly the
-        # subtree the signal names (parent 0 would leave a built submenu stale);
-        # libdbusmenu-glib and the GNOME extension ignore the parent and re-fetch all.
+        # KDE refreshes exactly the subtree the signal names (parent 0 would leave a built
+        # submenu stale); libdbusmenu-glib and the GNOME extension ignore the parent and
+        # re-fetch all.
         BUS.emit_signal(None, "/Menu", "com.canonical.dbusmenu", "LayoutUpdated",
-                        GLib.Variant("(ui)", (MENU.revision, SELECT_MODE_ID)))
+                        GLib.Variant("(ui)", (MENU.revision, changed_id)))
     return True
 
 
@@ -427,7 +504,7 @@ def stdin_is_app_pipe(fd):
 
 
 def watch_stdin(loop):
-    reader = InputReader(update_modes)
+    reader = InputReader(update_menu)
     try:
         fd = sys.stdin.fileno()
     except (OSError, ValueError, AttributeError):
@@ -462,7 +539,7 @@ def menu_event(item_id, event_id):
     if item_id in ACTIONS:
         emit(ACTIONS[item_id])
         return
-    token = MODES.token(item_id)
+    token = MODES.token(item_id) or MICROPHONES.token(item_id)
     if token is not None:
         print("ACTION|" + token, flush=True)
 
@@ -484,7 +561,7 @@ def menu_call(_conn, _sender, _path, _iface, method, params, invocation):
         parent, depth, _names = params.unpack()
         # A negative parent is the root: some watchers ask for -1, and the root is what
         # every request got before the menu had rows that come and go. A positive id
-        # that is not in this layout (a mode row from an older revision) is an error,
+        # that is not in this layout (a row from an older revision) is an error,
         # as libdbusmenu-glib's own server answers, never the whole menu under it.
         item = MENU.root if parent < 0 else find_item(MENU.root, parent)
         if item is None:

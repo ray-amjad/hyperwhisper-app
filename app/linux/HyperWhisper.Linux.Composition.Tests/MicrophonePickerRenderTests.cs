@@ -61,6 +61,7 @@ static class MicrophonePickerRenderTests
                     await Initialized(window);
                     var shell = (ApplicationShellViewModel)window.DataContext!;
                     await Run(window, shell, settingsPath, failures);
+                    await RunTray(services.Tray, shell, settingsPath, failures);
                     if (Environment.GetEnvironmentVariable("HW_MIC_PROBE_DEVICE") is { Length: > 0 } device)
                         await RunLive(window, shell, settingsPath, device, failures);
                     exit = failures.Count == 0 ? 0 : 1;
@@ -129,6 +130,33 @@ static class MicrophonePickerRenderTests
                 $"the Home box draws {homeShown}, expected the Default row", failures);
         }
         else Console.WriteLine("Home box: hidden, no input devices on this box");
+    }
+
+    // The window's tray wiring: every change of the picker is published, and a tray click lands in
+    // the setting. The service's snapshot and dispatch are internal, hence the reflection.
+    private static async Task RunTray(
+        LinuxStatusNotifierItemService tray, ApplicationShellViewModel shell, string settingsPath, List<string> failures)
+    {
+        const BindingFlags Internal = BindingFlags.Instance | BindingFlags.NonPublic;
+        TrayMicrophoneMenu? Published() =>
+            (TrayMicrophoneMenu?)typeof(LinuxStatusNotifierItemService).GetField("_microphoneMenu", Internal)!.GetValue(tray);
+        var microphone = shell.Microphone!;
+        Expect(Published() is { ActiveIndex: 0, HasMissingDevice: false, Enabled: true },
+            "picking Default in Settings did not reach the tray", failures);
+
+        microphone.ChooseDevice(new HyperWhisper.Platform.Abstractions.AudioInputDevice("never", NeverConnected));
+        await Settle();
+        var menu = Published();
+        Console.WriteLine($"tray: {string.Join(" | ", menu?.Rows.Select(row => row.Label) ?? [])}, checked {menu?.ActiveIndex}");
+        Expect(menu is { ActiveIndex: 1, HasMissingDevice: true } && menu.Rows[1].Label == $"{NeverConnected} (not connected)",
+            "the tray does not show the unplugged choice under Default", failures);
+
+        var dispatch = typeof(LinuxStatusNotifierItemService).GetMethod("Dispatch", Internal)!;
+        var click = Enum.Parse(dispatch.GetParameters()[0].ParameterType, "SelectMicrophone");
+        dispatch.Invoke(tray, [click, null, menu?.Rows[0]]);
+        await Settle();
+        Expect(SavedName(settingsPath) is null, "a tray click on Default left the saved device", failures);
+        Expect(Published() is { ActiveIndex: 0, HasMissingDevice: false }, "the tray did not follow its own pick", failures);
     }
 
     private static async Task RunLive(MainWindow window, ApplicationShellViewModel shell, string settingsPath, string device, List<string> failures)

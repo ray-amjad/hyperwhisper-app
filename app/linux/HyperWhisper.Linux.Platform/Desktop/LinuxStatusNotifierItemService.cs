@@ -13,17 +13,17 @@ public sealed record DesktopShellCapability(DesktopShellCapabilityState State, s
 /// Content-free commands emitted by the bundled StatusNotifierItem helper.
 /// Values are deliberately closed: tray input can never carry transcript text,
 /// credentials, paths, device names, or other user-controlled payloads.
-/// <see cref="SelectMode"/> is raised only with a mode id taken from the snapshot
-/// this process published (<see cref="LinuxStatusNotifierItemService.PublishModeMenu"/>):
+/// <see cref="SelectMode"/> and <see cref="SelectMicrophone"/> are raised only with a row
+/// taken from the snapshot this process published
+/// (<see cref="LinuxStatusNotifierItemService.PublishModeMenu"/>,
+/// <see cref="LinuxStatusNotifierItemService.PublishMicrophoneMenu"/>):
 /// the helper sends back two bounded integers, never a name or an id.
 /// </summary>
 public enum StatusNotifierAction
 {
     StartRecording,
     StopRecording,
-    SelectDefaultMicrophone,
-    SelectPreviousMicrophone,
-    SelectNextMicrophone,
+    SelectMicrophone,
     SelectMode,
     OpenModes,
     TranscribeFile,
@@ -37,12 +37,16 @@ public enum StatusNotifierAction
     Quit
 }
 
-public sealed class StatusNotifierActionEventArgs(StatusNotifierAction action, Guid? modeId = null) : EventArgs
+public sealed class StatusNotifierActionEventArgs(
+    StatusNotifierAction action, Guid? modeId = null, TrayMicrophoneRow? microphone = null) : EventArgs
 {
     public StatusNotifierAction Action { get; } = action;
 
     /// <summary>The mode a <see cref="StatusNotifierAction.SelectMode"/> click resolved to; null otherwise.</summary>
     public Guid? ModeId { get; } = modeId;
+
+    /// <summary>The row a <see cref="StatusNotifierAction.SelectMicrophone"/> click resolved to; null otherwise.</summary>
+    public TrayMicrophoneRow? Microphone { get; } = microphone;
 }
 
 internal enum StatusNotifierMessage
@@ -52,9 +56,7 @@ internal enum StatusNotifierMessage
     Unsupported,
     StartRecording,
     StopRecording,
-    SelectDefaultMicrophone,
-    SelectPreviousMicrophone,
-    SelectNextMicrophone,
+    SelectMicrophone,
     SelectMode,
     OpenModes,
     TranscribeFile,
@@ -83,15 +85,23 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
         @"\AACTION\|mode-select\|(0|[1-9][0-9]{0,9})\|(0|[1-9][0-9]?)\z",
         RegexOptions.CultureInvariant);
 
+    // ACTION|microphone-select|<generation>|<index>, spelled the same closed way.
+    private static readonly Regex MicrophoneSelectToken = new(
+        @"\AACTION\|microphone-select\|(0|[1-9][0-9]{0,9})\|(0|[1-9][0-9]?)\z",
+        RegexOptions.CultureInvariant);
+
     private readonly string? _python;
     private readonly string? _script;
-    private readonly object _modeGate = new();
+    private readonly object _menuGate = new();
     private Process? _process;
     private CancellationTokenSource? _readerCancellation;
     private TrayModeMenu? _modeMenu;
     private int _modeGeneration;
     private string? _pendingModeLine;
-    private bool _modeWriterRunning;
+    private TrayMicrophoneMenu? _microphoneMenu;
+    private int _microphoneGeneration;
+    private string? _pendingMicrophoneLine;
+    private bool _menuWriterRunning;
     private bool _disposed;
 
     public LinuxStatusNotifierItemService() : this(
@@ -139,9 +149,10 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             };
             _process = Process.Start(start);
             if (_process is null) return PlatformResult.Failure("tray_unavailable", "The StatusNotifierItem helper could not start.");
-            // A restarted helper starts with no mode list: hand it the current one.
-            // The pipe buffers it until the helper's main loop starts reading.
+            // A restarted helper starts with no lists: hand it the current ones.
+            // The pipe buffers them until the helper's main loop starts reading.
             QueueModeMenu(advanceGeneration: false);
+            QueueMicrophoneMenu(advanceGeneration: false);
             // The caller's token bounds startup only; a disposed startup token
             // must not silently tear down an already registered tray service.
             _readerCancellation = new CancellationTokenSource();
@@ -181,6 +192,10 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
                 {
                     if (TryResolveModeSelection(line, out var modeId)) Dispatch(message, modeId);
                 }
+                else if (message == StatusNotifierMessage.SelectMicrophone)
+                {
+                    if (TryResolveMicrophoneSelection(line, out var microphone)) Dispatch(message, microphone: microphone);
+                }
                 else
                 {
                     Dispatch(message);
@@ -196,12 +211,13 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
         }
     }
 
-    internal void Dispatch(StatusNotifierMessage message, Guid? modeId = null)
+    internal void Dispatch(StatusNotifierMessage message, Guid? modeId = null, TrayMicrophoneRow? microphone = null)
     {
         if (!TryGetAction(message, out var action)) return;
-        // A mode click is only ever raised with an id resolved from our own snapshot.
+        // A row click is only ever raised with a row resolved from our own snapshot.
         if ((action == StatusNotifierAction.SelectMode) != modeId.HasValue) return;
-        Raise(ActionRequested, new StatusNotifierActionEventArgs(action, modeId));
+        if ((action == StatusNotifierAction.SelectMicrophone) != microphone is not null) return;
+        Raise(ActionRequested, new StatusNotifierActionEventArgs(action, modeId, microphone));
         switch (action)
         {
             case StatusNotifierAction.Show: Raise(ShowRequested); break;
@@ -222,11 +238,9 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             "CAPABILITY|unsupported" or "CAPABILITY|unavailable" => StatusNotifierMessage.Unsupported,
             "ACTION|record-start" => StatusNotifierMessage.StartRecording,
             "ACTION|record-stop" => StatusNotifierMessage.StopRecording,
-            "ACTION|microphone-default" => StatusNotifierMessage.SelectDefaultMicrophone,
-            "ACTION|microphone-previous" => StatusNotifierMessage.SelectPreviousMicrophone,
-            "ACTION|microphone-next" => StatusNotifierMessage.SelectNextMicrophone,
             "ACTION|modes" => StatusNotifierMessage.OpenModes,
             _ when ModeSelectToken.IsMatch(line) => StatusNotifierMessage.SelectMode,
+            _ when MicrophoneSelectToken.IsMatch(line) => StatusNotifierMessage.SelectMicrophone,
             "ACTION|transcribe-file" => StatusNotifierMessage.TranscribeFile,
             "ACTION|history" => StatusNotifierMessage.OpenHistory,
             "ACTION|settings" => StatusNotifierMessage.OpenSettings,
@@ -263,9 +277,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
         {
             StatusNotifierMessage.StartRecording => StatusNotifierAction.StartRecording,
             StatusNotifierMessage.StopRecording => StatusNotifierAction.StopRecording,
-            StatusNotifierMessage.SelectDefaultMicrophone => StatusNotifierAction.SelectDefaultMicrophone,
-            StatusNotifierMessage.SelectPreviousMicrophone => StatusNotifierAction.SelectPreviousMicrophone,
-            StatusNotifierMessage.SelectNextMicrophone => StatusNotifierAction.SelectNextMicrophone,
+            StatusNotifierMessage.SelectMicrophone => StatusNotifierAction.SelectMicrophone,
             StatusNotifierMessage.SelectMode => StatusNotifierAction.SelectMode,
             StatusNotifierMessage.OpenModes => StatusNotifierAction.OpenModes,
             StatusNotifierMessage.TranscribeFile => StatusNotifierAction.TranscribeFile,
@@ -307,13 +319,31 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     public void PublishModeMenu(TrayModeMenu menu)
     {
         ArgumentNullException.ThrowIfNull(menu);
-        lock (_modeGate)
+        lock (_menuGate)
         {
             if (_disposed) return;
             if (_modeMenu is { } last && last.HasSameContent(menu)) return;
             _modeMenu = menu;
+            // Under the same lock, so an old generation never resolves against the new rows.
+            QueueModeMenu(advanceGeneration: true);
         }
-        QueueModeMenu(advanceGeneration: true);
+    }
+
+    /// <summary>
+    /// Publishes the tray's Microphone list, under the same rules as <see cref="PublishModeMenu"/>
+    /// and with a generation of its own, so a new microphone list never invalidates a click on
+    /// a mode row. The helper hides the submenu until the first list arrives.
+    /// </summary>
+    public void PublishMicrophoneMenu(TrayMicrophoneMenu menu)
+    {
+        ArgumentNullException.ThrowIfNull(menu);
+        lock (_menuGate)
+        {
+            if (_disposed) return;
+            if (_microphoneMenu is { } last && last.HasSameContent(menu)) return;
+            _microphoneMenu = menu;
+            QueueMicrophoneMenu(advanceGeneration: true);
+        }
     }
 
     /// <summary>
@@ -324,22 +354,44 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     internal bool TryResolveModeSelection(string? line, out Guid modeId)
     {
         modeId = default;
-        if (line is null || line.Length > MaximumProtocolLineLength) return false;
-        var match = ModeSelectToken.Match(line);
-        if (!match.Success
-            || !int.TryParse(match.Groups[1].ValueSpan, System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var generation)
-            || !int.TryParse(match.Groups[2].ValueSpan, System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var index))
-            return false;
-        lock (_modeGate)
+        if (!TryParseSelection(ModeSelectToken, line, out var generation, out var index)) return false;
+        lock (_menuGate)
         {
             if (_modeMenu is not { } menu || !menu.Enabled || generation != _modeGeneration
-                || index < 0 || index >= menu.Rows.Count)
+                || index >= menu.Rows.Count)
                 return false;
             modeId = menu.Rows[index].Id;
             return true;
         }
+    }
+
+    /// <summary>
+    /// Resolves an <c>ACTION|microphone-select|generation|index</c> token against the last
+    /// published snapshot. The "(not connected)" row resolves to nothing.
+    /// </summary>
+    internal bool TryResolveMicrophoneSelection(string? line, out TrayMicrophoneRow? microphone)
+    {
+        microphone = null;
+        if (!TryParseSelection(MicrophoneSelectToken, line, out var generation, out var index)) return false;
+        lock (_menuGate)
+        {
+            if (_microphoneMenu is not { } menu || generation != _microphoneGeneration || !menu.IsSelectable(index))
+                return false;
+            microphone = menu.Rows[index];
+            return true;
+        }
+    }
+
+    private static bool TryParseSelection(Regex token, string? line, out int generation, out int index)
+    {
+        generation = index = 0;
+        if (line is null || line.Length > MaximumProtocolLineLength) return false;
+        var match = token.Match(line);
+        return match.Success
+            && int.TryParse(match.Groups[1].ValueSpan, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out generation)
+            && int.TryParse(match.Groups[2].ValueSpan, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out index);
     }
 
     /// <summary>The stdin line for one snapshot: a single JSON object. The default
@@ -359,47 +411,86 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
         return JsonSerializer.Serialize(payload);
     }
 
-    internal int ModeGeneration { get { lock (_modeGate) return _modeGeneration; } }
+    /// <summary>As <see cref="SerializeModeMenu"/>, for the Microphone list. Labels only: no
+    /// device id is ever sent.</summary>
+    internal static string SerializeMicrophoneMenu(TrayMicrophoneMenu menu, int generation)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            ["v"] = 1,
+            ["menu"] = "microphones",
+            ["generation"] = generation,
+            ["active"] = menu.ActiveIndex,
+            ["enabled"] = menu.Enabled,
+            ["missing"] = menu.HasMissingDevice,
+            ["rows"] = menu.Rows.Select(row => row.Label).ToArray()
+        };
+        return JsonSerializer.Serialize(payload);
+    }
+
+    internal int MicrophoneGeneration { get { lock (_menuGate) return _microphoneGeneration; } }
+    internal int ModeGeneration { get { lock (_menuGate) return _modeGeneration; } }
 
     private void QueueModeMenu(bool advanceGeneration)
     {
-        lock (_modeGate)
+        lock (_menuGate)
         {
             if (_disposed || _modeMenu is null) return;
-            if (advanceGeneration) _modeGeneration = _modeGeneration == int.MaxValue ? 1 : _modeGeneration + 1;
+            if (advanceGeneration) _modeGeneration = NextGeneration(_modeGeneration);
             _pendingModeLine = SerializeModeMenu(_modeMenu, _modeGeneration);
-            if (_modeWriterRunning || _process is null) return;
-            _modeWriterRunning = true;
+            StartWriterLocked();
         }
-        // ast-grep-ignore: no-discarded-task-run -- a publish runs on the UI thread and must not block on the helper's stdin pipe; DrainModeMenuAsync catches its own write failures and the next helper start re-sends the snapshot.
-        _ = Task.Run(DrainModeMenuAsync);
     }
 
-    // One writer at a time, always sending the newest snapshot: a burst of changes
-    // (a mode list reload adds rows one by one) collapses to the last line.
-    private async Task DrainModeMenuAsync()
+    private void QueueMicrophoneMenu(bool advanceGeneration)
+    {
+        lock (_menuGate)
+        {
+            if (_disposed || _microphoneMenu is null) return;
+            if (advanceGeneration) _microphoneGeneration = NextGeneration(_microphoneGeneration);
+            _pendingMicrophoneLine = SerializeMicrophoneMenu(_microphoneMenu, _microphoneGeneration);
+            StartWriterLocked();
+        }
+    }
+
+    private static int NextGeneration(int generation) => generation == int.MaxValue ? 1 : generation + 1;
+
+    private void StartWriterLocked()
+    {
+        if (_menuWriterRunning || _process is null) return;
+        _menuWriterRunning = true;
+        // ast-grep-ignore: no-discarded-task-run -- a publish runs on the UI thread and must not block on the helper's stdin pipe; DrainMenusAsync catches its own write failures and the next helper start re-sends the snapshots.
+        _ = Task.Run(DrainMenusAsync);
+    }
+
+    // One writer at a time, always sending the newest snapshot of each list: a burst of
+    // changes (a mode list reload adds rows one by one) collapses to the last line. Each
+    // list has its own pending line, so neither can overwrite the other's.
+    private async Task DrainMenusAsync()
     {
         while (true)
         {
-            string? line;
+            string? modes;
+            string? microphones;
             StreamWriter? input;
-            lock (_modeGate)
+            lock (_menuGate)
             {
-                line = _pendingModeLine;
-                _pendingModeLine = null;
+                (modes, _pendingModeLine) = (_pendingModeLine, null);
+                (microphones, _pendingMicrophoneLine) = (_pendingMicrophoneLine, null);
                 input = _process is { } process ? TryGetInput(process) : null;
-                if (line is null || input is null)
+                if (modes is null && microphones is null || input is null)
                 {
-                    _modeWriterRunning = false;
+                    _menuWriterRunning = false;
                     return;
                 }
             }
             try
             {
-                await input.WriteAsync(line + "\n").ConfigureAwait(false);
+                if (modes is not null) await input.WriteAsync(modes + "\n").ConfigureAwait(false);
+                if (microphones is not null) await input.WriteAsync(microphones + "\n").ConfigureAwait(false);
                 await input.FlushAsync().ConfigureAwait(false);
             }
-            catch { /* The helper went away; the next start re-sends the snapshot. */ }
+            catch { /* The helper went away; the next start re-sends the snapshots. */ }
         }
     }
 
@@ -422,10 +513,10 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     private void StopHelper()
     {
         _readerCancellation?.Cancel();
-        lock (_modeGate) { _pendingModeLine = null; }
+        lock (_menuGate) { _pendingModeLine = null; _pendingMicrophoneLine = null; }
         if (_process is { HasExited: false })
             try { _process.Kill(entireProcessTree: true); _process.WaitForExit(2000); } catch { }
-        lock (_modeGate)
+        lock (_menuGate)
         {
             _process?.Dispose();
             _process = null;
@@ -437,7 +528,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        lock (_modeGate) { _disposed = true; }
+        lock (_menuGate) { _disposed = true; }
         StopHelper();
         ActionRequested = null;
         ShowRequested = null;

@@ -12,7 +12,8 @@ internal sealed class LinuxTrayActionHandler : IDisposable
     private readonly Func<CancellationToken, Task> _transcribeFile;
     private readonly IReadOnlyDictionary<StatusNotifierAction, Action> _immediateActions;
     private readonly Func<Guid, bool> _selectMode;
-    private readonly Func<bool> _isModeSelectionBlocked;
+    private readonly Func<TrayMicrophoneRow, bool> _selectMicrophone;
+    private readonly Func<bool> _isOnboardingOpen;
     private readonly SemaphoreSlim _operation = new(1, 1);
     private readonly Func<string, string> _text;
     private bool _disposed;
@@ -23,11 +24,9 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         Func<CancellationToken, Task> start,
         Func<CancellationToken, Task> stop,
         Func<CancellationToken, Task> transcribeFile,
-        Action selectDefaultMicrophone,
-        Action selectPreviousMicrophone,
-        Action selectNextMicrophone,
+        Func<TrayMicrophoneRow, bool> selectMicrophone,
         Func<Guid, bool> selectMode,
-        Func<bool> isModeSelectionBlocked,
+        Func<bool> isOnboardingOpen,
         Action openModes,
         Action openHistory,
         Action openSettings,
@@ -46,12 +45,10 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         _transcribeFile = transcribeFile;
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _selectMode = selectMode ?? throw new ArgumentNullException(nameof(selectMode));
-        _isModeSelectionBlocked = isModeSelectionBlocked ?? throw new ArgumentNullException(nameof(isModeSelectionBlocked));
+        _selectMicrophone = selectMicrophone ?? throw new ArgumentNullException(nameof(selectMicrophone));
+        _isOnboardingOpen = isOnboardingOpen ?? throw new ArgumentNullException(nameof(isOnboardingOpen));
         _immediateActions = new Dictionary<StatusNotifierAction, Action>
         {
-            [StatusNotifierAction.SelectDefaultMicrophone] = selectDefaultMicrophone,
-            [StatusNotifierAction.SelectPreviousMicrophone] = selectPreviousMicrophone,
-            [StatusNotifierAction.SelectNextMicrophone] = selectNextMicrophone,
             [StatusNotifierAction.OpenModes] = openModes,
             [StatusNotifierAction.OpenHistory] = openHistory,
             [StatusNotifierAction.OpenSettings] = openSettings,
@@ -69,9 +66,12 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.Action == StatusNotifierAction.SelectMode
-            ? Task.FromResult(SelectMode(request.ModeId))
-            : HandleAsync(request.Action, cancellationToken);
+        return request.Action switch
+        {
+            StatusNotifierAction.SelectMode => Task.FromResult(SelectMode(request.ModeId)),
+            StatusNotifierAction.SelectMicrophone => Task.FromResult(SelectMicrophone(request.Microphone)),
+            _ => HandleAsync(request.Action, cancellationToken),
+        };
     }
 
     /// <summary>
@@ -87,11 +87,32 @@ internal sealed class LinuxTrayActionHandler : IDisposable
             return PlatformResult.Failure("tray.disposed", _text("linux.error.tray_disposed"));
         if (modeId is not { } id || id == Guid.Empty)
             return PlatformResult.Failure("tray.action_unknown", _text("linux.error.tray_action_unknown"));
-        if (_isModeSelectionBlocked()) return UnsafeState();
+        return SelectRow(() => _selectMode(id));
+    }
+
+    /// <summary>
+    /// A Microphone row, resolved like a mode row. It is allowed during a recording or an
+    /// import, as on macOS and as in Home and Settings here: the choice is for the NEXT
+    /// recording, and the running one keeps the device it opened. Only onboarding, whose own
+    /// microphone step owns the choice while it is open, refuses it, and the menu shows its
+    /// rows disabled then.
+    /// </summary>
+    private PlatformResult SelectMicrophone(TrayMicrophoneRow? microphone)
+    {
+        if (_disposed)
+            return PlatformResult.Failure("tray.disposed", _text("linux.error.tray_disposed"));
+        if (microphone is null)
+            return PlatformResult.Failure("tray.action_unknown", _text("linux.error.tray_action_unknown"));
+        return SelectRow(() => _selectMicrophone(microphone));
+    }
+
+    private PlatformResult SelectRow(Func<bool> select)
+    {
+        if (_isOnboardingOpen()) return UnsafeState();
         try
         {
-            // False: the mode is gone. The tray republishes on that change, so stay quiet.
-            return _selectMode(id) ? PlatformResult.Success() : UnsafeState();
+            // False: the row is gone. The tray republishes on that change, so stay quiet.
+            return select() ? PlatformResult.Success() : UnsafeState();
         }
         catch
         {
@@ -144,12 +165,6 @@ internal sealed class LinuxTrayActionHandler : IDisposable
                 case StatusNotifierAction.TranscribeFile:
                     if (_isRecording() || _isImporting()) return UnsafeState();
                     await _transcribeFile(cancellationToken).ConfigureAwait(true);
-                    break;
-                case StatusNotifierAction.SelectDefaultMicrophone:
-                case StatusNotifierAction.SelectPreviousMicrophone:
-                case StatusNotifierAction.SelectNextMicrophone:
-                    if (_isRecording() || _isImporting()) return UnsafeState();
-                    _immediateActions[action]();
                     break;
                 default:
                     return PlatformResult.Failure("tray.action_unknown", _text("linux.error.tray_action_unknown"));

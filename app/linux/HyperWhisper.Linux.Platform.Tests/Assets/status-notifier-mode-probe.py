@@ -5,7 +5,8 @@ It stands in for the desktop host: it owns org.kde.StatusNotifierWatcher, learns
 the helper's bus name from RegisterStatusNotifierItem, listens for dbusmenu
 LayoutUpdated, and answers each command with one JSON line on stdout:
 
-  layout              -> {"event":"layout","revision":r,"signals":[...],"menu":{...},"rows":[...]}
+  layout              -> {"event":"layout","revision":r,"signals":[...],"menu":{...},"rows":[...],
+                          "microphone":{...},"microphone-rows":[...]}
   wait <revision>     -> the layout, once a LayoutUpdated with a revision above <revision> arrived
   wait <revision> nofetch -> {"event":"signal","signals":[...]} at the same moment, without a GetLayout
   click <id>          -> {"event":"clicked","id":id}   (EventGroup, as libdbusmenu-glib sends it)
@@ -24,6 +25,7 @@ from gi.repository import Gio, GLib
 WATCHER_XML = """<node><interface name='org.kde.StatusNotifierWatcher'>
 <method name='RegisterStatusNotifierItem'><arg type='s' direction='in'/></method>
 </interface></node>"""
+MICROPHONE_ID = 8
 SELECT_MODE_ID = 12
 
 loop = GLib.MainLoop()
@@ -47,16 +49,18 @@ def plain(props):
 def layout(parent=0):
     revision, root = menu_call("GetLayout", "(iias)", (parent, -1, []))
     item_id, props, children = root
-    select = None
-    for child in children:
-        if child[0] == SELECT_MODE_ID:
-            select = child
-    rows = []
-    if select is not None:
-        rows = [dict(plain(child[1]), id=child[0]) for child in select[2]]
+    submenus = {child[0]: child for child in children}
+
+    def rows(parent_id):
+        return [dict(plain(child[1]), id=child[0]) for child in submenus[parent_id][2]] if parent_id in submenus else []
+
+    def item(parent_id):
+        return plain(submenus[parent_id][1]) if parent_id in submenus else None
+
     return {"event": "layout", "revision": revision, "signals": list(state["signals"]),
             "root": item_id, "top": [child[0] for child in children],
-            "menu": plain(select[1]) if select is not None else None, "rows": rows}
+            "menu": item(SELECT_MODE_ID), "rows": rows(SELECT_MODE_ID),
+            "microphone": item(MICROPHONE_ID), "microphone-rows": rows(MICROPHONE_ID)}
 
 
 def run(command):

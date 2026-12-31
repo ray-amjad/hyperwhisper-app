@@ -196,7 +196,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the Local API preferred port clamps, refuses and reads like the control", LocalApiPortEntryRules),
     ("typed tray actions route without unsafe overlap", TypedTrayActionsRouteSafely),
     ("tray mode selection is validated before it reaches the window", TrayModeSelectionIsValidated),
-    ("tray microphone selection is deterministic", TrayMicrophoneSelectionIsDeterministic),
+    ("tray microphone selection is validated, and allowed during a recording or import", TrayMicrophoneSelectionIsValidated),
+    ("the tray microphone list mirrors the shell's picker and picks through it", LinuxTrayMicrophonesTests.RunAsync),
     ("the storage maintenance loop starts once and survives a failed tick", StorageMaintenanceLoopStartsOnce),
     ("a later window Opened retries only what has not yet succeeded", WindowStartupGateRetriesOnlyWhatFailed),
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
@@ -862,8 +863,6 @@ static async Task TypedTrayActionsRouteSafely()
     Assert(target.Events.SequenceEqual(["start"]), "start action routed incorrectly");
     Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
         "duplicate start was not refused");
-    Assert((await handler.HandleAsync(StatusNotifierAction.SelectNextMicrophone)).Error?.Code == "tray.unsafe_state",
-        "microphone changed during recording");
     Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.unsafe_state",
         "file import started during recording");
     Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMode, FakeTrayTarget.KnownMode))).IsSuccess,
@@ -873,9 +872,6 @@ static async Task TypedTrayActionsRouteSafely()
 
     var immediate = new[]
     {
-        StatusNotifierAction.SelectDefaultMicrophone,
-        StatusNotifierAction.SelectPreviousMicrophone,
-        StatusNotifierAction.SelectNextMicrophone,
         StatusNotifierAction.TranscribeFile,
         StatusNotifierAction.OpenModes,
         StatusNotifierAction.OpenHistory,
@@ -891,7 +887,7 @@ static async Task TypedTrayActionsRouteSafely()
         Assert((await handler.HandleAsync(action)).IsSuccess, $"{action} did not route");
 
     Assert(target.Events.SequenceEqual([
-        "start", "mode:" + FakeTrayTarget.KnownMode, "stop", "mic-default", "mic-previous", "mic-next", "file", "modes", "history",
+        "start", "mode:" + FakeTrayTarget.KnownMode, "stop", "file", "modes", "history",
         "settings", "help", "support", "feedback", "show", "hide", "quit"]),
         "typed tray action mapping changed");
 
@@ -903,7 +899,7 @@ static async Task TypedTrayActionsRouteSafely()
     var blockedTarget = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
     using var blockedHandler = blockedTarget.CreateHandler();
     var pendingStart = blockedHandler.HandleAsync(StatusNotifierAction.StartRecording);
-    Assert((await blockedHandler.HandleAsync(StatusNotifierAction.SelectDefaultMicrophone)).Error?.Code == "tray.busy",
+    Assert((await blockedHandler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.busy",
         "overlapping state mutation was not refused");
     Assert((await blockedHandler.HandleAsync(StatusNotifierAction.Show)).IsSuccess,
         "window recovery was blocked by a long-running action");
@@ -957,38 +953,43 @@ static async Task TrayModeSelectionIsValidated()
         == "tray.disposed", "a disposed handler selected a mode");
 }
 
-static Task TrayMicrophoneSelectionIsDeterministic()
+// A Microphone click, like a mode click, carries a row from the service's own snapshot. It is
+// allowed while recording, importing and starting, as on macOS and in Home and Settings: the
+// choice is for the next recording. Onboarding refuses it, and so does a device that is gone.
+static async Task TrayMicrophoneSelectionIsValidated()
 {
-    var devices = new[]
-    {
-        new AudioInputDevice("z-id", "Private microphone name"),
-        new AudioInputDevice("a-id", "Another private name"),
-        new AudioInputDevice("m-id", "Default private name", true),
-    };
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault(devices)?.Id == "m-id",
-        "default microphone was not selected by stable identity");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "m-id", 1)?.Id == "z-id",
-        "next microphone order was not deterministic");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "m-id", -1)?.Id == "a-id",
-        "previous microphone order was not deterministic");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "missing", 1)?.Id == "z-id",
-        "unknown selection did not recover from the default microphone");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent([], null, 1) is null,
-        "empty microphone list produced a selection");
-    // #2408: a virtual OS default gives way to the first non-virtual input, in enumeration order.
-    var virtualDefault = new[]
-    {
-        new AudioInputDevice("a-cable", "VB-Cable Virtual Source", true),
-        new AudioInputDevice("z-mic", "Built-in Audio Analog Stereo"),
-        new AudioInputDevice("m-mic", "HD Pro Webcam C920"),
-    };
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault(virtualDefault)?.Id == "z-mic",
-        "the tray's Default picked a virtual OS default over a physical input");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(virtualDefault, null, 1)?.Id == "a-cable",
-        "unknown selection did not step on from the automatic pick (z-mic, then wraps to a-cable)");
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault([new AudioInputDevice("a-cable", "VB-Cable Virtual Source", true)])?.Id == "a-cable",
-        "an all-virtual machine did not keep the OS default");
-    return Task.CompletedTask;
+    static StatusNotifierActionEventArgs Click(string? id) => new(StatusNotifierAction.SelectMicrophone, microphone:
+        new TrayMicrophoneRow(id is null ? TrayMicrophoneRowKind.Default : TrayMicrophoneRowKind.Device, id, id, id ?? "Default"));
+    var target = new FakeTrayTarget();
+    using var handler = target.CreateHandler();
+    Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMicrophone))).Error?.Code
+        == "tray.action_unknown", "a microphone click without a row was accepted");
+    Assert((await handler.HandleAsync(StatusNotifierAction.SelectMicrophone)).Error?.Code == "tray.action_unknown",
+        "the bare SelectMicrophone action routed without a row");
+    Assert((await handler.HandleAsync(Click("gone"))).Error?.Code == "tray.unsafe_state", "an unplugged device was reported as picked");
+    target.OnboardingOpen = true;
+    Assert((await handler.HandleAsync(Click("usb"))).Error?.Code == "tray.unsafe_state", "a microphone was picked during onboarding");
+    target.OnboardingOpen = false;
+    Assert(target.Events.Count == 0, "a refused microphone click reached the window");
+
+    await handler.HandleAsync(StatusNotifierAction.StartRecording);
+    Assert((await handler.HandleAsync(Click("usb"))).IsSuccess, "a microphone could not be picked during a recording");
+    target.Importing = true;
+    Assert((await handler.HandleAsync(Click(null))).IsSuccess, "Default could not be picked during an import");
+    Assert(target.Events.SequenceEqual(["start", "mic:usb", "mic:default"]), "microphone clicks routed incorrectly");
+
+    var blocked = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+    using var blockedHandler = blocked.CreateHandler();
+    var pendingStart = blockedHandler.HandleAsync(StatusNotifierAction.StartRecording);
+    Assert((await blockedHandler.HandleAsync(Click("usb"))).IsSuccess, "a microphone pick waited on a recording start");
+    blocked.StartGate.SetResult();
+    await pendingStart;
+
+    var throwing = new FakeTrayTarget { ThrowOnSelect = true };
+    using var throwingHandler = throwing.CreateHandler();
+    Assert((await throwingHandler.HandleAsync(Click("usb"))).Error?.Code == "tray.action_failed", "a throwing pick escaped the handler");
+    handler.Dispose();
+    Assert((await handler.HandleAsync(Click("usb"))).Error?.Code == "tray.disposed", "a disposed handler picked a microphone");
 }
 
 static Task ShortcutRecorderRulesJudgeTheKey()
@@ -2775,9 +2776,13 @@ sealed class FakeTrayTarget
         },
         _ => { Events.Add("stop"); Active = false; return Task.CompletedTask; },
         _ => { Events.Add("file"); return Task.CompletedTask; },
-        () => Events.Add("mic-default"),
-        () => Events.Add("mic-previous"),
-        () => Events.Add("mic-next"),
+        row =>
+        {
+            if (ThrowOnSelect) throw new InvalidOperationException("select");
+            if (row.DeviceId == "gone") return false;
+            Events.Add("mic:" + (row.DeviceId ?? "default"));
+            return true;
+        },
         id =>
         {
             if (ThrowOnSelect) throw new InvalidOperationException("select");
