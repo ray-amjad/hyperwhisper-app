@@ -291,7 +291,7 @@ static void ProductionXamlHasNoLocalizableLiterals()
         // "−" and "+" are the two halves of the clipboard restore-delay stepper, the arithmetic
         // signs Windows also writes as literal Content. Neither is copy.
         "!", "✨", "×", "·", " · ", "›", "↵", "Ctrl", "H", "−", "+",
-        "WAV, MP3, M4A, FLAC, OGG, AIFF, AAC, CAF, MP4, MOV, WebM", "/path/to/vocabulary.tsv",
+        "WAV, MP3, M4A, FLAC, AAC, MP4, MOV…", "/path/to/vocabulary.tsv",
         "gpt-5.6-luna", "anthropic:claude-haiku-4-5", "gemma-4-E2B-it-Q4_K_M.gguf",
         "https://host/v1/chat/completions", "auto",
     };

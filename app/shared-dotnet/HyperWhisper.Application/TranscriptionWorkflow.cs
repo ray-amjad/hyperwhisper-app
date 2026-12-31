@@ -359,7 +359,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         PlatformResult<string> copy;
         try
         {
-            copy = NeedsWave(frozenRequest.SelectedMode) && !IsWaveFile(audioPath)
+            copy = await NeedsConversionAsync(frozenRequest.SelectedMode, audioPath, cancellationToken).ConfigureAwait(false)
                 ? await _retryAudioImport.ImportAsync(audioPath, progress: null, cancellationToken).ConfigureAwait(false)
                 : await _retryAudioImport.ImportOriginalAsync(audioPath, long.MaxValue, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -529,7 +529,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             }
 
             var retryAudioPath = claimedAudioPath;
-            if (_retryAudioImport is not null && NeedsWave(frozenRequest.SelectedMode) && !IsWaveFile(claimedAudioPath))
+            if (_retryAudioImport is not null && await NeedsConversionAsync(frozenRequest.SelectedMode, claimedAudioPath, operation.Token).ConfigureAwait(false))
             {
                 var converted = await _retryAudioImport.ImportAsync(claimedAudioPath, progress: null, operation.Token).ConfigureAwait(false);
                 if (converted.IsSuccess) convertedRetryAudio = converted.Value!;
@@ -578,12 +578,28 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
-    /// <summary>A mode that takes no MP3 or M4A: the local Parakeet daemon, Meta Muse and AssemblyAI Dictation.</summary>
-    private static bool NeedsWave(Mode? mode)
+    /// <summary>
+    /// Whether the mode cannot read this audio as it is. The local Parakeet daemon takes any WAV. Meta Muse and
+    /// AssemblyAI Dictation take only the plain kind the app records, and an imported WAV can be another.
+    /// </summary>
+    private static async Task<bool> NeedsConversionAsync(Mode? mode, string path, CancellationToken cancellationToken)
     {
         if (mode is null) return false;
         if (!string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase))
-            return string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase) && !IsWaveFile(path);
+        if (!IsCloudWaveOnly(mode)) return false;
+        if (!IsWaveFile(path)) return true;
+        try
+        {
+            return await new StreamingFileAudioMetadataSource().ReadAsync(path, cancellationToken).ConfigureAwait(false)
+                is { IsMuseCompatibleWave: false };
+        }
+        // It fails at the transcriber, as an unreadable file always did.
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool IsCloudWaveOnly(Mode mode)
+    {
         var provider = SharedCoreBridge.EffectiveModeCloudProvider(mode.CloudProvider);
         return string.Equals(provider, "meta", StringComparison.OrdinalIgnoreCase)
             || string.Equals(mode.CloudTranscriptionModel?.Trim(), "dictation", StringComparison.Ordinal)

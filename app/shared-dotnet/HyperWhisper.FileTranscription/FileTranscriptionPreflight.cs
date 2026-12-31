@@ -208,6 +208,9 @@ public sealed class PortableFileTranscriptionPreflight
             if (metadata.LengthBytes <= 0) return Failure(
                 FileTranscriptionPreflightError.FileEmpty, "file_preflight.file_empty",
                 "The selected audio file is empty.");
+            // A WebM is uploaded as it is while it fits. A video over the limit can still have small sound.
+            converts |= target.Route == FileTranscriptionRoute.Cloud && SupportedAudioFiles.IsVideo(path)
+                && resolved.Constraints!.MaximumBytes is long limit && metadata.LengthBytes > limit;
             if (converts)
             {
                 var needsWave = resolved.Constraints!.RequiresMuseWave || resolved.Constraints.RequiresPcm16Wave;

@@ -41,6 +41,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _copyFeedback;
     private bool _isEditing;
     private bool _reloadingRows;
+    private Guid? _retryingRow;
     private string _editText = string.Empty;
     private bool _playTrimmed = true;
     private bool _hasTrimmedAudio;
@@ -151,7 +152,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// The user can correct the text, but not the original transcription, nor a text a running
     /// transcription is about to replace.
     /// </summary>
-    public bool CanEdit => Selected is { Status: not TranscriptStatus.Processing } && !ShowRawTranscript;
+    public bool CanEdit => Selected is { Status: not TranscriptStatus.Processing } selected && selected.Id != _retryingRow && !ShowRawTranscript;
     public bool IsEditing
     {
         get => _isEditing;
@@ -743,6 +744,9 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
         var selectedId = selected.Id;
         IsEditing = false;
+        // The list still shows the row as failed while it runs.
+        _retryingRow = selectedId;
+        Notify(nameof(CanEdit));
         IsRetrying = true;
         try
         {
@@ -773,7 +777,12 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
                 Localize, "history.audio.notAvailable", "Audio file not available"));
         }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
-        finally { IsRetrying = false; }
+        finally
+        {
+            _retryingRow = null;
+            Notify(nameof(CanEdit));
+            IsRetrying = false;
+        }
     }
 
     public async Task RetryWithAsync(Mode mode, CancellationToken cancellationToken = default)

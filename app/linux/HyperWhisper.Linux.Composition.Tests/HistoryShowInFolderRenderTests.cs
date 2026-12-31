@@ -162,6 +162,11 @@ static class HistoryShowInFolderRenderTests
         await Until(() => list.SelectedItem is Transcript { Text: "good, corrected" } && history.Selected?.Text == "good, corrected",
             "the corrected row is not the selected one");
 
+        // The page moves to another row by itself, as Retry With does: the mark in the list goes with it.
+        var other = history.Items.Single(item => item.Text == "none");
+        history.UpdateSelection([other]);
+        await Until(() => list.SelectedItem == other && history.Selected == other, "the list still marks the row that was clicked");
+
         list.SelectedItem = history.Items.Single(item => item.AudioFilePath == selectAfter);
         await Until(() => history.Selected?.AudioFilePath == selectAfter, "the broken row was not selected again");
     }

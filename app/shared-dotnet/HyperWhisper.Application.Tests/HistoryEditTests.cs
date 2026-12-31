@@ -1,6 +1,7 @@
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
+using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.PortableApplication.ViewModels;
 
 /// <summary>Correcting a transcript in History, as the Mac's Edit and Done do.</summary>
@@ -74,6 +75,24 @@ internal static class HistoryEditTests
         await history.SaveEditAsync();
         Assert(history.IsEditing && history.EditText == "a draft" && history.Status.ErrorCode == "history.edit_failed",
             "a failed save lost the text");
+
+        // The list shows a retried row as failed until the retry ends. Its text must not be opened meanwhile:
+        // Done would then write the old failure over the new transcription.
+        var audio = Path.Combine(root, "failed.wav");
+        await File.WriteAllBytesAsync(audio, [1]);
+        var failed = Row("Transcription failed", TranscriptStatus.Failed, 9);
+        failed.AudioFilePath = audio;
+        await repository.AddAsync(failed);
+        var answer = new TaskCompletionSource<PortableTranscriptionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var retrying = new HistoryViewModel(repository, retry: (_, _) => answer.Task);
+        await retrying.RefreshAsync();
+        Assert(retrying.CanEdit, "a failed row could not be edited");
+        var retry = retrying.RetryAsync();
+        retrying.BeginEdit();
+        Assert(!retrying.CanEdit && !retrying.IsEditing, "a row that is retried could be edited");
+        answer.SetResult(PortableTranscriptionResult.Success("said", "test"));
+        await retry;
+        Assert(retrying.CanEdit, "the row could not be edited after its retry");
 
         void ListLetsGo(object? sender, EventArgs args) => history.UpdateSelection([]);
     }

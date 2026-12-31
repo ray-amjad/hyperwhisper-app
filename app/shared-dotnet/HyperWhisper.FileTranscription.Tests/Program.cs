@@ -280,6 +280,12 @@ static async Task UploadConversion()
     }
     AssertCode(await Service(metadata).ValidateAsync("talk.mp3", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe")),
         "file_preflight.file_too_large");
+    // A WebM keeps its own upload until it is too large for one.
+    var webm = await Service(metadata).ValidateAsync("talk.webm", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe"));
+    Assert(webm is { IsSuccess: true, RequiresUploadConversion: true }, $"a large WebM was refused ({webm.Failure?.Code})");
+    metadata.Value = new(1024, null);
+    webm = await Service(metadata).ValidateAsync("talk.webm", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe"));
+    Assert(webm is { IsSuccess: true, RequiresUploadConversion: false }, "a small WebM was converted");
     metadata.Value = new(0, null);
     AssertCode(await Service(metadata).ValidateAsync("talk.mp4", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe")),
         "file_preflight.file_empty");

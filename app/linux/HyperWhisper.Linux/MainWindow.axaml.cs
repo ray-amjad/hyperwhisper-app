@@ -303,6 +303,7 @@ public partial class MainWindow : Window
         {
             _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
             _viewModel.Recording.FileTranscribed += OnFileTranscribed;
+            _viewModel.History.PropertyChanged += OnHistoryPropertyChanged;
             _viewModel.Recording.PropertyChanged += OnRecordingStatusChanged;
         }
         UpdateHomeRecordingState();
@@ -472,6 +473,7 @@ public partial class MainWindow : Window
         {
             _viewModel.Recording.TranscriptionSaved -= OnOnboardingTranscriptionSaved;
             _viewModel.Recording.FileTranscribed -= OnFileTranscribed;
+            _viewModel.History.PropertyChanged -= OnHistoryPropertyChanged;
             _viewModel.Recording.PropertyChanged -= OnRecordingStatusChanged;
         }
         if (_modeToast is not null)
@@ -3207,6 +3209,21 @@ public partial class MainWindow : Window
         // The list is grouped, so it also holds day headers. They cannot be clicked, but a Cast
         // would still throw the moment one arrived, and OfType costs nothing.
         history.UpdateSelection(list.SelectedItems?.OfType<Transcript>() ?? []);
+    }
+
+    /// <summary>
+    /// The page can show another row than the one that was clicked, such as the new row of Retry With. The
+    /// clicked row must not stay marked then.
+    /// </summary>
+    private void OnHistoryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(HistoryViewModel.Selected)) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_viewModel.History.Selected is { } row && FindNamed<ListBox>("HistoryList") is { SelectedItem: Transcript marked } list
+                && marked.Id != row.Id)
+                list.SelectedItem = row;
+        });
     }
 
     /// <summary>

@@ -56,6 +56,29 @@ static partial class ImportDuringOtherJobTests
             Check(result.IsSuccess && Path.GetExtension(rig.Transcriber.Paths[^1]) == ".wav",
                 $"{mode.CloudProvider ?? mode.LocalEngine ?? mode.CloudAccuracyTier} was given {rig.Transcriber.Paths[^1]} ({result.Failure?.Message})");
         }
+
+        // An imported WAV can be a kind the two cloud ones refuse. The file a retry sends is converted, not the kept one.
+        foreach (var mode in waveOnly.Skip(1))
+        {
+            foreach (var (rate, converts) in new[] { (44_100u, true), (16_000u, false) })
+            {
+                var source = await rig.AddRowAsync(TranscriptStatus.Failed, ".wav");
+                var kept = WaveFixture.Canonical(rate, 3200);
+                File.WriteAllBytes(source.AudioFilePath!, kept);
+                var sent = Array.Empty<byte>();
+                rig.Transcriber.Answer = (path, _) =>
+                {
+                    sent = File.ReadAllBytes(path);
+                    return Task.FromResult(PortableTranscriptionResult.Success("again", "test"));
+                };
+                await rig.Files.TranscribeCopyAsync(source, new TranscriptionWorkflowRequest(SelectedMode: mode));
+                Check(sent.Length > 44 && sent.SequenceEqual(kept) != converts, $"Retry With sent a {rate} Hz WAV wrongly");
+                sent = [];
+                await rig.Files.RetryTranscriptAsync(source.Id, new TranscriptionWorkflowRequest(SelectedMode: mode));
+                Check(sent.Length > 44 && sent.SequenceEqual(kept) != converts, $"Retry sent a {rate} Hz WAV wrongly");
+                Check(File.ReadAllBytes(source.AudioFilePath!).SequenceEqual(kept), "the kept recording was changed");
+            }
+        }
     }, lane: true);
 
     public static Task RetryWithSaysWhyItCannotStart(string root) => RunAsync(root, async rig =>
