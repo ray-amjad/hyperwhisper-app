@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Грешка при транскрипция</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Само английски (оптимизиран модел)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (не е инсталиран)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Моделът на този режим не е инсталиран. Запазването го запазва. Изтеглете го от Библиотеката с модели или изберете друг модел.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Локалната последваща обработка изисква изтеглен локален модел.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Липсва модел</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Съобщение</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Имейл</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Бележка</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Среща</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Потребителски</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ добавка Medical Mode</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Вашата транскрипция се изпраща САМО до {0} за последваща обработка. Никога другаде.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>ИИ преструктурира диктовката ви в чисто съобщение с правилни абзаци, пунктуация и граматически корекции.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>ИИ форматира диктовката ви в професионален имейл с поздрави, структурирани абзаци и подпис.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>ИИ организира диктовката ви в структурирани бележки със заглавия, точки и ясни раздели.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>ИИ структурира диктовката ви в протокол от среща с присъстващи, точки за обсъждане и задачи.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>ИИ преобразува изговорената програмна диктовка в кодов синтаксис, интерпретирайки команди като 'отвори скоба' и 'камел кейс'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Използва вашите персонализирани инструкции за форматиране за обработка на транскрипцията.</value>
+  </data>
 </root>

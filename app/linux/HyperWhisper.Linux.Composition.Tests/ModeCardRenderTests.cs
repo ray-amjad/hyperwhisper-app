@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux;
+using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.ViewModels;
 
 static class ModeCardRenderTests
@@ -44,6 +45,25 @@ static class ModeCardRenderTests
             using var saved = JsonDocument.Parse(File.ReadAllText(Path.Combine(probe.Services.Paths.ConfigDirectory, "settings.json")));
             probe.Expect($"{step} saved mode", saved.RootElement.GetProperty("selectedModeId").GetGuid(), active);
         }
+
+        ListBoxItem Card() => gear.FindAncestorOfType<ListBoxItem>()!;
+        string Texts(Control root) => string.Join("|", root.GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).Where(text => !string.IsNullOrWhiteSpace(text)));
+        probe.Expect("The card shows preset and language", Texts(Card()).Contains("Hyper|English", StringComparison.Ordinal), true);
+        probe.Expect("A cloud mode has no badge", Card().GetVisualDescendants().OfType<ModeCardStatusView>().Single().IsVisible, false);
+        // The same card, on a model this computer does not have, then on one that finished downloading.
+        var installed = false;
+        var store = new ModeEditorEnvironment(_ => installed);
+        var badge = new ModeCardStatusView { Mode = new Mode { ProviderType = "local", LocalEngine = "whisper", ModelType = "base" }, Environment = store };
+        var badgeWindow = new Window { Content = badge, Width = 200, Height = 100 };
+        badgeWindow.Show();
+        await MainWindowProbeContext.Settle();
+        probe.Expect("Badge without the model", Texts(badge), "Model missing");
+        installed = true;
+        store.NotifyInstalledModelsChanged();
+        await MainWindowProbeContext.Settle();
+        probe.Expect("Badge after the download", Texts(badge), "Offline");
+        badgeWindow.Close();
 
         ExpectActive("Before opening the gear");
         gear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

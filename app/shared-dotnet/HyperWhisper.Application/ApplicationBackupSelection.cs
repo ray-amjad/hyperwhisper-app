@@ -214,12 +214,12 @@ public sealed partial class ApplicationBackupService
                 CopySetting<double>(linuxSettings, "soundEffectsVolume");
                 if (linuxSettings["customEndpoints"] is { } customEndpoints)
                     importedEndpoints = (customEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? [])
-                        .Where(item => item is not null).ToArray();
+                        .Where(item => item is not null).Select(item => item.WithTest(null)).ToArray();
             }
             else if (extensions["windows"]?["settings"]?["customEndpoints"] is { } windowsCustomEndpoints)
             {
                 importedEndpoints = (windowsCustomEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? [])
-                    .Where(item => item is not null).ToArray();
+                    .Where(item => item is not null).Select(item => item.WithTest(null)).ToArray();
             }
             if (extensions["linux"]?["settings"]?["soundEffectsVolume"] is null
                 && extensions["macos"]?["settings"]?["audio"]?["soundEffectsVolume"] is { } macVolume)

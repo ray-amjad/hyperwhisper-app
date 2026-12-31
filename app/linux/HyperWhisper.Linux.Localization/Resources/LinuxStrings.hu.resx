@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Átírási hiba</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Csak angol (optimalizált modell)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (nincs telepítve)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Ennek a módnak a modellje nincs telepítve. A mentés megtartja. Töltse le a Modellkönyvtárból, vagy válasszon másik modellt.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>A helyi utófeldolgozáshoz letöltött helyi modell szükséges.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Hiányzó modell</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Üzenet</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Jegyzet</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Találkozó</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kód</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Egyéni</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode kiegészítő</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Az átírásod CSAK {0} részére kerül elküldésre utófeldolgozásra. Soha máshová.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>Az MI átstrukturálja a diktálásodat egy tiszta üzenetté megfelelő bekezdésekkel, írásjelekkel és nyelvtani javításokkal.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>Az MI formázza a diktálásodat egy professzionális e-maillé megfelelő üdvözléssel, strukturált bekezdésekkel és aláírással.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>Az MI a diktálásodat strukturált jegyzetekké szervezi címsorokkal, felsorolásokkal és áttekinthető szakaszokkal.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>Az MI a diktálásodat értekezleti jegyzőkönyvvé alakítja résztvevőkkel, megbeszélési pontokkal és feladatokkal.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>Az MI a kimondott programozási diktálást kódszintaxissá alakítja, értelmezve a parancsokat, mint 'nyitó zárójel' és 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Az egyéni formázási utasításaidat használja az átírás feldolgozásához.</value>
+  </data>
 </root>

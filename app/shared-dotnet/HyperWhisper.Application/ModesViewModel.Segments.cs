@@ -21,7 +21,12 @@ public sealed partial class ModesViewModel
     public bool IsOnDeviceSource
     {
         get => !string.Equals(_providerType, "cloud", StringComparison.Ordinal);
-        set { if (value) ProviderType = "local"; }
+        set
+        {
+            if (!value || IsOnDeviceSource) return;
+            ProviderType = "local";
+            PreferInstalledVoiceModel();
+        }
     }
     public bool IsHwCloudSource
     {
@@ -70,19 +75,13 @@ public sealed partial class ModesViewModel
     /// Windows' Nova3Warning: vocabulary boosting is dropped when a Nova model runs on
     /// auto-detect (mode.editor.warning.nova3AutoDetect).
     /// </summary>
-    public bool ShowNova3Warning => IsYourProviderSource
-        && string.Equals(_cloudProvider, "deepgram", StringComparison.OrdinalIgnoreCase)
-        && _transcriptionModel.StartsWith("nova-3", StringComparison.OrdinalIgnoreCase)
+    public bool ShowNova3Warning =>
+        (IsYourProviderSource
+            && string.Equals(_cloudProvider, "deepgram", StringComparison.OrdinalIgnoreCase)
+            && _transcriptionModel.StartsWith("nova-3", StringComparison.OrdinalIgnoreCase)
+         || IsHwCloudSource && string.Equals(_cloudAccuracyTier, "deepgramNova3", StringComparison.OrdinalIgnoreCase))
+        && !IsEnglishOnlyModel
         && (_language.Length == 0 || string.Equals(_language, "auto", StringComparison.OrdinalIgnoreCase));
-    /// <summary>
-    /// Windows' ParakeetLanguageWarning: the Parakeet engines are English-only in this build,
-    /// so a non-English mode on Parakeet loses its language (:1605).
-    /// </summary>
-    public bool ShowParakeetLanguageWarning => IsOnDeviceSource
-        && string.Equals(_localEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-        && _language.Length > 0
-        && !string.Equals(_language, "en", StringComparison.OrdinalIgnoreCase)
-        && !string.Equals(_language, "auto", StringComparison.OrdinalIgnoreCase);
 
     // ---- Post-processing ---------------------------------------------------------------
     /// <summary>Windows' PostProcessingCheck; reveals PostProcessingSettingsPanel (:1836).</summary>
@@ -122,8 +121,8 @@ public sealed partial class ModesViewModel
         set
         {
             if (!value) return;
-            if (string.Equals(_postProcessingProvider, "hyperwhispercloud", StringComparison.OrdinalIgnoreCase))
-                PostProcessingProvider = "openai";
+            // A mode that cleaned up on this computer is stored as "local_llm", which is no row here.
+            if (PostProcessingProviderRow is null or "hyperwhispercloud") PostProcessingProvider = "openai";
             PostProcessingMode = "cloud";
         }
     }
@@ -132,12 +131,12 @@ public sealed partial class ModesViewModel
     /// <summary>HyperWhisper Cloud engine + model pair. Windows: CloudPostProcessingModelPanel (:1381).</summary>
     public bool ShowCloudPostProcessingPanel => PostProcessingEnabled && IsPpHwCloudSource;
     /// <summary>The BYOK model box; Windows hides its model row for HW Cloud (:1380/:1390).</summary>
-    public bool ShowPostProcessingModelPanel => PostProcessingEnabled && IsPpYourProviderSource;
+    public bool ShowPostProcessingModelPanel => PostProcessingEnabled && IsPpYourProviderSource
+        && !ShowCustomEndpointPanel;
     /// <summary>The local GGUF filename, which is Windows' model row under the on-device source.</summary>
     public bool ShowLocalPostProcessingModel => PostProcessingEnabled && IsPpOnDeviceSource;
     /// <summary>Linux-only: the inline custom OpenAI-compatible endpoint fields.</summary>
-    public bool ShowCustomEndpointPanel => ShowPostProcessingProviderPanel
-        && string.Equals(_postProcessingProvider, "custom", StringComparison.OrdinalIgnoreCase);
+    public bool ShowCustomEndpointPanel => ShowPostProcessingProviderPanel && UsesCustomEndpoint;
     /// <summary>Windows shows the spelling variant for English or auto-detect only (:1708).</summary>
     public bool ShowEnglishSpelling => PostProcessingEnabled
         && (_language.Length == 0
@@ -155,8 +154,11 @@ public sealed partial class ModesViewModel
     public bool ShowUserPrompt => PostProcessingEnabled && _userPromptEnabled;
     /// <summary>Windows hides both punctuation checkboxes while post-processing is off (:1354-1355).</summary>
     public bool ShowPunctuationOptions => PostProcessingEnabled;
-    /// <summary>Windows reveals "Remove trailing period" only under a ticked Add punctuation (:1728).</summary>
-    public bool ShowRemoveTrailingPeriod => PostProcessingEnabled && _punctuation;
+    /// <summary>
+    /// Clean-up without punctuation leaves no period to remove. Without clean-up the switch works on
+    /// the plain transcript, so macOS keeps it (ModeEditorView+Content.swift).
+    /// </summary>
+    public bool ShowRemoveTrailingPeriod => !PostProcessingEnabled || _punctuation;
 
     /// <summary>
     /// Windows disables Save live while the name is blank or the chosen on-device / local-LLM
@@ -192,15 +194,20 @@ public sealed partial class ModesViewModel
         Notify(nameof(ShowCloudAccuracyPanel)); Notify(nameof(ShowMedicalDomain));
         Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels));
         Notify(nameof(CloudTierModel)); Notify(nameof(IsDictation)); Notify(nameof(IsNotDictation));
-        Notify(nameof(DictationLanguage));
+        Notify(nameof(DictationLanguage)); Notify(nameof(Languages)); Notify(nameof(SelectedLanguage));
+        Notify(nameof(IsEnglishOnlyModel)); Notify(nameof(ShowLanguagePicker));
         Notify(nameof(ShowCloudModelPanel)); Notify(nameof(ShowGeminiPrompt));
-        Notify(nameof(ShowNova3Warning)); Notify(nameof(ShowParakeetLanguageWarning));
+        Notify(nameof(ShowNova3Warning)); NotifyModelInfo();
         Notify(nameof(PostProcessingEnabled));
         Notify(nameof(IsPpOnDeviceSource)); Notify(nameof(IsPpHwCloudSource)); Notify(nameof(IsPpYourProviderSource));
         Notify(nameof(ShowPostProcessingProviderPanel)); Notify(nameof(ShowCloudPostProcessingPanel));
-        Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel));
+        Notify(nameof(PostProcessingProviderRow));
+        Notify(nameof(PostProcessingModels)); Notify(nameof(SelectedPostProcessingModel));
+        Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel)); Notify(nameof(LocalPostProcessingModels));
+        Notify(nameof(SelectedLocalPostProcessingModel)); Notify(nameof(ShowLocalLlmMissing)); Notify(nameof(ShowLocalModelMissing));
         Notify(nameof(ShowCustomEndpointPanel)); Notify(nameof(ShowEnglishSpelling));
         Notify(nameof(ShowCustomInstructions)); Notify(nameof(ShowUserPrompt));
+        Notify(nameof(PrivacyNoticeProvider));
         Notify(nameof(ShowPunctuationOptions)); Notify(nameof(ShowRemoveTrailingPeriod));
         Notify(nameof(CanSave));
     }

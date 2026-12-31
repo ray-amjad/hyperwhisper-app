@@ -64,7 +64,8 @@ public sealed partial class ModesViewModel
         // for the new engine here; the LocalModels notification NotifyEditorReveals raises a moment
         // later finds the same instance and is a no-op at the control.
         Notify(nameof(LocalModels));
-        TranscriptionModel = PortableModelCatalog.All.First(model => model.Kind == kind).Id;
+        TranscriptionModel = (_environment?.InstalledVoiceModels().FirstOrDefault(model => model.Kind == kind)
+            ?? PortableModelCatalog.All.First(model => model.Kind == kind)).Id;
     }
 
     /// <summary>

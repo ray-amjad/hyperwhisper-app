@@ -183,4 +183,19 @@ public sealed record PortableCustomPostProcessingEndpoint(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("endpointURL")] string EndpointUrl,
-    [property: JsonPropertyName("modelName")] string ModelName);
+    [property: JsonPropertyName("modelName")] string ModelName)
+{
+    /// <summary>When Test Connection last ran on this address, model and key. Null when it never did.</summary>
+    [JsonPropertyName("lastTestedAt"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? LastTestedAt { get; init; }
+
+    /// <summary>What that test said. Null when there was none, or when what it tested has changed.</summary>
+    [JsonPropertyName("lastTestSuccess"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LastTestSuccess { get; init; }
+
+    public PortableCustomPostProcessingEndpoint WithTest(bool? success) => this with
+    {
+        LastTestedAt = success is null ? null : DateTime.UtcNow,
+        LastTestSuccess = success,
+    };
+}

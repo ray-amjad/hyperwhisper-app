@@ -28,6 +28,7 @@ public partial class App : Application
         Resources["LanguageDisplayNameConverter"] = new LanguageDisplayNameConverter(Localization);
         Resources["OptionLabelConverter"] = new OptionLabelConverter(Localization);
         Resources["CloudPostProcessingLabelConverter"] = new CloudPostProcessingLabelConverter();
+        Resources["PostProcessingModelLabelConverter"] = new PostProcessingModelLabelConverter();
         Resources["LocalModelLabelConverter"] = new LocalModelLabelConverter();
         Resources["CloudSttModelLabelConverter"] = new CloudSttModelLabelConverter();
         Resources["CloudVendorLabelConverter"] = new CloudVendorLabelConverter();
@@ -36,6 +37,8 @@ public partial class App : Application
         Resources["ModeProviderLineConverter"] = new ModeProviderLineConverter(
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ProviderNeedsKeyConverter"] = new ProviderNeedsKeyConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["PrivacyNoticeConverter"] = new PrivacyNoticeConverter(
             Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);

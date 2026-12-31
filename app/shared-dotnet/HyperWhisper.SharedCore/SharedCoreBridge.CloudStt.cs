@@ -164,6 +164,22 @@ public static partial class SharedCoreBridge
         return support.@supportsAll || support.@codes.Count == 0 ? null : support.@codes;
     }
 
+    /// <summary>
+    /// What a HyperWhisper Cloud model costs, in credits per minute. An unknown model answers its
+    /// tier's rate, and an unknown tier 0.
+    /// </summary>
+    public static double CloudSttCreditsPerMinute(string tierId, string? modelId) =>
+        HyperwhisperCoreMethods.CloudSttCreditsPerMinuteForModel(tierId, modelId ?? "");
+
+    /// <summary>
+    /// Whether a voice model takes custom vocabulary, from <c>shared-models/models-catalog.json</c>.
+    /// Null when the catalog has no row for the model, which is no reason to warn.
+    /// </summary>
+    public static bool? SharedModelSupportsVocabulary(string provider, string? modelId) =>
+        HyperwhisperCoreMethods.ModelsEntry(provider, HwKind.Voice, modelId ?? "") is null
+            ? null
+            : HyperwhisperCoreMethods.ModelsSupportsCustomVocabulary(provider, HwKind.Voice, modelId ?? "");
+
     public static CloudSttFileConstraints? CloudSttFileLimits(string tierId)
     {
         var entry = HyperwhisperCoreMethods.CloudSttEntry(tierId);

@@ -258,6 +258,8 @@ public sealed class StatusBarModelConverter : IValueConverter
 public sealed class ModePostProcessingConverter(CustomEndpointStore? endpoints, AvaloniaLocalizationBridge localization)
     : IValueConverter
 {
+    private static readonly LocalModelLabelConverter LocalNames = new();
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not Mode mode) return parameter as string == "visible" ? false : null;
@@ -281,7 +283,9 @@ public sealed class ModePostProcessingConverter(CustomEndpointStore? endpoints, 
         var model = mode.PostProcessingMode == 2
             ? mode.LocalPostProcessingModel
             : mode.LanguageModel ?? mode.CloudPostProcessingModel;
-        return string.IsNullOrWhiteSpace(model) ? mode.PostProcessingProvider ?? string.Empty : model;
+        if (string.IsNullOrWhiteSpace(model)) return mode.PostProcessingProvider ?? string.Empty;
+        return mode.PostProcessingMode == 2 ? LocalNames.Convert(model, targetType, null, culture)
+            : ModesViewModel.PostProcessingModelLabel(model);
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

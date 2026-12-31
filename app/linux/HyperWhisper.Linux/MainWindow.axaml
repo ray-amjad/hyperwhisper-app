@@ -878,7 +878,7 @@
               <Border Background="{DynamicResource HwCardBackgroundBrush}" CornerRadius="9" Padding="16,16,16,15"
                       BorderThickness="1" BorderBrush="{DynamicResource HwBorderBrush}">
                 <Grid RowDefinitions="Auto,Auto,Auto">
-                  <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                  <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
                     <!-- The star column already stops the name pushing the gear off the card.
                          What it does NOT do is say the name was cut: without the TextTrimming
                          that TextBlock.modeName now carries, an over-long name hard-clips
@@ -889,13 +889,24 @@
                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxWidth="360" MaxHeight="126" TextTrimming="CharacterEllipsis"/>
                       </ToolTip.Tip>
                     </TextBlock>
-                    <Button Grid.Column="1" Classes="cardGear" Tag="{Binding}" Click="OnEditMode"
+                    <!-- "Offline", or "Model missing" in its place (macOS ModeCard.swift). -->
+                    <local:ModeCardStatusView Grid.Column="1" Margin="8,0,4,0" Mode="{Binding}"
+                                              Environment="{Binding $parent[ListBox].((vm:ModesViewModel)DataContext).Environment}"/>
+                    <Button Grid.Column="2" Classes="cardGear" Tag="{Binding}" Click="OnEditMode"
                             ToolTip.Tip="{ReflectionBinding [linux.ui.mode.editor], Source={StaticResource Localization}}">
                       <Path Data="{StaticResource HwIconSettings}" Fill="{DynamicResource HwTextSecondaryBrush}"
                             Stretch="Uniform" Width="14" Height="14"/>
                     </Button>
                   </Grid>
                   <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                    <StackPanel x:Name="ModeCardPreset" Orientation="Horizontal" Margin="0,0,12,0"
+                                IsVisible="{Binding Preset, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                      <Path Data="{StaticResource HwIconMemo}" Fill="{DynamicResource HwTextSecondaryBrush}"
+                            Stretch="Uniform" Width="11" Height="11" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding Preset, Converter={StaticResource OptionLabelConverter}, ConverterParameter=linux.modes.preset.|.name}"
+                                 FontSize="11" FontWeight="Medium" Margin="4,0,0,0" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+                    </StackPanel>
                     <Path Data="{StaticResource HwIconGlobe}" Fill="{DynamicResource HwTextSecondaryBrush}"
                           Stretch="Uniform" Width="11" Height="11" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding Language, Converter={StaticResource LanguageDisplayNameConverter}}"
@@ -1906,7 +1917,14 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" UseLayoutRounding="False">
                           <!-- The name takes the slack and ellipsises, so the pill always sits
                                inside the column instead of running under the Type glyph. -->
-                          <Grid ColumnDefinitions="*,Auto">
+                          <Grid ColumnDefinitions="*,Auto,Auto">
+                            <!-- What Test Connection said last, on an endpoint's row. -->
+                            <Path Name="ModelRowEndpointVerified" Grid.Column="2" IsVisible="{Binding IsEndpointVerified}" Margin="6,0,0,0"
+                                  Data="{StaticResource HwIconCheck}" Fill="{DynamicResource HwSuccessForegroundBrush}" Stretch="Uniform" Width="10" Height="10"
+                                  ToolTip.Tip="{ReflectionBinding [linux.endpoint.test.connected], Source={StaticResource Localization}}"/>
+                            <Path Name="ModelRowEndpointFailed" Grid.Column="2" IsVisible="{Binding IsEndpointFailed}" Margin="6,0,0,0"
+                                  Data="{StaticResource HwIconClose}" Fill="{DynamicResource HwErrorForegroundBrush}" Stretch="Uniform" Width="10" Height="10"
+                                  ToolTip.Tip="{ReflectionBinding [linux.endpoint.test.failed], Source={StaticResource Localization}}"/>
                             <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Medium" MaxWidth="280"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextPrimaryBrush}"/>

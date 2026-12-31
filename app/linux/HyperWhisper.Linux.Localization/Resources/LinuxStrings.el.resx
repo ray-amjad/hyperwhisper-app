@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Σφάλμα Μεταγραφής</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Μόνο αγγλικά (βελτιστοποιημένο μοντέλο)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (δεν είναι εγκατεστημένο)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Το μοντέλο αυτής της λειτουργίας δεν είναι εγκατεστημένο. Η αποθήκευση το διατηρεί. Κατεβάστε το από τη Βιβλιοθήκη μοντέλων ή επιλέξτε άλλο μοντέλο.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Η τοπική μετεπεξεργασία απαιτεί ένα ληφθέν τοπικό μοντέλο.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Λείπει το μοντέλο</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Μήνυμα</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Ταχυδρομείο</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Σημείωση</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Συνάντηση</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Κώδικας</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Προσαρμοσμένο</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ πρόσθετο Medical Mode</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Η μεταγραφή σας αποστέλλεται ΜΟΝΟ σε {0} για μετα-επεξεργασία. Ποτέ πουθενά αλλού.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>Η ΤΝ αναδιαρθρώνει την υπαγόρευσή σας σε ένα καθαρό μήνυμα με σωστές παραγράφους, σημεία στίξης και γραμματικές διορθώσεις.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>Η ΤΝ μορφοποιεί την υπαγόρευσή σας σε ένα επαγγελματικό email με χαιρετισμούς, δομημένες παραγράφους και υπογραφή.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>Η ΤΝ οργανώνει την υπαγόρευσή σας σε δομημένες σημειώσεις με επικεφαλίδες, κουκκίδες και σαφή τμήματα.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>Η ΤΝ δομεί την υπαγόρευσή σας σε πρακτικά συνάντησης με συμμετέχοντες, σημεία συζήτησης και εργασίες.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>Η ΤΝ μετατρέπει την εκφωνημένη υπαγόρευση προγραμματισμού σε σύνταξη κώδικα, ερμηνεύοντας εντολές όπως 'άνοιγμα αγκύλης' και 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Χρησιμοποιεί τις προσαρμοσμένες οδηγίες μορφοποίησής σας για την επεξεργασία της μεταγραφής.</value>
+  </data>
 </root>

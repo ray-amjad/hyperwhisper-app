@@ -32,6 +32,7 @@ public sealed partial class ModesViewModel
     public void StopKeyNotices()
     {
         _keyNoticesActive = false;
+        if (_environment is not null) _environment.InstalledModelsChanged -= OnInstalledModelsChanged;
         RefreshKeyNotices();
     }
 
@@ -47,7 +48,7 @@ public sealed partial class ModesViewModel
         // known key. A custom endpoint carries its own optional key in the editor itself.
         var id = _keyNoticesActive && _readiness is not null && isYourProvider
             ? offered.FirstOrDefault(item => string.Equals(item, provider, StringComparison.OrdinalIgnoreCase)
-                && item != "custom")
+                && !item.StartsWith("custom", StringComparison.Ordinal))
             : null;
         if (notice.Provider == id) return;
         notice.Provider = id;

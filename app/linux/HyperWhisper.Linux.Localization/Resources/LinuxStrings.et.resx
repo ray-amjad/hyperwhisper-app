@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptsiooni viga</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Ainult inglise keel (optimeeritud mudel)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (pole installitud)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Selle režiimi mudel pole installitud. Salvestamine jätab selle alles. Laadi see alla Mudelikogust või vali muu mudel.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Kohalik järeltöötlemine nõuab allalaaditud kohalikku mudelit.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Mudel puudub</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Sõnum</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Kiri</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Märkus</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Kohtumine</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kood</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Kohandatud</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode'i lisandmoodul</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Teie transkriptsioon saadetakse AINULT {0}-le järeltöötluseks. Mitte kunagi kuhugi mujale.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI struktureerib teie dikteerimise puhtaks sõnumiks korralike lõikude, kirjavahemärkide ja grammatikaparandustega.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI vormindab teie dikteerimise professionaalseks meiliks tervituste, struktureeritud lõikude ja lõpuvormeliga.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI korrastab teie dikteerimise struktureeritud märkmeteks pealkirjade, täpploendite ja selgete osadega.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI struktureerib teie dikteerimise koosoleku protokolliks osalejate, arutelupunktide ja ülesannetega.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI teisendab räägitud programmeerimisdikteerimise koodisüntaksiks, tõlgendades käske nagu 'ava sulg' ja 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Kasutab teie kohandatud vormindusreegleid transkriptsiooni töötlemiseks.</value>
+  </data>
 </root>

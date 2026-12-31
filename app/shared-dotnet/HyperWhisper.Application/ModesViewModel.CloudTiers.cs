@@ -76,6 +76,7 @@ public sealed partial class ModesViewModel
                 // selection that is not written yet.
                 _cloudAccuracyTier = owner.TierId;
                 NormalizeDictationDomain();
+                NormalizeLanguage();
                 Notify(nameof(CloudAccuracyTier));
                 tierMoved = true;
             }

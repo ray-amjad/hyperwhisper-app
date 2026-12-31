@@ -38,6 +38,20 @@ internal static class CustomEndpointKeyImportTests
             });
         }
 
+        // A test result is about one computer: it is neither exported nor taken from a file.
+        await WithHostAsync(async host =>
+        {
+            PortableCustomPostProcessingEndpoint Saved() => host.Settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", [])!.Single();
+            host.Settings.Set("customEndpoints", new[] { Saved().WithTest(true) });
+            var exported = await host.Service.ExportAsync();
+            Check(exported.Contains(Url, StringComparison.Ordinal) && !exported.Contains("lastTest", StringComparison.Ordinal), "the backup carries a test result");
+            var file = Backup("linux", (Id, Url)).Replace("\"modelName\":\"m-1\"",
+                "\"modelName\":\"m-1\",\"lastTestSuccess\":true,\"lastTestedAt\":\"2026-01-01T00:00:00Z\"", StringComparison.Ordinal);
+            Check(file.Contains("lastTestSuccess", StringComparison.Ordinal), "the test file has no test result");
+            await host.Service.ImportAsync(file, BackupImportSelection.All);
+            Check(Saved() is { Name: "Imported", LastTestSuccess: null, LastTestedAt: null }, "another computer's test result was taken over");
+        });
+
         // One id twice in the file: a single differing address is enough.
         await WithHostAsync(async host =>
         {

@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>转写错误</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>仅英语（优化模型）</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0}（未安装）</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>此模式的模型未安装。保存时会保留它。请在模型库中下载，或选择其他模型。</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>本地后处理需要已下载的本地模型。</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>缺少模型</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>消息</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>邮件</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>笔记</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>会议</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>代码</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode 附加组件</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>您的转录文本仅发送至 {0} 进行后期处理。绝不会发送至其他任何地方。</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI restructures your dictation into a clean message with proper paragraphs, punctuation, and grammar corrections.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI formats your dictation into a professional email with salutations, structured paragraphs, and a sign-off.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI organizes your dictation into structured notes with headers, bullet points, and clear sections.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI structures your dictation into meeting minutes with attendees, discussion points, and action items.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI converts spoken programming dictation into code syntax, interpreting commands like 'open bracket' and 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Uses your custom formatting instructions to process the transcription.</value>
+  </data>
 </root>
