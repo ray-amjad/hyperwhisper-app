@@ -898,6 +898,17 @@ static async Task TypedTrayActionsRouteSafely()
     Assert(target.Events.SequenceEqual(["start"]), "start action routed incorrectly");
     Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
         "duplicate start was not refused");
+
+    // The readable log stays on this computer, so the error-reports switch does not empty it.
+    var directory = Directory.CreateTempSubdirectory("hw-lifecycle-log");
+    try
+    {
+        await new LinuxLifecycleDiagnostics(() => false, (_, _) => throw new InvalidOperationException("disabled writer was invoked"),
+            new DiagnosticTextLog(directory.FullName)).ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Failed);
+        Assert(File.ReadAllText(Path.Combine(directory.FullName, DiagnosticTextLog.FileName)).TrimEnd().EndsWith("Error Audio: Failed", StringComparison.Ordinal),
+            "the readable log was empty with error reports off");
+    }
+    finally { directory.Delete(recursive: true); }
     Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.unsafe_state",
         "file import started during recording");
     Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMode, FakeTrayTarget.KnownMode))).IsSuccess,

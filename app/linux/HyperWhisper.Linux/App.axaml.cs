@@ -152,13 +152,16 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
     }
 
-    private void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs args) =>
+    private void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs args)
+    {
+        _platformServices?.TextLog.Write("Application", "Unhandled UI exception", args.Exception);
         _telemetry.Capture(args.Exception, "Unhandled UI exception");
 
     private void OnDomainUnhandledException(object? sender, UnhandledExceptionEventArgs args)
     {
-        if (args.ExceptionObject is Exception exception)
-            _telemetry.Capture(exception, "Unhandled application exception", args.IsTerminating);
+        if (args.ExceptionObject is not Exception exception) return;
+        _platformServices?.TextLog.Write("Application", "Unhandled application exception", exception);
+        _telemetry.Capture(exception, "Unhandled application exception", args.IsTerminating);
     }
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
@@ -166,4 +169,5 @@ public partial class App : Application
         _telemetry.Capture(args.Exception, "Unobserved task exception");
         args.SetObserved();
     }
+        _platformServices?.TextLog.Write("Application", "Unobserved task exception", args.Exception);
 }

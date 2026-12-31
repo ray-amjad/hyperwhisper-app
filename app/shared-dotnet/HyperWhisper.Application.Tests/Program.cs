@@ -1716,7 +1716,7 @@ try
     using (var archive = ZipFile.OpenRead(diagnosticsArchive))
         Assert(about.Status.Message.Contains("exported", StringComparison.OrdinalIgnoreCase)
             && archive.Entries.Select(entry => entry.FullName).Order().SequenceEqual(
-                new[] { "capabilities.json", "logs/events.jsonl", "system.json" }),
+                new[] { "capabilities.json", "logs/events.jsonl", "logs/hyperwhisper.log", "system.json" }),
             "about diagnostics did not enforce the exact archive allowlist");
 
     // #2391: the shell hands the head's real version (the one About shows) to backup export,

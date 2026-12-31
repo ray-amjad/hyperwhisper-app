@@ -131,12 +131,14 @@ public partial class MainWindow : Window
         var diagnosticDirectory = Path.Combine(_platformServices.Paths.LogsDirectory, "diagnostics");
         _diagnosticLogger = new PrivacySafeRotatingLogger(diagnosticDirectory);
         _lifecycleDiagnostics = new LinuxLifecycleDiagnostics(
-            _diagnosticLogger, () => _settings.Get("general.enableErrorLogging", true));
+            _diagnosticLogger, () => _settings.Get("general.enableErrorLogging", true),
+            _platformServices.TextLog);
         // Muffle Audio could not start (no parec/pacat, the null sink was refused), so that recording ducked instead.
         if (_platformServices.AudioEnvironment is LinuxAudioEnvironmentService audioEnvironment)
         {
             audioEnvironment.MuffleFellBack += (_, _) => _ = _lifecycleDiagnostics.ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Degraded);
-            // The diagnostics log carries enums only, so the muffle's info lines (counts and codes) go to stderr, like the head's other notices.
+            audioEnvironment.MuffleDiagnostic += (_, message) => _lifecycleDiagnostics.Note(DiagnosticSeverity.Information, "Audio", $"muffle: {message}");
+            // On stderr too, like the head's other notices.
             audioEnvironment.MuffleDiagnostic += (_, message) => { try { Console.Error.WriteLine($"HyperWhisper muffle: {message}"); } catch { } };
         }
         _postProcessor = new LinuxLocalPostProcessor(
@@ -624,7 +626,9 @@ public partial class MainWindow : Window
         DiagnosticSeverity severity,
         DiagnosticComponent component,
         DiagnosticOutcome outcome)
-        => !_viewModel.Settings.EnableErrorLogging
+    {
+        _lifecycleDiagnostics.Note(severity, component.ToString(), outcome.ToString());
+        return !_viewModel.Settings.EnableErrorLogging
             ? Task.FromResult(DiagnosticWriteResult.Ok)
             : _diagnosticLogger.WriteAsync(new(DateTimeOffset.UtcNow, severity, component, outcome), _lifetime.Token);
 

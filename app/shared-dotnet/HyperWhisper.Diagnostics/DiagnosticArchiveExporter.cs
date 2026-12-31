@@ -51,6 +51,7 @@ public sealed class DiagnosticArchiveExporter
                 await WriteJsonAsync(archive, "capabilities.json", capabilities,
                     DiagnosticsJson.Context.DiagnosticCapabilities, cancellationToken).ConfigureAwait(false);
                 await WriteSanitizedLogsAsync(archive, cancellationToken).ConfigureAwait(false);
+                await WriteTextLogAsync(archive, cancellationToken).ConfigureAwait(false);
             }
             OwnerOnlyPermissions.ApplyFile(temporary);
             if (new FileInfo(temporary).Length > MaximumArchiveBytes)
@@ -111,6 +112,24 @@ public sealed class DiagnosticArchiveExporter
                 }
                 catch (JsonException) { }
             }
+        }
+        await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The readable log, oldest line first. Redacted when written, and once more here.</summary>
+    private async Task WriteTextLogAsync(ZipArchive archive, CancellationToken cancellationToken)
+    {
+        var entry = archive.CreateEntry("logs/" + DiagnosticTextLog.FileName, CompressionLevel.Optimal);
+        entry.LastWriteTime = StableZipTimestamp;
+        await using var output = new StreamWriter(entry.Open(), new UTF8Encoding(false), 4096, leaveOpen: false);
+        foreach (var name in new[] { DiagnosticTextLog.PreviousFileName, DiagnosticTextLog.FileName })
+        {
+            var info = new FileInfo(Path.Combine(_logDirectory, name));
+            if (!info.Exists || info.Length > MaximumLogInputBytes) continue;
+            using var input = new StreamReader(new FileStream(info.FullName, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
+            while (await input.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
+                await output.WriteLineAsync(DiagnosticText.Redact(line).AsMemory(), cancellationToken).ConfigureAwait(false);
         }
         await output.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
