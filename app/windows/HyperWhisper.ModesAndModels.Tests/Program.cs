@@ -10,6 +10,7 @@ NewModeDefaultsTests.RunAll(Check);
 LocalTextModelPreloadTests.RunAll(Check);
 ApiKeyTestTests.RunAll(Check);
 StoredKeyStatusTests.RunAll(Check);
+CloudAudioFormatRecoveryTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

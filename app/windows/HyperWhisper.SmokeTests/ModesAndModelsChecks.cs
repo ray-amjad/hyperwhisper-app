@@ -1,5 +1,6 @@
 // The app's side of the rules HyperWhisper.ModesAndModels.Tests covers on their own.
 
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using HyperWhisper.Data.Entities;
@@ -42,6 +43,19 @@ internal static class ModesAndModelsChecks
             Assert(health.GetStatus(provider) == ProviderHealth.Unknown, "the new key inherited the old verdict");
         });
 
+        run("HTTP 415: a routed upload is sent once more as a 16 kHz mono WAV", () => WithStereoWav(audio =>
+        {
+            var handler = new RefuseFormatOnce();
+            using var client = new HttpClient(handler);
+            var text = HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
+                client, "azure-mai", "Routed test", audio, "en", null, CancellationToken.None,
+                identity: ("key", true)).GetAwaiter().GetResult();
+            Assert(text == "hello", $"got '{text}'");
+            Assert(handler.Uploads.Count == 2, $"{handler.Uploads.Count} upload(s)");
+            Assert(handler.Uploads[1].Type == "audio/wav" && handler.Uploads[1].Bytes != handler.Uploads[0].Bytes,
+                $"the second upload was {handler.Uploads[1]}");
+        }));
+
         run("clean-up key slots: Mistral and Grok are shared with speech, Deepgram is not", () =>
         {
             PostProcessingProvider Sharing(TranscriptionApiKeyType type) =>
@@ -52,9 +66,33 @@ internal static class ModesAndModelsChecks
         });
     }
 
+    /// <summary>An 8 kHz stereo WAV, which is not the 16 kHz mono one the retry sends.</summary>
+    private static void WithStereoWav(Action<string> check)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"hw-415-{Guid.NewGuid():N}.wav");
+        using (var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(8000, 16, 2)))
+            writer.Write(new byte[8000], 0, 8000);
+        try { check(path); }
+        finally { File.Delete(path); }
+    }
+
     private static void Assert(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class RefuseFormatOnce : HttpMessageHandler
+    {
+        public readonly List<(string? Type, long Bytes)> Uploads = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            Uploads.Add((request.Content.Headers.ContentType?.MediaType, body.Length));
+            return Uploads.Count == 1
+                ? new HttpResponseMessage(HttpStatusCode.UnsupportedMediaType) { Content = new StringContent("{\"error\":\"unsupported audio format\"}") }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"text\":\"hello\"}") };
+        }
     }
 
     private sealed class Refuse : HttpMessageHandler
