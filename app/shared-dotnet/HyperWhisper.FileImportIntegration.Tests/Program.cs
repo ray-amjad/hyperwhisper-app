@@ -36,7 +36,7 @@ try
         ("a failed or cancelled opened file is not started again (#656)", () => OpenedFileTests.FailedAndCancelledFilesAreTaken(root)),
         ("an opened file is unfinished until it is transcribed, fails or is cancelled (#656)", () => OpenedFileTests.UnfinishedUntilItsOwnEnd(root)),
         ("the host words a file failure from its facts", HostWordsFileFailures),
-        ("terminal failure deletes owned copy only", OwnedFailureCleanup),
+        ("a failed transcription keeps the copy for a retry", FailureKeepsCopy),
         ("shared core rechecks actual upload artifact", SharedCoreArtifactCap),
         ("failed file transcription keeps the picked path for a retry (#2911)",
             () => ImportedFilePathKeptTests.FailedTranscriptionKeepsPickedPath(root)),
@@ -297,15 +297,15 @@ async Task HostWordsFileFailures()
     Assert(fixture.ViewModel.ErrorTitle is null, "the title outlived its failure");
 }
 
-async Task OwnedFailureCleanup()
+async Task FailureKeepsCopy()
 {
     var source = Source("failure.ogg", [9, 8, 7, 6]);
     var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Failed(
         PortableTranscriptionErrorCode.TranscriptionFailed, "expected"));
     using var fixture = Fixture(source, CloudMode(), transcriber, new FakeNormalizer());
     await fixture.ViewModel.TranscribeFileAsync();
-    Assert(transcriber.Path is not null && !File.Exists(transcriber.Path),
-        "terminal failure retained the app-owned cloud artifact");
+    Assert(transcriber.Path is not null && File.Exists(transcriber.Path),
+        "a failed transcription deleted the copy History retries from");
     Assert(File.Exists(source), "terminal failure deleted the user's original");
 }
 

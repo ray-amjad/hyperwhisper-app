@@ -243,7 +243,7 @@ public sealed class TranscriptionWorkflow : IDisposable
 
         return await TranscribeAndPersistAsync(
             audioPath, duration, request, operation, ownsAudio: true,
-            deleteOwnedAudioOnTerminalFailure: false, injectText: true, cancellationToken).ConfigureAwait(false);
+            isImport: false, injectText: true, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<PortableTranscriptionResult> TranscribeFileAsync(
@@ -253,8 +253,9 @@ public sealed class TranscriptionWorkflow : IDisposable
         TranscribeFileCoreAsync(audioPath, request, ownsAudio: false, cancellationToken);
 
     /// <summary>
-    /// Transcribes a file the app itself made, and deletes it when that fails or is cancelled. A
-    /// refusal with <see cref="BusyErrorCode"/> leaves the file to the caller, who can wait with
+    /// Transcribes a file the app itself made. Its History row keeps the file, also when that fails or
+    /// is cancelled; the file is deleted only when there is no row to retry it from. A refusal with
+    /// <see cref="BusyErrorCode"/> leaves the file to the caller, who can wait with
     /// <see cref="WaitUntilFreeAsync"/> and try again.
     /// </summary>
     internal Task<PortableTranscriptionResult> TranscribeOwnedFileAsync(
@@ -340,7 +341,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         var duration = await ReadFileDurationAsync(fullAudioPath, operation.Token).ConfigureAwait(false);
         return await TranscribeAndPersistAsync(
             fullAudioPath, duration, request, operation,
-            ownsAudio, deleteOwnedAudioOnTerminalFailure: ownsAudio,
+            ownsAudio, isImport: ownsAudio,
             injectText: false, cancellationToken).ConfigureAwait(false);
     }
 
@@ -463,7 +464,7 @@ public sealed class TranscriptionWorkflow : IDisposable
 
             return await TranscribeAndPersistAsync(
                 retryAudioPath, TimeSpan.FromSeconds(started.Transcript.Duration), frozenRequest, operation,
-                ownsAudio: false, deleteOwnedAudioOnTerminalFailure: false,
+                ownsAudio: false, isImport: false,
                 injectText: false, cancellationToken, started.Transcript,
                 RetryCancellationSnapshot.Capture(started.Transcript)).ConfigureAwait(false);
         }
@@ -577,7 +578,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         TranscriptionWorkflowRequest request,
         CancellationTokenSource operation,
         bool ownsAudio,
-        bool deleteOwnedAudioOnTerminalFailure,
+        bool isImport,
         bool injectText,
         CancellationToken callerToken,
         Transcript? existingTranscript = null,
@@ -602,7 +603,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         catch (Exception)
         {
             // An import's copy can go, as the user still has the file. A recording exists only here.
-            var isRecording = ownsAudio && !deleteOwnedAudioOnTerminalFailure;
+            var isRecording = ownsAudio && !isImport;
             if (isRecording) KeepUnsavedRecording(transcript);
             return CompleteFailure(
                 PersistenceErrorCode,
@@ -614,7 +615,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
                 audioPath,
-                deleteOwnedAudioOnTerminalFailure);
+                isImport);
         }
 
         var transcriptionPath = audioPath;
@@ -636,7 +637,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             {
                 return retryCancellation is not null
                     ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
-                    : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                    : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
             }
             // A trimmed copy the row cannot name goes at once: if later saves fail too, nothing would ever delete it.
             catch
@@ -662,7 +663,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         {
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
-                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -673,7 +674,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
                 audioPath: audioPath,
-                ownsAudio: deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
+                isImport: isImport).ConfigureAwait(false);
         }
 
         // From here the shared dictation coordinator (hw_input::dictation, Rust-unification piece
@@ -689,7 +690,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         if (route.Has(DictationAction.DiscardRecording))
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
-                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
         if (route.Has(DictationAction.SaveFailed))
         {
             // An empty answer without a backend failure also means no speech (#1742).
@@ -705,7 +706,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 operation,
                 result.Provider,
                 audioPath,
-                deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
+                isImport).ConfigureAwait(false);
             return terminal with { CreditsCharged = result.CreditsCharged };
         }
 
@@ -749,7 +750,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             if (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
                 return retryCancellation is not null
                     ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
-                    : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                    : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
 
             TextInjectionOutcome? injectionOutcome = null;
             if (route.Has(DictationAction.InsertRaw) || route.Has(DictationAction.InsertPostProcessed))
@@ -767,7 +768,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     return retryCancellation is not null
                         ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                         : await CompleteCancelledAsync(
-                            transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                            transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {
@@ -812,7 +813,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             transcript.RecordingId = recordingId;
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
-                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
+                : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio, isImport).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -826,8 +827,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 operation,
                 result.Provider,
                 audioPath,
-                deleteOwnedAudioOnTerminalFailure,
-                keepAudioForRetry: true,
+                isImport,
                 advice: "The audio was kept: free up disk space, then open History to retry it.").ConfigureAwait(false);
         }
     }
@@ -1070,17 +1070,11 @@ public sealed class TranscriptionWorkflow : IDisposable
         CancellationTokenSource operation,
         string? provider = null,
         string? audioPath = null,
-        bool ownsAudio = false,
-        bool keepAudioForRetry = false,
+        bool isImport = false,
         string? advice = null)
     {
         string? trimmed = null;
         var savedPaths = (transcript.AudioFilePath, transcript.TrimmedAudioFilePath);
-        if (ownsAudio && !keepAudioForRetry)
-        {
-            transcript.AudioFilePath = null;
-            trimmed = ReleaseTrimmedAudio(transcript);
-        }
         transcript.Status = TranscriptStatus.Failed;
         transcript.FailedReason = message;
         transcript.Text = $"Transcription failed: {message}";
@@ -1091,10 +1085,11 @@ public sealed class TranscriptionWorkflow : IDisposable
             var rowIsGone = !await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
             if (rowIsGone)
             {
-                trimmed ??= ReleaseTrimmedAudio(transcript);
+                trimmed = ReleaseTrimmedAudio(transcript);
                 advice = null;
             }
-            if (ownsAudio && audioPath is not null && (rowIsGone || !keepAudioForRetry)) DeleteRecording(audioPath);
+            // The row keeps an import's copy, so that History can retry it. Without a row nothing would.
+            if (isImport && audioPath is not null && rowIsGone) DeleteRecording(audioPath);
             await DeleteReleasedAudioAsync(trimmed).ConfigureAwait(false);
             await SaveUnsavedRowsAsync().ConfigureAwait(false);
         }
@@ -1120,8 +1115,10 @@ public sealed class TranscriptionWorkflow : IDisposable
         Transcript transcript,
         CancellationTokenSource operation,
         string audioPath,
-        bool ownsAudio)
+        bool ownsAudio,
+        bool isImport)
     {
+        if (isImport) return await CompleteCancelledImportAsync(transcript, operation, audioPath).ConfigureAwait(false);
         var safeToDeleteOwnedAudio = false;
         try
         {
@@ -1152,6 +1149,26 @@ public sealed class TranscriptionWorkflow : IDisposable
             operation,
             audioPath,
             ownsAudio && safeToDeleteOwnedAudio);
+    }
+
+    /// <summary>
+    /// A cancelled file stays in History with the app's copy, so it can be retried, as on macOS. A
+    /// cancelled dictation is dropped.
+    /// </summary>
+    private async Task<PortableTranscriptionResult> CompleteCancelledImportAsync(
+        Transcript transcript, CancellationTokenSource operation, string audioPath)
+    {
+        transcript.Status = TranscriptStatus.Failed;
+        transcript.FailedReason = "Transcription cancelled";
+        transcript.Text = transcript.FailedReason;
+        var rowIsGone = false;
+        try
+        {
+            rowIsGone = !await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            if (rowIsGone) await DeleteReleasedAudioAsync(ReleaseTrimmedAudio(transcript)).ConfigureAwait(false);
+        }
+        catch (Exception) { KeepUnsaved(new(transcript, UnsavedRowKind.Update)); }
+        return CompleteCancelled(operation, audioPath, ownsAudio: rowIsGone);
     }
 
     private async Task<PortableTranscriptionResult> CompleteRetryCancelledAsync(

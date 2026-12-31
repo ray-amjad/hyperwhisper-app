@@ -5142,8 +5142,9 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         var result = await workflow.TranscribeOwnedFileAsync(
             ownedFailureAudio, new TranscriptionWorkflowRequest());
         var failed = (await ownedFailureStore.History.ListAsync()).Single();
-        Assert(!result.IsSuccess && !File.Exists(ownedFailureAudio) && failed.AudioFilePath is null,
-            "terminal app-owned import failure orphaned audio or left a dangling history path");
+        Assert(!result.IsSuccess && File.Exists(ownedFailureAudio) && failed.AudioFilePath == ownedFailureAudio
+            && failed.Status == TranscriptStatus.Failed,
+            "a failed import cannot be retried from History");
     }
 
     var ownedCancellationStore = await CreateStoreAsync(root, "workflow-owned-import-cancel");
@@ -5170,9 +5171,11 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         await workflow.CancelAsync();
         var result = await task;
         Assert(result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled
-            && !File.Exists(ownedCancellationAudio)
-            && (await ownedCancellationStore.History.ListAsync()).Count == 0,
-            "cancelled app-owned import orphaned normalized audio or history");
+            && File.Exists(ownedCancellationAudio)
+            && (await ownedCancellationStore.History.ListAsync()).Single() is
+                { Status: TranscriptStatus.Failed, FailedReason: "Transcription cancelled" } cancelledRow
+            && cancelledRow.AudioFilePath == ownedCancellationAudio,
+            "a cancelled import cannot be retried from History");
     }
 
     var cleanupStore = await CreateStoreAsync(root, "workflow-cancel-cleanup-failure");
