@@ -17,6 +17,7 @@ using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.LocalInference;
 using HyperWhisper.LocalApi;
 using HyperWhisper.SpeechOutput;
+using HyperWhisper.Storage;
 using HyperWhisper.SharedCore;
 using HyperWhisper.Diagnostics;
 using HyperWhisper.ModelReadiness;
@@ -2506,11 +2507,24 @@ static async Task StorageMaintenanceLoopStartsOnce()
     using var lifetime = new CancellationTokenSource();
     var ticks = 0;
     var loop = new LinuxStorageMaintenanceLoop(timer, _ => Task.FromResult(Interlocked.Increment(ref ticks)), Report);
+    Assert(loop.NextCheckUtc is null, "a loop that does not run names a next check");
     var first = loop.EnsureStarted(lifetime.Token);
     var second = loop.EnsureStarted(lifetime.Token);
     await UntilAsync(() => Volatile.Read(ref ticks) >= 3);
     Assert(ReferenceEquals(first, second) && !first.IsCompleted && reported.Count == 0,
         "a second start began another loop on the shared timer");
+    Assert(loop.NextCheckUtc - DateTime.UtcNow < TimeSpan.FromSeconds(1), "the next check is not one period away");
+
+    // Minutes and hours are checked more often than days. The new period counts from now.
+    Assert(!loop.Schedule(StorageRetentionUnit.Days), "the unit the loop starts with counts as new");
+    foreach (var (unit, minutes) in new[] { (StorageRetentionUnit.Minutes, 1), (StorageRetentionUnit.Hours, 5), (StorageRetentionUnit.Days, 60) })
+    {
+        Assert(loop.Schedule(unit) && !loop.Schedule(unit), $"{unit} was not taken once");
+        var left = loop.NextCheckUtc - DateTime.UtcNow;
+        Assert(left > TimeSpan.FromMinutes(minutes - 0.2) && left <= TimeSpan.FromMinutes(minutes), $"{unit}: the next check is in {left}");
+    }
+    foreach (var (seconds, text) in new[] { (0.9, null), (1, "1s"), (60, "1m"), (150.7, "2m 30s"), (3599, "59m 59s"), (3605, "1h"), (3900, "1h 5m") })
+        Assert(MainWindow.ShortDuration(TimeSpan.FromSeconds(seconds)) == text, $"{seconds} s reads {MainWindow.ShortDuration(TimeSpan.FromSeconds(seconds))}");
     lifetime.Cancel();
     // WhenAny never rethrows, so a faulted loop reaches the assert instead of escaping past it.
     await Task.WhenAny(first, Task.Delay(TimeSpan.FromSeconds(3)));

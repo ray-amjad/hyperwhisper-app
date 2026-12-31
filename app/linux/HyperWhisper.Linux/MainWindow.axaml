@@ -1218,8 +1218,8 @@
           <StackPanel IsVisible="{Binding Settings.AutoDeleteEnabled}">
             <Border Classes="divider"/>
             <Grid ColumnDefinitions="*,Auto">
-              <!-- Windows reverses the usual emphasis here: the label is 12px secondary and the
-                   "days" unit is primary, because the number is what the row is about. -->
+              <!-- Windows reverses the usual emphasis here: the label is 12px secondary, because the
+                   number is what the row is about. -->
               <TextBlock Text="{ReflectionBinding [settings.storage.autoDelete.deleteAfter], Source={StaticResource Localization}}"
                          Classes="rowSubtitle" VerticalAlignment="Center" Margin="0,0,12,0"/>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1234,12 +1234,16 @@
                      StorageSettingsChanged, which runs a cleanup: a pause after the "1" of "14" deleted
                      everything older than one day. OnAutoDeleteDaysLostFocus is the only commit, and
                      OnClosing commits an edit still focused at quit. -->
-                <TextBox x:Name="SettingsAutoDeleteDays" Width="60" TextAlignment="Center"
+                <TextBox x:Name="SettingsAutoDeleteDays" Width="76" MaxLength="9" TextAlignment="Center"
                          LostFocus="OnAutoDeleteDaysLostFocus"
-                         Text="{Binding Settings.AutoDeleteDaysOld, Mode=OneWay}"/>
-                <TextBlock Text="{ReflectionBinding [settings.storage.autoDelete.days], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextPrimaryBrush}"
-                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+                         Text="{Binding Settings.AutoDeleteValue, Mode=OneWay}"/>
+                <!-- macOS offers these three units, Windows days only. -->
+                <ComboBox x:Name="SettingsAutoDeleteUnit" MinWidth="120" VerticalAlignment="Center" Margin="8,0,0,0"
+                          SelectedIndex="{Binding Settings.AutoDeleteUnitIndex, Mode=TwoWay}">
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.minutes], Source={StaticResource Localization}}"/>
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.hours], Source={StaticResource Localization}}"/>
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.days], Source={StaticResource Localization}}"/>
+                </ComboBox>
               </StackPanel>
             </Grid>
             <Border Classes="divider"/>
@@ -1248,6 +1252,9 @@
                     Width="11" Height="11" VerticalAlignment="Top" Margin="0,2,8,0"/>
               <TextBlock Grid.Column="1" x:Name="StoragePathText" Classes="caption" Text="{Binding LastCleanupText}"/>
             </Grid>
+            <!-- As on macOS: when the next automatic check runs. -->
+            <TextBlock x:Name="StorageNextCheckText" Classes="caption" Margin="19,4,0,0" Text="{Binding NextCheckText}"
+                       IsVisible="{Binding NextCheckText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           </StackPanel>
           <Button x:Name="SettingsStorageDeleteNow" HorizontalAlignment="Left" Margin="0,12,0,0"
                   IsVisible="{Binding Settings.AutoDeleteEnabled}"

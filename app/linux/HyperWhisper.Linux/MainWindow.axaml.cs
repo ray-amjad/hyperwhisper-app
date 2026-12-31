@@ -247,7 +247,9 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(ApplicationShellViewModel.CurrentPage)) ShowCurrentPage();
+            if (e.PropertyName != nameof(ApplicationShellViewModel.CurrentPage)) return;
+            ShowCurrentPage();
+            CountDownToStorageCheck(_viewModel.CurrentPage == _viewModel.Storage);
         };
         ShowCurrentPage();
         // The library count under the title moves with the filters, so it follows the view.
@@ -346,6 +348,7 @@ public partial class MainWindow : Window
             ApplyTelemetrySettings();
             ApplyDesktopSettings();
             await RunStorageMaintenanceAsync(_lifetime.Token);
+            _storageLoop.Schedule(_viewModel.Settings.AutoDeleteUnit);
             _ = _storageLoop.EnsureStarted(_lifetime.Token);
             await StartTrayAsync(launching: work == LinuxWindowOpenedWork.Launch);
             await WriteDiagnosticAsync(DiagnosticSeverity.Information, DiagnosticComponent.Application, DiagnosticOutcome.Succeeded);
@@ -497,6 +500,7 @@ public partial class MainWindow : Window
         _cloudAccount.Dispose();
         _diagnosticLogger.Dispose();
         _modelHttp.Dispose();
+        CountDownToStorageCheck(shown: false);
         _storageTimer.Dispose();
     }
 
@@ -1093,6 +1097,14 @@ public partial class MainWindow : Window
 
     private async void OnStorageSettingsChanged(object? sender, EventArgs e)
     {
+        // As on macOS, a new unit takes effect at the next check. A wrong one can be put right before
+        // anything is deleted. With minutes or hours the next check is near, so no other change needs one.
+        if (_storageLoop.Schedule(_viewModel.Settings.AutoDeleteUnit))
+        {
+            ShowNextStorageCheck();
+            return;
+        }
+        if (_viewModel.Settings.AutoDeleteUnit != StorageRetentionUnit.Days) return;
         try { await RunStorageMaintenanceAsync(_lifetime.Token); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch { SetStorageError(L("linux.storage.maintenance_failed"), maintenance: true); }
@@ -1118,7 +1130,7 @@ public partial class MainWindow : Window
             try
             {
                 cleanup = await _storageCoordinator.CleanupAsync(
-                    new StorageRetentionPolicy(settings.KeepAudioFiles, settings.AutoDeleteEnabled, settings.AutoDeleteDaysOld),
+                    new StorageRetentionPolicy(settings.KeepAudioFiles, settings.AutoDeleteEnabled, settings.AutoDeleteValue, settings.AutoDeleteUnit),
                     DateTimeOffset.UtcNow,
                     cancellationToken).ConfigureAwait(false);
             }
@@ -2245,7 +2257,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(e.Text) && !e.Text.All(char.IsAsciiDigit)) e.Handled = true;
     }
 
-    // ...and DaysOld_LostFocus clamps to 1-365 and writes the clamped figure back, or restores the
+    // ...and DaysOld_LostFocus clamps (here to a year in the chosen unit) and writes the clamped figure back, or restores the
     // stored one when the text will not parse at all. This is the ONLY place the box writes the
     // setting: its binding is OneWay (#2199), because every write saves and runs a cleanup.
     private void OnAutoDeleteDaysLostFocus(object? sender, RoutedEventArgs e)
@@ -2258,8 +2270,8 @@ public partial class MainWindow : Window
     private void CommitAutoDeleteDays(TextBox box)
     {
         if (int.TryParse(box.Text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.CurrentCulture, out var value))
-            _viewModel.Settings.AutoDeleteDaysOld = Math.Clamp(value, 1, 365);
-        box.SetCurrentValue(TextBox.TextProperty, _viewModel.Settings.AutoDeleteDaysOld.ToString(System.Globalization.CultureInfo.CurrentCulture));
+            _viewModel.Settings.AutoDeleteValue = value;
+        box.SetCurrentValue(TextBox.TextProperty, _viewModel.Settings.AutoDeleteValue.ToString(System.Globalization.CultureInfo.CurrentCulture));
     }
 
     private async void OnChooseRecordingsDirectory(object? sender, RoutedEventArgs e)

@@ -458,6 +458,7 @@ try
         Assert((await backupService.ImportAsync(wholeFloatSlice.ToJsonString())).Error?.Code == "backup.invalid_settings",
             $"a fractional Linux {key} 14.5 was accepted");
     }
+    await AutoDeleteUnitTests.RunAsync(reloadedSettings, backupService);
     var fractionalSortOrder = JsonNode.Parse(exported)!.AsObject();
     fractionalSortOrder["vocabulary"]!.AsArray()[0]!["sortOrder"] = JsonNode.Parse("1.5");
     Assert(backupService.Inspect(fractionalSortOrder.ToJsonString()).IsFailure, "a fractional vocabulary sortOrder 1.5 was accepted");
