@@ -70,6 +70,15 @@ public sealed class LinuxPushToTalkMonitor : IPushToTalkMonitor
         }
         Dispatch(PortablePttEvent.Reset);
     }
+    public void SetDoublePressLock(bool enabled)
+    {
+        // The machine reads its configuration on each step, so no reset is needed.
+        lock (_gate)
+        {
+            _configuration = _configuration with { DoublePressLock = enabled };
+            _pttConfig = PortablePushToTalkCore.Config(MinimumLockMs, KeyUpDebounceMs, enabled);
+        }
+    }
     public PlatformResult Start()
     {
         if (_disposed) return PlatformResult.Failure("push_to_talk.disposed", "The push-to-talk monitor is disposed.");

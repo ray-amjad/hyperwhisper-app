@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Hono } from 'hono';
-import { ProviderInputError } from '../providers/types';
-import { providerChainFailureResponse } from './transcribe-attempts';
+import { AudioTooLargeError, AudioTooLongError, ProviderInputError } from '../providers/types';
+import { AttemptLedger, classifyAttemptError, providerChainFailureResponse } from './transcribe-attempts';
 import { stubEnv } from '../test-support/env';
 
 // A valid, well-funded licensed user so the route reaches the provider chain.
@@ -47,6 +47,8 @@ describe('providerChainFailureResponse', () => {
     expect(response.status).toBe(400);
     expect(await body(response)).toEqual({
       error: 'Transcription input rejected',
+      code: 'transcription_input_rejected',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#transcription_input_rejected',
       message: 'No transcription provider accepted this audio or its settings (for example the language).',
       requestId: 'request-123',
       provider: 'elevenlabs',
@@ -83,6 +85,8 @@ describe('providerChainFailureResponse', () => {
     expect(response.status).toBe(429);
     expect(await body(response)).toMatchObject({
       error: 'All providers unavailable',
+      code: 'all_providers_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#all_providers_unavailable',
       requestId: 'request-123',
     });
   });
@@ -98,6 +102,8 @@ describe('providerChainFailureResponse', () => {
     expect(response.status).toBe(502);
     expect(await body(response)).toEqual({
       error: 'google-chirp unavailable',
+      code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'google-chirp is currently unavailable. Please try again shortly.',
       requestId: 'request-123',
       provider: 'google-chirp',
@@ -114,6 +120,8 @@ describe('providerChainFailureResponse', () => {
     expect(response.status).toBe(502);
     expect(await body(response)).toEqual({
       error: 'azure-mai unavailable',
+      code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'azure-mai is currently unavailable. Please try again shortly.',
       requestId: 'request-123',
       provider: 'azure-mai',
@@ -137,6 +145,8 @@ describe('providerChainFailureResponse', () => {
     expect(response.status).toBe(429);
     expect(await body(response)).toEqual({
       error: 'All providers unavailable',
+      code: 'all_providers_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#all_providers_unavailable',
       message: 'All transcription providers are currently rate-limited. Please try again shortly.',
       requestId: 'request-123',
     });
@@ -145,6 +155,54 @@ describe('providerChainFailureResponse', () => {
 
 // #2131: drive the real /transcribe route so the provider's own failure text
 // comes from a real adapter, and check it reaches the log but not the reply.
+describe('a clip the provider refuses for its size or its length', () => {
+  // Through the ledger, not the route: the pre-buffer gate and the
+  // Content-Length check refuse an oversized body before the adapter sees it.
+  const refuse = async (error: Error) => {
+    const ledger = new AttemptLedger('request-123', performance.now(), ['google-chirp'], {} as never);
+    const response = ledger.recordFailure(classifyAttemptError(error, {
+      provider: 'google-chirp', model: 'chirp_3', index: 0,
+      attemptStart: performance.now(), reachedWire: false, hasNext: false,
+    }));
+    return { status: response?.status, body: await body(response!) };
+  };
+
+  test('over the size cap: names it in the same unit as the file (#2607)', async () => {
+    const { status, body } = await refuse(new AudioTooLargeError('Google Chirp', 9_600_000, 9_500_000));
+
+    expect(status).toBe(413);
+    expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
+      error: 'Audio too large for provider',
+      message: 'google-chirp accepts at most 9.5 MB inline. Your audio is 9.60 MB.',
+      requestId: 'request-123',
+      provider: 'google-chirp',
+      // Rounded down so the client never reads back more than the cap (#2704).
+      max_size_mb: 9,
+      actual_size_mb: 9.16,
+    });
+  });
+
+  test('over the duration cap: names seconds, rounded up past the cap (#3084)', async () => {
+    const { status, body } = await refuse(new AudioTooLongError('Google Chirp', 1_760_100, 9_500_000, 55.003, 55));
+
+    expect(status).toBe(413);
+    expect(body).toEqual({
+      code: 'audio_too_large_for_provider',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#audio_too_large_for_provider',
+      error: 'Audio too large for provider',
+      message: 'google-chirp accepts at most 55 seconds inline. Your audio is about 56 seconds.',
+      requestId: 'request-123',
+      provider: 'google-chirp',
+      max_seconds: 55,
+      actual_seconds: 56,
+      max_size_mb: 9,
+      actual_size_mb: 1.68,
+    });
+  });
+});
+
 describe('transcribeRoute chain failure keeps provider text out of the reply (#2131)', () => {
   const MARKER = 'MARKER-2131-provider-text';
   const originalFetch = globalThis.fetch;
@@ -212,6 +270,8 @@ describe('transcribeRoute chain failure keeps provider text out of the reply (#2
     expect(response.status).toBe(400);
     expect(body).toMatchObject({
       error: 'Transcription input rejected',
+      code: 'transcription_input_rejected',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#transcription_input_rejected',
       message: 'No transcription provider accepted this audio or its settings (for example the language).',
       provider: 'elevenlabs',
     });
@@ -255,6 +315,8 @@ describe('transcribeRoute chain failure keeps provider text out of the reply (#2
     expect(response.status).toBe(502);
     expect(body).toMatchObject({
       error: 'openai unavailable',
+      code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'openai is currently unavailable. Please try again shortly.',
       provider: 'openai',
     });

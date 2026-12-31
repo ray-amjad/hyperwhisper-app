@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * Client env. This module is in the browser bundle on every route (through
- * `src/lib/posthog-client.ts`), so it imports only `schema.client.mjs`: no
+ * `src/lib/posthog-client.ts`), so it imports only `client-schema.mjs`: no
  * server schema and no zod (#917).
  */
-import { clientEnv, validateClientEnv } from "./schema.client.mjs";
+import { clientEnv, validateClientEnv } from "./client-schema.mjs";
 
 const _clientEnv = validateClientEnv(clientEnv);
 

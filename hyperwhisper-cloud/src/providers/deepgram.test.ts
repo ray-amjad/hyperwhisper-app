@@ -1,18 +1,20 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithDeepgram } from './deepgram';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent } from './test-support';
 import { mockFetchOnce } from '../test-support/fetch-stubs';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
 
 beforeEach(() => {
-  process.env.DEEPGRAM_API_KEY = 'test-key';
+  restoreKey = stubEnv('DEEPGRAM_API_KEY', 'test-key');
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.DEEPGRAM_API_KEY;
+  restoreKey();
 });
 
 const AUDIO = new ArrayBuffer(1_000);

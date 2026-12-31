@@ -44,6 +44,7 @@ import {
 // Redis) onto the pre-buffer path.
 import { isGcsTranscriptionBucketConfigured } from './gcs-config';
 import type { SttProviderId } from '../lib/stt-models';
+import { modelVariant } from './model-variants';
 
 export interface AudioSizeCap {
   /**
@@ -106,12 +107,15 @@ export const PROVIDER_AUDIO_CAPS = {
 
 /**
  * The largest payload this provider can be given, or `null` when it has no
- * pre-buffer cap of its own.
+ * pre-buffer cap of its own. A model on its own endpoint (`model-variants.ts`)
+ * brings its own cap.
  *
  * Callers compare it against Content-Length and 413 on the way past. They do
  * not need to know which provider they are asking about.
  */
-export function preBufferMaxBytes(provider: SttProviderId): number | null {
+export function preBufferMaxBytes(provider: SttProviderId, model?: string): number | null {
+  const variant = modelVariant(provider, model);
+  if (variant) return variant.maxUploadBytes;
   const cap: AudioSizeCap | null = PROVIDER_AUDIO_CAPS[provider];
   if (!cap) return null;
   return cap.preBufferMaxBytes ? cap.preBufferMaxBytes() : cap.adapterMaxBytes;

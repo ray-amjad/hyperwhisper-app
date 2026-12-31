@@ -237,8 +237,6 @@ extension ModeEditorView {
     /// Live-only models are excluded: this dropdown picks a DICTATION model, and
     /// `gemini-3.5-transcribe-live` is served by the WebSocket route alone, so
     /// choosing it here makes every dictation in the mode fail with an HTTP 400.
-    /// The live picker lives in Streaming settings and is fed separately from
-    /// `CloudAccuracyTier.streamingEligibleTiers`.
     var hyperwhisperCloudModels: [CloudSTTCatalog.Model] {
         selectedCloudTier.vendorGroupDictationModels
     }

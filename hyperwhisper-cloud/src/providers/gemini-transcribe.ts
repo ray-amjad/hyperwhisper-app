@@ -54,14 +54,14 @@ import { GEMINI_API_KEY_ENV, readApiKey } from './vendor-api-keys';
 import { AudioTooLargeError, ProviderInputError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
+  classifyProviderHttpError,
   estimateAudioSeconds,
   fetchWithTimeout,
-  isExplicitLanguage,
   logProviderEvent,
-  providerHttpError,
   readJson200,
   splitVocabularyTerms,
 } from './utils';
+import { resolveProviderLanguage } from './language-codes';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
 
 // The inline base64 cap, from the one per-provider table (audio-limits.ts).
@@ -106,14 +106,22 @@ export const INTERACTIONS_TIMEOUT_MS = 45_000;
 export function buildTranscriptionConfig(
   language: string | undefined,
   terms: readonly string[],
+  context: ProviderRequestContext = {},
 ): Record<string, unknown> {
   const config: Record<string, unknown> = {};
 
-  // An explicit language is passed through as-is. Verified live: this endpoint
-  // accepts both the bare subtag ('en') and the region-qualified tag ('en-US'),
-  // unlike Google Chirp, which 400s on a bare subtag.
-  if (isExplicitLanguage(language)) {
-    config.language_codes = [language];
+  // Verified live: this endpoint accepts both the bare subtag ('en') and the
+  // region-qualified tag ('en-US'), unlike Google Chirp, which 400s on a bare
+  // subtag. A value that is not a language tag at all resolves to null, which
+  // leaves `language_codes` out and lets Google detect the language (#3107).
+  const languageCode = resolveProviderLanguage({
+    provider: 'gemini-transcribe',
+    model: context.model || getProviderDef('gemini-transcribe').defaultModel,
+    language,
+    context,
+  });
+  if (languageCode) {
+    config.language_codes = [languageCode];
   }
 
   if (terms.length > 0) {
@@ -234,7 +242,7 @@ export async function transcribeWithGeminiTranscribe(
   }
 
   const terms = initialPrompt ? toVocabularyTerms(initialPrompt) : [];
-  const transcriptionConfig = buildTranscriptionConfig(language, terms);
+  const transcriptionConfig = buildTranscriptionConfig(language, terms, context);
   const body: Record<string, unknown> = {
     model,
     input: [{
@@ -266,18 +274,16 @@ export async function transcribeWithGeminiTranscribe(
   }, context, INTERACTIONS_TIMEOUT_MS);
 
   if (!response.ok) {
-    if (response.status === 400) {
-      // Peek at a clone so providerHttpError below still owns the body it logs.
-      // `classifierText` is for the auth test only; never logged (#2163).
-      const { fields, classifierText } = await readUpstreamError(response.clone());
-      if (looksLikeAuthFailure(classifierText)) {
-        logProviderEvent(provider, 'http_error', {
-          model, ...upstreamErrorLogFields(fields), kind: 'auth',
-        }, context);
-        throw new Error('Gemini API key is invalid or unauthorized');
-      }
+    // Read once, never a clone: a clone's body read is not bounded.
+    // `classifierText` is for the auth test only; never logged (#2163).
+    const upstreamError = await readUpstreamError(response);
+    if (response.status === 400 && looksLikeAuthFailure(upstreamError.classifierText)) {
+      logProviderEvent(provider, 'http_error', {
+        model, ...upstreamErrorLogFields(upstreamError.fields), kind: 'auth',
+      }, context);
+      throw new Error('Gemini API key is invalid or unauthorized');
     }
-    throw await providerHttpError(provider, response, startedAt, context, {
+    throw classifyProviderHttpError(provider, upstreamError, startedAt, context, {
       label: 'Gemini Transcribe',
       authStatuses: [401, 403],
       authMessage: 'Gemini API key is invalid or unauthorized',

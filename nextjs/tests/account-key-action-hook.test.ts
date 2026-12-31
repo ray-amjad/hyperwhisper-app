@@ -4,7 +4,7 @@
  *
  * `keyActionHandlers` is pure: every state setter and collaborator is passed
  * in, so each transition is driven here with fakes. The last tests render the
- * real `useKeyAction` once (with `next-intl`, the tRPC client and the auth
+ * real `useKeyAction` once (with `use-intl`, the screen API client and the auth
  * client mocked) to pin what the hook wires in: the magic link goes back to
  * this page, and a refusal that asks for it refetches `licensesWithCredits`.
  */
@@ -25,7 +25,7 @@ const magicLinkCalls: { email: string; callbackURL: string }[] = [];
 let magicLinkError: unknown = null;
 let invalidations = 0;
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       () => (key: string, values?: Record<string, string | number>) =>
@@ -45,20 +45,9 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
     },
   },
 });
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({
-        customer: {
-          licensesWithCredits: {
-            invalidate: async () => {
-              invalidations += 1;
-            },
-          },
-        },
-      }),
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"invalidate": async () => { invalidations += 1; }
 });
 
 const HOOK_PATH = "../components/customer/dashboard/use-key-action";
@@ -87,6 +76,7 @@ function rig(
     onNotice: (text) => log.push(`notice=${text}`),
     setPhase: (phase: RotatePhase) => log.push(`phase=${phase}`),
     setError: (error) => log.push(`error=${error}`),
+    tooManyAttempts: "Wait a minute",
     translate: (key, values) =>
       values ? `t(${key},${JSON.stringify(values)})` : `t(${key})`,
     refetchKeys: () => log.push("refetch"),
@@ -180,6 +170,19 @@ describe("keyActionHandlers: the sign-in link", () => {
       "phase=verify",
       "error=t(linkFailed)",
     ]);
+  });
+
+  test("the account translates the email limit separately from the request limit", async () => {
+    const { keyActionHandlers } = await loadHook();
+    const address = rig({
+      linkError: { status: 429, code: "SIGN_IN_EMAIL_LIMIT", message: "Use the latest one." },
+    });
+    await keyActionHandlers(address.deps).sendLink();
+    assert.equal(address.log.at(-1), "error=t(linkLimited)");
+
+    const request = rig({ linkError: { status: 429, message: "Try later" } });
+    await keyActionHandlers(request.deps).sendLink();
+    assert.equal(request.log.at(-1), "error=Wait a minute");
   });
 });
 

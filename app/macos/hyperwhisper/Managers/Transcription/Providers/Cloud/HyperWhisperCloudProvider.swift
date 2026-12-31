@@ -15,7 +15,8 @@
 //  ARCHITECTURE (v2 STREAMING):
 //  - POST /transcribe: Raw binary audio streaming (no multipart buffering)
 //    → Eliminates ~34MB memory overhead for large files
-//    → Query params: license_key/device_id, language, mode, initial_prompt
+//    → Account key in `Authorization: Bearer`, never in the URL
+//    → Query params: device_id (no key), language, mode, initial_prompt
 //    → Headers: Content-Type: audio/*, Content-Length: required
 //    → Response: { text, language, duration, cost, metadata }
 //
@@ -539,8 +540,9 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
     }
 
     /// The core (`hyperwhisperCloudBuildTranscribeRequest`) builds the URL +
-    /// query (license_key/device_id, language, initial_prompt), the
-    /// Content-Type, the routed X-STT-* headers, and the @raw raw-stream body.
+    /// query (device_id without a key, language, initial_prompt), the
+    /// Authorization header (account key), the Content-Type, the routed
+    /// X-STT-* headers, and the @raw raw-stream body.
     ///
     /// The native X-STT-Provider/-Model/-Domain (derived from the accuracy
     /// tier) are passed as the core's routed_* fields so the builder bakes
@@ -1108,6 +1110,9 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
         }
         if let llmModelHeader = cloudPPModel.llmModelHeader {
             request.setValue(llmModelHeader, forHTTPHeaderField: "X-LLM-Model")
+        }
+        if let recordingID = RecordingID.current {
+            request.setValue(recordingID, forHTTPHeaderField: RecordingID.header)
         }
 
         // Build JSON body

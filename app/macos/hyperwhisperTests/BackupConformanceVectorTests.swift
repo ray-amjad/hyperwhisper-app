@@ -23,7 +23,7 @@
 //    is a change to what this app writes to and reads from a backup file.
 //  - `modeNormalization` is NOT on a macOS code path — it is the entry point the
 //    Windows and Linux mode importers share. Running it here is a BINDING check:
-//    `binding-drift.yml` proves the vendored Swift binding matches its source
+//    `tools/check.sh` proves the vendored Swift binding matches its source
 //    byte for byte, and nothing else proves the static library behind it still
 //    answers the same. The rows are frozen, so any movement is a real one.
 //

@@ -44,13 +44,13 @@ import { logEvent } from '../lib/logging';
 import { creditsForCost, usdForCredits } from '../lib/cost-calculator';
 import { authDiagnosticsForLog, type AuthContext } from '../middleware/auth';
 import { openRequestGate } from '../middleware/request-gate';
-import { deductCredits, logDeductionFailure, validateCredits } from '../middleware/credits';
+import { deductCredits, logDeductionFailure, refreshRefusedCredits, validateCredits } from '../middleware/credits';
 import { logCreditsShortfall, reserveSessionHold, type CreditHold } from '../middleware/credit-holds';
 import { insufficientCreditsResponse } from '../lib/responses';
 import { isRecord, roundToTenth } from '../lib/utils';
 import { rawQuery } from '../lib/query';
 import { checkLanguageParam } from '../lib/request-labels';
-import { readAccountKey } from '../lib/account-key';
+import { readRequestAccountKey } from '../lib/account-key';
 import { liveSessionsClosed, registerLiveSession } from '../lib/background-work';
 
 // ---------------------------------------------------------------------------
@@ -128,7 +128,24 @@ const SESSION_HOLD_RENEW_MS = 2 * 60_000;
 export const MAX_AUDIO_MESSAGE_BYTES = 1 * 1024 * 1024;
 // Cumulative per-session cap (~52 min of 16 kHz mono linear16), well above any
 // real dictation session. Exceeding it closes the socket with 1009.
+// Text frames count toward it too.
 export const MAX_SESSION_AUDIO_BYTES = 100 * 1024 * 1024;
+// Time limits on one live session, both counted from the moment the client
+// socket opens. Only client audio is activity: our pings and the client's pongs
+// are not. Checked on the 30 s ping, so a session can end up to 30 s late.
+export const MAX_SESSION_IDLE_MS = 2 * 60_000;
+export const MAX_SESSION_DURATION_MS = 60 * 60_000;
+// The close code the native clients already read as "maximum session duration":
+// macOS and Windows end the dictation on it instead of reconnecting.
+const SESSION_LIMIT_CLOSE_CODE = 4002;
+// Text frames carry control messages only (`stop`, `pong`), a few dozen bytes
+// each. A longer one is refused with 1009 before it is parsed.
+export const MAX_CONTROL_MESSAGE_BYTES = 4 * 1024;
+// Bun's own frame limit (`websocket.maxPayloadLength` in index.ts): Bun drops
+// the connection instead of buffering a larger frame. Above
+// MAX_AUDIO_MESSAGE_BYTES, so a frame a little over that cap still gets the
+// error message below.
+export const MAX_WS_FRAME_BYTES = 2 * 1024 * 1024;
 // If the upstream socket has more than this still buffered, the client is
 // outrunning the vendor — drop the chunk instead of queueing more memory.
 // A vendor that wraps PCM in base64 JSON measures ~1.33x the raw byte count, so
@@ -336,7 +353,7 @@ export function makeStreamingPreflight(
       return c.text(languageCheck.message, 400);
     }
 
-    const licenseKey = readAccountKey((field) => rawQuery(c.req.url, field));
+    const { licenseKey, accountKeySource } = readRequestAccountKey(c);
 
     if (!licenseKey) {
       logRejected('missing_account_key', 401);
@@ -349,6 +366,7 @@ export function makeStreamingPreflight(
         logEvent(requestId, startTime, 'ws_streaming.auth_rejected', {
           endpoint: c.req.path,
           status: admission.authStatus,
+          accountKeySource,
           ...authDiagnosticsForLog(admission.authDiagnostics),
         });
       } else {
@@ -356,13 +374,18 @@ export function makeStreamingPreflight(
       }
       return admission.response;
     }
+    logEvent(requestId, startTime, 'ws_streaming.auth_done', {
+      endpoint: c.req.path,
+      accountKeySource,
+      ...authDiagnosticsForLog(admission.authDiagnostics),
+    });
 
     const requiredCredits = minimumCredits();
     // A floor check only: the session's real hold is `reserveSessionHold` below.
     const creditCheck = await validateCredits(admission.auth, requiredCredits, { hold: false });
     if (!creditCheck.ok) {
       logRejected('insufficient_credits', creditCheck.response.status, {
-        // The rounded balance validateCredits compared, which the 402 body reports too.
+        // The rounded balance validateCredits compared.
         credits: roundToTenth(admission.auth.credits),
         minimumCredits: requiredCredits,
       });
@@ -372,11 +395,20 @@ export function makeStreamingPreflight(
     // Hold the session's first block before the upgrade, so concurrent sessions
     // (and dictations) on one key share the balance instead of each seeing all
     // of it. Anything from the 30 s floor up to one block is accepted.
-    const { hold, outcome } = await reserveSessionHold(
+    const reserve = () => reserveSessionHold(
       admission.auth,
       requiredCredits,
       Math.max(requiredCredits, holdCredits()),
     );
+    let { hold, outcome } = await reserve();
+    if (outcome.kind === 'refused') {
+      const fresh = await refreshRefusedCredits(admission.auth, requiredCredits);
+      if (fresh) {
+        await hold.release();
+        if (!fresh.ok) return fresh.response;
+        ({ hold, outcome } = await reserve());
+      }
+    }
     if (outcome.kind === 'refused') {
       void hold.release();
       const available = roundToTenth(outcome.availableCredits);
@@ -385,7 +417,7 @@ export function makeStreamingPreflight(
         minimumCredits: requiredCredits,
         heldElsewhere: true,
       });
-      return insufficientCreditsResponse(available, requiredCredits);
+      return insufficientCreditsResponse(outcome.availableCredits, requiredCredits);
     }
 
     c.set('wsAuth', admission.auth);
@@ -532,8 +564,12 @@ export function createStreamingEventsFor(
   /** A post-stop `complete` arrived too late to have been in flight: the stop's answer. */
   let stopAnswerSeen = false;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Set when a terminal upstream fault should close the client with 1011. */
-  let clientCloseCode: number | null = null;
+  /** Set when the client must close with something other than 1000: a terminal upstream fault (1011) or a time limit. */
+  let clientClose: { code: number; reason: string } | null = null;
+  let openedAt = 0;
+  let lastAudioAt = 0;
+  /** A time limit ended the session; audio that still arrives is not forwarded. */
+  let timeLimitReached = false;
   /**
    * The upstream socket errored before the vendor accepted the handshake. Its
    * bare error frame is held for the `close` that always follows, whose mapping
@@ -666,6 +702,7 @@ export function createStreamingEventsFor(
           stt_provider: vendor.billingProvider,
         },
         {
+          requestId,
           exactCredits: creditsUsed,
           // `hold.cover` above already settled it against the session's hold.
           coveredByHold: holdEnforced(),
@@ -868,6 +905,25 @@ export function createStreamingEventsFor(
     sendStopFrames(frames);
   }
 
+  /**
+   * End a session that is past a time limit the way a client `stop` does, so a
+   * trailing final is still delivered and the close is billed once. No `error`
+   * frame: the clients answer one by discarding the transcript or reconnecting.
+   */
+  function enforceTimeLimits(): void {
+    if (timeLimitReached || stopRequested || stopDeferred) return;
+    const now = clock.now();
+    const tooLong = now - openedAt >= MAX_SESSION_DURATION_MS;
+    if (!tooLong && now - lastAudioAt < MAX_SESSION_IDLE_MS) return;
+    timeLimitReached = true;
+    clientClose = {
+      code: SESSION_LIMIT_CLOSE_CODE,
+      reason: tooLong ? 'Maximum session duration reached' : 'No audio received',
+    };
+    log('time_limit', { limit: tooLong ? 'duration' : 'idle', durationSeconds: totalDurationSeconds });
+    requestStop();
+  }
+
   function handleUpstreamEvent(event: UpstreamEvent, ws: WSContext): void {
     switch (event.kind) {
       case 'ready': {
@@ -926,7 +982,7 @@ export function createStreamingEventsFor(
           // billed. (macOS has no close-code policy at all — it classifies on
           // the message text, which is why these messages carry the wording
           // `StreamingProviderErrorPolicy.terminalMarkers` recognises.)
-          clientCloseCode = 1011;
+          clientClose = { code: 1011, reason: 'Upstream error' };
           closeUpstream('Upstream rejected the session');
         }
         return;
@@ -934,9 +990,24 @@ export function createStreamingEventsFor(
     }
   }
 
+  /**
+   * Count one inbound frame, text or binary, toward the session total. Past
+   * the cap it closes the client with 1009 and returns true.
+   */
+  function exceedsSessionBytes(frameBytes: number): boolean {
+    bytesReceived += frameBytes;
+    if (bytesReceived <= MAX_SESSION_AUDIO_BYTES) return false;
+    if (clientSocket) {
+      sendToClient(clientSocket, { type: 'error', message: 'Audio stream too large' });
+      clientSocket.close(1009, 'Message too big');
+    }
+    return true;
+  }
+
   return {
     onOpen: (_evt: Event, ws: WSContext) => {
       clientSocket = ws;
+      openedAt = lastAudioAt = clock.now();
       if (openDeadline) {
         clock.clearTimeout(openDeadline);
         openDeadline = null;
@@ -1047,7 +1118,7 @@ export function createStreamingEventsFor(
         }
         await endSession();
         if (ws.readyState === 1) {
-          ws.close(clientCloseCode ?? 1000, clientCloseCode ? 'Upstream error' : 'Session ended');
+          ws.close(clientClose?.code ?? 1000, clientClose?.reason ?? 'Session ended');
         }
       });
 
@@ -1062,32 +1133,23 @@ export function createStreamingEventsFor(
           lastHoldRenewAt = clock.now();
           void hold!.renew();
         }
+        enforceTimeLimits();
       }, STREAMING_PING_INTERVAL_MS);
     },
     onMessage: (event: MessageEvent<WSMessageReceive>) => {
       const data = event.data;
       if (data instanceof ArrayBuffer) {
+        // Count every inbound frame toward the session total first — even ones
+        // we drop or reject below — so a flood of them still trips the
+        // cumulative cap and closes the socket instead of looping forever.
+        if (exceedsSessionBytes(data.byteLength)) return;
+
         // Audio needs an OPEN upstream socket: `send()` on a CONNECTING one
         // throws, and there is nothing useful to do with the chunk yet.
-        if (!upstreamWs || upstreamWs.readyState !== WebSocket.OPEN) {
+        if (!upstreamWs || upstreamWs.readyState !== WebSocket.OPEN || timeLimitReached) {
           return;
         }
-
-        // Count every inbound frame toward the session total first — even ones
-        // we reject below — so a flood of oversized frames still trips the
-        // cumulative cap and closes the socket instead of looping forever.
-        bytesReceived += data.byteLength;
-
-        // Bound total inbound volume so a flood can't OOM the worker. Checked
-        // before the per-frame size guard so oversized frames also count here
-        // and a sustained flood reliably closes the connection.
-        if (bytesReceived > MAX_SESSION_AUDIO_BYTES) {
-          if (clientSocket) {
-            sendToClient(clientSocket, { type: 'error', message: 'Audio stream too large' });
-            clientSocket.close(1009, 'Message too big');
-          }
-          return;
-        }
+        if (data.byteLength > 0) lastAudioAt = clock.now();
 
         // Reject an abnormally large single frame outright — never forward it.
         if (data.byteLength > MAX_AUDIO_MESSAGE_BYTES) {
@@ -1128,6 +1190,15 @@ export function createStreamingEventsFor(
       }
 
       if (typeof data === 'string') {
+        const frameBytes = Buffer.byteLength(data);
+        if (exceedsSessionBytes(frameBytes)) return;
+        if (frameBytes > MAX_CONTROL_MESSAGE_BYTES) {
+          if (clientSocket) {
+            sendToClient(clientSocket, { type: 'error', message: 'Control message too large' });
+            clientSocket.close(1009, 'Message too big');
+          }
+          return;
+        }
         try {
           // Client-controlled frame: read `type` through a guard rather than
           // asserting a shape onto it.

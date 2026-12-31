@@ -1,8 +1,6 @@
 // #919: a post body is stored as raw Outrank HTML, so its <img> tags loaded
 // eagerly and a phone fetched every full-size picture on page load. getBlogPost()
 // passes the body of the post it returns through lazyLoadBodyImages().
-// src/content/blog.ts imports "server-only", which resolves only inside a Next
-// build, so the transform is tested here and the page in the PR's verify run.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";

@@ -1,3 +1,4 @@
+using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Linux;
@@ -66,4 +67,34 @@ internal static class LinuxShortcutRecorderRules
         ShortcutRecorderVerdict.TypingKey => "linux.shortcuts.error.typingKey",
         _ => null,
     };
+
+    /// <summary>
+    /// The other role that already has this chord, as the catalogue key of its label and the chord as
+    /// shown, or null when the chord is free. <paramref name="editingTag"/> is the recorder box's tag;
+    /// that role is not compared with itself.
+    /// </summary>
+    internal static (string LabelKey, string Chord)? FindDuplicate(
+        SettingsViewModel settings, string editingTag, string modifiers, string key)
+    {
+        // The display spelling normalises modifier order and naming, so "Alt, Control" and
+        // "Control, Alt" are the same chord.
+        var chord = ShortcutDisplay.Format(modifiers, key);
+        if (chord.Length == 0) return null;
+
+        (string Tag, string LabelKey, string Modifiers, string Key)[] guarded =
+        [
+            ("toggle", "settings.shortcuts.toggle.label", settings.ToggleShortcutModifiers, settings.ToggleShortcutKey),
+            ("cancel", "settings.shortcuts.cancel.label", settings.CancelShortcutModifiers, settings.CancelShortcutKey),
+            ("changeMode", "settings.shortcuts.changeMode.label", settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey),
+            // Unlike Windows: the Linux coordinator refuses a chord shared with push-to-talk (#2934).
+            // The stored chord counts only while push-to-talk uses it.
+            ("pushToTalk", "settings.shortcuts.pushToTalk.title",
+                settings.PushToTalkUsesCustomShortcut ? settings.PushToTalkShortcutModifiers : "",
+                settings.PushToTalkUsesCustomShortcut ? settings.PushToTalkShortcutKey : ""),
+        ];
+        foreach (var other in guarded)
+            if (other.Tag != editingTag && ShortcutDisplay.Format(other.Modifiers, other.Key) == chord)
+                return (other.LabelKey, chord);
+        return null;
+    }
 }

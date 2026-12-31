@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Mentve</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Kezelés a könyvtárban →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>A {0} működő kulcsot igényel.</value>
+  </data>
 </root>

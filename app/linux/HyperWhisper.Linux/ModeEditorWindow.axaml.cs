@@ -148,6 +148,18 @@ public partial class ModeEditorWindow : Window
 
     private void OnCancel(object? sender, RoutedEventArgs e) => CancelAndClose();
 
+    /// <summary>
+    /// The provider whose "Manage in Library" link closed the dialog, else null. MainWindow opens
+    /// the key manager for it once the dialog is gone, as macOS dismisses the sheet first.
+    /// </summary>
+    public string? ManageKeysProvider { get; private set; }
+
+    private void OnManageKeys(object? sender, RoutedEventArgs e)
+    {
+        ManageKeysProvider = (sender as Control)?.DataContext as string;
+        CancelAndClose();
+    }
+
     private void OnClearUserPrompt(object? sender, RoutedEventArgs e)
     {
         if (_modes is not null) _modes.UserSystemPrompt = string.Empty;
@@ -167,6 +179,9 @@ public partial class ModeEditorWindow : Window
     /// </summary>
     private void Discard()
     {
+        // Every close comes through here, a saved one too, and before the restore below changes
+        // the providers the notices follow.
+        _modes?.StopKeyNotices();
         if (_committed || _modes is null) return;
         _committed = true;
         _modes.EndEditorSession();

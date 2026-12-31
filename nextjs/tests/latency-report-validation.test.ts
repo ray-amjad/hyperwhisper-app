@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // Imported through a variable specifier inside each test, the way the other
 // tests in this folder do: a static `.ts` import path is a type error under this
 // tsconfig, but `node --test --experimental-strip-types` needs the extension.
-const MODULE_PATH = "../app/api/internal/latency/validation.ts";
+const MODULE_PATH = "../src/server/http/api/internal/latency/validation.ts";
 
 // The clip-length model the ingest and the page both derive from.
 const TYPES_MODULE_PATH = "../lib/latency/types.ts";
@@ -162,7 +162,7 @@ type CatalogFile = {
 /**
  * The real catalog, read as data rather than imported — the point is precisely
  * that the two deployables do not share a module system.
- * shared-app-classification/cloud-stt-catalog.json lives outside the Next.js
+ * shared-app-classification/cloud-stt-catalog.json lives outside the website
  * build root, so lib/latency/providers.ts copies it. If the catalog gains a
  * provider, renames a backend id, or renames a model, the copy goes stale: the
  * page silently stops rendering that provider AND the ingest starts rejecting

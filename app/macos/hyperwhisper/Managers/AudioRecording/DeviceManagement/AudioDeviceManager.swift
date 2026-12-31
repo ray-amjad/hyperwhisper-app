@@ -190,7 +190,7 @@ class AudioDeviceManager {
     /// `nil` means "Default": follow the macOS default input.
     ///
     /// Mirrored into `MicrophoneRoutingStore.shared` so capture code that is not on the
-    /// main actor (`StreamingAudioCapture`) opens the same device.
+    /// main actor opens the same device.
     @Published private(set) var preferredDevice: MicrophoneChoice? {
         didSet {
             MicrophoneRoutingStore.shared.preferredDeviceUID = preferredDevice?.uid

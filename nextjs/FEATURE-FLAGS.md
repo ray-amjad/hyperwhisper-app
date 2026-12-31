@@ -36,8 +36,7 @@ does that. The code is `src/lib/feature-flags/`.
    The OFF path is the old behaviour. `isFeatureEnabled` never throws and
    answers `false` on any doubt (no PostHog key, PostHog down or slower than
    1.5 s, an unknown flag, an empty subject, a multivariate variant), so OFF
-   must always be safe. It is server only (a Server Component, route handler,
-   tRPC procedure or server action).
+   must always be safe. It is server only (a loader or Hono handler).
 
 3. **Test both paths** with `FEATURE_FLAG_OVERRIDES`, locally or in a verify
    run (see below). Unit-test the new path and the old one.
@@ -67,13 +66,13 @@ A comma list of registry keys, checked before PostHog:
 | `!key`, `key=off`, `key=false`, `key=0` | off |
 
 Unknown keys and values are dropped with a warning; the last mention of a key
-wins. Example: `FEATURE_FLAG_OVERRIDES=example-flag-do-not-use pnpm dev`.
+wins. Example: `FEATURE_FLAG_OVERRIDES=example-flag-do-not-use npm run dev`.
 
 It is **ignored on production**: the live Worker sets `DEPLOY_ENV=production`
 in `wrangler.jsonc`, and there the variable is refused with a warning. That
-also means `pnpm preview` (the Worker in workerd, which reads the same
-`wrangler.jsonc`) refuses it; use `pnpm dev` or `next start` to test with
-overrides.
+also means `npm run preview` (the Worker in workerd, which reads the same
+`wrangler.jsonc`) refuses it; for a local preview with overrides, pass
+`--var DEPLOY_ENV:development` to `wrangler dev --local`.
 
 ## Rolling out
 

@@ -1,12 +1,12 @@
 /**
  * The download form's back end, with its collaborators passed in (#774).
  *
- * `download.ts` keeps the tRPC router and builds the source from the real
+ * `download.ts` keeps the Hono router and builds the source from the real
  * rate limiter, database layer, email service and `fetch`; a test hands in
  * stubs. Moved across verbatim: the limit numbers, the messages and the
- * `TRPCError` codes are the router's own.
+ * `ApiError` codes are the router's own.
  */
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 import { APPCAST_FETCH_TIMEOUT_MS } from "@/lib/shared/appcast";
 import { emailTag } from "@/lib/shared/redact";
@@ -82,7 +82,7 @@ export interface DownloadRecordSource {
   /** One rate-limit check for this IP; the router wraps the Cloudflare limiter. */
   limit: (clientIP: string) => Promise<RateLimitOutcome>;
   getDisposableDomains: () => Promise<Set<string>>;
-  upsertEmail: (data: { email: string; source: string }) => Promise<void>;
+  upsertEmail: (data: { email: string; source: string }) => Promise<boolean>;
   sendWelcomeEmail: (
     data: WelcomeEmailData,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -90,8 +90,6 @@ export interface DownloadRecordSource {
   /** The site origin, read once at the router edge. */
   origin: string;
   supportEmail: string;
-  /** The Loom walkthrough linked from the welcome email. */
-  welcomeVideoUrl: string;
 }
 
 export interface DownloadRecordResult {
@@ -112,7 +110,7 @@ export function createDownloadRecorder(
       const rateLimit = await source.limit(clientIP);
 
       if (rateLimit.limited) {
-        throw new TRPCError({
+        throw new ApiError({
           code: "TOO_MANY_REQUESTS",
           message: "Too many requests. Please try again later.",
         });
@@ -121,23 +119,25 @@ export function createDownloadRecorder(
       // Block disposable email domains
       const domain = String(input.email).split("@")[1]?.toLowerCase();
       if (!domain) {
-        throw new TRPCError({
+        throw new ApiError({
           code: "BAD_REQUEST",
           message: "Invalid email domain",
         });
       }
       const domainList = await source.getDisposableDomains();
       if (isDisposableDomain(domain, domainList)) {
-        throw new TRPCError({
+        throw new ApiError({
           code: "BAD_REQUEST",
           message:
             "Disposable email domains are not allowed. Please use a valid email so we can send your download link.",
         });
       }
 
-      // Store email in database (ignore if already exists)
+      // Another spelling of the same domain can insert a row without a welcome.
+      let shouldWelcome = false;
+
       try {
-        await source.upsertEmail({
+        shouldWelcome = await source.upsertEmail({
           email: input.email,
           source: "hyperwhisper-download",
         });
@@ -153,29 +153,25 @@ export function createDownloadRecorder(
       const origin = source.origin;
       const emailDownloadUrl = `${origin}/api/download`;
 
-      const welcomeEmailPayload: WelcomeEmailData = {
-        customerName: input.email.split("@")[0] || "HyperWhisper user",
-        customerEmail: input.email,
-        productName: "HyperWhisper",
-        downloadUrl: `${origin}/download`,
-        loomVideoUrl: source.welcomeVideoUrl,
-        loomThumbnailUrl:
-          "https://www.hyperwhisper.com/email-assets/welcome-email-thumbnail.png",
-        supportEmail: source.supportEmail,
-      };
+      if (shouldWelcome) {
+        try {
+          const welcomeResult = await source.sendWelcomeEmail({
+            customerName: input.email.split("@")[0] || "HyperWhisper user",
+            customerEmail: input.email,
+            productName: "HyperWhisper",
+            downloadUrl: `${origin}/download`,
+            supportEmail: source.supportEmail,
+          });
 
-      try {
-        const welcomeResult =
-          await source.sendWelcomeEmail(welcomeEmailPayload);
-
-        if (!welcomeResult.success) {
-          console.error(
-            "Welcome email failed to send:",
-            welcomeResult.error ?? "Unknown error"
-          );
+          if (!welcomeResult.success) {
+            console.error(
+              "Welcome email failed to send:",
+              welcomeResult.error ?? "Unknown error",
+            );
+          }
+        } catch (err) {
+          console.error("Error sending welcome email:", err);
         }
-      } catch (err) {
-        console.error("Error sending welcome email:", err);
       }
 
       const directDownloadUrl = await source.latestDownloadUrl(origin);
@@ -188,11 +184,11 @@ export function createDownloadRecorder(
     } catch (error) {
       console.error("Error processing download request:", describeDbError(error));
 
-      if (error instanceof TRPCError) {
+      if (error instanceof ApiError) {
         throw error;
       }
 
-      throw new TRPCError({
+      throw new ApiError({
         code: "INTERNAL_SERVER_ERROR",
         message: "Internal server error",
       });

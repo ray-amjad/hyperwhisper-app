@@ -16,7 +16,7 @@ export interface KeyIssuedEmailData {
   customerEmail: string;
   /**
    * The NEW key. Only its first 7 characters ("HW-XXXX") reach the email, as
-   * in the key-rotated notice: the full key lives on the dashboard.
+   * in the key-rotated notice: the dashboard shows the full key once.
    */
   newLicenseKey: string;
   /** When the key was issued. Rendered in UTC. */
@@ -46,7 +46,7 @@ export const keyIssuedEmailHtml = (data: KeyIssuedEmailData) => {
         <p style="margin-bottom: 16px; color: #4b5563;">A new Account Key was added to your HyperWhisper account from your dashboard on ${at}. It shares your account's credits. Your other keys keep working.</p>
 
 ${infoPanel(`            <p style="margin: 0; color: #1e40af;">New Account Key: <span style="font-family: 'Courier New', monospace;">${hint}</span></p>
-            <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">Copy the full key from your dashboard.</p>`)}
+            <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">The full key was shown once on your dashboard. If you did not save it, delete this key and add another.</p>`)}
 
         <p style="margin: 24px 0 0 0;">${primaryButton(DASHBOARD_URL, "Open your dashboard")}</p>
 
@@ -65,7 +65,8 @@ Hi ${data.customerName},
 A new Account Key was added to your HyperWhisper account from your dashboard on ${atText(data.issuedAt)}. It shares your account's credits. Your other keys keep working.
 
 New Account Key: ${keyHint(data.newLicenseKey)}
-Copy the full key from your dashboard at ${DASHBOARD_URL}.
+The full key was shown once on your dashboard. If you did not save it, delete this key and add another.
+Your dashboard: ${DASHBOARD_URL}
 
 Didn't do this? Sign in with a magic link, delete the new key, and contact us.
 

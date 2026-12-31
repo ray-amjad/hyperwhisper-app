@@ -127,16 +127,6 @@ struct ModeSnapshot: Sendable {
     }
 }
 
-// MARK: - Vocabulary Entry Snapshot
-
-/// Thread-safe, value-type copy of a Vocabulary entry for use on the recording
-/// hot path. Core Data managed objects are tied to their context's queue, so
-/// this snapshot allows safe access from streaming callbacks on any thread.
-struct VocabularyEntrySnapshot: Sendable {
-    let word: String
-    let replacement: String?
-}
-
 // MARK: - Auto-Delete Transaction Snapshot
 
 /// Plain values produced by the serial writer after an auto-delete transaction

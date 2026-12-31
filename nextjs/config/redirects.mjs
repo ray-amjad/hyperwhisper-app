@@ -31,9 +31,19 @@ export const blogPostRedirects = [
     destination: "/en/blog/best-dictation-software",
     permanent: true,
   },
+  {
+    source: "/en/blog/dictation-mac-not-working",
+    destination: "/en/blog/dictation-not-working-on-mac",
+    permanent: true,
+  },
+  {
+    source: "/en/blog/medical-voice-recognition-software",
+    destination: "/en/blog/medical-voice-recognition",
+    permanent: true,
+  },
 ];
 
-/** The `redirects()` entries for next.config.mjs. */
+/** Permanent links recognized by the Worker. */
 export const blogLinkRedirects = [
   // The privacy policy page is /legal/privacy-policy.
   {
@@ -41,7 +51,7 @@ export const blogLinkRedirects = [
     destination: "/:locale/legal/privacy-policy",
     permanent: true,
   },
-  // The docs are at bare /docs (app/docs), with no locale prefix. `:path*` also matches zero segments, so /en/docs lands
+  // The docs are at bare /docs (app/routes/docs), with no locale prefix. `:path*` also matches zero segments, so /en/docs lands
   // on /docs and /en/docs/x on /docs/x.
   {
     source: `/${localeParam}/docs/:path*`,

@@ -21,6 +21,9 @@
 //   is not the server's word on the key, so it is NOT persisted: it takes the
 //   same offline fallback as a timeout (#2916). The probe reports it as
 //   "unable to verify", like a transient 5xx.
+// - A non-200 is a verdict only when the core says so: the site's own reason is
+//   "not_entitled". A bad_request 400, a proxy's 403 page or any other 4xx is
+//   NOT persisted either: the stored key keeps its cached verdict (#2060).
 //
 // CACHING (in the core, keyed off plain UTC `now`):
 // - 24-hour validation cache; 7-day offline grace period.
@@ -172,12 +175,8 @@ public sealed class LicenseNetworkService : IDisposable
                     return OfflineFallbackForKey(store, trimmedKey);
                 }
 
-                // Hard non-200 = a real verdict -> core maps it to Invalid/Expired.
-                // The core persists the verdict guardedly: the key is stored only
-                // when valid, and the (global) validation cache is written only
-                // when the attempted key is the stored key — a rejected
-                // replacement key must not clobber the stored key or its cached
-                // status (a 24h lockout for a valid user).
+                // Hard non-200: the core maps it to Invalid and says whether it is
+                // a verdict about the key (isVerdict).
                 // TODO-verify (Windows/CI): Rust shared-core swap.
                 var httpOutcome = HyperwhisperCoreMethods.LicenseHttpErrorOutcome(
                     (ushort)code, responseBytes);
@@ -220,6 +219,23 @@ public sealed class LicenseNetworkService : IDisposable
                         });
                 }
 
+                // A non-200 that does not carry the site's "not_entitled" (a
+                // malformed-request 400, a proxy's 403 page) is not a verdict
+                // (#2060), so nothing is persisted. The stored key keeps its cached
+                // verdict; a key with none (a first activation) gets the reply's
+                // own message, which names the HTTP error.
+                if (!httpOutcome.isVerdict)
+                {
+                    LoggingService.Warn(
+                        $"LicenseNetworkService: {code} reply is not a verdict on the key - cached status left alone");
+                    return CachedVerdictForKey(store, trimmedKey) ?? RustLicenseCore.ToResult(httpOutcome);
+                }
+
+                // The core persists the verdict guardedly: the key is stored only
+                // when valid, and the (global) validation cache is written only
+                // when the attempted key is the stored key — a rejected
+                // replacement key must not clobber the stored key or its cached
+                // status (a 24h lockout for a valid user).
                 HyperwhisperCoreMethods.LicensePersistValidationVerdict(
                     store, httpOutcome.status, trimmedKey, RustLicenseCore.Now());
                 return RustLicenseCore.ToResult(httpOutcome);
@@ -401,6 +417,19 @@ public sealed class LicenseNetworkService : IDisposable
         }
         return RustLicenseCore.ToResult(
             HyperwhisperCoreMethods.LicenseOfflineFallbackOutcome(store, RustLicenseCore.Now()));
+    }
+
+    /// <summary>
+    /// The cached verdict for <paramref name="trimmedKey"/>, or null when it is not
+    /// the key on file or its 7-day offline grace has passed.
+    /// </summary>
+    private static LicenseValidationResult? CachedVerdictForKey(KeyValueStore store, string trimmedKey)
+    {
+        var now = RustLicenseCore.Now();
+        return string.Equals(HyperwhisperCoreMethods.LicenseStoredLicenseKey(store), trimmedKey, StringComparison.Ordinal)
+            && HyperwhisperCoreMethods.LicenseCachedStatusWithinGrace(store, now) is not null
+                ? RustLicenseCore.ToResult(HyperwhisperCoreMethods.LicenseOfflineFallbackOutcome(store, now))
+                : null;
     }
 
     // =========================================================================

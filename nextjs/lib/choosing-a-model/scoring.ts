@@ -86,13 +86,11 @@ const LANGUAGE_NEED_SCOPES: Record<LanguageNeed, readonly LanguageScope[]> = {
 };
 
 export type Requirements = {
-  streaming: boolean;
   customVocabulary: boolean;
   stableOnly: boolean;
 };
 
 export const NO_REQUIREMENTS: Requirements = {
-  streaming: false,
   customVocabulary: false,
   stableOnly: false,
 };
@@ -220,27 +218,6 @@ export function creditsPerMinute(model: Model): number {
   return isCloud(model) ? model.credits : 0;
 }
 
-/**
- * Whether the reader's app can transcribe live with this model.
- *
- * Local support is a property of the app in front of the model, and the two
- * apps differ: see `DeviceModel.streamingPlatforms`.
- *
- * Cloud support takes no platform, and that is a simplification rather than a
- * property of the endpoint — `CloudModel.streaming` records what HyperWhisper
- * implements, not what the vendor API can do. It holds because the flag is set
- * as an INTERSECTION over the two apps this page describes, macOS and Windows,
- * which agree today on every cloud row. See the field's own doc in `catalog.ts`
- * for the rule and for why Linux, whose streaming model box is free text, is
- * outside it. Split this into platforms when macOS and Windows diverge on a row
- * somebody ships.
- */
-export function supportsStreaming(model: Model, platform: Platform): boolean {
-  return isCloud(model)
-    ? model.streaming
-    : model.streamingPlatforms.includes(platform);
-}
-
 /** Whether the reader's app really applies a vocabulary list to this model. */
 export function supportsCustomVocabulary(
   model: Model,
@@ -254,13 +231,10 @@ export function supportsCustomVocabulary(
 /**
  * Whether a model survives the reader's must-haves.
  *
- * Takes the platform because two of the three requirements are answered by the
- * app, not by the model. The version this replaces returned `true` for every
- * on-device model on the grounds that local models "transcribe as you speak and
- * always accept a vocabulary list" — neither half of which is true. Windows has
- * no local streaming provider at all, macOS has two, and every Parakeet,
- * Nemotron and Qwen3 build ignores a vocabulary list on both. The effect was
- * three chips that changed the pool by zero models between them.
+ * Takes the platform because custom vocabulary is answered by the app, not by
+ * the model: every Parakeet, Nemotron and Qwen3 build ignores a vocabulary list
+ * on both platforms, while local Whisper applies one on macOS only. (A "Live
+ * streaming" requirement left with streaming mode, #3223 and #3227.)
  */
 export function meetsRequirements(
   model: Model,
@@ -269,9 +243,6 @@ export function meetsRequirements(
   requirements: Requirements,
 ): boolean {
   if (!LANGUAGE_NEED_SCOPES[language].includes(model.languageScope)) {
-    return false;
-  }
-  if (requirements.streaming && !supportsStreaming(model, platform)) {
     return false;
   }
   if (

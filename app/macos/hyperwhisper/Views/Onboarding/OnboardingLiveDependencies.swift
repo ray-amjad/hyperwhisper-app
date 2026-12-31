@@ -295,8 +295,7 @@ final class LiveOnboardingAudioGateway: OnboardingAudioGateway {
     }
 
     func stopRecordingForExit() {
-        // Not gated on isRecording: streaming capture carries separate state, and
-        // stopOnly is a no-op when both are idle.
+        // Not gated on isRecording: stopOnly is a no-op when nothing records.
         audioManager.toggleRecordingWithTranscription(stopOnly: true, trigger: .onboarding)
     }
 

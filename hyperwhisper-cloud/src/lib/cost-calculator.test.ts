@@ -552,6 +552,16 @@ describe('LLM chat costs', () => {
     total_tokens: prompt + completion,
   });
 
+  test('Luna switches both rates above 272,000 input tokens', () => {
+    const cost = (input: number, output: number) => computeLLMChatCost('openai', 'gpt-5.6-luna', usage(input, output));
+    expect(cost(272_000, 1000)).toBeCloseTo(0.0556, 9);
+    expect(cost(272_001, 0)).toBe(0.1088);
+    expect(cost(300_000, 1000)).toBe(0.1218);
+    // Cached tokens are already part of prompt_tokens, including for tier selection.
+    const cached = { ...usage(300_000, 1000), prompt_tokens_details: { cached_tokens: 50_000 } };
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', cached)).toBe(0.1218);
+  });
+
   test('Anthropic bills prompt and completion tokens at the Haiku 5.5 base rates', () => {
     // Up to 100K input tokens: $0.10/1M input, $0.50/1M output.
     expect(computeAnthropicCost('claude-haiku-5-5', 100_000, 0)).toBeCloseTo(0.01, 9);
@@ -617,10 +627,7 @@ describe('LLM chat costs', () => {
   });
 
   test('the multi-model chat providers price each model separately', () => {
-    // OpenAI is not here: it is down to one model, gpt-5.6-luna (#1018), so it has
-    // no second rate to tell apart. Its one rate is pinned by the "bills every id
-    // at the one luna rate" test in src/providers/llm-dispatch.test.ts and by the
-    // catalog-parity block below. 2.5 Flash is no longer a row (#3009): it bills
+    // 2.5 Flash is no longer a row (#3009): it bills
     // as the default, 3.8 Flash, like any id without a row of its own.
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', usage(1_000_000, 1_000_000)))
       .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
@@ -680,7 +687,7 @@ describe('LLM chat costs', () => {
 //     needs no edit at all.
 //   * It goes through the EXPORTED billing entry points, not the module-private
 //     rate tables, so it needs no new export and it exercises the real billing
-//     path. Billing 1M input tokens yields exactly `pricePerMInput` dollars.
+//     path. Scale a base-tier prompt to 1M to compare `pricePerMInput`.
 //     That is also what makes a MISSING registry row visible: llmModelRow falls
 //     back to the provider default's row for an id it has no row for, and the
 //     default's price will not equal the new model's catalog price.
@@ -704,11 +711,12 @@ interface PpCatalogProvider {
 }
 
 const ONE_M = 1_000_000;
-const ONE_M_INPUT: GroqUsage = { prompt_tokens: ONE_M, completion_tokens: 0, total_tokens: ONE_M };
+// Scale a 100K prompt to keep both Anthropic and Luna at catalog base rates.
+const BASE_INPUT: GroqUsage = { prompt_tokens: ONE_M / 10, completion_tokens: 0, total_tokens: ONE_M / 10 };
 const ONE_M_OUTPUT: GroqUsage = { prompt_tokens: 0, completion_tokens: ONE_M, total_tokens: ONE_M };
 
 /**
- * USD actually billed for exactly 1M input / 1M output tokens for a
+ * Base USD billed per 1M input / 1M output tokens for a
  * (catalog `llmProvider`, model) pair — the registry rows in llm-models.ts
  * expressed in the catalog's own per-1M units. Undefined for a provider the
  * registry does not know.
@@ -722,7 +730,7 @@ function billedPerM(provider: string, model: string): { input: number; output: n
     return { input: computeAnthropicCost(model, ONE_M / 10, 0) * 10, output: computeAnthropicCost(model, 0, ONE_M) };
   }
   return {
-    input: computeLLMChatCost(llmProvider, model, ONE_M_INPUT),
+    input: roundUsd(computeLLMChatCost(llmProvider, model, BASE_INPUT) * 10),
     output: computeLLMChatCost(llmProvider, model, ONE_M_OUTPUT),
   };
 }
@@ -826,5 +834,67 @@ describe('usage-object fallbacks and guards', () => {
     const reserved = estimatePromptInputReservationUsd('soniox', 'stt-async-v4', contextText);
     const billedContext = computeSonioxTranscriptionCost(60, tokens) - computeSonioxTranscriptionCost(60, 0);
     expect(reserved).toBeCloseTo(billedContext, 9);
+  });
+});
+
+// computeElevenLabsTranscriptionCost / computeMistralTranscriptionCost billed the
+// DEFAULT row whatever model ran. Each provider had one Cloud row, so the bug was
+// latent; the first second row (scribe_v3, voxtral-small-transcribe-3) would have
+// billed at the default's rate. A probe row with a rate no real row has proves
+// the requested row is the one read, independent of which rows the registry
+// holds today.
+describe('ElevenLabs and Mistral bill the requested model row, not the default', () => {
+  function withProbeRow(
+    provider: 'elevenlabs' | 'mistral',
+    usdPerMinute: number,
+    addOns: Record<string, unknown> | undefined,
+    run: (id: string) => void,
+  ): void {
+    const models = getProviderDef(provider).models as unknown as Array<Record<string, unknown>>;
+    const id = `probe-${provider}-billing-row`;
+    models.push({
+      id,
+      supportsVocabulary: true,
+      billing: { kind: 'perMinute', usdPerMinute },
+      estimatedUsdPerMinute: usdPerMinute,
+      ...(addOns ? { addOns } : {}),
+    });
+    try {
+      run(id);
+    } finally {
+      models.splice(models.findIndex((m) => m.id === id), 1);
+    }
+  }
+
+  test('Mistral bills the requested row', () => {
+    withProbeRow('mistral', 0.5, undefined, (id) => {
+      expect(computeMistralTranscriptionCost(120, id)).toBeCloseTo(1.0, 6);
+    });
+  });
+
+  test('ElevenLabs bills the requested row, keyterms surcharge from that row', () => {
+    const elevenDefault = getProviderDef('elevenlabs').models.find(
+      (m) => m.id === getProviderDef('elevenlabs').defaultModel,
+    )!;
+    withProbeRow('elevenlabs', 0.5, elevenDefault.addOns as Record<string, unknown> | undefined, (id) => {
+      expect(computeElevenLabsTranscriptionCost(60, false, id)).toBeCloseTo(0.5, 6);
+      expect(computeElevenLabsTranscriptionCost(60, true, id)).toBeGreaterThan(0.5);
+    });
+  });
+
+  test('every registry row bills at its own rate', () => {
+    for (const row of getProviderDef('mistral').models) {
+      expect(computeMistralTranscriptionCost(60, row.id)).toBeCloseTo(row.estimatedUsdPerMinute, 6);
+    }
+    for (const row of getProviderDef('elevenlabs').models) {
+      expect(computeElevenLabsTranscriptionCost(60, false, row.id)).toBeCloseTo(row.estimatedUsdPerMinute, 6);
+    }
+  });
+
+  test('no model, or an id with no row, still bills the default row', () => {
+    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.006, 6);
+    expect(computeMistralTranscriptionCost(120, 'not-a-model')).toBeCloseTo(0.006, 6);
+    expect(computeElevenLabsTranscriptionCost(60, false, 'not-a-model')).toBeCloseTo(0.00983, 6);
+    expect(computeElevenLabsTranscriptionCost(60, true, undefined)).toBeCloseTo(0.00983 * 1.2, 6);
   });
 });

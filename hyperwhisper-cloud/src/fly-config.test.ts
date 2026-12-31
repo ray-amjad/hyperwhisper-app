@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { LARGE_LANE_BUDGET_BYTES, MEDIUM_LANE_BUDGET_BYTES, SMALL_LANE_BUDGET_BYTES } from './lib/audio-memory';
 
 function readConfig(name: string): Record<string, any> {
   return Bun.TOML.parse(readFileSync(join(import.meta.dir, '..', name), 'utf8')) as Record<string, any>;
@@ -35,6 +36,14 @@ for (const name of ['fly.prod.toml', 'fly.staging.toml']) {
 
     test('keeps the 1 GB machines', () => {
       expect(config.vm[0].memory).toBe('1gb');
+      expect(config.vm[0].memory_mb).toBe(1024);
+    });
+
+    // For the idle process, sockets, the kernel, live sessions and
+    // /post-process bodies, which the upload budgets do not cover.
+    test('leaves at least 200 MB beside the full upload budgets', () => {
+      const uploads = SMALL_LANE_BUDGET_BYTES + MEDIUM_LANE_BUDGET_BYTES + LARGE_LANE_BUDGET_BYTES;
+      expect(config.vm[0].memory_mb - uploads / (1024 * 1024)).toBeGreaterThanOrEqual(200);
     });
   });
 }

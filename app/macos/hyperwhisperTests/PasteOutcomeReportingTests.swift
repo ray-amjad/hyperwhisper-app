@@ -226,7 +226,7 @@ struct PasteOutcomeReportingTests {
     ///
     /// Settings are READ from the live `SettingsManager`, never written: they
     /// are `@AppStorage`, and a write from this app-hosted bundle can abort the
-    /// run (see StreamingSettingsBindingTests). The #1034 tests below touch the
+    /// run. The #1034 tests below touch the
     /// same pasteboard and `AccessibilityHelper` paste state, so the suite is
     /// `.serialized`.
     ///

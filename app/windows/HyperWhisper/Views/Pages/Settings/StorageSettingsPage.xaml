@@ -88,29 +88,58 @@
                            TextWrapping="Wrap"/>
             </Grid>
 
-            <!-- Audio Compression Card -->
+            <!-- Recording Files Card: compression, then the recording length cap (as macOS) -->
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:Loc settings.storage.storeAsM4A.title}"
-                                   FontSize="14" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Text="{loc:Loc settings.storage.storeAsM4A.subtitle}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Margin="0,2,0,0"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <CheckBox x:Name="StoreAsM4ACheckbox"
-                              Grid.Column="1"
-                              VerticalAlignment="Center"
-                              Checked="StoreAsM4A_Changed"
-                              Unchecked="StoreAsM4A_Changed"/>
-                </Grid>
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:Loc settings.storage.storeAsM4A.title}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{loc:Loc settings.storage.storeAsM4A.subtitle}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <CheckBox x:Name="StoreAsM4ACheckbox"
+                                  Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  Checked="StoreAsM4A_Changed"
+                                  Unchecked="StoreAsM4A_Changed"/>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:Loc settings.storage.maxRecordingDuration.title}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="{loc:Loc settings.storage.maxRecordingDuration.subtitle}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <!-- Rows are filled in code: a cap that is not a preset gets its own row. -->
+                        <ComboBox x:Name="MaxRecordingDurationComboBox"
+                                  Grid.Column="1"
+                                  MinWidth="120"
+                                  VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc settings.storage.maxRecordingDuration.title}"
+                                  SelectionChanged="MaxRecordingDuration_SelectionChanged"/>
+                    </Grid>
+                </StackPanel>
             </Border>
 
             <!-- Auto-Delete Card -->

@@ -1,15 +1,9 @@
 // SHARED CONSTANTS
 
-// Credit system
-// Credits per minute used to turn a balance into minutes (`minutes_remaining`,
-// `minutes_required`, `credits_per_minute` in /usage and the 402 body) and
-// for the size-based estimate in middleware/credits.ts. It is the rate of the
-// default Cloud STT route (Grok STT, $0.10/hour = 1.6667 credits/min at 1 credit
-// = $0.001), NOT a blended average: a pricier model burns credits faster than
-// this. The website's dashboard and admin pages use the same 1.67
-// (nextjs/lib/credits-per-minute.ts), so every surface shows the same minutes
-// for the same balance (#1657). Actual charges come from cost-calculator.ts.
-export const CREDITS_PER_MINUTE = 1.67;
+// Display estimates in /usage and 402 responses use the app default,
+// ElevenLabs Scribe v2, at its base rate. Keep nextjs/lib/credits-per-minute.ts
+// in sync. Reservations and charges use the rates of the models involved.
+export const CREDITS_PER_MINUTE = 9.83;
 
 // License cache TTL (seconds)
 export const LICENSE_CACHE_TTL_SECONDS = 60 * 60; // 1 hour for valid and invalid keys
@@ -85,6 +79,14 @@ export const META_MUSE_MAX_BYTES = 32 * 1024 * 1024;
 // cap: 64 MiB is 6.25% of a 1 GiB Fly machine before request/form-data copies,
 // while leaving useful headroom for compressed and alternate WAV sources.
 export const META_MUSE_SOURCE_MAX_BYTES = META_MUSE_MAX_BYTES * 2;
+
+// AssemblyAI Dictation takes at most 120 s of PCM16 WAV, and neither its docs
+// nor our parser limit the sample rate or the channel count. The apps record
+// 16 kHz mono (under 4 MB); an imported WAV is sent as it is. This is 120 s at
+// 192 kHz stereo (92.2 MB), the top rate of common audio gear, plus room for
+// metadata chunks. The vendor's own 256 MB file limit is above our global cap.
+// Ref: https://www.assemblyai.com/docs/dictation/audio-requirements
+export const ASSEMBLYAI_DICTATION_MAX_BYTES = 96 * 1024 * 1024;
 
 // `/post-process` total-body guard, checked against Content-Length BEFORE
 // `c.req.json()` buffers the body, so an unauthenticated oversized request is

@@ -133,6 +133,11 @@ extension RecordingTranscriptionFlow {
             return
         }
 
+        let recordingID = await PersistenceController.shared.recordingIDForSend(
+            of: await appState.pendingRetryFailedRowWrite?.value,
+            fallback: appState.pendingRetryRecordingID
+        )
+
         // #1636: the clipboard snapshot the paste's restore writes back, taken
         // now, as a recording start takes it. The failed recording's snapshot
         // is as old as that recording: restoring it would overwrite anything
@@ -158,7 +163,8 @@ extension RecordingTranscriptionFlow {
                 audioURL: audioURL,
                 mode: transcriptionMode,
                 recordingSession: nil,
-                applicationContext: capturedApplicationContext
+                applicationContext: capturedApplicationContext,
+                recordingID: recordingID
             )
 
             // A newer flow owns the dialog, the state and the session mode now.
@@ -171,12 +177,6 @@ extension RecordingTranscriptionFlow {
             let failedRowWrite = appState.pendingRetryAudioPath == path
                 ? appState.pendingRetryFailedRowWrite
                 : nil
-            // #1643: a Quick Capture recording's Retry goes to Notes, like a
-            // Quick Capture dictation, never pasted (Ray, inbox ask #490).
-            // Read with the row write, before the path is cleared below.
-            let isQuickCaptureRetry = appState.pendingRetryAudioPath == path
-                && appState.pendingRetryIsQuickCapture
-
             // A retry that hears no speech keeps the row failed, with the
             // "no speech" reason, instead of a blank completed row (#1815).
             // Nothing is delivered; the catch below saves and shows the error.
@@ -192,14 +192,12 @@ extension RecordingTranscriptionFlow {
                 appState.pendingRetryAudioPath = nil
                 // The recording's session ended at its stop: no onboarding
                 // gate of its own is left, and a newer session would have
-                // superseded this retry. Its Quick Capture routing was kept
-                // at the stop (#1643).
+                // superseded this retry.
                 deliverBatchTranscript(
                     transcriptionResult,
                     transcriptionMode: transcriptionMode,
                     sessionStartedSuppressed: false,
                     trigger: .unknown,
-                    isQuickCaptureRouting: isQuickCaptureRetry,
                     pasteStart: pasteStart
                 )
             }
@@ -209,7 +207,8 @@ extension RecordingTranscriptionFlow {
                 transcriptionResult,
                 failedRowWrite: failedRowWrite,
                 audioURL: audioURL,
-                modeName: transcriptionMode.name
+                modeName: transcriptionMode.name,
+                recordingID: recordingID
             )
 
             // Same storage step as a dictation's success: the row now holds a
@@ -248,7 +247,8 @@ extension RecordingTranscriptionFlow {
                     transcriptionProvider: FileTranscriptionFlow.failedRowProvider(
                         for: error,
                         modelId: transcriptionMode.model
-                    )
+                    ),
+                    recordingID: recordingID
                 )
 
                 // The save suspends; a newer flow may own the dialog now.
@@ -289,12 +289,10 @@ extension RecordingTranscriptionFlow {
 
         appState?.recordingState = .idle
         appState?.showRecordingDialog = false
-        appState?.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
         appState?.showError(message)
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown
         sessionStartedWithTextDeliverySuppressed = false
-        quickCaptureContext = nil
     }
 
     private func recordingStartFailureMetadata(error: Error) -> [String: Any] {
@@ -339,7 +337,6 @@ extension RecordingTranscriptionFlow {
             }
         }
 
-        metadata["isStreamingShortcutTriggered"] = appState?.isStreamingShortcutTriggered ?? false
         metadata["recordingLifecycleIsRecording"] = recordingLifecycle.isRecording
         metadata["toggleTaskCancelled"] = toggleTask?.isCancelled ?? false
         metadata["recordingState"] = safeRecordingStateLabel(appState?.recordingState)

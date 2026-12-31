@@ -48,7 +48,8 @@ struct NetworkConfig {
     }
 
     /// Endpoint for querying usage/balance
-    /// GET /usage?identifier=<device_id_or_license_key>
+    /// GET /usage, account key in `Authorization: Bearer <key>`
+    /// (without a key: GET /usage?identifier=<device_id>)
     /// Response: { credits_remaining, minutes_remaining, is_licensed, is_anonymous, resets_at? }
     static let hyperwhisperCloudCreditsEndpoint = "/usage"
 

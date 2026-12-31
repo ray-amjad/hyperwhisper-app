@@ -657,8 +657,7 @@ struct GettingStartedProgress: Equatable {
     }
 
     /// Whether the user changed a shortcut on Settings › Shortcuts: one that is
-    /// not its default (a cleared one counts, and so does a Quick Capture
-    /// shortcut, which has no default), or a Push to Talk mode other than the
+    /// not its default (a cleared one counts), or a Push to Talk mode other than the
     /// default `.disabled`. Every shortcut the app names starts, stops or steers
     /// a recording, so all of them count.
     static func hasCustomShortcut(

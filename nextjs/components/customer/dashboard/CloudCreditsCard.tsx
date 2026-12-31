@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import CloudCreditsCardView, {
   type CloudCreditsTierView,
@@ -12,7 +10,7 @@ import {
   MAX_CREDIT_DOLLARS,
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { loadPostHog } from "@/src/lib/posthog-client";
 import {
@@ -24,8 +22,9 @@ interface CloudCreditsCardProps {
   totalCredits: number;
   totalMinutesRemaining: number;
   creditsPerMinute: number;
-  /** License key to use for purchasing credits (first active license) */
-  activeLicenseKey: string | null;
+  /** Row id of the Account Key to buy credits for (the first usable one). */
+  topUpKeyId: string | null;
+  code?: string;
 }
 
 const CREDIT_TIERS = [
@@ -70,9 +69,11 @@ export default function CloudCreditsCard({
   totalCredits,
   totalMinutesRemaining,
   creditsPerMinute,
-  activeLicenseKey,
+  topUpKeyId,
+  code,
 }: CloudCreditsCardProps) {
   const t = useTranslations("cloudCreditsCard");
+  const locale = useLocale();
   // The two failure strings are the sibling `/credits` form's, reused verbatim:
   // they already exist, already translated, in all 40 files under `messages/`.
   // #737 asked for a new key; this declines that and adds none.
@@ -114,7 +115,8 @@ export default function CloudCreditsCard({
   const handleBuyCredits = createBuyCreditsHandler({
     // Nullable, and passed straight through: the factory owns the no-licence
     // refusal so no component can forget it.
-    licenseKey: activeLicenseKey,
+    accountKeyId: topUpKeyId,
+    code,
     // NOT the bare global `fetch`. Passed as a value it loses its `this` and
     // throws `Illegal invocation` in the browser.
     fetchImpl: (input, init) => fetch(input, init),
@@ -148,7 +150,7 @@ export default function CloudCreditsCard({
 
   return (
     <CloudCreditsCardView
-      activeLicenseKey={activeLicenseKey}
+      canTopUp={topUpKeyId !== null}
       customAmount={customAmount}
       customValid={customValid}
       error={error}
@@ -170,6 +172,7 @@ export default function CloudCreditsCard({
         topUp: t("topUp"),
       }}
       loadingTier={loadingTier}
+      locale={locale}
       maxAmount={MAX_CREDIT_DOLLARS}
       minAmount={MIN_CREDIT_DOLLARS}
       showCustom={showCustom}

@@ -12,7 +12,6 @@ public partial class SettingsService
     private static readonly KeyboardShortcut DefaultToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Alt");
     private static readonly KeyboardShortcut DefaultCancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
     private static readonly KeyboardShortcut DefaultChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-    private static readonly KeyboardShortcut DefaultStreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
 
     public KeyboardShortcut ToggleShortcut
     {
@@ -53,21 +52,6 @@ public partial class SettingsService
             if (_settings.ChangeModeShortcut != normalized)
             {
                 _settings.ChangeModeShortcut = normalized;
-                Save();
-                NotifySettingsChanged();
-            }
-        }
-    }
-
-    public KeyboardShortcut StreamingShortcut
-    {
-        get => GetShortcutOrDefault(_settings.StreamingShortcut, DefaultStreamingShortcut);
-        set
-        {
-            string normalized = value.ToPersistedString();
-            if (_settings.StreamingShortcut != normalized)
-            {
-                _settings.StreamingShortcut = normalized;
                 Save();
                 NotifySettingsChanged();
             }
@@ -142,7 +126,6 @@ public partial class SettingsService
         _settings.ToggleShortcut ??= DefaultToggleShortcut.ToPersistedString();
         _settings.CancelShortcut ??= DefaultCancelShortcut.ToPersistedString();
         _settings.ChangeModeShortcut ??= DefaultChangeModeShortcut.ToPersistedString();
-        _settings.StreamingShortcut ??= DefaultStreamingShortcut.ToPersistedString();
 
         // #2114: a bare typing key (Tab, K, Shift+Tab) or a single bare modifier saved
         // by an older build would otherwise be registered as a live global shortcut.
@@ -150,33 +133,6 @@ public partial class SettingsService
         _settings.ToggleShortcut = ResetIfUnsafe("Toggle", _settings.ToggleShortcut);
         _settings.CancelShortcut = ResetIfUnsafe("Cancel", _settings.CancelShortcut);
         _settings.ChangeModeShortcut = ResetIfUnsafe("ChangeMode", _settings.ChangeModeShortcut);
-        _settings.StreamingShortcut = ResetIfUnsafe("Streaming", _settings.StreamingShortcut);
-
-        // STREAMING DEFAULTS
-        _settings.StreamingEnabled ??= false;
-        _settings.StreamingProvider = Models.StreamingTranscriptionProviderExtensions.IsValidStorageValue(_settings.StreamingProvider)
-            ? _settings.StreamingProvider
-            : Models.StreamingTranscriptionProvider.HyperWhisperCloud.StorageValue();
-        _settings.StreamingLanguage = string.IsNullOrWhiteSpace(_settings.StreamingLanguage) ? "en" : _settings.StreamingLanguage;
-
-        // Migrate removed Deepgram model IDs (2026-05 catalog cleanup) to
-        // nova-3-general. Anything that isn't nova-3-medical collapses to
-        // nova-3-general — log when we actually rewrite a known legacy ID
-        // (i.e. the alias map maps it to something different from itself).
-        var storedDeepgram = _settings.StreamingDeepgramModel;
-        var migratedDeepgram = storedDeepgram is "nova-3-medical" ? "nova-3-medical" : "nova-3-general";
-        if (!string.IsNullOrWhiteSpace(storedDeepgram)
-            && !string.Equals(storedDeepgram, migratedDeepgram, StringComparison.Ordinal)
-            && !string.Equals(
-                CloudTranscriptionModels.ResolveDeepgramModelAlias(storedDeepgram!),
-                storedDeepgram,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            LoggingService.Info(
-                $"SettingsService: Migrated removed Deepgram streaming model '{storedDeepgram}' to '{migratedDeepgram}'");
-        }
-        _settings.StreamingDeepgramModel = migratedDeepgram;
-        _settings.StreamingFastFormatting ??= true;
 
         // Migrate old defaults to Ctrl+Shift+. (Ctrl+Shift+M conflicts with Teams, etc.)
         if (_settings.ChangeModeShortcut is "Ctrl+Alt+M" or "Ctrl+Shift+M")
@@ -227,15 +183,14 @@ public partial class SettingsService
     }
 
     /// <summary>
-    /// The default for one of the four action roles ("Toggle", "Cancel",
-    /// "ChangeMode", "Streaming").
+    /// The default for one of the three action roles ("Toggle", "Cancel",
+    /// "ChangeMode").
     /// </summary>
     internal static KeyboardShortcut DefaultActionShortcut(string role) => role switch
     {
         "Toggle" => DefaultToggleShortcut.Clone(),
         "Cancel" => DefaultCancelShortcut.Clone(),
         "ChangeMode" => DefaultChangeModeShortcut.Clone(),
-        "Streaming" => DefaultStreamingShortcut.Clone(),
         _ => throw new ArgumentException($"Unknown shortcut role '{role}'", nameof(role)),
     };
 
@@ -269,7 +224,6 @@ public partial class SettingsService
         _settings.ToggleShortcut = DefaultToggleShortcut.ToPersistedString();
         _settings.CancelShortcut = DefaultCancelShortcut.ToPersistedString();
         _settings.ChangeModeShortcut = DefaultChangeModeShortcut.ToPersistedString();
-        _settings.StreamingShortcut = DefaultStreamingShortcut.ToPersistedString();
         _settings.PushToTalk = new PushToTalkSettings();
         Save();
         NotifySettingsChanged();

@@ -17,6 +17,19 @@ const { estimateCreditsForProviderFallbacks } = await import('./transcribe-audio
 const { drainPendingDeductions } = await import('../middleware/credits');
 
 const originalFetch = globalThis.fetch;
+
+for (const key of [
+  'DEEPGRAM_API_KEY', 'GROQ_API_KEY', 'ELEVENLABS_API_KEY', 'MISTRAL_API_KEY',
+  'ASSEMBLYAI_API_KEY', 'SONIOX_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY',
+]) {
+  afterEach(saveEnv(key));
+}
+
+// A preset geo-blocked region would replay ElevenLabs requests before the mock.
+let restoreRegion: () => void;
+beforeEach(() => { restoreRegion = stubEnv('FLY_REGION', undefined); });
+afterEach(() => restoreRegion());
+
 function buildApp(): Hono {
   const app = new Hono();
   app.post('/transcribe', transcribeRoute);
@@ -1705,7 +1718,6 @@ describe('empty-transcript failover, end to end (issue #381)', () => {
       expect.objectContaining({ provider: 'groq', kind: 'bad_response', emptyTranscript: true }),
       expect.objectContaining({ provider: 'deepgram', kind: 'non_retryable' }),
     ]);
-    delete process.env.ELEVENLABS_API_KEY;
   });
 
   test('a keyless sibling still cannot turn silence into a 500 when nothing else can answer', async () => {
@@ -1784,7 +1796,6 @@ describe('empty-transcript failover, end to end (issue #381)', () => {
     // Deepgram's no_speech is the answer. Groq is never asked, so the Whisper
     // hallucination that would have been billed never happens either.
     expect(sttCalls).toEqual(['elevenlabs', 'deepgram']);
-    delete process.env.ELEVENLABS_API_KEY;
   });
 
   test('a no_speech after a refusal is attributed to the chosen provider AND its model', async () => {
@@ -1942,19 +1953,16 @@ describe('empty-transcript failover, end to end (issue #381)', () => {
       expect(sttCalls).toEqual(['deepgram', 'groq']);
       expect(sttCalls).not.toContain('elevenlabs');
     } finally {
-      delete process.env.ELEVENLABS_API_KEY;
       restoreRegion();
     }
   });
 });
 
 describe('AssemblyAI Dictation routing and billing', () => {
-  const restorePreviousKey = saveEnv('ASSEMBLYAI_API_KEY');
   beforeEach(() => { cachedCredits = 1000; process.env.ASSEMBLYAI_API_KEY = 'test-key'; });
   afterEach(() => {
     globalThis.fetch = originalFetch;
     cachedCredits = 1000;
-    restorePreviousKey();
   });
   function dictationRequest(seconds: number, query = '&language=en', domain?: string, rate = 16000) {
     const req = metaWavRequest(seconds, query, rate);
@@ -2041,12 +2049,6 @@ describe('AssemblyAI Dictation routing and billing', () => {
 });
 
 describe('empty-transcript failover for a chosen elevenlabs (issue #720)', () => {
-  const restoreSaved = [
-    saveEnv('ELEVENLABS_API_KEY'),
-    saveEnv('DEEPGRAM_API_KEY'),
-    saveEnv('GROQ_API_KEY'),
-  ];
-
   beforeEach(() => {
     process.env.ELEVENLABS_API_KEY = 'test-11l-key';
     process.env.DEEPGRAM_API_KEY = 'test-deepgram-key';
@@ -2055,7 +2057,6 @@ describe('empty-transcript failover for a chosen elevenlabs (issue #720)', () =>
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
-    for (const restore of restoreSaved) restore();
   });
 
   // ElevenLabs' empty 200 carries no duration at all: it derives one from the

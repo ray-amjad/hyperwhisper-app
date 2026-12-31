@@ -35,7 +35,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 /**
- * `next-intl`'s `createNavigation` builds a `Link` that reads the request
+ * The localized Link that reads the request
  * locale from React context, which a bare `renderToStaticMarkup` does not
  * provide. The stub is a plain anchor: the logo link is not what this file is
  * about, but it must render for the header to render at all.
@@ -57,6 +57,7 @@ interface ViewProps {
   isAdmin: boolean;
   signingOut: boolean;
   signOutError: string | null;
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -77,6 +78,7 @@ function propsFor(overrides: Partial<ViewProps> = {}): ViewProps {
     isAdmin: false,
     signingOut: false,
     signOutError: null,
+    labels: { signOut: "Sign Out", signingOut: "Signing Out..." },
     onSignOut: () => {},
     ...overrides,
   };
@@ -177,7 +179,7 @@ test("a refused sign-out is announced in a live region", async () => {
   const markup = await renderView({ signOutError: "Internal Server Error" });
 
   assert.match(markup, /role="alert"/);
-  assert.match(markup, /<span[^>]*role="alert"[^>]*>Internal Server Error<\/span>/);
+  assert.match(markup, /<p[^>]*role="alert"[^>]*>Internal Server Error<\/p>/);
   // The failure re-arms the button — the user is still on this page.
   assert.match(markup, /<button[^>]*>Sign Out<\/button>/);
   assert.doesNotMatch(markup, /<button[^>]*\sdisabled=""/);
@@ -185,7 +187,7 @@ test("a refused sign-out is announced in a live region", async () => {
 
 test("the header announces nothing before a sign-out has failed", async () => {
   // A live region that is present and empty on every page load is an assistive
-  // technology annoyance and would also mean the error span renders with no
+  // technology annoyance and would also mean the error renders with no
   // error. Safe as a negative now only because the test above proves the region
   // exists when there IS an error.
   const markup = await renderView({ signOutError: null });

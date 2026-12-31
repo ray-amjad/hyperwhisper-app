@@ -4,6 +4,7 @@ import { errorResponse, sizeLimitFields, sizeLimitWords } from '../lib/responses
 import { isSelfOnly, servedNameFor, type SttProviderId } from '../lib/stt-models';
 import {
   AudioTooLargeError,
+  AudioTooLongError,
   EmptyTranscriptError,
   ProviderAuthError,
   ProviderInputError,
@@ -133,7 +134,13 @@ export function classifyAttemptError(error: unknown, ctx: AttemptContext): Attem
 
 /** The public /latency page's failure taxonomy. */
 function latencyFailureKind(outcome: AttemptOutcome): LatencyFailureKind {
-  if (outcome.kind === 'empty_transcript' || outcome.kind === 'unavailable') return outcome.error.kind;
+  if (outcome.kind === 'empty_transcript' || outcome.kind === 'unavailable') {
+    const { kind, status } = outcome.error;
+    // Log-only kind: the website's ingest would drop the row. These are the
+    // kinds the same failure was posted under before it had its own.
+    if (kind === 'quota_exhausted') return status === 429 ? 'rate_limit' : 'unknown';
+    return kind;
+  }
   if (outcome.kind === 'input_rejected') return 'input_rejected';
   // A revoked key or a bug in an adapter. Without a sample the page would
   // report a 0% error rate for a provider that fails every call.
@@ -166,6 +173,18 @@ function terminalResponse(outcome: AttemptOutcome, requestId: string, startTime:
       actualBytes: error.actualBytes,
       maxBytes: error.maxBytes,
     });
+    if (error instanceof AudioTooLongError) {
+      // The size fields stay, although the size was not the problem: released
+      // apps build their text from them, and show "0 MB" without them (#3084).
+      const actualSeconds = Math.ceil(error.estimatedSeconds);
+      return errorResponse(413, 'Audio too large for provider',
+        `${servedNameFor(provider)} accepts at most ${error.maxSeconds} seconds inline. Your audio is about ${actualSeconds} seconds.`,
+        {
+          requestId, provider, max_seconds: error.maxSeconds, actual_seconds: actualSeconds,
+          ...sizeLimitFields(error.actualBytes, error.maxBytes),
+        },
+      );
+    }
     const words = sizeLimitWords(error.actualBytes, error.maxBytes);
     return errorResponse(413, 'Audio too large for provider',
       `${servedNameFor(provider)} accepts at most ${words.max} inline. Your audio is ${words.actual}.`,
@@ -239,7 +258,8 @@ function failureRecord(outcome: AttemptOutcome, nextProvider: SttProviderId | un
       // HTML / empty body) — instead of the old catch-all `provider_unavailable`.
       //
       // `unavailableKind`: `timeout` (we gave up; upstream may have been fine) vs
-      // `upstream_5xx` / `rate_limit` vs `bad_response` (geo-block HTML / empty body).
+      // `upstream_5xx` / `rate_limit` vs `bad_response` (geo-block HTML / empty body)
+      // vs `quota_exhausted` (our account there is out of credits).
       const e = outcome.error;
       return {
         log: {
@@ -540,7 +560,7 @@ export function providerChainFailureResponse({
     });
     return errorResponse(502, `${servedNameFor(provider)} unavailable`,
       `${servedNameFor(provider)} is currently unavailable. Please try again shortly.`,
-      { requestId, provider },
+      { requestId, provider, code: 'provider_unavailable' },
     );
   }
 

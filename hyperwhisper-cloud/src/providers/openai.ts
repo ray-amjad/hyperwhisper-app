@@ -8,6 +8,7 @@
 import { computeOpenAITranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
+import { AudioForm } from './audio-form';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
@@ -91,8 +92,8 @@ export async function transcribeWithOpenAI(
   }
 
   const ext = audioExtensionFromContentType(contentType, DEFAULT_AUDIO_EXTENSIONS) ?? 'wav';
-  const formData = new FormData();
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  const formData = new AudioForm();
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
   formData.append('model', model);
   formData.append('response_format', 'json');
 
@@ -148,7 +149,7 @@ export async function transcribeWithOpenAI(
   const response = await fetchWithTimeout(provider, OPENAI_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
-    body: formData,
+    body: formData.body(),
   }, context);
 
   if (!response.ok) {

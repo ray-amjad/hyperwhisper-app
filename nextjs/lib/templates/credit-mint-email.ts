@@ -42,7 +42,8 @@ export const creditMintEmailHtml = (data: CreditMintEmailData) => {
 
 ${infoPanel(`            <p style="margin: 0; color: #1e40af; font-weight: 600;">Your Account Key</p>
 ${accountKeyBlock(licenseKey)}
-            <p style="margin: 12px 0 0 0; color: #1e40af; font-size: 14px;">Starting balance: <strong>${credits} credits</strong></p>`)}
+            <p style="margin: 12px 0 0 0; color: #1e40af; font-size: 14px;">Starting balance: <strong>${credits} credits</strong></p>
+            <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">Keep this email or save the key somewhere safe. The website does not show it again.</p>`)}
 
         <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 24px 0;">
             <p style="margin: 0 0 12px 0; color: #374151; font-weight: 600; font-size: 18px;">Quick Start</p>
@@ -54,7 +55,7 @@ ${accountKeyBlock(licenseKey)}
             </ol>
         </div>
 
-${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">Credits are valid for 12 months from purchase. You can top up anytime from your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
+${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">Credits are valid for 365 days from purchase. You can top up anytime from your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
 
 ${supportParagraph(supportEmail)}`,
     footerNote: purchaseFooterNote(data.customerEmail, productName),
@@ -74,6 +75,7 @@ Thanks for your purchase! Your Account Key unlocks your credit wallet — your c
 
 ACCOUNT KEY: ${licenseKey}
 Starting balance: ${credits} credits
+Keep this email or save the key somewhere safe. The website does not show it again.
 
 Quick Start:
 1. Open ${productName}
@@ -81,7 +83,7 @@ Quick Start:
 3. Paste your Account Key: ${licenseKey}
 4. Start using HyperWhisper Cloud
 
-Credits are valid for 12 months from purchase. You can top up anytime from your dashboard at ${DASHBOARD_URL}.
+Credits are valid for 365 days from purchase. You can top up anytime from your dashboard at ${DASHBOARD_URL}.
 
 ${supportText(supportEmail)}
 

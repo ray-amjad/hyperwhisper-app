@@ -24,7 +24,7 @@ mock.module('../lib/redis', () => ({
 }));
 
 const { DEEPGRAM_VENDOR, createStreamingEvents, wsStreamingPreflight } = await import('./ws-streaming-deepgram');
-const { createStreamingEventsFor } = await import('./ws-streaming-shared');
+const { MAX_SESSION_DURATION_MS, MAX_SESSION_IDLE_MS, createStreamingEventsFor } = await import('./ws-streaming-shared');
 const { drainPendingDeductions } = await import('../middleware/credits');
 const {
   drainPendingHoldReleases,
@@ -485,14 +485,105 @@ describe('session timers (#801)', () => {
     });
   });
 
+  describe('time limits (#2637)', () => {
+    /** Advance the clock one ping at a time, as the real interval does. */
+    function pings(count: number, eachTick?: () => void): void {
+      for (let i = 0; i < count; i += 1) {
+        clock.nowMs += 30_000;
+        eachTick?.();
+        clock.tickInterval();
+      }
+    }
+
+    async function openHeldSession() {
+      const sessionAuth = auth(100);
+      const { hold } = await reserveSessionHold(sessionAuth, 1, BLOCK);
+      const session = await openTimedSession(hold, sessionAuth);
+      return { ...session, hold, upstream: upstreamSockets[upstreamSockets.length - 1]! };
+    }
+
+    test('the limits are 120 s without audio and 60 min in total', () => {
+      expect(MAX_SESSION_IDLE_MS).toBe(120_000);
+      expect(MAX_SESSION_DURATION_MS).toBe(3_600_000);
+    });
+
+    test('no client audio for 120 s ends the session, and pongs do not count as audio', async () => {
+      const { events, client, hold, upstream } = await openHeldSession();
+      const pong = () => events.onMessage({ data: '{"type":"pong"}' } as MessageEvent<WSMessageReceive>);
+      events.onMessage(second());
+      upstream.deliver({ type: 'Results', is_final: true, channel: { alternatives: [{ transcript: 'kept words' }] } });
+
+      pings(3, pong);
+      expect(upstream.closes).toHaveLength(0);
+      pings(1, pong);
+      expect(upstream.closes).toEqual([{ code: 1000, reason: 'Client requested stop' }]);
+      // Nothing after the limit is forwarded, metered or closed again.
+      const forwarded = upstream.sent.length;
+      events.onMessage(second());
+      pings(1);
+      expect(upstream.sent).toHaveLength(forwarded);
+      expect(upstream.closes).toHaveLength(1);
+
+      upstream.emit('close', { code: 1000 });
+      await tick();
+      await events.onClose();
+      await settle();
+
+      // The transcript, then the bill, then the close: no error frame.
+      expect(client.messages().map((message) => message.type).filter((type) => type !== 'ping'))
+        .toEqual(['ready', 'transcript', 'session_complete']);
+      expect(client.closes).toEqual([{ code: 4002, reason: 'No audio received' }]);
+      expect(charges).toEqual([creditsForCost(computeDeepgramTranscriptionCost(1))]);
+      expect(hold.released).toBe(true);
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+    });
+
+    test('a session that never sends audio ends and gives its hold back', async () => {
+      const { client, hold, upstream } = await openHeldSession();
+
+      pings(4);
+      upstream.emit('close', { code: 1000 });
+      await tick();
+      await settle();
+
+      expect(client.closes).toEqual([{ code: 4002, reason: 'No audio received' }]);
+      expect(charges).toHaveLength(1);
+      expect(hold.released).toBe(true);
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+    });
+
+    test('60 min in total ends the session while audio keeps flowing', async () => {
+      const { events, client, hold, upstream } = await openHeldSession();
+      const speak = () => events.onMessage(second());
+
+      pings(119, speak);
+      expect(upstream.closes).toHaveLength(0);
+      pings(1, speak);
+      expect(upstream.closes).toEqual([{ code: 1000, reason: 'Client requested stop' }]);
+
+      upstream.emit('close', { code: 1000 });
+      await tick();
+      await events.onClose();
+      await settle();
+
+      expect(client.errors()).toEqual([]);
+      expect(client.messagesOfType('session_complete')).toHaveLength(1);
+      expect(client.closes).toEqual([{ code: 4002, reason: 'Maximum session duration reached' }]);
+      expect(charges).toEqual([creditsForCost(computeDeepgramTranscriptionCost(120))]);
+      expect(hold.released).toBe(true);
+    });
+  });
+
   describe('hold renewal', () => {
-    test('a paused session renews its hold once 2 min have passed, and not before', async () => {
+    test('a session that meters slowly renews its hold once 2 min have passed, and not before', async () => {
       const sessionAuth = auth(100);
       const { hold } = await reserveSessionHold(sessionAuth, 1, BLOCK);
       const renewals = countRenewals(hold);
       const { events } = await openTimedSession(hold, sessionAuth);
 
+      // One second of audio each time, so the idle limit does not end it.
       clock.nowMs += 2 * MINUTE - 1;
+      events.onMessage(second());
       clock.tickInterval();
       expect(renewals.count).toBe(0);
 
@@ -503,6 +594,7 @@ describe('session timers (#801)', () => {
       // The renewal restarts the 2 min clock.
       clock.tickInterval();
       clock.nowMs += 2 * MINUTE - 1;
+      events.onMessage(second());
       clock.tickInterval();
       expect(renewals.count).toBe(1);
       clock.nowMs += 1;

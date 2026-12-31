@@ -13,7 +13,6 @@ var tests = new (string Name, Func<Task> Run)[]
     ("cloud STT rows never over-claim a sibling model's languages", TestCloudSttPerModelLanguagesAsync),
     ("every stated languageCount matches the model it describes", TestCloudSttLanguageCountAsync),
     ("a provider whose models differ states languageCount or is a named exception", TestCloudSttLanguageCountCoverageAsync),
-    ("streaming catalog maps every supported provider", TestStreamingCoverageAsync),
     ("post-processing maps shared model catalogs", TestPostProcessingCoverageAsync),
     ("custom endpoints are isolated rows", TestCustomEndpointsAsync),
     ("missing credential never invokes probe", TestMissingCredentialAsync),
@@ -23,6 +22,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("health request cannot carry user content", TestRequestSurfaceAsync),
     ("credential lookup is provider scoped", TestCredentialScopeAsync),
     ("credential change hook is scoped", TestCredentialChangeAsync),
+    ("known key state asks no provider and ties a rejection to the rejected key", TestKnownKeyStateAsync),
+    ("a late pass of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Healthy)),
+    ("a late rejection of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Unauthorized)),
     ("provider metadata probes use fixed content-free requests", TestMetadataProbeRequestsAsync),
     ("provider metadata outcomes are bounded and explicit", TestMetadataProbeOutcomesAsync),
     ("provider metadata folds a vendor 400 through the core grade", TestMetadataProbeRejectedKeyFoldsAsync),
@@ -142,22 +144,18 @@ static Task TestCloudPpRetiredGeminiAsync()
 static Task TestLocalCatalogAsync()
 {
     var rows = Load().Where(x => x.Deployment == ModelDeployment.Local).ToArray();
-    Equal(PortableModelCatalog.All.Count + PortableModelCatalog.All.Count(x => x.SupportsStreaming), rows.Length);
+    // One row per local model: streaming mode is gone, so no model has a second, live row.
+    Equal(PortableModelCatalog.All.Count, rows.Length);
     foreach (var model in PortableModelCatalog.All)
     {
-        var modelRows = rows.Where(x => x.ModelId == model.Id).ToArray();
-        Equal(model.SupportsStreaming ? 2 : 1, modelRows.Length);
-        var row = modelRows.Single(x => x.Surface != ModelSurface.StreamingTranscription);
+        var row = rows.Single(x => x.ModelId == model.Id);
         Equal(model.ApproximateSizeBytes, row.ApproximateSizeBytes);
         Equal(model.RecommendedVramBytes, row.RecommendedVramBytes);
         True(row.Runtime is "whisper.cpp" or "sherpa-onnx" or "llama.cpp");
         Equal(model.IsEnglishOnly, row.IsEnglishOnly);
         True(!row.RequiresCredential);
     }
-    var localLive = rows.Where(x => x.Surface == ModelSurface.StreamingTranscription).ToArray();
-    Equal(3, localLive.Length);
-    True(localLive.Count(x => x.ProviderId == "parakeetLocal") == 2);
-    var nemotron = localLive.Single(x => x.ProviderId == "nemotronLocal");
+    var nemotron = rows.Single(x => x.ModelId.StartsWith("nemotron-", StringComparison.Ordinal));
     Equal(32, nemotron.SupportedLanguages.Count);
     True(nemotron.SupportedLanguages.Contains("en-US") && nemotron.SupportedLanguages.Contains("zh-CN"));
     return Task.CompletedTask;
@@ -208,11 +206,8 @@ static Task TestDictationAsync()
         .GetProperty("languages").GetProperty("codes").EnumerateArray()
         .Select(code => code.GetString()!).ToHashSet();
     Equal(101, union.Count); // Forces tests to use the current provider catalog.
-    // The streaming capability retains the raw provider union, read through FFI.
-    var nativeUnion = Load().Single(model => model.ProviderId == "assemblyai"
-        && model.Surface == ModelSurface.StreamingTranscription).SupportedLanguages;
-    True(union.SetEquals(nativeUnion),
-        "The loaded native AssemblyAI catalog differs from the source catalog; rebuild the native library");
+    // The Universal rows carry the raw provider union, read through FFI, less the three
+    // Dictation-only codes: a stale native library fails here.
     var universalCodes = union.Except(new[] { "xh", "yue", "zu" }).ToHashSet();
     foreach (var modelId in new[] { "universal-3-5-pro", "universal-2" })
     {
@@ -427,24 +422,6 @@ static Task TestCloudSttLanguageCountCoverageAsync()
     return Task.CompletedTask;
 }
 
-static Task TestStreamingCoverageAsync()
-{
-    using var json = OpenCatalog("cloud-stt-catalog.json");
-    using var doc = JsonDocument.Parse(json);
-    var catalogProviders = doc.RootElement.GetProperty("providers").EnumerateArray()
-        .Where(provider => provider.GetProperty("features").GetProperty("streaming").GetBoolean())
-        .Select(provider => provider.GetProperty("sttProvider").GetString()!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    var rows = Load().Where(x => x.Surface == ModelSurface.StreamingTranscription).ToArray();
-    foreach (var provider in catalogProviders.Where(provider =>
-        !provider.Equals("meta", StringComparison.OrdinalIgnoreCase)))
-        True(rows.Any(x => x.ProviderId.Equals(provider, StringComparison.OrdinalIgnoreCase)));
-    foreach (var provider in new[] { "deepgram", "elevenlabs", "openai", "grok", "hyperwhisper" })
-        True(rows.Any(x => x.ProviderId.Equals(provider, StringComparison.OrdinalIgnoreCase)));
-    True(rows.All(x => !x.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase)));
-    True(rows.All(x => x.SupportsStreaming && x.Workload == ModelWorkload.Voice));
-    return Task.CompletedTask;
-}
-
 static Task TestPostProcessingCoverageAsync()
 {
     var rows = Load().Where(x => x.Surface == ModelSurface.PostProcessing && x.Deployment == ModelDeployment.Cloud).ToArray();
@@ -592,6 +569,63 @@ static Task TestCredentialChangeAsync()
     Equal("GroqApiKey", changed);
     Throws<ArgumentException>(() => service.NotifyCredentialChanged(" "));
     return Task.CompletedTask;
+}
+
+static async Task TestKnownKeyStateAsync()
+{
+    const string account = "OpenAIApiKey";
+    var credentials = new FakeCredentials();
+    var probe = new FakeProbe();
+    var service = Service(credentials, probe);
+    var published = 0;
+    service.ReadinessChanged += (_, _) => published++;
+    Equal(ReadinessState.MissingCredential, await service.KnownKeyStateAsync(account));
+    credentials.Set(account, "first");
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Readable = false;
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Readable = true;
+    Equal(0, probe.Requests.Count);
+    Equal(0, published);
+
+    // Only a rejection is a verdict on the key: an outage or a rate limit is not.
+    foreach (var outcome in new[] { ProviderHealthOutcome.Unreachable, ProviderHealthOutcome.RateLimited, ProviderHealthOutcome.Malformed })
+    {
+        probe.Response = new(outcome);
+        await service.CheckAsync(CloudRow());
+        Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    }
+    probe.Response = new(ProviderHealthOutcome.Unauthorized);
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
+    Equal(ReadinessState.MissingCredential, await service.KnownKeyStateAsync("GroqApiKey"));
+    credentials.Set(account, "second");
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Set(account, "first");
+    probe.Response = new(ProviderHealthOutcome.Healthy);
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+}
+
+static async Task TestLateVerdictAsync(ProviderHealthOutcome lateOutcome)
+{
+    const string account = "OpenAIApiKey";
+    var credentials = new FakeCredentials((account, "old"));
+    var release = new TaskCompletionSource();
+    var probe = new FakeProbe { Response = new(lateOutcome), Release = release.Task };
+    var service = Service(credentials, probe);
+    var late = service.CheckAsync(CloudRow()).AsTask();
+    Equal("old", probe.Requests.Single().Credential.Value);
+
+    credentials.Set(account, "new");
+    probe.Response = new(ProviderHealthOutcome.Unauthorized);
+    probe.Release = Task.CompletedTask;
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
+
+    release.SetResult();
+    await late;
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
 }
 
 static async Task TestMetadataProbeRequestsAsync()
@@ -755,6 +789,10 @@ sealed class FakeCredentials(params (string Account, string Value)[] values) : I
 {
     private readonly Dictionary<string, string> _values = values.ToDictionary(x => x.Account, x => x.Value, StringComparer.Ordinal);
     public List<string> Requested { get; } = [];
+    public bool Readable { get; set; } = true;
+    public void Set(string account, string value) => _values[account] = value;
+    public async ValueTask<ProviderCredentialRead> ReadCredentialAsync(string account, CancellationToken cancellationToken = default)
+        => Readable ? new(true, await GetCredentialAsync(account, cancellationToken)) : new(false, null);
     public ValueTask<ProviderCredential?> GetCredentialAsync(string account, CancellationToken cancellationToken = default)
     {
         Requested.Add(account);
@@ -767,13 +805,16 @@ sealed class FakeProbe : IProviderHealthProbe
     public ProviderHealthResponse Response { get; set; } = new(ProviderHealthOutcome.Healthy);
     public Exception? Error { get; set; }
     public bool WaitForCancellation { get; set; }
+    public Task Release { get; set; } = Task.CompletedTask;
     public List<ProviderHealthRequest> Requests { get; } = [];
     public async ValueTask<ProviderHealthResponse> CheckAsync(ProviderHealthRequest request, CancellationToken cancellationToken = default)
     {
         Requests.Add(request);
+        var response = Response;
         if (Error is not null) throw Error;
         if (WaitForCancellation) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-        return Response;
+        await Release;
+        return response;
     }
 }
 

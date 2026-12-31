@@ -23,21 +23,10 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 
 import { moduleMock } from "./module-mock";
 
-moduleMock.module("next/navigation", {
-  namedExports: {
-    usePathname: () => "/en",
-    useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
-    useSearchParams: () => new URLSearchParams(),
-    useParams: () => ({ locale: "en" }),
-    redirect() {},
-    permanentRedirect() {},
-    notFound() {},
-  },
-});
 
 // VARIABLE specifiers: a literal `.tsx` specifier is a TS5097 error under this
 // tsconfig. Same rule the other tests in this folder document.
@@ -121,7 +110,7 @@ async function render(path: string, reduce: boolean | null): Promise<Props[]> {
   reduceMotion = reduce;
   recorded = [];
   renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale: "en",
       messages,
       timeZone: "UTC",

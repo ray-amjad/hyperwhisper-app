@@ -18,11 +18,10 @@ struct OutputSettingsSection: View {
     }
 
     private var outputCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.output.paste.title",
-                    subtitle: "settings.output.paste.subtitle",
                     info: "settings.output.paste.info",
                     isOn: $settingsManager.pasteResultText,
                     standalone: false
@@ -32,7 +31,6 @@ struct OutputSettingsSection: View {
                 SettingsToggleRow(
                     title: "settings.output.removeFillerWords.title",
                     subtitle: "settings.output.removeFillerWords.subtitle",
-                    info: "settings.output.removeFillerWords.info",
                     isOn: $settingsManager.removeFillerWords,
                     standalone: false
                 )
@@ -40,7 +38,6 @@ struct OutputSettingsSection: View {
                 Divider()
                 SettingsToggleRow(
                     title: "settings.output.autocapitalizeInsert.title",
-                    subtitle: "settings.output.autocapitalizeInsert.subtitle",
                     info: "settings.output.autocapitalizeInsert.info",
                     isOn: autocapitalizeInsertBinding,
                     standalone: false
@@ -50,11 +47,10 @@ struct OutputSettingsSection: View {
     }
 
     private var clipboardCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.output.restoreClipboard.title",
-                    subtitle: "settings.output.restoreClipboard.subtitle",
                     info: "settings.output.restoreClipboard.info",
                     isOn: $settingsManager.restoreClipboardAfterPaste,
                     standalone: false
@@ -72,15 +68,15 @@ struct OutputSettingsSection: View {
                                 .monospacedDigit()
                         }
                         .fixedSize()
+                        SettingsInfoSlot(info: nil)
                     }
-                    .padding(10)
+                    .padding(SettingsLayout.rowPadding)
                     .accessibilityLabel("settings.output.restore.accessibility".localized)
                 }
 
                 Divider()
                 SettingsToggleRow(
                     title: "settings.output.hideClipboardHistory.title",
-                    subtitle: "settings.output.hideClipboardHistory.subtitle",
                     info: "settings.output.hideClipboardHistory.info",
                     isOn: $settingsManager.hideFromClipboardHistory,
                     standalone: false

@@ -59,8 +59,8 @@ in this repo.
 | `app/linux` | Linux app (C# / Avalonia / .NET 10) |
 | `app/ios` | iOS app *(work in progress; not built here)* |
 | `hyperwhisper-cloud` | Fly.io edge transcription service |
-| `nextjs` | Marketing & account website (Next.js) |
-| `nextjs/src/content/docs` | Documentation (MDX, served by the Next.js site at /docs) |
+| `nextjs` | Marketing & account website (React Router and Hono on Cloudflare Workers) |
+| `nextjs/src/content/docs` | Documentation (MDX, served by the website at /docs) |
 | `shared-core-rs` | Rust shared core (UniFFI) used by the native apps |
 | `shared-models` | Per-model metadata catalog |
 | `shared-prompts` | Post-processing prompt templates |
@@ -91,8 +91,8 @@ Each app has its own setup; see the per-directory `AGENTS.md` for details.
   Requires the .NET 10 SDK. Run `app/linux/scripts/run-ui-smoke.sh` for the
   headless UI smoke test; see `packaging/linux/README.md` for Debian packaging,
   or download [Linux v1.0.0](https://github.com/ray-amjad/hyperwhisper-app/releases/tag/linux%2Fv1.0.0).
-- **Web** — `npm install && npm run dev` in `nextjs/`. Local builds use
-  `SKIP_ENV_VALIDATION=1 npm run build`.
+- **Web** — `npm ci && npm run dev` in `nextjs/`. Build with `npm run cf:build`.
+  See [Switching over and going back](nextjs/DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).
 
 Building official, signed/notarized releases additionally requires signing
 credentials and a Sentry DSN, injected from CI secrets — these are not needed to

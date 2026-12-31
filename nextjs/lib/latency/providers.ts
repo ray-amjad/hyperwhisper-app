@@ -3,7 +3,7 @@
  * apps read.
  *
  * The source of truth is `shared-app-classification/cloud-stt-catalog.json`.
- * That file sits outside this Next.js app's build root, so it is copied here
+ * That file sits outside this website's build root, so it is copied here
  * rather than imported; `tests/latency-report-validation.test.ts` reads the real
  * catalog as data and fails when this copy drifts from it.
  *

@@ -65,7 +65,6 @@ struct CredentialURLCacheTests {
         "app/macos/hyperwhisper/Managers/LicenseNetworkService.swift",
         "app/macos/hyperwhisper/Managers/HyperWhisperCloudManager.swift",
         "app/macos/hyperwhisper/Managers/CustomPostProcessingManager.swift",
-        "app/macos/hyperwhisper/Managers/AudioRecording/Streaming/StreamingTranscriptionClient.swift",
         "app/macos/hyperwhisper/Managers/Transcription/PostProcessing/AIPostProcessor.swift",
         "app/macos/hyperwhisper/Managers/Transcription/Providers/Cloud/AssemblyAIProvider.swift",
         "app/macos/hyperwhisper/Managers/Transcription/Providers/Cloud/CloudWhisperProvider.swift",

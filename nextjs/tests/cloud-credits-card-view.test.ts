@@ -60,7 +60,7 @@ type BuyCall = [number, CloudCreditsTier];
 
 /**
  * The props of a dashboard's first paint: a licence key present (the buy block,
- * and with it the error region, lives inside `activeLicenseKey && (…)`), no
+ * and with it the error region, lives inside `canTopUp && (…)`), no
  * checkout in flight and nothing refused yet.
  */
 function propsFor(
@@ -68,7 +68,8 @@ function propsFor(
 ): CloudCreditsCardViewProps {
   return {
     totalCredits: 12345,
-    activeLicenseKey: "HW-TEST-0000-1111-2222",
+    locale: "en",
+    canTopUp: true,
     tiers: [
       { amount: 5, creditsLabel: "5,000 credits", minutesLabel: "~50 min" },
       { amount: 10, creditsLabel: "10,000 credits", minutesLabel: "~100 min" },
@@ -177,7 +178,7 @@ test("a refused checkout is announced under the tier buttons", async () => {
   // `error` is a prop — the stateful card's first render can never carry one.
   assert.match(
     markup,
-    /<span[^>]*role="alert"[^>]*>Amount too large<\/span>/,
+    /<p[^>]*role="alert"[^>]*>Amount too large<\/p>/,
   );
 
   // Under the tier buttons, not above them: the region is the last thing in
@@ -193,7 +194,7 @@ test("a refused checkout is announced under the tier buttons", async () => {
 
 test("the card announces nothing before a checkout has failed", async () => {
   // A live region that is present and empty on every page load is an assistive
-  // technology annoyance, and it would also mean the span renders with no
+  // technology annoyance, and it would also mean the alert renders with no
   // message. Safe as a negative only because the test above proves the region
   // exists when there IS an error.
   const markup = await renderView({ error: null });
@@ -205,7 +206,7 @@ test("a card with no licence key paints no buy block and no alert", async () => 
   // There is no button to fail without a key, so the region must not appear —
   // and this is the guard the error region sits inside.
   const markup = await renderView({
-    activeLicenseKey: null,
+    canTopUp: false,
     error: "Amount too large",
   });
 

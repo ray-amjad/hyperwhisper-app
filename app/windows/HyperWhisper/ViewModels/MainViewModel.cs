@@ -23,7 +23,6 @@ using HyperWhisper.Models;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
 using HyperWhisper.Services.LocalApi;
-using HyperWhisper.Services.Streaming;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 using HyperWhisper.ViewModels.Base;
@@ -48,9 +47,10 @@ public partial class MainViewModel : ViewModelBase
     private readonly KeyboardShortcutService _shortcutService;
     private readonly PushToTalkMonitor _pushToTalkMonitor;
     private SmartPasteService? _pasteService;
-    private IStreamingAudioSource? _streamingAudioCapture;
-    private IStreamingTranscriptionClient? _streamingClient;
     private System.Timers.Timer? _durationTimer;
+
+    /// <summary>The live recording's cap; null once it is stopping. Set only on the UI thread.</summary>
+    private volatile RecordingDurationGuard? _durationGuard;
     private CancellationTokenSource? _activeTranscriptionCts;
 
     /// <summary>
@@ -61,29 +61,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private bool _fileTranscriptionActive;
     private bool _toggleShortcutHeld;
-    private bool _isStreamingSession;
-    private bool _isStreamingStarting;
-    private bool _isStoppingStreaming;
-    /// <summary>
-    /// True from the start of a streaming stop until the stop path reads the
-    /// pending fallback text (#1495). In that window a final segment that arrives
-    /// while the stop chord's Shift/Alt/Win keys are still down is queued as
-    /// pending instead of pasted, so the stop path pastes it after its awaited
-    /// wait for the keys to come up.
-    /// </summary>
-    private bool _streamingStopDefersHeldSegments;
     private bool _isStoppingRecording;
-    private bool _streamingStartCancelledByUser;
-    private bool _streamingPastedFinalSegment;
-    private bool _streamingTargetLost;
-    private bool _recordingDurationLimitReached;
-    private bool _streamingDurationLimitReached;
     private bool _isCancellingRecording;
-    private SmartPasteResult _streamingLastPasteResult = SmartPasteResult.Failed;
-    private string _streamingPendingFinalFallbackText = string.Empty;
-    private string? _streamingFailureMessage;
-    private CancellationTokenSource? _streamingStartCts;
-    private int _streamingSessionGeneration;
     private Services.ApplicationContext? _capturedApplicationContext;
     private Mode? _activeRecordingMode;
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
@@ -95,31 +74,6 @@ public partial class MainViewModel : ViewModelBase
     // (1 second is used because recordings shorter than that are unlikely to be useful)
     private DateTime? _lastToggleTime;
     private const int DebounceIntervalMs = 1000;
-    // HARD CEILING and default. Never raised — see EffectiveMaxRecordingDuration.
-    private static readonly TimeSpan MaxRecordingDuration = TimeSpan.FromMinutes(20);
-    private static readonly TimeSpan StreamingConnectionTimeout = TimeSpan.FromSeconds(15);
-
-    /// <summary>
-    /// The cap actually enforced by <see cref="CheckRecordingDurationLimit"/> and
-    /// <see cref="CheckStreamingDurationLimit"/>: the user's / restored
-    /// <c>advanced.maxRecordingDuration</c> setting, and never longer than
-    /// <see cref="MaxRecordingDuration"/>.
-    /// </summary>
-    /// <remarks>
-    /// A backup file may TIGHTEN the runaway guard and can never loosen or disable
-    /// it. Both clamps that guarantee that are elsewhere — the shared core's
-    /// <c>universal_to_windows_settings</c> on the import path and
-    /// <c>SettingsService.MaxRecordingDurationSeconds</c> on every write — so this
-    /// takes the minimum once more only to keep the invariant local and obvious.
-    /// </remarks>
-    private TimeSpan EffectiveMaxRecordingDuration
-    {
-        get
-        {
-            var configured = TimeSpan.FromSeconds(_settingsService.MaxRecordingDurationSeconds);
-            return configured < MaxRecordingDuration ? configured : MaxRecordingDuration;
-        }
-    }
 
     // Event handler delegates stored for proper unsubscription in Cleanup()
     private readonly Action<float> _audioLevelHandler;
@@ -127,7 +81,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly EventHandler<Mode> _modeSelectedHandler;
     private readonly EventHandler<ErrorToastEventArgs> _orchestratorWarningHandler;
 
-    public enum NavigationPage { Home, Modes, Vocabulary, Streaming, ModelLibrary, History, Settings }
+    public enum NavigationPage { Home, Modes, Vocabulary, ModelLibrary, History, Settings }
 
     [ObservableProperty] private NavigationPage _currentPage = NavigationPage.Home;
     [ObservableProperty] private bool _isRecording;
@@ -160,7 +114,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private MicrophoneResolution? _microphoneResolution;
 
     /// <summary>
-    /// Raised on the UI thread just before a recording or a streaming session
+    /// Raised on the UI thread just before a recording
     /// opens the microphone, so the Settings "Test" meter can let go of it first.
     /// </summary>
     public event EventHandler? MicrophoneCaptureStarting;
@@ -174,8 +128,6 @@ public partial class MainViewModel : ViewModelBase
     // Shortcut Conflicts (inline banner instead of transient toast)
     [ObservableProperty] private bool _hasShortcutConflicts;
     [ObservableProperty] private string _shortcutConflictMessage = "";
-    [ObservableProperty] private bool _hasStreamingShortcutConflict;
-    [ObservableProperty] private string _streamingShortcutConflictMessage = "";
 
     // Low Mic Volume Warning (inline banner on Home page)
     [ObservableProperty] private bool _hasLowMicVolume;
@@ -242,8 +194,6 @@ public partial class MainViewModel : ViewModelBase
     private readonly SemaphoreSlim _modelLoadLock = new(1, 1);
 
     public event EventHandler? ShowOverlayRequested;
-    public event EventHandler<string>? ShowStreamingOverlayRequested;
-    public event EventHandler<StreamingConnectionState>? StreamingConnectionStateChanged;
     public event EventHandler? HideOverlayRequested;
     /// <summary>
     /// Hide the overlay once it has held its success/copied state this long,
@@ -553,17 +503,11 @@ public partial class MainViewModel : ViewModelBase
             { "changeMode", _settingsService.ChangeModeShortcut }
         };
 
-        if (_settingsService.StreamingEnabled)
-        {
-            shortcuts["streaming"] = _settingsService.StreamingShortcut;
-        }
-
         _shortcutService.AttachWindowIfNeeded();
         var results = _shortcutService.RegisterShortcuts(shortcuts);
 
         // Check for failures and set inline conflict banner (persistent, not a transient toast)
         var conflictMessages = new List<string>();
-        var streamingConflictMessages = new List<string>();
         foreach (var kvp in results)
         {
             if (kvp.Value.IsFailure)
@@ -574,17 +518,11 @@ public partial class MainViewModel : ViewModelBase
                     shortcuts[kvp.Key]
                 );
                 conflictMessages.Add(userMessage);
-                if (kvp.Key == "streaming")
-                {
-                    streamingConflictMessages.Add(userMessage);
-                }
                 LoggingService.Warn($"Shortcut registration failed for '{kvp.Key}': {kvp.Value.Error}");
             }
         }
         HasShortcutConflicts = conflictMessages.Count > 0;
         ShortcutConflictMessage = string.Join("\n", conflictMessages);
-        HasStreamingShortcutConflict = streamingConflictMessages.Count > 0;
-        StreamingShortcutConflictMessage = string.Join("\n", streamingConflictMessages);
 
         HotkeyText = shortcuts["toggle"].ToDisplayString();
         StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
@@ -729,8 +667,8 @@ public partial class MainViewModel : ViewModelBase
     /// This exists because honouring CopyToClipboard's return value - correct, and
     /// the fix for a "Copied" overlay over text that reached nothing - made the
     /// pre-existing, non-onboarding clipboard failures map to SmartPasteResult
-    /// .Failed, which has an empty arm in the batch switch and no arm at all in the
-    /// streaming one. A wrong overlay became total silence.
+    /// .Failed, which had an empty arm in the batch switch. A wrong overlay became
+    /// total silence.
     ///
     /// The batch switch's Failed arm calls it only when SmartPaste recorded
     /// ClipboardSetFailed (#905): Failed has other origins - empty text, and a
@@ -755,7 +693,7 @@ public partial class MainViewModel : ViewModelBase
     /// The result the batch switch acts on after an auto-paste (#905). A failed
     /// Ctrl+V (KeystrokeFailed) returns Failed but left the text on the clipboard,
     /// so it is shown as CopiedToClipboard. SmartPaste itself keeps returning
-    /// Failed, because streaming keeps a segment for its fallback only on Failed.
+    /// Failed for every other caller.
     /// </summary>
     internal static SmartPasteResult NormalizeAutoPasteResult(SmartPasteResult result, PasteOutcome? outcome) =>
         result == SmartPasteResult.Failed && outcome == PasteOutcome.KeystrokeFailed
@@ -802,7 +740,7 @@ public partial class MainViewModel : ViewModelBase
             : "status.recordingCancelled");
 
     /// <summary>
-    /// The error toast for a failed transcription (issue #1842). Dictation, streaming and
+    /// The error toast for a failed transcription (issue #1842). Dictation and
     /// Transcribe File all build their toast here, so a credential error routes to Settings
     /// the same way on every path: ApiKeyMissing/Unauthorized open the API-keys manager,
     /// CloudAccountRequired opens the HW Cloud page (account key entry, NOT the BYOK
@@ -1225,7 +1163,6 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand] private void NavigateToHome() => CurrentPage = NavigationPage.Home;
     [RelayCommand] private void NavigateToModes() => CurrentPage = NavigationPage.Modes;
     [RelayCommand] private void NavigateToVocabulary() => CurrentPage = NavigationPage.Vocabulary;
-    [RelayCommand] private void NavigateToStreaming() => CurrentPage = NavigationPage.Streaming;
     [RelayCommand] private void NavigateToModelLibrary() => CurrentPage = NavigationPage.ModelLibrary;
     [RelayCommand] private void NavigateToHistory() => CurrentPage = NavigationPage.History;
     [RelayCommand] private void NavigateToSettings() => CurrentPage = NavigationPage.Settings;
@@ -1507,7 +1444,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// True while a dictation the user started is still going: capturing,
-    /// loading a model for it, transcribing it, or streaming.
+    /// loading a model for it, or transcribing it.
     ///
     /// Read by MainWindow before it opens the onboarding window. Raising the
     /// text-delivery gate over a transcription that is already in flight makes
@@ -1515,7 +1452,7 @@ public partial class MainViewModel : ViewModelBase
     /// and shows nothing — the transcript survives only in History.
     /// </summary>
     public bool HasDictationInFlight =>
-        IsRecording || IsTranscribing || IsModelLoading || IsStreamingActive();
+        IsRecording || IsTranscribing || IsModelLoading;
 
     private async Task LoadModelAsync()
     {
@@ -2034,14 +1971,6 @@ public partial class MainViewModel : ViewModelBase
         {
             case "toggle":
                 _transcriptionOrchestrator.PrewarmCloudConnectionIfActive(SelectedMode);
-                if (IsStreamingActive())
-                {
-                    ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                        "Stop streaming before starting a standard recording.",
-                        showSettingsButton: false));
-                    return;
-                }
-
                 if (_hotkeyBlocked || IsTranscribing)
                 {
                     _toggleShortcutHeld = true;
@@ -2068,12 +1997,6 @@ public partial class MainViewModel : ViewModelBase
                 else await StartRecordingAsync();
                 break;
             case "cancel":
-                if (_isStreamingStarting)
-                {
-                    CancelStreamingStart();
-                    return;
-                }
-
                 if (IsRecording || IsTranscribing) await HandleCancelRequest();
                 break;
             case "changeMode":
@@ -2083,31 +2006,6 @@ public partial class MainViewModel : ViewModelBase
                 // is worse than silence.
                 if (CycleMode())
                     ShowModeToastRequested?.Invoke(this, SelectedMode?.Name ?? "Default");
-                break;
-            case "streaming":
-                if (!_settingsService.StreamingEnabled || _hotkeyBlocked || IsTranscribing)
-                    return;
-
-                if (_isStreamingStarting)
-                {
-                    CancelStreamingStart();
-                    return;
-                }
-
-                if (_isStreamingSession)
-                {
-                    await StopStreamingRecordingAsync();
-                }
-                else if (IsRecording)
-                {
-                    ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                        "Stop the current recording before starting streaming.",
-                        showSettingsButton: false));
-                }
-                else
-                {
-                    await StartStreamingRecordingAsync();
-                }
                 break;
         }
     }
@@ -2136,12 +2034,6 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             _transcriptionOrchestrator.PrewarmCloudConnectionIfActive(SelectedMode);
-            if (IsStreamingActive())
-            {
-                _pushToTalkMonitor.ResetToIdle();
-                return;
-            }
-
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (!IsRecording)
             {
@@ -2172,7 +2064,6 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
-            if (_isStreamingStarting) return;
             if (IsRecording) await StopRecordingAndTranscribeAsync();
         }
         catch (Exception ex)
@@ -2189,7 +2080,6 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
-            if (_isStreamingStarting) return;
             if (IsRecording) await CancelRecordingAsync();
         }
         catch (Exception ex)
@@ -2211,15 +2101,6 @@ public partial class MainViewModel : ViewModelBase
         if (OnboardingSession.IsActive)
         {
             LoggingService.Info("StartRecordingAsync: Ignored while the onboarding window is open");
-            return;
-        }
-
-        if (IsStreamingActive())
-        {
-            LoggingService.Warn("StartRecordingAsync: Ignoring standard recording start while streaming is active");
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                "Stop streaming before starting a standard recording.",
-                showSettingsButton: false));
             return;
         }
 
@@ -2301,9 +2182,9 @@ public partial class MainViewModel : ViewModelBase
             LoggingService.Error($"StartRecordingAsync: Recording start failed - {ex.Message}");
             CleanupFailedRecordingStart();
 
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+            ShowErrorToastRequested?.Invoke(this, MicrophoneFailureToast(
                 Loc.S("errors.recordingStartFailed"),
-                showSettingsButton: false));
+                MicrophonePrivacyService.IsBlocked()));
             return;
         }
 
@@ -2313,15 +2194,72 @@ public partial class MainViewModel : ViewModelBase
         _audioEnvironmentState = AudioEnvironmentService.Instance.PrepareForRecording(audioRestoreClaim!);
         ShowOverlayRequested?.Invoke(this, EventArgs.Empty);
         RecordingDuration = TimeSpan.Zero;
-        _recordingDurationLimitReached = false;
+        // The cap is read here, once: changing it in Settings during this recording
+        // applies from the next one, as on macOS.
+        var durationGuard = new RecordingDurationGuard(_settingsService.MaxRecordingDurationSeconds);
+        _durationGuard = durationGuard;
         _durationTimer?.Dispose();
         _durationTimer = new System.Timers.Timer(100);
         _durationTimer.Elapsed += (s, e) =>
         {
-            RecordingDuration = DictationRecorder.Duration;
-            CheckRecordingDurationLimit();
+            // A queued tick can still run after its timer is stopped. Read the duration
+            // first: if the guard is current after that, the duration is this recording's.
+            var elapsed = DictationRecorder.Duration;
+            if (!durationGuard.IsCurrent(_durationGuard))
+            {
+                return;
+            }
+
+            RecordingDuration = elapsed;
+            CheckRecordingDurationLimit(durationGuard, elapsed);
         };
         _durationTimer.Start();
+    }
+
+    /// <summary>
+    /// Run <paramref name="action"/> on the UI dispatcher: posted via BeginInvoke
+    /// from background threads, invoked inline when already on the UI thread (or
+    /// when no dispatcher exists).
+    /// </summary>
+    private static void DispatchToUi(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(action);
+        }
+        else
+        {
+            action();
+        }
+    }
+
+    private void CheckRecordingDurationLimit(RecordingDurationGuard guard, TimeSpan elapsed)
+    {
+        if (!IsRecording || !guard.TryTrip(elapsed, _durationGuard))
+        {
+            return;
+        }
+
+        LoggingService.Warn($"Recording duration limit reached ({guard.LimitSeconds}s); auto-stopping session");
+        SentryService.AddBreadcrumb("recording_duration_limit_reached", "audio.recording");
+
+        // The async helper re-checks recording state once on the UI thread —
+        // the session may have stopped, or a new one started, between this tick and the dispatch.
+        DispatchToUi(() => _ = AutoStopRecordingAfterDurationLimitAsync(guard));
+    }
+
+    private async Task AutoStopRecordingAfterDurationLimitAsync(RecordingDurationGuard guard)
+    {
+        if (!guard.IsCurrent(_durationGuard) || !IsRecording || IsTranscribing)
+        {
+            return;
+        }
+
+        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+            Loc.S("errors.recordingDurationLimit", RecordingDurationLimit.WholeMinutes(guard.LimitSeconds)),
+            showSettingsButton: false));
+        await StopRecordingAndTranscribeAsync();
     }
 
     /// <summary>How many loads a dictation start tries before it gives up (#1609).</summary>
@@ -2440,8 +2378,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// The same guard for a flow that captures no screen OCR text. Streaming used
-    /// to call <c>GatherContext</c> directly and had the same crash.
+    /// The same guard for a flow that captures no screen OCR text.
     /// </summary>
     private void TryCaptureApplicationContext(string stage)
     {
@@ -2552,17 +2489,6 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     public async Task StopRecordingAndTranscribeAsync()
     {
-        if (_isStreamingStarting)
-        {
-            return;
-        }
-
-        if (_isStreamingSession)
-        {
-            await StopStreamingRecordingAsync();
-            return;
-        }
-
         LoggingService.LogPerformanceMarker("TranscriptionFlow", "StopRecordingAndTranscribeAsync invoked");
         var recordingMode = _activeRecordingMode ?? SelectedMode;
         if (recordingMode == null)
@@ -2582,6 +2508,7 @@ public partial class MainViewModel : ViewModelBase
 
         _isStoppingRecording = true;
 
+        _durationGuard = null;
         _durationTimer?.Stop();
         var hangWatch = Stopwatch.StartNew();
         var hangCts = new CancellationTokenSource();
@@ -2704,7 +2631,8 @@ public partial class MainViewModel : ViewModelBase
                     // is the PRIMARY target of the sub-120s sync fast path (the
                     // most latency-sensitive flow), so it must forward the known
                     // duration the same way the file-import call site does.
-                    knownDurationSeconds: RecordingDuration.TotalSeconds);
+                    knownDurationSeconds: RecordingDuration.TotalSeconds,
+                    recordingId: transcript.RecordingId);
             transcriptionCts.Token.ThrowIfCancellationRequested();
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {
@@ -2736,7 +2664,6 @@ public partial class MainViewModel : ViewModelBase
             }
 
             // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
-            // Streaming insert paths are intentionally NOT modified — same MVP boundary as macOS.
             if (SettingsService.Instance.AutocapitalizeInsert)
             {
                 var ctx = TextFieldContextHelper.GetFocusedElementContext();
@@ -2940,7 +2867,7 @@ public partial class MainViewModel : ViewModelBase
     /// Shows the success/copied state <paramref name="pasteResult"/> ends in and
     /// asks the overlay to hide after its hold, without waiting for it (#983).
     /// Returns false when the result shows no end state; the caller hides the
-    /// overlay itself. Shared by the batch and streaming flows.
+    /// overlay itself.
     /// </summary>
     private bool ShowPasteEndState(SmartPasteResult pasteResult)
     {
@@ -3010,12 +2937,6 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     public async Task HandleCancelRequest()
     {
-        if (_isStreamingStarting)
-        {
-            CancelStreamingStart();
-            return;
-        }
-
         // STATE 1: Cancel confirmation is visible
         // Escape dismisses confirmation and resumes recording
         if (ShowingCancelConfirmation)
@@ -3045,12 +2966,6 @@ public partial class MainViewModel : ViewModelBase
         // STATE 3: Not recording - nothing to cancel
         if (!IsRecording)
         {
-            return;
-        }
-
-        if (_isStreamingSession)
-        {
-            await CancelRecordingAsync();
             return;
         }
 
@@ -3101,31 +3016,20 @@ public partial class MainViewModel : ViewModelBase
     /// Actually cancels the recording: stops recorder, cleans up, hides overlay.
     /// Does NOT transcribe the audio - it is discarded.
     /// </summary>
-    private async Task CancelRecordingAsync()
+    private Task CancelRecordingAsync()
     {
         if (_isCancellingRecording)
         {
-            return;
-        }
-
-        if (_isStreamingStarting)
-        {
-            CancelStreamingStart();
-            return;
+            return Task.CompletedTask;
         }
 
         _isCancellingRecording = true;
 
         try
         {
-            if (_isStreamingSession)
-            {
-                await CancelStreamingRecordingAsync();
-                return;
-            }
-
             LoggingService.Debug($"Cancelling recording (duration: {RecordingDuration.TotalSeconds:F1}s)");
 
+            _durationGuard = null;
             _durationTimer?.Stop();
 
             // Stop recording and discard the audio file
@@ -3172,38 +3076,8 @@ public partial class MainViewModel : ViewModelBase
         {
             _isCancellingRecording = false;
         }
-    }
 
-    private async Task CancelStreamingRecordingAsync()
-    {
-        LoggingService.Debug($"Cancelling streaming recording (duration: {RecordingDuration.TotalSeconds:F1}s)");
-
-        _durationTimer?.Stop();
-        _streamingAudioCapture?.Stop();
-        _recorderService.RestoreMicVolume();
-        RestoreAudioEnvironment(immediate: true);
-        ResumeMicrophoneKeepWarm();
-        IsRecording = false;
-
-        try
-        {
-            if (_streamingClient != null)
-            {
-                await _streamingClient.StopAsync();
-            }
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Warn($"CancelStreamingRecordingAsync: Stop failed - {ex.Message}");
-        }
-
-        await CleanupStreamingSessionAsync();
-        HideOverlayRequested?.Invoke(this, EventArgs.Empty);
-        StatusText = CancelledStatusText(cancelledFileTranscription: false);
-        _toggleShortcutHeld = false;
-        _pushToTalkMonitor.Reset();
-        _shortcutService.ResetKeyboardState();
-        _pasteService?.EndRecordingSession();
+        return Task.CompletedTask;
     }
 
     // =========================================================================
@@ -3326,7 +3200,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private void FailEmptyCapture(Transcript transcript, string audioPath, Mode recordingMode)
     {
-        var message = EmptyCaptureMessage;
+        var toast = MicrophoneFailureToast(EmptyCaptureMessage, MicrophonePrivacyService.IsBlocked());
+        var message = toast.Message;
         LoggingService.Warn($"TranscriptionFlow: the input device delivered no audio ({RecordingDuration.TotalSeconds:F2}s); not transcribing");
 
         TryPersistTerminalFailure(transcript, t =>
@@ -3351,9 +3226,23 @@ public partial class MainViewModel : ViewModelBase
                 _audioDeviceSelectionReason));
 
         HideOverlayRequested?.Invoke(this, EventArgs.Empty);
-        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(message, showSettingsButton: false));
+        ShowErrorToastRequested?.Invoke(this, toast);
         StatusText = Loc.S("status.failed", message);
     }
+
+    /// <summary>
+    /// The toast for a microphone that would not open or sent no audio. When the
+    /// Windows privacy page blocks it, say so and offer that page; otherwise the
+    /// failure is something else and <paramref name="otherwise"/> stands. Asked only
+    /// AFTER a failure: the consent store never stops a recording that would work.
+    /// </summary>
+    internal static ErrorToastEventArgs MicrophoneFailureToast(string otherwise, bool blockedByPrivacy) =>
+        blockedByPrivacy
+            ? new ErrorToastEventArgs(
+                Loc.S("onboarding.error.microphone.denied"),
+                showSettingsButton: true,
+                openMicrophonePrivacy: true)
+            : new ErrorToastEventArgs(otherwise, showSettingsButton: false);
 
     /// <summary>
     /// What the user is told when a recording captured no audio (#750). Never
@@ -3396,7 +3285,7 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// The toast for a History row the database refused (#1589): it names the lock when
     /// that was the cause, and says the recording was kept. Null when the row was saved,
-    /// or when there is no audio to keep (streaming, an empty capture): the text was
+    /// or when there is no audio to keep (an empty capture): the text was
     /// still delivered and the row is saved later without a toast that would be untrue.
     /// Internal for HyperWhisper.SmokeTests.
     /// </summary>
@@ -3508,8 +3397,8 @@ public partial class MainViewModel : ViewModelBase
         // even if other Dispose calls throw exceptions
         try
         {
+            _durationGuard = null;
             _durationTimer?.Dispose();
-            await CleanupStreamingSessionAsync();
             _recorderService.RestoreMicVolume();
             await RestoreAudioEnvironmentImmediatelyAsync();
             ResumeMicrophoneKeepWarm();

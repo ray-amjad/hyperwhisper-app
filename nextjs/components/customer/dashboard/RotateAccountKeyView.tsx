@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -40,6 +41,7 @@ export type RotatePhase =
 /** The translated message a refusal shows (keys of `licenseKeysCard`). */
 export type RotateRefusalMessage =
   | "errorStale"
+  | "errorNoReply"
   | "errorUnavailable"
   | "errorRateLimited"
   | "errorGeneric"
@@ -53,7 +55,7 @@ export interface KeyActionRefusal<M> {
 }
 
 /**
- * What a refused rotation leaves on screen, by tRPC error code. Pure, so the
+ * What a refused rotation leaves on screen, by screen API error code. Pure, so the
  * rules are tested directly:
  * - CONFLICT (rotated elsewhere): the panel CLOSES and the key is refetched,
  *   so a second Confirm can never rotate the key the user just installed.
@@ -61,7 +63,10 @@ export interface KeyActionRefusal<M> {
  *   `closed`, the reason, and no button (a retry would only spend the limit).
  * - FORBIDDEN: this session cannot rotate; the email step-up opens.
  * - TOO_MANY_REQUESTS: back to idle with the reason; start again later.
- * - anything else (network, server): the confirmation stays; retry is real.
+ * - no code (the answer never arrived): the server may have replaced the key,
+ *   and the new one is shown only once. Closes, refetches and says how to get
+ *   a working key.
+ * - anything else (server): the confirmation stays; retry is real.
  */
 export function rotateRefusal(
   code: string | undefined,
@@ -76,6 +81,8 @@ export function rotateRefusal(
       return { phase: "verify", message: null, refetch: false };
     case "TOO_MANY_REQUESTS":
       return { phase: "idle", message: "errorRateLimited", refetch: false };
+    case undefined:
+      return { phase: "idle", message: "errorNoReply", refetch: true };
     default:
       return { phase: "confirming", message: "errorGeneric", refetch: false };
   }
@@ -344,9 +351,7 @@ export default function RotateAccountKeyView({
         {notice}
       </p>
       <ErrorReveal className="" open={Boolean(shownError)}>
-        <p className="pt-1.5 text-xs text-rose-300 empty:hidden" role="alert">
-          {shownError}
-        </p>
+        <ErrorMessage className="mt-1.5">{shownError}</ErrorMessage>
       </ErrorReveal>
     </div>
   );

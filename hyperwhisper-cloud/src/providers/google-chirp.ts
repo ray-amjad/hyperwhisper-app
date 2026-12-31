@@ -25,7 +25,7 @@ import {
 } from './gcs-storage';
 import { getGoogleAccessToken, invalidateGoogleAccessToken } from '../lib/google-auth';
 import { resolveProviderLanguage } from './language-codes';
-import { AudioTooLargeError, ProviderUnavailableError } from './types';
+import { AudioTooLargeError, AudioTooLongError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
   classifyProviderHttpError,
@@ -233,6 +233,11 @@ export async function transcribeWithGoogleChirp(
       inlineMaxBytes: INLINE_MAX_BYTES,
       gcsConfigured: false,
     }, context);
+    if (plan.disqualifiedByDuration) {
+      throw new AudioTooLongError(
+        'Google Chirp', audio.byteLength, INLINE_MAX_BYTES, plan.estimatedSeconds, INLINE_AUDIO_MAX_SECONDS,
+      );
+    }
     throw new AudioTooLargeError('Google Chirp', audio.byteLength, INLINE_MAX_BYTES);
   }
 
@@ -826,7 +831,15 @@ async function pollOperation(
     throw await speechHttpError(provider, response, startedAt, context);
   }
 
-  return readSpeech200<BatchOperationResponse>(response, provider, 'batch_poll', startedAt, context);
+  try {
+    return await readSpeech200<BatchOperationResponse>(response, provider, 'batch_poll', startedAt, context);
+  } catch (error) {
+    // A body that went silent is the same blip as a poll that timed out above.
+    // A body that arrived but is unusable still ends the job.
+    if (!(error instanceof ProviderUnavailableError) || error.kind !== 'timeout') throw error;
+    logProviderEvent(provider, 'batch_poll_transient', { kind: error.kind }, context);
+    return { done: false };
+  }
 }
 
 /**

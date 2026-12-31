@@ -1,4 +1,3 @@
-import "server-only";
 
 import { and, desc, eq } from "drizzle-orm";
 
@@ -10,6 +9,16 @@ import {
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
 import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
+import { audioFileTranscription } from "@/src/content/code-posts/audio-file-transcription";
+import { bestAiWritingAssistant } from "@/src/content/code-posts/best-ai-writing-assistant";
+import { cloudProductivityApps } from "@/src/content/code-posts/cloud-productivity-apps";
+import { speechToTextRealTimeStreamingComparison } from "@/src/content/code-posts/speech-to-text-real-time-streaming-comparison";
+import { hyperwhisperVsAquaVoice } from "@/src/content/code-posts/hyperwhisper-vs-aqua-voice";
+import { hyperwhisperVsMacwhisper } from "@/src/content/code-posts/hyperwhisper-vs-macwhisper";
+import { hyperwhisperVsSpeechify } from "@/src/content/code-posts/hyperwhisper-vs-speechify";
+import { hyperwhisperVsTypeless } from "@/src/content/code-posts/hyperwhisper-vs-typeless";
+import { hyperwhisperVsVoibe } from "@/src/content/code-posts/hyperwhisper-vs-voibe";
+import { hyperwhisperVsWillowVoice } from "@/src/content/code-posts/hyperwhisper-vs-willow-voice";
 import { bestDictationPrograms } from "@/src/content/code-posts/best-dictation-programs";
 import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
@@ -35,6 +44,18 @@ import { macVoiceDictationSoftware } from "@/src/content/code-posts/mac-voice-di
 import { medicalDictationSoftwareMac } from "@/src/content/code-posts/medical-dictation-software-mac";
 import { medicalDragonDictationSoftware } from "@/src/content/code-posts/medical-dragon-dictation-software";
 import { offlineSpeechToText } from "@/src/content/code-posts/offline-speech-to-text";
+import { dictationNotWorkingOnMac } from "@/src/content/code-posts/dictation-not-working-on-mac";
+import { howToUseDictationOnAMac } from "@/src/content/code-posts/how-to-use-dictation-on-a-mac";
+import { legalTranscriptionSoftware } from "@/src/content/code-posts/legal-transcription-software";
+import { medicalVoiceRecognition } from "@/src/content/code-posts/medical-voice-recognition";
+import { dictateInGmail } from "@/src/content/code-posts/dictate-in-gmail";
+import { medicalDictationExamples } from "@/src/content/code-posts/medical-dictation-examples";
+import { mostAccurateDictationSoftware } from "@/src/content/code-posts/most-accurate-dictation-software";
+import { depositionTranscription } from "@/src/content/code-posts/deposition-transcription";
+import { codingByVoice } from "@/src/content/code-posts/coding-by-voice";
+import { videoTranscriptionSoftware } from "@/src/content/code-posts/video-transcription-software";
+import { videoAudioTranscription } from "@/src/content/code-posts/video-audio-transcription";
+import { applySeoYear } from "@/src/content/seo-year";
 
 const BLOG_LOCALE = "en";
 
@@ -74,7 +95,7 @@ function normalizeSlug(value: string) {
 }
 
 /**
- * The columns a list, the sitemap or generateStaticParams needs. Neither body
+ * The columns used by the blog index and sitemap. Neither body
  * column is in it: together they are most of the table's bytes (#2989).
  */
 const SUMMARY_COLUMNS = {
@@ -118,55 +139,15 @@ function rowToPost(row: PostRow): BlogPost {
   return { ...rowToSummary(row), html: row.contentHtml };
 }
 
-/**
- * True while `next build` prerenders, false in the server that serves and
- * revalidates the built pages. The same test as src/content/latency.ts; read at
- * call time rather than module load, so both paths can be exercised in one
- * test process.
- */
-function isBuildPrerender(): boolean {
-  return process.env.NEXT_PHASE === "phase-production-build";
-}
-
-/**
- * A database failure is handled the way getLatencyMatrix handles it (#2072):
- *
- *  - During `next build` it is logged and the blog ships with only the code
- *    posts, so a deploy does not depend on Postgres being reachable from the
- *    builder. The first revalidation fills in the stored ones.
- *  - At runtime it propagates. Next caches a returned value as a good render,
- *    so an empty list during a background revalidation would replace the blog
- *    with "No posts yet.", 404 every post and drop them from the sitemap.
- *    Throwing keeps the last good page in the ISR cache.
- *
- * An empty TABLE is not a failure: it lists only the code posts on both. Both
- * the list query and the single-post query go through here.
- */
-async function readStoredRows<Row>(
-  query: () => Promise<Row[]>,
-): Promise<Row[]> {
-  try {
-    return await query();
-  } catch (err) {
-    if (!isBuildPrerender()) throw err;
-    console.error(
-      "[blog] database unreachable while prerendering; shipping only the code posts and letting revalidation fill in the rest:",
-      err,
-    );
-
-    return [];
-  }
-}
-
+// Database failures must propagate. Returning an empty list would replace a
+// good cached page and remove every stored post from the sitemap.
 /** Every stored English post, newest first, without either body column. */
 async function readPostSummaries(): Promise<BlogPostSummary[]> {
-  const rows = await readStoredRows(() =>
-    db
-      .select(SUMMARY_COLUMNS)
-      .from(blogPosts)
-      .where(eq(blogPosts.locale, BLOG_LOCALE))
-      .orderBy(desc(blogPosts.publishedAt)),
-  );
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(blogPosts)
+    .where(eq(blogPosts.locale, BLOG_LOCALE))
+    .orderBy(desc(blogPosts.publishedAt));
 
   return withCodePosts(rows.map(rowToSummary));
 }
@@ -178,6 +159,16 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  * replaces a stored row, so fact-checked copy in git is what the site serves.
  */
 const CODE_POSTS: BlogPost[] = [
+  hyperwhisperVsAquaVoice,
+  hyperwhisperVsMacwhisper,
+  hyperwhisperVsSpeechify,
+  hyperwhisperVsTypeless,
+  hyperwhisperVsVoibe,
+  hyperwhisperVsWillowVoice,
+  bestAiWritingAssistant,
+  cloudProductivityApps,
+  speechToTextRealTimeStreamingComparison,
+  audioFileTranscription,
   aiAppsForIphone,
   bestDictationPrograms,
   bestDictationSoftware,
@@ -204,15 +195,30 @@ const CODE_POSTS: BlogPost[] = [
   medicalDictationSoftwareMac,
   medicalDragonDictationSoftware,
   offlineSpeechToText,
+  dictationNotWorkingOnMac,
+  howToUseDictationOnAMac,
+  legalTranscriptionSoftware,
+  medicalVoiceRecognition,
+  dictateInGmail,
+  medicalDictationExamples,
+  mostAccurateDictationSoftware,
+  depositionTranscription,
+  codingByVoice,
+  videoTranscriptionSoftware,
+  videoAudioTranscription,
 ];
 
 /**
- * Outrank slugs that next.config 308s onto a code post. Drop them from the
+ * Outrank slugs that the Worker redirects onto a code post. Drop them from the
  * index and the sitemap so crawlers never see a URL that only redirects.
  * getBlogPost also refuses them, so a missed redirect cannot serve the old
  * body as a duplicate of the canonical page.
  */
-export const REDIRECTED_BLOG_SLUGS = new Set(["good-dictation-software"]);
+export const REDIRECTED_BLOG_SLUGS = new Set([
+  "good-dictation-software",
+  "dictation-mac-not-working",
+  "medical-voice-recognition-software",
+]);
 
 function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {
   const codeSlugs = new Set(CODE_POSTS.map((post) => post.slug));
@@ -227,9 +233,11 @@ function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {
       slug,
       frontMatter,
     })),
-  ].sort(
-    (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
-  );
+  ]
+    .sort(
+      (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
+    )
+    .map((post) => applySeoYear(post));
 }
 
 export async function getBlogPosts(): Promise<BlogPostSummary[]> {
@@ -243,13 +251,11 @@ export async function getBlogPosts(): Promise<BlogPostSummary[]> {
  * whole-table .find() over normalizeSlug(row.slug) did.
  */
 async function readStoredPost(slug: string): Promise<BlogPost | undefined> {
-  const [row] = await readStoredRows(() =>
-    db
-      .select(POST_COLUMNS)
-      .from(blogPosts)
-      .where(and(eq(blogPosts.locale, BLOG_LOCALE), eq(blogPosts.slug, slug)))
-      .limit(1),
-  );
+  const [row] = await db
+    .select(POST_COLUMNS)
+    .from(blogPosts)
+    .where(and(eq(blogPosts.locale, BLOG_LOCALE), eq(blogPosts.slug, slug)))
+    .limit(1);
 
   return row ? rowToPost(row) : undefined;
 }
@@ -264,10 +270,14 @@ export async function getBlogPost(slug: string): Promise<BlogPost | null> {
     (await readStoredPost(normalizedSlug));
 
   if (!stored) return null;
+  // Fill {{YEAR}} (and leftover 20xx title stamps) at request time so SERP
+  // titles do not go stale on 1 January. HTML only substitutes the token, so
+  // "Updated 9 December 2026" stays a dated fact.
+  const dated = applySeoYear(stored);
   // Sanitise again on read, so a row stored before the webhook sanitised its
   // HTML is covered too (#2009). It runs first, so the lazy-load attributes
   // added below are never stripped.
-  const post = { ...stored, html: sanitizeBlogHtml(stored.html) };
+  const post = { ...dated, html: sanitizeBlogHtml(dated.html) };
 
   // Only the post being shown needs its stored body rewritten (#919, #2112).
   return { ...post, html: scrollableBodyTables(lazyLoadBodyImages(post.html)) };

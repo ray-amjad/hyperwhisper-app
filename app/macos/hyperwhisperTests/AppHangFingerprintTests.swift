@@ -132,10 +132,9 @@ struct AppHangFingerprintTests {
     ///
     /// The most dangerous mutation this file exists to stop, and the reason the
     /// mechanism check is a PARAMETER rather than an `if` wrapped round the
-    /// call. `beforeSend` runs on every event the SDK sends, and six other sites
+    /// call. `beforeSend` runs on every event the SDK sends, and other sites
     /// set a deliberate custom fingerprint — `SentryService.capture(error:)`,
-    /// `AppLogger`, `LocalModelManager`, `HyperWhisperCloudProvider` and
-    /// `StreamingTranscriptionClient` twice. Hoist the check out of
+    /// `AppLogger`, `LocalModelManager` and `HyperWhisperCloudProvider`. Hoist the check out of
     /// `hangGrouping` and every one of those is overwritten on every event they
     /// raise. While the check was an `if` in the closure, nothing in this target
     /// could execute it; now this case does.
@@ -337,7 +336,106 @@ struct AppHangFingerprintTests {
         }
         #expect(grouping?.tags["hang_image"] == "SkyLight")
         #expect(grouping?.tags["hang_symbol"] == "unknown")
-        #expect(grouping?.tags.count == deviceTags.count + 2)
+        // Three hang tags since #3192: hang_image, hang_symbol, hang_kind.
+        #expect(grouping?.tags.count == deviceTags.count + 3)
+    }
+
+    // MARK: - hang_kind (issue #3192)
+
+    /// A REAL HYPERWHISPER-10F STACK is labelled `windowserver_ipc`.
+    ///
+    /// The frames are the main thread of a 10F event as it ships: full dyld
+    /// paths, and every symbol the SDK's `"<redacted>"` placeholder because
+    /// symbolication is off on device (the names in the trailing comments are
+    /// what Sentry's server-side symbolication later showed). No HyperWhisper
+    /// frame below `$main`; the thread waits on WindowServer for the active
+    /// display list during AppKit's display-timing update. An anomaly watcher
+    /// read a burst of these as an app freeze; the tag is what lets it tell.
+    /// The fingerprint and the other two tags must be exactly what they were.
+    @Test func aWindowServerStallIsLabelledWindowServerIPC() {
+        let appKit = "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit"
+        let swiftUI = "/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI"
+        let cf = "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+        let hiToolbox = "/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/HIToolbox"
+        let skyLight = "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight"
+        let kernel = "/usr/lib/system/libsystem_kernel.dylib"
+        let app = "/Applications/HyperWhisper.app/Contents/MacOS/HyperWhisper"
+        let r = "<redacted>"
+        let frames: [(image: String, symbol: String)] = [
+            ("dyld", r),                                   // start
+            (app, r),                                      // main
+            (app, r),                                      // HyperWhisperApp.$main
+            (swiftUI, r), (swiftUI, r), (swiftUI, r),
+            (appKit, r),                                   // NSApplicationMain
+            (appKit, r),                                   // -[NSApplication run]
+            (appKit, r), (appKit, r), (appKit, r), (appKit, r),
+            (hiToolbox, r), (hiToolbox, r), (hiToolbox, r),
+            (cf, r), (cf, r), (cf, r), (cf, r), (cf, r),
+            ("/System/Library/PrivateFrameworks/UpdateCycle.framework/Versions/A/UpdateCycle", r),
+            (appKit, r),                                   // modeScheduling
+            (appKit, r),                                   // +[NSDisplayTiming displayTimingsForActiveScreens]
+            (skyLight, r),                                 // SLSGetActiveDisplayList
+            (skyLight, r),                                 // get_current_display_system_state
+            (kernel, r), (kernel, r), (kernel, r)          // mach_msg ... mach_msg2_trap
+        ]
+
+        let grouping = SentryService.hangGrouping(
+            mechanismType: "AppHang", imagesAndSymbols: frames, existingTags: nil
+        )
+
+        #expect(grouping?.tags["hang_kind"] == "windowserver_ipc")
+        #expect(grouping?.fingerprint == ["{{ default }}", "app_hang", "SkyLight", "unknown"])
+        #expect(grouping?.tags["hang_image"] == "SkyLight")
+        #expect(grouping?.tags["hang_symbol"] == "unknown")
+    }
+
+    /// Every other hang gets `app_or_other` — a hang in SwiftUI, in AppKit
+    /// above SkyLight, in HyperWhisper's own code, or with no surviving frame
+    /// at all. Always present, so the watcher can search either value; a
+    /// missing tag means "not an app hang".
+    @Test func anyOtherHangIsLabelledAppOrOther() {
+        let swiftUIHang: [(image: String, symbol: String)] = [
+            ("/Applications/HyperWhisper.app/Contents/MacOS/HyperWhisper", "<redacted>"),
+            ("/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI", "<redacted>"),
+            ("/usr/lib/system/libsystem_kernel.dylib", "<redacted>")
+        ]
+        let appFrameHang: [(image: String, symbol: String)] = [
+            ("/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit", "<redacted>"),
+            ("/Applications/HyperWhisper.app/Contents/MacOS/HyperWhisper", "<redacted>"),
+            ("/usr/lib/system/libsystem_pthread.dylib", "<redacted>"),
+            ("/usr/lib/system/libsystem_kernel.dylib", "<redacted>")
+        ]
+        // SkyLight ABOVE the blocking frame is not a WindowServer wait: the
+        // thread is stopped in AppKit, which is the innermost non-trap image.
+        let skyLightAboveAppKit: [(image: String, symbol: String)] = [
+            ("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", "<redacted>"),
+            ("/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit", "<redacted>"),
+            ("/usr/lib/system/libsystem_kernel.dylib", "<redacted>")
+        ]
+        let kernelOnly: [(image: String, symbol: String)] = [
+            ("/usr/lib/system/libsystem_kernel.dylib", "mach_msg2_trap")
+        ]
+
+        for frames in [swiftUIHang, appFrameHang, skyLightAboveAppKit, kernelOnly] {
+            let grouping = SentryService.hangGrouping(
+                mechanismType: "AppHang", imagesAndSymbols: frames, existingTags: nil
+            )
+            #expect(grouping?.tags["hang_kind"] == "app_or_other",
+                    "hang in \(grouping?.tags["hang_image"] ?? "nil") must not be labelled windowserver")
+        }
+    }
+
+    /// A non-hang event still gets nothing at all — `hang_kind` included —
+    /// even when its frames end in SkyLight.
+    @Test func aNonHangEventGetsNoHangKind() {
+        let frames: [(image: String, symbol: String)] = [
+            ("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", "<redacted>"),
+            ("/usr/lib/system/libsystem_kernel.dylib", "<redacted>")
+        ]
+        let grouping = SentryService.hangGrouping(
+            mechanismType: "generic", imagesAndSymbols: frames, existingTags: nil
+        )
+        #expect(grouping == nil)
     }
 
     // MARK: - The wiring that cannot be called
@@ -390,6 +488,17 @@ struct AppHangFingerprintTests {
                 "beforeSend must not touch event.fingerprint outside the hang guard; six other sites set a deliberate custom fingerprint and an unguarded write clobbers them all")
         #expect(!elsewhere.contains("event.tags ="),
                 "beforeSend must not assign event.tags outside the hang guard")
+
+        // The #3192 system context: read inside the guard, and only there,
+        // so a non-hang event never carries it.
+        #expect(guarded.contains("Self.hangSystemContext(HangSystemRecorder.shared.snapshot())"),
+                "the hang system context must be built inside the hang guard")
+        #expect(guarded.contains("event.context = Self.mergedHangContext(event.context, adding: system.context)"),
+                "the hang system context must reach the event, merged onto the event's OWN context so the SDK's os/device/app sections survive")
+        #expect(!elsewhere.contains("hangSystemContext"),
+                "the hang system context must not be built for non-hang events")
+        #expect(!elsewhere.contains("event.context"),
+                "beforeSend must not write event.context outside the hang guard")
     }
 }
 

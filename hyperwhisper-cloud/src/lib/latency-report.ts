@@ -34,12 +34,16 @@ const PUBLISHING_FLY_APP = 'hyperwhisper-transcribe';
  * problem at all — an upstream that answered and rejected the input
  * (ProviderInputError). Writing the members out again let the two drift.
  *
+ * `quota_exhausted` is left out: the website's ingest drops a row whose kind it
+ * does not know, and it deploys separately. The route maps it to a kind the
+ * ingest accepts (latencyFailureKind in routes/transcribe-attempts.ts).
+ *
  * Note what is NOT here: our own pre-flight rejections — a missing API key, a
  * size cap, an unsupported container. Those throw before the attempt has made a
  * single network call, and an attempt that never reached the wire is never
  * reported at all. See ProviderAttemptNetwork in providers/utils.ts.
  */
-export type LatencyFailureKind = ProviderUnavailableKind | 'input_rejected';
+export type LatencyFailureKind = Exclude<ProviderUnavailableKind, 'quota_exhausted'> | 'input_rejected';
 
 export interface LatencySample {
   /** Backend provider id, e.g. 'deepgram'. */
@@ -63,8 +67,8 @@ export interface LatencySample {
   audioSeconds: number;
 }
 
-// Clip length comes from estimateAudioSeconds() in providers/utils.ts, for
-// EVERY attempt — successes included, and never from the adapter's
+// Every attempt uses the WAV payload duration when available, falling back
+// to estimateAudioSeconds() in providers/utils.ts, never the adapter's
 // `durationSeconds`. That estimator is content-type aware: the desktop apps
 // upload 16 kHz/16-bit mono WAV (32,000 B/s), so the flat 64 kbps heuristic
 // used for billing would report a 3-second dictation as ~12 seconds and file it
@@ -129,6 +133,15 @@ export function reportLatencySamples(samples: LatencySample[]): void {
   void inFlightReports.track(sendBatch(samples, secret, flyRegion));
 }
 
+// Ingest accepts whole seconds only. Keep rounding unless it would move a
+// clip into the speed page's inclusive 10–30 second bucket.
+function wholeAudioSeconds(seconds: number): number {
+  const rounded = Math.max(0, Math.round(seconds));
+  if (rounded === 10 && seconds < 10) return 9;
+  if (rounded === 30 && seconds > 30) return 31;
+  return rounded;
+}
+
 async function sendBatch(samples: LatencySample[], secret: string, flyRegion: string): Promise<void> {
   const apiBase = licenseApiBaseUrl();
 
@@ -141,7 +154,7 @@ async function sendBatch(samples: LatencySample[], secret: string, flyRegion: st
       ok: sample.ok,
       failureKind: sample.ok ? undefined : (sample.failureKind || 'unknown'),
       attempt: sample.attempt,
-      audioSeconds: Math.max(0, Math.round(sample.audioSeconds)),
+      audioSeconds: wholeAudioSeconds(sample.audioSeconds),
     })),
   };
 

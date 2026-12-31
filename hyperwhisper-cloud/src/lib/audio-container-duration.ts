@@ -14,7 +14,9 @@
 
 import { MAX_COMPRESSED_BYTES_PER_SECOND, MAX_UPLOAD_BYTES_PER_SECOND } from './constants';
 
-export type AudioContainer = 'wav' | 'ogg' | 'flac' | 'mp4' | 'mp3' | 'adts';
+export type AudioContainer = 'wav' | 'ogg' | 'flac' | 'mp4' | 'mp3' | 'adts' | 'webm';
+
+type DurationPurpose = 'reservation' | 'billing';
 
 export interface ContainerDuration {
   container: AudioContainer;
@@ -24,8 +26,11 @@ export interface ContainerDuration {
   maxBytesPerSecond: number;
 }
 
-/** Read the duration of a recognised container, or undefined for anything else (WebM included). */
-export function readAudioContainerDuration(audio: ArrayBuffer): ContainerDuration | undefined {
+/** WebM keeps its size-based reservation. Only billing reads its Opus packets. */
+export function readAudioContainerDuration(
+  audio: ArrayBuffer,
+  purpose: DurationPurpose = 'reservation',
+): ContainerDuration | undefined {
   const bytes = new Uint8Array(audio);
   let container: AudioContainer | undefined;
   let maxBytesPerSecond = MAX_COMPRESSED_BYTES_PER_SECOND;
@@ -34,16 +39,19 @@ export function readAudioContainerDuration(audio: ArrayBuffer): ContainerDuratio
     if (!sniffed) return undefined;
     container = sniffed.container;
     switch (sniffed.container) {
+      case 'webm':
+        if (purpose === 'reservation') return undefined;
+        return { container, durationSeconds: webmOpusSeconds(bytes), maxBytesPerSecond };
       case 'wav':
         maxBytesPerSecond = MAX_UPLOAD_BYTES_PER_SECOND;
-        return { container, durationSeconds: wavDuration(bytes), maxBytesPerSecond };
+        return { container, durationSeconds: wavDuration(bytes, purpose === 'billing' ? 'report' : 'reservation'), maxBytesPerSecond };
       case 'flac':
         maxBytesPerSecond = MAX_UPLOAD_BYTES_PER_SECOND;
         return { container, durationSeconds: flacDuration(bytes, sniffed.start), maxBytesPerSecond };
       case 'ogg':
-        return { container, durationSeconds: oggDuration(bytes), maxBytesPerSecond };
+        return { container, durationSeconds: oggDuration(bytes, purpose), maxBytesPerSecond };
       case 'mp4':
-        return { container, durationSeconds: mp4Duration(bytes), maxBytesPerSecond };
+        return { container, durationSeconds: mp4Duration(bytes, purpose), maxBytesPerSecond };
       case 'mp3':
         return { container, durationSeconds: frameWalkDuration(bytes, sniffed.start, mpegFrame), maxBytesPerSecond };
       case 'adts':
@@ -51,7 +59,7 @@ export function readAudioContainerDuration(audio: ArrayBuffer): ContainerDuratio
     }
   } catch {
     // A parser bug or a hostile layout must never fail the request: the caller
-    // falls back to its low-bitrate reservation.
+    // falls back to its own byte-rate estimate.
     return container ? { container, durationSeconds: undefined, maxBytesPerSecond } : undefined;
   }
 }
@@ -103,10 +111,15 @@ function skipId3v2(b: Uint8Array, p: number): number {
 
 const MP4_TOP_LEVEL_TYPES = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide']);
 
-function sniff(b: Uint8Array): { container: AudioContainer; start: number } | undefined {
+function isWav(b: Uint8Array): boolean {
   const head = ascii(b, 0, 4);
-  if ((head === 'RIFF' || head === 'RF64') && ascii(b, 8, 4) === 'WAVE') return { container: 'wav', start: 0 };
-  if (head === 'OggS') return { container: 'ogg', start: 0 };
+  return (head === 'RIFF' || head === 'RF64') && ascii(b, 8, 4) === 'WAVE';
+}
+
+function sniff(b: Uint8Array): { container: AudioContainer; start: number } | undefined {
+  if (u32be(b, 0) === 0x1A45DFA3) return { container: 'webm', start: 0 };
+  if (isWav(b)) return { container: 'wav', start: 0 };
+  if (ascii(b, 0, 4) === 'OggS') return { container: 'ogg', start: 0 };
   if (MP4_TOP_LEVEL_TYPES.has(ascii(b, 4, 4)) && u32be(b, 0) >= 8) return { container: 'mp4', start: 0 };
 
   // FLAC, MP3 and ADTS may all sit behind an ID3v2 tag.
@@ -124,7 +137,7 @@ function sniff(b: Uint8Array): { container: AudioContainer; start: number } | un
 
 // ---------------------------------------------------------------------------
 // WAV: the bytes after the `data` header divided by the format's byte rate.
-// Every byte after the header counts as audio (covers streaming writers that
+// Reservations count every byte after the header as audio (covers streaming writers that
 // leave the size at 0 or 0xFFFFFFFF, and a declared size smaller than the
 // payload); trailing metadata chunks are small, so this only over-reserves.
 
@@ -139,10 +152,15 @@ const UNCOMPRESSED_WAVE_FORMATS = new Set([
   WAVE_FORMAT_PCM, WAVE_FORMAT_IEEE_FLOAT, WAVE_FORMAT_ALAW, WAVE_FORMAT_MULAW, WAVE_FORMAT_EXTENSIBLE,
 ]);
 
-function wavDuration(b: Uint8Array): number | undefined {
+/** For reporting only. Holds must keep their conservative byte-rate cap. */
+export function reportedWavSeconds(audio: ArrayBuffer): number | undefined {
+  const bytes = new Uint8Array(audio);
+  return isWav(bytes) ? wavDuration(bytes, 'report') : undefined;
+}
+
+function wavDuration(b: Uint8Array, purpose: 'reservation' | 'report'): number | undefined {
   let offset = 12;
   let byteRate: number | undefined;
-  let dataStart: number | undefined;
   // Each chunk advances at least 8 bytes, so this walk is linear.
   while (offset + 8 <= b.length) {
     const id = u32be(b, offset);
@@ -161,14 +179,14 @@ function wavDuration(b: Uint8Array): number | undefined {
       const frameBytes = channels * Math.ceil(bitsPerSample / 8);
       if (frameBytes > 0 && sampleRate > 0) byteRate = sampleRate * frameBytes;
     } else if (id === DATA_CHUNK) {
-      dataStart = body;
-      break;
+      if (byteRate === undefined) return undefined;
+      const audioBytes = b.length - body;
+      if (purpose === 'report') return Math.min(size || audioBytes, audioBytes) / byteRate;
+      return audioBytes / Math.min(byteRate, MAX_UPLOAD_BYTES_PER_SECOND);
     }
     offset = body + size + (size & 1);
   }
-  if (byteRate === undefined || dataStart === undefined) return undefined;
-  const audioBytes = Math.max(0, b.length - dataStart);
-  return audioBytes / Math.min(byteRate, MAX_UPLOAD_BYTES_PER_SECOND);
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +235,66 @@ export function opusPacketSamples(toc: number, second: number | undefined): numb
   return samples <= OPUS_MAX_PACKET_SAMPLES ? samples : 0;
 }
 
-function oggDuration(b: Uint8Array): number | undefined {
+// WebM billing only. Count Opus packets instead of trusting a declared Duration.
+// Accept a single Opus track with one packet per block. Unsupported layouts
+// (including lacing) and truncated elements fall back to the byte estimate.
+function webmOpusSeconds(b: Uint8Array): number | undefined {
+  // A variable-length integer starts with width - 1 zero bits in its first byte.
+  const vintWidth = (byte: number) => Math.clz32(byte) - 24 + 1;
+  const SEGMENT = 0x18538067;
+  const TRACKS = 0x1654AE6B;
+  const TRACK_ENTRY = 0xAE;
+  const CLUSTER = 0x1F43B675;
+  const BLOCK_GROUP = 0xA0;
+  let samples = 0;
+  let opus = false;
+  let tracks = 0;
+  // EBML variable-length integers keep the marker bit for IDs and drop it
+  // for sizes. Fixed nesting below bounds the walk even on malformed data.
+  function walk(start: number, end: number, parent: number): boolean {
+    let pos = start;
+    while (pos < end) {
+      const idWidth = vintWidth(b[pos]);
+      if (idWidth > 4 || pos + idWidth >= end) return false;
+      let id = 0;
+      for (let i = 0; i < idWidth; i++) id = id * 256 + b[pos++];
+      const width = vintWidth(b[pos]);
+      if (width > 8 || pos + width > end) return false;
+      let size = b[pos++] & (0xff >> width);
+      for (let i = 1; i < width; i++) size = size * 256 + b[pos++];
+      const unknownSize = size === 2 ** (7 * width) - 1;
+      const next = unknownSize && (id === SEGMENT || id === CLUSTER) ? end : pos + size;
+      if (next > end) return false;
+
+      if ((parent === 0 && id === SEGMENT)
+        || (parent === SEGMENT && (id === TRACKS || id === CLUSTER))
+        || (parent === TRACKS && id === TRACK_ENTRY)
+        || (parent === CLUSTER && id === BLOCK_GROUP)) {
+        if (id === TRACK_ENTRY && ++tracks > 1) return false;
+        if (!walk(pos, next, id)) return false;
+      } else if (parent === TRACK_ENTRY && id === 0x86) {
+        opus = size === 6 && ascii(b, pos, 6) === 'A_OPUS';
+      } else if ((parent === CLUSTER && id === 0xA3) || (parent === BLOCK_GROUP && id === 0xA1)) {
+        // SimpleBlock / Block: track number, signed timecode, flags, packet.
+        const trackWidth = vintWidth(b[pos]);
+        if (trackWidth > 8) return false;
+        const flags = pos + trackWidth + 2;
+        if (flags + 1 >= next || (b[flags] & 6) !== 0) return false;
+        const count = opusPacketSamples(b[flags + 1], flags + 2 < next ? b[flags + 2] : undefined);
+        if (!count) return false;
+        samples += count;
+      } else if (parent === CLUSTER && id === CLUSTER) {
+        // A second cluster inside an unknown-sized cluster would be skipped.
+        return false;
+      }
+      pos = next;
+    }
+    return true;
+  }
+  return walk(0, b.length, 0) && opus && samples > 0 ? samples / 48_000 : undefined;
+}
+
+function oggDuration(b: Uint8Array, purpose: DurationPurpose): number | undefined {
   const active = new Map<number, OggStream>();
   let totalSeconds = 0;
   let sawAudio = false;
@@ -237,7 +314,10 @@ function oggDuration(b: Uint8Array): number | undefined {
       sawAudio = true;
       const granuleSamples = Math.max(0, stream.lastGranule);
       const packetSamples = stream.vorbisAudioPackets * (stream.longBlock / 2);
-      totalSeconds += Math.max(granuleSamples, packetSamples) / stream.sampleRate;
+      // The long-block upper bound is only safe for a hold. For the bill
+      // use the actual sample position, or fall back if it is unavailable.
+      if (purpose === 'billing' && (granuleSamples === 0 || granuleSamples > packetSamples)) unknown = true;
+      totalSeconds += (purpose === 'billing' ? granuleSamples : Math.max(granuleSamples, packetSamples)) / stream.sampleRate;
     } else if (stream.codec === 'other' || (stream.codec === undefined && stream.packets > 0)) {
       unknown = true;
     }
@@ -655,7 +735,7 @@ function findEsds(b: Uint8Array, start: number, end: number): Mp4Box | undefined
  * Seconds of a sound track: null when the track is not sound, undefined when
  * it is sound that cannot be measured (any codec but AAC, or no tables).
  */
-function soundTrackSeconds(b: Uint8Array, trak: Mp4Box): number | null | undefined {
+function soundTrackSeconds(b: Uint8Array, trak: Mp4Box, purpose: DurationPurpose): number | null | undefined {
   const mdia = mp4Child(b, trak, BOX.mdia);
   if (!mdia) return null;
   const hdlr = mp4Child(b, mdia, BOX.hdlr);
@@ -697,15 +777,24 @@ function soundTrackSeconds(b: Uint8Array, trak: Mp4Box): number | null | undefin
     }
   }
   const stsz = mp4Child(b, stbl, BOX.stsz) ?? mp4Child(b, stbl, BOX.stz2);
-  if (stsz) sampleCount = Math.max(sampleCount, u32be(b, stsz.body + 8));
+  if (stsz) {
+    const sizeCount = u32be(b, stsz.body + 8);
+    if (purpose === 'billing' && stts && sampleCount !== sizeCount) return undefined;
+    sampleCount = Math.max(sampleCount, sizeCount);
+  }
 
   const frameSeconds = (sampleCount * 1024) / sampleRate;
   const tableSeconds = timescale > 0 ? sttsTicks / timescale : 0;
+  // A corrupt time table can claim hours for a handful of AAC frames.
+  // Never bill that upper bound, or more access units than uploaded bytes.
+  if (purpose === 'billing') {
+    return sampleCount > 0 && sampleCount <= b.length ? frameSeconds : undefined;
+  }
   const seconds = Math.max(frameSeconds, tableSeconds);
   return seconds > 0 ? seconds : undefined;
 }
 
-function mp4Duration(b: Uint8Array): number | undefined {
+function mp4Duration(b: Uint8Array, purpose: DurationPurpose): number | undefined {
   let longest: number | undefined;
   let sawMoov = false;
   for (const box of mp4Children(b, 0, b.length)) {
@@ -715,7 +804,7 @@ function mp4Duration(b: Uint8Array): number | undefined {
     for (const child of mp4Children(b, box.body, box.end)) {
       if (child.type === BOX.mvex) return undefined;
       if (child.type !== BOX.trak) continue;
-      const seconds = soundTrackSeconds(b, child);
+      const seconds = soundTrackSeconds(b, child, purpose);
       if (seconds === null) continue;
       // A sound track this cannot measure might be the one that is played.
       if (seconds === undefined) return undefined;

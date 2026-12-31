@@ -96,6 +96,24 @@ describe('buildTranscriptionConfig — TRAP 2 (the mutual exclusion)', () => {
     expect(buildTranscriptionConfig('en', []).language_codes).toEqual(['en']);
     expect(buildTranscriptionConfig('en-US', []).language_codes).toEqual(['en-US']);
   });
+
+  test('a language that is not a code is left out, so Google detects it (#3107)', () => {
+    for (const language of ['en US', 'English (US)', 'English', 'multi', '  ', 'en-', '-en', 'en-US-extra']) {
+      expect(buildTranscriptionConfig(language, ['HyperWhisper'])).toEqual({ custom_vocabulary: ['HyperWhisper'] });
+    }
+  });
+
+  test('every tag shape the pickers and saved modes send still reaches Google', () => {
+    const sent: Record<string, string> = {
+      jw: 'jw', yue: 'yue', zz: 'zz', 'zh-TW': 'zh-TW', 'zh-Hant': 'zh-Hant',
+      'cmn-Hans-CN': 'cmn-Hans-CN', 'es-419': 'es-419',
+      // Same tag, spelled the BCP-47 way.
+      EN: 'en', pt_BR: 'pt-BR', ' en-US ': 'en-US',
+    };
+    for (const [language, code] of Object.entries(sent)) {
+      expect(buildTranscriptionConfig(language, []).language_codes).toEqual([code]);
+    }
+  });
 });
 
 describe('toVocabularyTerms', () => {
@@ -121,6 +139,15 @@ describe('toVocabularyTerms', () => {
 });
 
 describe('transcribeWithGeminiTranscribe — request shape', () => {
+  test('a free-text language is dropped from the request and logged once (#3107)', async () => {
+    const captured = captureJsonRequest();
+    const event = await captureProviderEvent('provider.language_unmappable', () =>
+      transcribeWithGeminiTranscribe(audio(), 'audio/mp3', 'English (US)'));
+
+    expect(captured.body?.generation_config).toBeUndefined();
+    expect(event).toMatchObject({ requested: 'English (US)', reason: 'no_locale', fallback: 'auto_detect' });
+  });
+
   test('posts to /v1beta/interactions with the pinned Api-Revision header', async () => {
     const captured = captureJsonRequest();
     await transcribeWithGeminiTranscribe(audio(), 'audio/mp3');

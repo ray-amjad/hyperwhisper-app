@@ -13,7 +13,7 @@
 //
 // The rule is registered once for the TYPE, so it covers every dropdown in the
 // process rather than the twelve in the mode editor: the Settings pages
-// (Streaming, Shortcuts, Sound), the History page and the custom-endpoint window
+// (Shortcuts, Sound), the History page and the custom-endpoint window
 // have the same trap, and all of them are inside ScrollViewers too.
 
 using System.Windows;

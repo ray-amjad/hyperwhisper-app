@@ -124,7 +124,6 @@ public partial class SettingsService
         public string? ToggleShortcut { get; set; }
         public string? CancelShortcut { get; set; }
         public string? ChangeModeShortcut { get; set; }
-        public string? StreamingShortcut { get; set; }
         public PushToTalkSettings? PushToTalk { get; set; }
         public string? RecordingsFolder { get; set; }
         public bool? StoreAsM4A { get; set; }
@@ -173,13 +172,9 @@ public partial class SettingsService
         public bool? KeepMicrophoneWarm { get; set; }
         public string? MediaControlMode { get; set; }
 
-        // Streaming transcription settings
-        public bool? StreamingEnabled { get; set; }
-        public string? StreamingProvider { get; set; }
-        public string? StreamingLanguage { get; set; }
-        public string? StreamingDeepgramModel { get; set; }
-        public string? StreamingCloudTier { get; set; }
-        public bool? StreamingFastFormatting { get; set; }
+        // The streaming (live transcription) settings were removed with the
+        // feature. SettingsData has no property for them, so they are dropped on
+        // read; see RetiredStreamingKeys for how they leave the files.
 
         // Recording overlay position (screen ratios)
         public double? RecordingOverlayXRatio { get; set; }
@@ -203,7 +198,7 @@ public partial class SettingsService
         public int? TypingSpeedWPM { get; set; }
 
         // Recording safety cap, in SECONDS. Read through
-        // MaxRecordingDurationSeconds, which clamps it to (0, 20 min]. The name
+        // MaxRecordingDurationSeconds, which clamps it to (0, 1 hour]. The name
         // has no unit suffix because it is also the universal backup key
         // (advanced.maxRecordingDuration) and the WINDOWS_ADVANCED_PAIRS native
         // name; the property is where the unit is stated.
@@ -322,26 +317,24 @@ public partial class SettingsService
     // =========================================================================
 
     /// <summary>
-    /// Hard ceiling on a single recording or streaming session, in SECONDS.
-    /// Default and MAXIMUM: 1200 (20 minutes). Consumed by
-    /// <c>MainViewModel.EffectiveMaxRecordingDuration</c>.
+    /// How long one live recording may run, in SECONDS, before it is stopped and
+    /// transcribed. Default 20 minutes, never more than 1 hour, never off
+    /// (<see cref="RecordingDurationLimit"/>). Settings -> Storage -> "Max recording
+    /// duration"; read once per recording, by <c>MainViewModel.StartRecordingAsync</c>.
     /// </summary>
     /// <remarks>
-    /// The setter CLAMPS to [1, <see cref="MaxRecordingDurationCeilingSeconds"/>].
-    /// A restored backup — or a hand-edited settings.json — may only TIGHTEN the
-    /// runaway guard, never loosen or disable it. The shared core applies the same
-    /// ceiling on the import path (<c>universal_to_windows_settings</c>), where it
+    /// Both the getter and the setter CLAMP, so a restored backup or a hand-edited
+    /// settings.json cannot loosen or disable the runaway guard. The shared core applies
+    /// the same ceiling on the import path (<c>universal_to_windows_settings</c>), where it
     /// additionally reads macOS's <c>0</c> ("no limit") and <c>300</c> (its old
     /// never-exposed default) as "unset" so neither silently rewrites the cap.
-    /// This second clamp is what makes the ceiling hold for every writer, not just
-    /// the backup path.
     /// </remarks>
     public int MaxRecordingDurationSeconds
     {
-        get => Clamp(_settings.MaxRecordingDuration ?? MaxRecordingDurationCeilingSeconds);
+        get => RecordingDurationLimit.Clamp(_settings.MaxRecordingDuration ?? RecordingDurationLimit.DefaultSeconds);
         set
         {
-            var clamped = Clamp(value);
+            var clamped = RecordingDurationLimit.Clamp(value);
             if (MaxRecordingDurationSeconds != clamped)
             {
                 _settings.MaxRecordingDuration = clamped;
@@ -351,19 +344,6 @@ public partial class SettingsService
             }
         }
     }
-
-    /// <summary>
-    /// The 20-minute runaway-recording ceiling, in seconds. Mirrors
-    /// <c>MainViewModel.MaxRecordingDuration = TimeSpan.FromMinutes(20)</c> and the
-    /// shared core's <c>WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS</c>.
-    /// </summary>
-    public const int MaxRecordingDurationCeilingSeconds = 20 * 60;
-
-    private static int Clamp(int seconds) =>
-        seconds < 1 ? MaxRecordingDurationCeilingSeconds
-        : seconds > MaxRecordingDurationCeilingSeconds ? MaxRecordingDurationCeilingSeconds
-        : seconds;
-
 
     // =========================================================================
     // BACKUP SNAPSHOT
@@ -405,11 +385,6 @@ public partial class SettingsService
     /// preserved JSON, not settings; each has its own merge point, and putting
     /// them through the pairs tables would re-emit them at the wrong path.
     /// </para>
-    /// <para>
-    /// <c>StreamingShortcut</c> is a <see cref="KeyboardShortcut"/>, not a scalar,
-    /// so it crosses as its persisted-string form; <c>FromPersistedString</c>
-    /// stays on the import side.
-    /// </para>
     /// </remarks>
     public string BuildBackupSettingsSnapshot()
     {
@@ -435,20 +410,12 @@ public partial class SettingsService
             ["StoreAsM4A"] = StoreAsM4A,
             ["KeepAudioFiles"] = KeepAudioFiles,
 
-            // streaming — seven separately-named native properties
-            ["StreamingEnabled"] = StreamingEnabled,
-            ["StreamingProvider"] = StreamingProvider,
-            ["StreamingLanguage"] = StreamingLanguage,
-            ["StreamingDeepgramModel"] = StreamingDeepgramModel,
-            // The clamping GETTER, not the raw SettingsData field: unset reads as
-            // deepgramNova3, so an export never carries a null tier.
-            ["StreamingCloudTier"] = StreamingCloudTier,
-            ["StreamingFastFormatting"] = StreamingFastFormatting,
-            ["StreamingShortcut"] = StreamingShortcut.ToPersistedString(),
+            // streaming — none. The feature was removed, so a new backup carries
+            // no streaming block and an old backup's block is ignored on import.
 
             // advanced
             ["TypingSpeedWPM"] = TypingSpeedWPM,
-            // Seconds, already clamped to the 20-minute ceiling by the property.
+            // Seconds, already clamped to the 1-hour ceiling by the property.
             ["MaxRecordingDuration"] = MaxRecordingDurationSeconds,
         };
 
@@ -496,6 +463,7 @@ public partial class SettingsService
 
                 LoggingService.Info($"SettingsService: Loaded settings ({loaded.Source}) from {SentryService.RedactUserIdentifiers(SettingsFolder)}");
                 ApplyDefaults();
+                LogRetiredStreamingKeys(loaded.NativeJson);
 
                 // A damaged settings.json keeps its bytes next to it before anything
                 // (the restore below, or a later Save()) replaces it.
@@ -519,6 +487,58 @@ public partial class SettingsService
                 // defaults. Nothing is written here, so no file is lost.
                 LoggingService.Warn($"SettingsService: Failed to load settings: {SentryService.RedactUserIdentifiers(ex.Message)}");
             }
+        }
+    }
+
+    /// <summary>
+    /// The settings.json keys of the removed streaming mode (live transcription).
+    /// SettingsData has no property for them, so they are dropped the moment a file
+    /// is read and nothing registers the streaming hotkey (Ctrl+Shift+Space by
+    /// default) again. The next <see cref="Save"/> writes settings.json and
+    /// settings.v2.json without them. Load deliberately does not save on its own:
+    /// a first launch never rewrites settings.json (the rollback copy), as with
+    /// the Deepgram model migration in <c>ApplyDefaults</c>.
+    /// </summary>
+    internal static readonly string[] RetiredStreamingKeys =
+    [
+        "StreamingShortcut",
+        "StreamingEnabled",
+        "StreamingProvider",
+        "StreamingLanguage",
+        "StreamingDeepgramModel",
+        "StreamingCloudTier",
+        "StreamingFastFormatting",
+    ];
+
+    /// <summary>
+    /// The <see cref="RetiredStreamingKeys"/> present in <paramref name="nativeJson"/>
+    /// (the native settings the shared core loaded), in that order. Empty for null,
+    /// unreadable JSON or a file that holds none of them.
+    /// </summary>
+    internal static IReadOnlyList<string> RetiredStreamingKeysIn(string? nativeJson)
+    {
+        if (string.IsNullOrWhiteSpace(nativeJson))
+            return [];
+
+        try
+        {
+            return JsonNode.Parse(nativeJson) is JsonObject native
+                ? RetiredStreamingKeys.Where(native.ContainsKey).ToList()
+                : [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static void LogRetiredStreamingKeys(string? nativeJson)
+    {
+        var retired = RetiredStreamingKeysIn(nativeJson);
+        if (retired.Count > 0)
+        {
+            LoggingService.Info(
+                $"SettingsService: Dropped the retired streaming settings ({string.Join(", ", retired)}); the next save removes them from disk");
         }
     }
 
@@ -704,7 +724,8 @@ public partial class SettingsService
     /// <summary>
     /// <see cref="Save"/>, reporting whether settings.json was written. Every setter
     /// ignores the answer (a failed save is logged and the in-memory value stands);
-    /// <see cref="RestoreImportSnapshot"/> needs it to tell its caller the truth.
+    /// <see cref="RestoreImportSnapshot"/> and <see cref="SaveImportedCustomEndpoints"/>
+    /// need it to tell their caller the truth.
     /// </summary>
     private bool TrySave()
     {

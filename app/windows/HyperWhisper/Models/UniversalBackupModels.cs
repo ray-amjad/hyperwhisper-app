@@ -182,6 +182,12 @@ public class UniversalAdvancedSettings
     public Dictionary<string, JsonElement>? Additional { get; set; }
 }
 
+/// <summary>
+/// DEPRECATED: the <c>settings.streaming</c> block of backups written before
+/// streaming mode was removed. Kept declared so an old backup still deserializes
+/// and its keys are recognised (never routed to the unknown-key store). Import
+/// ignores it and export never writes it.
+/// </summary>
 public class UniversalStreamingSettings
 {
     [JsonPropertyName("enabled")]
@@ -500,6 +506,9 @@ public class WindowsSettingsExtensions
     [JsonPropertyName("changeModeShortcut")]
     public string? ChangeModeShortcut { get; set; }
 
+    // DEPRECATED: the six streaming keys below are read from backups written
+    // before streaming mode was removed, and ignored. Export never sets them, so
+    // WhenWritingNull leaves them out of a new backup.
     [JsonPropertyName("streamingShortcut")]
     public string? StreamingShortcut { get; set; }
 

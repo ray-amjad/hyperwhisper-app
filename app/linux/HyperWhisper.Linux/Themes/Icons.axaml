@@ -26,7 +26,7 @@
   <StreamGeometry x:Key="HwIconExport">M12 3l4.5 4.5-1.3 1.3L13 6.6V15h-2V6.6L8.8 8.8 7.5 7.5zM4.5 16h2v3.2h11V16h2v5H4.5z</StreamGeometry>
   <StreamGeometry x:Key="HwIconRefresh">M12 4a8 8 0 0 1 7.5 5.2l-1.9.7A6 6 0 0 0 6.4 11H9l-3.5 4L2 11h2.4A8 8 0 0 1 12 4zm7.6 7L22 15h-2.4A8 8 0 0 1 4.5 14.8l1.9-.7A6 6 0 0 0 17.6 13H15z</StreamGeometry>
 
-  <!-- Glyphs the Model Library, Vocabulary, Modes and Streaming pages draw. Windows reaches
+  <!-- Glyphs the Model Library, Vocabulary and Modes pages draw. Windows reaches
        these through Segoe MDL2 Assets, which no Linux desktop ships, so each one is a path on
        the same 24x24 box as the navigation glyphs above. -->
   <StreamGeometry x:Key="HwIconLock">M12 2a5 5 0 0 0-5 5v3H5.5v11h13V10H17V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3zm0 10a1.8 1.8 0 0 1 1 3.3V19h-2v-1.7A1.8 1.8 0 0 1 12 14z</StreamGeometry>
@@ -99,7 +99,7 @@
        downward nudges on the Path elements in MainWindow.axaml rather than a plain centre.
 
        These four keys are Home-only on purpose. HwIconStreaming (the condenser mic) and
-       HwIconKeyboard (the compact one) are still used by the sidebar tile, the Shortcuts page
+       HwIconKeyboard (the compact one) are still used by the Mode editor, the Shortcuts page
        and the model-library row glyph, where a 14px render needs the simpler shape, so the
        detailed Home variants are separate keys instead of edits in place. -->
 
@@ -153,9 +153,6 @@
     <GradientStop Color="#49A5FF" Offset="0"/><GradientStop Color="#236DFF" Offset="1"/>
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="HwTileModelsBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-    <GradientStop Color="#8A7CFF" Offset="0"/><GradientStop Color="#5B4BDB" Offset="1"/>
-  </LinearGradientBrush>
-  <LinearGradientBrush x:Key="HwTileStreamingBrush" StartPoint="0%,0%" EndPoint="100%,100%">
     <GradientStop Color="#8A7CFF" Offset="0"/><GradientStop Color="#5B4BDB" Offset="1"/>
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="HwTileHistoryBrush" StartPoint="0%,0%" EndPoint="100%,100%">

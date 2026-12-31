@@ -10,6 +10,13 @@
  * the CSS rule hides the element LayoutWrapper renders the banner in.
  */
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+import {moduleMock} from "./module-mock";
+
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
+  namedExports:{Links:()=>null,ScrollRestoration:()=>null,Scripts:()=>null}
+});
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";

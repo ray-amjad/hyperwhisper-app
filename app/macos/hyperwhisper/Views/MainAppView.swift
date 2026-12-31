@@ -60,6 +60,9 @@ struct MainAppView: View {
                         contentView
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(VisualEffectBackground())
+                            // UI tests read which page is on screen from this id.
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("page.\(appState.displayedNavigationItem.accessibilityID)")
                     }
 
                     ModelStatusBar()
@@ -228,8 +231,6 @@ struct MainAppView: View {
             VocabularyView()
         case .modelLibrary:
             ModelLibraryView()
-        case .streaming:
-            StreamingView()
         case .history:
             HistoryView()
         case .settings:
@@ -349,6 +350,7 @@ struct NavigationButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("sidebar.\(item.accessibilityID)")
         .help(item.helpText)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {

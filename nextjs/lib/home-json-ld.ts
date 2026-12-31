@@ -1,7 +1,9 @@
 import { SITE_NAME, SITE_URL } from "@/lib/site-metadata";
 
 export function stripMarkdownLinks(text: string): string {
-  return text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  return text
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1");
 }
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;

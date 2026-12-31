@@ -94,10 +94,8 @@ public static partial class SharedCoreBridge
     /// boundary and build every sink's string from that single value.
     /// <para>
     /// <see cref="IsNoSpaceLanguage"/> alone is not enough, because the language
-    /// the hosts actually pass is usually <c>"auto"</c>: it is the default of the
-    /// Linux <c>StreamingLanguage</c> setting, what <c>ModelLibraryViewModel</c>
-    /// resets that setting to whenever the picked model cannot do the chosen
-    /// language, and what <c>ParakeetDaemonLiveTranscriber.NormalizeLanguage</c>
+    /// the hosts actually pass is usually <c>"auto"</c>: it is what
+    /// <c>ParakeetDaemonTranscriber.NormalizeLanguage</c>
     /// sends the daemon for a mode with no language. <c>"auto"</c> is not a
     /// no-space language by design, so deciding from the language alone would
     /// join a Japanese dictation with spaces and #286's fix would never fire in

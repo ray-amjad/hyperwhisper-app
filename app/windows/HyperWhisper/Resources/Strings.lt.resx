@@ -889,10 +889,7 @@
     <value>Režimas, kuriuo padarytas šis įrašas, buvo ištrintas, todėl bandymas nekartotas. Istorijoje dešiniuoju pelės mygtuku spustelėkite įrašą ir pasirinkite „Bandyti su...“, kad pasirinktumėte kitą režimą.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Įrašymas sustabdytas — pasiektas 20 minučių saugos limitas.</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Srautinis perdavimas pasiekė 20 minučių saugos limitą.</value>
+    <value>Įrašymas sustabdytas — pasiekta {0} min. riba</value>
   </data>
 
   <!-- Recording States -->
@@ -1135,14 +1132,8 @@ You must have at least one mode.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Sparčiųjų klavišų konfliktas</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Srautinio perdavimo sparčiojo klavišo konfliktas</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Atverti sparčiųjų klavišų nuostatas</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Keisti spartųjį klavišą</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1365,6 +1356,10 @@ You can re-download it later.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Šis failas sugadintas arba tai nėra garso failas, kurį HyperWhisper gali perskaityti.</value>
+  </data>
+
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite be administratoriaus teisių ir bandykite dar kartą.</value>
   </data>
 
 
@@ -1614,7 +1609,7 @@ You can re-download it later.</value>
     <value>Paspauskite du kartus greitai, kad įrašytumėte nelaikydami</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikatorius</value>
+    <value>Klavišas „Spustelti ir kalbėti“</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Laikykite klavišą, kad įrašytumėte, atleiskite baigę</value>
@@ -1759,9 +1754,6 @@ You can re-download it later.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Rankinis</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Need help?</value>
   </data>
@@ -1810,6 +1802,18 @@ You can re-download it later.</value>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksimali įrašymo trukmė</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automatiškai sustabdyti ir transkribuoti įrašus, trunkančius ilgiau nei šis laikas.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 valanda</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} min.</value>
+  </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>
   </data>
@@ -1848,9 +1852,6 @@ You can re-download it later.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Failed to export diagnostics: {0}</value>
-  </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Live</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Show in Explorer</value>
@@ -1923,99 +1924,6 @@ You can re-download it later.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Srautinis perdavimas</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Enable streaming transcription</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Use a separate hotkey to transcribe continuously and paste final speech segments into the active app.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Streaming shortcut</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Provider</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Naudoja jūsų HyperWhisper Cloud kreditus. Atskiras API raktas nereikalingas.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Deepgram API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram streaming requires a Deepgram API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>ElevenLabs API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs streaming requires an ElevenLabs API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>OpenAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI streaming requires an OpenAI API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>SpaceXAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI streaming requires a Grok API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Gemini API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe streaming requires a Google Gemini API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Live engine</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Which speech engine HyperWhisper Cloud uses for live transcription.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not used with the selected streaming provider.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled for streaming when language is set to auto. Set a specific language to enable vocabulary boosting.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Fast formatting</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Return formatted text with lower latency.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>None</value>
@@ -2262,6 +2170,12 @@ You can re-download it later.</value>
   </data>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Atsarginėje kopijoje nėra API raktų.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Įrašytas API raktas pašalintas iš kiekvieno pasirinktinio galinio taško, kurio adresas pasikeitė. Įveskite jį dar kartą.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Kai kurie pasirinktiniai galiniai taškai neimportuoti, nes nepavyko pašalinti jų įrašyto API rakto.</value>
   </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Nustatymų nepavyko atkurti.</value>

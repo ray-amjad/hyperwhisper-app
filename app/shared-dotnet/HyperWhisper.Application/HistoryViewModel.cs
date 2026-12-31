@@ -23,6 +23,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private readonly Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? _retry;
     private readonly Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? _retryWithMode;
     private readonly ITextInjectionService? _textInjection;
+    private readonly TranscriptionWorkflow? _workflow;
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
     private Transcript? _selected;
     private string _searchText = string.Empty;
@@ -54,9 +55,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? retry = null,
         Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? retryWithMode = null,
         IEnumerable<Mode>? retryModes = null,
-        ITextInjectionService? textInjection = null)
+        ITextInjectionService? textInjection = null,
+        TranscriptionWorkflow? workflow = null)
     {
         _repository = repository;
+        _workflow = workflow;
         _playback = playback;
         _retry = retry;
         _retryWithMode = retryWithMode;
@@ -80,6 +83,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         Items.CollectionChanged += (_, _) => { if (!_suspendGroupRebuild) RebuildGroups(); };
     }
+    /// <summary>The head's resource lookup; without one, English.</summary>
+    public Func<string, string?>? Localize { get; init; }
     public ObservableCollection<Transcript> Items { get; } = new();
     /// <summary>
     /// <see cref="Items"/> with a <see cref="HistoryDateGroup"/> inserted before each new day, so
@@ -95,6 +100,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         set
         {
             if (!Set(ref _selected, value)) return;
+            // The error line is about the last action; it goes when the user moves to another row (#3064).
+            if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
             LoadSelectedPlayback();
             if (!HasRawTranscript) _showRawTranscript = false;
@@ -108,6 +115,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             Notify(nameof(HasRetryInfo));
             Notify(nameof(SelectedFormattedDate));
             Notify(nameof(ShowAudioUnavailableMessage));
+            Notify(nameof(ShowFailureReason));
             ((AsyncCommand)RetryCommand).RaiseCanExecuteChanged();
         }
     }
@@ -158,7 +166,14 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// A transcript is selected but its audio will not play — it was never kept, or the file has
     /// gone. Windows swaps the whole playback band for a one-line warning in that case.
     /// </summary>
-    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable;
+    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable && !IsSelectedFailedWithoutAudio;
+    /// <summary>
+    /// A failed row that never had audio takes the reason it failed in that band instead (#2040).
+    /// Blank text aside, the workflow already writes the reason into the transcript, so it is not repeated.
+    /// </summary>
+    public bool ShowFailureReason => IsSelectedFailedWithoutAudio
+        && !DetailText.Contains(SelectedFailureReason, StringComparison.Ordinal);
+    private bool IsSelectedFailedWithoutAudio => IsSelectedFailed && string.IsNullOrWhiteSpace(Selected?.AudioFilePath);
     /// <summary>The full date at the top of the detail pane, at 20px SemiBold on Windows.</summary>
     public string SelectedFormattedDate => Selected is null
         ? string.Empty
@@ -193,7 +208,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// (TranscriptViewModel.cs:331, HistoryPage.xaml:492).
     /// </summary>
     public bool HasRetryInfo => Selected is { RetryCount: > 0 };
-    public string SelectedFailureReason => IsSelectedFailed ? Selected?.FailedReason ?? "Transcription failed" : string.Empty;
+    public string SelectedFailureReason => !IsSelectedFailed ? string.Empty
+        : string.IsNullOrWhiteSpace(Selected?.FailedReason) ? "Transcription failed" : Selected.FailedReason;
     public bool IsRetrying
     {
         get => _isRetrying;
@@ -222,6 +238,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         try
         {
             _lastQueryWasFiltered = false;
+            await SaveUnsavedRowsAsync();
             // Read before the query, so a write that lands while it runs leaves the rows stale.
             var generation = Generation;
             ReplaceItems(await _repository.ListAsync(cancellationToken));
@@ -253,6 +270,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         {
             _lastQueryWasFiltered = !string.IsNullOrWhiteSpace(SearchText)
                 || StartDate is not null || EndDate is not null;
+            await SaveUnsavedRowsAsync();
             var fromUtc = StartDate is { } from ? LocalDateStartUtc(from) : (DateTime?)null;
             var toUtcExclusive = EndDate is { } to ? LocalDateStartUtc(to, dayOffset: 1) : (DateTime?)null;
             var loading = (SearchText ?? string.Empty, StartDate, EndDate, Generation);
@@ -267,6 +285,21 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ClearAfterFailedLoad();
             Status.Failure("history.search_failed", "Could not search transcript history.");
         }
+    }
+
+    /// <summary>
+    /// What opening History does, for a page that is already open: saves the rows the store refused
+    /// earlier, then loads again if anything was written since the rows shown were loaded. One selected
+    /// row stays selected, so a retry whose end could not be saved offers Retry again. Several do not:
+    /// the list shows none of them selected after a load, and Delete would still remove them.
+    /// </summary>
+    public async Task ReopenAsync()
+    {
+        await SaveUnsavedRowsAsync();
+        if (_loadedFor is { } loaded && loaded.Generation == Generation) return;
+        var selected = Selected?.Id;
+        await SearchAsync();
+        if (selected is not null && Items.FirstOrDefault(item => item.Id == selected) is { } row) UpdateSelection([row]);
     }
 
     /// <summary>
@@ -292,7 +325,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// </summary>
     public bool TryReuseLoadedRows()
     {
-        if (_loadedFor is not { } loaded || loaded.Generation != Generation
+        if (_workflow?.HasUnsavedRows == true
+            || _loadedFor is not { } loaded || loaded.Generation != Generation
             || !string.Equals(loaded.SearchText, SearchText ?? string.Empty, StringComparison.Ordinal)
             || loaded.StartDate != StartDate || loaded.EndDate != EndDate)
             return false;
@@ -308,6 +342,13 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// queries again, as every visit did before #2099. Safe to call from any thread.
     /// </summary>
     public void MarkStale() => Interlocked.Increment(ref _staleMarks);
+
+    /// <summary>
+    /// A recording made while the disk was full has no row yet; opening History is where the user looks
+    /// for it. Off this thread, as a locked database can hold a write for seconds.
+    /// </summary>
+    private Task SaveUnsavedRowsAsync() =>
+        _workflow is { HasUnsavedRows: true } workflow ? Task.Run(workflow.SaveUnsavedRowsAsync) : Task.CompletedTask;
 
     private long Generation => HistoryRepository.WriteGeneration + Interlocked.Read(ref _staleMarks);
 
@@ -382,6 +423,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         _loadedFor = null;
         Items.Clear();
+        // Delete works on the selection, and no row is left on screen to say what it holds.
+        UpdateSelection([]);
     }
 
     /// <summary>How many times <see cref="GroupedItems"/> was rebuilt; the tests pin one per load.</summary>
@@ -540,6 +583,12 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             UpdateSelection(refreshedSelection is null ? [] : [refreshedSelection]);
             Status.Failure("history.retry_cancelled", "Transcription retry cancelled");
         }
+        catch (FileNotFoundException)
+        {
+            // The row's recording is gone (#3064). The same words as the detail pane's audio line.
+            Status.Failure("history.retry_failed", LocalizedText.Format(
+                Localize, "history.audio.notAvailable", "Audio file not available"));
+        }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
         finally { IsRetrying = false; }
     }
@@ -561,11 +610,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Notify(nameof(FormattedPlayback));
         if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
-        if (loaded.IsFailure)
-        {
-            PlaybackLoadFailed = true;
-            Status.Failure(loaded.Error!.Code, loaded.Error.Message);
-        }
+        // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
+        if (loaded.IsFailure) PlaybackLoadFailed = true;
         else
         {
             PlaybackDurationSeconds = _playback.TotalDuration.TotalSeconds;
@@ -612,7 +658,6 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         IsPlaying = false;
         PlaybackLoadFailed = true;
         SetPlaybackPosition(0);
-        Status.Failure(error.Code, error.Message);
         RefreshPlaybackCommands();
     });
     private void Dispatch(Action action)

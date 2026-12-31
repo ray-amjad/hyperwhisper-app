@@ -93,7 +93,8 @@ public partial class HyperWhisperCloudService
         string? cloudAccuracyTier,
         string? cloudTranscriptionModel,
         string? cloudTranscriptionDomain,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? recordingId = null)
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
@@ -108,7 +109,7 @@ public partial class HyperWhisperCloudService
         var domain = string.IsNullOrEmpty(cloudTranscriptionDomain) ? null : cloudTranscriptionDomain;
 
         // Get fresh credentials at request time (matches macOS behavior)
-        var (identifier, isLicensed) = LicenseManager.Instance.GetTranscriptionIdentifier();
+        var (identifier, isLicensed) = _identity();
 
         // Fail fast: the guest/device-credit path is dead server-side
         // (entitlement is enforced there), so an unlicensed request is doomed —
@@ -164,7 +165,7 @@ public partial class HyperWhisperCloudService
 
         // STEP 2: Build the request via the Rust shared core and drive it through
         // the shared executor + core retry loop. The core builds the URL + query
-        // (license_key/device_id, language, initial_prompt), the X-STT-* routed
+        // (language, initial_prompt), the Authorization header (account key), the X-STT-* routed
         // headers (from routedProvider/Model/Domain), the Content-Type, and the
         // @raw raw-stream body. We pass the catalog-gated vocab list — the core
         // builds the CSV (trim + drop-empty, no lowercase/dedup) but does NOT
@@ -189,6 +190,7 @@ public partial class HyperWhisperCloudService
             routedProvider: accuracyTier.ToSttProvider(),
             routedModel: string.IsNullOrEmpty(resolvedModel) ? null : resolvedModel,
             routedDomain: domain,
+            recordingId: recordingId,
             // Opt-out only: the core adds X-Latency-Opt-Out: 1 when this is
             // false and nothing at all when it is true. The setting reads TRUE
             // for "share" (default true), so it passes straight through — no
@@ -202,13 +204,13 @@ public partial class HyperWhisperCloudService
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            response = await RustRetry.PerformAsync(
+            Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) => RustRetry.PerformAsync(
                 // Resolved per attempt so the post-rebuild attempts actually run
                 // on the fresh pool (a plain HttpClient argument would pin the
                 // stale pre-rebuild client for the whole sequence).
                 () => Volatile.Read(ref _httpClient),
                 buildRequest: () => ClientInfoHeaders.Apply(
-                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams)),
+                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot, and not only because of this mapper.
                 // This sequence resolves its client per attempt (above), passes
                 // an onTransportError hook (below), reads credit and diagnostic
@@ -232,6 +234,10 @@ public partial class HyperWhisperCloudService
                     }
                     return Task.CompletedTask;
                 });
+
+            response = _licenseRecovery is null
+                ? await Send(identifier)
+                : await _licenseRecovery.SendAsync(identifier, Send, cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {

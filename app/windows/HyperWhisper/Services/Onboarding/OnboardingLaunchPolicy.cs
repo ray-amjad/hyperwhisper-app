@@ -16,11 +16,11 @@
 //     OnboardingPending == true is produced (SettingsService.ApplyDefaults seeds
 //     it from !_settingsFileExists, and a scratch profile has no settings file).
 //
-//   * A command line switch. SingleInstanceGuard.TryAcquire() runs at
-//     App.OnStartup's first statement and kills the second instance before
-//     e.Args is ever inspected, so a --onboarding flag would silently do nothing
-//     whenever the app was already running. An environment variable is read from
-//     the process the decision actually runs in.
+//   * A command line switch. The arguments are files to transcribe, and nothing
+//     else: a second instance hands them to the running one and exits, and
+//     OpenedFileQueue drops whatever is not an audio file. So a --onboarding flag
+//     would silently do nothing whenever the app was already running. An
+//     environment variable is read from the process the decision actually runs in.
 //
 // The one opt out is HYPERWHISPER_WINDOWS_SKIP_ONBOARDING=1, for a harness that
 // boots the real App and must not hit a modal window it cannot dismiss.

@@ -18,6 +18,8 @@ import {
   accountKeyRow,
   behaviour,
   calls,
+  fakeEnv,
+  INTERNAL_SECRET,
   loadAccountActivateRoute,
   loadAccountDeactivateRoute,
   loadAccountValidateRoute,
@@ -71,6 +73,8 @@ describe("POST /api/license/validate", () => {
     const body = await readJson(response);
 
     assert.equal(response.status, 429);
+    assert.match(response.headers.get("retry-after") ?? "", /^[1-9]\d*$/);
+    assert.equal(body.code, "rate_limited");
     assert.equal(body.valid, false);
     // A throttled request is not an entitlement verdict: the client must keep
     // reporting it. See `LicenseInvalidReason`.
@@ -96,6 +100,57 @@ describe("POST /api/license/validate", () => {
 
     assert.deepEqual(calls.rateLimit, ["203.0.113.7"]);
   });
+
+  test("a call with the internal secret counts on the cloud's own allowance", async () => {
+    // The public allowance for this address is spent.
+    behaviour.rateLimitSuccess = false;
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const { POST } = await loadValidateRoute();
+
+    const response = await POST(
+      postRequest(
+        VALIDATE_PATH,
+        { license_key: GRANTED_KEY },
+        {
+          "cf-connecting-ip": "203.0.113.7",
+          "x-internal-secret": INTERNAL_SECRET,
+        },
+      ),
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls.cloudRateLimit, ["203.0.113.7"]);
+    assert.deepEqual(calls.rateLimit, []);
+  });
+
+  for (const [name, configured, sent] of [
+    ["a wrong secret", INTERNAL_SECRET, "not-the-secret"],
+    ["no secret sent", INTERNAL_SECRET, undefined],
+    ["the secret unset here", undefined, INTERNAL_SECRET],
+    ["an empty secret on both sides", "", ""],
+  ] as const) {
+    test(`${name}: answered as a public call, on the public allowance`, async () => {
+      fakeEnv.HYPERWHISPER_INTERNAL_SECRET = configured;
+      storeRow(accountKeyRow({ key: GRANTED_KEY }));
+      const { POST } = await loadValidateRoute();
+      const send = () =>
+        POST(
+          postRequest(
+            VALIDATE_PATH,
+            { license_key: GRANTED_KEY },
+            {
+              "cf-connecting-ip": "203.0.113.7",
+              ...(sent === undefined ? {} : { "x-internal-secret": sent }),
+            },
+          ),
+        );
+
+      assert.equal((await send()).status, 200);
+      behaviour.rateLimitSuccess = false;
+      assert.equal((await send()).status, 429);
+      assert.deepEqual(calls.cloudRateLimit, []);
+    });
+  }
 
   test("falls back to a single bucket when no header carries a usable address", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY }));
@@ -389,6 +444,29 @@ describe("POST /api/license/validate", () => {
         deviceName: "Studio Mac",
       },
     ]);
+  });
+
+  test("limits device names to 255 Unicode characters without shortening device ids", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const deviceId = "d".repeat(300);
+    for (const [path, route, prefix] of [
+      [VALIDATE_PATH, await loadValidateRoute(), "a".repeat(255)],
+      ["/api/account/validate", await loadAccountValidateRoute(), "a".repeat(254) + "💻"],
+    ] as const) {
+      const response = await route.POST(
+        postRequest(path, {
+          license_key: GRANTED_KEY,
+          device_id: deviceId,
+          device_name: prefix + "y".repeat(10_000),
+        }),
+      );
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(await readJson(response), { valid: true });
+      const recorded = calls.upsertDeviceValidation.pop();
+      assert.equal(recorded?.deviceId, deviceId);
+      assert.equal(recorded?.deviceName, prefix);
+    }
   });
 
   test("records the device with no name when device_name is not a string", async () => {
@@ -721,6 +799,8 @@ describe("POST /api/license/deactivate", () => {
     assert.deepEqual(await readJson(response), {
       success: false,
       error: "Invalid request body",
+      code: "invalid_json",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
     });
   });
 
@@ -741,6 +821,8 @@ describe("POST /api/license/deactivate", () => {
       assert.deepEqual(await readJson(response), {
         success: false,
         error: "License key is required",
+        code: "license_key_required",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required",
       });
     }
   });
@@ -891,6 +973,8 @@ describe("an unparseable request is logged without its contents (#719)", () => {
       assert.deepEqual(await readJson(response), {
         valid: false,
         error: "Invalid request body",
+        code: "invalid_json",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
         reason: "bad_request",
       });
       assert.deepEqual(calls.findAccountByKey, []);
@@ -911,6 +995,8 @@ describe("an unparseable request is logged without its contents (#719)", () => {
       assert.deepEqual(await readJson(response), {
         success: false,
         error: "Invalid request body",
+        code: "invalid_json",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
       });
       assertOneRedactedLine("License deactivate");
     });
@@ -920,7 +1006,7 @@ describe("an unparseable request is logged without its contents (#719)", () => {
 describe("the licence routes fail open when the rate limiter is down (#2058)", () => {
   // `lib/rate-limit-gate.ts` is the one fail-open policy for every site
   // limiter. Before #2058 these two routes awaited `limit()` bare, so an
-  // limiter outage escaped the handler and Next answered a bare 500 with no
+  // limiter outage escaped the handler and the previous router answered a bare 500 with no
   // JSON body and no `reason`.
   const LIMITER_DOWN = (): TypeError =>
     // The message quotes the caller's address, as a limiter error can; the
@@ -1009,6 +1095,8 @@ describe("a key containing a NUL byte is a bad request, not a server fault (#207
       assert.deepEqual(body, {
         valid: false,
         error: "Invalid license key",
+        code: "invalid_license_key",
+        docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_license_key",
         reason: "bad_request",
       });
       assert.deepEqual(calls.findAccountByKey, []);

@@ -19,7 +19,7 @@ import { type FeatureFlag, isKnownFeatureFlag } from "./flags";
  * `wrangler.jsonc` for the live Worker) the whole variable is ignored with a
  * warning, so a stray value in the production environment cannot flip a flag
  * for every visitor. `NODE_ENV` alone does not refuse it, because a local
- * `next build && next start` has `NODE_ENV=production` too.
+ * `npm run preview` has `NODE_ENV=production` too.
  */
 
 const ON: ReadonlySet<string> = new Set(["on", "true", "1"]);

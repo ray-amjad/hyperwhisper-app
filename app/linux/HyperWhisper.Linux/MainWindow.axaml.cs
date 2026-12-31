@@ -6,8 +6,10 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
@@ -61,13 +63,14 @@ public partial class MainWindow : Window
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
+    // Every recording of this run is newer.
+    private readonly DateTime _createdUtc = DateTime.UtcNow;
     private readonly LinuxInteractionRecordingSession _recordingSession;
-    /// <summary>Home's record row shows Stop + Cancel: batch CanStop, or live capture the workflow never sees (#1187).</summary>
+    /// <summary>Home's record row shows Stop + Cancel while the recorder can stop (#1187).</summary>
     public static readonly StyledProperty<bool> IsHomeRecordingActiveProperty =
         AvaloniaProperty.Register<MainWindow, bool>(nameof(IsHomeRecordingActive));
     public bool IsHomeRecordingActive { get => GetValue(IsHomeRecordingActiveProperty); private set => SetValue(IsHomeRecordingActiveProperty, value); }
-    /// <summary>Home's "State: {0}" caption: the workflow state, or a live stream's own Recording / Failed,
-    /// which the batch workflow never sees (#2038).</summary>
+    /// <summary>Home's "State: {0}" caption: the workflow state.</summary>
     public static readonly StyledProperty<string?> HomeRecordingStateProperty =
         AvaloniaProperty.Register<MainWindow, string?>(nameof(HomeRecordingState));
     public string? HomeRecordingState { get => GetValue(HomeRecordingStateProperty); private set => SetValue(HomeRecordingStateProperty, value); }
@@ -200,15 +203,17 @@ public partial class MainWindow : Window
             () => _ = StopFromOverlayAsync(),
             () => _ = ConfirmCancelFromOverlayAsync(),
             DismissCancelFromOverlay);
+        if (_platformServices.TextInjection is LinuxTextInjectionService pasteService)
+            pasteService.ReleaseOwnFocus = _overlay.ReleaseFocusAsync;
         _recordingSession = new LinuxInteractionRecordingSession(
-            _viewModel, _workflow, _platformServices, contextCapture, _postProcessingRouter, history, _overlay,
-            _lifecycleDiagnostics);
+            _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            () => _viewModel.Recording?.IsImporting == true,
+            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
+            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             TranscribeFileFromTrayAsync,
@@ -239,6 +244,9 @@ public partial class MainWindow : Window
         UpdateShortcutHint();
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
+        // A user told to open History may find it open already, so no page change follows.
+        Opened += (_, _) => ReopenHistoryIfShown();
+        Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -251,14 +259,20 @@ public partial class MainWindow : Window
         _viewModel.Settings.DesktopSettingsChanged += OnDesktopSettingsChanged;
         _viewModel.Settings.TelemetrySettingsChanged += OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged += OnStorageSettingsChanged;
-        _viewModel.Status.PropertyChanged += OnShellStatusChanged;
+        _viewModel.Status.FailureWritten += OnShellFailure;
+        _viewModel.Backup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(BackupViewModel.HasSuccessMessage) && _viewModel.Backup.HasSuccessMessage)
+                BringIntoViewOnceDrawn("BackupSuccessText");
+        };
+        _viewModel.Backup.Status.FailureWritten += (_, _) => BringIntoViewOnceDrawn("BackupErrorBanner");
+        if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged += OnPlatformColorsChanged;
         _statusBarWatch = WatchStatusBarInputs(_viewModel.Status, _viewModel.Recording, _recordingSession, () =>
         {
             if (Dispatcher.UIThread.CheckAccess()) UpdateShortcutHint();
             else Dispatcher.UIThread.Post(UpdateShortcutHint);
         });
         _interaction.OperationFailed += OnInteractionFailed;
-        _recordingSession.LiveCaptureChanged += OnLiveCaptureChanged;
         _recordingSession.ActivityChanged += OnRecordingActivityChanged;
         _interaction.ChangeModeRequested += OnChangeModeRequested;
         _platformServices.Tray.ActionRequested += OnTrayActionRequested;
@@ -296,7 +310,8 @@ public partial class MainWindow : Window
             var recovery = await new CrashAudioRecoveryService(
                 _platformServices.Paths,
                 new HistoryRepository(_database, _platformServices.Paths),
-                () => _platformServices.AudioRecorder.IsRecording ? "active" : null)
+                () => _platformServices.AudioRecorder.RecordingPath,
+                recordedBeforeUtc: _createdUtc)
                 .RecoverAsync(_lifetime.Token);
             // A crash while muffling leaves its null sink loaded: put those streams back on a real sink and remove it.
             if (_platformServices.AudioEnvironment is LinuxAudioEnvironmentService muffledAudio)
@@ -368,17 +383,17 @@ public partial class MainWindow : Window
         _closing = true;
         CommitPendingSettingsEdits();
         _lifetime.Cancel();
+        // Before the open session is cancelled below: an import waiting for it would start then.
+        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
         try
         {
-            // Restore the sink and the mic first, and whether or not IsActive: a streaming start that is
-            // still resolving credentials has already muted and boosted them. A transcription in flight
-            // holds the coordinator lock and only restores when it ends (#1038).
+            // Restore the sink and the mic first, and whether or not IsActive: a start that is still
+            // capturing context has already muted and boosted them. A transcription in flight holds the
+            // coordinator lock and only restores when it ends (#1038).
             await _recordingSession.RestoreAudioEnvironmentForShutdownAsync();
-            // HasOpenSession, not IsActive: a live stream held after its connection was lost (#1246)
-            // still has a Processing history row, an injection session and a clipboard to restore.
             if (_recordingSession.HasOpenSession)
             {
                 // Confirm, not Cancel: a batch recording past 15 s would only SHOW the cancel prompt.
@@ -401,6 +416,7 @@ public partial class MainWindow : Window
     {
         Opened -= OnOpened;
         Closing -= OnClosing;
+        _keyboardFocus?.Dispose();
         Closed -= OnClosed;
         PropertyChanged -= OnWindowPropertyChanged;
         _shuttingDown = true;
@@ -414,8 +430,8 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged -= OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
         _interaction.OperationFailed -= OnInteractionFailed;
-        _recordingSession.LiveCaptureChanged -= OnLiveCaptureChanged;
         _recordingSession.ActivityChanged -= OnRecordingActivityChanged;
+        if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged -= OnPlatformColorsChanged;
         _statusBarWatch?.Dispose();
         _interaction.ChangeModeRequested -= OnChangeModeRequested;
         _platformServices.Tray.ActionRequested -= OnTrayActionRequested;
@@ -607,6 +623,11 @@ public partial class MainWindow : Window
         // that page. Linux used to leave the user to press a Linux-only Inspect button.
         await _viewModel.Backup.InspectAsync(_lifetime.Token);
     }
+
+    // The result of an export or import is drawn under both cards, and an open Import card is taller
+    // than the default window (#2507). Posted below layout, because the line has no size before it.
+    private void BringIntoViewOnceDrawn(string name) =>
+        Dispatcher.UIThread.Post(() => FindNamed<Control>(name)?.BringIntoView(), DispatcherPriority.Background);
 
     private async void OnExportBackup(object? sender, RoutedEventArgs e)
     {
@@ -943,10 +964,7 @@ public partial class MainWindow : Window
         _settings.Set("onboarding.skipped", skipped);
         var saved = _settings.Save();
         if (saved.IsSuccess) return true;
-        var (code, message) = (saved.Error!.Code, L("linux.onboarding.save_failed"));
-        _viewModel.Status.Failure(code, message);
-        // UiStatus drops an equal write, so a repeated failure must raise its own toast (#1266).
-        QueueErrorToast(() => (code, message));
+        _viewModel.Status.Failure(saved.Error!.Code, L("linux.onboarding.save_failed"));
         return false;
     }
 
@@ -963,7 +981,6 @@ public partial class MainWindow : Window
         if (_onboarding is null || !_onboarding.IsTestReady) return;
         try
         {
-            // HasOpenSession: a held live stream (#1246) is stopped too, not left showing "recording".
             if (_recordingSession.HasOpenSession)
             {
                 _onboarding.SetTestStatus(L("linux.onboarding.test.transcribing"));
@@ -1212,13 +1229,7 @@ public partial class MainWindow : Window
     {
         UpdateShortcutHint();
         var settings = _viewModel.Settings;
-        if (Avalonia.Application.Current is { } application)
-            application.RequestedThemeVariant = settings.ThemeMode switch
-            {
-                "light" => ThemeVariant.Light,
-                "dark" => ThemeVariant.Dark,
-                _ => ThemeVariant.Default,
-            };
+        ApplyTheme();
         _overlay.ApplyPreference();
         var soundVolume = _platformServices.SoundEffects.ConfigureVolume(settings.SoundEffectsVolume);
         if (soundVolume.IsFailure)
@@ -1247,21 +1258,13 @@ public partial class MainWindow : Window
                 ? LF("linux.desktop.context_gnome", capability.Detail)
                 : LF("linux.desktop.context", capability.Detail);
         }
+        // Applies whether or not the shortcuts below can be parsed and started (#3340).
+        var clipboardRestoreDelay = TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds);
+        _interaction.SetClipboardRestoreDelay(clipboardRestoreDelay);
         var toggle = ParseShortcut(settings.ToggleShortcutModifiers, settings.ToggleShortcutKey);
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
-        var streaming = ParseShortcut(settings.StreamingShortcutModifiers, settings.StreamingShortcutKey);
-        var shortcutFailure = new[] { toggle, cancel, changeMode, streaming }.FirstOrDefault(item => item.IsFailure);
-        if (shortcutFailure?.Error is { } shortcutError)
-        {
-            ShowPlatformStatus(LF("linux.platform.warning", shortcutError.Message), true);
-            settings.Status.Failure(shortcutError.Code, shortcutError.Message);
-            // Windows carries the same fault as an inline banner at the top of Home, not only
-            // as a settings error, so the user sees it where recording is explained.
-            ReportShortcutConflict(shortcutError.Message);
-            return;
-        }
-        _viewModel.Home.ClearShortcutConflict();
+        var shortcutFailure = new[] { toggle, cancel, changeMode }.FirstOrDefault(item => item.IsFailure);
         var pttMode = Enum.TryParse<PushToTalkMode>(settings.PushToTalkMode, true, out var parsedMode)
             ? parsedMode : PushToTalkMode.Disabled;
         var modifier = Enum.TryParse<ModifierSide>(settings.PushToTalkModifier, true, out var parsedModifier)
@@ -1270,21 +1273,27 @@ public partial class MainWindow : Window
             ? parsedCustomModifiers : ShortcutModifiers.None;
         GlobalShortcut? custom = string.IsNullOrWhiteSpace(settings.PushToTalkShortcutKey) ? null
             : new GlobalShortcut(customModifiers, new ShortcutKeyCode(settings.PushToTalkShortcutKey.Trim()));
-        var result = _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
-            toggle.Value,
-            new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
-            TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds),
-            ChangeModeShortcut: changeMode.Value)
-        {
-            SessionCancelShortcut = cancel.Value,
-            StreamingEnabled = settings.StreamingEnabled,
-            StreamingShortcut = streaming.Value,
-        });
+        var result = shortcutFailure?.Error is { } shortcutError
+            ? PlatformResult.Failure(shortcutError.Code, shortcutError.Message)
+            : _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
+                toggle.Value,
+                new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
+                clipboardRestoreDelay,
+                ChangeModeShortcut: changeMode.Value)
+            {
+                SessionCancelShortcut = cancel.Value,
+            });
         if (result.IsFailure)
         {
+            // Only the shortcuts are held back: the last working set stays live, and everything
+            // saved next to it still applies, here and below (#2934).
+            _interaction.KeepShortcuts(clipboardRestoreDelay, settings.PushToTalkDoublePressLock);
+            if (shortcutFailure is not null) settings.Status.Failure(result.Error!.Code, result.Error.Message);
             // A keyboard-permission failure names its fix (usermod, or log out and back in).
             var message = LinuxShortcutStartMessages.Describe(result.Error!, L);
             ShowPlatformStatus(LF("linux.platform.warning", message), true);
+            // Windows carries the same fault as an inline banner at the top of Home, not only
+            // as a settings error, so the user sees it where recording is explained.
             ReportShortcutConflict(message);
         }
         else
@@ -1313,6 +1322,25 @@ public partial class MainWindow : Window
         _platformServices.MicrophoneKeepWarm.Configure(
             settings.KeepMicrophoneWarm, _viewModel.Recording?.SelectedAudioDevice?.Id);
     }
+
+    /// <summary>
+    /// "system" names the desktop's variant instead of asking for Default: going back to Default from
+    /// Light or Dark, Avalonia leaves ActualThemeVariant null, so no theme brush resolves and the
+    /// window goes blank (#2517). <see cref="OnPlatformColorsChanged"/> keeps it following the desktop.
+    /// </summary>
+    private void ApplyTheme(PlatformColorValues? desktop = null)
+    {
+        if (Avalonia.Application.Current is not { } application) return;
+        application.RequestedThemeVariant = _viewModel.Settings.ThemeMode switch
+        {
+            "light" => ThemeVariant.Light,
+            "dark" => ThemeVariant.Dark,
+            _ => (desktop ?? application.PlatformSettings?.GetColorValues())?.ThemeVariant == PlatformThemeVariant.Dark
+                ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+    }
+
+    private void OnPlatformColorsChanged(object? sender, PlatformColorValues values) => ApplyTheme(values);
 
     private PlatformResult<GlobalShortcut?> ParseShortcut(string? modifiersText, string? keyText)
     {
@@ -1344,8 +1372,6 @@ public partial class MainWindow : Window
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
         _viewModel.Status.Failure(error.Code, error.Message);
-        // A repeat is an equal write that UiStatus drops, so toast per failure (#1266).
-        QueueErrorToast(() => (error.Code, error.Message));
     }
 
     // =====================================================================================
@@ -1362,24 +1388,26 @@ public partial class MainWindow : Window
     // =====================================================================================
 
     private LinuxErrorToastWindow? _errorToast;
-    private bool _errorToastQueued;
+    private Func<(string? Code, string Message)>? _queuedErrorToast;
     private bool _shuttingDown;
 
     /// <summary>
-    /// UiStatus.Failure writes ErrorCode and THEN Message, so the first notification arrives with a
+    /// The recording workflow writes ErrorCode and THEN Message, so the first notification arrives with a
     /// stale message. Coalescing both notifications into one dispatcher turn means the toast always
     /// reads the settled pair, and a single failure never raises two toasts.
     /// </summary>
     private void QueueErrorToast(Func<(string? Code, string Message)> read)
     {
-        if (_errorToastQueued) return;
-        _errorToastQueued = true;
+        var queued = _queuedErrorToast is not null;
+        _queuedErrorToast = read; // the newest failure is the one shown
+        if (queued) return;
         Dispatcher.UIThread.Post(() =>
         {
-            _errorToastQueued = false;
+            var newest = _queuedErrorToast!;
+            _queuedErrorToast = null;
             try
             {
-                var (code, message) = read();
+                var (code, message) = newest();
                 if (code is null || string.IsNullOrWhiteSpace(message)) return;
                 ShowErrorToast(message, ClassifyErrorToastAction(code));
             }
@@ -1596,9 +1624,13 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private void ShowFromTray()
+    /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
+    internal void ShowFromTray()
     {
+        var wasVisible = IsVisible;
         Show(); WindowState = WindowState.Normal; Activate();
+        // Showing a hidden window raises Opened, which does this already.
+        if (wasVisible) ReopenHistoryIfShown();
     }
 
     private void HideFromTray()
@@ -1687,10 +1719,7 @@ public partial class MainWindow : Window
     {
         if (uri != TrayHelpUri && uri != TraySupportUri && uri != TrayFeedbackUri) return;
         if (TryOpenInBrowser(uri)) return;
-        var message = L("linux.error.tray_link_failed");
-        _viewModel.Status.Failure("tray.link_failed", message);
-        // The second failed click is an equal write that UiStatus drops, so toast per click (#1266).
-        QueueErrorToast(() => ("tray.link_failed", message));
+        _viewModel.Status.Failure("tray.link_failed", L("linux.error.tray_link_failed"));
     }
     private void OnTrayUnavailable(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
@@ -1787,7 +1816,6 @@ public partial class MainWindow : Window
         ("toggle", nameof(SettingsViewModel.ToggleShortcutModifiers), nameof(SettingsViewModel.ToggleShortcutKey), "SettingsToggleKey"),
         ("cancel", nameof(SettingsViewModel.CancelShortcutModifiers), nameof(SettingsViewModel.CancelShortcutKey), "SettingsCancelKey"),
         ("changeMode", nameof(SettingsViewModel.ChangeModeShortcutModifiers), nameof(SettingsViewModel.ChangeModeShortcutKey), "SettingsChangeModeKey"),
-        ("streaming", nameof(SettingsViewModel.StreamingShortcutModifiers), nameof(SettingsViewModel.StreamingShortcutKey), "SettingsStreamingShortcutKey"),
         ("pushToTalk", nameof(SettingsViewModel.PushToTalkShortcutModifiers), nameof(SettingsViewModel.PushToTalkShortcutKey), "SettingsPushToTalkCustomKey"),
     ];
 
@@ -1834,8 +1862,6 @@ public partial class MainWindow : Window
         // Every key press belongs to the recorder while it has focus, including Tab and Escape.
         e.Handled = true;
         if (sender is not TextBox box) return;
-        var role = ShortcutRoles.FirstOrDefault(item => item.Tag == (box.Tag?.ToString() ?? string.Empty));
-        if (role.Box is null) return;
 
         // Windows reads the LIVE modifier state and folds in the pressed key when that key is
         // itself a modifier (ShortcutRecorderBox.BuildShortcutFromKeyEvent). That is the whole
@@ -1848,25 +1874,38 @@ public partial class MainWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift) modifiers.Add("Shift");
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.Key is Key.LWin or Key.RWin) modifiers.Add("Meta");
 
-        string key;
         if (IsModifierKey(e.Key))
         {
-            // A modifier-only chord is a complete chord, not an unfinished one: Windows leaves
-            // KeyboardShortcut.Key null and commits the modifier set as it stands.
-            key = string.Empty;
-        }
-        else if (MapShortcutKey(e.Key) is { } mapped)
-        {
-            key = mapped;
-        }
-        else
-        {
-            // Neither X11GlobalShortcutService nor EvdevShortcutFilter can grab an unmapped key,
-            // so it is discarded rather than stored as something that would never fire.
+            // Maybe the start of a longer chord: Ctrl+Shift on the way to Ctrl+Shift+F9. Like Windows,
+            // a modifier-only chord counts once its last key comes up (#3297).
+            _recorderHeldKeys.Add(RecorderKey(e));
+            _recorderModifiers = [.. _recorderModifiers.Union(modifiers)];
             return;
         }
+        ForgetRecorderKeys();
+        // Neither X11GlobalShortcutService nor EvdevShortcutFilter can grab an unmapped key,
+        // so it is discarded rather than stored as something that would never fire.
+        if (MapShortcutKey(e.Key) is { } key) CommitShortcut(box, modifiers, key);
+    }
 
-        var modifierText = modifiers.Count == 0 ? string.Empty : string.Join(", ", modifiers);
+    // The modifiers of a chord still being pressed; the same key reports a new Key on release when
+    // another modifier changed its meaning (Shift+Alt is Meta), so keys are matched by position.
+    private readonly HashSet<object> _recorderHeldKeys = [];
+    private string[] _recorderModifiers = [];
+
+    private static object RecorderKey(KeyEventArgs e) => e.PhysicalKey == PhysicalKey.None ? e.Key : e.PhysicalKey;
+
+    private void ForgetRecorderKeys()
+    {
+        _recorderHeldKeys.Clear();
+        _recorderModifiers = [];
+    }
+
+    private void CommitShortcut(TextBox box, IReadOnlyCollection<string> modifiers, string key)
+    {
+        var role = ShortcutRoles.First(item => item.Tag == box.Tag?.ToString());
+        // One spelling per chord, whatever order the keys went down in.
+        var modifierText = string.Join(", ", new[] { "Control", "Alt", "Shift", "Meta" }.Where(modifiers.Contains));
 
         // Fails CLOSED, and deliberately has no per-verdict arm to forget: anything that is not an
         // explicit Accept stops here, before WriteSetting, so a verdict added to the enum later
@@ -1882,9 +1921,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (FindShortcutDuplicate(role.Tag, modifierText, key) is { } duplicate)
+        if (LinuxShortcutRecorderRules.FindDuplicate(_viewModel.Settings, role.Tag, modifierText, key) is { } duplicate)
         {
-            ShowShortcutError(box, duplicate);
+            ShowShortcutError(box, LF("linux.shortcuts.error.duplicate", L(duplicate.LabelKey), duplicate.Chord));
             return;
         }
 
@@ -1892,57 +1931,13 @@ public partial class MainWindow : Window
         WriteSetting(_viewModel.Settings, role.Modifiers, modifierText);
         WriteSetting(_viewModel.Settings, role.Key, key);
         // Never stamp a local value over a binding: in Avalonia, as in WPF, a local assignment
-        // outranks the binding and the field would stop following the view model afterwards. The
-        // Streaming page's recorder is bound to StreamingShortcutDisplay, which the write above
-        // has already refreshed.
+        // outranks the binding and the field would stop following the view model afterwards.
         if (!box.Classes.Contains("boundText")) box.Text = FormatChord(modifierText, key);
     }
 
     private static bool IsModifierKey(Key key) =>
         key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
-
-    /// <summary>
-    /// The four global roles may not claim the same chord. Windows checks Toggle, Cancel,
-    /// ChangeMode and Streaming in <c>ShortcutValidationService.ValidateDuplicate</c>, excluding
-    /// the role being edited, and names the clashing role in the message. Push-to-talk is not in
-    /// that set on Windows either, so it is not checked here.
-    /// </summary>
-    private string? FindShortcutDuplicate(string editingTag, string modifiers, string key)
-    {
-        if (modifiers.Length == 0 && key.Length == 0) return null;
-
-        (string Tag, string Label)[] guarded =
-        [
-            ("toggle", "settings.shortcuts.toggle.label"),
-            ("cancel", "settings.shortcuts.cancel.label"),
-            ("changeMode", "settings.shortcuts.changeMode.label"),
-            ("streaming", "settings.shortcuts.streaming.label"),
-        ];
-
-        foreach (var (tag, labelKey) in guarded)
-        {
-            if (tag == editingTag) continue;
-            var other = ShortcutRoles.FirstOrDefault(item => item.Tag == tag);
-            if (other.Box is null) continue;
-
-            var otherModifiers = ReadSetting(_viewModel.Settings, other.Modifiers);
-            var otherKey = ReadSetting(_viewModel.Settings, other.Key);
-            // Compare the display spelling: it normalises modifier order and naming, so
-            // "Alt, Control" and "Control, Alt" are correctly seen as the same chord.
-            if (!string.Equals(FormatChord(otherModifiers, otherKey), FormatChord(modifiers, key),
-                    StringComparison.Ordinal))
-                continue;
-
-            return string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                L("linux.shortcuts.error.duplicate"),
-                L(labelKey),
-                FormatChord(otherModifiers, otherKey));
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Windows draws the reason and the red 2px border as ONE thing; splitting them once left a
@@ -1972,12 +1967,49 @@ public partial class MainWindow : Window
     // Windows clears on GotKeyboardFocus for exactly this reason.
     private void OnShortcutBoxGotFocus(object? sender, RoutedEventArgs e)
     {
+        ForgetRecorderKeys();
+        if (_keyboardFocus is null && TryGetPlatformHandle() is { } handle)
+        {
+            _keyboardFocus = new X11KeyboardFocusWatcher(handle.Handle);
+            _keyboardFocus.Changed += (_, _) => Dispatcher.UIThread.Post(OnKeyboardFocusChanged);
+        }
+        PauseShortcutsForRecorder();
         if (sender is TextBox box) ClearShortcutError(box);
+    }
+
+    // Posted, so that moving straight to the next recorder box does not put the shortcuts on between.
+    private void OnShortcutBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        ForgetRecorderKeys();
+        Dispatcher.UIThread.Post(PauseShortcutsForRecorder);
+    }
+
+    // Our own shortcuts must reach a recorder box as keys, not fire (#3297), but only while it really
+    // has the keyboard: Avalonia keeps the box focused while another window has it.
+    private void PauseShortcutsForRecorder() => _interaction.SetPaused(
+        _keyboardFocus is { HasFocus: true }
+        && FocusManager?.GetFocusedElement() is TextBox box && box.Classes.Contains("shortcutBox"));
+
+    // Not the window's Activated and Deactivated: Avalonia can miss the first of each.
+    private X11KeyboardFocusWatcher? _keyboardFocus;
+
+    private void OnKeyboardFocusChanged()
+    {
+        if (_shuttingDown) return;
+        ForgetRecorderKeys();
+        PauseShortcutsForRecorder();
     }
 
     // A Meta release must never reach text input while the global hook is live, so the box
     // swallows KeyUp as well, exactly as the Windows recorder does.
-    private void OnShortcutBoxKeyUp(object? sender, KeyEventArgs e) => e.Handled = true;
+    private void OnShortcutBoxKeyUp(object? sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not TextBox box || !_recorderHeldKeys.Remove(RecorderKey(e)) || _recorderHeldKeys.Count > 0) return;
+        var modifiers = _recorderModifiers;
+        ForgetRecorderKeys();
+        CommitShortcut(box, modifiers, string.Empty);
+    }
 
     /// <summary>
     /// Avalonia key names are not the names the shortcut services grab by: those follow the web
@@ -2636,6 +2668,21 @@ public partial class MainWindow : Window
         if (Navigation.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
     }
 
+    /// <summary>
+    /// A click on the page that is already open changes no selection, so <see cref="GoTo"/> never runs.
+    /// This runs before the list selects, so a click that does open History is left to the page.
+    /// </summary>
+    private void OnNavigationPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { Tag: "history" })
+            ReopenHistoryIfShown();
+    }
+
+    private void ReopenHistoryIfShown()
+    {
+        if (ReferenceEquals(_viewModel.CurrentPage, _viewModel.History)) _ = _viewModel.History.ReopenAsync();
+    }
+
     private void OnSettingsNavigationChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (SettingsNav.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
@@ -2657,6 +2704,9 @@ public partial class MainWindow : Window
             // showed "Add word" again, so the next add silently overwrote that row (#2323).
             if (_currentPageId == "vocabulary" && pageId != "vocabulary" && _vocabularyEditingItem is not null)
                 OnVocabularyCancelEdit(this, new RoutedEventArgs());
+            // Back on Home: a mode, a word or a shortcut may have been made meanwhile (#638).
+            if (pageId == "home" && _currentPageId != "home")
+                _ = _viewModel.Home.RefreshGettingStartedAsync(_lifetime.Token);
             _currentPageId = pageId;
             UpdatePlatformNotice();
             var inSettings = Array.IndexOf(SettingsFamily, pageId) >= 0;
@@ -2669,12 +2719,11 @@ public partial class MainWindow : Window
                 ? _localization[subtitleKey]
                 : string.Empty;
             // The header band and the body share one centred column, so the title always sits
-            // over the content it belongs to. Streaming is a form page and uses the narrow width.
-            if (PageHeaderContent is not null) PageHeaderContent.MaxWidth = pageId == "streaming" ? 560 : 720;
+            // over the content it belongs to.
+            if (PageHeaderContent is not null) PageHeaderContent.MaxWidth = 720;
             // Create Mode belongs on the header band beside the title, as on Windows.
             if (ModeNewButton is not null) ModeNewButton.IsVisible = pageId == "modes";
             if (pageId == "models") Dispatcher.UIThread.Post(UpdateModelLibrarySubtitle);
-            if (pageId == "streaming") Dispatcher.UIThread.Post(UpdateStreamingUi);
             if (pageId == "sound") Dispatcher.UIThread.Post(UpdateSoundUi);
             if (pageId == "settings") Dispatcher.UIThread.Post(UpdateGeneralVersionText);
             // Windows draws no page heading on Home, on History or on any settings section: each
@@ -2700,8 +2749,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// The base-catalog key for a page's subtitle, or null for a page Windows gives no subtitle.
-    /// Windows draws one on exactly three pages — Modes (ModesPage.xaml:27), Vocabulary
-    /// (VocabularyPage.xaml:59) and Streaming (StreamingSettingsPage.xaml:23). Model Library
+    /// Windows draws one on exactly two pages — Modes (ModesPage.xaml:27) and Vocabulary
+    /// (VocabularyPage.xaml:59). Model Library
     /// replaces the line with its live summary, and every other page carries its own heading with
     /// no subtitle at all. This used to read linux.page.subtitle.{pageId} for every page, which
     /// invented subtitles Windows does not have and kept three Linux-only copies of strings the
@@ -2711,7 +2760,6 @@ public partial class MainWindow : Window
     {
         "modes" => "modes.header.subtitle",
         "vocabulary" => "vocabulary.description",
-        "streaming" => "settings.streaming.enable.subtitle",
         _ => null,
     };
 
@@ -2725,7 +2773,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// Set by the pixel-parity capture harness only. Under Xvfb there is no readable device in
     /// /dev/input, so the evdev probe always fails and the shortcut-conflict banner covers the top
-    /// of Home, Streaming and Shortcuts, pushing their content down by up to 172px against the
+    /// of Home and Shortcuts, pushing their content down by up to 172px against the
     /// Windows reference. Windows carries the same banner from the same view model; it simply is
     /// not triggered on that box. This flag silences the two warning surfaces for a screenshot run
     /// so the pages underneath can be compared. It changes nothing else, and it is off unless
@@ -2785,6 +2833,8 @@ public partial class MainWindow : Window
         if (copied.IsFailure)
         {
             _viewModel.Account.Status.Failure(copied.Error!.Code, copied.Error.Message);
+            // The Cloud page binds no Account.Status, so toast per click, as OpenCloudAccountUri does (#1260).
+            QueueErrorToast(() => (copied.Error.Code, copied.Error.Message));
             return;
         }
         ShowCopiedGlyph("AccountKeyCopyGlyph");
@@ -2886,7 +2936,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The status bar's line for the shell status and what is in flight (#2599): no record hint
-    /// while anything is in flight (a recording, a stream, a stop still finishing, a transcription, an
+    /// while anything is in flight (a recording, a stop still finishing, a transcription, an
     /// import, or a shell Busy line such as "Importing universal backup…"), where the shortcut would stop
     /// rather than record or the app is busy, and none on an error line, as Windows' status.failed has none.
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
@@ -2901,7 +2951,7 @@ public partial class MainWindow : Window
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
     /// CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
-    /// injection failed" or "Live transcription pasted and saved": nothing else changes after it (#2599).</summary>
+    /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
         LinuxInteractionRecordingSession session, Action changed)
     {
@@ -2949,18 +2999,18 @@ public partial class MainWindow : Window
         return string.Join(" - ", parts);
     }
 
-    /// <summary>A recording or live stream is running or still finishing (the #1190 predicate), a failed live
-    /// stream is held until Stop (#1246), or the Home recorder is stopping, transcribing or importing (#2599).</summary>
+    /// <summary>A recording is running or still finishing (the #1190 predicate), or the Home recorder is
+    /// stopping, transcribing or importing (#2599).</summary>
     internal static bool IsRecordingInFlight(LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        session is { IsRecordingOrFinishing: true } or { HasOpenSession: true } or { IsLiveStarting: true }
+        session is { IsRecordingOrFinishing: true }
         || recording is { CanCancel: true } or { IsImporting: true };
 
-    private void OnShellStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    // Raised for a repeat of the same failure too, so every shell failure toasts each time (#1272).
+    // The pair is taken now: a page change clears the status before the queued toast is shown.
+    private void OnShellFailure(object? sender, EventArgs e)
     {
-        // The status bar line itself is re-composed by the status-bar watch (WatchStatusBarInputs).
-        if (e.PropertyName is nameof(UiStatus.ErrorCode) or nameof(UiStatus.Message)
-            && _viewModel.Status.HasError)
-            QueueErrorToast(() => (_viewModel.Status.ErrorCode, _viewModel.Status.Message));
+        var failure = (_viewModel.Status.ErrorCode, _viewModel.Status.Message);
+        QueueErrorToast(() => failure);
     }
 
     /// <summary>
@@ -2974,7 +3024,8 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message));
-        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress))
+        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
+            or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -3009,6 +3060,7 @@ public partial class MainWindow : Window
                     ? name
                     : recording.FilePath);
             _fileProgress.SetProgress(recording.ImportProgress);
+            if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
@@ -3189,57 +3241,18 @@ public partial class MainWindow : Window
         if (account.DeactivateCommand.CanExecute(null)) account.DeactivateCommand.Execute(null);
     }
 
-    // =====================================================================================
-    // GETTING STARTED CARDS
-    //
-    // Windows makes the whole card a toggle: the click marks the step complete (or un-marks it)
-    // and ONLY navigates on the press that completes it. These are separate handlers from the
-    // plain OnGoTo* ones because those are also wired to the shortcut-conflict banner and the
-    // sidebar, where a click must navigate without ticking a checklist item.
-    // =====================================================================================
-
-    private void OnGettingStartedShortcuts(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("shortcuts", "shortcuts");
-
-    private void OnGettingStartedModes(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("mode", "modes");
-
-    private void OnGettingStartedVocabulary(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("vocabulary", "vocabulary");
-
-    private void ToggleGettingStartedStep(string stepId, string? navigateTo)
-    {
-        // Windows navigates only when the click COMPLETED the step; un-ticking leaves you here.
-        if (_viewModel.Home.ToggleGettingStartedStep(stepId) && navigateTo is not null)
-            GoTo(navigateTo);
-    }
-
     /// <summary>
-    /// The "Start Recording" card. Windows leaves this one as a checklist item only -- it never
-    /// navigates and never records, because on Windows you start a recording with the global
-    /// hotkey. On Linux the global hotkey frequently cannot register at all (which is what the
-    /// shortcut-conflict banner above this card is about), and this button is the ONLY way to
-    /// start a recording from the UI. So it keeps its action and marks the step complete (never
-    /// un-ticks it, #2546): the step is "Try your first transcription", and pressing it does exactly that.
+    /// The "Start Recording" card. The global hotkey frequently cannot register on Linux (which is
+    /// what the shortcut-conflict banner above this card is about), and this button is the ONLY way
+    /// to start a recording from the UI. It never ticks its step: a saved transcript does (#638).
     /// </summary>
-    private async void OnStartRecording(object? sender, RoutedEventArgs e)
-    {
-        // The step used to be ticked before the recording was even attempted, so a machine with no
-        // working microphone showed "Try your first transcription" as done while the status line
-        // below it reported the failure. Tick it only once a recording is actually running.
+    private async void OnStartRecording(object? sender, RoutedEventArgs e) =>
         await _interaction.StartRecordingAsync();
-        if (_viewModel.Recording is { HasError: false, State: "Recording" })
-            _viewModel.Home.CompleteGettingStartedStep("recording");
-    }
-
-    private void OnLiveCaptureChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
 
     private void UpdateHomeRecordingActive() =>
-        IsHomeRecordingActive = _recordingSession.IsLiveCaptureActive || _viewModel.Recording?.CanStop == true;
+        IsHomeRecordingActive = _viewModel.Recording?.CanStop == true;
 
-    // Raised from the live worker's thread as well as the UI thread (#2038).
-    /// <summary>On the UI thread the caption updates at once: a live start shows its overlay inline in the
-    /// same pass, and a posted update let one frame render the pill beside a stale Idle (#2038).</summary>
+    // Raised from a worker thread as well as the UI thread.
     private void OnRecordingActivityChanged(object? sender, EventArgs e)
     {
         if (Dispatcher.UIThread.CheckAccess()) UpdateHomeRecordingState();
@@ -3247,7 +3260,7 @@ public partial class MainWindow : Window
     }
 
     private void UpdateHomeRecordingState() =>
-        HomeRecordingState = _recordingSession.HomeRecordingState(_viewModel.Recording?.State);
+        HomeRecordingState = _viewModel.Recording?.State;
 
     private async void OnStopRecording(object? sender, RoutedEventArgs e) => await _interaction.StopRecordingAsync();
     private async void OnCancelRecording(object? sender, RoutedEventArgs e) => await _interaction.CancelRecordingAsync();
@@ -3261,7 +3274,9 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        if (_viewModel.Recording is { CanTranscribeFile: true } recording)
+        // A dictation can have started while the picker was open. The import then waits for it; it
+        // used to be dropped here without a word.
+        if (_viewModel.Recording is { } recording)
             await recording.TranscribeFileAsync(cancellationToken);
     }
 
@@ -3318,14 +3333,21 @@ public partial class MainWindow : Window
     /// NewCommand resets the fields, which is what lets Cancel put the previous mode's values —
     /// and, on the create path, the previously selected mode — back.
     /// </summary>
-    private void ShowModeEditor(bool isCreate)
+    private async void ShowModeEditor(bool isCreate)
     {
         if (Program.IsSmokeTest) return;
         var modes = _viewModel.Modes;
         var snapshot = modes.CaptureEditorState();
         if (isCreate && modes.NewCommand.CanExecute(null)) modes.NewCommand.Execute(null);
         var editor = new ModeEditorWindow(modes, isCreate, snapshot);
-        _ = editor.ShowDialog(this);
+        await editor.ShowDialog(this);
+        if (editor.ManageKeysProvider is not { } provider) return;
+        // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
+        NavigateFromModel("models");
+        if (_viewModel.Credentials is not { } credentials) return;
+        // The manager edits one selected account, so it opens on the provider the notice named.
+        credentials.SelectAccount(UnifiedModelCatalog.CredentialAccountFor(provider));
+        await new CredentialsWindow(credentials).ShowDialog(this);
     }
 
     // ---- VOCABULARY -------------------------------------------------------------------------
@@ -3669,39 +3691,73 @@ public partial class MainWindow : Window
     private async void OnModelAddEndpoint(object? sender, RoutedEventArgs e)
     {
         if (Program.IsSmokeTest) return;
-        await new CustomEndpointWindow(SaveCustomEndpointAsync).ShowDialog(this);
+        if (_viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow((name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
+    }
+
+    /// <summary>What to tell the user, or null when there is no error. The store could not undo a partial failure.</summary>
+    private string? EndpointSaveFailure(PlatformError? error, string partial) => error is null ? null
+        : error.Code == CustomEndpointStore.PartialCode ? partial : L("linux.endpoint.validation.saveFailed");
+
+    private async void OnModelRowEditEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
+        FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
+    }
+
+    private async void OnModelRowDuplicateEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        // macOS keeps a copy whose key could not be stored and only logs it. Here, as on Windows, the
+        // copy is refused and the user is told: without its key it looks identical and fails later.
+        if (EndpointSaveFailure(store.Duplicate(endpoint.Id).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")) is { } failure)
+            await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), failure);
+        FocusEndpointRow(endpoint.Id, "ModelRowDuplicateEndpoint");
     }
 
     /// <summary>
-    /// Stores an endpoint from the Add Endpoint modal, in the same shape the mode editor writes:
-    /// a PortableCustomPostProcessingEndpoint under "customEndpoints", with any API key going to
-    /// the credential store under CustomEndpoint_{id}.
+    /// macOS deletes on the first click and Windows asks first. This follows Windows: the stored key
+    /// goes with the endpoint and cannot be brought back, and every other delete on this head asks.
     /// </summary>
-    private Task<bool> SaveCustomEndpointAsync(string name, string url, string model, string apiKey)
+    private async void OnModelRowDeleteEndpoint(object? sender, RoutedEventArgs e)
     {
-        var id = Guid.NewGuid();
-        var endpoints = (_settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? []).ToList();
-        endpoints.Add(new PortableCustomPostProcessingEndpoint(id, name, url, model));
-        _settings.Set("customEndpoints", endpoints);
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        var confirmed = await ConfirmWindow.ShowAsync(this,
+            L("linux.models.endpoints.delete.confirm.title"),
+            LF("linux.models.endpoints.delete.confirm.message", endpoint.Name));
+        if (confirmed && store.Delete(endpoint.Id).Error is { } error)
         {
-            var bytes = System.Text.Encoding.UTF8.GetBytes(apiKey);
-            try
-            {
-                var written = _platformServices.CredentialStore.Write("HyperWhisper", $"CustomEndpoint_{id:D}", bytes);
-                if (written.IsFailure) return Task.FromResult(false);
-            }
-            finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes); }
+            if (error.Code == CustomEndpointStore.PartialCode)
+                await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), L("linux.models.endpoints.delete.keyLeft"));
+            else
+                await ConfirmWindow.ShowNoticeAsync(this,
+                    L("settings.models.deleteFailed.title"), L("linux.models.endpoints.delete.failed"));
         }
-        // The settings write is what makes the endpoint real; a failure here must not leave the
-        // credential behind pointing at an endpoint that was never stored.
-        if (_settings.Save().IsFailure)
-        {
-            _ = _platformServices.CredentialStore.Delete("HyperWhisper", $"CustomEndpoint_{id:D}");
-            return Task.FromResult(false);
-        }
-        return Task.FromResult(true);
+        FocusEndpointRow(endpoint.Id, "ModelRowDeleteEndpoint");
     }
+
+    /// <summary>
+    /// A row action rebuilds the table, which drops the keyboard focus with the old row. Puts it back on
+    /// the button that was used, or on Add Endpoint once the row is gone.
+    /// </summary>
+    private void FocusEndpointRow(Guid id, string buttonName) => Dispatcher.UIThread.Post(() =>
+    {
+        var button = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+            candidate.Name == buttonName
+            && candidate.DataContext is ManagedModelViewModel { CustomEndpoint: { } endpoint } && endpoint.Id == id)
+            ?? this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+                candidate.Name == "ModelAddEndpointButton");
+        button?.Focus();
+    }, DispatcherPriority.Background);
 
     private static MenuItem Checkable(string header, bool isChecked, Action<bool> apply)
     {
@@ -3716,23 +3772,6 @@ public partial class MainWindow : Window
         menu.Placement = PlacementMode.Bottom;
         menu.Open(target);
     }
-
-    // ---- STREAMING --------------------------------------------------------------------------
-
-    private void OnStreamingProviderChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_streamingSyncing || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string id } }) return;
-        _viewModel.Settings.StreamingProvider = id;
-        UpdateStreamingUi();
-    }
-
-    private void OnStreamingDeepgramModelChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_streamingSyncing || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string id } }) return;
-        _viewModel.Settings.StreamingModel = id;
-    }
-
-    private void OnFocusStreamingShortcut(object? sender, RoutedEventArgs e) => GoTo("shortcuts");
 
     /// <summary>
     /// The Windows media-control picker writes its Tag straight onto the setting. "duck" has no
@@ -3759,65 +3798,6 @@ public partial class MainWindow : Window
         }
         finally { _soundSyncing = false; }
     }
-
-    private bool _streamingSyncing;
-
-    /// <summary>
-    /// Sync the two tag-driven pickers to the stored values, then write the provider status
-    /// sentence and the vocabulary warning the Windows page shows under the Engine card.
-    /// </summary>
-    private void UpdateStreamingUi()
-    {
-        _streamingSyncing = true;
-        try
-        {
-            var settings = _viewModel.Settings;
-            SelectByTag(FindNamed<ComboBox>("StreamingProviderChoice"), settings.StreamingProvider);
-            SelectByTag(FindNamed<ComboBox>("StreamingModelInput"), settings.StreamingModel);
-
-            if (FindNamed<TextBlock>("StreamingProviderStatusText") is { } status)
-                status.Text = ProviderStatusSentence(settings.StreamingProvider);
-
-            // Vocabulary boosting is dropped while the language is auto-detected, which is the
-            // one warning the Linux head can answer without a provider session.
-            var autoLanguage = string.Equals(settings.StreamingLanguage, "auto", StringComparison.OrdinalIgnoreCase);
-            var hasVocabulary = _viewModel.Vocabulary.Items.Count > 0;
-            if (FindNamed<Border>("StreamingVocabularyWarningPanel") is { } warning)
-                warning.IsVisible = hasVocabulary && autoLanguage;
-            if (FindNamed<TextBlock>("StreamingVocabularyWarningText") is { } warningText)
-                warningText.Text = L("settings.streaming.warning.vocabularyAutoDetect");
-
-            var conflict = _viewModel.Home.HasShortcutConflicts;
-            if (FindNamed<Border>("StreamingConflictBanner") is { } banner) banner.IsVisible = conflict;
-            if (FindNamed<TextBlock>("StreamingConflictMessage") is { } message)
-                message.Text = _viewModel.Home.ShortcutConflictMessage;
-        }
-        finally { _streamingSyncing = false; }
-    }
-
-    private string ProviderStatusSentence(string provider)
-    {
-        var configured = HasStreamingCredential(provider);
-        return provider.ToLowerInvariant() switch
-        {
-            "hyperwhisper" => L("settings.streaming.providerStatus.hyperwhisperCloud"),
-            "deepgram" => L(configured ? "settings.streaming.providerStatus.deepgram.configured" : "settings.streaming.providerStatus.deepgram.missingKey"),
-            "elevenlabs" => L(configured ? "settings.streaming.providerStatus.elevenLabs.configured" : "settings.streaming.providerStatus.elevenLabs.missingKey"),
-            "openai" => L(configured ? "settings.streaming.providerStatus.openAI.configured" : "settings.streaming.providerStatus.openAI.missingKey"),
-            "grok" => L(configured ? "settings.streaming.providerStatus.xai.configured" : "settings.streaming.providerStatus.xai.missingKey"),
-            "geminitranscribe" => L(configured ? "settings.streaming.providerStatus.geminiTranscribe.configured" : "settings.streaming.providerStatus.geminiTranscribe.missingKey"),
-            _ => L("settings.streaming.providerStatus.hyperwhisperCloud"),
-        };
-    }
-
-    /// <summary>
-    /// Whether a key for this streaming provider is already stored. The credential list is the
-    /// one the Model Library and the credentials page both read, so no second store is consulted.
-    /// </summary>
-    private bool HasStreamingCredential(string provider)
-        => _viewModel.Credentials?.Items.Any(account =>
-               account.IsPresent
-               && account.Account.Contains(provider, StringComparison.OrdinalIgnoreCase)) == true;
 
     private static void SelectByTag(ComboBox? box, string? tag)
     {

@@ -1,8 +1,7 @@
 /**
  * Shapes and constants shared by the /latency page's server query, its client
  * component, and the ingest route that writes the rows. Kept out of
- * `src/content/latency.ts` because that module is `server-only` — a client
- * component importing it fails the build.
+ * `src/content/latency.ts` so clients never import the database query.
  */
 
 /**

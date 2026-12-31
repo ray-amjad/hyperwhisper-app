@@ -30,9 +30,6 @@ import Foundation
 /// Fixed slugs on purpose: the raw value is what reaches Sentry, so no free
 /// text can leak into a report, and the slugs stay queryable across releases.
 enum RecordingStartStep: String, CaseIterable {
-    case streamingShortcutDetected = "streaming_shortcut_detected"
-    case streamingDialogShown = "streaming_dialog_shown"
-    case streamingStarted = "streaming_started"
     case microphonePermission = "microphone_permission"
     case audioEngineStarted = "audio_engine_started"
     case recordingDialogShown = "recording_dialog_shown"
@@ -51,9 +48,6 @@ enum RecordingStartOutcome: String, CaseIterable {
     case cancelledByNewerToggle = "cancelled_by_newer_toggle"
     case microphonePermissionDenied = "microphone_permission_denied"
     case recorderStartFailed = "recorder_start_failed"
-    case streamingActive = "streaming_active"
-    case streamingFailed = "streaming_failed"
-    case streamingPermissionDenied = "streaming_permission_denied"
 }
 
 // MARK: - Trace

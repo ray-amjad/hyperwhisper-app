@@ -7,10 +7,8 @@
 //
 //  WHY A COMPANION PANEL: the recording dialog is a fixed 200x40 pill, and a mic
 //  name does not fit in it beside the stop button and waveform, which must stay.
-//  WHY BELOW THE PILL: the inline error toast, the mode change toast and the
-//  streaming preview bubble all sit above it, and the preview bubble is on screen
-//  for the whole of a preview-only streaming session. Below never collides with
-//  any of them. When the pill sits too close to the bottom of its screen for
+//  WHY BELOW THE PILL: the inline error toast and the mode change toast both
+//  sit above it. Below never collides with either of them. When the pill sits too close to the bottom of its screen for
 //  that, the warning goes above it instead.
 //
 //  Visual only: mouse events pass through. Follows the pill when it is dragged.
@@ -126,7 +124,6 @@ final class SilentMicWarningWindowManager {
             object: nil,
             queue: .main
         ) { [weak self] notification in
-            // Same shape as `StreamingPreviewWindowManager`'s move observer.
             guard let self,
                   let movedPanel = notification.object as? NSPanel,
                   movedPanel === RecordingWindowManager.shared.panel,

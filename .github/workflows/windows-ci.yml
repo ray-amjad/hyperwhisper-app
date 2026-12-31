@@ -1,4 +1,4 @@
-# Lightweight PR gate for the Windows app: compile + smoke test, no signing.
+# Lightweight check of the Windows app: compile + smoke test, no signing.
 #
 # The counterpart to macos-ci.yml. Deliberately NOT a trimmed-down
 # windows-release.yml — it skips Inno Setup, installer packaging, Authenticode
@@ -12,53 +12,20 @@
 # windows-release.yml is workflow_dispatch-only, so binding↔DLL drift surfaced
 # for the first time at release time. The vendored copy is gone as of issue
 # #275 — Windows compiles shared-core-rs/bindings/csharp/ through
-# HyperWhisper.SharedCore, and binding-drift.yml keeps it that way — but this
+# HyperWhisper.SharedCore, and tools/check.sh keeps it that way — but this
 # job is still where binding↔DLL drift is caught, at the smoke suite's first
 # FFI call.
 name: Windows CI
 
+# Started by hand, never by a pull request or a push: a sandbox cannot run this
+# system. Before a change to this app merges:
+#   gh workflow run windows-ci.yml --ref <branch>
 on:
-  pull_request:
-    branches: [main]
-    paths: &ci-paths
-      - "app/windows/**"
-      # ProjectReferenced by the Windows head (HyperWhisper.Application,
-      # HyperWhisper.Platform.Abstractions, HyperWhisper.SharedCore), so a
-      # shared-dotnet-only change can break this build. Since issue #275 the
-      # generated UniFFI binding compiles here too, which makes the coupling
-      # total: nothing Windows-side would catch a break otherwise.
-      - "app/shared-dotnet/**"
-      - "shared-core-rs/**"
-      # Embedded into the app assembly as resources (see the EmbeddedResource
-      # blocks in HyperWhisper.csproj) and read at runtime, so a catalog- or
-      # prompt-only change must still trigger this gate.
-      - "shared-app-classification/**"
-      - "shared-models/**"
-      - "shared-prompts/**"
-      # The golden catalog, app-type and backup vectors (issues #277, #279,
-      # #280), run by the conformance steps below.
-      - "shared-conformance/**"
-      - ".github/workflows/windows-ci.yml"
-  push:
-    branches: [main]
-    # Same path filter as pull_request above, via YAML anchor (&ci-paths /
-    # *ci-paths) — plain YAML alias resolution, not a GitHub Actions feature,
-    # so this is safe: the parser expands it before Actions ever sees the
-    # workflow.
-    paths: *ci-paths
+  workflow_dispatch:
 
 concurrency:
-  # PR runs: a newer push to the same PR branch supersedes the older run, so
-  # cancelling the in-progress one is correct and desired.
-  #
-  # push-to-main runs: github.ref is the same literal string (refs/heads/main)
-  # for every push, so keying on it alone would mean a second commit landing on
-  # main while the first's CI is still running cancels that first run outright —
-  # losing its pass/fail record. Keying push events on github.sha instead gives
-  # every push its own group, and cancel-in-progress is scoped to pull_request
-  # only so push runs never cancel each other. (Mirrors macos-ci.yml.)
-  group: windows-ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: windows-ci-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
@@ -191,10 +158,19 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.KeepWarm.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6d. Opened-file tests (Open With, command line)
+      # ----------------------------------------------------------------
+      # The queue, the hand-off pipe between two processes, and that the types
+      # both installers register equal the Transcribe File picker's. Compiles the
+      # service files alone, so it needs nothing from the steps above.
+      - name: Run opened-file tests
+        run: dotnet run --project app/windows/HyperWhisper.OpenedFiles.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three
-      # platforms (Rust in shared-core-tests.yml, Swift in macos-ci.yml, this
+      # platforms (Rust in tools/check.sh, Swift in macos-ci.yml, this
       # step for .NET). Issue #280 left exactly one catalog decoder, so these
       # vectors are what proves the Windows binding still reads the same
       # answers — the deepgramNova3 picker language list had already drifted

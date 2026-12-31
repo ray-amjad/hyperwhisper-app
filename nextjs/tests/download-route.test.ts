@@ -6,7 +6,7 @@
  *
  * A fault here is silent and costly: an ARM64 laptop gets the x64 installer,
  * a Mac visitor gets an old build, or an untrusted `arch` value reaches the
- * RegExp the route builds. So the tests below drive the real route with real
+ * feed lookup. So the tests below drive the real route with real
  * Requests and assert what the browser receives — the status and the
  * `Location` header — and what the route asked the appcast origin for.
  *
@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { GET, dynamic } from "../app/api/download/route";
+import { GET } from "../src/server/http/api/download/route";
 
 // Not the production host: a preview deploy must read its OWN appcast, so the
 // route has to build the feed URL from the request, not from a fixed domain.
@@ -144,8 +144,11 @@ afterEach(() => {
 });
 
 describe("GET /api/download — platform and feed", () => {
-  test("is evaluated per request, so a new release is served at once", () => {
-    assert.equal(dynamic, "force-dynamic");
+  test("is evaluated per request, so a new release is served at once", async () => {
+    serveFeed(MAC_FEED);
+    assertRedirectTo(await download("?platform=mac", MAC_UA), "https://builds.example.test/hw-3.1.0.dmg");
+    serveFeed(MAC_FEED.replaceAll("3.1.0", "3.2.0"));
+    assertRedirectTo(await download("?platform=mac", MAC_UA), "https://builds.example.test/hw-3.2.0.dmg");
   });
 
   test("a Mac visitor gets the newest item of appcast.xml on the request's own origin", async () => {
@@ -226,9 +229,9 @@ describe("GET /api/download — Windows architecture", () => {
     );
   });
 
-  test("an arch outside the allow-list is ignored, so it never reaches the RegExp", async () => {
-    // Each of these would change what the built RegExp matches if the route
-    // interpolated it: a wildcard, an alternation, and a different case.
+  test("an arch outside the allow-list is ignored, so it never reaches the feed lookup", async () => {
+    // The first three would match any item if the route built a RegExp from
+    // them: an alternation, a wildcard and a nested group.
     for (const arch of ["x64|arm64", ".*", "(a+)+$", "ARM64", "x86"]) {
       assertRedirectTo(
         await download(`?platform=windows&arch=${encodeURIComponent(arch)}`, WINDOWS_X64_UA),
@@ -239,6 +242,22 @@ describe("GET /api/download — Windows architecture", () => {
       await download(`?platform=windows&arch=${encodeURIComponent(".*")}`, WINDOWS_ARM_UA),
       "https://builds.example.test/HW-2.0.0-arm64.exe",
     );
+  });
+
+  test("the order of the tags inside an item does not change the installer (#2943)", async () => {
+    const [head, ...items] = WINDOWS_FEED.split("<item>");
+    // The same feed, with every item's <sparkle:os> moved after its enclosure.
+    const reordered = items.map((item) =>
+      item.replace(/(<sparkle:os>.*?<\/sparkle:os>\n)([\s\S]*?)(?=<\/item>)/, "$2$1"),
+    );
+    serveFeed([head, ...reordered].join("<item>"));
+
+    for (const arch of ["arm64", "x64"]) {
+      assertRedirectTo(
+        await download(`?platform=windows&arch=${arch}`),
+        `https://builds.example.test/HW-2.0.0-${arch}.exe`,
+      );
+    }
   });
 
   test("the arch value is ignored on the Mac feed", async () => {

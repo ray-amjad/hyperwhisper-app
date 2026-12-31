@@ -19,22 +19,31 @@ import { estimateAudioSeconds, runProviderAttempt, type ProviderAttemptNetwork }
 // so the route never needs a provider's blocked-region list, its replay region,
 // or its id in a filter. See providers/geo-availability.ts.
 import { reachableFromRegion } from '../providers/geo-availability';
+import { reportedWavSeconds } from '../lib/audio-container-duration';
 import { logEvent } from '../lib/logging';
 import { prepareTranscriptionRequest } from './transcribe-preparation';
 import { completeTranscription } from './transcribe-completion';
 import { AttemptLedger, classifyAttemptError } from './transcribe-attempts';
 import { createTranscriptionLatencyRecorder } from './transcribe-latency';
 import { withCreditHoldScope } from '../middleware/credit-holds';
+import { readRecordingId, startAudioHash } from '../lib/recording-repeat';
+import { discardAudio, freeStaleAudioCopies, type AudioMemoryLease } from '../lib/audio-memory';
 
 export async function transcribeRoute(c: Context) {
   // Every exit below, an early refusal, a failed chain, a `no_speech`, a throw,
   // releases the credit hold the preparation took, unless the completion's
   // deduction took it over to settle (#2008).
-  return withCreditHoldScope(() => handleTranscribe(c));
+  // The same goes for the upload's share of the machine's memory.
+  let memoryLease: AudioMemoryLease | undefined;
+  try {
+    return await withCreditHoldScope(() => handleTranscribe(c, (lease) => { memoryLease = lease; }));
+  } finally {
+    memoryLease?.release();
+  }
 }
 
-async function handleTranscribe(c: Context) {
-  const preparation = await prepareTranscriptionRequest(c);
+async function handleTranscribe(c: Context, onAudioMemoryLease: (lease: AudioMemoryLease) => void) {
+  const preparation = await prepareTranscriptionRequest(c, onAudioMemoryLease);
   if (preparation instanceof Response) {
     return preparation;
   }
@@ -65,7 +74,8 @@ async function handleTranscribe(c: Context) {
   // call. (issue ray-amjad/hyperwhisper-app#381, review r2)
   const chain = reachableFromRegion(fallbackChainFor(provider));
   const requestAudioSeconds = estimateAudioSeconds(audioBuffer.byteLength, contentType);
-  const latency = createTranscriptionLatencyRecorder(requestAudioSeconds, latencyReportable);
+  const latencySeconds = reportedWavSeconds(audioBuffer) ?? requestAudioSeconds;
+  const latency = createTranscriptionLatencyRecorder(latencySeconds, latencyReportable);
   const ledger = new AttemptLedger(requestId, startTime, chain, latency);
   let fallbackFrom: SttProviderId | undefined;
   // Whether the provider the caller ASKED for was ever attempted. An oversized
@@ -75,6 +85,10 @@ async function handleTranscribe(c: Context) {
   // `no_speech` attribution and the `fallback from` note both used to do.
   // (review r2)
   let chosenProviderAttempted = false;
+  // Only to count repeated charges (lib/recording-repeat.ts); nothing waits for it.
+  const recordingId = readRecordingId(c);
+  const audioHash = recordingId === undefined ? undefined : startAudioHash(audioBuffer);
+  let audioSha256: string | null = null;
 
   try {
     for (const [index, current] of chain.entries()) {
@@ -93,6 +107,7 @@ async function handleTranscribe(c: Context) {
       const attemptModel = current === provider ? model : getProviderDef(current).defaultModel;
       const attemptDomain = current === provider ? domain : undefined;
 
+      await freeStaleAudioCopies(audioBuffer.byteLength);
       logEvent(requestId, startTime, 'transcribe.provider_attempt_start', {
         provider: current,
         model: attemptModel || 'default',
@@ -181,6 +196,9 @@ async function handleTranscribe(c: Context) {
     // send is what makes that impossible to leak past — there is no second way
     // out of this loop.
     latency.report();
+    // No attempt reads the audio after this, so the hash lets go of it too.
+    audioSha256 = audioHash?.stop() ?? null;
+    discardAudio(audioBuffer);
   }
 
   const { answer } = ledger;
@@ -200,5 +218,7 @@ async function handleTranscribe(c: Context) {
     fallbackFrom,
     fallbackCount: ledger.fallbackCount,
     attemptFailures: ledger.attemptFailures,
+    recordingId,
+    audioSha256,
   });
 }

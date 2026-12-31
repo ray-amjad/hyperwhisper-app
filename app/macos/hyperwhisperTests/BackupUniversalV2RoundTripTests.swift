@@ -72,8 +72,6 @@ struct BackupUniversalV2RoundTripTests {
             shortcuts: BackupShortcutSettings(
                 pushToTalkMode: v ? "hold" : "disabled",
                 pushToTalkDoublePressEnabled: v,
-                quickCaptureEnabled: v,
-                quickCaptureModeId: v ? richModeId.uuidString : "",
                 keyboardShortcuts: [
                     "toggleRecordingWithTranscription": v ? .combo(carbonKeyCode: 32, carbonModifiers: 4608) : .unassigned,
                 ]

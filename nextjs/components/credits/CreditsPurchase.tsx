@@ -1,11 +1,9 @@
-"use client";
-
 import { Fragment, useId, useMemo, useState } from "react";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { Wallet, ShieldCheck, Layers, LogIn } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import {
   MIN_CREDIT_DOLLARS,
@@ -13,29 +11,24 @@ import {
   CREDITS_PER_DOLLAR,
   validateCreditPurchaseAmount,
   computeCreditPurchase,
-} from "@/app/api/checkout/credits/validation";
+} from "@/src/server/http/api/checkout/credits/validation";
 import { showEmailError } from "@/src/lib/credits-email";
 import { watchForAbandonedRedirect } from "@/src/lib/abandoned-redirect";
 import { createBuyCreditsHandler } from "@/src/lib/buy-credits";
 import { reportClientError } from "@/lib/shared/report-client-error";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { PageHero, delay } from "@/components/landing/DuskPage";
 import { WRAP } from "@/components/landing/dusk";
 import {
   GLASS,
   ICON_TILE,
+  INPUT_CLASS_NAMES,
   LABEL,
   SECTION,
 } from "@/components/landing/dusk-pages";
 
 const PRESETS = [5, 10] as const;
-
-/** Both fields: a dark well with a hairline edge that turns lavender on focus. */
-const INPUT_CLASS_NAMES = {
-  inputWrapper:
-    "rounded-xl border bg-[#090b18] border-[#2a2e4a] shadow-none data-[hover=true]:border-[#3a3f63] group-data-[focus=true]:border-[var(--dusk-lav)]",
-  input: "text-white placeholder:text-[var(--dusk-dim)]",
-};
 
 const AMOUNT_TILE =
   "cursor-pointer rounded-2xl border p-3 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)] sm:p-4 hyphens-auto [overflow-wrap:break-word]";
@@ -114,7 +107,13 @@ function PopValue({ text, delay = 0 }: { text: string; delay?: number }) {
  *
  * Copy lives under the `buyCredits` namespace in messages/*.json.
  */
-export default function CreditsPurchase({ locale }: { locale: string }) {
+export default function CreditsPurchase({
+  locale,
+  code,
+}: {
+  locale: string;
+  code?: string;
+}) {
   const t = useTranslations("buyCredits");
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
@@ -170,6 +169,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
   // of `loading` to the abandoned-redirect watcher instead of dropping it.
   const handleBuyCredits = createBuyCreditsHandler({
     email: email.trim(),
+    code,
     // NOT the bare global `fetch`: passed as a value it loses its `this` and
     // throws `Illegal invocation` in the browser.
     fetchImpl: (input, init) => fetch(input, init),
@@ -262,7 +262,9 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   className="mt-2.5"
                   classNames={INPUT_CLASS_NAMES}
                   errorMessage={
-                    <span id={emailErrorId}>{t("errorEmail")}</span>
+                    <ErrorMessage id={emailErrorId}>
+                      {t("errorEmail")}
+                    </ErrorMessage>
                   }
                   id={emailInputId}
                   isInvalid={emailInvalid}
@@ -378,7 +380,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
                     <span>{t("summaryCredits")}</span>
                     <span className="font-medium text-white">
-                      <PopValue text={credits.toLocaleString()} />
+                      <PopValue text={credits.toLocaleString(locale)} />
                     </span>
                   </div>
                   <div className="flex justify-between gap-4 text-[var(--dusk-mute)]">
@@ -405,9 +407,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
                     which no field caused. */}
                 <ErrorReveal>
                   {error && (
-                    <p className="mt-4 text-sm text-red-400" role="alert">
-                      {error}
-                    </p>
+                    <ErrorMessage className="mt-4">{error}</ErrorMessage>
                   )}
                 </ErrorReveal>
 

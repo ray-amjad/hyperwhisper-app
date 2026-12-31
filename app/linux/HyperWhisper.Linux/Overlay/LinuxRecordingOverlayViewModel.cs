@@ -15,19 +15,11 @@ public sealed class LinuxRecordingOverlayViewModel : INotifyPropertyChanged
     public string ModeText => _snapshot.ModeText;
     public string DurationText => _snapshot.DurationText;
     public double AudioLevel => _snapshot.AudioLevel;
-    public string StreamingIndicatorBrush => _snapshot.StreamingConnection switch
-    {
-        LinuxStreamingOverlayConnectionState.Connecting => "#FFFFCC00",
-        LinuxStreamingOverlayConnectionState.Reconnecting => "#FFFF9500",
-        LinuxStreamingOverlayConnectionState.Error => "#FFFF3B30",
-        _ => "#FF34C759",
-    };
     /// <summary>The live face's status line is the "No sound from {mic}" warning (#2411).</summary>
     public bool IsMicSilent => _snapshot.MicSilent;
     public string StatusForeground => _snapshot.MicSilent ? MicSilentForeground : "#E6FFFFFF";
     internal const string MicSilentForeground = "#FFFFC107";
     public bool IsRecording => State == LinuxRecordingOverlayState.Recording;
-    public bool IsStreaming => State == LinuxRecordingOverlayState.Streaming;
     public bool IsTranscribing => State == LinuxRecordingOverlayState.Transcribing;
     public bool IsPasted => State == LinuxRecordingOverlayState.Pasted;
     public bool IsCopied => State == LinuxRecordingOverlayState.Copied;
@@ -51,11 +43,9 @@ public sealed class LinuxRecordingOverlayViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ModeText));
         OnPropertyChanged(nameof(DurationText));
         OnPropertyChanged(nameof(AudioLevel));
-        OnPropertyChanged(nameof(StreamingIndicatorBrush));
         OnPropertyChanged(nameof(IsMicSilent));
         OnPropertyChanged(nameof(StatusForeground));
         OnPropertyChanged(nameof(IsRecording));
-        OnPropertyChanged(nameof(IsStreaming));
         OnPropertyChanged(nameof(IsTranscribing));
         OnPropertyChanged(nameof(IsPasted));
         OnPropertyChanged(nameof(IsCopied));

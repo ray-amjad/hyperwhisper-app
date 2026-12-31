@@ -2,9 +2,12 @@
 
 @config "../tailwind.config.js";
 
-/* Smooth scrolling */
-html {
+/* The route has finished restoring its scroll position (app/root.tsx). */
+html:where([data-smooth-scroll]) {
   scroll-behavior: smooth;
+}
+
+html {
   /* Keeps focused controls and #anchor targets clear of the sticky header.
      LayoutWrapper sets --site-header-offset from the measured header height;
      the rem fallback (128px at 100%: banner 48px + navbar 73px + 7px gap)
@@ -29,6 +32,30 @@ html[data-os-banner="dismissed"] {
 body {
   background-color: #000;
   color: #fff;
+}
+
+/* The chat button (AgentStack's embed, HtmlDocument.tsx) floats over the
+   bottom corner, where on a phone it covered a top-up choice (#3294). Below
+   64rem, where the dashboard's cards reach that corner, a page that carries
+   this class keeps the button at its end instead, in room of its own. Once the
+   chat is open the button is fixed again, so its close icon stays on screen. */
+@media (width < 64rem) {
+  .chat-at-page-end {
+    padding-bottom: 4rem;
+  }
+
+  body:has(.chat-at-page-end) {
+    position: relative;
+  }
+
+  body:has(.chat-at-page-end) .ai-support-bubble:not(.is-open) {
+    position: absolute;
+  }
+}
+
+/* Admin tables fill the viewport at every width. Keep an open chat closable. */
+body:has([data-admin-table]) .ai-support-bubble:not(.is-open) {
+  display: none;
 }
 
 /* Custom scrollbar styles */
@@ -617,7 +644,7 @@ html[data-os-banner="dismissed"] [data-os-banner-root] {
 
 /* Scroll reveals (components/landing/Reveal.tsx) are server-rendered at their
    hidden start (opacity 0, inline), and only framer-motion's JS reveals them.
-   With JavaScript off, app/[locale]/page.tsx carries a <noscript> style that
+   With JavaScript off, app/routes/marketing/home.tsx carries a <noscript> style that
    shows every [data-reveal] at once, and the `scripting: none` rule at the end
    of this file does the same on every other page. Under Reduce motion they
    are shown from first paint, before hydration, and every loop above stops. */
@@ -684,7 +711,7 @@ html[data-os-banner="dismissed"] [data-os-banner-root] {
 }
 
 /* ------------------------------------------------------------------------
-   Docs (app/docs, components/docs). The sidebar beside the article from lg
+   Docs (app/routes/docs, components/docs). The sidebar beside the article from lg
    up, a disclosure above it below that. Body copy is styled here rather than
    with `prose`, so the Mintlify-style components (callouts, steps, tabs,
    cards) and the Markdown around them share one rhythm. Dusk tokens only.

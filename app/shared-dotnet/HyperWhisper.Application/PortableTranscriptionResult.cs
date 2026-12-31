@@ -24,9 +24,17 @@ public sealed record PortableTranscriptionResult(
     string? PostProcessedText = null,
     string? PostProcessingProvider = null,
     TextInjectionOutcome? InjectionOutcome = null,
-    TranscriptionTimestamps? Timestamps = null)
+    TranscriptionTimestamps? Timestamps = null,
+    // Another provider answered than the one the mode asks for.
+    bool ServedByFallback = false)
 {
     public bool IsSuccess => Failure is null && !string.IsNullOrWhiteSpace(Text);
+
+    /// <summary>
+    /// The workflow's own code for a refusal or failure, such as <c>workflow.no_speech</c>. Read it
+    /// here rather than from the workflow's snapshot: another job may already have replaced that.
+    /// </summary>
+    public string? WorkflowErrorCode { get; init; }
 
     public static PortableTranscriptionResult Success(string text, string provider) =>
         new(text, provider, null);

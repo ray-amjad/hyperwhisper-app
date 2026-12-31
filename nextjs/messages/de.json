@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Muss ich für den API-Zugriff bezahlen?",
-        "answer": "Sie bringen Ihren eigenen API-Schlüssel für die folgenden Anbieter mit: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox und Google Gemini. Einige Anbieter bieten neuen Benutzern kostenlose Credits an; Deepgram bietet 200 $, AssemblyAI bietet 50 $. Dies ist auf lange Sicht deutlich günstiger als jedes Abonnement. \n\nSie können auch HyperWhisper Cloud (integriert) verwenden, das keinen API-Schlüssel erfordert und nutzungsabhängig ist.\n\nDenken Sie jedoch daran, dass der lokale Offline-Modus ohne API-Schlüssel funktioniert und völlig kostenlos ist."
+        "answer": "Sie können Ihren eigenen Schlüssel von Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox und Google Gemini verwenden.\n\nEinige bieten neuen Benutzern kostenlose Credits: Deepgram 200 $, AssemblyAI 50 $. Langfristig ist Ihr eigener Schlüssel deutlich günstiger als jedes Abonnement.\n\nKein Schlüssel? Nutzen Sie HyperWhisper Cloud und zahlen Sie nach Verbrauch. Oder nutzen Sie den lokalen Offline-Modus, der völlig kostenlos ist."
       },
       "languages": {
         "question": "Welche Sprachen werden unterstützt?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Was ist HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud ist eine integrierte Cloud-Transkription für weniger technisch versierte Nutzer, die schnell loslegen möchten.\n\nEs handelt sich um nutzungsabhängige Credits. Sie laden ab nur 5 $ auf (1.000 Credits pro 1 $) und geben sie nur aus, während Sie transkribieren. Ihr erster Credit-Kauf erstellt automatisch Ihren Account Key, sodass es nichts weiter zu kaufen gibt.\n    \nHyperWhisper Cloud bietet Ihnen 12 Transkriptionsanbieter, von Groq Whisper bis ElevenLabs Scribe v2 (siehe [vollständige Liste und Preise](https://hyperwhisper.com/docs/cloud-credits)). Neuinstallationen starten mit ElevenLabs Scribe v2. Die Nachbearbeitung erfolgt automatisch, und Neuinstallationen starten mit Claude Haiku 5.5. Wir speichern nichts außer der Anzahl der von Ihnen verbrauchten Credits, und wir haben Sie bei jedem von uns genutzten vorgelagerten Anbieter vom Modelltraining ausgeschlossen. Weitere Einzelheiten finden Sie in unserem [Leitfaden zum Datenschutz](https://hyperwhisper.com/docs/data-privacy).\n\nCredits werden zu den Verarbeitungskosten der Anbieter selbst ausgegeben — kein Aufschlag auf die Transkription. Beim Checkout kommt eine pauschale Zahlungsabwicklungsgebühr von 6 % hinzu, die als separate Position ausgewiesen wird. Nicht genutzte Credits verfallen nach 12 Monaten (siehe unten).\n\nZur Sicherheit ist die gesamte App Open Source unter Apache-2.0 — einschließlich des Cloud-Backends. Sie können jede Codezeile, die zwischen Ihrer App und den von uns angesteuerten Anbietern läuft, [auf GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud) lesen."
+        "answer": "Integrierte Cloud-Transkription, damit Sie schnell loslegen können.\n\n**Preis:** nutzungsabhängig, ab 5 $ (1.000 Credits pro 1 $), ohne Aufschlag auf die Transkription. Beim Checkout kommt eine pauschale Zahlungsabwicklungsgebühr von 6 % hinzu, die separat ausgewiesen wird. Nicht genutzte Credits verfallen nach 12 Monaten.\n\n**Start:** Ihr erster Kauf erstellt Ihren Account Key.\n\n**Modelle:** 12 Transkriptionsanbieter (siehe [vollständige Liste und Preise](https://hyperwhisper.com/docs/cloud-credits)). Neuinstallationen starten mit ElevenLabs Scribe v2, und Claude Haiku 5.5 verbessert den Text automatisch.\n\n**Datenschutz:** Wir speichern nichts außer der Anzahl der von Ihnen verbrauchten Credits. Bei allen von uns genutzten vorgelagerten Anbietern haben wir Sie vom Modelltraining ausgeschlossen. Lesen Sie unseren [Leitfaden zum Datenschutz](https://hyperwhisper.com/docs/data-privacy).\n\n**Open Source:** Die Apps und das Cloud-Backend stehen unter Apache-2.0. Lesen Sie den Code [auf GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Werden meine Sprachdaten zum Training von KI-Modellen verwendet?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Gibt es ein Abonnement?",
-        "answer": "Nein — niemals. HyperWhisper ist eine Open-Source-App, die Ihnen gehört, kein Abonnement, das Sie mieten. Laden Sie sie kostenlos herunter und nutzen Sie die lokale, Offline-Transkription für immer gratis. Wenn Sie Cloud-Transkription ohne Einrichtung wünschen, sind HyperWhisper Cloud einfach nutzungsabhängige Credits — laden Sie nur dann auf, wenn Sie es brauchen, ohne monatliche Gebühren und ohne etwas zu kündigen."
+        "answer": "Nein, niemals. Laden Sie die App herunter und nutzen Sie die Offline-Transkription für immer kostenlos.\n\nSie möchten Cloud-Transkription ohne Einrichtung? Kaufen Sie HyperWhisper Cloud-Credits, wenn Sie sie brauchen. Es gibt keine monatlichen Gebühren und nichts zu kündigen."
       },
       "deviceLimit": {
         "question": "Auf wie vielen Geräten kann ich meinen Kontoschlüssel nutzen?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Verfallen meine Cloud-Credits?",
-        "answer": "Ja — Credits verfallen 12 Monate nach dem Kauf. Das ist eine übliche buchhalterische und haftungsrechtliche Absicherung und entspricht der gleichen 12-Monats-Richtlinie, die auch Anbieter wie OpenAI, Google, Anthropic und OpenRouter verwenden. Wenn Sie transkribieren, werden immer zuerst Ihre ältesten Credits ausgegeben, sodass die dem Verfall am nächsten liegenden vor neueren Aufladungen genutzt werden."
+        "answer": "Ja, 12 Monate nach dem Kauf.\n\nWir geben immer zuerst Ihre ältesten Credits aus."
       },
       "dataStorage": {
         "question": "Speichern Sie mein Audio oder meine Transkripte?",
@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Einrichtung, Tastenkürzel und Modelle.",
     "chooseModelHint": "Ordnen Sie die Modelle nach Ihrer Arbeitsweise.",
-    "accountHint": "Melden Sie sich mit Ihrem Kontoschlüssel an.",
+    "accountHint": "Melden Sie sich mit Ihrer E-Mail-Adresse an.",
     "chooseModelTitle": "Modell auswählen"
   },
   "downloadModal": {
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian-Installationsbefehl",
     "linuxInputGroupNote": "Unter X11 funktionieren globale Tastenkürzel auch ohne sie. Unter GNOME und KDE Plasma mit Wayland benötigen globale Tastenkürzel die Gruppe input, und automatisches Einfügen benötigt sie auf jedem Desktop. Melden Sie sich nach dem Beitritt ab und wieder an.",
     "aptTitle": "Ein APT-Repository selbst hosten",
-    "aptBody": "Linux-Releases enthalten außerdem ein statisches APT-Repository-Archiv. HyperWhisper betreibt derzeit keinen öffentlichen APT-Endpunkt; in der Linux-Installationsanleitung finden Sie Informationen zur signierten, selbst gehosteten Einrichtung, zu Desktop-Begleitkomponenten, zum Datenschutz und zur Deinstallation.",
+    "aptBody": "HyperWhisper betreibt derzeit keinen öffentlichen APT-Endpunkt; in der Linux-Installationsanleitung finden Sie Informationen zur signierten, selbst gehosteten Einrichtung, zu Desktop-Begleitkomponenten, zum Datenschutz und zur Deinstallation.",
     "linuxGuideCta": "Linux-Installationsanleitung lesen",
     "learnMoreLinux": "Mehr über HyperWhisper unter Linux erfahren",
     "heroLead": "Kostenlos und Open Source. Wählen Sie Ihre Plattform.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} Minuten übrig",
+    "minutesRemaining": "~{minutes, plural, one {# Minute} other {# Minuten}} übrig",
     "creditsCount": "{count, number} Credits",
-    "minutes": "~{minutes} Min",
+    "minutes": "~{minutes, number} Min",
     "custom": "Individuell",
     "customSub": "dein Betrag",
     "topUp": "Aufladen"
@@ -402,13 +402,15 @@
     "rotating": "Wird erneuert…",
     "rotated": "Schlüssel erneuert. Geben Sie den neuen Schlüssel auf jedem Ihrer Geräte in HyperWhisper ein.",
     "errorRateLimited": "Zu viele Erneuerungen. Bitte versuchen Sie es später erneut.",
-    "errorStale": "Dieser Schlüssel wurde bereits erneuert. Der aktuelle Schlüssel wird oben angezeigt.",
+    "errorStale": "Dieser Schlüssel wurde bereits erneuert. Wenn Sie den neuen Schlüssel nicht haben, fügen Sie einen weiteren hinzu.",
+    "errorNoReply": "Dieser Schlüssel wurde möglicherweise bereits erneuert. Wenn Sie den neuen Schlüssel nicht haben, fügen Sie einen weiteren hinzu.",
     "errorGeneric": "Der Schlüssel konnte nicht erneuert werden. Bitte versuchen Sie es erneut.",
     "verifyTitle": "Bestätigen Sie per E-Mail, dass Sie es sind",
     "verifyBody": "Um Ihren Schlüssel zu erneuern, bestätigen Sie zuerst per E-Mail, dass Sie es sind. Wir senden einen Anmeldelink an die E-Mail-Adresse Ihres Kontos. Öffnen Sie ihn und erneuern Sie dann den Schlüssel auf dieser Seite.",
     "sendLink": "Anmeldelink per E-Mail senden",
     "sendingLink": "Wird gesendet…",
     "linkSent": "Anmeldelink gesendet. Öffnen Sie ihn in Ihrem Posteingang und erneuern Sie dann den Schlüssel.",
+    "linkLimited": "Nutzen Sie den Link in der letzten E-Mail oder versuchen Sie es in 15 Minuten erneut.",
     "linkFailed": "Der Anmeldelink konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
     "errorUnavailable": "Dieser Schlüssel kann nicht mehr erneuert werden. Sein aktueller Status wird oben angezeigt.",
     "delete": "Schlüssel löschen",
@@ -428,7 +430,7 @@
     "issueConfirmBody": "Sie erhalten einen weiteren Schlüssel für dieses Konto. Er nutzt dieselben Credits wie Ihre anderen Schlüssel, die weiterhin funktionieren.",
     "issueConfirm": "Schlüssel hinzufügen",
     "issuing": "Wird hinzugefügt…",
-    "issued": "Neuer Schlüssel hinzugefügt. Mit 'Anzeigen' können Sie ihn sehen und kopieren.",
+    "issued": "Neuer Schlüssel hinzugefügt.",
     "issueCap": "Sie haben {max} aktive Schlüssel, die Höchstzahl für ein Konto. Löschen Sie einen, um einen weiteren hinzuzufügen.",
     "issueVerifyBody": "Um einen Schlüssel hinzuzufügen, bestätigen Sie zuerst per E-Mail, dass Sie es sind. Wir senden einen Anmeldelink an die E-Mail-Adresse Ihres Kontos. Öffnen Sie ihn und fügen Sie dann den Schlüssel auf dieser Seite hinzu.",
     "issueLinkSent": "Anmeldelink gesendet. Öffnen Sie ihn in Ihrem Posteingang und fügen Sie dann den Schlüssel hinzu.",
@@ -436,7 +438,49 @@
     "issueErrorGeneric": "Der Schlüssel konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "manageErrorRateLimited": "Zu viele Schlüsseländerungen. Bitte versuchen Sie es in einer Minute erneut.",
     "cloudPurgePending": "Der alte Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
-    "deleteCloudPurgePending": "Dieser Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren."
+    "deleteCloudPurgePending": "Dieser Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
+    "hiddenNote": "Von jedem Schlüssel wird nur der Anfang angezeigt. Wenn Sie einen vollständigen Schlüssel brauchen, fügen Sie einen neuen hinzu: Ihre anderen Schlüssel funktionieren weiter.",
+    "newKeyTitle": "Kopieren Sie Ihren neuen Schlüssel jetzt",
+    "newKeyBody": "Er wird nur dieses eine Mal vollständig angezeigt. Speichern Sie ihn an einem sicheren Ort und geben Sie ihn dann in HyperWhisper ein.",
+    "newKeyCopy": "Schlüssel kopieren",
+    "newKeyCopied": "Kopiert",
+    "newKeyCopyFailed": "Kopieren fehlgeschlagen. Markieren Sie den Schlüssel oben und kopieren Sie ihn von Hand.",
+    "newKeyDone": "Ich habe ihn gespeichert",
+    "topUpNeedsEmail": "Um hier Credits zu kaufen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
+    "billingNeedsEmail": "Um das Stripe-Abrechnungsportal zu öffnen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden."
+  },
+  "accountDashboard": {
+    "pageTitle": "Mein Konto",
+    "loadFailed": "Ihr Konto konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "title": "Übersicht",
+    "loading": "Kontoschlüssel werden geladen...",
+    "noKeys": "Keine Kontoschlüssel gefunden",
+    "getKey": "Kontoschlüssel erhalten",
+    "needHelp": "Brauchen Sie Hilfe?",
+    "accountKeys": "Kontoschlüssel",
+    "showKey": "Kontoschlüssel anzeigen",
+    "hideKey": "Kontoschlüssel ausblenden",
+    "copyKey": "In die Zwischenablage kopieren",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "copyFailed": "Kopieren fehlgeschlagen. Blenden Sie den Schlüssel ein und kopieren Sie ihn von Hand",
+    "purchases": "Gekaufte Credits",
+    "credits": "{count, plural, one {# Credit} other {# Credits}}",
+    "expired": "abgelaufen am {date}",
+    "expires": "läuft ab am {date}",
+    "refunded": "Erstattet",
+    "creditsRefunded": "{count, number} erstattet",
+    "creditsLeft": "{count, number} übrig",
+    "showFewer": "Weniger anzeigen",
+    "showAll": "Alle {count, number} anzeigen",
+    "billing": "Abrechnung und Rechnungen",
+    "opening": "Wird geöffnet",
+    "portalFailed": "Das Abrechnungsportal konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
+    "noStripeHistory": "Keine Rechnungen bei Stripe gefunden.",
+    "portal": "{provider}-Portal",
+    "signOut": "Abmelden",
+    "signingOut": "Abmeldung läuft...",
+    "signOutFailed": "Abmelden fehlgeschlagen. Bitte versuchen Sie es erneut."
   },
   "openSource": {
     "heading": "Open Source. Nichts zu verbergen.",
@@ -533,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Auf dieser Seite"
+  },
+  "switchAccount": {
+    "title": "Welches Konto möchtest du aufladen?",
+    "otherAccount": "Dieser Link gehört zu einem anderen Konto als dem, mit dem du angemeldet bist.",
+    "unconfirmed": "Wir konnten nicht bestätigen, dass dieser Link zu dem Konto gehört, mit dem du angemeldet bist.",
+    "linkAccount": "Konto im Link",
+    "currentAccount": "Du bist angemeldet als",
+    "switch": "Konto wechseln",
+    "switching": "Abmeldung läuft…",
+    "stay": "Bei diesem Konto bleiben",
+    "switchHelp": "Beim Wechseln wirst du hier abgemeldet. Danach meldest du dich per E-Mail an.",
+    "switchFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
   }
 }

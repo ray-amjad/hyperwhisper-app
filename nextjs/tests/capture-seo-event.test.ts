@@ -123,7 +123,7 @@ test("DownloadCta and download-page clicks fire download_clicked", () => {
     "utf8",
   );
   const page = readFileSync(
-    join(ROOT, "app/[locale]/download/page.tsx"),
+    join(ROOT, "app/routes/marketing/download.tsx"),
     "utf8",
   );
   const trigger = page.slice(
