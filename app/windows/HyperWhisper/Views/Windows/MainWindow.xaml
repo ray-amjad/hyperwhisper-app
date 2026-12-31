@@ -21,6 +21,10 @@
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
+    <!-- The usual key for Settings, as Command and comma on macOS. Only while this window has the focus. -->
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Control" Key="OemComma" Command="{Binding NavigateToSettingsCommand}"/>
+    </Window.InputBindings>
     <Grid Background="{DynamicResource ContentBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="{StaticResource SidebarWidth}"/>

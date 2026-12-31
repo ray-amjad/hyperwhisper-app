@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\HyperWhisper\Views\Windows\MainWindow.xaml" Link="Xaml\MainWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Assets\app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\HyperWhisper\Resources\Strings.resx" Link="Strings.resx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

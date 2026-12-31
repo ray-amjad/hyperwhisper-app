@@ -1,4 +1,3 @@
-using System.Xml.Linq;
 using HyperWhisper.Services.AppShell;
 using static HyperWhisper.AppShell.Tests.TestAssert;
 
@@ -18,8 +17,7 @@ internal static class TrayActivityTests
 
         run("each busy state has its own text and idle has none", () =>
         {
-            var known = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Strings.resx"))
-                .Descendants("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
+            var known = XamlFile.KnownKeys();
             var recording = TrayActivityRules.TextKey(TrayActivity.Recording);
             var processing = TrayActivityRules.TextKey(TrayActivity.Processing);
             True(recording != null && known.Contains(recording), $"no text for {recording}");
