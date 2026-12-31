@@ -18,6 +18,7 @@ static class CustomEndpointStoreTests
         AddWritesBothStores();
         AddFailuresLeaveNothing();
         EditKeepsReplacesAndRefuses();
+        TestResultFollowsWhatWasTested();
         EditFailuresRestoreBothStores();
         DuplicateCopiesTheKey();
         DuplicateFailuresLeaveNothing();
@@ -83,6 +84,13 @@ static class CustomEndpointStoreTests
                 $"the row for {host} offers a model action or is greyed");
         }
 
+        foreach (var verdict in new bool?[] { null, true, false })
+        {
+            library.SetCustomEndpoints([valid with { LastTestSuccess = verdict }]);
+            var row = library.Items.Single(item => item.IsCustomEndpoint);
+            Check(row.IsEndpointVerified == (verdict == true) && row.IsEndpointFailed == (verdict == false), $"the row does not show the verdict {verdict}");
+        }
+
         library.SetCustomEndpoints([valid with { Name = "Renamed" }]);
         Check(library.Items.Single(item => item.IsCustomEndpoint).DisplayName == "Renamed", "an edited endpoint kept its old row");
         library.SetCustomEndpoints([]);
@@ -144,6 +152,25 @@ static class CustomEndpointStoreTests
         Check(fixture.Store.Update(Guid.NewGuid(), "x", Url, "m", "other").Error?.Code == CustomEndpointStore.NotFoundCode,
             "an edit of a missing endpoint was not refused");
         fixture.CheckUnchanged(before, keys: 2, "a refused edit");
+    }
+
+    private static void TestResultFollowsWhatWasTested()
+    {
+        var fixture = new Fixture();
+        var plain = fixture.Store.Add("Plain", Url, "a", "one").Value!;
+        Check(plain is { LastTestSuccess: null, LastTestedAt: null }, "an untested endpoint has a verdict");
+        var tested = fixture.Store.Add("Tested", Url, "a", "one", tested: true).Value!;
+        Check(tested is { LastTestSuccess: true, LastTestedAt: not null } && fixture.Saved()[1] == tested, "the verdict was not stored");
+        Check(fixture.Store.Update(tested.Id, "Renamed", Url, "a", "one").Value is { LastTestSuccess: true } renamed
+            && renamed.LastTestedAt == tested.LastTestedAt, "a rename dropped the verdict");
+        Check(fixture.Store.Duplicate(tested.Id).Value is { LastTestSuccess: true }, "the copy lost the verdict");
+        Check(fixture.Store.Update(tested.Id, "Renamed", Url, "b", "").Value is { LastTestSuccess: null, LastTestedAt: null }, "another model kept the verdict");
+        Check(fixture.Store.Update(tested.Id, "Renamed", Url, "b", "", tested: false).Value is { LastTestSuccess: false }, "a failed test was not stored");
+        Check(fixture.Store.Update(tested.Id, "Renamed", Url, "b", "two").Value is { LastTestSuccess: null }, "another key kept the verdict");
+        fixture.Store.Update(tested.Id, "Renamed", Url, "b", "two", tested: true);
+        Check(fixture.Store.Update(tested.Id, "Renamed", Url + "?v=2", "b", "").Value is { LastTestSuccess: null }, "another address kept the verdict");
+        var json = System.Text.Json.JsonSerializer.Serialize(plain);
+        Check(!json.Contains("lastTest", StringComparison.Ordinal), "an untested endpoint writes empty fields: " + json);
     }
 
     private static void EditFailuresRestoreBothStores()

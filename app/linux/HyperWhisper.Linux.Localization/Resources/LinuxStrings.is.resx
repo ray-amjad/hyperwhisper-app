@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Afritunar villa</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Eingöngu enska (hagrætt líkan)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ekki uppsett)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Líkan þessarar stillingar er ekki uppsett. Vistun heldur því. Sæktu það í Líkanaasafni eða veldu annað líkan.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Staðbundin eftirvinnsla krefst niðurhalaðs staðbundins líkans.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Líkan vantar</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Skilaboð</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Póstur</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Athugasemd</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Fundur</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kóði</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Sérsniðið</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode viðbót</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Afritin þín er EINGÖNGU sent til {0} fyrir eftirvinnslu. Aldrei annars staðar.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI restructures your dictation into a clean message with proper paragraphs, punctuation, and grammar corrections.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI formats your dictation into a professional email with salutations, structured paragraphs, and a sign-off.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI organizes your dictation into structured notes with headers, bullet points, and clear sections.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI structures your dictation into meeting minutes with attendees, discussion points, and action items.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI converts spoken programming dictation into code syntax, interpreting commands like 'open bracket' and 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Uses your custom formatting instructions to process the transcription.</value>
+  </data>
 </root>

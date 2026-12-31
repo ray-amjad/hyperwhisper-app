@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>שגיאת תמלול</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>אנגלית בלבד (מודל מותאם)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (לא מותקן)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>המודל של מצב זה אינו מותקן. השמירה משאירה אותו. הורידו אותו מספריית המודלים, או בחרו מודל אחר.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>עיבוד מאוחר מקומי דורש מודל מקומי שהורד.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>המודל חסר</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>הודעה</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>מייל</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>הערה</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>פגישה</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>קוד</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>מותאם אישית</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ תוסף Medical Mode</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת מחדש את ההכתבה שלך להודעה נקייה עם פסקאות, סימני פיסוק ותיקוני דקדוק מתאימים.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת את ההכתבה שלך לאימייל מקצועי עם ברכות, פסקאות מובנות וחתימה.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מארגנת את ההכתבה שלך לפתקים מובנים עם כותרות, נקודות ומקטעים ברורים.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת את ההכתבה שלך לפרוטוקול פגישה עם משתתפים, נקודות דיון ופריטי פעולה.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>הבינה המלאכותית ממירה הכתבת תכנות מדוברת לתחביר קוד, מפרשת פקודות כמו 'פתח סוגריים' ו-'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>משתמש בהוראות העיצוב המותאמות אישית שלך לעיבוד התמלול.</value>
+  </data>
 </root>

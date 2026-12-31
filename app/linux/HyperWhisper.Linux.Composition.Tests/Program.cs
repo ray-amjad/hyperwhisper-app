@@ -34,6 +34,10 @@ if (args is [ModeEditorSourceSegmentRenderTests.ProbeArgument])
 {
     Environment.Exit(await ModeEditorSourceSegmentRenderTests.RunProbeAsync());
 }
+if (args is [ModeEditorPickerRenderTests.ProbeArgument])
+{
+    Environment.Exit(await ModeEditorPickerRenderTests.RunProbeAsync());
+}
 if (args is [ModeEditorKeyNoticeRenderTests.ProbeArgument])
 {
     Environment.Exit(await ModeEditorKeyNoticeRenderTests.RunProbeAsync());
@@ -258,6 +262,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),
     ("speech heard while the start is still finishing counts, so a pause after it does not warn No sound (#2411)", MicSilenceWarningSessionTests.PeakDuringStartCounts),
     ("the mode editor's local model combo shows the engine's model after an engine change (#1629)", ModeEditorEngineSwitchRenderTests.RunAsync),
+    ("the mode editor's pickers draw names and follow their lists", ModeEditorPickerRenderTests.RunAsync),
     ("every Source segment in the mode editor shows its whole label (#635)", ModeEditorSourceSegmentRenderTests.RunAsync),
     ("the mode editor names a BYOK provider with no key and its link closes the editor for the key manager", ModeEditorKeyNoticeRenderTests.RunAsync),
     ("a Local API mode appears on Modes and its gear leaves the active card selected through Cancel", ModeCardRenderTests.RunAsync),

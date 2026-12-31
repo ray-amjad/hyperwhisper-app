@@ -32,7 +32,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             // Deliberately does NOT touch Selected: Windows' create dialog leaves the active
             // mode alone. IsCreating is what makes Save insert instead of overwrite.
             IsCreating = true;
-            // The seed values are Windows' own create-mode defaults (ModeEditorWindow.xaml.cs:
+            // With an account, or with no model here, the seed values are Windows' own create-mode defaults (ModeEditorWindow.xaml.cs:
             // 41-58): a new mode opens on HyperWhisper Cloud with auto language and cloud
             // post-processing already on, NOT on a local Whisper model with post-processing off.
             // Linux used to seed the latter, so the create dialog opened on a different segment
@@ -40,6 +40,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             Name = string.Empty;
             Language = "auto";
             LocalPostProcessingEnabled = false;
+            _localLlmModels = null;
             LocalPostProcessingModel = string.Empty;
             UserSystemPrompt = string.Empty;
             ProviderType = "cloud"; LocalEngine = "whisper"; TranscriptionModel = "base";
@@ -55,6 +56,15 @@ public sealed partial class ModesViewModel : ViewModelBase
             EnglishSpelling = PortableModeDefaults.EnglishSpellingForCurrentRegion();
             Preset = "hyper"; UserPromptEnabled = false;
             ClearCustomEndpointEditor();
+            RefreshPostProcessingProviders();
+            // Without a working account key HyperWhisper Cloud would refuse the new mode, so it runs
+            // on this computer as soon as a model is here (macOS ModeEditorDefaults.initialProvider).
+            if (Environment is { HasCloudAccount: false } environment
+                && environment.InstalledVoiceModels() is [var installed, ..])
+            {
+                PostProcessingMode = "off";
+                ProviderType = "local"; LocalEngine = EngineOf(installed); TranscriptionModel = installed.Id;
+            }
             NotifyEditorReveals();
             return Task.CompletedTask;
         });
@@ -103,6 +113,7 @@ public sealed partial class ModesViewModel : ViewModelBase
         var editor = new ModesViewModel(_repository, _settings, _credentials, _readiness)
         {
             _isEditDialog = target is not null,
+            Environment = Environment,
         };
         var copy = target is null ? null : CopyModeValues(target, new Mode());
         foreach (var item in Items)
@@ -117,6 +128,13 @@ public sealed partial class ModesViewModel : ViewModelBase
     {
         if (!Status.HasError) Status.Clear();
         _keyNoticesActive = true;
+        if (_environment is not null)
+        {
+            _environment.Refresh();
+            _localLlmModels = null;
+            _environment.InstalledModelsChanged -= OnInstalledModelsChanged;
+            _environment.InstalledModelsChanged += OnInstalledModelsChanged;
+        }
         RefreshKeyNotices();
     }
 
@@ -208,7 +226,7 @@ public sealed partial class ModesViewModel : ViewModelBase
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
         if (!ValidateEditor()) return;
-        var customEndpointId = PostProcessingMode == "cloud" && PostProcessingProvider == "custom"
+        var customEndpointId = PostProcessingMode == "cloud" && UsesCustomEndpoint
             ? _customEndpointId ?? Guid.NewGuid()
             : (Guid?)null;
         // A create dialog must insert even though Selected still points at the mode the user had
@@ -289,7 +307,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             return false;
         }
         // Only a ticked prompt is saved (#2932), so a hidden one cannot refuse the Save.
-        if (UserPromptEnabled && UserSystemPrompt.Length > 8000)
+        if (UserPromptEnabled && UserSystemPrompt.Length > UserSystemPromptLimit)
         {
             Status.Failure("modes.prompt_too_long", "The system prompt cannot exceed 8000 characters.");
             return false;
@@ -298,7 +316,7 @@ public sealed partial class ModesViewModel : ViewModelBase
         { Status.Failure("modes.instructions_too_long", "Custom instructions cannot exceed 4000 characters."); return false; }
         if (PostProcessingMode == "cloud" && !PostProcessingProviders.Contains(PostProcessingProvider, StringComparer.Ordinal))
         { Status.Failure("modes.postprocessing_provider_invalid", "Select a supported post-processing provider."); return false; }
-        if (PostProcessingMode == "cloud" && PostProcessingProvider == "custom" && !ValidateCustomEndpoint()) return false;
+        if (PostProcessingMode == "cloud" && UsesCustomEndpoint && !ValidateCustomEndpoint()) return false;
         if (GeminiPrompt.Length > 2000) { Status.Failure("modes.gemini_prompt_too_long", "The Gemini prompt cannot exceed 2000 characters."); return false; }
         // Issue #601: run the provider through the shared storage fold BEFORE the allow-list check,
         // as #598 does for the Local API's ApplyModeDocument. A legacy alias set on this view
@@ -326,7 +344,9 @@ public sealed partial class ModesViewModel : ViewModelBase
     {
         mode.Name = Name.Trim();
         mode.Preset = string.IsNullOrWhiteSpace(Preset) ? "hyper" : Preset;
-        mode.Language = string.IsNullOrWhiteSpace(Language) ? "auto" : Language.Trim();
+        // A mode saved before its model became English-only may still hold another language.
+        mode.Language = IsEnglishOnlyModel ? ModeLanguages.English
+            : string.IsNullOrWhiteSpace(Language) ? "auto" : Language.Trim();
         mode.ProviderType = ProviderType == "cloud" ? "cloud" : "local";
         mode.LocalEngine = LocalEngine == "parakeet" ? "parakeet" : "whisper";
         if (mode.ProviderType == "cloud")
@@ -401,6 +421,14 @@ public sealed partial class ModesViewModel : ViewModelBase
         {
             _customEndpointId = savedId;
             CustomEndpointApiKey = string.Empty;
+            // A new endpoint is now a saved one, so the picker names it.
+            _loadingEditor = true;
+            try
+            {
+                RefreshPostProcessingProviders();
+                PostProcessingProvider = EndpointProvider(savedId);
+            }
+            finally { _loadingEditor = false; }
         }
         // Saving the same instance skips a reload. Re-ticking must not restore the old prompt.
         if (!UserPromptEnabled) UserSystemPrompt = string.Empty;

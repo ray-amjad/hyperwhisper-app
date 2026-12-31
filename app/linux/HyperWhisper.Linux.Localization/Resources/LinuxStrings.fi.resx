@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptiovirhe</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Vain englanti (optimoitu malli)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ei asennettu)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Tämän tilan mallia ei ole asennettu. Tallennus säilyttää sen. Lataa se mallikirjastosta tai valitse toinen malli.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Paikallinen jälkikäsittely vaatii ladatun paikallisen mallin.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Malli puuttuu</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Viesti</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>Sähköposti</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Muistiinpano</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Kokous</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Koodi</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Mukautettu</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode -lisäosa</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkriptiosi lähetetään VAIN {0}:lle jälkikäsittelyä varten. Ei koskaan muualle.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>Tekoäly muokkaa sanelusi siistiksi viestiksi oikeilla kappaleilla, välimerkeillä ja kielioppikorjauksilla.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>Tekoäly muotoilee sanelusi ammattimaiseksi sähköpostiksi tervehdyksillä, jäsennellyillä kappaleilla ja lopputervehdyksellä.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>Tekoäly järjestää sanelusi strukturoiduiksi muistiinpanoiksi otsikoilla, luettelomerkeillä ja selkeillä osioilla.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>Tekoäly jäsentää sanelusi kokousmuistioksi osallistujilla, keskustelupisteillä ja toimenpiteillä.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>Tekoäly muuttaa puhutun ohjelmointidiktauksen koodisyntaksiksi tulkiten komentoja kuten 'avaa sulku' ja 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Käyttää mukautettuja muotoiluohjeita transkription käsittelyyn.</value>
+  </data>
 </root>

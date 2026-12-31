@@ -30,7 +30,28 @@
         </Grid>
       </Border>
     </DataTemplate>
+    <!-- An on-device model that is not on this computer. The content is the sentence. -->
+    <DataTemplate x:Key="MissingModelNotice" x:DataType="x:String">
+      <Border Classes="notice">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}"
+                Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite" Text="{Binding}"/>
+          <Button Grid.Column="2" Classes="inlineLink" VerticalAlignment="Center" Click="OnOpenModelLibrary"
+                  AutomationProperties.HelpText="{Binding}">
+            <TextBlock TextDecorations="Underline"
+                       Text="{ReflectionBinding [mode.editor.localLlm.openModelsSettings], Source={StaticResource Localization}}"/>
+          </Button>
+        </Grid>
+      </Border>
+    </DataTemplate>
   </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBlock.caption.limitReached">
+      <Setter Property="Foreground" Value="{DynamicResource HwWarningBrush}"/>
+    </Style>
+  </Window.Styles>
   <!-- Windows opens the mode editor as a modal 550x700 NoResize dialog from the gear on a card
        and from Create Mode (ModeEditorWindow.xaml:6-8). Its whole body — the "Mode Settings"
        heading, four cards and the footer buttons — sits inside ONE ScrollViewer over a
@@ -120,19 +141,11 @@
                  engine, not a free-text box. A text box let a cloud tier id linger here after a
                  switch to On-device, which is a value the combo cannot express. -->
             <ComboBox x:Name="ModeTranscriptionModel" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding LocalModels}" SelectedItem="{Binding LocalTranscriptionModel}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LocalModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding LocalModels}" SelectedItem="{Binding LocalTranscriptionModel}"/>
+            <ContentControl x:Name="ModeLocalModelMissingNotice" Margin="0,8,0,0" IsVisible="{Binding ShowLocalModelMissing}"
+                            Content="{ReflectionBinding [linux.modes.model.missing], Source={StaticResource Localization}}"
+                            ContentTemplate="{StaticResource MissingModelNotice}"/>
           </StackPanel>
-
-          <!-- Windows' ParakeetLanguageWarning (:115-121). -->
-          <Border Classes="infoBanner" Margin="0,0,0,12" IsVisible="{Binding ShowParakeetLanguageWarning}"
-                  Background="{DynamicResource HwWarningBackgroundBrush}"
-                  BorderBrush="{DynamicResource HwWarningBorderBrush}">
-            <TextBlock x:Name="ModeParakeetLanguageWarning" TextWrapping="Wrap" FontSize="12"
-                       Foreground="{DynamicResource HwWarningForegroundBrush}"
-                       Text="{ReflectionBinding [mode.editor.warning.vocabularyUnsupported.parakeet], Source={StaticResource Localization}}"/>
-          </Border>
 
           <!-- Your provider: the BYOK vendor (:124-160). -->
           <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowCloudProviderPanel}">
@@ -153,9 +166,7 @@
                  and the Gemini family together, and the MODEL below decides the tier. Read
                  from the catalog's vendor groups, the same call macOS and Windows make (#837). -->
             <ComboBox x:Name="ModeCloudAccuracyTier" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding CloudVendors}" SelectedItem="{Binding CloudVendor}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudVendorLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding CloudVendors}" SelectedItem="{Binding CloudVendor}"/>
             <!-- SelectedValue, not SelectedItem. Changing company swaps ItemsSource, and a
                  ComboBox drops a SelectedItem the new list does not hold — it then writes
                  that null back and the row draws EMPTY even though the model is set.
@@ -166,6 +177,17 @@
                       SelectedValueBinding="{Binding}" SelectedValue="{Binding CloudTierModel}">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudTierModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
+            <!-- The chosen model's price and limits (macOS ModeEditorView+CloudPicker.swift). -->
+            <WrapPanel x:Name="ModeCloudModelInfo" Margin="0,6,0,0">
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding ShowCloudCredits}"
+                         Text="{Binding CloudCreditsPerMinute, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=modes.cloudAccuracy.creditsPerMinute}"/>
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding ShowMedicalAddOnNote}"
+                         Text="{ReflectionBinding [linux.modes.cloud.medicalAddOnNote], Source={StaticResource Localization}}"/>
+              <TextBlock Classes="caption" Margin="0,0,8,0" IsVisible="{Binding CloudModelIsPreview}" FontWeight="SemiBold"
+                         Text="{ReflectionBinding [mode.editor.cloudModel.previewHint], Source={StaticResource Localization}}"/>
+              <TextBlock Classes="caption" IsVisible="{Binding CloudModelLacksVocabulary}" FontWeight="SemiBold"
+                         Text="{ReflectionBinding [mode.editor.cloudModel.noVocabularyHint], Source={StaticResource Localization}}"/>
+            </WrapPanel>
             <ComboBox x:Name="ModeCloudDomain" HorizontalAlignment="Stretch" Margin="0,12,0,0"
                       IsVisible="{Binding ShowMedicalDomain}"
                       ItemsSource="{Binding CloudDomains}" SelectedItem="{Binding CloudDomain}">
@@ -181,9 +203,9 @@
                  display name. The free-text box that used to sit here showed the saved model id
                  raw, and let a user type an id the vendor does not have. -->
             <ComboBox x:Name="ModeCloudTranscriptionModel" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding CloudModels}" SelectedItem="{Binding CloudTranscriptionModel}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudSttModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding CloudModels}" SelectedItem="{Binding CloudTranscriptionModel}"/>
+            <TextBlock x:Name="ModeCloudModelNote" Classes="caption" TextWrapping="Wrap" Margin="0,4,0,0"
+                       IsVisible="{Binding ShowCloudModelNote}" Text="{Binding CloudModelNote}"/>
           </StackPanel>
 
           <!-- Gemini only (:240-267, revealed at :1326). -->
@@ -203,8 +225,15 @@
                           Content="{Binding TranscriptionProviderNeedingKey}"
                           ContentTemplate="{StaticResource ProviderNeedsKeyNotice}"/>
 
+          <!-- The chosen model ignores custom vocabulary (macOS VocabularyUnsupportedNotice). -->
+          <Border x:Name="ModeVocabularyUnsupportedNotice" Classes="notice" Margin="0,0,0,16"
+                  IsVisible="{Binding ShowVocabularyUnsupportedWarning}">
+            <TextBlock TextWrapping="Wrap" FontSize="12"
+                       Text="{ReflectionBinding [mode.editor.warning.vocabularyUnsupported], Source={StaticResource Localization}}"/>
+          </Border>
+
           <!-- Windows' Nova3Warning (:286-298). -->
-          <Border Classes="infoBanner" Margin="0,0,0,16" IsVisible="{Binding ShowNova3Warning}">
+          <Border x:Name="ModeNova3Notice" Classes="infoBanner" Margin="0,0,0,16" IsVisible="{Binding ShowNova3Warning}">
             <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource HwInfoForegroundBrush}"
                        Text="{ReflectionBinding [mode.editor.warning.nova3AutoDetect], Source={StaticResource Localization}}"/>
           </Border>
@@ -213,8 +242,19 @@
           <StackPanel>
             <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
                        Text="{ReflectionBinding [mode.editor.field.language], Source={StaticResource Localization}}"/>
-            <TextBox x:Name="ModeLanguageInput" Text="{Binding Language}" PlaceholderText="auto" IsVisible="{Binding IsNotDictation}"/>
-            <ComboBox x:Name="ModeDictationLanguage" ItemsSource="{Binding DictationLanguages}" SelectedItem="{Binding DictationLanguage}" IsVisible="{Binding IsDictation}"/>
+            <!-- The names of the languages the chosen model knows. Typing jumps to a name. -->
+            <ComboBox x:Name="ModeLanguageInput" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                      IsVisible="{Binding ShowLanguagePicker}" IsTextSearchEnabled="True"
+                      TextSearch.TextBinding="{Binding Converter={StaticResource LanguageDisplayNameConverter}, DataType=x:String}"
+                      ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={StaticResource LanguageDisplayNameConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock x:Name="ModeEnglishOnlyHint" Classes="caption" IsVisible="{Binding IsEnglishOnlyModel}"
+                       Text="{ReflectionBinding [linux.modes.language.englishOnly], Source={StaticResource Localization}}"/>
+            <ComboBox x:Name="ModeDictationLanguage" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                      ItemsSource="{Binding DictationLanguages}" SelectedItem="{Binding DictationLanguage}" IsVisible="{Binding IsDictation}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={StaticResource LanguageDisplayNameConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
           <!-- Linux-only: a per-mode vocabulary list. Windows keeps vocabulary on its own page,
@@ -258,6 +298,10 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <!-- What the picked preset does with the words (macOS PresetType.previewDescription). -->
+              <TextBlock x:Name="ModePresetDescription" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"
+                         Foreground="{DynamicResource HwTextSecondaryBrush}"
+                         Text="{Binding Preset, Converter={StaticResource OptionLabelConverter}, ConverterParameter=linux.modes.preset.|.preview}"/>
               <TextBlock Classes="caption" TextWrapping="Wrap" Margin="0,4,0,0"
                          Text="{ReflectionBinding [mode.editor.postProcessing.appAwareHint], Source={StaticResource Localization}}"/>
             </StackPanel>
@@ -296,9 +340,7 @@
               <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
                          Text="{ReflectionBinding [mode.editor.postProcessing.provider], Source={StaticResource Localization}}"/>
               <ComboBox x:Name="ModePostProcessingProvider" HorizontalAlignment="Stretch"
-                        ItemsSource="{Binding PostProcessingProviders}" SelectedItem="{Binding PostProcessingProvider}">
-                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource OptionLabelConverter}, ConverterParameter=provider.}"/></DataTemplate></ComboBox.ItemTemplate>
-              </ComboBox>
+                        ItemsSource="{Binding PostProcessingProviders}" SelectedItem="{Binding PostProcessingProviderRow}"/>
             </StackPanel>
 
             <!-- macOS puts it right under the provider picker (ModePostProcessingSettings.swift). -->
@@ -324,21 +366,26 @@
             <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowPostProcessingModelPanel}">
               <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
                          Text="{ReflectionBinding [mode.editor.postProcessing.model], Source={StaticResource Localization}}"/>
-              <TextBox x:Name="ModePostProcessingModel" Text="{Binding PostProcessingModel}"
-                       PlaceholderText="gpt-5.6-luna"/>
+              <ComboBox x:Name="ModePostProcessingModel" HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding PostProcessingModels}" SelectedItem="{Binding SelectedPostProcessingModel}">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource PostProcessingModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
             </StackPanel>
 
-            <!-- The same model row for the on-device source, which on Linux is a GGUF filename. -->
+            <!-- The same model row for the on-device source: the clean-up models on this computer. -->
             <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowLocalPostProcessingModel}">
               <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
-                         Text="{ReflectionBinding [linux.ui.local.gguf.filename.in.models.llm], Source={StaticResource Localization}}"/>
-              <TextBox x:Name="ModeLocalPostProcessingModel" Text="{Binding LocalPostProcessingModel}"
-                       PlaceholderText="gemma-4-E2B-it-Q4_K_M.gguf"/>
+                         Text="{ReflectionBinding [mode.editor.postProcessing.model], Source={StaticResource Localization}}"/>
+              <!-- The row template is set in ModeEditorWindow.Pickers.cs: a missing model says so. -->
+              <ComboBox x:Name="ModeLocalPostProcessingModel" HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding LocalPostProcessingModels}" SelectedItem="{Binding SelectedLocalPostProcessingModel}"/>
+              <ContentControl x:Name="ModeLocalLlmMissingNotice" Margin="0,8,0,0" IsVisible="{Binding ShowLocalLlmMissing}"
+                              Content="{ReflectionBinding [linux.modes.localLlm.missing], Source={StaticResource Localization}}"
+                              ContentTemplate="{StaticResource MissingModelNotice}"/>
             </StackPanel>
 
-            <!-- Linux-only: the inline custom OpenAI-compatible endpoint. Windows configures one
-                 in its own CustomEndpointWindow, which Linux now also has; these fields stay for
-                 a mode that already points at a custom endpoint. -->
+            <!-- Linux-only: the fields of the picked custom endpoint, or empty ones that add a new
+                 endpoint. The Model Library's own window edits the same list. -->
             <StackPanel Margin="0,0,0,16" Spacing="8" IsVisible="{Binding ShowCustomEndpointPanel}">
               <TextBlock Classes="fieldLabel"
                          Text="{ReflectionBinding [linux.ui.custom.openai.compatible.endpoint], Source={StaticResource Localization}}"/>
@@ -392,9 +439,18 @@
                           Content="{ReflectionBinding [settings.license.clearInput], Source={StaticResource Localization}}"/>
                 </Grid>
                 <TextBox x:Name="ModeUserSystemPrompt" Text="{Binding UserSystemPrompt}" Margin="0,4,0,0"
-                         AcceptsReturn="True" TextWrapping="Wrap" Height="100" MaxLength="8000"/>
+                         AcceptsReturn="True" TextWrapping="Wrap" Height="100"
+                         MaxLength="{x:Static vm:ModesViewModel.UserSystemPromptLimit}"/>
+                <TextBlock x:Name="ModeUserPromptCounter" Classes="caption" Classes.limitReached="{Binding IsUserSystemPromptFull}"
+                           HorizontalAlignment="Right" Margin="0,2,0,0" Text="{Binding UserSystemPromptCounter}"/>
               </StackPanel>
             </StackPanel>
+
+            <!-- Clean-up with the user's own key: the text goes to that company and nowhere else. -->
+            <TextBlock x:Name="ModePrivacyNotice" Classes="caption" TextWrapping="Wrap" Margin="0,12,0,0"
+                       IsVisible="{Binding PrivacyNoticeProvider, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="{DynamicResource HwSuccessForegroundBrush}"
+                       Text="{Binding PrivacyNoticeProvider, Converter={StaticResource PrivacyNoticeConverter}}"/>
           </StackPanel>
         </StackPanel>
       </Border>
@@ -410,7 +466,7 @@
             <TextBlock Classes="cardSectionHeader"
                        Text="{ReflectionBinding [mode.editor.section.punctuation], Source={StaticResource Localization}}"/>
           </StackPanel>
-          <!-- Windows hides all three while post-processing is off (:1354-1356, :1728). -->
+          <!-- Without clean-up only the last period is ours to change (macOS ModeEditorView+Content.swift). -->
           <CheckBox x:Name="ModePunctuation" Margin="0,0,0,6" IsChecked="{Binding Punctuation}"
                     IsVisible="{Binding ShowPunctuationOptions}"
                     Content="{ReflectionBinding [mode.editor.postProcessing.punctuation], Source={StaticResource Localization}}"/>

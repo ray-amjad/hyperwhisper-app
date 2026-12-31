@@ -35,6 +35,9 @@ public sealed class ManagedModelViewModel : ViewModelBase
     /// <summary>The user's own endpoint behind this row, or null on every catalog row.</summary>
     public PortableCustomPostProcessingEndpoint? CustomEndpoint { get; }
     public bool IsCustomEndpoint => CustomEndpoint is not null;
+    /// <summary>What Test Connection said last, as the two marks macOS puts beside the name.</summary>
+    public bool IsEndpointVerified => CustomEndpoint?.LastTestSuccess == true;
+    public bool IsEndpointFailed => CustomEndpoint?.LastTestSuccess == false;
     public string Id => Capability.Key;
     public string ModelId => Capability.ModelId;
     /// <summary>

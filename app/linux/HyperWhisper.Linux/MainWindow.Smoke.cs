@@ -301,10 +301,10 @@ public partial class MainWindow
                 return 9;
             }
 
-            // Post-processing off hides the whole settings block and both punctuation options,
-            // exactly as Windows does (ModeEditorWindow.xaml.cs:1354-1355, :1836).
+            // Post-processing off hides the whole settings block and both punctuation options, as
+            // Windows does (ModeEditorWindow.xaml.cs:1354-1355), and keeps the last period, as macOS does.
             if (await ModeEditorRevealFailureAsync(editor, () => modes.PostProcessingEnabled = false,
-                    ["ModePostProcessingEnabled"],
+                    ["ModePostProcessingEnabled", "ModeRemoveTrailingPeriod"],
                     ["ModePreset", "ModePunctuation", "ModeCapitalization", "ModeUserPromptEnabled"])
                 || await ModeEditorRevealFailureAsync(editor, () => { modes.PostProcessingEnabled = true; modes.Preset = "custom"; },
                     ["ModePreset", "ModeCustomInstructions", "ModePunctuation"],
@@ -593,7 +593,7 @@ public partial class MainWindow
             }
 
             var editor = new CustomEndpointWindow(probe, PlatformResult<string?>.Success("smoke-key"),
-                (_, _, _, _) => Task.FromResult<string?>("not stored"));
+                (_, _, _, _, _) => Task.FromResult<string?>("not stored"));
             editor.Show();
             try
             {

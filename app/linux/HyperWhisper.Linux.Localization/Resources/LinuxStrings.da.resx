@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transskriptionsfejl</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Kun engelsk (optimeret model)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ikke installeret)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Denne tilstands model er ikke installeret. Når du gemmer, beholdes den. Hent den i Modelbiblioteket, eller vælg en anden model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokal efterbehandling kræver en downloadet lokal model.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Model mangler</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Besked</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Møde</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Kode</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Brugerdefineret</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ Medical Mode-tilføjelse</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Din transskription sendes KUN til {0} til efterbehandling. Aldrig andre steder.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI omstrukturerer dit diktat til en ren besked med korrekte afsnit, tegnsætning og grammatiske rettelser.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI formaterer dit diktat til en professionel e-mail med hilsner, strukturerede afsnit og underskrift.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI organiserer dit diktat i strukturerede noter med overskrifter, punktopstillinger og klare afsnit.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI strukturerer dit diktat til mødereferat med deltagere, diskussionspunkter og handlingspunkter.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI konverterer talt programmeringsdiktat til kodesyntaks og fortolker kommandoer som 'åbn parentes' og 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Bruger dine brugerdefinerede formateringsinstruktioner til at behandle transkriptionen.</value>
+  </data>
 </root>

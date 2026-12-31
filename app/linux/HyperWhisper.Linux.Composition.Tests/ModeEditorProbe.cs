@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using HyperWhisper.Linux;
 using HyperWhisper.ModelReadiness;
+using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using Microsoft.Data.Sqlite;
@@ -13,7 +14,7 @@ using Microsoft.Data.Sqlite;
 static class ModeEditorProbe
 {
     public static async Task<int> RunAsync(string tag, Func<ModesViewModel, ModeEditorWindow, List<string>> check,
-        ModelReadinessService? readiness = null)
+        ModelReadinessService? readiness = null, ModeEditorEnvironment? environment = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-{tag}-probe-{Guid.NewGuid():N}");
         try
@@ -24,7 +25,7 @@ static class ModeEditorProbe
             Directory.CreateDirectory(root);
             var database = new ApplicationDb(new StaticPaths(root));
             await database.MigrateAsync();
-            var modes = new ModesViewModel(new ModeRepository(database), readiness: readiness);
+            var modes = new ModesViewModel(new ModeRepository(database), readiness: readiness) { Environment = environment };
 
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
 

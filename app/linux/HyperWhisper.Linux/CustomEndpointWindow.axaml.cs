@@ -24,7 +24,7 @@ public partial class CustomEndpointWindow : Window
     private const string OllamaName = "Ollama";
     private const string OllamaUrl = "http://localhost:11434";
 
-    private readonly Func<string, string, string, string, Task<string?>>? _save;
+    private readonly Func<string, string, string, string, bool?, Task<string?>>? _save;
     private bool _isLoading = true;
 
     public CustomEndpointWindow()
@@ -33,10 +33,11 @@ public partial class CustomEndpointWindow : Window
         Opened += (_, _) => Activate();
     }
 
-    /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
-    public CustomEndpointWindow(Func<string, string, string, string, Task<string?>> save) : this()
+    /// <param name="save">name, url, model, apiKey, test result → null when it was stored, or the message to show.</param>
+    public CustomEndpointWindow(Func<string, string, string, string, bool?, Task<string?>> save) : this()
     {
         _save = save ?? throw new ArgumentNullException(nameof(save));
+        WatchForm();
         _isLoading = false;
         // Lets the user type at once. (Esc and Enter do not need it: they work without a focused field.)
         Opened += (_, _) => Field("EndpointNameInput")?.Focus();
@@ -47,11 +48,11 @@ public partial class CustomEndpointWindow : Window
     /// </summary>
     /// <param name="existing">The endpoint being edited.</param>
     /// <param name="storedKey">Its key, null when it has none, or a failure when it could not be read.</param>
-    /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
+    /// <param name="save">name, url, model, apiKey, test result → null when it was stored, or the message to show.</param>
     public CustomEndpointWindow(
         PortableCustomPostProcessingEndpoint existing,
         PlatformResult<string?> storedKey,
-        Func<string, string, string, string, Task<string?>> save) : this(save)
+        Func<string, string, string, string, bool?, Task<string?>> save) : this(save)
     {
         ArgumentNullException.ThrowIfNull(existing);
         ArgumentNullException.ThrowIfNull(storedKey);
@@ -75,7 +76,9 @@ public partial class CustomEndpointWindow : Window
             if (storedKey.IsFailure || !string.IsNullOrEmpty(storedKey.Value))
                 key.PlaceholderText = L("linux.endpoint.field.apiKey.keep");
         }
+        ShowStoredVerdict(existing, storedKey);
         _isLoading = false;
+        Opened += (_, _) => _ = ListModelsAsync();
     }
 
     private static string L(string key) =>
@@ -122,6 +125,7 @@ public partial class CustomEndpointWindow : Window
             if (urlIsDefault) url.Text = string.Empty;
         }
         ResetTestResult();
+        ListModelsOfTab();
     }
 
     private (string Chat, string Models) Routes(string url) =>
@@ -155,43 +159,6 @@ public partial class CustomEndpointWindow : Window
     private void SetVisible(string name, bool visible)
     {
         if (this.FindControl<Control>(name) is { } control) control.IsVisible = visible;
-    }
-
-    /// <summary>
-    /// Windows probes the endpoint before you commit it. The Linux probe is a plain GET of the
-    /// OpenAI-compatible /models route, which is the call LMStudio, Ollama and every
-    /// OpenAI-compatible server answer.
-    /// </summary>
-    private async void OnTestConnection(object? sender, RoutedEventArgs e)
-    {
-        var url = (Field("EndpointUrlInput")?.Text ?? string.Empty).Trim();
-        if (url.Length == 0)
-        {
-            ShowTestResult(false, L("linux.endpoint.validation.url"));
-            return;
-        }
-        ResetTestResult();
-        SetVisible("EndpointTesting", true);
-        if (this.FindControl<Button>("EndpointTestButton") is { } button) button.IsEnabled = false;
-        try
-        {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var apiKey = (Field("EndpointApiKeyInput")?.Text ?? string.Empty).Trim();
-            if (apiKey.Length > 0)
-                client.DefaultRequestHeaders.Authorization = new("Bearer", apiKey);
-            var probe = Routes(url).Models;
-            using var response = await client.GetAsync(probe);
-            ShowTestResult(response.IsSuccessStatusCode, LF("linux.endpoint.test.status", (int)response.StatusCode, probe));
-        }
-        catch (Exception exception)
-        {
-            ShowTestResult(false, exception.Message);
-        }
-        finally
-        {
-            SetVisible("EndpointTesting", false);
-            if (this.FindControl<Button>("EndpointTestButton") is { } testButton) testButton.IsEnabled = true;
-        }
     }
 
     private void ShowTestResult(bool ok, string detail)
@@ -230,7 +197,7 @@ public partial class CustomEndpointWindow : Window
             return;
         }
 
-        if (await _save(name, url, model, apiKey) is not { } refused) Close();
+        if (await _save(name, url, model, apiKey, VerdictForSave()) is not { } refused) Close();
         else await ConfirmWindow.ShowNoticeAsync(this, L("linux.endpoint.validation.title"), refused);
     }
 

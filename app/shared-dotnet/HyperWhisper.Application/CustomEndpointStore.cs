@@ -52,20 +52,23 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
         finally { CryptographicOperations.ZeroMemory(bytes); }
     }
 
-    public PlatformResult<PortableCustomPostProcessingEndpoint> Add(string name, string url, string model, string? apiKey)
+    public PlatformResult<PortableCustomPostProcessingEndpoint> Add(
+        string name, string url, string model, string? apiKey, bool? tested = null)
     {
         var endpoint = Build(Guid.NewGuid(), name, url, model);
         if (endpoint is null) return Invalid();
         if (TryLoad() is not { } endpoints) return Unreadable();
-        return Append(endpoints, endpoint, KeyBytes(apiKey));
+        return Append(endpoints, endpoint.WithTest(tested), KeyBytes(apiKey));
     }
 
     /// <summary>
     /// Saves an edited endpoint. A blank <paramref name="apiKey"/> keeps the stored key, as the macOS
     /// sheet does (CustomEndpointSheet.saveEndpoint passes nil for an empty field).
+    /// <paramref name="tested"/> is the verdict on exactly these values, or null when they were not
+    /// tested. Then the stored verdict stays only while the address, the model and the key do.
     /// </summary>
     public PlatformResult<PortableCustomPostProcessingEndpoint> Update(
-        Guid id, string name, string url, string model, string? apiKey)
+        Guid id, string name, string url, string model, string? apiKey, bool? tested = null)
     {
         if (TryLoad() is not { } endpoints) return Unreadable();
         var index = endpoints.FindIndex(item => item.Id == id);
@@ -94,7 +97,11 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
                     }
                 }
             }
-            endpoints[index] = endpoint;
+            var old = endpoints[index];
+            endpoints[index] = endpoint = tested is null && !keyTouched
+                && old.EndpointUrl == endpoint.EndpointUrl && old.ModelName == endpoint.ModelName
+                ? endpoint with { LastTestedAt = old.LastTestedAt, LastTestSuccess = old.LastTestSuccess }
+                : endpoint.WithTest(tested);
             if (Commit(endpoints) is { IsFailure: true } unsaved)
             {
                 return Failure(!keyTouched || RestoreKey(id, previous) ? unsaved.Error! : Partial(KeyChanged));

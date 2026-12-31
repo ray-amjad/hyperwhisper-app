@@ -40,6 +40,11 @@ try
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
+    var pickerDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "mode-picker-modes")));
+    await pickerDatabase.MigrateAsync();
+    await ModeEditorPickerTests.RunAsync(new ModeRepository(pickerDatabase), Path.Combine(root, "mode-pickers"), path => new TestPaths(path));
+    await LocalModelListTests.RunAsync();
+    await CustomEndpointTestTests.RunAsync();
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);

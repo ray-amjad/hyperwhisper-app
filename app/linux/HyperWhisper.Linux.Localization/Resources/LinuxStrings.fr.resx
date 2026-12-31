@@ -414,4 +414,67 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Erreur de transcription</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Anglais uniquement (modèle optimisé)</value>
+  </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (non installé)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Le modèle de ce mode n'est pas installé. L'enregistrement le conserve. Téléchargez-le dans la Bibliothèque de modèles ou choisissez un autre modèle.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Le post-traitement local nécessite un modèle local téléchargé.</value>
+  </data>
+  <data name="linux.modes.badge.modelMissing" xml:space="preserve">
+    <value>Modèle manquant</value>
+  </data>
+  <data name="linux.modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
+  <data name="linux.modes.preset.message.name" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="linux.modes.preset.mail.name" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="linux.modes.preset.note.name" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="linux.modes.preset.meeting.name" xml:space="preserve">
+    <value>Réunion</value>
+  </data>
+  <data name="linux.modes.preset.code.name" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="linux.modes.preset.custom.name" xml:space="preserve">
+    <value>Personnalisé</value>
+  </data>
+  <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
+    <value>+ module Medical Mode</value>
+  </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Votre transcription est envoyée UNIQUEMENT à {0} pour le post-traitement. Jamais ailleurs.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>L'IA restructure votre dictée en un message propre avec des paragraphes, une ponctuation et des corrections grammaticales appropriés.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>L'IA formate votre dictée en un e-mail professionnel avec salutations, paragraphes structurés et signature.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>L'IA organise votre dictée en notes structurées avec des titres, des puces et des sections claires.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>L'IA structure votre dictée en compte rendu de réunion avec participants, points de discussion et actions à mener.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>L'IA convertit la dictée de programmation en syntaxe de code, interprétant des commandes comme 'ouvrir crochet' et 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Utilise vos instructions de mise en forme personnalisées pour traiter la transcription.</value>
+  </data>
 </root>

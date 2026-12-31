@@ -64,6 +64,7 @@ public sealed partial class ModesViewModel
             Preset = string.IsNullOrWhiteSpace(value.Preset) ? "hyper" : value.Preset;
             LocalPostProcessingEnabled = value.PostProcessingMode == 2
                 && string.Equals(value.PostProcessingProvider, "local_llm", StringComparison.OrdinalIgnoreCase);
+            _localLlmModels = null;
             LocalPostProcessingModel = value.LocalPostProcessingModel ?? string.Empty;
             UserSystemPrompt = value.UserSystemPrompt ?? string.Empty;
             ProviderType = value.ProviderType ?? "local";
@@ -100,9 +101,10 @@ public sealed partial class ModesViewModel
             CustomVocabulary = string.Join(", ", value.CustomVocabulary ?? []);
             EnableScreenOcr = value.EnableScreenOCR;
             PostProcessingMode = value.PostProcessingMode switch { 1 => "cloud", 2 => "local", _ => "off" };
-            PostProcessingProvider = value.PostProcessingProvider?.StartsWith("custom:", StringComparison.OrdinalIgnoreCase) == true
-                ? "custom" : value.PostProcessingProvider ?? "openai";
+            RefreshPostProcessingProviders();
+            PostProcessingProvider = PickerProvider(value.PostProcessingProvider);
             PostProcessingModel = value.LanguageModel ?? string.Empty;
+            NormalizePostProcessingModel();
             // Canonicalise on load: a mode saved before 2026-10 stores
             // "anthropic:claude-haiku-4-5", which the picker no longer lists. Map it to the
             // provider's default (Haiku 5.5), as Windows FromString does, so the picker opens
@@ -119,6 +121,7 @@ public sealed partial class ModesViewModel
             // here. Windows pins at the same point, from the same persisted value
             // (ModeEditorWindow.Load.cs:200-201).
             ApplyLoadedCloudModel();
+            ApplyLoadedLanguage();
             NotifyEditorReveals();
         }
         finally { _loadingEditor = false; }
@@ -141,15 +144,25 @@ public sealed partial class ModesViewModel
             {
                 _postProcessingMode = desired;
                 Notify(nameof(PostProcessingMode));
+                SeedLocalPostProcessingModel();
+                NotifyEditorReveals();
             }
         }
     }
     public string LocalPostProcessingModel
     {
         get => _localPostProcessingModel;
-        set { if (Set(ref _localPostProcessingModel, value)) Notify(nameof(CanSave)); }
+        set { if (Set(ref _localPostProcessingModel, value)) NotifyEditorReveals(); }
     }
-    public string UserSystemPrompt { get => _userSystemPrompt; set => Set(ref _userSystemPrompt, value); }
+    public string UserSystemPrompt
+    {
+        get => _userSystemPrompt;
+        set
+        {
+            if (!Set(ref _userSystemPrompt, value)) return;
+            Notify(nameof(UserSystemPromptCounter)); Notify(nameof(IsUserSystemPromptFull));
+        }
+    }
     public string ProviderType
     {
         get => _providerType;
@@ -160,19 +173,20 @@ public sealed partial class ModesViewModel
             NormalizeLocalModel();
             NormalizeCloudModel();
             NormalizeDictationDomain();
+            NormalizeLanguage();
             NotifyEditorReveals();
         }
     }
     public string LocalEngine
     {
         get => _localEngine;
-        set { if (Set(ref _localEngine, value)) { NormalizeLocalModel(); NotifyEditorReveals(); } }
+        set { if (Set(ref _localEngine, value)) { NormalizeLocalModel(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
 
     public string TranscriptionModel
     {
         get => _transcriptionModel;
-        set { if (Set(ref _transcriptionModel, value)) { NormalizeDictationDomain(); NotifyEditorReveals(); } }
+        set { if (Set(ref _transcriptionModel, value)) { NormalizeDictationDomain(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
 
     private bool _loadingEditor;
@@ -183,12 +197,12 @@ public sealed partial class ModesViewModel
         get => _cloudProvider;
         // Same shape as LocalEngine above: the list the picker draws is rebuilt lazily by the
         // getter, and the SELECTION is moved onto that list here, where the change is written.
-        set { if (Set(ref _cloudProvider, value)) { NormalizeCloudModel(); NormalizeDictationDomain(); NotifyEditorReveals(); } }
+        set { if (Set(ref _cloudProvider, value)) { NormalizeCloudModel(); NormalizeDictationDomain(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
     public string CloudAccuracyTier
     {
         get => _cloudAccuracyTier;
-        set { if (Set(ref _cloudAccuracyTier, value)) { NormalizeDictationDomain(); Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels)); NotifyEditorReveals(); } }
+        set { if (Set(ref _cloudAccuracyTier, value)) { NormalizeDictationDomain(); NormalizeLanguage(); Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels)); NotifyEditorReveals(); } }
     }
 
     public bool IsDictation => _transcriptionModel == "dictation"
@@ -209,7 +223,11 @@ public sealed partial class ModesViewModel
     }
 
     public IReadOnlyList<string> DictationLanguages { get; } = LoadFromCore(SharedCoreBridge.AssemblyAiDictationLanguages);
-    public string CloudDomain { get => _cloudDomain; set => Set(ref _cloudDomain, value); }
+    public string CloudDomain
+    {
+        get => _cloudDomain;
+        set { if (Set(ref _cloudDomain, value)) { NormalizeLanguage(); NotifyEditorReveals(); } }
+    }
     public string GeminiPrompt { get => _geminiPrompt; set => Set(ref _geminiPrompt, value); }
     public string CustomVocabulary { get => _customVocabulary; set => Set(ref _customVocabulary, value); }
     public bool EnableScreenOcr { get => _enableScreenOcr; set => Set(ref _enableScreenOcr, value); }
@@ -220,6 +238,7 @@ public sealed partial class ModesViewModel
         {
             var normalized = value is "cloud" or "local" ? value : "off";
             if (!Set(ref _postProcessingMode, normalized)) return;
+            SeedLocalPostProcessingModel();
             if (_localPostProcessingEnabled != (normalized == "local"))
             {
                 _localPostProcessingEnabled = normalized == "local";
@@ -236,7 +255,15 @@ public sealed partial class ModesViewModel
             // Use the picker's id for all the HyperWhisper Cloud spellings the router accepts.
             var provider = value?.Trim().ToLowerInvariant() is "hyperwhisper" or "hyperwhisper_cloud" or "hyperwhispercloud"
                 ? "hyperwhispercloud" : value ?? "openai";
-            if (Set(ref _postProcessingProvider, provider)) NotifyEditorReveals();
+            if (!Set(ref _postProcessingProvider, provider)) return;
+            // A load assigns the stored model after the provider, and settles it itself.
+            if (!_loadingEditor)
+            {
+                NormalizePostProcessingModel();
+                // The fields below the picker show the picked endpoint, or start empty for a new one.
+                if (UsesCustomEndpoint) LoadCustomEndpoint(provider);
+            }
+            NotifyEditorReveals();
         }
     }
     public string PostProcessingModel { get => _postProcessingModel; set => Set(ref _postProcessingModel, value ?? string.Empty); }
@@ -252,7 +279,6 @@ public sealed partial class ModesViewModel
     public bool RemoveTrailingPeriod { get => _removeTrailingPeriod; set => Set(ref _removeTrailingPeriod, value); }
     public string EnglishSpelling { get => _englishSpelling; set => Set(ref _englishSpelling, value ?? string.Empty); }
 
-    public IReadOnlyList<string> PostProcessingProviders { get; } = ["hyperwhispercloud", "openai", "anthropic", "groq", "grok", "gemini", "cerebras", "mistral", "custom"];
     // Lowercase ids, matched ordinally on save. `geminitranscribe` is the BYOK
     // Gemini 3.5 Transcribe provider, distinct from `gemini` (the multimodal
     // model) and from the `geminiTranscribe` HyperWhisper Cloud accuracy TIER.
@@ -388,6 +414,7 @@ public sealed partial class ModesViewModel
             // On-device segment. Re-derived here, after the restore, for the same reason
             // LoadEditorFrom does it last — vendor and model are only final once every field is back.
             ApplyLoadedCloudModel();
+            ApplyLoadedLanguage();
             NotifyEditorReveals();
         }
         finally { _loadingEditor = false; }
