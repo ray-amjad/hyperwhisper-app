@@ -987,7 +987,7 @@ static async Task TestAssemblyAiStt37CreateRequestAsync()
                     createBody = Encoding.UTF8.GetString(handler!.LastBody!);
                     return Json("{\"id\":\"transcript_abc\",\"status\":\"queued\"}");
                 }
-                return Json("{\"id\":\"transcript_abc\",\"status\":\"completed\",\"text\":\"stt37 text\"}");
+                return Json("{\"id\":\"transcript_abc\",\"status\":\"completed\",\"text\":\"stt37 text\",\"language_code\":\"en_us\"}");
             });
             using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing, new ImmediateDelay());
             var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
@@ -998,6 +998,7 @@ static async Task TestAssemblyAiStt37CreateRequestAsync()
 
             Assert.True(result.IsSuccess);
             Assert.Equal("stt37 text", result.Transcript!.Text);
+            Assert.Equal("en_us", result.Transcript.DetectedLanguage);
             Assert.NotNull(createBody);
             using var document = JsonDocument.Parse(createBody!);
             var root = document.RootElement;

@@ -408,6 +408,7 @@ public sealed class CloudTranscriptionService : IDisposable
                 provider, "poll", state, cancellationToken).ConfigureAwait(false);
             if (HyperwhisperCoreMethods.AssemblyaiParsePollResponse(response) is AssemblyaiPollOutcome.Done done)
             {
+                state.DetectedLanguage = ReadDetectedLanguage(response.@body);
                 return done.@transcript;
             }
             await _delay.DelayAsync(PollDelay, cancellationToken).ConfigureAwait(false);

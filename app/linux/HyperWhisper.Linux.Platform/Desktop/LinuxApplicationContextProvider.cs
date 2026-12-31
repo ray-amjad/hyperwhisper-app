@@ -182,7 +182,9 @@ public sealed class LinuxApplicationContextProvider : IApplicationContextProvide
             }, window.ProcessId, token).ConfigureAwait(false));
         if (_python is null)
             return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unsupported", "No standard Wayland active-window portal is available.");
-        if (await ReadFieldAsync(token).ConfigureAwait(false) is not { } field)
+        // Nothing else names the window here, so a field an app in the background left focused would be taken
+        // for the app the user is in.
+        if (await ReadFieldAsync(token).ConfigureAwait(false) is not { WindowIsActive: true } field)
             return PlatformResult<ApplicationContextSnapshot?>.Failure("active_app_unavailable", "No focused AT-SPI application is available.");
         return PlatformResult<ApplicationContextSnapshot?>.Success(WithField(new ApplicationContextSnapshot
         {

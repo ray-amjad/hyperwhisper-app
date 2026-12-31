@@ -122,10 +122,9 @@ print('UNAVAILABLE')
     internal static AtSpiFieldContext? Parse(byte[] output)
     {
         var parts = Encoding.UTF8.GetString(output).Trim().Split('|');
-        if (parts.Length is not (4 or 9) || parts[0] != "CONTEXT") return null;
-        var context = new AtSpiFieldContext(int.TryParse(parts[1], out var pid) ? pid : 0,
-            AtSpiFocusScript.Decode(parts[2]), AtSpiFocusScript.Decode(parts[3]));
-        return parts.Length == 4 ? context : context with
+        if (parts.Length != 9 || parts[0] != "CONTEXT") return null;
+        return new AtSpiFieldContext(int.TryParse(parts[1], out var pid) ? pid : 0,
+            AtSpiFocusScript.Decode(parts[2]), AtSpiFocusScript.Decode(parts[3]))
         {
             WindowIsActive = parts[4] == "ACTIVE",
             ElementType = Value(parts[5]),

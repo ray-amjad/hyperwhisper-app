@@ -3846,7 +3846,7 @@ static async Task WaylandApplicationContext()
     var app = Convert.ToBase64String("Writer"u8);
     var title = Convert.ToBase64String("Draft"u8);
     var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0,
-        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}\n")));
+        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}|ACTIVE||||\n")));
     using var provider = new LinuxApplicationContextProvider(runner, null, "/usr/bin/python3", true);
     var result = await provider.GatherAsync();
     Assert.True(result.IsSuccess && result.Value is not null);
@@ -3896,7 +3896,7 @@ static async Task ApplicationContextIsClassified()
     var app = Convert.ToBase64String("KeePassXC"u8);
     var title = Convert.ToBase64String("Passwords - KeePassXC"u8);
     var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0,
-        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}\n")));
+        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}|ACTIVE||||\n")));
     using var provider = new LinuxApplicationContextProvider(runner, null, "/usr/bin/python3", true);
     var result = await provider.GatherAsync();
     Assert.True(result.IsSuccess && result.Value is not null);
@@ -3912,7 +3912,7 @@ static async Task ApplicationContextClassificationDefaults()
     var app = Convert.ToBase64String("some-unknown-binary"u8);
     var title = Convert.ToBase64String("Untitled"u8);
     var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0,
-        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}\n")));
+        System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}|ACTIVE||||\n")));
     using var provider = new LinuxApplicationContextProvider(runner, null, "/usr/bin/python3", true);
     var result = await provider.GatherAsync();
     Assert.True(result.IsSuccess && result.Value is not null);
@@ -3927,7 +3927,7 @@ static async Task WaylandCompanionFallback()
     var title = Convert.ToBase64String("Fallback"u8);
     var runner = new FakeDesktopCommandRunner(
         new ExternalProcessResult(1, []),
-        new ExternalProcessResult(0, System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}\n")));
+        new ExternalProcessResult(0, System.Text.Encoding.UTF8.GetBytes($"CONTEXT|999999|{app}|{title}|ACTIVE||||\n")));
     using var provider = new LinuxApplicationContextProvider(runner, null, "/usr/bin/python3", true,
         gdbus: "/usr/bin/gdbus", desktop: "GNOME");
     var result = await provider.GatherAsync();

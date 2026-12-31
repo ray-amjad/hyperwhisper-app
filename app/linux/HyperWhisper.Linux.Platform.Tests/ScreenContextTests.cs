@@ -48,6 +48,11 @@ static class ScreenContextTests
         var background = (await GatherAsync(window, Field(999998, "other", "other", false, "TextField", "not here")))!;
         Assert.True(background.FocusedContent is null, "text of an app in the background was read");
         Assert.Equal("notes.txt", (await GatherAsync(window, new ExternalProcessResult(1, [])))!.WindowTitle);
+
+        // No desktop names a window: a field left focused in the background is not the app in front.
+        using var provider = new LinuxApplicationContextProvider(new FakeDesktopCommandRunner(
+            Field(999998, "other", "other", false, "TextField", "not here")), null, "/usr/bin/python3", true);
+        Assert.Equal("active_app_unavailable", (await provider.GatherAsync()).Error!.Code);
     }
 
     public static async Task PrivateAppsGiveNoText()

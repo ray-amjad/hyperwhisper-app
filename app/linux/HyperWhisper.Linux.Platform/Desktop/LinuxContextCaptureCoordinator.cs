@@ -2,11 +2,8 @@ using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Desktop;
 
-/// <param name="OwnWindow">The user is in HyperWhisper itself, or in no app at all.</param>
-public sealed record LinuxContextCaptureOutcome(ApplicationContextSnapshot? Snapshot, PlatformError? ContextFailure = null)
-{
-    public bool OwnWindow => Snapshot is null && ContextFailure is null;
-}
+/// <param name="Snapshot">Null when the user is in HyperWhisper itself or in no app, or when the app is not known.</param>
+public sealed record LinuxContextCaptureOutcome(ApplicationContextSnapshot? Snapshot, PlatformError? ContextFailure = null);
 
 public sealed record LinuxScreenTextOutcome(string? Text, PlatformError? Failure = null);
 
@@ -40,11 +37,12 @@ public sealed class LinuxContextCaptureCoordinator(
     }
 
     /// <summary>
-    /// Whether the screen may be read for this recording: never when HyperWhisper is in front, as on the
-    /// Mac, and never with a password manager open, because its screen must not be read at all.
+    /// Whether the screen may be read for this recording: never when HyperWhisper or a password manager is
+    /// in front, and never when the app in front is not known, because it could be one of them. macOS also
+    /// skips the read when it does not know the app.
     /// </summary>
     public static bool MayReadScreen(LinuxContextCaptureOutcome context) =>
-        !context.OwnWindow && context.Snapshot?.AppType != "sensitive";
+        context.Snapshot is { AppType: not "sensitive" } app && !string.IsNullOrWhiteSpace(app.ProcessName);
 
     /// <summary>Never throws: a dictation goes on without the screen's text.</summary>
     public async Task<LinuxScreenTextOutcome> ReadScreenTextAsync(IReadOnlyList<string?> languages, CancellationToken cancellationToken)

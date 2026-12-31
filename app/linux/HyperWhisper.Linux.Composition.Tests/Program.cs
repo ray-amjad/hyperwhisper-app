@@ -1525,8 +1525,10 @@ static Task ScreenIsNotReadInOwnOrSensitiveWindow()
     Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(null)), "HyperWhisper's own window was read");
     Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot { AppType = "sensitive" })),
         "a password manager's screen was read");
-    Assert(LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot { ProcessName = "editor" }))
-        && LinuxContextCaptureCoordinator.MayReadScreen(new(null, new PlatformError("context.unavailable", "unavailable"))),
+    Assert(!LinuxContextCaptureCoordinator.MayReadScreen(new(null, new PlatformError("context.unavailable", "unavailable")))
+        && !LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot())),
+        "the screen was read with an unknown app in front, which can be a password manager");
+    Assert(LinuxContextCaptureCoordinator.MayReadScreen(new(new ApplicationContextSnapshot { ProcessName = "editor" })),
         "the screen of another app was not read");
     return Task.CompletedTask;
 }
