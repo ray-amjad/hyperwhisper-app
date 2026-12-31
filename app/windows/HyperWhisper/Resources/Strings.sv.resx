@@ -2783,4 +2783,7 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Avbryt och starta</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Kan inte försöka igen: Ljudfilen hittades inte</value>
+  </data>
 </root>

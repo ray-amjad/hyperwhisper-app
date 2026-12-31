@@ -2782,4 +2782,7 @@ Bạn có thể tải lại sau.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Hủy và bắt đầu</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Không thể thử lại: Tệp âm thanh không tìm thấy</value>
+  </data>
 </root>

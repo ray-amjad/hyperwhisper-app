@@ -109,6 +109,8 @@ public partial class TranscriptViewModel : ObservableObject
 
     /// <summary>Whether a retry operation is in progress.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRetryNow))]
+    [NotifyPropertyChangedFor(nameof(CanTranscribeAgain))]
     private bool _isRetrying;
 
     /// <summary>Whether a delete operation is in progress.</summary>
@@ -141,6 +143,8 @@ public partial class TranscriptViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCompleted));
         OnPropertyChanged(nameof(HasRawText));
         OnPropertyChanged(nameof(CanRetry));
+        OnPropertyChanged(nameof(CanRetryNow));
+        OnPropertyChanged(nameof(CanTranscribeAgain));
         OnPropertyChanged(nameof(HasAudio));
         OnPropertyChanged(nameof(DisplayText));
     }
@@ -352,6 +356,14 @@ public partial class TranscriptViewModel : ObservableObject
         IsFailed &&
         !string.IsNullOrEmpty(AudioFilePath) &&
         File.Exists(AudioFilePath);
+
+    /// <summary>Whether the menu's Retry does something now.</summary>
+    public bool CanRetryNow => CanRetry && !IsRetrying;
+
+    /// <summary>
+    /// Whether "Retry With..." is offered: any row whose audio is still there, failed or not.
+    /// </summary>
+    public bool CanTranscribeAgain => HasAudio && !IsRetrying;
 
     /// <summary>
     /// Whether audio playback is available.

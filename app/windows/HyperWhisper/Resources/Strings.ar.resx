@@ -2783,4 +2783,7 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>إلغاؤه والبدء</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>لا يمكن إعادة المحاولة: لم يتم العثور على ملف الصوت</value>
+  </data>
 </root>

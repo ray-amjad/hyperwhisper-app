@@ -826,20 +826,11 @@ public partial class HistoryViewModel : ViewModelBase
         await RetryRowAsync(transcript, mode);
     }
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task RetryWithModeAsync(Mode? mode)
-    {
-        var transcript = SelectedTranscript;
-        if (transcript == null || mode == null) return;
-
-        await RetryRowAsync(transcript, mode);
-    }
-
     /// <summary>
     /// Runs one retry as a file job: asks first when another one is running. The selection
     /// can move while this waits, so it works on <paramref name="transcript"/> only.
     /// </summary>
-    private async Task RetryRowAsync(TranscriptViewModel transcript, Mode mode)
+    internal async Task RetryRowAsync(TranscriptViewModel transcript, Mode mode)
     {
         if (!_retryHandler.CanRetry(transcript)) return;
         if (!RetryingRows.TryAdd(transcript.Id, 0)) return;
@@ -877,7 +868,11 @@ public partial class HistoryViewModel : ViewModelBase
         }
 
         // Last: the box waits for the user, and the retry is over.
-        if (failure == null) return;
+        if (failure != null) ShowRetryFailed(failure);
+    }
+
+    private void ShowRetryFailed(string failure)
+    {
         if (ShowRetryFailedOverride != null) ShowRetryFailedOverride(failure);
         else WpfMessageBox.Show(failure, Loc.S("common.error"), MessageBoxButton.OK, MessageBoxImage.Error);
     }

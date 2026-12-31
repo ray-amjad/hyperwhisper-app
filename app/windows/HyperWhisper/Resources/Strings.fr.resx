@@ -2783,4 +2783,7 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuler et commencer</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Impossible de relancer : fichier audio introuvable</value>
+  </data>
 </root>

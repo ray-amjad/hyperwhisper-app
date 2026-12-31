@@ -2783,4 +2783,7 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Zrušiť a spustiť</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Nie je možné skúsiť znova: Zvukový súbor sa nenašiel</value>
+  </data>
 </root>

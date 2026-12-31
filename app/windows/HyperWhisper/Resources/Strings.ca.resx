@@ -2783,4 +2783,7 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel·la'l i comença</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>No es pot reintentar: Fitxer d'àudio no trobat</value>
+  </data>
 </root>

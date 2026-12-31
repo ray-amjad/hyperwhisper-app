@@ -2783,4 +2783,7 @@ Możesz pobrać go ponownie później.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Anuluj i rozpocznij</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Nie można powtórzyć: Plik audio nie znaleziony</value>
+  </data>
 </root>

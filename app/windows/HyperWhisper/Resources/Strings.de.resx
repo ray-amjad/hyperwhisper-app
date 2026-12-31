@@ -2783,4 +2783,7 @@ Sie können es später erneut herunterladen.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Abbrechen und starten</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Wiederholen nicht möglich: Audiodatei nicht gefunden</value>
+  </data>
 </root>

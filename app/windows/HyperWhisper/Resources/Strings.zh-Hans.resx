@@ -2787,4 +2787,7 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>取消并开始</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>无法重试：找不到音频文件</value>
+  </data>
 </root>

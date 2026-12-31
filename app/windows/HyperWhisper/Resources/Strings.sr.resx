@@ -2783,4 +2783,7 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Откажи и покрени</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Не могу поново: Звучна датотека није пронађена</value>
+  </data>
 </root>

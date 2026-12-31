@@ -2783,4 +2783,7 @@ Du kan downloade den igen senere.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuller og start</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Kan ikke prøve igen: Lydfil ikke fundet</value>
+  </data>
 </root>

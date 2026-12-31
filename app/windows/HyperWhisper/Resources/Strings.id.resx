@@ -2783,4 +2783,7 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mulai</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Tidak dapat mencoba lagi: File audio tidak ditemukan</value>
+  </data>
 </root>

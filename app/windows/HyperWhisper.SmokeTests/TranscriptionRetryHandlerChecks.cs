@@ -280,7 +280,7 @@ internal static class TranscriptionRetryHandlerChecks
                 typeof(HistoryViewModel).GetField("_retryHandler", fields)!.SetValue(history, rig.Handler);
                 var selection = typeof(HistoryViewModel).GetField("_selectedTranscript", fields)!;
                 selection.SetValue(history, original);
-                var retry = history.RetryWithModeCommand.ExecuteAsync(CloudMode());
+                var retry = history.RetryRowAsync(original, CloudMode());
                 selection.SetValue(history, other);
                 completion.SetResult(new TranscriptionResult("raw", "final", "Provider"));
                 retry.GetAwaiter().GetResult();

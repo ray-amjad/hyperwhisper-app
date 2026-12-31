@@ -2783,4 +2783,7 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>취소하고 시작</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>재시도할 수 없음: 오디오 파일을 찾을 수 없음</value>
+  </data>
 </root>

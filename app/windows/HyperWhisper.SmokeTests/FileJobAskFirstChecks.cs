@@ -147,12 +147,11 @@ internal static class FileJobAskFirstChecks
 
             var one = FailedRow(rig.WriteWav("one.wav"));
             var two = FailedRow(rig.WriteWav("two.wav"));
-            // Straight to the field: selecting a row loads its audio into a player.
+            // What the Retry command runs once it has found the row's mode.
             Task Retry(TranscriptViewModel row)
             {
-                SetField(history, "_selectedTranscript", row);
-                Assert(history.RetryWithModeCommand.CanExecute(rig.Mode), "a running retry disables the command");
-                return history.RetryWithModeCommand.ExecuteAsync(rig.Mode);
+                Assert(history.RetryTranscriptCommand.CanExecute(null), "a running retry disables the command");
+                return history.RetryRowAsync(row, rig.Mode);
             }
 
             var first = Retry(one);

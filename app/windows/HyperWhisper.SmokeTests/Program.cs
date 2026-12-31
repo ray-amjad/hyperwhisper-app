@@ -28545,6 +28545,7 @@ internal static class Program
             TranscriptionRetryHandlerChecks.RunAll(Run);
             RecordingIdChecks.RunAll(Run);
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
+            HistoryFilesChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);

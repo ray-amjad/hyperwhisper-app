@@ -26,7 +26,7 @@ namespace HyperWhisper.Services;
 /// 3. HistoryViewModel calls Search() to display filtered results
 /// 4. User actions trigger Delete/Retry operations
 /// </summary>
-public class HistoryService
+public partial class HistoryService
 {
 
     // =========================================================================

@@ -2803,4 +2803,7 @@ You can re-download it later.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel It and Start</value>
   </data>
+  <data name="transcripts.error.cannotRetry" xml:space="preserve">
+    <value>Cannot retry: Audio file not found</value>
+  </data>
 </root>

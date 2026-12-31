@@ -158,8 +158,6 @@ public class TranscriptionRetryHandler : IDisposable
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
-        SilenceTrimOutcome? silenceTrim = null;
-        string? convertedPath = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
@@ -167,63 +165,12 @@ public class TranscriptionRetryHandler : IDisposable
         try
         {
             transcript.IsRetrying = true;
-            if (IsEmptyWaveRecording(transcript.AudioFilePath!))
-                throw new InvalidOperationException(MainViewModel.EmptyCaptureMessage);
-
-            // Ensure local model is loaded for local modes. A Parakeet lease keeps the
-            // model loaded until this retry's transcription has ended (#1608).
-            using var parakeetModelLease = mode.ProviderType != "cloud"
-                ? await EnsureLocalModelLoadedAsync(mode, cancellationToken)
-                : null;
-
-            // Select correct provider based on engine
-            ITranscriptionProvider? localProvider = null;
-            if (mode.ProviderType != "cloud")
-            {
-                localProvider = mode.LocalEngine == "parakeet"
-                    ? _parakeetTranscriptionService
-                    : _localTranscriptionService;
-            }
-
-            // An on-device Whisper retry gets the vocabulary a recording gets, so it
-            // keeps its prompt on a retry (#1564). A cloud retry and a Parakeet-family
-            // retry (its vocabulary pass, STEP 2b) still get none, as before.
-            var vocabulary = localProvider is not null and not ILocalVocabularyCorrection
-                ? VocabularyService.Instance.GetVocabularyWords(100)
-                : null;
-
-            var audioPath = transcript.AudioFilePath!;
-            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
-            {
-                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
-                if (converted.IsFailure)
-                {
-                    throw new InvalidOperationException(converted.Error);
-                }
-                convertedPath = audioPath = converted.Value!;
-            }
-
-            var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
-
-            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
-            // TranscriptionRetryController: the retry trims the original audio (or the WAV
-            // made from it above) again with the current setting. Nothing is trimmed for a row
-            // under 30 s, another MP3 or M4A row, or with the setting off; the original is
-            // transcribed then. The trimmed copy is scratch, deleted in the finally below;
-            // the row never records it.
-            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
-                audioPath, transcript.Duration, "Retry", cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var result = await _transcribe(
-                silenceTrim.TranscriptionPath,
+            var result = await TranscribeSavedAudioAsync(
+                transcript.AudioFilePath!,
+                transcript.Duration,
                 mode,
-                vocabulary,
-                localProvider,
-                null,
-                cancellationToken,
-                recordingId);
-            cancellationToken.ThrowIfCancellationRequested();
+                token => EnsureRecordingIdAsync(transcript, token),
+                cancellationToken);
 
             // Update transcript entity with success
             UpdateTranscriptSuccess(transcript, mode, result, modelLabel);
@@ -249,13 +196,123 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            ActiveRetries.TryRemove(transcript.Id, out _);
+            transcript.IsRetrying = false;
+        }
+    }
+
+    /// <summary>
+    /// Transcribes the audio of a new row ("Retry With...") and saves how it ended. A failure
+    /// is on the row, as on macOS, and is not thrown.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">If it was cancelled; the row is then untouched.</exception>
+    public async Task TranscribeNewRowAsync(Transcript row, Mode mode, CancellationToken cancellationToken)
+    {
+        // One copy for the request and the History label, as in RetryTranscriptionAsync.
+        mode = WindowsOnboardingRestorePoint.Clone(mode);
+        var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
+        try
+        {
+            var result = await TranscribeSavedAudioAsync(
+                row.AudioFilePath!,
+                row.Duration,
+                mode,
+                _ => Task.FromResult(row.RecordingId ??= Guid.NewGuid()),
+                cancellationToken);
+            ApplyResult(row, mode, result, modelLabel);
+        }
+        catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+        {
+            if (ex is OperationCanceledException) throw;
+            throw new OperationCanceledException("The transcription was cancelled", ex, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Error($"TranscriptionRetryHandler: Transcribing row {row.Id} failed: {ex.Message}");
+            ApplyFailure(row, FailureMessage(ex));
+        }
+
+        _saveTranscript(row);
+    }
+
+    /// <summary>Loads the mode's model when it needs one and transcribes saved audio. Writes nothing to a row.</summary>
+    private async Task<TranscriptionResult> TranscribeSavedAudioAsync(
+        string savedAudioPath,
+        double durationSeconds,
+        Mode mode,
+        Func<CancellationToken, Task<Guid>> getRecordingId,
+        CancellationToken cancellationToken)
+    {
+        SilenceTrimOutcome? silenceTrim = null;
+        string? convertedPath = null;
+        try
+        {
+            if (IsEmptyWaveRecording(savedAudioPath))
+                throw new InvalidOperationException(MainViewModel.EmptyCaptureMessage);
+
+            // Ensure local model is loaded for local modes. A Parakeet lease keeps the
+            // model loaded until this retry's transcription has ended (#1608).
+            using var parakeetModelLease = mode.ProviderType != "cloud"
+                ? await EnsureLocalModelLoadedAsync(mode, cancellationToken)
+                : null;
+
+            // Select correct provider based on engine
+            ITranscriptionProvider? localProvider = null;
+            if (mode.ProviderType != "cloud")
+            {
+                localProvider = mode.LocalEngine == "parakeet"
+                    ? _parakeetTranscriptionService
+                    : _localTranscriptionService;
+            }
+
+            // An on-device Whisper retry gets the vocabulary a recording gets, so it
+            // keeps its prompt on a retry (#1564). A cloud retry and a Parakeet-family
+            // retry (its vocabulary pass, STEP 2b) still get none, as before.
+            var vocabulary = localProvider is not null and not ILocalVocabularyCorrection
+                ? VocabularyService.Instance.GetVocabularyWords(100)
+                : null;
+
+            var audioPath = savedAudioPath;
+            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
+            {
+                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
+                if (converted.IsFailure)
+                {
+                    throw new InvalidOperationException(converted.Error);
+                }
+                convertedPath = audioPath = converted.Value!;
+            }
+
+            var recordingId = await getRecordingId(cancellationToken);
+
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // TranscriptionRetryController: the retry trims the original audio (or the WAV
+            // made from it above) again with the current setting. Nothing is trimmed for a row
+            // under 30 s, another MP3 or M4A row, or with the setting off; the original is
+            // transcribed then. The trimmed copy is scratch, deleted in the finally below;
+            // the row never records it.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                audioPath, durationSeconds, "Retry", cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var result = await _transcribe(
+                silenceTrim.TranscriptionPath,
+                mode,
+                vocabulary,
+                localProvider,
+                null,
+                cancellationToken,
+                recordingId);
+            cancellationToken.ThrowIfCancellationRequested();
+            return result;
+        }
+        finally
+        {
             SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
             if (convertedPath != null)
             {
                 FileTranscriptionService.DeleteTempFile(convertedPath);
             }
-            ActiveRetries.TryRemove(transcript.Id, out _);
-            transcript.IsRetrying = false;
         }
     }
 
@@ -383,18 +440,9 @@ public class TranscriptionRetryHandler : IDisposable
     private void UpdateTranscriptSuccess(TranscriptViewModel transcript, Mode mode, TranscriptionResult result, HyperWhisper.PortableApplication.TranscriptionLabel? modelLabel)
     {
         var entity = transcript.ToEntity();
-        entity.Text = result.FinalText;
-        entity.TranscribedText = result.RawText;
-        entity.PostProcessedText = result.PostProcessedText;
-        entity.Status = TranscriptStatus.Completed;
-        entity.FailedReason = null;
-        entity.TranscriptionProvider = result.TranscriptionProvider;
-        entity.PostProcessingProvider = result.PostProcessingProvider;
+        ApplyResult(entity, mode, result, modelLabel);
         entity.RetryCount++;
         entity.LastRetryDate = DateTime.UtcNow;
-        entity.Mode = mode.Name;
-        // A retry is a new transcription: save the model it ran with (option A label).
-        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel);
 
         _saveTranscript(entity);
 
@@ -413,16 +461,36 @@ public class TranscriptionRetryHandler : IDisposable
         catch (Exception) { }
     }
 
-    private void UpdateTranscriptFailure(TranscriptViewModel transcript, Exception ex)
+    private static void ApplyResult(Transcript entity, Mode mode, TranscriptionResult result, HyperWhisper.PortableApplication.TranscriptionLabel? modelLabel)
     {
-        var failureMessage = ex is TranscriptionException txEx
-            ? txEx.GetUserMessage()
-            : ex.Message;
+        entity.Text = result.FinalText;
+        entity.TranscribedText = result.RawText;
+        entity.PostProcessedText = result.PostProcessedText;
+        entity.Status = TranscriptStatus.Completed;
+        entity.FailedReason = null;
+        entity.TranscriptionProvider = result.TranscriptionProvider;
+        entity.PostProcessingProvider = result.PostProcessingProvider;
+        entity.Mode = mode.Name;
+        // A retry is a new transcription: save the model it ran with (option A label).
+        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel);
+    }
 
-        var entity = transcript.ToEntity();
+    private static void ApplyFailure(Transcript entity, string failureMessage)
+    {
         entity.Status = TranscriptStatus.Failed;
         entity.FailedReason = failureMessage;
         entity.Text = $"Transcription failed: {failureMessage}";
+    }
+
+    private static string FailureMessage(Exception ex) =>
+        ex is TranscriptionException txEx ? txEx.GetUserMessage() : ex.Message;
+
+    private void UpdateTranscriptFailure(TranscriptViewModel transcript, Exception ex)
+    {
+        var failureMessage = FailureMessage(ex);
+
+        var entity = transcript.ToEntity();
+        ApplyFailure(entity, failureMessage);
         entity.RetryCount++;
         entity.LastRetryDate = DateTime.UtcNow;
 
