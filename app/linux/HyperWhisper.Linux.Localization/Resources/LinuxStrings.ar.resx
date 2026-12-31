@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ وحدة الوضع الطبي الإضافية</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>يتم إرسال نسختك فقط إلى {0} للمعالجة اللاحقة. لا تذهب في أي مكان آخر.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>يعيد الذكاء الاصطناعي هيكلة إملائك في رسالة نظيفة مع فقرات مناسبة وعلامات ترقيم وتصحيحات نحوية.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>يقوم الذكاء الاصطناعي بتنسيق إملائك في بريد إلكتروني احترافي مع تحيات وفقرات منظمة وتوقيع.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>ينظم الذكاء الاصطناعي إملائك في ملاحظات منظمة مع عناوين ونقاط وأقسام واضحة.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>ينظم الذكاء الاصطناعي إملائك في محضر اجتماع مع الحاضرين ونقاط النقاش وبنود العمل.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>يحول الذكاء الاصطناعي الإملاء البرمجي المنطوق إلى صيغة كود برمجي، مفسراً أوامر مثل 'فتح قوس' و'حالة الجمل'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>يستخدم تعليمات التنسيق المخصصة الخاصة بك لمعالجة النسخ.</value>
+  </data>
 </root>

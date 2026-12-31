@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ Medical Mode ऐड-ऑन</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>आपका ट्रांसक्रिप्शन केवल {0} को बाद में प्रोसेसिंग के लिए भेजा जाता है। कहीं नहीं।</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI आपकी डिक्टेशन को उचित पैराग्राफ, विराम चिह्न और व्याकरण सुधारों के साथ एक साफ संदेश में पुनर्गठित करता है।</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI आपकी डिक्टेशन को अभिवादन, संरचित पैराग्राफ और साइन-ऑफ के साथ एक पेशेवर ईमेल में फॉर्मेट करता है।</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI आपकी डिक्टेशन को शीर्षकों, बुलेट पॉइंट्स और स्पष्ट अनुभागों के साथ संरचित नोट्स में व्यवस्थित करता है।</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI आपकी डिक्टेशन को उपस्थित लोगों, चर्चा बिंदुओं और कार्य मदों के साथ बैठक के कार्यवृत्त में संरचित करता है।</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI बोली गई प्रोग्रामिंग डिक्टेशन को कोड सिंटैक्स में बदलता है, 'ओपन ब्रैकेट' और 'कैमल केस' जैसे कमांड की व्याख्या करता है।</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन को प्रोसेस करने के लिए आपके कस्टम फॉर्मेटिंग निर्देशों का उपयोग करता है।</value>
+  </data>
 </root>

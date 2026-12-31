@@ -307,7 +307,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             return false;
         }
         // Only a ticked prompt is saved (#2932), so a hidden one cannot refuse the Save.
-        if (UserPromptEnabled && UserSystemPrompt.Length > 8000)
+        if (UserPromptEnabled && UserSystemPrompt.Length > UserSystemPromptLimit)
         {
             Status.Failure("modes.prompt_too_long", "The system prompt cannot exceed 8000 characters.");
             return false;

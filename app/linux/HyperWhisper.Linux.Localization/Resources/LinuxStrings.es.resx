@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ complemento Medical Mode</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Tu transcripción se envía SOLO a {0} para post-procesamiento. Nunca a ningún otro lugar.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>La IA reestructura tu dictado en un mensaje limpio con párrafos adecuados, puntuación y correcciones gramaticales.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>La IA formatea tu dictado en un correo electrónico profesional con saludos, párrafos estructurados y despedida.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>La IA organiza tu dictado en notas estructuradas con encabezados, viñetas y secciones claras.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>La IA estructura tu dictado en actas de reunión con asistentes, puntos de discusión y elementos de acción.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>La IA convierte la dictación de programación hablada en sintaxis de código, interpretando comandos como 'abrir paréntesis' y 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Usa tus instrucciones de formato personalizadas para procesar la transcripción.</value>
+  </data>
 </root>

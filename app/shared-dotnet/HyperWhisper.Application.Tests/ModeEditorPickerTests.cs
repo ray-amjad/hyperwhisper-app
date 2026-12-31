@@ -23,6 +23,7 @@ static class ModeEditorPickerTests
         await SavedEndpointsAreRowsAsync(repository, root);
         CloudModelsStateCostAndLimits(repository);
         CloudModelNotesMatchMacOs();
+        await SmallNotesFollowTheFormAsync(repository);
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -439,6 +440,43 @@ static class ModeEditorPickerTests
         }
         // Meta's row is built from the shared catalog on macOS, so it is the one extra here.
         Check(offered > 25 && CloudModelNotes.All.Count == offered + 1, $"macOS offers {offered} models, this list has {CloudModelNotes.All.Count}");
+    }
+
+    // ---- the counter, the privacy line and the last period -----------------------------------
+
+    private static async Task SmallNotesFollowTheFormAsync(ModeRepository repository)
+    {
+        var modes = new ModesViewModel(repository);
+        modes.NewCommand.Execute(null);
+        modes.Name = "Notes " + Guid.NewGuid();
+        modes.UserPromptEnabled = true;
+        var notified = false;
+        modes.PropertyChanged += (_, e) => notified |= e.PropertyName == nameof(ModesViewModel.UserSystemPromptCounter);
+        modes.UserSystemPrompt = new string('x', 7999);
+        Check(notified && modes.UserSystemPromptCounter == $"{7999:N0} / {8000:N0}" && !modes.IsUserSystemPromptFull, $"the counter says {modes.UserSystemPromptCounter}");
+        modes.UserSystemPrompt += "x";
+        Check(modes.IsUserSystemPromptFull, "a full prompt is not marked");
+        modes.UserPromptEnabled = false;
+
+        Check(modes.PrivacyNoticeProvider is null, "HyperWhisper Cloud is named as another company");
+        modes.IsPpYourProviderSource = true;
+        modes.PostProcessingProvider = "groq";
+        Check(modes.PrivacyNoticeProvider == "groq", "the company that gets the text is not named");
+        modes.PostProcessingProvider = "custom";
+        Check(modes.PrivacyNoticeProvider is null, "a custom endpoint is named as a company");
+        modes.IsPpOnDeviceSource = true;
+        Check(modes.PrivacyNoticeProvider is null, "on-device clean-up names a company");
+
+        modes.Punctuation = false;
+        Check(!modes.ShowRemoveTrailingPeriod, "clean-up without punctuation still offers to remove the period");
+        modes.PostProcessingEnabled = false;
+        Check(modes is { ShowRemoveTrailingPeriod: true, ShowPunctuationOptions: false }, "without clean-up the last period cannot be removed");
+        modes.RemoveTrailingPeriod = true;
+        await modes.SaveAsync();
+        var saved = (await repository.ListAsync()).Single(item => item.Name == modes.Name);
+        Check(!modes.Status.HasError && saved is { RemoveTrailingPeriod: true, PostProcessingMode: 0, UserSystemPrompt: null },
+            $"the switch was not saved, or the unticked prompt was ({modes.Status.Message})");
+        await modes.DeleteAsync();
     }
 
     private sealed class Keys : ICredentialStore

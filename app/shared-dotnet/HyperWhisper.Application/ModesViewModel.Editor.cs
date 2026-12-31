@@ -154,7 +154,15 @@ public sealed partial class ModesViewModel
         get => _localPostProcessingModel;
         set { if (Set(ref _localPostProcessingModel, value)) NotifyEditorReveals(); }
     }
-    public string UserSystemPrompt { get => _userSystemPrompt; set => Set(ref _userSystemPrompt, value); }
+    public string UserSystemPrompt
+    {
+        get => _userSystemPrompt;
+        set
+        {
+            if (!Set(ref _userSystemPrompt, value)) return;
+            Notify(nameof(UserSystemPromptCounter)); Notify(nameof(IsUserSystemPromptFull));
+        }
+    }
     public string ProviderType
     {
         get => _providerType;

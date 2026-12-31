@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ תוסף Medical Mode</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת מחדש את ההכתבה שלך להודעה נקייה עם פסקאות, סימני פיסוק ותיקוני דקדוק מתאימים.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת את ההכתבה שלך לאימייל מקצועי עם ברכות, פסקאות מובנות וחתימה.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מארגנת את ההכתבה שלך לפתקים מובנים עם כותרות, נקודות ומקטעים ברורים.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>הבינה המלאכותית מעצבת את ההכתבה שלך לפרוטוקול פגישה עם משתתפים, נקודות דיון ופריטי פעולה.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>הבינה המלאכותית ממירה הכתבת תכנות מדוברת לתחביר קוד, מפרשת פקודות כמו 'פתח סוגריים' ו-'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>משתמש בהוראות העיצוב המותאמות אישית שלך לעיבוד התמלול.</value>
+  </data>
 </root>

@@ -81,6 +81,31 @@ static class ModeEditorPickerRenderTests
         Find<ComboBox>("ModePostProcessingProvider").SelectedItem = "anthropic";
         Expect("Anthropic", "ModePostProcessingModel", "Claude Haiku 5.5");
 
+        // ---- the small texts
+        void Shows(string name, string? part)
+        {
+            ModeEditorProbe.Pump(window);
+            var block = Find<TextBlock>(name);
+            if (part is null ? block.IsEffectivelyVisible : !block.IsEffectivelyVisible || block.Text?.Contains(part, StringComparison.Ordinal) != true)
+                failures.Add($"{name} draws '{(block.IsEffectivelyVisible ? block.Text : "<hidden>")}', expected '{part ?? "<hidden>"}'");
+        }
+        Shows("ModePrivacyNotice", "Anthropic");
+        Find<RadioButton>("ModePpSourceHwCloud").IsChecked = true;
+        Shows("ModePrivacyNotice", null);
+        foreach (var preset in modes.Presets)
+        {
+            Find<ComboBox>("ModePreset").SelectedItem = preset;
+            Shows("ModePresetDescription", " ");
+        }
+        Shows("ModeUserPromptCounter", null);
+        Find<CheckBox>("ModeUserPromptEnabled").IsChecked = true;
+        Find<TextBox>("ModeUserSystemPrompt").Text = new string('x', 8000);
+        Shows("ModeUserPromptCounter", $"{8000:N0} / {8000:N0}");
+        Find<TextBox>("ModeUserSystemPrompt").Text = string.Empty;
+        modes.PostProcessingEnabled = false;
+        ModeEditorProbe.Pump(window);
+        if (!Find<CheckBox>("ModeRemoveTrailingPeriod").IsEffectivelyVisible) failures.Add("without clean-up the last period cannot be removed");
+
         // ---- the link in the warning
         installed.Clear();
         environment.NotifyInstalledModelsChanged();

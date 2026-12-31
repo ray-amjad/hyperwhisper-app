@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ supliment Medical Mode</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transcriere dvs. este DOAR trimisă la {0} pentru post-procesare. Niciodată altundeva.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI restructures your dictation into a clean message with proper paragraphs, punctuation, and grammar corrections.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI formats your dictation into a professional email with salutations, structured paragraphs, and a sign-off.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI organizes your dictation into structured notes with headers, bullet points, and clear sections.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI structures your dictation into meeting minutes with attendees, discussion points, and action items.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI converts spoken programming dictation into code syntax, interpreting commands like 'open bracket' and 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Uses your custom formatting instructions to process the transcription.</value>
+  </data>
 </root>

@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ doplněk Medical Mode</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Vas prepis je POUZE odeslan na {0} pro nasledne zpracovani. Nikdy nikam jinam.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>AI přestrukturuje váš diktát do čisté zprávy se správnými odstavci, interpunkcí a gramatickými opravami.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>AI formátuje váš diktát do profesionálního e-mailu s oslovením, strukturovanými odstavci a závěrečným pozdravem.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>AI organizuje váš diktát do strukturovaných poznámek s nadpisy, odrážkami a jasnými sekcemi.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>AI strukturuje váš diktát do záznamu z porady s účastníky, body diskuze a úkoly.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>AI převádí mluvené programovací diktování na syntaxi kódu, interpretuje příkazy jako 'otevřít závorku' a 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Používá vaše vlastní pokyny pro formátování ke zpracování přepisu.</value>
+  </data>
 </root>

@@ -38,6 +38,8 @@ public partial class App : Application
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ProviderNeedsKeyConverter"] = new ProviderNeedsKeyConverter(
             Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
+        Resources["PrivacyNoticeConverter"] = new PrivacyNoticeConverter(
+            Localization, (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["StatusBarModelConverter"] = new StatusBarModelConverter();
         Resources["HistoryGroupHeaderConverter"] = new HistoryGroupHeaderConverter(Localization);
         Resources["TranscriptStatusConverter"] = new TranscriptStatusConverter();

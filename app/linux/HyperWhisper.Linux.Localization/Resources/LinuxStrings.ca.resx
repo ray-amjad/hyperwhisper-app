@@ -453,4 +453,28 @@
   <data name="linux.modes.cloud.medicalAddOnNote" xml:space="preserve">
     <value>+ complement Medical Mode</value>
   </data>
+  <data name="linux.modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>La vostra transcripció NOMÉS s'envia a {0} per al post-processament. Mai a cap altre lloc.</value>
+  </data>
+  <data name="linux.modes.preset.hyper.preview" xml:space="preserve">
+    <value>AI cleans up punctuation, capitalization, and minor grammar mistakes while preserving your original words. Adapts formatting based on your active app — automatically applies email structure when composing in a mail client.</value>
+  </data>
+  <data name="linux.modes.preset.message.preview" xml:space="preserve">
+    <value>La IA reestructura el vostre dictat en un missatge net amb paràgrafs adequats, puntuació i correccions gramaticals.</value>
+  </data>
+  <data name="linux.modes.preset.mail.preview" xml:space="preserve">
+    <value>La IA formata el vostre dictat en un correu electrònic professional amb salutacions, paràgrafs estructurats i comiat.</value>
+  </data>
+  <data name="linux.modes.preset.note.preview" xml:space="preserve">
+    <value>La IA organitza el vostre dictat en notes estructurades amb encapçalaments, vinyetes i seccions clares.</value>
+  </data>
+  <data name="linux.modes.preset.meeting.preview" xml:space="preserve">
+    <value>La IA estructura el vostre dictat en actes de reunió amb assistents, punts de discussió i accions a realitzar.</value>
+  </data>
+  <data name="linux.modes.preset.code.preview" xml:space="preserve">
+    <value>La IA converteix la dictació de programació parlada en sintaxi de codi, interpretant ordres com 'obre claudàtor' i 'camel case'.</value>
+  </data>
+  <data name="linux.modes.preset.custom.preview" xml:space="preserve">
+    <value>Utilitza les vostres instruccions de format personalitzades per processar la transcripció.</value>
+  </data>
 </root>

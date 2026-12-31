@@ -47,6 +47,11 @@
       </Border>
     </DataTemplate>
   </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBlock.caption.limitReached">
+      <Setter Property="Foreground" Value="{DynamicResource HwWarningBrush}"/>
+    </Style>
+  </Window.Styles>
   <!-- Windows opens the mode editor as a modal 550x700 NoResize dialog from the gear on a card
        and from Create Mode (ModeEditorWindow.xaml:6-8). Its whole body — the "Mode Settings"
        heading, four cards and the footer buttons — sits inside ONE ScrollViewer over a
@@ -293,6 +298,10 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <!-- What the picked preset does with the words (macOS PresetType.previewDescription). -->
+              <TextBlock x:Name="ModePresetDescription" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"
+                         Foreground="{DynamicResource HwTextSecondaryBrush}"
+                         Text="{Binding Preset, Converter={StaticResource OptionLabelConverter}, ConverterParameter=linux.modes.preset.|.preview}"/>
               <TextBlock Classes="caption" TextWrapping="Wrap" Margin="0,4,0,0"
                          Text="{ReflectionBinding [mode.editor.postProcessing.appAwareHint], Source={StaticResource Localization}}"/>
             </StackPanel>
@@ -430,9 +439,18 @@
                           Content="{ReflectionBinding [settings.license.clearInput], Source={StaticResource Localization}}"/>
                 </Grid>
                 <TextBox x:Name="ModeUserSystemPrompt" Text="{Binding UserSystemPrompt}" Margin="0,4,0,0"
-                         AcceptsReturn="True" TextWrapping="Wrap" Height="100" MaxLength="8000"/>
+                         AcceptsReturn="True" TextWrapping="Wrap" Height="100"
+                         MaxLength="{x:Static vm:ModesViewModel.UserSystemPromptLimit}"/>
+                <TextBlock x:Name="ModeUserPromptCounter" Classes="caption" Classes.limitReached="{Binding IsUserSystemPromptFull}"
+                           HorizontalAlignment="Right" Margin="0,2,0,0" Text="{Binding UserSystemPromptCounter}"/>
               </StackPanel>
             </StackPanel>
+
+            <!-- Clean-up with the user's own key: the text goes to that company and nowhere else. -->
+            <TextBlock x:Name="ModePrivacyNotice" Classes="caption" TextWrapping="Wrap" Margin="0,12,0,0"
+                       IsVisible="{Binding PrivacyNoticeProvider, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="{DynamicResource HwSuccessForegroundBrush}"
+                       Text="{Binding PrivacyNoticeProvider, Converter={StaticResource PrivacyNoticeConverter}}"/>
           </StackPanel>
         </StackPanel>
       </Border>
@@ -448,7 +466,7 @@
             <TextBlock Classes="cardSectionHeader"
                        Text="{ReflectionBinding [mode.editor.section.punctuation], Source={StaticResource Localization}}"/>
           </StackPanel>
-          <!-- Windows hides all three while post-processing is off (:1354-1356, :1728). -->
+          <!-- Without clean-up only the last period is ours to change (macOS ModeEditorView+Content.swift). -->
           <CheckBox x:Name="ModePunctuation" Margin="0,0,0,6" IsChecked="{Binding Punctuation}"
                     IsVisible="{Binding ShowPunctuationOptions}"
                     Content="{ReflectionBinding [mode.editor.postProcessing.punctuation], Source={StaticResource Localization}}"/>

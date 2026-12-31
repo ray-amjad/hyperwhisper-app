@@ -154,8 +154,11 @@ public sealed partial class ModesViewModel
     public bool ShowUserPrompt => PostProcessingEnabled && _userPromptEnabled;
     /// <summary>Windows hides both punctuation checkboxes while post-processing is off (:1354-1355).</summary>
     public bool ShowPunctuationOptions => PostProcessingEnabled;
-    /// <summary>Windows reveals "Remove trailing period" only under a ticked Add punctuation (:1728).</summary>
-    public bool ShowRemoveTrailingPeriod => PostProcessingEnabled && _punctuation;
+    /// <summary>
+    /// Clean-up without punctuation leaves no period to remove. Without clean-up the switch works on
+    /// the plain transcript, so macOS keeps it (ModeEditorView+Content.swift).
+    /// </summary>
+    public bool ShowRemoveTrailingPeriod => !PostProcessingEnabled || _punctuation;
 
     /// <summary>
     /// Windows disables Save live while the name is blank or the chosen on-device / local-LLM
@@ -204,6 +207,7 @@ public sealed partial class ModesViewModel
         Notify(nameof(SelectedLocalPostProcessingModel)); Notify(nameof(ShowLocalLlmMissing)); Notify(nameof(ShowLocalModelMissing));
         Notify(nameof(ShowCustomEndpointPanel)); Notify(nameof(ShowEnglishSpelling));
         Notify(nameof(ShowCustomInstructions)); Notify(nameof(ShowUserPrompt));
+        Notify(nameof(PrivacyNoticeProvider));
         Notify(nameof(ShowPunctuationOptions)); Notify(nameof(ShowRemoveTrailingPeriod));
         Notify(nameof(CanSave));
     }
