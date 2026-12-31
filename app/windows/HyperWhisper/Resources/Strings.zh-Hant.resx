@@ -2788,4 +2788,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} 小時</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>雲端轉錄需要網際網路連線。請檢查您的網路設定或選擇本地轉錄模式。</value>
+  </data>
 </root>

@@ -2789,4 +2789,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} tuntia</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Pilvitranskriptio vaatii internet-yhteyden. Tarkista verkkoasetuksesi tai valitse paikallinen transkriptiotila.</value>
+  </data>
 </root>

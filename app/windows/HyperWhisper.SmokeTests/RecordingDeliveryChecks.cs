@@ -7,6 +7,7 @@
 using System.IO;
 using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
+using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
 using HyperWhisper.ViewModels;
@@ -33,6 +34,38 @@ internal static class RecordingDeliveryChecks
 
             Assert(rig.HistoryRows() == 1, $"{rig.HistoryRows()} History rows, expected 1: a tap left one");
             Assert(rig.Toasts.Count == 0, $"a tap showed '{rig.Toasts.FirstOrDefault()}'");
+        }));
+
+        run("dictation: a cloud mode without a network or a key is refused before the microphone opens", () => WithRig(rig =>
+        {
+            rig.Vm.CloudStartBlockOverride = null;
+
+            rig.Vm.IsOnlineOverride = () => false;
+            rig.Vm.CloudAccountKeyPresentOverride = () => true;
+            rig.Vm.StartRecordingAsync().GetAwaiter().GetResult();
+            Assert(!rig.Recorder.Recording && !rig.Vm.IsRecording, "an offline cloud mode opened the microphone");
+            Assert(rig.Toasts.SequenceEqual([Loc.S("alerts.api.internet.offline")]), $"offline showed '{rig.Toasts.LastOrDefault()}'");
+
+            rig.Vm.IsOnlineOverride = () => true;
+            rig.Vm.CloudAccountKeyPresentOverride = () => false;
+            rig.Vm.StartRecordingAsync().GetAwaiter().GetResult();
+            Assert(!rig.Recorder.Recording && !rig.Vm.IsRecording, "a cloud mode without an account opened the microphone");
+            Assert(rig.Toasts.Count == 2, $"a missing account showed {rig.Toasts.Count - 1} messages");
+
+            rig.Vm.CloudAccountKeyPresentOverride = () => true;
+            rig.Dictate();
+            Assert(rig.Transcribed.Count == 1 && rig.Toasts.Count == 2, "a ready cloud mode did not record");
+        }));
+
+        run("dictation: a microphone that comes back after sleep is used without a second try", () => WithRig(rig =>
+        {
+            var microphone = rig.Vm.SelectedAudioDevice;
+            var looks = 0;
+            rig.Vm.SelectedAudioDevice = null;
+            rig.Vm.RefreshMicrophonesOverride = () => { if (++looks == 2) rig.Vm.SelectedAudioDevice = microphone; };
+            rig.Dictate();
+            Assert(looks == 2 && rig.Transcribed.Count == 1 && rig.Toasts.Count == 0,
+                $"{looks} looks, {rig.Transcribed.Count} transcriptions, {rig.Toasts.Count} messages");
         }));
     }
 

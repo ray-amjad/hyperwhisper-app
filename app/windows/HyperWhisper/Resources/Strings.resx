@@ -2809,4 +2809,7 @@ You can re-download it later.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} hours</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Cloud transcription requires an internet connection. Please check your network settings or select a local transcription mode.</value>
+  </data>
 </root>

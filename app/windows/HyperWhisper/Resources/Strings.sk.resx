@@ -2789,4 +2789,7 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} hodín</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Cloudový prepis vyžaduje internetové pripojenie. Skontrolujte svoje nastavenia siete alebo vyberte režim s lokálnym prepisom.</value>
+  </data>
 </root>

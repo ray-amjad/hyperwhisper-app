@@ -2789,4 +2789,7 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} tundi</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Pilve transkriptsioon nõuab internetiühendust. Palun kontrollige oma võrguseadeid või valige kohalik transkriptsiooni režiim.</value>
+  </data>
 </root>

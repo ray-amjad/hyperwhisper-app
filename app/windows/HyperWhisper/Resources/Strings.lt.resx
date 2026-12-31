@@ -2789,4 +2789,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} val.</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Debesies transkripija reikalinga interneto ryšio. Patikrinkite savo tinklo nustatymus arba pasirinkite vietinį transkriptsiniu režimą.</value>
+  </data>
 </root>

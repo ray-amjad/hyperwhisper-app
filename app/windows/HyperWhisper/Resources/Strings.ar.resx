@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} ساعات</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>النسخ السحابي يتطلب اتصال إنترنت. يرجى التحقق من إعدادات الشبكة أو تحديد وضع نسخ محلي.</value>
+  </data>
 </root>

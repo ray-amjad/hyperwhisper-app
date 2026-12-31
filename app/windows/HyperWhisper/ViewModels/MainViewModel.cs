@@ -390,6 +390,15 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     internal Func<string, Task<(SmartPasteResult Result, bool LostTranscript)>>? DeliverAutoPasteOverride { get; set; }
 
+    /// <summary>Test seam: null in the app, which asks <see cref="CloudStartBlockFor"/>.</summary>
+    internal Func<Mode, CloudStartBlock>? CloudStartBlockOverride { get; set; }
+
+    /// <summary>Test seam: null in the app, which asks Windows for a network connection.</summary>
+    internal Func<bool>? IsOnlineOverride { get; set; }
+
+    /// <summary>Test seam: null in the app, which enumerates the input devices again.</summary>
+    internal Action? RefreshMicrophonesOverride { get; set; }
+
     private IDictationRecorder DictationRecorder => DictationRecorderOverride ?? _recorderService;
 
     internal void AttachModelStatusSources()
@@ -2242,16 +2251,6 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        // Show user-friendly error if no audio device is available
-        if (SelectedAudioDevice == null)
-        {
-            LoggingService.Warn($"StartRecordingAsync: No audio device - DeviceCount={AudioDevices.Count}");
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                Loc.S("errors.noMicrophone"),
-                showSettingsButton: false));
-            return;
-        }
-
         if (SelectedMode == null)
         {
             LoggingService.Warn($"StartRecordingAsync: No mode selected - ModeCount={Modes.Count}");
@@ -2269,6 +2268,8 @@ public partial class MainViewModel : ViewModelBase
             LoggingService.Info("StartRecordingAsync: Ignored while another recording start is pending");
             return;
         }
+
+        if (RefuseCloudMode(SelectedMode)) return;
 
         var start = new PendingRecordingStart(fromPushToTalk);
         _pendingRecordingStart = start;
@@ -2300,6 +2301,19 @@ public partial class MainViewModel : ViewModelBase
             // do not cancel pending clipboard restoration from the previous recording.
             _pasteService?.CaptureForegroundWindow();
 
+            if (SelectedAudioDevice == null
+                && !await RecordingStartRules.WaitForMicrophoneAsync(LookForMicrophoneAgain, () => start.Abandoned))
+            {
+                if (start.Abandoned) return;
+
+                LoggingService.Warn($"StartRecordingAsync: No audio device - DeviceCount={AudioDevices.Count}");
+                CleanupFailedRecordingStart();
+                ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+                    Loc.S("errors.noMicrophone"),
+                    showSettingsButton: false));
+                return;
+            }
+
             // Reserve before checking readiness so an idle reload cannot replace the model.
             UpdateParakeetLease(recordingMode);
 
@@ -2327,6 +2341,12 @@ public partial class MainViewModel : ViewModelBase
 
                 if (!ReferenceEquals(readyMode, recordingMode))
                 {
+                    if (RefuseCloudMode(readyMode))
+                    {
+                        CleanupFailedRecordingStart();
+                        return;
+                    }
+
                     DropScreenOcrTheModeDoesNotWant(readyMode);
                 }
 
@@ -2484,6 +2504,53 @@ public partial class MainViewModel : ViewModelBase
             Loc.S("errors.noMicrophone"),
             showSettingsButton: false));
         await StopRecordingAndTranscribeAsync();
+    }
+
+    /// <summary>
+    /// Refuses a cloud mode that cannot transcribe now, before the user speaks: no network,
+    /// or no key or account for the mode's provider (macOS validateAPIKeys). A missing key
+    /// for post-processing alone does not stop a recording. True when it was refused.
+    /// </summary>
+    private bool RefuseCloudMode(Mode mode)
+    {
+        var block = CloudStartBlockOverride?.Invoke(mode) ?? CloudStartBlockFor(mode);
+        if (block == CloudStartBlock.None) return false;
+
+        LoggingService.Warn($"StartRecordingAsync: Cloud mode refused before recording ({block})");
+        var provider = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
+        ShowErrorToastRequested?.Invoke(this, block == CloudStartBlock.Offline
+            ? new ErrorToastEventArgs(Loc.S("alerts.api.internet.offline"), showSettingsButton: false)
+            : TranscriptionFailureToast(new TranscriptionException(
+                WindowsLocalApiBackend.UsesCloudAccountKey(provider)
+                    ? TranscriptionErrorCode.CloudAccountRequired
+                    : TranscriptionErrorCode.ApiKeyMissing,
+                "The mode's provider has no credential",
+                provider.GetDisplayName())));
+        return true;
+    }
+
+    private CloudStartBlock CloudStartBlockFor(Mode mode)
+    {
+        if (mode.ProviderType != "cloud") return CloudStartBlock.None;
+
+        var provider = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
+        return RecordingStartRules.BlockFor(
+            cloudMode: true,
+            online: IsOnline(),
+            // An unknown provider needs no key: the transcription names that problem itself.
+            credentialPresent: WindowsLocalApiBackend.UsesCloudAccountKey(provider)
+                ? CloudAccountKeyPresent()
+                : !provider.RequiresApiKey() || ModelStatusApiKeys.HasApiKey(provider));
+    }
+
+    /// <summary>Whether any network is connected. A connected network without internet counts as online.</summary>
+    private bool IsOnline() =>
+        (IsOnlineOverride ?? System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable)();
+
+    private bool LookForMicrophoneAgain()
+    {
+        (RefreshMicrophonesOverride ?? RefreshAudioDevicesPreservingSelection)();
+        return SelectedAudioDevice != null;
     }
 
     /// <summary>How many loads a dictation start tries before it gives up (#1609).</summary>

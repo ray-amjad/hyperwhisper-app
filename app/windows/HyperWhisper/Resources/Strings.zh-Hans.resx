@@ -2793,4 +2793,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} 小时</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>云端转写需要互联网连接。请检查网络设置或选择本地转写模式。</value>
+  </data>
 </root>

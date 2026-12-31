@@ -2789,4 +2789,7 @@ Később újra letöltheti.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} óra</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>A felhőalapú átíráshoz internetkapcsolat szükséges. Kérlek ellenőrizd a hálózati beállításaidat vagy válassz helyi átírási módot.</value>
+  </data>
 </root>

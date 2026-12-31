@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} ชั่วโมง</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>การสัญลักษณ์แบบคลาวด์ต้องการการเชื่อมต่ออินเทอร์เน็ต โปรดตรวจสอบการตั้งค่าเครือข่ายของคุณหรือเลือกโหมดการสัญลักษณ์โลคัล</value>
+  </data>
 </root>

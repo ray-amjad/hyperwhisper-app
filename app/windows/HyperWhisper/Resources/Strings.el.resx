@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} ώρες</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Η μεταγραφή στο cloud απαιτεί σύνδεση στο διαδίκτυο. Ελέγξτε τις ρυθμίσεις του δικτύου σας ή επιλέξτε μια τοπική λειτουργία μεταγραφής.</value>
+  </data>
 </root>

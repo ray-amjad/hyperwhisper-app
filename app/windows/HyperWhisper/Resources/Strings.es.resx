@@ -2793,4 +2793,7 @@ Puede volver a descargarlo más tarde.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} horas</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>La transcripción en la nube requiere conexión a Internet. Revisa tu red o selecciona un modo de transcripción local.</value>
+  </data>
 </root>

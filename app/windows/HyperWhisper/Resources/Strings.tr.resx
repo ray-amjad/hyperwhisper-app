@@ -2789,4 +2789,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} saat</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Bulut transkripsiyon bir internet bağlantısı gerektirir. Lütfen ağ ayarlarınızı kontrol edin veya yerel bir transkripsiyon modu seçin.</value>
+  </data>
 </root>

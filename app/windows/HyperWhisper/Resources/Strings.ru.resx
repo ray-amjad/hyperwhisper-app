@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} часов</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Облачная транскрипция требует подключения к интернету. Пожалуйста, проверьте параметры сети или выберите локальный режим транскрипции.</value>
+  </data>
 </root>

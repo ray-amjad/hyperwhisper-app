@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} сати</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Облак транскрипција захтева интернетску везу. Молимо провери своје поставке мреже или изабери локални режим транскрипције.</value>
+  </data>
 </root>

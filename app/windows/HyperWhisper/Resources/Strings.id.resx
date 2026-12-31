@@ -2789,4 +2789,7 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} jam</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkripsi cloud memerlukan koneksi internet. Silakan periksa pengaturan jaringan Anda atau pilih mode transkripsi lokal.</value>
+  </data>
 </root>

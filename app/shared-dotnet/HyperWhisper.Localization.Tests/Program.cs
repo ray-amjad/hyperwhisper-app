@@ -212,7 +212,9 @@ static void AllCatalogsLoad()
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
     // 866 -> 868: `settings.storage.maxRecordingDuration.hours` and `.off` (Windows offers macOS's
     // 2-hour and Off recording limits).
-    Equal(868, PortableLocalizer.BaseKeyCount, "base key count");
+    // 868 -> 869: `alerts.api.internet.offline` (Windows refuses a cloud recording while offline,
+    // macOS's words).
+    Equal(869, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

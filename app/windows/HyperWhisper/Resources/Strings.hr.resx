@@ -2789,4 +2789,7 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} sati</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkripcija u oblaku zahtijeva internetsku vezu. Molimo provjerite svoje mrežne postavke ili odaberite lokalni način transkripcije.</value>
+  </data>
 </root>

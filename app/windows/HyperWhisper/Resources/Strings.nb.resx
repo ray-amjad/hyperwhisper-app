@@ -2789,4 +2789,7 @@ Du kan laste den ned igjen senere.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} timer</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Skytranskripsjon krever en internettforbindelse. Vennligst sjekk nettverksinnstillingene dine eller velg en lokal transkripsjonsmodus.</value>
+  </data>
 </root>

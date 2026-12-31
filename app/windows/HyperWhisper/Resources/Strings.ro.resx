@@ -2789,4 +2789,7 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} ore</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transcriere în cloud necesită o conexiune internet. Vă rugăm verificați setările de rețea sau selectați un mod de transcriere local.</value>
+  </data>
 </root>

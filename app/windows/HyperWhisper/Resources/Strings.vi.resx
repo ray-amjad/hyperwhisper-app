@@ -2788,4 +2788,7 @@ Bạn có thể tải lại sau.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} giờ</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Phiên bản chuyển đổi đám mây yêu cầu kết nối internet. Vui lòng kiểm tra cài đặt mạng hoặc chọn chế độ phiên bản chuyển đổi cục bộ.</value>
+  </data>
 </root>

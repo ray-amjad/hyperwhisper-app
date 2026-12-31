@@ -1233,6 +1233,8 @@ internal static class ScriptGuardPorts
         // No BYOK key, and never the machine's Credential Manager.
         vm.ApiKeyServiceOverride = new ApiKeyService(new Program.InMemoryCredentialBackend());
         vm.CloudAccountKeyPresentOverride = () => false;
+        // The dictation tests fake the transcriber, so a cloud mode needs no key here.
+        vm.CloudStartBlockOverride = _ => CloudStartBlock.None;
         vm.DictationRecorderOverride = recorder;
         return vm;
     }

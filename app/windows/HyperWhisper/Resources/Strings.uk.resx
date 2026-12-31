@@ -2788,4 +2788,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} годин</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Хмарна транскрипція потребує підключення до інтернету. Будь ласка, перевірте параметри мережі або виберіть режим локальної транскрипції.</value>
+  </data>
 </root>

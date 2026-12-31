@@ -10,6 +10,7 @@ var checks = 0;
 RecordingDurationLimitChecks.RunAll(Check);
 DeliveryRulesTests.RunAll(Check);
 KeepAwakeTests.RunAll(Check);
+RecordingStartRulesTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

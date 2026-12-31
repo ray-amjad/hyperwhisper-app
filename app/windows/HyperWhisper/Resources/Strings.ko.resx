@@ -2789,4 +2789,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0}시간</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>클라우드 음성 인식에는 인터넷 연결이 필요합니다. 네트워크 설정을 확인하거나 로컬 음성 인식 모드를 선택하세요.</value>
+  </data>
 </root>

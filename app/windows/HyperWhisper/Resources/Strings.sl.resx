@@ -2789,4 +2789,7 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} ur</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Oblační prepis zahteva internetno povezavo. Prosimo, preveri nastavitve omrežja ali izberi lokalni način prepisa.</value>
+  </data>
 </root>

@@ -2793,4 +2793,7 @@
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0}時間</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>クラウド文字起こしにはインターネット接続が必要です。ネットワークを確認するかローカル文字起こしモードを選択してください。</value>
+  </data>
 </root>

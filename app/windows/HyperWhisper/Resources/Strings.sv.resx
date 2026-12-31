@@ -2789,4 +2789,7 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
     <value>{0} timmar</value>
   </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Molntranskription kräver en internetanslutning. Kontrollera dina nätverksinställningar eller välj ett lokalt transkriptionsläge.</value>
+  </data>
 </root>
