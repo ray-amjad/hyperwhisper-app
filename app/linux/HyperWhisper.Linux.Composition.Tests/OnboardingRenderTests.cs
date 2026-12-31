@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using HyperWhisper.Linux;
 using HyperWhisper.PortableApplication.Persistence;
 
@@ -25,6 +26,10 @@ static class OnboardingRenderTests
         await Next(LinuxOnboardingStep.Source);
         probe.Expect("Continue is off before a source is chosen", probe.Named<Button>("OnboardingNext").IsEnabled, false);
         probe.Named<RadioButton>("OnboardingSourceOwnKey").IsChecked = true;
+        await MainWindowProbeContext.Settle();
+        probe.Expect("only the chosen card is marked", string.Join(' ', ((string[])["Cloud", "OnDevice", "OwnKey"]).Where(name =>
+            probe.Named<RadioButton>("OnboardingSource" + name).Parent is Border { BorderBrush: ISolidColorBrush brush }
+            && brush.Color == ((ISolidColorBrush)probe.Window.FindResource("HwAccentBrush")!).Color)), "OwnKey");
         await Next(LinuxOnboardingStep.Setup);
         probe.Expect("the own-key step is shown", probe.Named<ComboBox>("OnboardingProvider").IsEffectivelyVisible, true);
         var meta = onboarding.Setup.Providers.First(provider => provider.Id == "meta");

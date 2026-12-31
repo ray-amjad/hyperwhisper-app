@@ -3,6 +3,13 @@
              xmlns:platform="clr-namespace:HyperWhisper.Platform.Abstractions;assembly=HyperWhisper.Platform.Abstractions"
              x:Class="HyperWhisper.Linux.OnboardingView"
              x:DataType="local:LinuxOnboardingViewModel">
+  <UserControl.Styles>
+    <!-- The radio glyph alone reads backwards here: its empty state is the solid disc. -->
+    <Style Selector="Border.card.chosen">
+      <Setter Property="Background" Value="{DynamicResource HwSelectedBackgroundBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource HwAccentBrush}"/>
+    </Style>
+  </UserControl.Styles>
   <!-- The first-run setup card. MainWindow owns the scrim and closes the overlay; this owns the steps. -->
   <Border Width="680" MaxHeight="600" Padding="28" CornerRadius="14" HorizontalAlignment="Center" VerticalAlignment="Center"
           Background="{DynamicResource HwCardBackgroundBrush}" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1">
@@ -75,7 +82,7 @@
           <StackPanel x:Name="OnboardingSourceStep" IsVisible="{Binding IsSource}" Spacing="12">
             <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [onboarding.source.title], Source={StaticResource Localization}}"/>
             <TextBlock Text="{ReflectionBinding [onboarding.source.subtitle], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
-            <Border Classes="card">
+            <Border Classes="card" Classes.chosen="{Binding Setup.IsCloud}">
               <RadioButton x:Name="OnboardingSourceCloud" GroupName="OnboardingSource" IsChecked="{Binding Setup.IsCloud}" HorizontalAlignment="Stretch">
                 <StackPanel Margin="6,0,0,0">
                   <TextBlock Classes="rowTitle" Text="{ReflectionBinding [onboarding.source.cloud.title], Source={StaticResource Localization}}"/>
@@ -83,7 +90,7 @@
                 </StackPanel>
               </RadioButton>
             </Border>
-            <Border Classes="card" IsVisible="{Binding Setup.HasOnDevice}">
+            <Border Classes="card" Classes.chosen="{Binding Setup.IsOnDevice}" IsVisible="{Binding Setup.HasOnDevice}">
               <RadioButton x:Name="OnboardingSourceOnDevice" GroupName="OnboardingSource" IsChecked="{Binding Setup.IsOnDevice}" HorizontalAlignment="Stretch">
                 <StackPanel Margin="6,0,0,0">
                   <TextBlock Classes="rowTitle" Text="{ReflectionBinding [onboarding.source.onDevice.title], Source={StaticResource Localization}}"/>
@@ -91,7 +98,7 @@
                 </StackPanel>
               </RadioButton>
             </Border>
-            <Border Classes="card">
+            <Border Classes="card" Classes.chosen="{Binding Setup.IsOwnKey}">
               <RadioButton x:Name="OnboardingSourceOwnKey" GroupName="OnboardingSource" IsChecked="{Binding Setup.IsOwnKey}" HorizontalAlignment="Stretch">
                 <StackPanel Margin="6,0,0,0">
                   <TextBlock Classes="rowTitle" Text="{ReflectionBinding [onboarding.source.provider.title], Source={StaticResource Localization}}"/>
