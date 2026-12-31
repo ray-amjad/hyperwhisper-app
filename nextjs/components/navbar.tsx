@@ -41,11 +41,19 @@ const NAV_LINK =
  * Back finds the page it left as it was (#3301). A section link stays a native
  * <a>: client-side routing breaks anchor scrolling.
  */
-function SiteLink({ href, ...props }: ComponentProps<"a"> & { href: string }) {
+function SiteLink({
+  href,
+  children,
+  ...props
+}: ComponentProps<"a"> & { href: string }) {
   return href.includes("#") ? (
-    <a href={href} {...props} />
+    <a href={href} {...props}>
+      {children}
+    </a>
   ) : (
-    <RouterLink to={href} {...props} />
+    <RouterLink to={href} {...props}>
+      {children}
+    </RouterLink>
   );
 }
 
@@ -255,9 +263,9 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
       >
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           {nativeLinks ? (
-            <a className={brandClassName} href={siteHref("/")}>
+            <SiteLink className={brandClassName} href={siteHref("/")}>
               {brand}
-            </a>
+            </SiteLink>
           ) : (
             <LocaleLink className={brandClassName} href="/">
               {brand}
