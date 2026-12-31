@@ -11,7 +11,6 @@ moduleMock.module(moduleUrl("../src/db/index.ts"), {
   namedExports: { db: { select: () => select() } },
 });
 
-
 const dbDown = () => {
   throw new Error("ECONNREFUSED 127.0.0.1:5432");
 };
@@ -26,7 +25,8 @@ const tableWith = (rows: StubRow[]) => () => ({
     where: (condition: SQL) => {
       const [locale, slug] = dialect.sqlToQuery(condition).params;
       const matching = rows.filter(
-        (item) => item.locale === locale && (slug === undefined || item.slug === slug),
+        (item) =>
+          item.locale === locale && (slug === undefined || item.slug === slug),
       );
       return {
         orderBy: async () => matching,
@@ -102,10 +102,19 @@ const CODE_SLUGS = [
   "mac-voice-dictation-software",
   "best-dictation-software-for-writers",
   "hyperwhisper-vs-spokenly",
+  "best-ai-writing-assistant",
+  "audio-file-transcription",
+  "cloud-productivity-apps",
+  "hyperwhisper-vs-speechify",
+  "hyperwhisper-vs-macwhisper",
+  "hyperwhisper-vs-willow-voice",
+  "hyperwhisper-vs-voibe",
+  "hyperwhisper-vs-aqua-voice",
+  "hyperwhisper-vs-typeless",
+  "speech-to-text-real-time-streaming-comparison",
 ];
 
 describe("at runtime (a background revalidation)", () => {
-
   test("a database error rejects every blog read instead of reporting no posts", async () => {
     select = dbDown;
     await assert.rejects(blog.getBlogPosts(), /ECONNREFUSED/);

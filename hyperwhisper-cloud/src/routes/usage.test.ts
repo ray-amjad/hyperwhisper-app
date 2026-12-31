@@ -368,9 +368,9 @@ describe('usageRoute cached path (no force_refresh)', () => {
 describe('usageRoute balance reporting', () => {
   test.each([
     [0.05, 0, 0],
-    [1.66, 1.6, 0],
-    [1.7, 1.7, 1],
-    [2.8 - 0.1, 2.7, 1],
+    [9.84, 9.8, 0],
+    [9.9, 9.9, 1],
+    [2.8 - 0.1, 2.7, 0],
   ])('floors %f credits before deriving minutes', async (credits, displayed, minutes) => {
     cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
     forbidFetch();
@@ -391,7 +391,7 @@ describe('usageRoute balance reporting', () => {
 
     expect(body).toEqual({
       credits_remaining: 63,
-      minutes_remaining: 37, // floor(63 / 1.67)
+      minutes_remaining: 6, // floor(63 / 9.83)
       credits_per_minute: CREDITS_PER_MINUTE,
       is_licensed: true,
       is_trial: false,
@@ -400,15 +400,14 @@ describe('usageRoute balance reporting', () => {
   });
 
   test('a partial minute is floored away, never rounded up', async () => {
-    // 20 credits is 11.98 minutes at 1.67 credits/min — promising 12 would let a
-    // client start a request it cannot pay for.
-    cachedLicense = { isValid: true, credits: 20, cachedAt: 'cached' };
+    // 29 credits covers 2.95 minutes at the default rate.
+    cachedLicense = { isValid: true, credits: 29, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { minutes_remaining: number };
 
-    expect(body.minutes_remaining).toBe(11);
+    expect(body.minutes_remaining).toBe(2);
   });
 
   test('a valid licence with an exhausted balance still reports 200 and zero minutes', async () => {
