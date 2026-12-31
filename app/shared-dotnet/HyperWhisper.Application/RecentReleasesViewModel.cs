@@ -22,6 +22,7 @@ public sealed class RecentReleasesViewModel : ViewModelBase
     private readonly CancellationToken _lifetime;
     private long? _loadedAt;
     private long? _failedAt;
+    private Task _load = Task.CompletedTask;
     private bool _isLoading;
     private bool _hasError;
 
@@ -48,9 +49,11 @@ public sealed class RecentReleasesViewModel : ViewModelBase
         return LoadAsync();
     }
 
-    private async Task LoadAsync()
+    // A second caller waits for the read that is under way.
+    private Task LoadAsync() => IsLoading ? _load : _load = ReadAsync();
+
+    private async Task ReadAsync()
     {
-        if (IsLoading) return;
         HasError = false;
         IsLoading = true;
         try

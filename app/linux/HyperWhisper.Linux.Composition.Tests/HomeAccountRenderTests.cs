@@ -19,13 +19,15 @@ sealed class FakeReleases : HttpMessageHandler
     public static string Latest { get; set; } = """{"version":"0.0.1"}""";
     /// <summary>Null answers 503.</summary>
     public static string? Notes { get; set; } = "[]";
+    public static Task NotesGate { get; set; } = Task.CompletedTask;
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var text = request.RequestUri == ReleaseFeedClient.LatestVersionUri ? Latest
             : request.RequestUri == ReleaseFeedClient.ReleaseNotesUri ? Notes : null;
-        return Task.FromResult(text is null ? new(HttpStatusCode.ServiceUnavailable)
-            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text, Encoding.UTF8) });
+        if (request.RequestUri == ReleaseFeedClient.ReleaseNotesUri) await NotesGate;
+        return text is null ? new(HttpStatusCode.ServiceUnavailable)
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text, Encoding.UTF8) };
     }
 }
 
@@ -37,7 +39,7 @@ static class HomeAccountRenderTests
     public static Task ReleaseNotesAsync() => Probe("notes");
     public static Task MissingKeyAsync() => Probe("key");
     public static async Task PagesAsync() { await Probe("pages"); await Probe("reopen"); }
-    public static Task UpdatesAsync() => Probe("updates");
+    public static async Task UpdatesAsync() { await Probe("updates"); await Probe("busy"); }
     public static Task RestoredModelsAsync() => Probe("restore");
     public static Task LostKeyAsync() => Probe("lost-key");
 
@@ -51,6 +53,7 @@ static class HomeAccountRenderTests
         "pages" => MainWindowProbe.Run(Pages),
         "reopen" => MainWindowProbe.Run(Reopen, new() { [MainWindow.LastPageKey] = "sound" }),
         "updates" => Updates(),
+        "busy" => BecomesBusy(),
         "restore" => MainWindowProbe.Run(Restore),
         "lost-key" => MainWindowProbe.Run(LostKey),
         _ => 2,
@@ -169,6 +172,32 @@ static class HomeAccountRenderTests
         });
     }
 
+    /// <summary>The notes take a while, and meanwhile the user opens something.</summary>
+    private static int BecomesBusy()
+    {
+        FakeReleases.Latest = """{"version":"99.0.0"}""";
+        var notes = new TaskCompletionSource();
+        FakeReleases.NotesGate = notes.Task;
+        return MainWindowProbe.Run(async probe =>
+        {
+            // This display has no window manager to bring the window to the front.
+            void ToFront() => typeof(WindowBase).GetProperty(nameof(WindowBase.IsActive))!.SetValue(probe.Window, true);
+            ToFront();
+            probe.Click("OnUpdateTimer");
+            await MainWindowProbeContext.Settle();
+            var other = ConfirmWindow.ShowNoticeAsync(probe.Window, "Another dialog", "Open");
+            notes.SetResult();
+            await MainWindowProbeContext.Settle(700);
+            probe.Expect("over another dialog", probe.Window.OwnedWindows.OfType<UpdateWindow>().Count(), 0);
+            probe.Window.OwnedWindows.OfType<ConfirmWindow>().Single().Close();
+            await other;
+            ToFront();
+            probe.Click("OnUpdateTimer");
+            await MainWindowProbeContext.Settle(700);
+            probe.Expect("once it is closed", probe.Window.OwnedWindows.OfType<UpdateWindow>().Count(), 1);
+        });
+    }
+
     private static async Task Restore(MainWindowProbeContext probe)
     {
         var backup = probe.Shell.Backup;
@@ -204,6 +233,9 @@ static class HomeAccountRenderTests
         probe.Shell.Status.Failure("test.code", "The word \"Private\" failed");
         var log = File.ReadAllText(Path.Combine(probe.Services.Paths.LogsDirectory, "diagnostics", DiagnosticTextLog.FileName));
         probe.Expect("the log has the failure", log.Contains("Error Application: test.code: The word [name] failed", StringComparison.Ordinal), true);
+        // This display has no sound server, so listing the microphones has failed.
+        probe.Expect("the log has the recorder's code", !probe.Shell.Recording!.HasError
+            || log.Contains($"Error Recording: {probe.Shell.Recording.ErrorCode}", StringComparison.Ordinal), true);
         probe.Expect("the log has the start line", log.Contains("Information Application: HyperWhisper ", StringComparison.Ordinal), true);
     }
 }

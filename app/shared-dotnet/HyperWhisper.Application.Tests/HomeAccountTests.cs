@@ -154,6 +154,17 @@ static class HomeAccountTests
         http.Answer = _ => Text("[]");
         time.Advance(TimeSpan.FromHours(7));
         await releases.EnsureLoadedAsync();
+        // Two callers, one read, and both wait for it.
+        var answer = new TaskCompletionSource<HttpResponseMessage>();
+        using var slowHttp = new SlowHttp(answer.Task);
+        using var slowFeed = new ReleaseFeedClient(slowHttp);
+        var slow = new RecentReleasesViewModel(slowFeed, time);
+        var first = slow.EnsureLoadedAsync();
+        var second = slow.EnsureLoadedAsync();
+        Check(!second.IsCompleted, "a second caller did not wait for the read");
+        answer.SetResult(Text("[" + Release("linux/v1.2.0") + "]"));
+        await second;
+        Check(slow.Items.Count == 1 && first.IsCompleted, "the shared read gave no list");
         Check(releases.IsEmpty, "an empty list shows nothing at all");
     }
 
@@ -235,6 +246,13 @@ static class HomeAccountTests
         store.Fails = true;
         Check(await For(openAi) is null, "a key store that cannot be read counted as a missing key");
         store.Fails = false;
+        // Two providers without a key: while the second is read, the first is not named.
+        await For(openAi);
+        store.Gate = new(false);
+        var next = For(new Mode { ProviderType = "cloud", CloudProvider = "groq" });
+        Check(prompt.Provider is null, "the banner named the previous mode's provider while the key was read");
+        store.Gate.Set();
+        Check(await next == "groq", "the second provider was not named");
         // The newest read wins over a slow one.
         store.Gate = new(false);
         _ = For(openAi);
@@ -295,6 +313,11 @@ static class HomeAccountTests
             Requests.Add(request);
             return Task.FromResult(Answer(request));
         }
+    }
+
+    private sealed class SlowHttp(Task<HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => answer;
     }
 
     private sealed class Clock : TimeProvider

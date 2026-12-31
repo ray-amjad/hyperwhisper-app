@@ -39,6 +39,8 @@ public sealed class ModeKeyPromptViewModel : ViewModelBase
         var read = ++_reads;
         var provider = ProviderOfSelectedMode();
         if (provider is null) { Provider = null; return; }
+        // The read can take seconds, and the button must not open the previous mode's provider.
+        if (Provider != provider) Provider = null;
         ReadinessState state;
         try
         {

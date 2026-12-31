@@ -131,14 +131,19 @@ public partial class MainWindow
     /// The window must be in front and idle: news about a version must not open over a dictation,
     /// another dialog, or somebody else's app. Until then it waits.
     /// </summary>
-    private void ShowUpdateWhenFree()
+    private async void ShowUpdateWhenFree()
     {
-        if (_updateToShow is not { } version || _closing || !IsVisible || !IsActive || WindowState == WindowState.Minimized
-            || OwnedWindows.Count > 0 || _onboarding?.IsVisible == true
-            || IsRecordingInFlight(_recordingSession, _viewModel.Recording)) return;
+        if (_updateToShow is null || !IsFreeForUpdate) return;
+        // Reading the notes can take seconds, so look again afterwards.
+        await _viewModel.Home.Releases!.EnsureLoadedAsync();
+        if (_updateToShow is not { } version || !IsFreeForUpdate) return;
         _updateToShow = null;
-        _ = ShowUpdateAsync(version);
+        await ShowUpdateAsync(version);
     }
+
+    private bool IsFreeForUpdate => !_closing && IsVisible && IsActive && WindowState != WindowState.Minimized
+        && OwnedWindows.Count == 0 && _onboarding?.IsVisible != true
+        && !IsRecordingInFlight(_recordingSession, _viewModel.Recording);
 
     private async Task ShowUpdateAsync(Version version)
     {
@@ -207,6 +212,14 @@ public partial class MainWindow
         if (_viewModel.Models is { } models) Log("Models", models.Status);
         if (_viewModel.Account is { } account) Log("Account", account.Status);
         if (_viewModel.Credentials is { } credentials) Log("Credentials", credentials.Status);
+
+        // Its message can name the user's file, so only the code is kept.
+        if (_viewModel.Recording is { } recording)
+            recording.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(recording.ErrorCode) && recording.HasError)
+                    _platformServices.TextLog.Write(DiagnosticSeverity.Error, "Recording", recording.ErrorCode!);
+            };
 
         void Log(string area, UiStatus status) => status.FailureWritten += (_, _) =>
             _platformServices.TextLog.Write(DiagnosticSeverity.Error, area, $"{status.ErrorCode}: {status.FailureMessage}");
