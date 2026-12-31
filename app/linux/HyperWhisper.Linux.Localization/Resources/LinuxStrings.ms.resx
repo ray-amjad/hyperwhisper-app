@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Bahasa Inggeris sahaja (model dioptimumkan)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (tidak dipasang)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Model mod ini tidak dipasang. Menyimpan akan mengekalkannya. Muat turun dalam Pustaka Model, atau pilih model lain.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Pasca-pemprosesan tempatan memerlukan model tempatan yang dimuat turun.</value>
+  </data>
 </root>

@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Yalnızca İngilizce (optimize model)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (yüklü değil)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Bu modun modeli yüklü değil. Kaydetmek onu korur. Model Kütüphanesi'nden indirin veya başka bir model seçin.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Yerel son işleme indirilmiş bir yerel model gerektirir.</value>
+  </data>
 </root>

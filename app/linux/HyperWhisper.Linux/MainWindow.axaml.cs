@@ -3452,6 +3452,7 @@ public partial class MainWindow : Window
         var modes = _viewModel.Modes.CreateEditor(target);
         var editor = new ModeEditorWindow(modes, target is null, snapshot: null);
         if (await editor.ShowDialog<bool>(this)) await _viewModel.ReloadModesAsync();
+        if (editor.OpenModelLibrary) NavigateFromModel("models");
         if (editor.ManageKeysProvider is not { } provider) return;
         // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
         NavigateFromModel("models");

@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Tik anglų (optimizuotas modelis)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (neįdiegtas)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Šio režimo modelis neįdiegtas. Išsaugojus jis paliekamas. Atsisiųskite jį Modelių bibliotekoje arba pasirinkite kitą modelį.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Vietinis post apdorojimas reikalauja atsisiųsto vietinio modelio.</value>
+  </data>
 </root>

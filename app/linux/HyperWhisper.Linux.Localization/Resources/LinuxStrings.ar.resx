@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>الإنجليزية فقط (نموذج محسن)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (غير مثبت)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>نموذج هذا الوضع غير مثبت. الحفظ يبقيه كما هو. نزّله من مكتبة النماذج، أو اختر نموذجاً آخر.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>تتطلب المعالجة اللاحقة المحلية نموذجاً محلياً تم تنزيله.</value>
+  </data>
 </root>

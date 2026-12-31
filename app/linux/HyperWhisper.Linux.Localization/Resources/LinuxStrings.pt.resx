@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Apenas inglês (modelo otimizado)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (não instalado)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>O modelo deste modo não está instalado. Guardar mantém-no. Transfira-o na Biblioteca de modelos ou escolha outro modelo.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>O pós-processamento local requer um modelo local baixado.</value>
+  </data>
 </root>

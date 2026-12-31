@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>อังกฤษเท่านั้น (โมเดลที่ปรับปรุง)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ยังไม่ได้ติดตั้ง)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>ยังไม่ได้ติดตั้งโมเดลของโหมดนี้ การบันทึกจะคงโมเดลนี้ไว้ ดาวน์โหลดได้ในคลังโมเดล หรือเลือกโมเดลอื่น</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>การประมวลผลภายหลังในเครื่องต้องมีโมเดลท้องถิ่นที่ดาวน์โหลดแล้ว</value>
+  </data>
 </root>

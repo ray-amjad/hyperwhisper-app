@@ -32,6 +32,7 @@ public sealed partial class ModesViewModel
     public void StopKeyNotices()
     {
         _keyNoticesActive = false;
+        if (_environment is not null) _environment.InstalledModelsChanged -= OnInstalledModelsChanged;
         RefreshKeyNotices();
     }
 

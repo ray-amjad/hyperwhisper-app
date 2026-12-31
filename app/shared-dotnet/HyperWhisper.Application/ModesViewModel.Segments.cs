@@ -21,7 +21,12 @@ public sealed partial class ModesViewModel
     public bool IsOnDeviceSource
     {
         get => !string.Equals(_providerType, "cloud", StringComparison.Ordinal);
-        set { if (value) ProviderType = "local"; }
+        set
+        {
+            if (!value || IsOnDeviceSource) return;
+            ProviderType = "local";
+            PreferInstalledVoiceModel();
+        }
     }
     public bool IsHwCloudSource
     {
@@ -201,7 +206,8 @@ public sealed partial class ModesViewModel
         Notify(nameof(IsPpOnDeviceSource)); Notify(nameof(IsPpHwCloudSource)); Notify(nameof(IsPpYourProviderSource));
         Notify(nameof(ShowPostProcessingProviderPanel)); Notify(nameof(ShowCloudPostProcessingPanel));
         Notify(nameof(PostProcessingModels)); Notify(nameof(SelectedPostProcessingModel));
-        Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel));
+        Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel)); Notify(nameof(LocalPostProcessingModels));
+        Notify(nameof(SelectedLocalPostProcessingModel)); Notify(nameof(ShowLocalLlmMissing)); Notify(nameof(ShowLocalModelMissing));
         Notify(nameof(ShowCustomEndpointPanel)); Notify(nameof(ShowEnglishSpelling));
         Notify(nameof(ShowCustomInstructions)); Notify(nameof(ShowUserPrompt));
         Notify(nameof(ShowPunctuationOptions)); Notify(nameof(ShowRemoveTrailingPeriod));

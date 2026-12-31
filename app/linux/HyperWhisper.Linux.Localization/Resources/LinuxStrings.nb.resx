@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Bare engelsk (optimalisert modell)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ikke installert)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Modellen for denne modusen er ikke installert. Lagring beholder den. Last den ned i Modellbiblioteket, eller velg en annen modell.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokal etterbehandling krever en nedlastet lokal modell.</value>
+  </data>
 </root>

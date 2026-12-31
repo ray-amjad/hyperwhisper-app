@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>英語専用（最適化済みモデル）</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0}（未インストール）</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>このモードのモデルはインストールされていません。保存してもそのまま残ります。モデルライブラリからダウンロードするか、別のモデルを選んでください。</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>ローカルポスト処理にはダウンロード済みのローカルモデルが必要です。</value>
+  </data>
 </root>

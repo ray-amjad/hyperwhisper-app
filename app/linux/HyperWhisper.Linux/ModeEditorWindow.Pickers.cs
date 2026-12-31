@@ -1,5 +1,8 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using HyperWhisper.PortableApplication.ViewModels;
 
@@ -13,7 +16,49 @@ public partial class ModeEditorWindow
     [
         (nameof(ModesViewModel.Languages), "ModeLanguageInput", modes => modes.SelectedLanguage),
         (nameof(ModesViewModel.PostProcessingModels), "ModePostProcessingModel", modes => modes.SelectedPostProcessingModel),
+        (nameof(ModesViewModel.LocalPostProcessingModels), "ModeLocalPostProcessingModel", modes => modes.SelectedLocalPostProcessingModel),
     ];
+
+    private static readonly LocalModelLabelConverter ModelNames = new();
+
+    /// <summary>
+    /// The model pickers name each model, and say which ones still need a download. That depends on
+    /// this computer, so a row template built here can ask the view model where a converter cannot.
+    /// </summary>
+    private void AttachModelRows(ModesViewModel modes)
+    {
+        void Apply()
+        {
+            SetRows("ModeTranscriptionModel", modes.IsVoiceModelMissing);
+            SetRows("ModeLocalPostProcessingModel", modes.IsLocalLlmMissing);
+        }
+
+        void SetRows(string name, Func<string?, bool> missing)
+        {
+            if (this.FindControl<ComboBox>(name) is not { } combo) return;
+            combo.ItemTemplate = new FuncDataTemplate<string>((id, _) =>
+            {
+                var label = ModelNames.Convert(id, typeof(string), null, CultureInfo.InvariantCulture) as string ?? id;
+                return new TextBlock { Text = missing(id) ? LF("linux.modes.model.notInstalled", label) : label };
+            });
+        }
+
+        Apply();
+        if (modes.Environment is not { } environment) return;
+        // A download can finish while the dialog is open.
+        void Changed(object? sender, EventArgs args) => Dispatcher.UIThread.Post(Apply);
+        environment.InstalledModelsChanged += Changed;
+        Closed += (_, _) => environment.InstalledModelsChanged -= Changed;
+    }
+
+    /// <summary>The "Open Model Library" link closed the dialog. MainWindow opens the page.</summary>
+    public bool OpenModelLibrary { get; private set; }
+
+    private void OnOpenModelLibrary(object? sender, RoutedEventArgs e)
+    {
+        OpenModelLibrary = true;
+        CancelAndClose();
+    }
 
     /// <summary>
     /// Re-applies a selection after its list changed, for the reason

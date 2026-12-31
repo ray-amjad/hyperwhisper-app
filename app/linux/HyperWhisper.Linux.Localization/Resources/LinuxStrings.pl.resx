@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Tylko angielski (zoptymalizowany model)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (niezainstalowany)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Model tego trybu nie jest zainstalowany. Zapisanie go zachowa. Pobierz go w Bibliotece modeli lub wybierz inny model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokalne przetwarzanie końcowe wymaga pobranego modelu lokalnego.</value>
+  </data>
 </root>

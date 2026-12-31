@@ -40,6 +40,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             Name = string.Empty;
             Language = "auto";
             LocalPostProcessingEnabled = false;
+            _localLlmModels = null;
             LocalPostProcessingModel = string.Empty;
             UserSystemPrompt = string.Empty;
             ProviderType = "cloud"; LocalEngine = "whisper"; TranscriptionModel = "base";
@@ -103,6 +104,7 @@ public sealed partial class ModesViewModel : ViewModelBase
         var editor = new ModesViewModel(_repository, _settings, _credentials, _readiness)
         {
             _isEditDialog = target is not null,
+            Environment = Environment,
         };
         var copy = target is null ? null : CopyModeValues(target, new Mode());
         foreach (var item in Items)
@@ -117,6 +119,13 @@ public sealed partial class ModesViewModel : ViewModelBase
     {
         if (!Status.HasError) Status.Clear();
         _keyNoticesActive = true;
+        if (_environment is not null)
+        {
+            _environment.Refresh();
+            _localLlmModels = null;
+            _environment.InstalledModelsChanged -= OnInstalledModelsChanged;
+            _environment.InstalledModelsChanged += OnInstalledModelsChanged;
+        }
         RefreshKeyNotices();
     }
 

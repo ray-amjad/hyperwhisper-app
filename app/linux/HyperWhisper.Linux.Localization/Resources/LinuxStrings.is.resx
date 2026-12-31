@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Eingöngu enska (hagrætt líkan)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ekki uppsett)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Líkan þessarar stillingar er ekki uppsett. Vistun heldur því. Sæktu það í Líkanaasafni eða veldu annað líkan.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Staðbundin eftirvinnsla krefst niðurhalaðs staðbundins líkans.</value>
+  </data>
 </root>

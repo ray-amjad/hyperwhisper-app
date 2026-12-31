@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>אנגלית בלבד (מודל מותאם)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (לא מותקן)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>המודל של מצב זה אינו מותקן. השמירה משאירה אותו. הורידו אותו מספריית המודלים, או בחרו מודל אחר.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>עיבוד מאוחר מקומי דורש מודל מקומי שהורד.</value>
+  </data>
 </root>

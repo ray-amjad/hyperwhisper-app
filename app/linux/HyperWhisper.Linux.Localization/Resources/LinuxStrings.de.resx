@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Nur Englisch (optimiertes Modell)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (nicht installiert)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Das Modell dieses Modus ist nicht installiert. Beim Speichern bleibt es erhalten. Laden Sie es in der Modellbibliothek herunter oder wählen Sie ein anderes Modell.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Für die lokale Nachbearbeitung ist ein heruntergeladenes lokales Modell erforderlich.</value>
+  </data>
 </root>

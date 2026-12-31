@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Tikai angļu valoda (optimizētais modelis)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (nav instalēts)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Šī režīma modelis nav instalēts. Saglabājot tas tiek paturēts. Lejupielādējiet to Modeļu bibliotēkā vai izvēlieties citu modeli.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokālā pēcapstrāde prasa lejupielādētu lokālu modeli.</value>
+  </data>
 </root>

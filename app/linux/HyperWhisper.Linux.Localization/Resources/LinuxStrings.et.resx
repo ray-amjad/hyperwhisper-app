@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Ainult inglise keel (optimeeritud mudel)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (pole installitud)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Selle režiimi mudel pole installitud. Salvestamine jätab selle alles. Laadi see alla Mudelikogust või vali muu mudel.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Kohalik järeltöötlemine nõuab allalaaditud kohalikku mudelit.</value>
+  </data>
 </root>

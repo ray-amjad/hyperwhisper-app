@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Vain englanti (optimoitu malli)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (ei asennettu)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Tämän tilan mallia ei ole asennettu. Tallennus säilyttää sen. Lataa se mallikirjastosta tai valitse toinen malli.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Paikallinen jälkikäsittely vaatii ladatun paikallisen mallin.</value>
+  </data>
 </root>

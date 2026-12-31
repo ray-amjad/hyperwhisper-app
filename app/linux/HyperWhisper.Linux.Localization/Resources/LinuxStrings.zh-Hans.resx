@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>仅英语（优化模型）</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0}（未安装）</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>此模式的模型未安装。保存时会保留它。请在模型库中下载，或选择其他模型。</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>本地后处理需要已下载的本地模型。</value>
+  </data>
 </root>

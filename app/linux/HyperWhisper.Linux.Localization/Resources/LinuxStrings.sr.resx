@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Само енглески (оптимизовани модел)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (није инсталиран)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Модел овог режима није инсталиран. Чување га задржава. Преузмите га у Библиотеци модела или изаберите други модел.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Локална пост-обрада захтева преузет локални модел.</value>
+  </data>
 </root>

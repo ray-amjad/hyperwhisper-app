@@ -1055,4 +1055,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>English only (optimized model)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (not installed)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>This mode's model is not installed. Saving keeps it. Download it in Model Library, or pick another model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Local post-processing requires a downloaded model.</value>
+  </data>
 </root>

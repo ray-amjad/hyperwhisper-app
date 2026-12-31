@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Тільки англійська (оптимізована модель)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (не встановлено)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Модель цього режиму не встановлено. Збереження її залишає. Завантажте її в Бібліотеці моделей або виберіть іншу модель.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Для локальної постобробки потрібна завантажена локальна модель.</value>
+  </data>
 </root>

@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Només anglès (model optimitzat)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (no instal·lat)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>El model d'aquest mode no està instal·lat. Desar el manté. Baixeu-lo a la Biblioteca de models o trieu-ne un altre.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>El post-processament local requereix un model local descarregat.</value>
+  </data>
 </root>

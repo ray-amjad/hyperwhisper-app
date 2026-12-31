@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>केवल अंग्रेज़ी (अनुकूलित मॉडल)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (इंस्टॉल नहीं है)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>इस मोड का मॉडल इंस्टॉल नहीं है। सहेजने पर यह वैसा ही रहता है। इसे मॉडल लाइब्रेरी से डाउनलोड करें, या कोई दूसरा मॉडल चुनें।</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>स्थानीय पोस्ट-प्रोसेसिंग के लिए एक डाउनलोड किया हुआ स्थानीय मॉडल आवश्यक है।</value>
+  </data>
 </root>

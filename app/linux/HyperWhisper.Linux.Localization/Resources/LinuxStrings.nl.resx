@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Alleen Engels (geoptimaliseerd model)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (niet geïnstalleerd)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Het model van deze modus is niet geïnstalleerd. Opslaan behoudt het. Download het in de Modellenbibliotheek of kies een ander model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokale nabewerking vereist een gedownload lokaal model.</value>
+  </data>
 </root>

@@ -30,6 +30,22 @@
         </Grid>
       </Border>
     </DataTemplate>
+    <!-- An on-device model that is not on this computer. The content is the sentence. -->
+    <DataTemplate x:Key="MissingModelNotice" x:DataType="x:String">
+      <Border Classes="notice">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}"
+                Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite" Text="{Binding}"/>
+          <Button Grid.Column="2" Classes="inlineLink" VerticalAlignment="Center" Click="OnOpenModelLibrary"
+                  AutomationProperties.HelpText="{Binding}">
+            <TextBlock TextDecorations="Underline"
+                       Text="{ReflectionBinding [mode.editor.localLlm.openModelsSettings], Source={StaticResource Localization}}"/>
+          </Button>
+        </Grid>
+      </Border>
+    </DataTemplate>
   </Window.Resources>
   <!-- Windows opens the mode editor as a modal 550x700 NoResize dialog from the gear on a card
        and from Create Mode (ModeEditorWindow.xaml:6-8). Its whole body — the "Mode Settings"
@@ -120,9 +136,10 @@
                  engine, not a free-text box. A text box let a cloud tier id linger here after a
                  switch to On-device, which is a value the combo cannot express. -->
             <ComboBox x:Name="ModeTranscriptionModel" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding LocalModels}" SelectedItem="{Binding LocalTranscriptionModel}">
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LocalModelLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
+                      ItemsSource="{Binding LocalModels}" SelectedItem="{Binding LocalTranscriptionModel}"/>
+            <ContentControl x:Name="ModeLocalModelMissingNotice" Margin="0,8,0,0" IsVisible="{Binding ShowLocalModelMissing}"
+                            Content="{ReflectionBinding [linux.modes.model.missing], Source={StaticResource Localization}}"
+                            ContentTemplate="{StaticResource MissingModelNotice}"/>
           </StackPanel>
 
           <!-- Windows' ParakeetLanguageWarning (:115-121). -->
@@ -341,12 +358,16 @@
               </ComboBox>
             </StackPanel>
 
-            <!-- The same model row for the on-device source, which on Linux is a GGUF filename. -->
+            <!-- The same model row for the on-device source: the clean-up models on this computer. -->
             <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowLocalPostProcessingModel}">
               <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
-                         Text="{ReflectionBinding [linux.ui.local.gguf.filename.in.models.llm], Source={StaticResource Localization}}"/>
-              <TextBox x:Name="ModeLocalPostProcessingModel" Text="{Binding LocalPostProcessingModel}"
-                       PlaceholderText="gemma-4-E2B-it-Q4_K_M.gguf"/>
+                         Text="{ReflectionBinding [mode.editor.postProcessing.model], Source={StaticResource Localization}}"/>
+              <!-- The row template is set in ModeEditorWindow.Pickers.cs: a missing model says so. -->
+              <ComboBox x:Name="ModeLocalPostProcessingModel" HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding LocalPostProcessingModels}" SelectedItem="{Binding SelectedLocalPostProcessingModel}"/>
+              <ContentControl x:Name="ModeLocalLlmMissingNotice" Margin="0,8,0,0" IsVisible="{Binding ShowLocalLlmMissing}"
+                              Content="{ReflectionBinding [linux.modes.localLlm.missing], Source={StaticResource Localization}}"
+                              ContentTemplate="{StaticResource MissingModelNotice}"/>
             </StackPanel>
 
             <!-- Linux-only: the inline custom OpenAI-compatible endpoint. Windows configures one

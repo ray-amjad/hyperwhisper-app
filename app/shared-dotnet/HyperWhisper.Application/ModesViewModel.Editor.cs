@@ -64,6 +64,7 @@ public sealed partial class ModesViewModel
             Preset = string.IsNullOrWhiteSpace(value.Preset) ? "hyper" : value.Preset;
             LocalPostProcessingEnabled = value.PostProcessingMode == 2
                 && string.Equals(value.PostProcessingProvider, "local_llm", StringComparison.OrdinalIgnoreCase);
+            _localLlmModels = null;
             LocalPostProcessingModel = value.LocalPostProcessingModel ?? string.Empty;
             UserSystemPrompt = value.UserSystemPrompt ?? string.Empty;
             ProviderType = value.ProviderType ?? "local";
@@ -143,13 +144,15 @@ public sealed partial class ModesViewModel
             {
                 _postProcessingMode = desired;
                 Notify(nameof(PostProcessingMode));
+                SeedLocalPostProcessingModel();
+                NotifyEditorReveals();
             }
         }
     }
     public string LocalPostProcessingModel
     {
         get => _localPostProcessingModel;
-        set { if (Set(ref _localPostProcessingModel, value)) Notify(nameof(CanSave)); }
+        set { if (Set(ref _localPostProcessingModel, value)) NotifyEditorReveals(); }
     }
     public string UserSystemPrompt { get => _userSystemPrompt; set => Set(ref _userSystemPrompt, value); }
     public string ProviderType
@@ -227,6 +230,7 @@ public sealed partial class ModesViewModel
         {
             var normalized = value is "cloud" or "local" ? value : "off";
             if (!Set(ref _postProcessingMode, normalized)) return;
+            SeedLocalPostProcessingModel();
             if (_localPostProcessingEnabled != (normalized == "local"))
             {
                 _localPostProcessingEnabled = normalized == "local";

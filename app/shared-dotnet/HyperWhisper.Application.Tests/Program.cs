@@ -42,7 +42,7 @@ try
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
     var pickerDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "mode-picker-modes")));
     await pickerDatabase.MigrateAsync();
-    await ModeEditorPickerTests.RunAsync(new ModeRepository(pickerDatabase), Path.Combine(root, "mode-pickers"));
+    await ModeEditorPickerTests.RunAsync(new ModeRepository(pickerDatabase), Path.Combine(root, "mode-pickers"), path => new TestPaths(path));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);

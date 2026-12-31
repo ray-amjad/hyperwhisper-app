@@ -128,7 +128,8 @@
       "linux.file.error.empty": "الملف «{0}» فارغ. لا يحتوي على صوت لتحويله إلى نص.",
       "linux.file.error.permission": "لا يستطيع HyperWhisper قراءة الملف «{0}». تحقّق من أذونات الملف.",
       "linux.file.error.folderPermission": "لا يستطيع HyperWhisper فتح مجلد يحتوي على الملف «{0}». تحقّق من أذونات ذلك المجلد.",
-      "linux.file.error.copy": "فشل في نسخ الملف إلى مجلد التسجيلات."
+      "linux.file.error.copy": "فشل في نسخ الملف إلى مجلد التسجيلات.",
+      "linux.modes.model.notInstalled": "{0} (غير مثبت)"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -257,7 +258,8 @@
       "linux.file.error.empty": "Файлът „{0}“ е празен. В него няма аудио за транскрибиране.",
       "linux.file.error.permission": "HyperWhisper не може да прочете файла „{0}“. Проверете правата за достъп до файла.",
       "linux.file.error.folderPermission": "HyperWhisper не може да отвори папка, която съдържа файла „{0}“. Проверете правата за достъп до тази папка.",
-      "linux.file.error.copy": "Неуспешно копиране на файла в папката за записи."
+      "linux.file.error.copy": "Неуспешно копиране на файла в папката за записи.",
+      "linux.modes.model.notInstalled": "{0} (не е инсталиран)"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -386,7 +388,8 @@
       "linux.file.error.empty": "El fitxer «{0}» és buit. No conté àudio per transcriure.",
       "linux.file.error.permission": "HyperWhisper no pot llegir el fitxer «{0}». Comprova els permisos del fitxer.",
       "linux.file.error.folderPermission": "HyperWhisper no pot obrir una carpeta que conté el fitxer «{0}». Comprova els permisos d'aquesta carpeta.",
-      "linux.file.error.copy": "No s'ha pogut copiar el fitxer a la carpeta de gravacions."
+      "linux.file.error.copy": "No s'ha pogut copiar el fitxer a la carpeta de gravacions.",
+      "linux.modes.model.notInstalled": "{0} (no instal·lat)"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -515,7 +518,8 @@
       "linux.file.error.empty": "Soubor „{0}“ je prázdný. Neobsahuje žádný zvuk k přepisu.",
       "linux.file.error.permission": "HyperWhisper nemůže přečíst soubor „{0}“. Zkontrolujte oprávnění souboru.",
       "linux.file.error.folderPermission": "HyperWhisper nemůže otevřít složku, která obsahuje soubor „{0}“. Zkontrolujte oprávnění této složky.",
-      "linux.file.error.copy": "Nepodarilo se zkopirovat soubor do slozky nahravek."
+      "linux.file.error.copy": "Nepodarilo se zkopirovat soubor do slozky nahravek.",
+      "linux.modes.model.notInstalled": "{0} (není nainstalován)"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -644,7 +648,8 @@
       "linux.file.error.empty": "Filen “{0}” er tom. Den indeholder ingen lyd at transskribere.",
       "linux.file.error.permission": "HyperWhisper kan ikke læse filen “{0}”. Kontrollér filens tilladelser.",
       "linux.file.error.folderPermission": "HyperWhisper kan ikke åbne en mappe, der indeholder filen “{0}”. Kontrollér mappens tilladelser.",
-      "linux.file.error.copy": "Kunne ikke kopiere fil til optagelsesmappe."
+      "linux.file.error.copy": "Kunne ikke kopiere fil til optagelsesmappe.",
+      "linux.modes.model.notInstalled": "{0} (ikke installeret)"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -773,7 +778,8 @@
       "linux.file.error.empty": "Die Datei „{0}“ ist leer. Sie enthält kein Audio zum Transkribieren.",
       "linux.file.error.permission": "HyperWhisper kann die Datei „{0}“ nicht lesen. Prüfe die Zugriffsrechte der Datei.",
       "linux.file.error.folderPermission": "HyperWhisper kann einen Ordner, der die Datei „{0}“ enthält, nicht öffnen. Prüfe die Zugriffsrechte dieses Ordners.",
-      "linux.file.error.copy": "Die Datei konnte nicht in den Aufnahmeordner kopiert werden."
+      "linux.file.error.copy": "Die Datei konnte nicht in den Aufnahmeordner kopiert werden.",
+      "linux.modes.model.notInstalled": "{0} (nicht installiert)"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -902,7 +908,8 @@
       "linux.file.error.empty": "Το αρχείο «{0}» είναι κενό. Δεν περιέχει ήχο για μεταγραφή.",
       "linux.file.error.permission": "Το HyperWhisper δεν μπορεί να διαβάσει το αρχείο «{0}». Ελέγξτε τα δικαιώματα του αρχείου.",
       "linux.file.error.folderPermission": "Το HyperWhisper δεν μπορεί να ανοίξει έναν φάκελο που περιέχει το αρχείο «{0}». Ελέγξτε τα δικαιώματα αυτού του φακέλου.",
-      "linux.file.error.copy": "Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών."
+      "linux.file.error.copy": "Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών.",
+      "linux.modes.model.notInstalled": "{0} (δεν είναι εγκατεστημένο)"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -1031,7 +1038,8 @@
       "linux.file.error.empty": "El archivo «{0}» está vacío. No contiene audio que transcribir.",
       "linux.file.error.permission": "HyperWhisper no puede leer el archivo «{0}». Revisa los permisos del archivo.",
       "linux.file.error.folderPermission": "HyperWhisper no puede abrir una carpeta que contiene el archivo «{0}». Revisa los permisos de esa carpeta.",
-      "linux.file.error.copy": "No se pudo copiar el archivo a la carpeta de grabaciones."
+      "linux.file.error.copy": "No se pudo copiar el archivo a la carpeta de grabaciones.",
+      "linux.modes.model.notInstalled": "{0} (no instalado)"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1160,7 +1168,8 @@
       "linux.file.error.empty": "Fail „{0}“ on tühi. Selles pole heli, mida transkribeerida.",
       "linux.file.error.permission": "HyperWhisper ei saa faili „{0}“ lugeda. Kontrolli faili õigusi.",
       "linux.file.error.folderPermission": "HyperWhisper ei saa avada kausta, mis sisaldab faili „{0}“. Kontrolli selle kausta õigusi.",
-      "linux.file.error.copy": "Faili kopeerimine salvestuste kausta ebaõnnestus."
+      "linux.file.error.copy": "Faili kopeerimine salvestuste kausta ebaõnnestus.",
+      "linux.modes.model.notInstalled": "{0} (pole installitud)"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1289,7 +1298,8 @@
       "linux.file.error.empty": "Tiedosto ”{0}” on tyhjä. Siinä ei ole ääntä litteroitavaksi.",
       "linux.file.error.permission": "HyperWhisper ei voi lukea tiedostoa ”{0}”. Tarkista tiedoston käyttöoikeudet.",
       "linux.file.error.folderPermission": "HyperWhisper ei voi avata kansiota, joka sisältää tiedoston ”{0}”. Tarkista kyseisen kansion käyttöoikeudet.",
-      "linux.file.error.copy": "Tiedoston kopiointi nauhoituskansioon epäonnistui."
+      "linux.file.error.copy": "Tiedoston kopiointi nauhoituskansioon epäonnistui.",
+      "linux.modes.model.notInstalled": "{0} (ei asennettu)"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1418,7 +1428,8 @@
       "linux.file.error.empty": "Le fichier « {0} » est vide. Il ne contient aucun audio à transcrire.",
       "linux.file.error.permission": "HyperWhisper ne peut pas lire le fichier « {0} ». Vérifiez les autorisations du fichier.",
       "linux.file.error.folderPermission": "HyperWhisper ne peut pas ouvrir un dossier qui contient le fichier « {0} ». Vérifiez les autorisations de ce dossier.",
-      "linux.file.error.copy": "Échec de la copie du fichier dans le dossier des enregistrements."
+      "linux.file.error.copy": "Échec de la copie du fichier dans le dossier des enregistrements.",
+      "linux.modes.model.notInstalled": "{0} (non installé)"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1547,7 +1558,8 @@
       "linux.file.error.empty": "הקובץ „{0}” ריק. אין בו שמע לתמלול.",
       "linux.file.error.permission": "‏HyperWhisper לא יכול לקרוא את הקובץ „{0}”. בדקו את ההרשאות של הקובץ.",
       "linux.file.error.folderPermission": "‏HyperWhisper לא יכול לפתוח תיקייה שמכילה את הקובץ „{0}”. בדקו את ההרשאות של התיקייה הזו.",
-      "linux.file.error.copy": "כשל בהעתקת קובץ לתיקיית הקלטות."
+      "linux.file.error.copy": "כשל בהעתקת קובץ לתיקיית הקלטות.",
+      "linux.modes.model.notInstalled": "{0} (לא מותקן)"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1676,7 +1688,8 @@
       "linux.file.error.empty": "फ़ाइल “{0}” ख़ाली है। इसमें ट्रांसक्राइब करने के लिए कोई ऑडियो नहीं है।",
       "linux.file.error.permission": "HyperWhisper फ़ाइल “{0}” को नहीं पढ़ सकता। फ़ाइल की अनुमतियाँ जाँचें।",
       "linux.file.error.folderPermission": "HyperWhisper उस फ़ोल्डर को नहीं खोल सकता जिसमें फ़ाइल “{0}” है। उस फ़ोल्डर की अनुमतियाँ जाँचें।",
-      "linux.file.error.copy": "फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।"
+      "linux.file.error.copy": "फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।",
+      "linux.modes.model.notInstalled": "{0} (इंस्टॉल नहीं है)"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1805,7 +1818,8 @@
       "linux.file.error.empty": "Datoteka „{0}” je prazna. Ne sadrži zvuk za transkripciju.",
       "linux.file.error.permission": "HyperWhisper ne može pročitati datoteku „{0}”. Provjerite dopuštenja datoteke.",
       "linux.file.error.folderPermission": "HyperWhisper ne može otvoriti mapu koja sadrži datoteku „{0}”. Provjerite dopuštenja te mape.",
-      "linux.file.error.copy": "Nije uspjelo kopiranje datoteke u mapu snimki."
+      "linux.file.error.copy": "Nije uspjelo kopiranje datoteke u mapu snimki.",
+      "linux.modes.model.notInstalled": "{0} (nije instaliran)"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1934,7 +1948,8 @@
       "linux.file.error.empty": "A(z) „{0}” fájl üres. Nincs benne átírható hang.",
       "linux.file.error.permission": "A HyperWhisper nem tudja olvasni a(z) „{0}” fájlt. Ellenőrizze a fájl jogosultságait.",
       "linux.file.error.folderPermission": "A HyperWhisper nem tud megnyitni egy mappát, amely a(z) „{0}” fájlt tartalmazza. Ellenőrizze a mappa jogosultságait.",
-      "linux.file.error.copy": "Nem sikerült a fájl másolása a felvételek mappába."
+      "linux.file.error.copy": "Nem sikerült a fájl másolása a felvételek mappába.",
+      "linux.modes.model.notInstalled": "{0} (nincs telepítve)"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -2063,7 +2078,8 @@
       "linux.file.error.empty": "File “{0}” kosong. Tidak ada audio untuk ditranskripsi.",
       "linux.file.error.permission": "HyperWhisper tidak dapat membaca file “{0}”. Periksa izin file tersebut.",
       "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang berisi file “{0}”. Periksa izin folder tersebut.",
-      "linux.file.error.copy": "Gagal menyalin file ke folder rekaman."
+      "linux.file.error.copy": "Gagal menyalin file ke folder rekaman.",
+      "linux.modes.model.notInstalled": "{0} (tidak terpasang)"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -2192,7 +2208,8 @@
       "linux.file.error.empty": "Skráin „{0}“ er tóm. Hún inniheldur ekkert hljóð til að umrita.",
       "linux.file.error.permission": "HyperWhisper getur ekki lesið skrána „{0}“. Athugaðu heimildir skrárinnar.",
       "linux.file.error.folderPermission": "HyperWhisper getur ekki opnað möppu sem inniheldur skrána „{0}“. Athugaðu heimildir þeirrar möppu.",
-      "linux.file.error.copy": "Mistókst að afrita skrá í upptökumöppu."
+      "linux.file.error.copy": "Mistókst að afrita skrá í upptökumöppu.",
+      "linux.modes.model.notInstalled": "{0} (ekki uppsett)"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2321,7 +2338,8 @@
       "linux.file.error.empty": "Il file “{0}” è vuoto. Non contiene audio da trascrivere.",
       "linux.file.error.permission": "HyperWhisper non può leggere il file “{0}”. Controlla i permessi del file.",
       "linux.file.error.folderPermission": "HyperWhisper non può aprire una cartella che contiene il file “{0}”. Controlla i permessi di quella cartella.",
-      "linux.file.error.copy": "Impossibile copiare il file nella cartella delle registrazioni."
+      "linux.file.error.copy": "Impossibile copiare il file nella cartella delle registrazioni.",
+      "linux.modes.model.notInstalled": "{0} (non installato)"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2450,7 +2468,8 @@
       "linux.file.error.empty": "「{0}」は空のファイルです。文字起こしする音声が含まれていません。",
       "linux.file.error.permission": "HyperWhisper はファイル「{0}」を読み込めません。ファイルのアクセス権を確認してください。",
       "linux.file.error.folderPermission": "HyperWhisper はファイル「{0}」を含むフォルダを開けません。そのフォルダのアクセス権を確認してください。",
-      "linux.file.error.copy": "録音フォルダへのファイルコピーに失敗しました。"
+      "linux.file.error.copy": "録音フォルダへのファイルコピーに失敗しました。",
+      "linux.modes.model.notInstalled": "{0}（未インストール）"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2579,7 +2598,8 @@
       "linux.file.error.empty": "“{0}” 파일이 비어 있습니다. 받아쓸 오디오가 없습니다.",
       "linux.file.error.permission": "HyperWhisper가 파일 “{0}”을(를) 읽을 수 없습니다. 파일 권한을 확인하세요.",
       "linux.file.error.folderPermission": "HyperWhisper가 파일 “{0}”이(가) 들어 있는 폴더를 열 수 없습니다. 해당 폴더의 권한을 확인하세요.",
-      "linux.file.error.copy": "파일을 녹음 폴더로 복사하지 못했습니다."
+      "linux.file.error.copy": "파일을 녹음 폴더로 복사하지 못했습니다.",
+      "linux.modes.model.notInstalled": "{0} (설치되지 않음)"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2708,7 +2728,8 @@
       "linux.file.error.empty": "Failas „{0}“ tuščias. Jame nėra garso, kurį būtų galima transkribuoti.",
       "linux.file.error.permission": "HyperWhisper negali perskaityti failo „{0}“. Patikrinkite failo teises.",
       "linux.file.error.folderPermission": "HyperWhisper negali atidaryti aplanko, kuriame yra failas „{0}“. Patikrinkite to aplanko teises.",
-      "linux.file.error.copy": "Nepavyko kopijuoti failo į įrašų aplanką."
+      "linux.file.error.copy": "Nepavyko kopijuoti failo į įrašų aplanką.",
+      "linux.modes.model.notInstalled": "{0} (neįdiegtas)"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2837,7 +2858,8 @@
       "linux.file.error.empty": "Fails “{0}” ir tukšs. Tajā nav audio, ko transkribēt.",
       "linux.file.error.permission": "HyperWhisper nevar nolasīt failu “{0}”. Pārbaudiet faila atļaujas.",
       "linux.file.error.folderPermission": "HyperWhisper nevar atvērt mapi, kurā ir fails “{0}”. Pārbaudiet šīs mapes atļaujas.",
-      "linux.file.error.copy": "Neizdevās kopēt failu ierakstu mapē."
+      "linux.file.error.copy": "Neizdevās kopēt failu ierakstu mapē.",
+      "linux.modes.model.notInstalled": "{0} (nav instalēts)"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -2966,7 +2988,8 @@
       "linux.file.error.empty": "Fail “{0}” kosong. Tiada audio untuk ditranskripsikan.",
       "linux.file.error.permission": "HyperWhisper tidak dapat membaca fail “{0}”. Semak kebenaran fail itu.",
       "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang mengandungi fail “{0}”. Semak kebenaran folder itu.",
-      "linux.file.error.copy": "Gagal menyalin fail ke folder rakaman."
+      "linux.file.error.copy": "Gagal menyalin fail ke folder rakaman.",
+      "linux.modes.model.notInstalled": "{0} (tidak dipasang)"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -3095,7 +3118,8 @@
       "linux.file.error.empty": "Filen «{0}» er tom. Den inneholder ingen lyd å transkribere.",
       "linux.file.error.permission": "HyperWhisper kan ikke lese filen «{0}». Sjekk filens tillatelser.",
       "linux.file.error.folderPermission": "HyperWhisper kan ikke åpne en mappe som inneholder filen «{0}». Sjekk tillatelsene for den mappen.",
-      "linux.file.error.copy": "Kunne ikke kopiere fil til opptaksmappe."
+      "linux.file.error.copy": "Kunne ikke kopiere fil til opptaksmappe.",
+      "linux.modes.model.notInstalled": "{0} (ikke installert)"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -3224,7 +3248,8 @@
       "linux.file.error.empty": "Het bestand ‘{0}’ is leeg. Er staat geen audio in om te transcriberen.",
       "linux.file.error.permission": "HyperWhisper kan het bestand ‘{0}’ niet lezen. Controleer de rechten van het bestand.",
       "linux.file.error.folderPermission": "HyperWhisper kan een map met het bestand ‘{0}’ niet openen. Controleer de rechten van die map.",
-      "linux.file.error.copy": "Kan bestand niet naar opnamemap kopiëren."
+      "linux.file.error.copy": "Kan bestand niet naar opnamemap kopiëren.",
+      "linux.modes.model.notInstalled": "{0} (niet geïnstalleerd)"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -3353,7 +3378,8 @@
       "linux.file.error.empty": "Plik „{0}” jest pusty. Nie zawiera dźwięku do transkrypcji.",
       "linux.file.error.permission": "HyperWhisper nie może odczytać pliku „{0}”. Sprawdź uprawnienia pliku.",
       "linux.file.error.folderPermission": "HyperWhisper nie może otworzyć folderu, który zawiera plik „{0}”. Sprawdź uprawnienia tego folderu.",
-      "linux.file.error.copy": "Nie udało się skopiować pliku do folderu nagrań."
+      "linux.file.error.copy": "Nie udało się skopiować pliku do folderu nagrań.",
+      "linux.modes.model.notInstalled": "{0} (niezainstalowany)"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3482,7 +3508,8 @@
       "linux.file.error.empty": "O arquivo “{0}” está vazio. Não há áudio para transcrever.",
       "linux.file.error.permission": "O HyperWhisper não consegue ler o arquivo “{0}”. Verifique as permissões do arquivo.",
       "linux.file.error.folderPermission": "O HyperWhisper não consegue abrir uma pasta que contém o arquivo “{0}”. Verifique as permissões dessa pasta.",
-      "linux.file.error.copy": "Falha ao copiar arquivo para pasta de gravações."
+      "linux.file.error.copy": "Falha ao copiar arquivo para pasta de gravações.",
+      "linux.modes.model.notInstalled": "{0} (não instalado)"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3611,7 +3638,8 @@
       "linux.file.error.empty": "Fișierul „{0}” este gol. Nu conține audio de transcris.",
       "linux.file.error.permission": "HyperWhisper nu poate citi fișierul „{0}”. Verificați permisiunile fișierului.",
       "linux.file.error.folderPermission": "HyperWhisper nu poate deschide un dosar care conține fișierul „{0}”. Verificați permisiunile acelui dosar.",
-      "linux.file.error.copy": "Nu s-a putut copia fișier în folderul înregistrări."
+      "linux.file.error.copy": "Nu s-a putut copia fișier în folderul înregistrări.",
+      "linux.modes.model.notInstalled": "{0} (neinstalat)"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3740,7 +3768,8 @@
       "linux.file.error.empty": "Файл «{0}» пуст. В нём нет аудио для расшифровки.",
       "linux.file.error.permission": "HyperWhisper не может прочитать файл «{0}». Проверьте права доступа к файлу.",
       "linux.file.error.folderPermission": "HyperWhisper не может открыть папку, в которой находится файл «{0}». Проверьте права доступа к этой папке.",
-      "linux.file.error.copy": "Ошибка копирования файла в папку записей."
+      "linux.file.error.copy": "Ошибка копирования файла в папку записей.",
+      "linux.modes.model.notInstalled": "{0} (не установлена)"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3869,7 +3898,8 @@
       "linux.file.error.empty": "Súbor „{0}“ je prázdny. Neobsahuje žiadny zvuk na prepis.",
       "linux.file.error.permission": "HyperWhisper nemôže prečítať súbor „{0}“. Skontrolujte povolenia súboru.",
       "linux.file.error.folderPermission": "HyperWhisper nemôže otvoriť priečinok, ktorý obsahuje súbor „{0}“. Skontrolujte povolenia tohto priečinka.",
-      "linux.file.error.copy": "Nepodarilo sa skopírovať súbor do zložky nahrávok."
+      "linux.file.error.copy": "Nepodarilo sa skopírovať súbor do zložky nahrávok.",
+      "linux.modes.model.notInstalled": "{0} (nie je nainštalovaný)"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -3998,7 +4028,8 @@
       "linux.file.error.empty": "Datoteka »{0}« je prazna. V njej ni zvoka za prepis.",
       "linux.file.error.permission": "HyperWhisper ne more prebrati datoteke »{0}«. Preverite dovoljenja datoteke.",
       "linux.file.error.folderPermission": "HyperWhisper ne more odpreti mape, ki vsebuje datoteko »{0}«. Preverite dovoljenja te mape.",
-      "linux.file.error.copy": "Napaka pri kopiranju datoteke v mapo posnetkov."
+      "linux.file.error.copy": "Napaka pri kopiranju datoteke v mapo posnetkov.",
+      "linux.modes.model.notInstalled": "{0} (ni nameščen)"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -4127,7 +4158,8 @@
       "linux.file.error.empty": "Датотека „{0}“ је празна. Не садржи звук за транскрипцију.",
       "linux.file.error.permission": "HyperWhisper не може да прочита датотеку „{0}“. Проверите дозволе датотеке.",
       "linux.file.error.folderPermission": "HyperWhisper не може да отвори фасциклу која садржи датотеку „{0}“. Проверите дозволе те фасцикле.",
-      "linux.file.error.copy": "Неуспешно копирање датотеке у фолдер снимања."
+      "linux.file.error.copy": "Неуспешно копирање датотеке у фолдер снимања.",
+      "linux.modes.model.notInstalled": "{0} (није инсталиран)"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -4256,7 +4288,8 @@
       "linux.file.error.empty": "Filen ”{0}” är tom. Den innehåller inget ljud att transkribera.",
       "linux.file.error.permission": "HyperWhisper kan inte läsa filen ”{0}”. Kontrollera filens behörigheter.",
       "linux.file.error.folderPermission": "HyperWhisper kan inte öppna en mapp som innehåller filen ”{0}”. Kontrollera behörigheterna för den mappen.",
-      "linux.file.error.copy": "Det gick inte att kopiera filen till inspelningsmappen."
+      "linux.file.error.copy": "Det gick inte att kopiera filen till inspelningsmappen.",
+      "linux.modes.model.notInstalled": "{0} (inte installerad)"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -4385,7 +4418,8 @@
       "linux.file.error.empty": "ไฟล์ “{0}” ว่างเปล่า ไม่มีเสียงให้ถอดความ",
       "linux.file.error.permission": "HyperWhisper อ่านไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของไฟล์",
       "linux.file.error.folderPermission": "HyperWhisper เปิดโฟลเดอร์ที่มีไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของโฟลเดอร์นั้น",
-      "linux.file.error.copy": "ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก"
+      "linux.file.error.copy": "ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก",
+      "linux.modes.model.notInstalled": "{0} (ยังไม่ได้ติดตั้ง)"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -4514,7 +4548,8 @@
       "linux.file.error.empty": "“{0}” dosyası boş. Yazıya dökülecek ses içermiyor.",
       "linux.file.error.permission": "HyperWhisper “{0}” dosyasını okuyamıyor. Dosyanın izinlerini kontrol edin.",
       "linux.file.error.folderPermission": "HyperWhisper, “{0}” dosyasını içeren bir klasörü açamıyor. O klasörün izinlerini kontrol edin.",
-      "linux.file.error.copy": "Dosya kayıtlar klasörüne kopyalanamadı."
+      "linux.file.error.copy": "Dosya kayıtlar klasörüne kopyalanamadı.",
+      "linux.modes.model.notInstalled": "{0} (yüklü değil)"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4643,7 +4678,8 @@
       "linux.file.error.empty": "Файл «{0}» порожній. У ньому немає аудіо для транскрибування.",
       "linux.file.error.permission": "HyperWhisper не може прочитати файл «{0}». Перевірте права доступу до файлу.",
       "linux.file.error.folderPermission": "HyperWhisper не може відкрити папку, у якій міститься файл «{0}». Перевірте права доступу до цієї папки.",
-      "linux.file.error.copy": "Не вдалось скопіювати файл у папку записів."
+      "linux.file.error.copy": "Не вдалось скопіювати файл у папку записів.",
+      "linux.modes.model.notInstalled": "{0} (не встановлено)"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4772,7 +4808,8 @@
       "linux.file.error.empty": "Tệp “{0}” trống. Không có âm thanh để chép lời.",
       "linux.file.error.permission": "HyperWhisper không thể đọc tệp “{0}”. Hãy kiểm tra quyền của tệp.",
       "linux.file.error.folderPermission": "HyperWhisper không thể mở một thư mục chứa tệp “{0}”. Hãy kiểm tra quyền của thư mục đó.",
-      "linux.file.error.copy": "Không thể sao chép tệp vào thư mục bản ghi âm."
+      "linux.file.error.copy": "Không thể sao chép tệp vào thư mục bản ghi âm.",
+      "linux.modes.model.notInstalled": "{0} (chưa cài đặt)"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -4901,7 +4938,8 @@
       "linux.file.error.empty": "文件“{0}”是空的，没有可转写的音频。",
       "linux.file.error.permission": "HyperWhisper 无法读取文件“{0}”。请检查该文件的权限。",
       "linux.file.error.folderPermission": "HyperWhisper 无法打开包含文件“{0}”的文件夹。请检查该文件夹的权限。",
-      "linux.file.error.copy": "无法将文件复制到录音文件夹。"
+      "linux.file.error.copy": "无法将文件复制到录音文件夹。",
+      "linux.modes.model.notInstalled": "{0}（未安装）"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -5030,7 +5068,8 @@
       "linux.file.error.empty": "檔案「{0}」是空的，沒有可轉錄的音訊。",
       "linux.file.error.permission": "HyperWhisper 無法讀取檔案「{0}」。請檢查該檔案的權限。",
       "linux.file.error.folderPermission": "HyperWhisper 無法打開包含檔案「{0}」的檔案夾。請檢查該檔案夾的權限。",
-      "linux.file.error.copy": "無法將檔案複製到錄音資料夾。"
+      "linux.file.error.copy": "無法將檔案複製到錄音資料夾。",
+      "linux.modes.model.notInstalled": "{0}（未安裝）"
     }
   }
 }

@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Iba angličtina (optimalizovaný model)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (nie je nainštalovaný)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Model tohto režimu nie je nainštalovaný. Uloženie ho zachová. Stiahnite ho v Knižnici modelov alebo vyberte iný model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Lokálne následné spracovanie vyžaduje stiahnutý lokálny model.</value>
+  </data>
 </root>

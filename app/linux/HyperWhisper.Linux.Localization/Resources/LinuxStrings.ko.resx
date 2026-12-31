@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>영어만 (최적화된 모델)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (설치되지 않음)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>이 모드의 모델이 설치되어 있지 않습니다. 저장해도 그대로 유지됩니다. 모델 라이브러리에서 다운로드하거나 다른 모델을 선택하세요.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>로컬 후처리에는 다운로드된 로컬 모델이 필요합니다.</value>
+  </data>
 </root>

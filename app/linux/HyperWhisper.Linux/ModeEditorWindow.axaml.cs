@@ -49,6 +49,7 @@ public partial class ModeEditorWindow : Window
 
         modes.PropertyChanged += OnModesPropertyChanged;
         modes.PropertyChanged += OnPickerListChanged;
+        AttachModelRows(modes);
         Closed += (_, _) => DetachModes();
     }
 

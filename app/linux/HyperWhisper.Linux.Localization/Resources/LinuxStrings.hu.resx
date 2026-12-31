@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Csak angol (optimalizált modell)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (nincs telepítve)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Ennek a módnak a modellje nincs telepítve. A mentés megtartja. Töltse le a Modellkönyvtárból, vagy válasszon másik modellt.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>A helyi utófeldolgozáshoz letöltött helyi modell szükséges.</value>
+  </data>
 </root>

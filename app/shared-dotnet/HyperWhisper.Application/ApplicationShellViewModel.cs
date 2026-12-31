@@ -59,7 +59,15 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         var vocabularyRepository = new VocabularyRepository(database);
         var modeRepository = new ModeRepository(database);
         Vocabulary = new VocabularyViewModel(vocabularyRepository) { Localize = localize is null ? null : key => localize(key) };
-        Modes = new ModesViewModel(modeRepository, settings, credentials, modelReadiness);
+        Modes = new ModesViewModel(modeRepository, settings, credentials, modelReadiness)
+        {
+            Environment = modelManager is null ? null : new ModeEditorEnvironment(
+                modelManager.IsInstalled,
+                () => ModeEditorEnvironment.GgufFiles(Path.GetDirectoryName(
+                    modelManager.GetInstalledPath(PortableModelCatalog.LocalLlm[0]))),
+                // A key the server has refused is as good as none; one still being checked counts.
+                () => Account is null || Account.HasStoredAccountKey && !Account.HasLicenseProblem),
+        };
         Settings = new SettingsViewModel(settings, localLlmRuntimeStatus, localWhisperRuntimeStatus);
         General = new GeneralSettingsViewModel(Settings);
         Sound = new SoundSettingsViewModel(Settings);
@@ -187,7 +195,11 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Modes.ReloadCustomEndpoint();
     }
 
-    private void OnInstalledModelsChanged(object? sender, EventArgs args) => RefreshRestingStatus();
+    private void OnInstalledModelsChanged(object? sender, EventArgs args)
+    {
+        RefreshRestingStatus();
+        Modes.Environment?.NotifyInstalledModelsChanged();
+    }
 
     /// <summary>
     /// Rewrites the resting line when the selected mode or the installed models change, so a

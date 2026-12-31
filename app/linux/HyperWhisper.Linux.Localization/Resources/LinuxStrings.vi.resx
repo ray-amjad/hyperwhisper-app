@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Chỉ Tiếng Anh (mô hình được tối ưu hóa)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (chưa cài đặt)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Mô hình của chế độ này chưa được cài đặt. Lưu sẽ giữ nguyên mô hình. Hãy tải xuống trong Thư viện mô hình, hoặc chọn mô hình khác.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Hậu xử lý cục bộ yêu cầu một mô hình cục bộ đã tải xuống.</value>
+  </data>
 </root>

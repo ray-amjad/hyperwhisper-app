@@ -417,4 +417,13 @@
   <data name="linux.modes.language.englishOnly" xml:space="preserve">
     <value>Doar engleză (model optimizat)</value>
   </data>
+  <data name="linux.modes.model.notInstalled" xml:space="preserve">
+    <value>{0} (neinstalat)</value>
+  </data>
+  <data name="linux.modes.model.missing" xml:space="preserve">
+    <value>Modelul acestui mod nu este instalat. Salvarea îl păstrează. Descărcați-l din Biblioteca de modele sau alegeți alt model.</value>
+  </data>
+  <data name="linux.modes.localLlm.missing" xml:space="preserve">
+    <value>Post-procesarea locală necesită un model local descărcat.</value>
+  </data>
 </root>

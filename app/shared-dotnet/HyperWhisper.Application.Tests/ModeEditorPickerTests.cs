@@ -3,16 +3,20 @@ using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.ModelManagement;
+using HyperWhisper.Platform.Abstractions;
 
 // What the mode editor's pickers offer, and what a change of model does to them.
 static class ModeEditorPickerTests
 {
-    public static async Task RunAsync(ModeRepository repository, string root)
+    public static async Task RunAsync(ModeRepository repository, string root, Func<string, IAppPaths> pathsFor)
     {
         EveryVendorHasALanguageList(repository);
         LanguageFollowsTheModel(repository);
         await SavedLanguageIsKeptAsync(repository);
         await CleanUpModelFollowsTheProviderAsync(repository);
+        MissingModelsAreNamed(repository);
+        LocalCleanUpListsInstalledModels(repository, root);
+        await ShellKnowsTheInstalledModelsAsync(root, pathsFor);
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -156,6 +160,101 @@ static class ModeEditorPickerTests
         Check(!modes.Status.HasError && saved is { PostProcessingProvider: "groq" } && saved.LanguageModel == modes.PostProcessingModels[^1],
             $"the picked model was not saved ({modes.Status.Message})");
         await modes.DeleteAsync();
+    }
+
+    // ---- on-device models ------------------------------------------------------------------
+
+    private static ModeEditorEnvironment Computer(HashSet<string> installed, bool account = true, params string[] files) =>
+        new(model => installed.Contains(model.Id), () => files, () => account);
+
+    private static void MissingModelsAreNamed(ModeRepository repository)
+    {
+        var installed = new HashSet<string> { "small", "parakeet-v2", "parakeet-v3" };
+        var modes = new ModesViewModel(repository) { Environment = Computer(installed) };
+        modes.NewCommand.Execute(null);
+        modes.IsOnDeviceSource = true;
+        Check(modes is { LocalEngine: "parakeet", TranscriptionModel: "parakeet-v3", ShowLocalModelMissing: false },
+            $"On-device opened on {modes.TranscriptionModel}, not on the installed model macOS offers first");
+        modes.LocalEngine = "whisper";
+        Check(modes.TranscriptionModel == "small", $"Whisper opened on {modes.TranscriptionModel}, which is not installed");
+        modes.LocalTranscriptionModel = "large-v3";
+        Check(modes.ShowLocalModelMissing && modes.IsVoiceModelMissing("large-v3") && !modes.IsVoiceModelMissing("small"),
+            "a model that is not on the disk is not flagged");
+        modes.Name = "Kept";
+        Check(modes.CanSave, "a missing model blocks Save, macOS keeps it");
+
+        // The download lands while the dialog is open.
+        modes.BeginEditorSession();
+        var notified = false;
+        modes.PropertyChanged += (_, e) => notified |= e.PropertyName == nameof(ModesViewModel.ShowLocalModelMissing);
+        installed.Add("large-v3");
+        modes.Environment!.NotifyInstalledModelsChanged();
+        Check(notified && !modes.ShowLocalModelMissing, "the warning stayed after the download");
+        modes.StopKeyNotices();
+        notified = false;
+        modes.Environment.NotifyInstalledModelsChanged();
+        Check(!notified, "a closed editor still follows the downloads");
+
+        // A saved mode opens on its own model, installed or not.
+        modes.Selected = new Mode { Name = "Stored", ProviderType = "local", LocalEngine = "whisper", Model = "medium", ModelType = "medium" };
+        Check(modes is { TranscriptionModel: "medium", ShowLocalModelMissing: true }, "opening a mode changed its missing model");
+        Check(modes.CreateEditor(modes.Selected).ShowLocalModelMissing, "the dialog does not know the installed models");
+        modes.IsHwCloudSource = true;
+        Check(!modes.ShowLocalModelMissing, "a cloud mode warns about a download");
+    }
+
+    private static void LocalCleanUpListsInstalledModels(ModeRepository repository, string root)
+    {
+        var recommended = PortableModelCatalog.LocalLlm.Single(model => model.IsRecommended).Id;
+        var other = PortableModelCatalog.LocalLlm.First(model => !model.IsRecommended).Id;
+        var installed = new HashSet<string>();
+        var modes = new ModesViewModel(repository) { Environment = Computer(installed) };
+        modes.NewCommand.Execute(null);
+        modes.Name = "Local";
+        modes.IsPpOnDeviceSource = true;
+        Check(modes.LocalPostProcessingModel == recommended && modes.LocalPostProcessingModels.SequenceEqual([recommended])
+            && modes is { ShowLocalLlmMissing: true, CanSave: true }, "with nothing installed the recommended model is not offered as missing");
+
+        installed.Add(other);
+        modes.Environment = Computer(installed, true, "mine.gguf", other);
+        modes.NewCommand.Execute(null);
+        modes.IsPpOnDeviceSource = true;
+        Check(modes.SelectedLocalPostProcessingModel == other && !modes.ShowLocalLlmMissing
+            && modes.LocalPostProcessingModels.SequenceEqual([other, "mine.gguf"]), "the installed models are not what the picker lists");
+        modes.SelectedLocalPostProcessingModel = "mine.gguf";
+        modes.SelectedLocalPostProcessingModel = null;
+        Check(modes is { LocalPostProcessingModel: "mine.gguf", ShowLocalLlmMissing: false }, "the user's own GGUF file cannot be picked");
+
+        modes.Selected = new Mode { Name = "Old", PostProcessingMode = 2, PostProcessingProvider = "local_llm", LocalPostProcessingModel = "gone.gguf" };
+        var list = modes.LocalPostProcessingModels;
+        Check(modes is { SelectedLocalPostProcessingModel: "gone.gguf", ShowLocalLlmMissing: true } && list.SequenceEqual(["gone.gguf", other, "mine.gguf"]),
+            "a mode's missing clean-up model disappeared from the editor");
+        modes.SelectedLocalPostProcessingModel = other;
+        Check(ReferenceEquals(list, modes.LocalPostProcessingModels), "picking a row shortened the list under the picker");
+
+        var folder = Path.Combine(root, "llm");
+        Check(ModeEditorEnvironment.GgufFiles(folder).Count == 0, "a missing folder is not empty");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "b.gguf"), "x");
+        File.WriteAllText(Path.Combine(folder, "a.gguf.partial"), "x");
+        Check(ModeEditorEnvironment.GgufFiles(folder).SequenceEqual(["b.gguf"]), "the folder's GGUF files are not listed");
+    }
+
+    private static async Task ShellKnowsTheInstalledModelsAsync(string root, Func<string, IAppPaths> pathsFor)
+    {
+        var paths = pathsFor(Path.Combine(root, "shell"));
+        var database = new ApplicationDb(paths);
+        await database.InitializeAsync();
+        using var http = new HttpClient();
+        using var shell = new ApplicationShellViewModel(
+            database, new PortableSettingsService(new MicrophonePickerTests.DiskPrivateFiles(), paths), modelManager: new PortableModelManager(paths, http));
+        Check(shell.Modes.IsVoiceModelMissing("base") && shell.Modes.IsLocalLlmMissing("mine.gguf"), "the Modes page does not ask the model store");
+        var folder = Path.Combine(paths.ModelsDirectory, "LLM");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "mine.gguf"), "x");
+        shell.Modes.BeginEditorSession();
+        shell.Modes.StopKeyNotices();
+        Check(!shell.Modes.IsLocalLlmMissing("mine.gguf"), "a GGUF file in the models folder is not found");
     }
 
     private static void Check(bool condition, string message)
