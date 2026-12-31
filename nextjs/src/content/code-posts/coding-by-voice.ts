@@ -11,7 +11,7 @@ import type { BlogPost } from "@/src/content/blog";
 // generate code, join a language server, or ship Talon. Do not invent
 // editor plugins or WER scores.
 const html = `
-<p><strong>Updated December 25, 2026.</strong> <strong>Coding by voice</strong> in 2026 is not spelling out syntax character by character. Developers who search <strong>voice coding</strong>, <strong>speech to code</strong>, <strong>voice to code</strong>, and “how developers work by voice” are almost always doing the same job: speaking a natural-language prompt, a spec, a PR review, a commit message, or a paragraph of docs into the tool that already writes the code — Claude Code, Cursor, VS Code, or a terminal agent. <a href="/en/download">HyperWhisper</a> is the system-wide dictation layer: a global shortcut that pastes into whichever field is focused, with local models so proprietary code and prompts stay on the device. It does not compile, refactor, or talk to your language server.</p>
+<p><strong>Updated December 25, 2026.</strong> <strong>Coding by voice</strong> in {{YEAR}} is not spelling out syntax character by character. Developers who search <strong>voice coding</strong>, <strong>speech to code</strong>, <strong>voice to code</strong>, and “how developers work by voice” are almost always doing the same job: speaking a natural-language prompt, a spec, a PR review, a commit message, or a paragraph of docs into the tool that already writes the code — Claude Code, Cursor, VS Code, or a terminal agent. <a href="/en/download">HyperWhisper</a> is the system-wide dictation layer: a global shortcut that pastes into whichever field is focused, with local models so proprietary code and prompts stay on the device. It does not compile, refactor, or talk to your language server.</p>
 
 <p><a href="/en/download">Download HyperWhisper</a> — free for Mac, Windows, and Linux. Local models, no account, unlimited on-device transcription.</p>
 
@@ -88,7 +88,7 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is coding by voice in 2026?</h3>
+<h3>What is coding by voice in {{YEAR}}?</h3>
 <p>Mostly dictating intent into an AI coding tool: prompts, specs, reviews, commit messages, docs. Character-by-character voice coding still exists (Talon, HyperWhisper’s Code preset) but it is not how most developers work by voice day to day.</p>
 
 <h3>Is voice coding the same as speech to code?</h3>
@@ -105,9 +105,9 @@ export const codingByVoice: BlogPost = {
   locale: "en",
   slug: "coding-by-voice",
   frontMatter: {
-    title: "Coding by Voice: Dictate Prompts (2026)",
+    title: "Coding by Voice: Dictate Prompts ({{YEAR}})",
     description:
-      "Coding by voice in 2026: dictate prompts, specs, and reviews into Cursor, Claude Code, and VS Code. Local models keep proprietary code on-device.",
+      "Coding by voice in {{YEAR}}: dictate prompts, specs, and reviews into Cursor, Claude Code, and VS Code. Local models keep proprietary code on-device.",
     date: "2026-12-25T14:00:00.000Z",
     tags: ["Coding", "Dictation", "Developers", "Privacy"],
     slug: "coding-by-voice",

@@ -128,7 +128,7 @@ export const medicalVoiceRecognition: BlogPost = {
   locale: "en",
   slug: "medical-voice-recognition",
   frontMatter: {
-    title: "Medical Voice Recognition: Private, Offline Options (2026)",
+    title: "Medical Voice Recognition: Private, Offline Options ({{YEAR}})",
     description:
       "Medical voice recognition and medical speech recognition: local on-device vs cloud. HyperWhisper is not HIPAA-compliant and does not sign a BAA.",
     date: "2026-12-23T18:00:00.000Z",
