@@ -2783,4 +2783,25 @@ Możesz pobrać go ponownie później.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Anuluj i rozpocznij</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} godzin</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkrypcja w chmurze wymaga połączenia internetowego. Sprawdź ustawienia sieci lub wybierz lokalny tryb transkrypcji.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Nie można było przeczytać pliku audio po nagraniu.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Gotowy do ponowienia – kliknij, aby transkrybować</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Tryb został usunięty</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Ponowienie nie powiodło się: Plik audio nie znaleziony</value>
+  </data>
 </root>

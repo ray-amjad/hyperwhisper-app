@@ -2783,4 +2783,25 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Anulează și pornește</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Dezactivat</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ore</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transcriere în cloud necesită o conexiune internet. Vă rugăm verificați setările de rețea sau selectați un mod de transcriere local.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Fișierul audio nu a putut fi citit după înregistrare.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Pregătit pentru reîncercare – faceți clic pentru a transcrie</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Modul a fost șters</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Reîncercare eșuată: Fișier audio nu a fost găsit</value>
+  </data>
 </root>

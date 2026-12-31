@@ -2100,6 +2100,9 @@ internal static class Program
                 Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.ClipboardOnly), "clipboard-only is reported as a failure");
                 Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.SecureFieldSkipped), "secure-field refusal is reported as a failure");
 
+                Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.NoFocusedField), "a dictation with no text field active is reported as a failure");
+                Assert(SmartPasteDiagnostics.Slug(PasteOutcome.NoFocusedField) == "no_focused_field", "the slug must match macOS");
+
                 // Every way the transcript fails to arrive must be reportable.
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.EmptyText), "empty text is not reported");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.ClipboardSetFailed), "clipboard failure is not reported");
@@ -5840,7 +5843,7 @@ internal static class Program
 
             // PHASE 3a — the mac -> Windows -> mac trip for the two settings Windows
             // gained. Both must survive AND the safety ceiling must hold: a backup can set
-            // the recording cap up to 1 hour and can never raise it further or switch it off.
+            // the recording cap up to 2 hours and can never raise it further or switch it off.
             Run("backup mac->Windows->mac keeps keepAudioFiles and clamps maxRecordingDuration", () =>
             {
                 var settings = SettingsService.Instance;
@@ -5872,14 +5875,14 @@ internal static class Program
                 Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 3600,
                     "the restored cap must come back out under advanced");
 
-                // macOS's 2-hour preset is past the Windows ceiling.
+                // Three hours is past the Windows ceiling.
                 settings.MaxRecordingDurationSeconds = 1200;
                 UniversalBackupMapper.ApplySettings(new UniversalSettings
                 {
-                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 7200 },
+                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 10800 },
                 }, settings);
-                Assert(settings.MaxRecordingDurationSeconds == 3600,
-                    "a 7200s cap must be clamped to the 1-hour ceiling, got "
+                Assert(settings.MaxRecordingDurationSeconds == 7200,
+                    "a 10800s cap must be clamped to the 2-hour ceiling, got "
                     + settings.MaxRecordingDurationSeconds);
 
                 // A shorter cap is a user choice and must be kept verbatim.
@@ -8032,14 +8035,14 @@ internal static class Program
             // after the paste. The fake delay lets each case decide when the hold
             // ends; the context is detached because an await posted to a leftover
             // WPF context would never run in this console harness.
-            Run("DeferredOverlayHide keeps the success and copied holds main used (#983)", () =>
+            Run("DeferredOverlayHide holds the success tick and keeps text that was not pasted (#983)", () =>
             {
                 Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.Pasted) == new OverlayEndState(OverlayEndKind.Success, TimeSpan.FromMilliseconds(400)),
                     "a paste no longer shows the success tick for 400 ms");
-                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.CopiedToClipboard) == new OverlayEndState(OverlayEndKind.Copied, TimeSpan.FromMilliseconds(500)),
-                    "a clipboard copy no longer shows the copied state for 500 ms");
-                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.SecureFieldSkipped) == new OverlayEndState(OverlayEndKind.Copied, TimeSpan.FromMilliseconds(500)),
-                    "a secure-field skip no longer shows the copied state for 500 ms");
+                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.CopiedToClipboard) == new OverlayEndState(OverlayEndKind.Copied, null),
+                    "text that was not pasted must stay with Copy and Close");
+                Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.SecureFieldSkipped) == new OverlayEndState(OverlayEndKind.Copied, null),
+                    "text kept from a password field must stay with Copy and Close");
                 Assert(DeferredOverlayHide.EndStateFor(SmartPasteResult.Failed) == null,
                     "a failed delivery shows no end state, so the overlay must hide at once");
             });
@@ -8112,7 +8115,7 @@ internal static class Program
                         runOnUi: a => a());
 
                     var first = scheduler.Schedule(DeferredOverlayHide.SuccessHold, () => hidden.Add("first"));
-                    var second = scheduler.Schedule(DeferredOverlayHide.CopiedHold, () => hidden.Add("second"));
+                    var second = scheduler.Schedule(DeferredOverlayHide.SuccessHold, () => hidden.Add("second"));
                     holds[0].SetResult();
                     Assert(!await first, "the older hide ran after a newer one was scheduled");
                     Assert(hidden.Count == 0, "the older hide cut the newer success state short");
@@ -8238,7 +8241,7 @@ internal static class Program
                 // shows the overlay next, the last dictation's late hide must not
                 // hide it. Read each show/hide method's IL for the Supersede call.
                 var overlay = typeof(HyperWhisper.Views.Windows.RecordingOverlayWindow);
-                foreach (var name in new[] { "ShowRecording", "ShowStatusState", "ShowSuccess", "ShowCopied", "ShowCancelConfirmation", "Hide" })
+                foreach (var name in new[] { "ShowRecording", "ShowStatusState", "ShowSuccess", "ShowCopied", "ShowRetry", "ShowCancelConfirmation", "Hide" })
                 {
                     var method = overlay.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, Type.EmptyTypes);
                     Assert(method != null, $"RecordingOverlayWindow.{name}() is gone; update this check");
@@ -21501,6 +21504,9 @@ internal static class Program
                     "zero ratios should restore to the work area's top left");
                 Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(0, 0, 1920, 1040), 200, 40, .25, .75)
                        == new Point(480, 780), "a bottom taskbar must preserve existing saved positions");
+                // On a second screen the same saved position is the same place on it.
+                Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(1920, 100, 1920, 1040), 200, 40, .25, .75, new Point(1920, 100))
+                       == new Point(2400, 880), "a saved position did not move to the screen in use");
             });
 
             Run("per-monitor DPI: work areas convert per monitor, and the overlay lands on screen at 150% (#1501)", () =>
@@ -26999,6 +27005,44 @@ internal static class Program
                 }
             });
 
+            Run("clipboard restore: a copy in an app's own format comes back, with the note that hides it from the history", () =>
+            {
+                var operatorClipboard = SnapshotWholeClipboard();
+                var previousGate = TextDeliveryGate.IsSuppressed;
+                var previousRestore = SettingsService.Instance.RestoreClipboardAfterPaste;
+                const string own = "HyperWhisper.SmokeTests.OwnFormat";
+                const string note = "ExcludeClipboardContentFromMonitorProcessing";
+                try
+                {
+                    TextDeliveryGate.SetSuppressed(false);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = true;
+                    var copied = new DataObject();
+                    copied.SetData(DataFormats.UnicodeText, "cell");
+                    copied.SetData(own, new MemoryStream(new byte[] { 9, 8, 7 }));
+                    copied.SetData(note, new MemoryStream(new byte[] { 1 }));
+                    Clipboard.SetDataObject(copied, true);
+
+                    using var paste = new SmartPasteService();
+                    paste.StartRecordingSession();
+                    Assert(paste.SmartPaste("a dictation ") == SmartPasteResult.CopiedToClipboard, "precondition: the transcript must reach the clipboard");
+                    Assert(!Clipboard.ContainsData(own), "precondition: the transcript replaced the copy");
+                    ((PlatformContracts.ITextInjectionService)paste).ScheduleClipboardRestore(TimeSpan.FromHours(1));
+                    paste.EndRecordingSession();
+                    paste.RestoreClipboardImmediately();
+
+                    Assert(ReadClipboardText() == "cell", $"the text did not come back, got '{ReadClipboardText()}'");
+                    Assert(Clipboard.GetData(own) is MemoryStream back && back.ToArray().Take(3).SequenceEqual(new byte[] { 9, 8, 7 }),
+                        "the app's own format did not come back");
+                    Assert(Clipboard.ContainsData(note), "the note that hides the copy from the history did not come back");
+                }
+                finally
+                {
+                    TextDeliveryGate.SetSuppressed(previousGate);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = previousRestore;
+                    PutBackWholeClipboard(operatorClipboard);
+                }
+            });
+
             // #1584: a transcript pasted over an EMPTY clipboard has nothing to
             // restore, so #1496's keep-the-snapshot mark was never armed, and a
             // second dictation inside the restore window snapshotted transcript A
@@ -28103,10 +28147,11 @@ internal static class Program
                 };
                 vm.GettingStartedItems = items;
                 vm.ShowGettingStarted = true;
-                // GetUninitializedObject skips field initialisers: give the refused
-                // start the empty device list a machine with no microphone has.
-                typeof(MainViewModel).GetField("_audioDevices", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(vm, new List<AudioDeviceService.AudioDevice>());
+                // GetUninitializedObject skips field initialisers: give the refused start the
+                // empty mode list it reports. The mode is checked first; the microphone gets
+                // up to three seconds to come back after that.
+                typeof(MainViewModel).GetField("_modes", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(vm, new List<Mode>());
                 var toasts = 0;
                 vm.ShowErrorToastRequested += (_, _) => toasts++;
 
@@ -28126,11 +28171,11 @@ internal static class Program
                     $"each click opens Settings > Shortcuts - got {navigations.Count} navigation(s)");
 
                 // Start Recording with no saved transcript: the start is attempted
-                // (and refused here, with no microphone), and the row stays unticked.
+                // (and refused here, with no mode), and the row stays unticked.
                 vm.OpenGettingStartedStepCommand.ExecuteAsync("recording").GetAwaiter().GetResult();
                 Assert(!items[0].IsCompleted, "Start Recording must not tick itself on a click");
-                Assert(!vm.IsRecording, "with no microphone the refused start leaves no recording behind");
-                Assert(toasts == 1, $"the click reaches the real start, which refuses with the no-microphone toast - got {toasts} toast(s)");
+                Assert(!vm.IsRecording, "the refused start leaves no recording behind");
+                Assert(toasts == 1, $"the click reaches the real start, which refuses with a toast - got {toasts} toast(s)");
 
                 // The other two rows navigate on every click and tick nothing.
                 navigations.Clear();
@@ -28465,6 +28510,7 @@ internal static class Program
             });
             SynchronizationContext.SetSynchronizationContext(assemblyAiPreviousContext);
             ScriptGuardPorts.RunAll(Run);
+            RecordingDeliveryChecks.RunAll(Run);
             MicrophoneRemovalChecks.RunAll(Run);
             OutputMuteOwnershipChecks.RunAll(Run);
             Run("Logging and diagnostics scrub accounts and paths, including pre-upgrade logs", () =>

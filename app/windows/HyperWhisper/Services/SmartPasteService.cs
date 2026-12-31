@@ -284,6 +284,10 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         => _clipboard.ScheduleClipboardRestore(
             TimeSpan.FromSeconds(SettingsService.Instance.ClipboardRestoreDelaySeconds));
 
+    /// <inheritdoc cref="ClipboardBackup.WithholdRestore"/>
+    public void KeepTranscriptOnClipboard()
+        => _clipboard.WithholdRestore();
+
     /// <summary>
     /// Restores saved clipboard content immediately, used during app shutdown before disposal.
     /// </summary>
@@ -398,6 +402,14 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
                 LoggingService.Info("SmartPasteService: Paste cancelled while waiting for held modifiers to be released");
                 return SmartPasteResult.Failed;
             }
+
+            // The copied text needs a moment to reach the other computer. Awaited, because
+            // the keyboard hooks run on this thread.
+            if (TargetsRemoteDesktop() && TryWriteTranscript(text))
+            {
+                await Task.Delay(PasteTargetRules.RemoteClipboardDelay, CancellationToken.None);
+                return SmartPaste(text, alreadyOnClipboard: true);
+            }
         }
 
         return SmartPaste(text);
@@ -455,6 +467,36 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
     /// </summary>
     /// <returns>SmartPasteResult indicating what happened</returns>
     public SmartPasteResult SmartPaste(string text)
+        => SmartPaste(text, alreadyOnClipboard: false);
+
+    private bool TargetsRemoteDesktop() =>
+        _previousForegroundWindow != IntPtr.Zero
+        && PasteTargetRules.IsRemoteDesktop(GetProcessNameFromWindow(_previousForegroundWindow));
+
+    /// <summary>Puts the transcript on the clipboard ahead of the paste. False leaves the write, and its report, to the paste.</summary>
+    private bool TryWriteTranscript(string text)
+    {
+        try
+        {
+            WriteTranscript(text);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SmartPasteService: Early clipboard write failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    private void WriteTranscript(string text)
+    {
+        // Remote desktop apps can leave out an entry that is marked as hidden from the
+        // clipboard history, so nothing would arrive on the other computer.
+        ClipboardBackup.SetClipboardText(text, neverHide: TargetsRemoteDesktop());
+        _clipboard.MarkClipboardHoldsOwnTranscript();
+    }
+
+    private SmartPasteResult SmartPaste(string text, bool alreadyOnClipboard)
     {
         LastSmartPasteOutcome = null;
 
@@ -489,8 +531,7 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         // Step 1: Copy text to clipboard (always do this as fallback)
         try
         {
-            ClipboardBackup.SetClipboardText(text);
-            _clipboard.MarkClipboardHoldsOwnTranscript();
+            if (!alreadyOnClipboard) WriteTranscript(text);
             LoggingService.Debug("SmartPasteService: Text copied to clipboard");
         }
         catch (Exception ex)
@@ -526,8 +567,9 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         attempt.FocusReady = focus.Ready;
         attempt.FocusWaitMs = focus.WaitedMs;
 
-        var (_, isFocusedPassword) = DetectFocusedField();
-        if (isFocusedPassword)
+        var isRemoteDesktop = PasteTargetRules.IsRemoteDesktop(processName);
+        var firstLook = DetectFocusedField();
+        if (firstLook.IsPassword)
         {
             LoggingService.Info("SmartPasteService: Password field detected - skipping paste, text in clipboard");
             ReportSmartPasteOutcome(PasteOutcome.SecureFieldSkipped, attempt);
@@ -537,18 +579,28 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         // Step 4: Browser and Electron fast-path skips text-field detection only.
         // UIA is unreliable inside Chromium content areas (both browsers and Electron apps).
         // Secure-field detection above still runs for Chromium targets before this fast path.
-        if (!isChromium)
+        // A remote desktop shows a picture of fields, so there is nothing to detect either.
+        if (!isChromium && !isRemoteDesktop)
         {
             // Step 5: Focus detection for native apps only
-            var (isTextField, isPassword) = DetectFocusedField();
-            if (isPassword)
+            var secondLook = DetectFocusedField();
+            if (secondLook.IsPassword)
             {
                 LoggingService.Info("SmartPasteService: Password field detected — skipping paste, text in clipboard");
                 ReportSmartPasteOutcome(PasteOutcome.SecureFieldSkipped, attempt);
                 return SmartPasteResult.SecureFieldSkipped;
             }
 
-            if (!isTextField)
+            // Both looks must agree: the focus can still be on its way back to the field.
+            if (firstLook.IsCertainlyNotText && secondLook.IsCertainlyNotText)
+            {
+                LoggingService.Info("SmartPasteService: No text field has the focus - skipping paste, text in clipboard");
+                _clipboard.WithholdRestore();
+                ReportSmartPasteOutcome(PasteOutcome.NoFocusedField, attempt);
+                return SmartPasteResult.CopiedToClipboard;
+            }
+
+            if (!secondLook.IsTextField)
             {
                 LoggingService.Debug("SmartPasteService: No text field detected, attempting paste anyway");
             }
@@ -571,6 +623,9 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             SendPasteKeystroke();
 
             LoggingService.Info("SmartPasteService: Sent Ctrl+V to paste text");
+            // The other computer can still be reading the clipboard, and a second paste by
+            // hand must find the text there (macOS leaves it too).
+            if (isRemoteDesktop) _clipboard.WithholdRestore();
             ReportSmartPasteOutcome(PasteOutcome.Pasted, attempt);
             return SmartPasteResult.Pasted;
         }
@@ -854,16 +909,32 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
     /// app. A Dispatcher.Invoke timeout does not bound a delegate that has
     /// already started, so the probe has to run somewhere it is allowed to hang.
     ///
-    /// Returns (isTextField, isPassword). On timeout or any failure returns
-    /// (false, false) to fall back to blind paste.
+    /// On timeout or any failure every answer is false, to fall back to blind paste.
     /// </summary>
-    private static (bool isTextField, bool isPassword) DetectFocusedField()
+    private readonly record struct FieldLook(bool IsTextField, bool IsPassword, bool IsCertainlyNotText);
+
+    private FieldLook DetectFocusedField()
+    {
+        // Read here: the probe below may not touch this service's state.
+        var hasCaret = TargetShowsCaret();
+        return ProbeFocusedField(hasCaret);
+    }
+
+    /// <summary>Whether the target's thread shows a text caret, which only a text field does.</summary>
+    private bool TargetShowsCaret()
+    {
+        if (_previousThreadId == 0) return false;
+        var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        return GetGUIThreadInfo(_previousThreadId, ref info) && info.hwndCaret != IntPtr.Zero;
+    }
+
+    private static FieldLook ProbeFocusedField(bool hasCaret)
         => UiaProbeHost.Probe(
             "SmartPasteService.DetectFocusedField",
-            static () =>
+            () =>
             {
                 var focused = AutomationElement.FocusedElement;
-                if (focused == null) return (false, false);
+                if (focused == null) return default;
 
                 var controlType = focused.Current.ControlType;
                 bool isTextField = controlType.Id == ControlType.Edit.Id ||
@@ -879,9 +950,21 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
                     // IsPassword not supported for this element
                 }
 
-                return (isTextField, isPassword);
+                // The pattern reads cost time inside the same limit, so they are made only
+                // for a type that is refused without them.
+                var typeName = controlType.ProgrammaticName?.Replace("ControlType.", string.Empty);
+                if (!PasteTargetRules.IsCertainlyNotText(new FocusedElement(typeName, false, false, hasCaret)))
+                    return new FieldLook(isTextField, isPassword, IsCertainlyNotText: false);
+
+                var element = new FocusedElement(
+                    typeName,
+                    HasTextPattern: focused.TryGetCurrentPattern(TextPattern.Pattern, out _),
+                    HasWritableValue: focused.TryGetCurrentPattern(ValuePattern.Pattern, out var value)
+                        && !((ValuePattern)value).Current.IsReadOnly,
+                    hasCaret);
+                return new FieldLook(isTextField, isPassword, PasteTargetRules.IsCertainlyNotText(element));
             },
-            fallback: (false, false));
+            fallback: default(FieldLook));
 
     // =========================================================================
     // IDISPOSABLE IMPLEMENTATION

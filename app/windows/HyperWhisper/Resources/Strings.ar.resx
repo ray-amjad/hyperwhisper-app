@@ -2783,4 +2783,25 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>إلغاؤه والبدء</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ساعات</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>النسخ السحابي يتطلب اتصال إنترنت. يرجى التحقق من إعدادات الشبكة أو تحديد وضع نسخ محلي.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>لا يمكن قراءة ملف الصوت بعد التسجيل.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>جاهز لإعادة المحاولة – انقر للنسخ</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>تم حذف الوضع</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>فشلت المحاولة: لم يتم العثور على ملف الصوت</value>
+  </data>
 </root>

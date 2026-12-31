@@ -2783,4 +2783,25 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Ακύρωση και έναρξη</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Απενεργοποιημένο</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ώρες</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Η μεταγραφή στο cloud απαιτεί σύνδεση στο διαδίκτυο. Ελέγξτε τις ρυθμίσεις του δικτύου σας ή επιλέξτε μια τοπική λειτουργία μεταγραφής.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Το αρχείο ήχου δεν μπορούσε να διαβαστεί μετά την εγγραφή.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Έτοιμη για δοκιμή – κάντε κλικ για μεταγραφή</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Η λειτουργία διαγράφηκε</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Η δοκιμή απέτυχε: Το αρχείο ήχου δεν βρέθηκε</value>
+  </data>
 </root>

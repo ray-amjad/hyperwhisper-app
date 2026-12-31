@@ -21,7 +21,7 @@ internal static class RecordingDurationSettingChecks
         {
             foreach (var (stored, expected) in new (int?, int)[]
             {
-                (null, 1200), (0, 1200), (-5, 1200), (600, 600), (3600, 3600), (99999, 3600),
+                (null, 1200), (0, 0), (-5, 1200), (600, 600), (3600, 3600), (7200, 7200), (99999, 7200),
             })
             {
                 SetStored(settings, stored);
@@ -30,10 +30,10 @@ internal static class RecordingDurationSettingChecks
             }
 
             SetStored(settings, null);
-            settings.MaxRecordingDurationSeconds = 7200;
-            Assert(settings.MaxRecordingDurationSeconds == 3600, "a write above the ceiling was not clamped to 1 hour");
+            settings.MaxRecordingDurationSeconds = 7201;
+            Assert(settings.MaxRecordingDurationSeconds == 7200, "a write above the ceiling was not clamped to 2 hours");
             settings.MaxRecordingDurationSeconds = 0;
-            Assert(settings.MaxRecordingDurationSeconds == 1200, "a write of 0 must be the 20-minute default, never off or 1 hour");
+            Assert(settings.MaxRecordingDurationSeconds == 0, "a write of 0 must be Off");
         }));
 
         run("recording limit: the Storage picker shows the live value and never writes one back", () => WithSavedLimit(settings =>
@@ -54,25 +54,30 @@ internal static class RecordingDurationSettingChecks
 
             settings.MaxRecordingDurationSeconds = 1200;
             page.LoadMaxRecordingDuration();
-            Expect("default", 1200, 1200, 3600);
+            Expect("default", 1200, 1200, 3600, 7200, 0);
             Assert(((ComboBoxItem)combo.Items[0]).Content as string == Loc.S("settings.storage.maxRecordingDuration.minutes", 20)
-                   && ((ComboBoxItem)combo.Items[1]).Content as string == Loc.S("settings.storage.maxRecordingDuration.hour"),
-                "the two rows are not labelled 20 minutes and 1 hour");
+                   && ((ComboBoxItem)combo.Items[1]).Content as string == Loc.S("settings.storage.maxRecordingDuration.hour")
+                   && ((ComboBoxItem)combo.Items[2]).Content as string == Loc.S("settings.storage.maxRecordingDuration.hours", 2)
+                   && ((ComboBoxItem)combo.Items[3]).Content as string == Loc.S("settings.storage.maxRecordingDuration.off"),
+                "the rows are not labelled 20 minutes, 1 hour, 2 hours and Off");
 
             Pick(3600);
-            Expect("picked 1 hour", 3600, 1200, 3600);
+            Expect("picked 1 hour", 3600, 1200, 3600, 7200, 0);
+
+            Pick(0);
+            Expect("picked Off", 0, 1200, 3600, 7200, 0);
 
             // A shorter cap restored from a backup, over a live preset.
             settings.MaxRecordingDurationSeconds = 600;
             page.LoadMaxRecordingDuration();
-            Expect("restored 600", 600, 600, 1200, 3600);
+            Expect("restored 600", 600, 600, 1200, 3600, 7200, 0);
 
             Pick(1200);
-            Expect("picked 20 minutes", 1200, 600, 1200, 3600);
+            Expect("picked 20 minutes", 1200, 600, 1200, 3600, 7200, 0);
 
             // The extra row goes on the next load, without moving the setting.
             page.LoadMaxRecordingDuration();
-            Expect("reopened", 1200, 1200, 3600);
+            Expect("reopened", 1200, 1200, 3600, 7200, 0);
         }));
 
         run("recording limit: which provider size caps a 20-minute and a 1-hour recording fit", () =>
@@ -95,7 +100,7 @@ internal static class RecordingDurationSettingChecks
                 if (provider is CloudTranscriptionProvider.None) continue;
                 var cap = provider.GetMaxFileSizeBytes();
                 var expected = (Twenty: !neither.Contains(provider), Hour: !neither.Contains(provider) && !onlyTwentyMinutes.Contains(provider));
-                var actual = (Twenty: Bytes(RecordingDurationLimit.DefaultSeconds) <= cap, Hour: Bytes(RecordingDurationLimit.CeilingSeconds) <= cap);
+                var actual = (Twenty: Bytes(RecordingDurationLimit.DefaultSeconds) <= cap, Hour: Bytes(60 * 60) <= cap);
                 Assert(actual == expected,
                     $"{provider} ({cap:N0} bytes) fits (20 min, 1 h) = {actual}, documented as {expected}; "
                     + "update the docs and this table together");

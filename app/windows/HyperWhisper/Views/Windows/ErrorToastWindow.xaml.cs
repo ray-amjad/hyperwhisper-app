@@ -124,7 +124,7 @@ public partial class ErrorToastWindow : Window
         // the overlay's monitor (or the primary one), not SystemParameters.WorkArea,
         // which keeps the DPI the app started at (issue #1501).
         MonitorWorkArea.Place(this,
-            () => overlay != null ? MonitorWorkArea.OfWindow(overlay) : MonitorWorkArea.Primary(),
+            () => overlay != null ? MonitorWorkArea.OfWindow(overlay) : MonitorWorkArea.Active(),
             workArea =>
             {
                 if (overlay != null)

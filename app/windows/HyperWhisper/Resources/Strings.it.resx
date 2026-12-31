@@ -2783,4 +2783,25 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annulla e avvia</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Disattivato</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ore</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>La trascrizione cloud richiede una connessione Internet. Controlla le impostazioni di rete o seleziona una modalità di trascrizione locale.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Il file audio non è stato letto dopo la registrazione.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Pronto per riprovare – clicca per trascrivere</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>La modalità è stata eliminata</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Nuovo tentativo fallito: File audio non trovato</value>
+  </data>
 </root>

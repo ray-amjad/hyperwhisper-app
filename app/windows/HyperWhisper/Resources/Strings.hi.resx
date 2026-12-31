@@ -2783,4 +2783,25 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>रद्द करें और शुरू करें</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} घंटे</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>क्लाउड ट्रांसक्रिप्शन के लिए इंटरनेट कनेक्शन की आवश्यकता है। कृपया अपनी नेटवर्क सेटिंग्स जांचें या एक स्थानीय ट्रांसक्रिप्शन मोड चुनें।</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>रिकॉर्डिंग के बाद ऑडियो फ़ाइल को पढ़ा नहीं जा सका।</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>फिर से प्रयास करने के लिए तैयार – ट्रांसक्राइब करने के लिए क्लिक करें</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>मोड हटा दिया गया</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>पुनः प्रयास विफल: ऑडियो फ़ाइल नहीं मिली</value>
+  </data>
 </root>

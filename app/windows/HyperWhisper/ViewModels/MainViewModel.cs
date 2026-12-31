@@ -81,6 +81,9 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private PendingRecordingStart? _pendingRecordingStart;
 
+    /// <summary>The user picked another mode during the running recording.</summary>
+    private bool _recordingModeChanged;
+
     /// <summary>
     /// A dictation's hold on the shared Parakeet daemon (#2839), from the start's model
     /// check to the end of its transcription: a Local API or History Retry reload for
@@ -369,8 +372,8 @@ public partial class MainViewModel : ViewModelBase
     // The dictation start, stop and cancel path reaches the microphone, the
     // transcription and the paste target only through these, so the smoke suite
     // can drive that whole path with fakes. Its check pins the rule that a mode
-    // switch mid-dictation (tray or hotkey) leaves the recording on the mode it
-    // started with. All are null in the app.
+    // switch mid-dictation (tray or hotkey) counts for the running recording.
+    // All are null in the app.
     // =========================================================================
 
     internal Func<Mode, Task>? CaptureRecordingContextOverride { get; set; }
@@ -389,6 +392,15 @@ public partial class MainViewModel : ViewModelBase
     /// pastes through <see cref="DeliverAutoPasteAsync"/>.
     /// </summary>
     internal Func<string, Task<(SmartPasteResult Result, bool LostTranscript)>>? DeliverAutoPasteOverride { get; set; }
+
+    /// <summary>Test seam: null in the app, which asks <see cref="CloudStartBlockFor"/>.</summary>
+    internal Func<Mode, CloudStartBlock>? CloudStartBlockOverride { get; set; }
+
+    /// <summary>Test seam: null in the app, which asks Windows for a network connection.</summary>
+    internal Func<bool>? IsOnlineOverride { get; set; }
+
+    /// <summary>Test seam: null in the app, which enumerates the input devices again.</summary>
+    internal Action? RefreshMicrophonesOverride { get; set; }
 
     private IDictationRecorder DictationRecorder => DictationRecorderOverride ?? _recorderService;
 
@@ -1314,6 +1326,7 @@ public partial class MainViewModel : ViewModelBase
         {
             ModeService.Instance.SetSelectedMode(value.Id);
             CurrentMode = value;
+            FollowSelectedModeWhileRecording(value);
             CancelWhisperUnloadIfNoLongerWanted(value);
             UpdateModelStatus();
 
@@ -1336,6 +1349,46 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// A mode picked while the user still speaks counts for that recording, as on macOS.
+    /// Once the recording stops, its mode is fixed: the request is already on its way.
+    /// </summary>
+    private void FollowSelectedModeWhileRecording(Mode mode)
+    {
+        if (!IsRecording || _isStoppingRecording || ActiveRecordingMode is not { } previous) return;
+
+        ActiveRecordingMode = mode;
+        if (previous.Id == mode.Id) return;
+
+        LoggingService.Info("MainViewModel: Mode changed while recording; this recording uses the new mode");
+        _recordingModeChanged = true;
+        DropScreenOcrTheModeDoesNotWant(mode);
+
+        // The hold on the Parakeet engine follows, so a Whisper model can take its place.
+        if (UsesLocalParakeet(mode))
+            _parakeetRecordingLease ??= _parakeetTranscriptionService.ReserveForJob();
+        else
+            ReleaseParakeetRecordingLease();
+
+        if (mode.ProviderType != "cloud" && mode.LocalEngine != "parakeet")
+            _transcriptionService.NotifyWhisperRecordingStarted();
+    }
+
+    /// <summary>
+    /// A mode picked mid-recording can need a local model that is not loaded: the preload
+    /// leaves a Parakeet model out while a dictation runs. Loads it before the request.
+    /// </summary>
+    private async Task LoadModelForChangedModeAsync(Mode recordingMode)
+    {
+        if (!_recordingModeChanged) return;
+        _recordingModeChanged = false;
+
+        if (recordingMode.ProviderType == "cloud" || IsLocalProviderReady(recordingMode)) return;
+
+        LoggingService.Info("TranscriptionFlow: Loading the model of the mode picked during the recording");
+        await LoadModelAsync();
+    }
+
+    /// <summary>
     /// A Parakeet-family load replaces the one shared daemon and ends what runs on it, and
     /// every mode write re-selects the current mode (#3184). So the preload is left out
     /// while a dictation, a file job, the Local API or a History retry needs the daemon;
@@ -1351,6 +1404,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnIsRecordingChanged(bool value)
     {
+        UpdateKeepAwake();
         UpdateMicSilenceWatcher(value);
 
         // Keep-warm for local Whisper (issue #1194): the worker process starts and
@@ -1375,8 +1429,12 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The computer must not fall asleep between the first word and the pasted text.</summary>
+    private void UpdateKeepAwake() => KeepAwakeService.Instance.Update(IsRecording || IsTranscribing);
+
     partial void OnIsTranscribingChanged(bool value)
     {
+        UpdateKeepAwake();
         if (!value && !IsRecording)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
@@ -1432,11 +1490,18 @@ public partial class MainViewModel : ViewModelBase
 
     private bool CycleMode()
     {
-        if (Modes.Count == 0) return false;
+        var online = IsOnline();
+        if (!ModeCycle.TryNext(
+                Modes,
+                mode => online || HyperWhisper.Converters.ModeOfflineVisibilityConverter.IsOfflineCapable(mode),
+                mode => mode.Id == SelectedMode?.Id,
+                out var next))
+        {
+            LoggingService.Info($"MainViewModel: No mode to switch to (online={online})");
+            return false;
+        }
 
-        int currentIndex = SelectedMode != null ? Modes.FindIndex(m => m.Id == SelectedMode.Id) : -1;
-        int nextIndex = currentIndex >= 0 ? (currentIndex + 1) % Modes.Count : 0;
-        return TrySelectMode(Modes[nextIndex]);
+        return TrySelectMode(next);
     }
 
     /// <summary>
@@ -1648,8 +1713,7 @@ public partial class MainViewModel : ViewModelBase
 
     private bool ParakeetJobKeepsWhisperOut()
     {
-        // A dictation stays on the mode it started with through transcription.
-        // During startup it can still follow a switch to another mode.
+        // A dictation follows a mode switch until it stops; its mode is fixed from then on.
         var dictating = (IsRecording || IsTranscribing)
             && ActiveRecordingMode is { } mode && UsesLocalParakeet(mode);
         if (!_parakeetFileJobOwnsDaemon && !dictating) return false;
@@ -2237,16 +2301,6 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        // Show user-friendly error if no audio device is available
-        if (SelectedAudioDevice == null)
-        {
-            LoggingService.Warn($"StartRecordingAsync: No audio device - DeviceCount={AudioDevices.Count}");
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                Loc.S("errors.noMicrophone"),
-                showSettingsButton: false));
-            return;
-        }
-
         if (SelectedMode == null)
         {
             LoggingService.Warn($"StartRecordingAsync: No mode selected - ModeCount={Modes.Count}");
@@ -2264,6 +2318,8 @@ public partial class MainViewModel : ViewModelBase
             LoggingService.Info("StartRecordingAsync: Ignored while another recording start is pending");
             return;
         }
+
+        if (RefuseCloudMode(SelectedMode)) return;
 
         var start = new PendingRecordingStart(fromPushToTalk);
         _pendingRecordingStart = start;
@@ -2295,6 +2351,19 @@ public partial class MainViewModel : ViewModelBase
             // do not cancel pending clipboard restoration from the previous recording.
             _pasteService?.CaptureForegroundWindow();
 
+            if (SelectedAudioDevice == null
+                && !await RecordingStartRules.WaitForMicrophoneAsync(LookForMicrophoneAgain, () => start.Abandoned))
+            {
+                if (start.Abandoned) return;
+
+                LoggingService.Warn($"StartRecordingAsync: No audio device - DeviceCount={AudioDevices.Count}");
+                CleanupFailedRecordingStart();
+                ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+                    Loc.S("errors.noMicrophone"),
+                    showSettingsButton: false));
+                return;
+            }
+
             // Reserve before checking readiness so an idle reload cannot replace the model.
             UpdateParakeetLease(recordingMode);
 
@@ -2322,6 +2391,12 @@ public partial class MainViewModel : ViewModelBase
 
                 if (!ReferenceEquals(readyMode, recordingMode))
                 {
+                    if (RefuseCloudMode(readyMode))
+                    {
+                        CleanupFailedRecordingStart();
+                        return;
+                    }
+
                     DropScreenOcrTheModeDoesNotWant(readyMode);
                 }
 
@@ -2385,6 +2460,9 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        _recordingModeChanged = false;
+        _undeliveredText = null;
+        _pendingRetry = null;
         IsRecording = true;
         ShowJobStatus("recording.state.recording");
         SoundEffectsService.Instance.PlayStartSound();
@@ -2479,6 +2557,53 @@ public partial class MainViewModel : ViewModelBase
             Loc.S("errors.noMicrophone"),
             showSettingsButton: false));
         await StopRecordingAndTranscribeAsync();
+    }
+
+    /// <summary>
+    /// Refuses a cloud mode that cannot transcribe now, before the user speaks: no network,
+    /// or no key or account for the mode's provider (macOS validateAPIKeys). A missing key
+    /// for post-processing alone does not stop a recording. True when it was refused.
+    /// </summary>
+    private bool RefuseCloudMode(Mode mode)
+    {
+        var block = CloudStartBlockOverride?.Invoke(mode) ?? CloudStartBlockFor(mode);
+        if (block == CloudStartBlock.None) return false;
+
+        LoggingService.Warn($"StartRecordingAsync: Cloud mode refused before recording ({block})");
+        var provider = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
+        ShowErrorToastRequested?.Invoke(this, block == CloudStartBlock.Offline
+            ? new ErrorToastEventArgs(Loc.S("alerts.api.internet.offline"), showSettingsButton: false)
+            : TranscriptionFailureToast(new TranscriptionException(
+                WindowsLocalApiBackend.UsesCloudAccountKey(provider)
+                    ? TranscriptionErrorCode.CloudAccountRequired
+                    : TranscriptionErrorCode.ApiKeyMissing,
+                "The mode's provider has no credential",
+                provider.GetDisplayName())));
+        return true;
+    }
+
+    private CloudStartBlock CloudStartBlockFor(Mode mode)
+    {
+        if (mode.ProviderType != "cloud") return CloudStartBlock.None;
+
+        var provider = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
+        return RecordingStartRules.BlockFor(
+            cloudMode: true,
+            online: IsOnline(),
+            // An unknown provider needs no key: the transcription names that problem itself.
+            credentialPresent: WindowsLocalApiBackend.UsesCloudAccountKey(provider)
+                ? CloudAccountKeyPresent()
+                : !provider.RequiresApiKey() || ModelStatusApiKeys.HasApiKey(provider));
+    }
+
+    /// <summary>Whether any network is connected. A connected network without internet counts as online.</summary>
+    private bool IsOnline() =>
+        (IsOnlineOverride ?? System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable)();
+
+    private bool LookForMicrophoneAgain()
+    {
+        (RefreshMicrophonesOverride ?? RefreshAudioDevicesPreservingSelection)();
+        return SelectedAudioDevice != null;
     }
 
     /// <summary>How many loads a dictation start tries before it gives up (#1609).</summary>
@@ -2766,6 +2891,7 @@ public partial class MainViewModel : ViewModelBase
 
             // STEP 1: Stop recording and get the audio file path
             // Uses Result<T> pattern to handle both success and failure cases explicitly
+            var recordedFor = DictationRecorder.Duration;
             var stopResult = DictationRecorder.StopRecording();
             DictationRecorder.RestoreMicVolume();
             RestoreAudioEnvironment();
@@ -2790,6 +2916,16 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var tempAudioPath = stopResult.Value!;
+
+            // A tap under one second is a slip: no request, no History row and no message,
+            // as on macOS. The finally below ends the session.
+            if (RecordingDurationLimit.IsTooShort(recordedFor))
+            {
+                LoggingService.Info($"TranscriptionFlow: Recording too short ({recordedFor.TotalSeconds:F2}s); discarding it");
+                HideOverlayRequested?.Invoke(this, EventArgs.Empty);
+                DeleteDiscardedRecording(tempAudioPath);
+                return;
+            }
 
             // EMPTY CAPTURE GUARD (#750): the device sent no frames, so the file is a
             // bare WAV header. Uploading it spends a request and comes back as "No
@@ -2834,6 +2970,17 @@ public partial class MainViewModel : ViewModelBase
                 RecordingDuration.TotalSeconds,
                 recordingMode.Name,
                 permanentAudioPath);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+
+            var readable = await RecordingBecomesReadableAsync(permanentAudioPath);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+            if (!readable)
+            {
+                OfferRetryOfUnreadableRecording(transcript, recordingMode);
+                return;
+            }
+
+            await LoadModelForChangedModeAsync(recordingMode);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
@@ -2896,14 +3043,7 @@ public partial class MainViewModel : ViewModelBase
             string spacedText = PrepareInsertText(recordingMode, result);
             var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
-            // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
-            // SecureFieldSkipped intentionally left the transcription on the clipboard
-            // for manual paste — restoring the old clipboard would wipe it. Skip restore.
-            // A lost paste target is the same case; the paste service skips that one itself.
-            if (pasteResult != SmartPasteResult.SecureFieldSkipped)
-            {
-                _pasteService?.ScheduleClipboardRestore();
-            }
+            SettleClipboard(pasteResult, spacedText);
 
             // Persist the terminal transcript status after paste. If this write
             // fails, the finally safety net below will retry before the flow exits.
@@ -2930,7 +3070,7 @@ public partial class MainViewModel : ViewModelBase
             }
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Paste done, history save attempted");
 
-            // The success/copied state holds for its 400/500 ms on a deferred hide,
+            // The success state holds for its 400 ms on a deferred hide,
             // NOT on an await here: an await kept the hotkey blocked until the
             // animation ended and dropped a quick second dictation (#983). The
             // finally below now runs at once, and the overlay's next show cancels the hide.
@@ -3144,8 +3284,48 @@ public partial class MainViewModel : ViewModelBase
 
         var show = endState.Kind == OverlayEndKind.Success ? ShowSuccessRequested : ShowCopiedRequested;
         show?.Invoke(this, EventArgs.Empty);
-        HideOverlayAfterHoldRequested?.Invoke(this, endState.Hold);
+        if (endState.Hold is { } hold) HideOverlayAfterHoldRequested?.Invoke(this, hold);
         return true;
+    }
+
+    /// <summary>
+    /// CLIPBOARD PRESERVATION - STEP 2: brings the user's clipboard back, but only after a
+    /// real paste. Text that was not pasted stays for a manual Ctrl+V and the bar's Copy.
+    /// </summary>
+    private void SettleClipboard(SmartPasteResult pasteResult, string text)
+    {
+        _undeliveredText = DeliveryRules.BarStays(pasteResult) ? text : null;
+        switch (DeliveryRules.ClipboardAfter(pasteResult))
+        {
+            case ClipboardAfterDelivery.RestoreUserContent:
+                _pasteService?.ScheduleClipboardRestore();
+                break;
+            case ClipboardAfterDelivery.KeepTranscript:
+                _pasteService?.KeepTranscriptOnClipboard();
+                break;
+        }
+    }
+
+    /// <summary>The text the recording bar's Copy button puts on the clipboard; null when it was pasted.</summary>
+    private string? _undeliveredText;
+
+    /// <summary>
+    /// Copy on the recording bar: puts the text that was not pasted on the clipboard again,
+    /// also after the user copied something else. False when Windows refused the copy.
+    /// </summary>
+    public bool CopyUndeliveredText()
+    {
+        if (_undeliveredText is not { } text || _pasteService?.CopyToClipboard(text) != true) return false;
+
+        _pasteService.KeepTranscriptOnClipboard();
+        return true;
+    }
+
+    /// <summary>Close on the recording bar. The text stays on the clipboard and in History.</summary>
+    public void CloseUndeliveredText()
+    {
+        _undeliveredText = null;
+        HideOverlayRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

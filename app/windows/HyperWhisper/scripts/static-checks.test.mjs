@@ -35,13 +35,14 @@ test("dictation stop delegates result, formatting and delivery before restore an
   assert.ok(stop.split("\n").length <= 330, "keep the stop flow at 330 lines or fewer");
   let previous = -1;
   for (const call of ["ApplyTranscriptionResult", "WindowsTranscriptionLabels.Stamp", "PrepareInsertText",
-    "DeliverInsertTextAsync", "ScheduleClipboardRestore", "UpdateTranscript", "StartRecordingCompression",
+    "DeliverInsertTextAsync", "SettleClipboard", "UpdateTranscript", "StartRecordingCompression",
     "ShowPasteEndState", "ReportUndeliveredTranscript", "EnsureTranscriptTerminalStatus"]) {
     const index = stop.indexOf(call + "(");
     assert.ok(index > previous, call + " missing or out of order");
     previous = index;
   }
   assert.equal(source.match(/ReportUndeliveredTranscript\(\);/g)?.length, 2);
+  assert.match(source, /case ClipboardAfterDelivery\.RestoreUserContent:\s+_pasteService\?\.ScheduleClipboardRestore\(\);/);
 });
 
 function verify(t, script, expectedExit, fallback, ...args) {

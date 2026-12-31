@@ -2803,4 +2803,25 @@ You can re-download it later.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel It and Start</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Cloud transcription requires an internet connection. Please check your network settings or select a local transcription mode.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audio file could not be read after recording.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Ready to retry – click to transcribe</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Mode was deleted</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Retry failed: Audio file not found</value>
+  </data>
 </root>

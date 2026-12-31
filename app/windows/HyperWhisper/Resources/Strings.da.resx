@@ -2783,4 +2783,25 @@ Du kan downloade den igen senere.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuller og start</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Fra</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} timer</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Skytransskription kræver en internetforbindelse. Kontroller dine netværksindstillinger, eller vælg en lokal transskriptionstilstand.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Lydfilen kunne ikke læses efter optagelse.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Klar til nyt forsøg – klik for at transskribere</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Tilstanden blev slettet</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Nyt forsøg mislykkedes: Lydfil ikke fundet</value>
+  </data>
 </root>

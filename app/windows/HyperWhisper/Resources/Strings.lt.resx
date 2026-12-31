@@ -2783,4 +2783,25 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Atšaukti ir pradėti</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Išjungta</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} val.</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Debesies transkripija reikalinga interneto ryšio. Patikrinkite savo tinklo nustatymus arba pasirinkite vietinį transkriptsiniu režimą.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audio failas negalėjo būti skaitytas po įrašymo.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Paruošta pakartoti – spustelėkite, jei norite transkripcijos</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Režimas ištrintas</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Pakartojimas nepavyko: audio failas nerastas</value>
+  </data>
 </root>

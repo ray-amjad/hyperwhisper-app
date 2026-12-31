@@ -2783,4 +2783,25 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Otkaži i pokreni</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Isključeno</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} sati</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkripcija u oblaku zahtijeva internetsku vezu. Molimo provjerite svoje mrežne postavke ili odaberite lokalni način transkripcije.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audio datoteka se nije mogla pročitati nakon snimanja.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Spremno za ponovno pokušavanje – kliknite za transkripciju</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Način je izbrisan</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Ponovno pokušavanje nije uspjelo: audio datoteka nije pronađena</value>
+  </data>
 </root>
