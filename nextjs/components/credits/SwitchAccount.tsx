@@ -13,11 +13,11 @@ import { GLASS, LABEL, SECTION } from "@/components/landing/dusk-pages";
  * not carry one of their own keys (#2936). `linked` holds masked values only.
  */
 export function SwitchAccount({
-  locale,
+  links,
   currentEmail,
   linked,
 }: {
-  locale: string;
+  links: { dashboard: string; signIn: string };
   currentEmail: string;
   linked: Exclude<LinkedAccount, { kind: "own" }>;
 }) {
@@ -42,7 +42,7 @@ export function SwitchAccount({
               ) : null}
               <Account email={currentEmail} label={t("currentAccount")} />
             </dl>
-            <SwitchAccountActions locale={locale} />
+            <SwitchAccountActions {...links} />
           </div>
         </div>
       </section>

@@ -101,13 +101,13 @@ describe('cost functions', () => {
   // 1,000,000 prompt + 1,000,000 completion tokens → cost == (in$ + out$) per 1M.
   const oneM: GroqUsage = { prompt_tokens: 1_000_000, completion_tokens: 1_000_000, total_tokens: 2_000_000 };
 
-  test('openai bills every id at the one luna rate', () => {
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.20 + 1.20, 6);
+  test('openai bills every resolved id at the Luna long-prompt rate for 1M inputs', () => {
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.40 + 1.80, 6);
     // Unknown model bills at the default (gpt-5.6-luna) rate, never $0 — and so
     // do the retired gpt-5-mini / gpt-5-nano ids.
-    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.20 + 1.20, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.20 + 1.20, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.20 + 1.20, 6);
+    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.40 + 1.80, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.40 + 1.80, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.40 + 1.80, 6);
   });
 
   test('gemini bills per model', () => {

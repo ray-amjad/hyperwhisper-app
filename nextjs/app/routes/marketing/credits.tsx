@@ -37,7 +37,12 @@ export async function loader({ params, url, request }: LoaderFunctionArgs) {
     ...url.searchParams.getAll("license_key"),
   ].find(startsLikeAccountKey);
   const linkedId = url.searchParams.get("account");
-  const toDashboard = `/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`;
+  const code = url.searchParams.get("code") || undefined;
+  const promo = code ? new URLSearchParams({ code }).toString() : "";
+  const dashboard = `/${locale}/user/dashboard${promo ? "?" + promo : ""}`;
+  // Nest only the promo in returnTo. The key must leave the URL here.
+  const returnTo = promo ? encodeURIComponent(dashboard) : dashboard;
+  const signIn = `/${locale}/user/sign-in?returnTo=${returnTo}`;
 
   if (key) {
     const visitor = (await getPortalSession(request))?.user;
@@ -45,36 +50,52 @@ export async function loader({ params, url, request }: LoaderFunctionArgs) {
       ? await findLinkedAccount(key, visitor, request.headers)
       : null;
 
-    throw redirect(other ? `/${locale}/credits?account=${other}` : toDashboard, 307);
+    if (!other) throw redirect(signIn, 307);
+    const query = new URLSearchParams({ account: other });
+    if (code) query.set("code", code);
+
+    throw redirect(`/${locale}/credits?${query}`, 307);
   }
 
   if (linkedId) {
     const visitor = (await getPortalSession(request))?.user;
 
-    if (!visitor) throw redirect(toDashboard, 307);
+    if (!visitor) throw redirect(signIn, 307);
     const linked = await describeLinkedAccount(linkedId, visitor);
 
-    if (linked.kind === "own") throw redirect(toDashboard, 307);
+    if (linked.kind === "own") throw redirect(signIn, 307);
 
     return {
       locale,
       metadata: await creditsMetadata(locale),
       currentEmail: visitor.email,
+      links: { dashboard, signIn },
       linked,
     };
   }
 
-  return { locale, metadata: await creditsMetadata(locale) };
+  return {
+    locale,
+    metadata: await creditsMetadata(locale),
+    ...(code ? { code } : {}),
+  };
 }
 
 export default function CreditsPage() {
-  const { locale, linked, currentEmail } = useLoaderData<typeof loader>();
+  const data = useLoaderData<typeof loader>();
+  const { locale, linked, currentEmail, links } = data;
+  const code = "code" in data ? data.code : undefined;
+
   return (
     <DuskPage>
       {linked ? (
-        <SwitchAccount currentEmail={currentEmail} linked={linked} locale={locale} />
+        <SwitchAccount
+          currentEmail={currentEmail}
+          linked={linked}
+          links={links}
+        />
       ) : (
-        <CreditsPurchase locale={locale} />
+        <CreditsPurchase code={code} locale={locale} />
       )}
     </DuskPage>
   );

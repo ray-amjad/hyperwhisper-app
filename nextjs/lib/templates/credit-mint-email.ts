@@ -55,7 +55,7 @@ ${accountKeyBlock(licenseKey)}
             </ol>
         </div>
 
-${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">Credits are valid for 12 months from purchase. You can top up anytime from your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
+${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">Credits are valid for 365 days from purchase. You can top up anytime from your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
 
 ${supportParagraph(supportEmail)}`,
     footerNote: purchaseFooterNote(data.customerEmail, productName),
@@ -83,7 +83,7 @@ Quick Start:
 3. Paste your Account Key: ${licenseKey}
 4. Start using HyperWhisper Cloud
 
-Credits are valid for 12 months from purchase. You can top up anytime from your dashboard at ${DASHBOARD_URL}.
+Credits are valid for 365 days from purchase. You can top up anytime from your dashboard at ${DASHBOARD_URL}.
 
 ${supportText(supportEmail)}
 

@@ -9,11 +9,16 @@ import { authClient } from "@/src/lib/auth-client";
 import { createSignOutHandler } from "@/src/lib/sign-out";
 
 /** The two answers to "which account?" (`SwitchAccount`). */
-export function SwitchAccountActions({ locale }: { locale: string }) {
+export function SwitchAccountActions({
+  dashboard,
+  signIn,
+}: {
+  dashboard: string;
+  signIn: string;
+}) {
   const t = useTranslations("switchAccount");
   const [switching, setSwitching] = useState(false);
   const [failed, setFailed] = useState(false);
-  const dashboard = `/${locale}/user/dashboard`;
 
   const handleSwitch = createSignOutHandler({
     signOut: () => authClient.signOut(),
@@ -23,7 +28,7 @@ export function SwitchAccountActions({ locale }: { locale: string }) {
     setBusy: setSwitching,
     // Its message is English; this page says it in the visitor's language.
     setError: (message) => setFailed(message !== null),
-    redirectTo: `/${locale}/user/sign-in?returnTo=${dashboard}`,
+    redirectTo: signIn,
   });
 
   return (

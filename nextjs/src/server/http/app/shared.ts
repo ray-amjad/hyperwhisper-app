@@ -6,11 +6,8 @@ import { z } from "zod";
 import type { Serialized } from "@/src/lib/api/client";
 import { ApiError, status } from "@/src/lib/api/errors";
 import { screenCaller, type Caller } from "@/src/lib/portal/caller";
-import {
-  DB_ERROR_MESSAGE,
-  describeDbError,
-  isDbError,
-} from "@/lib/shared/db-error";
+import { DB_ERROR_MESSAGE, isDbError } from "@/lib/shared/db-error";
+import { databaseDiagnostics } from "@/src/server/http/route-failure";
 import { reportError } from "@/sentry.server.config";
 import type { AppEnv } from "@/workers/platform/scope";
 
@@ -140,13 +137,18 @@ export function screenError(error: Error, c: Context) {
     const path =
       c.req.matchedRoutes.find((r) => r.method !== "ALL")?.path ??
       c.req.routePath;
-    const line = `Screen API failed on ${c.req.method} ${path}: ${code} - ${dbError ? DB_ERROR_MESSAGE : message}`;
+    // Handled errors can wrap provider responses or user input. Keep the
+    // original reply, but only report the code and registered operation.
+    const handled = serverError && error instanceof ApiError;
+    const report = handled ? new Error(code) : error;
+    const detail = dbError ? DB_ERROR_MESSAGE : handled ? undefined : message;
+    const line = `Screen API failed on ${c.req.method} ${path}: ${code}${detail ? ` - ${detail}` : ""}`;
+
     if (serverError) {
-      console.error(line, ...(dbError ? [describeDbError(cause)] : []));
-      if (!(error instanceof ApiError))
-        reportError(error, c.req.method, path, "route");
+      console.error(line, ...databaseDiagnostics(cause));
+      reportError(report, c.req.method, path, "route");
     } else console.debug(line);
-    if (dev && !dbError && error.stack) console.error(error.stack);
+    if (dev && !dbError && report.stack) console.error(report.stack);
   }
   return Response.json(
     { error: { code, message, issues } },

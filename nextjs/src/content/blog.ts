@@ -9,6 +9,16 @@ import {
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
 import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
+import { audioFileTranscription } from "@/src/content/code-posts/audio-file-transcription";
+import { bestAiWritingAssistant } from "@/src/content/code-posts/best-ai-writing-assistant";
+import { cloudProductivityApps } from "@/src/content/code-posts/cloud-productivity-apps";
+import { speechToTextRealTimeStreamingComparison } from "@/src/content/code-posts/speech-to-text-real-time-streaming-comparison";
+import { hyperwhisperVsAquaVoice } from "@/src/content/code-posts/hyperwhisper-vs-aqua-voice";
+import { hyperwhisperVsMacwhisper } from "@/src/content/code-posts/hyperwhisper-vs-macwhisper";
+import { hyperwhisperVsSpeechify } from "@/src/content/code-posts/hyperwhisper-vs-speechify";
+import { hyperwhisperVsTypeless } from "@/src/content/code-posts/hyperwhisper-vs-typeless";
+import { hyperwhisperVsVoibe } from "@/src/content/code-posts/hyperwhisper-vs-voibe";
+import { hyperwhisperVsWillowVoice } from "@/src/content/code-posts/hyperwhisper-vs-willow-voice";
 import { bestDictationPrograms } from "@/src/content/code-posts/best-dictation-programs";
 import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
@@ -25,7 +35,6 @@ import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-ac
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
 import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
-import { hyperwhisperVsAquaVoice } from "@/src/content/code-posts/hyperwhisper-vs-aqua-voice";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -150,6 +159,16 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  * replaces a stored row, so fact-checked copy in git is what the site serves.
  */
 const CODE_POSTS: BlogPost[] = [
+  hyperwhisperVsAquaVoice,
+  hyperwhisperVsMacwhisper,
+  hyperwhisperVsSpeechify,
+  hyperwhisperVsTypeless,
+  hyperwhisperVsVoibe,
+  hyperwhisperVsWillowVoice,
+  bestAiWritingAssistant,
+  cloudProductivityApps,
+  speechToTextRealTimeStreamingComparison,
+  audioFileTranscription,
   aiAppsForIphone,
   bestDictationPrograms,
   bestDictationSoftware,
@@ -167,7 +186,6 @@ const CODE_POSTS: BlogPost[] = [
   speechToTextInSpanish,
   voicemailToText,
   whisperTextToSpeech,
-  hyperwhisperVsAquaVoice,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,

@@ -29,6 +29,7 @@ export interface GrantForEventArgs {
   stripeObjectId: string;
   userId: string;
   creditAmount: number;
+  topUpReceipt: boolean;
   sourceType: string;
   sourceId: string;
 }
@@ -200,6 +201,9 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       calls.grantCreditsForStripeEvent.push(args);
       return behaviour.grantForEventResult;
     },
+    hasPendingTopUpReceipt: async () => false,
+    claimTopUpReceipt: async () => "grant_1",
+    finishTopUpReceipt: async () => {},
     refundCreditGrant: async (args: RefundArgs) => {
       calls.refundCreditGrant.push(args);
       return behaviour.refundResult;
