@@ -733,11 +733,12 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                       } ${hover?.region === region ? "bg-white/[.05]" : ""}`}
                       scope="col"
                     >
-                      {/* scroll-ms-2 is the cell's own px-2: a focused
+                      {/* scroll-mx-2 is the cell's own px-2: a focused
                           header lands with its whole cell clear of the sticky
-                          column (#1120), focus ring included. */}
+                          column (#1120) and of the table's right edge (#3302),
+                          focus ring included. */}
                       <button
-                        className="scroll-ms-2 whitespace-nowrap rounded transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]"
+                        className="scroll-mx-2 whitespace-nowrap rounded transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]"
                         title={`Sort providers by ${regionCity(region)}`}
                         type="button"
                         onClick={() => {
