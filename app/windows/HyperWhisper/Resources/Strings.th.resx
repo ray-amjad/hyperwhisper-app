@@ -2783,4 +2783,19 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>ยกเลิกและเริ่ม</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>กำลังตรวจสอบ…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>คีย์ไม่ถูกต้อง</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>ใช้ได้</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>ยังไม่ได้ทดสอบ</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>เชื่อมต่อไม่ได้</value>
+  </data>
 </root>

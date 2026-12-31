@@ -2782,4 +2782,19 @@ Bạn có thể tải lại sau.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Hủy và bắt đầu</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Đang kiểm tra…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Khóa không hợp lệ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Hợp lệ</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Chưa kiểm tra</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Không kết nối được</value>
+  </data>
 </root>

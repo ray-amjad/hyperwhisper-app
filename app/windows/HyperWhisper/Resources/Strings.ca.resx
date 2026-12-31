@@ -2783,4 +2783,19 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel·la'l i comença</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Comprovant…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Clau no vàlida</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Vàlida</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>No provada</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>No s'hi pot accedir</value>
+  </data>
 </root>

@@ -2783,4 +2783,19 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mulai</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Memeriksa…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Kunci tidak valid</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Berlaku</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Belum diuji</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Tidak dapat dijangkau</value>
+  </data>
 </root>

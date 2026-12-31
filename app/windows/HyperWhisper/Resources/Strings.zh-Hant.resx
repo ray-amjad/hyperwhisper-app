@@ -2782,4 +2782,19 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>取消並開始</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>檢查中…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>無效金鑰</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>有效</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>未測試</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>無法連線</value>
+  </data>
 </root>

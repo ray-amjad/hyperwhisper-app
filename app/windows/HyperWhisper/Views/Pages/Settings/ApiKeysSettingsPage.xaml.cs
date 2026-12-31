@@ -115,6 +115,7 @@ public partial class ApiKeysSettingsPage : Page
             SyncShowButtons = SyncGrokShowButtons
         };
         Loaded += OnLoaded;
+        Unloaded += (_, _) => StopKeyChecks();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -146,6 +147,7 @@ public partial class ApiKeysSettingsPage : Page
         UpdateKeyStatus(TranscriptionApiKeyType.GeminiTranscribe, GeminiTranscribeStatusText);
         UpdateKeyStatus(TranscriptionApiKeyType.Meta, MetaStatusText);
         UpdateGrokStatus();
+        StartKeyChecks();
 
         LoggingService.Info("ApiKeysSettingsPage: Initialized");
     }
@@ -165,40 +167,6 @@ public partial class ApiKeysSettingsPage : Page
         // 760 DIP is taller than a 1080p work area at 175% (issue #1500).
         WindowWorkAreaFit.Attach(settingsWindow);
         settingsWindow.ShowDialog();
-    }
-
-    // =========================================================================
-    // API KEY STATUS
-    // =========================================================================
-
-    private void UpdateKeyStatus(PostProcessingProvider provider, TextBlock statusText)
-    {
-        if (ApiKeyService.Instance.HasApiKey(provider))
-        {
-            var masked = ApiKeyService.Instance.GetMaskedApiKey(provider);
-            statusText.Text = Loc.S("provider.status.configured", masked);
-            statusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
-        }
-        else
-        {
-            statusText.Text = Loc.S("provider.status.notConfigured");
-            statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        }
-    }
-
-    private void UpdateKeyStatus(TranscriptionApiKeyType keyType, TextBlock statusText)
-    {
-        if (ApiKeyService.Instance.HasApiKey(keyType))
-        {
-            var masked = ApiKeyService.Instance.GetMaskedApiKey(keyType);
-            statusText.Text = Loc.S("provider.status.configured", masked);
-            statusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
-        }
-        else
-        {
-            statusText.Text = Loc.S("provider.status.notConfigured");
-            statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        }
     }
 
     private void SaveSharedApiKey(SharedApiKeyCard card, object sender)

@@ -152,6 +152,7 @@ public static class PostProcessingProviderExtensions
     /// Each provider has a unique key stored via ApiKeyService.
     /// HyperWhisperCloud doesn't require an API key.
     /// </summary>
+
     public static string GetApiKeySettingName(this PostProcessingProvider provider) => provider switch
     {
         PostProcessingProvider.HyperWhisperCloud => "", // No API key required
@@ -168,6 +169,12 @@ public static class PostProcessingProviderExtensions
         PostProcessingProvider.LocalLlm => "",
         _ => ""
     };
+
+    /// <summary>The clean-up provider that reads this key slot, else None.</summary>
+    internal static PostProcessingProvider GetApiKeyProviderSharing(string settingName) =>
+        settingName.Length == 0
+            ? PostProcessingProvider.None
+            : Enum.GetValues<PostProcessingProvider>().FirstOrDefault(p => p.GetApiKeySettingName() == settingName);
 
     /// <summary>
     /// Returns true if this provider requires an API key.

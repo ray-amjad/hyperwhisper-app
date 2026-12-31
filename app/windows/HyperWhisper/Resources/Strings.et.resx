@@ -2783,4 +2783,19 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Tühista ja alusta</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrollimine…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Vale võti</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Kehtiv</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Testimata</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Pole kättesaadav</value>
+  </data>
 </root>

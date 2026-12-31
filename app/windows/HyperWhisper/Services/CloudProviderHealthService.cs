@@ -419,7 +419,7 @@ public class CloudProviderHealthService : IDisposable
         }
 
         // Get API key
-        var apiKey = ApiKeyService.Instance.GetApiKey(provider);
+        var apiKey = (_apiKeys ?? ApiKeyService.Instance).GetApiKey(provider);
         if (string.IsNullOrEmpty(apiKey))
         {
             UpdateCache(key, ProviderHealth.Unknown);
@@ -427,20 +427,19 @@ public class CloudProviderHealthService : IDisposable
         }
 
         // Update to checking status
-        var previousStatus = GetStatus(provider);
         UpdateCache(key, ProviderHealth.Checking);
         PostProcessingProviderStatusChanged?.Invoke(this, provider);
 
         // Perform health check
         var status = await PerformPostProcessingHealthCheckAsync(provider, apiKey);
+
+        // The key was replaced meanwhile: this answer is about the old one, and the
+        // change has queued a check of its own.
+        if ((_apiKeys ?? ApiKeyService.Instance).GetApiKey(provider) != apiKey) return ProviderHealth.Unknown;
         UpdateCache(key, status);
 
-        // Notify if changed
-        if (status != previousStatus)
-        {
-            PostProcessingProviderStatusChanged?.Invoke(this, provider);
-        }
-
+        // Even a repeated answer replaces "Checking" where the status is shown.
+        PostProcessingProviderStatusChanged?.Invoke(this, provider);
         return status;
     }
 
@@ -460,13 +459,10 @@ public class CloudProviderHealthService : IDisposable
             existingTimer.Dispose();
         }
 
-        // If empty, set to unknown immediately
-        if (string.IsNullOrEmpty(newValue))
-        {
-            UpdateCache(key, ProviderHealth.Unknown);
-            PostProcessingProviderStatusChanged?.Invoke(this, provider);
-            return;
-        }
+        // What was known is about the old key.
+        UpdateCache(key, ProviderHealth.Unknown);
+        PostProcessingProviderStatusChanged?.Invoke(this, provider);
+        if (string.IsNullOrEmpty(newValue)) return;
 
         // Create debounce timer
         var timer = new System.Timers.Timer(DebounceDelayMs);

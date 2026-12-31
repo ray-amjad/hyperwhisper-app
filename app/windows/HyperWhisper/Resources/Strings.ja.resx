@@ -2787,4 +2787,19 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>キャンセルして開始</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>確認中...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>キーが無効</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>未テスト</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>接続できません</value>
+  </data>
 </root>

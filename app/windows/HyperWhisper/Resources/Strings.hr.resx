@@ -2783,4 +2783,19 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Otkaži i pokreni</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Provjera…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Nevažeći ključ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Valjan</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Nije testirano</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nedostupno</value>
+  </data>
 </root>

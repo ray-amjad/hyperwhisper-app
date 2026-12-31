@@ -2783,4 +2783,19 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Hætta við og byrja</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Athuga…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ógildur lykill</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Gildur</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Ekki prófaður</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Næst ekki samband</value>
+  </data>
 </root>

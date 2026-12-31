@@ -2783,4 +2783,19 @@ Du kan downloade den igen senere.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuller og start</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrollerer…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ugyldig nøgle</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Gyldig</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Ikke testet</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Kan ikke nås</value>
+  </data>
 </root>

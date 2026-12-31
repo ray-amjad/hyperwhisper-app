@@ -2783,4 +2783,19 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>취소하고 시작</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>확인 중…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>잘못된 키</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>유효함</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>테스트 안 됨</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>연결할 수 없음</value>
+  </data>
 </root>

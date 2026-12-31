@@ -2783,4 +2783,19 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Zrušiť a spustiť</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrolujem…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neplatný kľúč</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Platný</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Netestované</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nedostupné</value>
+  </data>
 </root>

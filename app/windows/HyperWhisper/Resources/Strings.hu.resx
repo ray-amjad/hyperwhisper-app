@@ -2783,4 +2783,19 @@ Később újra letöltheti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Megszakítás és indítás</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Ellenőrzés…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Érvénytelen kulcs</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Érvényes</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Nincs tesztelve</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nem érhető el</value>
+  </data>
 </root>

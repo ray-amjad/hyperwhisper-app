@@ -2803,4 +2803,19 @@ You can re-download it later.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel It and Start</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Invalid key</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Not tested</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Unreachable</value>
+  </data>
 </root>

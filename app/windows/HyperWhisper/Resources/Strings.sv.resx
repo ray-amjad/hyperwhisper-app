@@ -2783,4 +2783,19 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Avbryt och starta</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrollerar...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ogiltig nyckel</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Giltig</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Inte testad</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Går inte att nå</value>
+  </data>
 </root>

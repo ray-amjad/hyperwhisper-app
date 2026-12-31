@@ -2783,4 +2783,19 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Annuleren en starten</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Controleren…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ongeldige sleutel</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Geldig</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Niet getest</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Onbereikbaar</value>
+  </data>
 </root>

@@ -2787,4 +2787,19 @@ Puede volver a descargarlo más tarde.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancelar y empezar</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Comprobando…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Clave inválida</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Válida</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Sin probar</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>No disponible</value>
+  </data>
 </root>

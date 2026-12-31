@@ -2783,4 +2783,19 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Anulează și pornește</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Se verifică…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Cheie nevalidă</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Validă</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Netestată</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Inaccesibil</value>
+  </data>
 </root>
