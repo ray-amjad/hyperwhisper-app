@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Слов за месяц</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Слов за этот год</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Сэкономлено за неделю</value>
   </data>

@@ -2027,6 +2027,9 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Woorden deze maand</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Woorden dit jaar</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Deze week bespaard</value>
   </data>

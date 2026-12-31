@@ -2026,6 +2026,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Слів цього місяця</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Слів цього року</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Заощаджено цього тижня</value>
   </data>

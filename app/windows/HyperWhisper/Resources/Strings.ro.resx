@@ -2027,6 +2027,9 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Cuvinte luna aceasta</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Cuvinte în acest an</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Economisit săptămâna asta</value>
   </data>

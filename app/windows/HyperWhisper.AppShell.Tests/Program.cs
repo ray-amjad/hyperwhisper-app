@@ -28,6 +28,7 @@ LastPageTests.RunAll(Run);
 SmallWindowNamesTests.RunAll(Run);
 TextDirectionTests.RunAll(Run);
 StatusBarTests.RunAll(Run);
+HomeStatsTests.RunAll(Run);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

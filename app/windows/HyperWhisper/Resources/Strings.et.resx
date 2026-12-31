@@ -2027,6 +2027,9 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Sõnu sel kuul</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Sõnad sel aastal</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Sel nädalal säästetud</value>
   </data>

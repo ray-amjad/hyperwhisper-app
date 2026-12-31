@@ -2027,6 +2027,9 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Ord den här månaden</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Ord i år</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Sparat den här veckan</value>
   </data>

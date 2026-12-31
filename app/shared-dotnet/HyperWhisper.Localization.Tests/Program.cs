@@ -214,7 +214,8 @@ static void AllCatalogsLoad()
     // is doing), macOS's keys and translations.
     // 868 -> 871: `api.key.required`, `home.api.keys.missing.single` and `home.add.api.key` (Windows Home
     // warns when the selected mode has no key), macOS's keys and translations.
-    Equal(871, PortableLocalizer.BaseKeyCount, "base key count");
+    // 871 -> 872: `home.stats.wordsThisYear` is new (Windows Home), macOS's translations.
+    Equal(872, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

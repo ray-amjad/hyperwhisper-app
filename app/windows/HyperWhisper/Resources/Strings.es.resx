@@ -2007,6 +2007,9 @@ Puede volver a descargarlo más tarde.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Palabras este mes</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Palabras este año</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Ahorrado esta semana</value>
   </data>

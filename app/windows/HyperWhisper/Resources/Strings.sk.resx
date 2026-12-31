@@ -2027,6 +2027,9 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Slová tento mesiac</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Slová tento rok</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Ušetrené tento týždeň</value>
   </data>

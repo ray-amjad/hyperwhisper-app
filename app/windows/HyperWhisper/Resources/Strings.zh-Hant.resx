@@ -2026,6 +2026,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>本月字數</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年的字數</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>本週節省</value>
   </data>

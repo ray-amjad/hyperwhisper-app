@@ -2027,6 +2027,9 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Kata bulan ini</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Kata tahun ini</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Dihemat minggu ini</value>
   </data>

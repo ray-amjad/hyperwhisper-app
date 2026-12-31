@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>الكلمات هذا الشهر</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>الكلمات هذا العام</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>الوقت الموفَّر هذا الأسبوع</value>
   </data>

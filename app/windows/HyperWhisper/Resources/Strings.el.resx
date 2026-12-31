@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Λέξεις αυτόν τον μήνα</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Λέξεις φέτος</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Εξοικονόμηση αυτή την εβδομάδα</value>
   </data>

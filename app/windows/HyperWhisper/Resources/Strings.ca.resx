@@ -2027,6 +2027,9 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Paraules aquest mes</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Paraules enguany</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Temps estalviat aquesta setmana</value>
   </data>

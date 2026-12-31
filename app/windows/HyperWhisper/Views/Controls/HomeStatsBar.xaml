@@ -10,11 +10,13 @@
         <!-- A Grid, not a WrapPanel of fixed-width tiles (issue #570). Each tile used
              to be a hard-coded Width="132" sized for the English caption, so
              "Durchschnittliche Geschwindigkeit" and "Économisé cette semaine" were cut
-             off with an ellipsis while 57px of the card sat unused. Four star columns
+             off with an ellipsis while 57px of the card sat unused. Five star columns
              hand every tile an equal share of whatever the card really is, and the
              captions below wrap onto a second line rather than losing their tail. -->
         <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
@@ -40,7 +42,7 @@
                            TextWrapping="Wrap"/>
             </StackPanel>
 
-            <Border Grid.Column="1" Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
+            <Border Grid.Column="1" Width="1" Height="32" Margin="6,0,6,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
 
             <!-- Words this week -->
             <StackPanel Grid.Column="2"
@@ -57,7 +59,7 @@
                            TextWrapping="Wrap"/>
             </StackPanel>
 
-            <Border Grid.Column="3" Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
+            <Border Grid.Column="3" Width="1" Height="32" Margin="6,0,6,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
 
             <!-- Words this month -->
             <StackPanel Grid.Column="4"
@@ -74,10 +76,27 @@
                            TextWrapping="Wrap"/>
             </StackPanel>
 
-            <Border Grid.Column="5" Width="1" Height="32" Margin="8,0,8,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
+            <Border Grid.Column="5" Width="1" Height="32" Margin="6,0,6,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
+
+            <!-- Words this year -->
+            <StackPanel Grid.Column="6"
+                        Margin="0,0,0,10"
+                        VerticalAlignment="Center">
+                <TextBlock Text="{Binding WordsThisYear, Mode=OneWay}"
+                           FontSize="18" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{loc:Loc home.stats.wordsThisYear}"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Border Grid.Column="7" Width="1" Height="32" Margin="6,0,6,10" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}"/>
 
             <!-- Saved this week (with gear menu) -->
-            <StackPanel Grid.Column="6"
+            <StackPanel Grid.Column="8"
                         Margin="0,0,0,10"
                         VerticalAlignment="Center">
                 <TextBlock Text="{Binding SavedThisWeekDisplay, Mode=OneWay}"

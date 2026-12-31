@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>이번 달 단어 수</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>올해 단어 수</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>이번 주 절약한 시간</value>
   </data>

@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Речи овог месеца</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Речи ове године</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Уштеда ове недеље</value>
   </data>

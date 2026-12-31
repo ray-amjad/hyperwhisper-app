@@ -2026,6 +2026,9 @@ Bạn có thể tải lại sau.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Số từ trong tháng này</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Từ trong năm nay</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Thời gian tiết kiệm tuần này</value>
   </data>

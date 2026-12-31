@@ -100,7 +100,7 @@
 
             <!-- ============================================================ -->
             <!-- HOME STATS BAR                                                -->
-            <!-- Avg WPM / words this week / words this month / minutes saved -->
+            <!-- Speed / words this week, month and year / minutes saved       -->
             <!-- ============================================================ -->
             <controls:HomeStatsBar x:Name="StatsBar" Margin="0,0,0,16"
                                    HorizontalAlignment="Stretch"/>

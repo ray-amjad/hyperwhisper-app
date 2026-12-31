@@ -2027,6 +2027,9 @@ Możesz pobrać go ponownie później.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Słowa w tym miesiącu</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Słowa w tym roku</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Zaoszczędzono w tym tygodniu</value>
   </data>

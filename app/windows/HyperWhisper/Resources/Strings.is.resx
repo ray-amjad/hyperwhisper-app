@@ -2027,6 +2027,9 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Orð í þessum mánuði</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Orð þetta ár</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Sparað í vikunni</value>
   </data>

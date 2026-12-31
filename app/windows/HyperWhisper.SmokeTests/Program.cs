@@ -31769,7 +31769,7 @@ internal static class Program
     /// MainViewModel, whose constructor builds the audio stack and the tray icon.
     /// </summary>
     /// <summary>
-    /// Just the four binding paths HomeStatsBar reads. The real
+    /// Just the five binding paths HomeStatsBar reads. The real
     /// HomeStatsBarViewModel is only ever built from HomePage.Loaded, which the
     /// harness never raises, and the CAPTIONS - the half #570 is about - do not
     /// depend on the numbers at all.
@@ -31779,6 +31779,7 @@ internal static class Program
         public int AverageWpm { get; init; } = 142;
         public int WordsThisWeek { get; init; } = 12345;
         public int WordsThisMonth { get; init; } = 54321;
+        public int WordsThisYear { get; init; } = 987654;
         // Built the way HomeStatsBarViewModel builds it - Loc.S("home.stats.minutesValue", n) -
         // because this is the one tile VALUE the app localizes, and a hard-coded English
         // literal would measure the same six characters under all 40 catalogues.

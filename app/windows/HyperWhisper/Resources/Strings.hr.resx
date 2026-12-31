@@ -2027,6 +2027,9 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Riječi ovaj mjesec</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Riječi ove godine</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Ušteđeno ovaj tjedan</value>
   </data>

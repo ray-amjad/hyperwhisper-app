@@ -2027,6 +2027,9 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Bu ayki kelimeler</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Bu yılki kelimeler</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Bu hafta kazanılan</value>
   </data>

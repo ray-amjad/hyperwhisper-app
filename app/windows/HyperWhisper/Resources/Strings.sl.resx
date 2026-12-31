@@ -2027,6 +2027,9 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Besede ta mesec</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Besede letos</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Prihranjeno ta teden</value>
   </data>

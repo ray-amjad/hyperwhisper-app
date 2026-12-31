@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>จำนวนคำในเดือนนี้</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>คำในปีนี้</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>ประหยัดเวลาในสัปดาห์นี้</value>
   </data>

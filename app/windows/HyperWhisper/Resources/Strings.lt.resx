@@ -2027,6 +2027,9 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Žodžiai šį mėnesį</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Žodžiai šiais metais</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Sutaupyta šią savaitę</value>
   </data>

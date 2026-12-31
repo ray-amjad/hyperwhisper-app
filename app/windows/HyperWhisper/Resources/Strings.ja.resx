@@ -2007,6 +2007,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>今月の単語数</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年の単語数</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>今週の節約時間</value>
   </data>

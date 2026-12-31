@@ -2027,6 +2027,9 @@
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>इस महीने के शब्द</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>इस वर्ष के शब्द</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>इस हफ्ते बचाया गया समय</value>
   </data>
