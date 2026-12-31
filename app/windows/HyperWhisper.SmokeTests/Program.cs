@@ -4456,7 +4456,7 @@ internal static class Program
                     ["LastSelectedModel"] = "Windows-only model-file choice",
                     ["ModelLibraryLanguageFilter"] = "UI filter state",
                     ["UserChoseAlternateStorage"] = "storage prompt bookkeeping",
-                    ["AutoDeleteTimeUnit"] = "Windows-only: storage.autoDeleteDaysOld is the same time in days",
+                    ["AutoDeleteTimeUnit"] = "Windows-only: goes in platformExtensions.windows.settings",
                     ["AutoDeleteValue"] = "as above",
                     ["LastPage"] = "main window state",
                     ["AutoDeleteLastCleanupUtc"] = "auto-delete bookkeeping",

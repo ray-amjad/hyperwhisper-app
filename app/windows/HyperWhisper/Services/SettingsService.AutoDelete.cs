@@ -29,8 +29,8 @@ public partial class SettingsService
     }
 
     /// <summary>
-    /// The time a transcript is kept, in whole days: what a backup carries. A time in minutes
-    /// or hours is rounded up, so a restored backup never deletes sooner.
+    /// The time a transcript is kept, in whole days, for an older version of the app. A time in
+    /// minutes or hours is rounded up, so that version never deletes sooner.
     /// Default: 30 days. Setting it means days.
     /// </summary>
     public int AutoDeleteDaysOld

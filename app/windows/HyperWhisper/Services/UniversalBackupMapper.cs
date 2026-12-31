@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.Services.AppShell;
 using HyperWhisper.SharedCore;
 using uniffi.hyperwhisper_core;
 
@@ -511,6 +512,7 @@ public static class UniversalBackupMapper
 
         // Build Windows-specific settings
         var ptt = settings.PushToTalk;
+        var keptInDays = settings.AutoDeleteTimeUnit == PortableRetentionUnit.Days;
         var winSettings = new WindowsSettingsExtensions
         {
             MinimizeToTray = settings.MinimizeToTray,
@@ -518,6 +520,8 @@ public static class UniversalBackupMapper
             ThemeMode = (int)settings.ThemeMode,
             AutoDeleteEnabled = settings.AutoDeleteEnabled,
             AutoDeleteDaysOld = settings.AutoDeleteDaysOld,
+            AutoDeleteTimeUnit = keptInDays ? null : AutoDeletePlan.Stored(settings.AutoDeleteTimeUnit),
+            AutoDeleteValue = keptInDays ? null : settings.AutoDeleteValue,
             ParakeetEnabled = settings.ParakeetEnabled,
             UnloadIdleModels = settings.UnloadIdleModels,
             KeepMicrophoneWarm = settings.KeepMicrophoneWarm,
@@ -806,7 +810,8 @@ public static class UniversalBackupMapper
                 if (winSettings.HideFromClipboardHistory.HasValue) settings.HideFromClipboardHistory = winSettings.HideFromClipboardHistory.Value;
                 if (winSettings.ThemeMode.HasValue) settings.ThemeMode = (ThemeMode)winSettings.ThemeMode.Value;
                 if (winSettings.AutoDeleteEnabled.HasValue) settings.AutoDeleteEnabled = winSettings.AutoDeleteEnabled.Value;
-                if (winSettings.AutoDeleteDaysOld.HasValue) settings.AutoDeleteDaysOld = winSettings.AutoDeleteDaysOld.Value;
+                if (AutoDeletePlan.FromBackup(winSettings.AutoDeleteDaysOld, winSettings.AutoDeleteTimeUnit, winSettings.AutoDeleteValue) is { } kept)
+                    settings.SetAutoDeleteAfter(kept.Unit, kept.Value);
                 if (winSettings.ParakeetEnabled.HasValue) settings.ParakeetEnabled = winSettings.ParakeetEnabled.Value;
                 if (winSettings.UnloadIdleModels.HasValue) settings.UnloadIdleModels = winSettings.UnloadIdleModels.Value;
                 if (winSettings.KeepMicrophoneWarm.HasValue) settings.KeepMicrophoneWarm = winSettings.KeepMicrophoneWarm.Value;

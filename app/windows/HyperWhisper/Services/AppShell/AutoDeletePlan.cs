@@ -29,11 +29,22 @@ public static class AutoDeletePlan
         Math.Clamp(value, 1, MaximumDays * PerDay(unit));
 
     /// <summary>
-    /// The same time in whole days, rounded up. Backups and older versions only know days, and
-    /// neither may delete a recording sooner than the user asked for.
+    /// The same time in whole days, rounded up. Older versions and their backups only know days, and
+    /// may not delete a recording sooner than the user asked for.
     /// </summary>
     public static int WholeDays(PortableRetentionUnit unit, int value) =>
         (Clamp(unit, value) + PerDay(unit) - 1) / PerDay(unit);
+
+    /// <summary>
+    /// The time a backup asks for, or null when it has none. Its unit and value count only
+    /// together, and only for minutes and hours: an older backup has whole days alone.
+    /// </summary>
+    public static (PortableRetentionUnit Unit, int Value)? FromBackup(int? wholeDays, string? unit, int? value)
+    {
+        if (value is { } number && UnitFrom(unit) is var stored and not PortableRetentionUnit.Days)
+            return (stored, number);
+        return wholeDays is { } days ? (PortableRetentionUnit.Days, days) : null;
+    }
 
     /// <summary>The time between two checks.</summary>
     public static TimeSpan Interval(PortableRetentionUnit unit) => unit switch

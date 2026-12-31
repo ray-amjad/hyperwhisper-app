@@ -35,6 +35,17 @@ internal static class AutoDeletePlanTests
             Equal(30, AutoDeletePlan.WholeDays(PortableRetentionUnit.Days, 30), "30 days");
         });
 
+        run("a backup gives the time back in its own unit, and an older one in days", () =>
+        {
+            Equal((PortableRetentionUnit.Minutes, 30), AutoDeletePlan.FromBackup(1, "minutes", 30), "30 minutes");
+            Equal((PortableRetentionUnit.Hours, 30), AutoDeletePlan.FromBackup(2, "hours", 30), "30 hours");
+            Equal((PortableRetentionUnit.Days, 14), AutoDeletePlan.FromBackup(14, null, null), "14 days");
+            // Half a pair, or a unit from a later version, must not turn into a short time.
+            Equal((PortableRetentionUnit.Days, 2), AutoDeletePlan.FromBackup(2, "hours", null), "no value");
+            Equal((PortableRetentionUnit.Days, 2), AutoDeletePlan.FromBackup(2, "seconds", 5), "unknown unit");
+            Equal(null, AutoDeletePlan.FromBackup(null, null, null), "nothing");
+        });
+
         run("the app looks every minute for minutes, every 5 for hours and every hour for days", () =>
         {
             Equal(TimeSpan.FromMinutes(1), AutoDeletePlan.Interval(PortableRetentionUnit.Minutes), "minutes");

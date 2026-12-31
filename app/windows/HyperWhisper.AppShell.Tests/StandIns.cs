@@ -15,6 +15,8 @@ namespace HyperWhisper.Services
     {
         public static StorageService Instance { get; } = new();
 
+        public string? ValidationError => null;
+
         public string GetRecordingsFolder() =>
             Directory.CreateDirectory(Path.Combine(AppPaths.AppDataRoot, "recordings")).FullName;
     }

@@ -95,7 +95,14 @@ internal static class AppShellChecks
                 Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Minutes, AutoDeleteValue: 30, AutoDeleteDaysOld: 1 },
                     $"30 minutes read back as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}");
 
-                // A restored backup carries days and must replace the unit too.
+                // A backup gives the minutes back, not the day they round up to.
+                var backup = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                settings.AutoDeleteDaysOld = 90;
+                UniversalBackupMapper.ApplyWindowsPlatformSettings(backup, settings);
+                Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Minutes, AutoDeleteValue: 30 },
+                    $"30 minutes came back from the backup as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}");
+
+                // Days, as an older backup has them, must replace the unit too.
                 settings.AutoDeleteDaysOld = 14;
                 Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Days, AutoDeleteValue: 14 },
                     $"14 days read back as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}");
