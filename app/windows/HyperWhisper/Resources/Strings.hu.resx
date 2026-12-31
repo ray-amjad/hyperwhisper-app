@@ -1236,6 +1236,15 @@ Később újra letöltheti.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>nap</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Perc</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Óra</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Nap</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Törlés most</value>
   </data>
@@ -1244,6 +1253,12 @@ Később újra letöltheti.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Legutóbbi tisztítás: {0} – {1} felvétel törölve</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Következő ellenőrzés: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Következő ellenőrzés: most</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Még nem történt tisztítás</value>

@@ -1330,6 +1330,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>天</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>天</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>立即删除</value>
   </data>
@@ -1338,6 +1347,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>上次清理: {0} - 已删除 {1} 个录音</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>下次检查：{0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>下次检查：现在</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>尚未运行清理</value>

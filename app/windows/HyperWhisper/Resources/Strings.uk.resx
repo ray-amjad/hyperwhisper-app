@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>дн.</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Хвилин</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Годин</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Днів</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Видалити зараз</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Останнє очищення: {0} — видалено записів: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Наступна перевірка: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Наступна перевірка: зараз</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Очищення ще не виконували</value>

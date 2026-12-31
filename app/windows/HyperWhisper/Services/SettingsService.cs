@@ -158,7 +158,11 @@ public partial class SettingsService
 
         // Auto-delete settings
         public bool? AutoDeleteEnabled { get; set; }
+        // Always the time in whole days, so an older version keeps to it.
         public int? AutoDeleteDaysOld { get; set; }
+        // "minutes" or "hours" with its number. Null means days, in AutoDeleteDaysOld.
+        public string? AutoDeleteTimeUnit { get; set; }
+        public int? AutoDeleteValue { get; set; }
 
         // Auto-delete RESULT, not a preference: when the last cleanup sweep finished
         // and how many transcripts it removed. Persisted because the Storage page's

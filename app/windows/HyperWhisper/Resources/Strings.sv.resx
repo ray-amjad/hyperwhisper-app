@@ -1236,6 +1236,15 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dagar</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuter</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Timmar</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dagar</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Radera nu</value>
   </data>
@@ -1244,6 +1253,12 @@ Du kan ladda ner modellen igen senare.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Senaste rensning: {0} – raderade inspelningar: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Nästa kontroll: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Nästa kontroll: nu</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Ingen rensning har gjorts än</value>

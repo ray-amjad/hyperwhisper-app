@@ -6,18 +6,22 @@
 using System.Drawing;
 using System.Windows.Forms;
 using HyperWhisper.Localization;
+using HyperWhisper.Services;
 using HyperWhisper.Services.AppShell;
+using HyperWhisper.SharedCore;
 using HyperWhisper.Utilities;
+using HyperWhisper.Views.Pages.Settings;
 using HyperWhisper.Views.Windows;
 
 namespace HyperWhisper.SmokeTests;
 
 internal static class AppShellChecks
 {
-    public static void RunAll(Action<string, Action> run)
+    public static void RunAll(Action<string, Action> run, Func<System.Windows.Application> ensureApplication)
     {
         RunMenuChecks(run);
         RunLayoutChecks(run);
+        RunAutoDeleteChecks(run, ensureApplication);
 
         run("tray: the icon is red while recording and the app's own icon again afterwards", () =>
         {
@@ -66,6 +70,40 @@ internal static class AppShellChecks
             RightToLeftLayout.Turn(window.Content);
             Assert(content.FlowDirection == System.Windows.FlowDirection.RightToLeft, "the content was not turned");
             Assert(window.FlowDirection == System.Windows.FlowDirection.LeftToRight, "the window was turned");
+        });
+    }
+
+    private static void RunAutoDeleteChecks(Action<string, Action> run, Func<System.Windows.Application> ensureApplication)
+    {
+        run("auto-delete: minutes, hours and days are stored, and a backup gets whole days", () =>
+        {
+            ensureApplication();
+            var settings = SettingsService.Instance;
+            var (unit, value) = (settings.AutoDeleteTimeUnit, settings.AutoDeleteValue);
+            try
+            {
+                settings.SetAutoDeleteAfter(PortableRetentionUnit.Hours, 30);
+                Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Hours, AutoDeleteValue: 30, AutoDeleteDaysOld: 2 },
+                    $"30 hours read back as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}, {settings.AutoDeleteDaysOld} days");
+
+                var page = new StorageSettingsPage();
+                page.LoadAutoDeleteTime();
+                Assert(page.AutoDeleteValueTextBox.Text == "30" && page.AutoDeleteUnitComboBox.SelectedIndex == 1,
+                    $"the page shows '{page.AutoDeleteValueTextBox.Text}' and row {page.AutoDeleteUnitComboBox.SelectedIndex}");
+
+                page.AutoDeleteUnitComboBox.SelectedIndex = 0;
+                Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Minutes, AutoDeleteValue: 30, AutoDeleteDaysOld: 1 },
+                    $"30 minutes read back as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}");
+
+                // A restored backup carries days and must replace the unit too.
+                settings.AutoDeleteDaysOld = 14;
+                Assert(settings is { AutoDeleteTimeUnit: PortableRetentionUnit.Days, AutoDeleteValue: 14 },
+                    $"14 days read back as {settings.AutoDeleteValue} {settings.AutoDeleteTimeUnit}");
+            }
+            finally
+            {
+                settings.SetAutoDeleteAfter(unit, value);
+            }
         });
     }
 

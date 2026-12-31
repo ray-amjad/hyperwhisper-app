@@ -1236,6 +1236,15 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dienas</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minūtes</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Stundas</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dienas</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Dzēst tagad</value>
   </data>
@@ -1244,6 +1253,12 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Pēdējā tīrīšana: {0} — izdzēsto ierakstu skaits: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Nākamā pārbaude: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Nākamā pārbaude: tagad</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Tīrīšana vēl nav veikta</value>

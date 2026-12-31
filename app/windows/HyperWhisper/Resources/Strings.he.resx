@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>ימים</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>דקות</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>שעות</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>ימים</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>מחק עכשיו</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>ניקוי אחרון: {0} — נמחקו {1} הקלטות</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>הבדיקה הבאה: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>הבדיקה הבאה: עכשיו</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>עדיין לא בוצע ניקוי</value>

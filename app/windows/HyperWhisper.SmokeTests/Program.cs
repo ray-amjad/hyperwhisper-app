@@ -4456,6 +4456,9 @@ internal static class Program
                     ["LastSelectedModel"] = "Windows-only model-file choice",
                     ["ModelLibraryLanguageFilter"] = "UI filter state",
                     ["UserChoseAlternateStorage"] = "storage prompt bookkeeping",
+                    ["AutoDeleteTimeUnit"] = "Windows-only: storage.autoDeleteDaysOld is the same time in days",
+                    ["AutoDeleteValue"] = "as above",
+                    ["LastPage"] = "main window state",
                     ["AutoDeleteLastCleanupUtc"] = "auto-delete bookkeeping",
                     ["AutoDeleteLastCleanupDeleted"] = "auto-delete bookkeeping",
                     ["RecordingOverlayXRatio"] = "screen-local window position",
@@ -28559,7 +28562,7 @@ internal static class Program
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
-            AppShellChecks.RunAll(Run);
+            AppShellChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
             VideoAndLosslessImportChecks.RunAll(Run);

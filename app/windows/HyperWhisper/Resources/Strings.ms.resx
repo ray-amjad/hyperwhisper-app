@@ -1236,6 +1236,15 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>hari</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minit</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Jam</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Hari</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Padam Sekarang</value>
   </data>
@@ -1244,6 +1253,12 @@ Anda boleh memuat turunnya semula kemudian.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Pembersihan terakhir: {0} - {1} rakaman dipadam</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Semakan seterusnya: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Semakan seterusnya: sekarang</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Belum ada pembersihan dijalankan</value>

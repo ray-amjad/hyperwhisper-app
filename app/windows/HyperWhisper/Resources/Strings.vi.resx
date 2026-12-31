@@ -1236,6 +1236,15 @@ Bạn có thể tải lại sau.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>ngày</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Phút</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Giờ</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Ngày</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Xóa ngay</value>
   </data>
@@ -1244,6 +1253,12 @@ Bạn có thể tải lại sau.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Lần dọn dẹp gần nhất: {0} - Đã xóa {1} bản ghi âm</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Lần kiểm tra tiếp theo: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Lần kiểm tra tiếp theo: ngay bây giờ</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Chưa từng dọn dẹp</value>

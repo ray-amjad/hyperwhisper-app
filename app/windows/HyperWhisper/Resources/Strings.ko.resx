@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>일</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>분</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>시간</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>일</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>지금 삭제</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>마지막 정리: {0} - 녹음 {1}개 삭제됨</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>다음 확인: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>다음 확인: 지금</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>아직 정리가 실행되지 않았습니다</value>

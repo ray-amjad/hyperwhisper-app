@@ -1236,6 +1236,15 @@ Později jej můžete znovu stáhnout.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dní</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuty</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hodiny</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dny</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Smazat nyní</value>
   </data>
@@ -1244,6 +1253,12 @@ Později jej můžete znovu stáhnout.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Poslední čištění: {0} – smazané nahrávky: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Další kontrola: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Další kontrola: nyní</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Čištění zatím neproběhlo</value>

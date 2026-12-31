@@ -1236,6 +1236,15 @@ Du kan laste den ned igjen senere.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dager</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutter</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Timer</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dager</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Slett nå</value>
   </data>
@@ -1244,6 +1253,12 @@ Du kan laste den ned igjen senere.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Siste opprydding: {0} – slettet {1} opptak</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Neste kontroll: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Neste kontroll: nå</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Ingen opprydding utført ennå</value>

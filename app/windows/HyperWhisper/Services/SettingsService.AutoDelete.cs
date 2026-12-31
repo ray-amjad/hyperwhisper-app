@@ -2,6 +2,8 @@
 // Stores user preferences for automatic cleanup of old transcripts.
 
 using System;
+using HyperWhisper.Services.AppShell;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Services;
 
@@ -27,24 +29,37 @@ public partial class SettingsService
     }
 
     /// <summary>
-    /// Automatically delete transcripts older than this many days.
-    /// Default: 30 days
-    /// Range: 1-365 days
+    /// The time a transcript is kept, in whole days: what a backup carries. A time in minutes
+    /// or hours is rounded up, so a restored backup never deletes sooner.
+    /// Default: 30 days. Setting it means days.
     /// </summary>
     public int AutoDeleteDaysOld
     {
         get => _settings.AutoDeleteDaysOld ?? 30;
-        set
-        {
-            var clampedValue = Math.Max(1, Math.Min(365, value));
-            if ((_settings.AutoDeleteDaysOld ?? 30) != clampedValue)
-            {
-                _settings.AutoDeleteDaysOld = clampedValue;
-                Save();
-                LoggingService.Debug($"SettingsService: AutoDeleteDaysOld set to: {clampedValue}");
-                NotifySettingsChanged();
-            }
-        }
+        set => SetAutoDeleteAfter(PortableRetentionUnit.Days, value);
+    }
+
+    /// <summary>Minutes, hours or days. Default: days.</summary>
+    public PortableRetentionUnit AutoDeleteTimeUnit =>
+        _settings.AutoDeleteValue is null ? PortableRetentionUnit.Days : AutoDeletePlan.UnitFrom(_settings.AutoDeleteTimeUnit);
+
+    /// <summary>Transcripts older than this many <see cref="AutoDeleteTimeUnit"/> are deleted.</summary>
+    public int AutoDeleteValue =>
+        AutoDeleteTimeUnit == PortableRetentionUnit.Days ? AutoDeleteDaysOld : _settings.AutoDeleteValue ?? 30;
+
+    /// <summary>Sets the unit and the number in one save. The number is held between 1 and a year.</summary>
+    public void SetAutoDeleteAfter(PortableRetentionUnit unit, int value)
+    {
+        value = AutoDeletePlan.Clamp(unit, value);
+        if (unit == AutoDeleteTimeUnit && value == AutoDeleteValue) return;
+
+        var inDays = unit == PortableRetentionUnit.Days;
+        _settings.AutoDeleteDaysOld = AutoDeletePlan.WholeDays(unit, value);
+        _settings.AutoDeleteTimeUnit = inDays ? null : AutoDeletePlan.Stored(unit);
+        _settings.AutoDeleteValue = inDays ? null : value;
+        Save();
+        LoggingService.Debug($"SettingsService: auto-delete after {value} {AutoDeletePlan.Stored(unit)}");
+        NotifySettingsChanged();
     }
 
     /// <summary>

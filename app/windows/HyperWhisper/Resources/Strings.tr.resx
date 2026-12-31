@@ -1236,6 +1236,15 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>gün</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Dakikalar</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Saatler</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Günler</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Şimdi Sil</value>
   </data>
@@ -1244,6 +1253,12 @@ Daha sonra yeniden indirebilirsiniz.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Son temizleme: {0} - {1} kayıt silindi</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Sonraki kontrol: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Sonraki kontrol: şimdi</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Henüz temizleme yapılmadı</value>

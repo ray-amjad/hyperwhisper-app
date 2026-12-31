@@ -1236,6 +1236,15 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dies</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuts</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hores</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dies</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Eliminar ara</value>
   </data>
@@ -1244,6 +1253,12 @@ El podreu tornar a descarregar més endavant.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Última neteja: {0} - gravacions eliminades: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Propera comprovació: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Propera comprovació: ara</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Encara no s'ha fet cap neteja</value>

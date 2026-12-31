@@ -267,7 +267,8 @@ public class HistoryService
 
     /// <summary>
     /// Get transcripts older than the specified cutoff date.
-    /// Used by AutoDeleteService to find transcripts eligible for deletion.
+    /// Used by AutoDeleteService to find transcripts eligible for deletion. Never one that is
+    /// still being transcribed: with a limit in minutes, a long file could pass it meanwhile.
     /// </summary>
     public List<Transcript> GetTranscriptsOlderThan(DateTime cutoffDate)
     {
@@ -277,12 +278,13 @@ public class HistoryService
             {
                 using var context = new HyperWhisperDbContext();
                 var rows = context.Transcripts
-                    .Where(t => t.Date < cutoffDate)
+                    .Where(t => t.Date < cutoffDate && t.Status != TranscriptStatus.Processing)
                     .OrderBy(t => t.Date)  // Oldest first
                     .ToList();
 
                 // A pending row (#1589) past the cutoff is swept too; DeleteTranscripts drops it.
-                var pending = PendingRowsNotInDatabase(context, t => t.Date < cutoffDate);
+                var pending = PendingRowsNotInDatabase(context,
+                    t => t.Date < cutoffDate && t.Status != TranscriptStatus.Processing);
                 return pending.Count == 0 ? rows : rows.Concat(pending).OrderBy(t => t.Date).ToList();
             }
             catch (Exception ex)

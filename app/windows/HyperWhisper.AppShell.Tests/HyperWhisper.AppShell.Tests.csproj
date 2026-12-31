@@ -12,6 +12,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The app's EF Core version. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.19" />
+    <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.Platform.Abstractions\HyperWhisper.Platform.Abstractions.csproj" />
+    <!-- Only for the names of the units: nothing here calls the core library. -->
+    <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.SharedCore\HyperWhisper.SharedCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\HyperWhisper\Data\HyperWhisperDbContext.cs" Link="App\HyperWhisperDbContext.cs" />
+    <Compile Include="..\HyperWhisper\Data\Entities\*.cs" Link="App\%(Filename)%(Extension)" />
+    <Compile Include="..\HyperWhisper\Models\Result.cs" Link="App\Result.cs" />
+    <Compile Include="..\HyperWhisper\Services\AppPaths.cs" Link="App\AppPaths.cs" />
+    <Compile Include="..\HyperWhisper\Services\HistoryService.cs" Link="App\HistoryService.cs" />
+    <Compile Include="..\HyperWhisper\Services\PendingHistoryStore.cs" Link="App\PendingHistoryStore.cs" />
+    <Compile Include="..\HyperWhisper\Services\AppShell\AutoDeletePlan.cs;..\HyperWhisper\Services\AppShell\Countdown.cs" Link="App\%(Filename)%(Extension)" />
     <Compile Include="..\HyperWhisper\Services\AppShell\LastPage.cs" Link="App\LastPage.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\MissingKeyNotice.cs" Link="App\MissingKeyNotice.cs" />
     <Compile Include="..\HyperWhisper\Services\AppShell\TextDirection.cs" Link="App\TextDirection.cs" />

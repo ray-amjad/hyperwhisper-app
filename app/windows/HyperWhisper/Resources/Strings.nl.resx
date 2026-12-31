@@ -1236,6 +1236,15 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dagen</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuten</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Uren</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dagen</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Nu verwijderen</value>
   </data>
@@ -1244,6 +1253,12 @@ Je kunt het later opnieuw downloaden.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Laatste opruiming: {0} - {1} opname(n) verwijderd</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Volgende controle: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Volgende controle: nu</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Er is nog niet opgeruimd</value>

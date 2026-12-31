@@ -1236,6 +1236,15 @@ Sie können es später erneut herunterladen.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>Tage</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuten</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Std</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Tage</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Jetzt löschen</value>
   </data>
@@ -1244,6 +1253,12 @@ Sie können es später erneut herunterladen.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Letzte Bereinigung: {0} - {1} Aufnahme(n) gelöscht</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Nächste Prüfung: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Nächste Prüfung: jetzt</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Es wurde noch keine Bereinigung ausgeführt</value>

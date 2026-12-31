@@ -1236,6 +1236,15 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dagar</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Mínútur</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Klukkustundir</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dagar</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Eyða núna</value>
   </data>
@@ -1244,6 +1253,12 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Síðast hreinsað: {0} - upptökum eytt: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Næsta athugun: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Næsta athugun: núna</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Engin hreinsun hefur farið fram ennþá</value>

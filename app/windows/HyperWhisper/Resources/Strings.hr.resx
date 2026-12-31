@@ -1236,6 +1236,15 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dana</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuta</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Sati</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dana</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Izbriši sada</value>
   </data>
@@ -1244,6 +1253,12 @@ Kasnije ga možete ponovno preuzeti.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Posljednje čišćenje: {0} – izbrisano snimki: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Sljedeća provjera: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Sljedeća provjera: sada</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Čišćenje još nije pokrenuto</value>

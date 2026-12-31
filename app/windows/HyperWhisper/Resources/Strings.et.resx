@@ -1236,6 +1236,15 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>päeva</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutit</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Tundi</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Päeva</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Kustuta kohe</value>
   </data>
@@ -1244,6 +1253,12 @@ Saad selle hiljem uuesti alla laadida.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Viimane puhastus: {0} – kustutatud salvestusi: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Järgmine kontroll: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Järgmine kontroll: kohe</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Puhastamist pole veel tehtud</value>

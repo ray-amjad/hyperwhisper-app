@@ -1236,6 +1236,15 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>zile</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minute</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Ore</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Zile</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Ștergeți acum</value>
   </data>
@@ -1244,6 +1253,12 @@ Trebuie să existe cel puțin un mod.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Ultima curățare: {0} – înregistrări șterse: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Următoarea verificare: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Următoarea verificare: acum</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Nu s-a efectuat încă nicio curățare</value>
