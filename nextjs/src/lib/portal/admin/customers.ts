@@ -20,6 +20,7 @@ import {
   grantCreditLot,
   refundCreditGrant,
   revokeAccountKey,
+  type RevokeAccountKeyResult,
   getAccountKeysWithCreditsForUserIds,
   getStripeCustomerIdsForUserIds,
   getUserById,
@@ -390,7 +391,7 @@ export async function updateEmail(
 /**
  * Grant a license key to a user by email.
  * Creates the user if they don't exist, generates a license key,
- * grants initial credits, and emails the key.
+ * grants initial credits, and reports whether the key email was sent.
  */
 export const grantInput = z.object({ email: z.string().email() });
 export async function grant(ctx: Caller, input: z.output<typeof grantInput>) {
@@ -460,16 +461,26 @@ export async function grant(ctx: Caller, input: z.output<typeof grantInput>) {
     });
     log.creditsGranted = 5000;
 
-    // Send the license key email
-    await emailService.sendLicenseKey({
-      customerName: name,
-      customerEmail: email,
-      licenseKey: key,
-      productName: "HyperWhisper",
-      supportEmail: "hi@support.hyperwhisper.com",
-    });
+    // The grant is complete. A failed send must not invite a second grant.
+    let emailSent = false;
 
-    return { email, licenseKey: key };
+    try {
+      const result = await emailService.sendLicenseKey({
+        customerName: name,
+        customerEmail: email,
+        licenseKey: key,
+        productName: "HyperWhisper",
+        supportEmail: "hi@support.hyperwhisper.com",
+      });
+
+      emailSent = result.success;
+      if (!emailSent) log.emailErrorClass = "EmailSendError";
+    } catch (error) {
+      log.emailErrorClass =
+        error instanceof Error ? error.constructor.name : "Unknown";
+    }
+
+    return { email, licenseKey: key, emailSent };
   });
 }
 
@@ -615,38 +626,25 @@ export async function refund(ctx: Caller, input: z.output<typeof refundInput>) {
     // refund and the revoke above stand whatever the cloud answers; an
     // unconfirmed purge is recorded on this mutation's log line (never
     // the key) and the cached verdict expires on its own.
-    let revoked = false;
+    let revocation: RevokeAccountKeyResult = { revoked: false };
 
     if (revokeLicense) {
-      ({ revoked } = await revokeAccountKey(licenseKeyId, license.userId, {
+      revocation = await revokeAccountKey(licenseKeyId, license.userId, {
         actingUserId: ctx.user.id,
-      }));
+      });
     }
-    log.revoked = revoked;
+    log.revoked = revocation.revoked;
 
-    if (revoked) {
-      // Purge the string the row holds NOW, not the one read before the
-      // refund: the owner can rotate a `granted` key while the refund is
-      // in flight, and the revoke is by row id. A revoked row can no
-      // longer be rotated, so this re-read names the string just revoked.
-      // A failed re-read must not fail the committed refund: fall back to
-      // the string read before it. That string may not be the one revoked
-      // (a rotation may have replaced it), so the purge is then never
-      // reported as confirmed, whatever the cloud answers.
-      const revokedRow = await findAccountById(licenseKeyId).catch(() => null);
-      const keyReread = Boolean(revokedRow);
-      const purge = await purgeCloudLicenseCache(
-        revokedRow?.key ?? license.key,
-      );
+    if (revocation.revoked) {
+      // The owner may have rotated the key while the refund was in flight.
+      const purge = await purgeCloudLicenseCache(revocation.revokedKey);
 
-      log.cloudPurgeKeyReread = keyReread;
-      log.cloudPurge =
-        keyReread && cloudPurgeConfirmed(purge) ? "confirmed" : "unconfirmed";
+      log.cloudPurge = cloudPurgeConfirmed(purge) ? "confirmed" : "unconfirmed";
       log.cloudPurged = purge.purged;
       log.cloudPurgeFailed = purge.failed;
       log.cloudPurgeSkipped = purge.skipped;
     }
 
-    return { success: true, revoked };
+    return { success: true, revoked: revocation.revoked };
   });
 }
