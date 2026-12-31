@@ -102,6 +102,15 @@ public partial class MainWindow : Window
                 _recordingOverlay?.ShowCopied();
             }
         });
+        _viewModel.ShowRetryRequested += (s, e) => Dispatcher.Invoke(() =>
+        {
+            if (SettingsService.Instance.ShowRecordingWindow)
+            {
+                _recordingOverlay?.ShowRetry();
+            }
+        });
+        _viewModel.PickRetryModeRequested += (s, modes) => Dispatcher.Invoke(() =>
+            _recordingOverlay?.PickRetryMode(modes, mode => _ = _viewModel.RetryPendingRecordingAsync(mode)));
         _viewModel.ShowStatusRequested += (s, msg) => Dispatcher.Invoke(() =>
         {
             if (SettingsService.Instance.ShowRecordingWindow)
@@ -386,6 +395,17 @@ public partial class MainWindow : Window
         // ESCAPE KEY: Trigger cancel flow (may show confirmation if > 15s)
         _recordingOverlay.EscapePressed += async (s, e) =>
             await _viewModel.HandleCancelRequestCommand.ExecuteAsync(null);
+
+        // COPY / CLOSE: the bar stays while its text was not pasted
+        _recordingOverlay.CopyRequested += (s, e) =>
+        {
+            if (_viewModel.CopyUndeliveredText()) _recordingOverlay.ConfirmCopied();
+        };
+        _recordingOverlay.CloseRequested += (s, e) => _viewModel.CloseUndeliveredText();
+
+        // RETRY / CLOSE: the recording could not be read
+        _recordingOverlay.RetryRequested += async (s, e) => await _viewModel.RetryPendingRecordingAsync();
+        _recordingOverlay.CloseRetryRequested += (s, e) => _viewModel.ClosePendingRetry();
 
         // CANCEL CONFIRMED: User clicked Yes or pressed Enter on confirmation
         _recordingOverlay.CancelConfirmed += async (s, e) =>

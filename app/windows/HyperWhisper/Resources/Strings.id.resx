@@ -2783,4 +2783,25 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mulai</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkripsi cloud memerlukan koneksi internet. Silakan periksa pengaturan jaringan Anda atau pilih mode transkripsi lokal.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>File audio tidak dapat dibaca setelah merekam.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Siap untuk mencoba lagi – klik untuk metranskripsi</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Mode telah dihapus</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Coba lagi gagal: File audio tidak ditemukan</value>
+  </data>
 </root>

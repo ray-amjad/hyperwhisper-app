@@ -58,7 +58,7 @@ Assert-Match `
 
 Assert-Match `
     -Content $MacStop `
-    -Pattern "guard !isStopInProgress else.*?Stop recording ignored because another stop is already in progress.*?return.*?isStopInProgress = true.*?defer \{ isStopInProgress = false \}" `
+    -Pattern "guard !isStopInProgress else.*?Stop recording ignored because another stop is already in progress.*?return.*?stopState = \.inProgress\s+defer \{ stopState = \.idle \}" `
     -Message "macOS stop handler must acquire the stop latch at entry so queued manual and timer stops cannot double-finalize."
 
 Assert-Match `
@@ -71,25 +71,30 @@ Assert-Match `
     -Pattern "private void CheckRecordingDurationLimit\(RecordingDurationGuard guard, TimeSpan elapsed\).*?!guard\.TryTrip\(elapsed, _durationGuard\).*?recording_duration_limit_reached.*?DispatchToUi\(\(\) => _ = AutoStopRecordingAfterDurationLimitAsync\(guard\)\)" `
     -Message "Windows batch duration guard must be one-shot and dispatch normal auto-stop."
 
-# The cap is a setting: 20 minutes (the default) or 1 hour (the ceiling), and a
-# backup can restore any value up to the ceiling. These assertions are what stop a
+# The cap is a setting: 20 minutes (the default), 1 hour, 2 hours (the ceiling) or
+# Off. A backup can restore any value up to the ceiling but never Off. These assertions are what stop a
 # shared .hwbackup.json from weakening the guard: the guard clamps what it is built
 # from, the setting clamps every read and write, and the shared core clamps the
 # import path for all three heads.
 Assert-Match `
     -Content $WindowsLimit `
-    -Pattern "DefaultSeconds = 20 \* 60;.*?CeilingSeconds = 60 \* 60;" `
-    -Message "Windows must keep the 20-minute default and the 1-hour ceiling."
+    -Pattern "DefaultSeconds = 20 \* 60;.*?CeilingSeconds = 120 \* 60;.*?Off = 0;" `
+    -Message "Windows must keep the 20-minute default, the 2-hour ceiling and Off as 0."
 
 Assert-Match `
     -Content $WindowsLimit `
-    -Pattern "public static int Clamp\(int seconds\) =>\s*seconds < 1 \? DefaultSeconds : Math\.Min\(seconds, CeilingSeconds\);" `
-    -Message "An unusable cap must become the 20-minute default and a too-long one the 1-hour ceiling."
+    -Pattern "public static int Clamp\(int seconds\) =>\s*seconds < 0 \? DefaultSeconds : Math\.Min\(seconds, CeilingSeconds\);" `
+    -Message "An unusable cap must become the 20-minute default and a too-long one the 2-hour ceiling."
 
 Assert-Match `
     -Content $WindowsLimit `
     -Pattern "public RecordingDurationGuard\(int configuredSeconds\).*?LimitSeconds = RecordingDurationLimit\.Clamp\(configuredSeconds\).*?Interlocked\.Exchange\(ref _tripped, 1\) == 0" `
     -Message "The guard must clamp the cap it runs under and trip only once."
+
+Assert-Match `
+    -Content $WindowsLimit `
+    -Pattern "TryTrip\(TimeSpan elapsed, RecordingDurationGuard\? current\) =>\s*LimitSeconds != RecordingDurationLimit\.Off &&" `
+    -Message "Only Off may keep the guard from stopping a recording."
 
 Assert-Match `
     -Content $WindowsSettings `
@@ -98,8 +103,8 @@ Assert-Match `
 
 Assert-Match `
     -Content $RustMapping `
-    -Pattern "WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 60 \* 60" `
-    -Message "The shared core must clamp an imported maxRecordingDuration to the same 1-hour ceiling."
+    -Pattern "WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 120 \* 60;.*?Some\(secs\) if secs <= 0 => \{\s*flat\.remove\(" `
+    -Message "The shared core must clamp an imported maxRecordingDuration to the same 2-hour ceiling and drop an imported Off."
 
 Assert-Match `
     -Content $WindowsViewModel `

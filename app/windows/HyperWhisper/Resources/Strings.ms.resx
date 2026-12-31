@@ -2783,4 +2783,25 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Batalkan dan Mula</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Mati</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Transkripsi awan memerlukan sambungan internet. Sila periksa tetapan rangkaian anda atau pilih mod transkripsi tempatan.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Fail audio tidak dapat dibaca selepas rakaman.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Bersedia untuk cuba semula – klik untuk mentranskrip</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Mod telah dipadam</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Cuba semula gagal: Fail audio tidak dijumpai</value>
+  </data>
 </root>

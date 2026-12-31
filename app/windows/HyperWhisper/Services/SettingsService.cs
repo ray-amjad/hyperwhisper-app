@@ -202,7 +202,7 @@ public partial class SettingsService
         public int? TypingSpeedWPM { get; set; }
 
         // Recording safety cap, in SECONDS. Read through
-        // MaxRecordingDurationSeconds, which clamps it to (0, 1 hour]. The name
+        // MaxRecordingDurationSeconds, which clamps it to 2 hours; 0 is Off. The name
         // has no unit suffix because it is also the universal backup key
         // (advanced.maxRecordingDuration) and the WINDOWS_ADVANCED_PAIRS native
         // name; the property is where the unit is stated.
@@ -334,14 +334,13 @@ public partial class SettingsService
 
     /// <summary>
     /// How long one live recording may run, in SECONDS, before it is stopped and
-    /// transcribed. Default 20 minutes, never more than 1 hour, never off
+    /// transcribed. Default 20 minutes, at most 2 hours, or 0 for no limit
     /// (<see cref="RecordingDurationLimit"/>). Settings -> Storage -> "Max recording
     /// duration"; read once per recording, by <c>MainViewModel.StartRecordingAsync</c>.
     /// </summary>
     /// <remarks>
-    /// Both the getter and the setter CLAMP, so a restored backup or a hand-edited
-    /// settings.json cannot loosen or disable the runaway guard. The shared core applies
-    /// the same ceiling on the import path (<c>universal_to_windows_settings</c>), where it
+    /// Both the getter and the setter CLAMP. Only the picker turns the guard off: the shared
+    /// core applies the same ceiling on the import path (<c>universal_to_windows_settings</c>), where it
     /// additionally reads macOS's <c>0</c> ("no limit") and <c>300</c> (its old
     /// never-exposed default) as "unset" so neither silently rewrites the cap.
     /// </remarks>

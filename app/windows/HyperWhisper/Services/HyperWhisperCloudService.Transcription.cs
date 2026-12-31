@@ -86,7 +86,8 @@ public partial class HyperWhisperCloudService
         string? cloudTranscriptionModel,
         string? cloudTranscriptionDomain,
         CancellationToken cancellationToken,
-        Guid? recordingId = null)
+        Guid? recordingId = null,
+        Action<string>? languageDetected = null)
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
@@ -289,6 +290,10 @@ public partial class HyperWhisperCloudService
             AttemptSource: TranscriptionAttemptSource.CloudInstrumented,
             AttemptElapsedMs: totalSw.Elapsed.TotalMilliseconds,
             RawResultLength: transcript.@text.Length);
+
+        // Per call, not a property: this instance serves overlapping transcriptions.
+        if (DetectedLanguage.FromResponseBody(response.@body) is { } detected)
+            languageDetected?.Invoke(detected);
 
         LoggingService.Info("========== HYPERWHISPER CLOUD COMPLETE ==========");
         LoggingService.Info($"  Characters: {transcript.@text.Length}");

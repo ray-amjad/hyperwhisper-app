@@ -2783,4 +2783,25 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Peru ja aloita</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Pois päältä</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} tuntia</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Pilvitranskriptio vaatii internet-yhteyden. Tarkista verkkoasetuksesi tai valitse paikallinen transkriptiotila.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Äänitiedostoa ei voitu lukea nauhoituksen jälkeen.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Valmis uudelleenyritykseen – napsauta transkriboidaksesi</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Tila poistettiin</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Uudelleenyritys epäonnistui: Äänitiedostoa ei löydy</value>
+  </data>
 </root>

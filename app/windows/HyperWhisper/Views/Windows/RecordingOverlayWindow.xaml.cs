@@ -11,6 +11,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.Platform;
 using HyperWhisper.Utilities;
 using HyperWhisper.ViewModels;
 
@@ -59,6 +60,7 @@ public partial class RecordingOverlayWindow : Window
 
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_NOACTIVATE = 0x08000000;
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
 
     // ========================================================================
     // WAVEFORM PARAMETERS
@@ -113,6 +115,20 @@ public partial class RecordingOverlayWindow : Window
     /// </summary>
     public event EventHandler? CancelDismissed;
 
+    /// <summary>Copy was clicked: put the text that was not pasted on the clipboard again.</summary>
+    public event EventHandler? CopyRequested;
+
+    /// <summary>Close was clicked on a bar that stays.</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>Retry was clicked for a recording that could not be read.</summary>
+    public event EventHandler? RetryRequested;
+
+    /// <summary>Close was clicked instead of Retry.</summary>
+    public event EventHandler? CloseRetryRequested;
+
+    private System.Windows.Controls.ContextMenu? _retryModeMenu;
+
     /// <summary>
     /// Tracks whether the cancel confirmation UI is currently visible.
     /// Used for keyboard event routing.
@@ -123,11 +139,17 @@ public partial class RecordingOverlayWindow : Window
     // hide below supersedes it, so a pending hide never hides what came after it.
     private readonly DeferredOverlayHide _deferredHide = new();
 
+    // Takes the bar along to another virtual desktop while it shows.
+    private readonly VirtualDesktopFollower _desktopFollower = VirtualDesktopFollower.ForWindows();
+
     /// <summary>
     /// Debounce timer for saving overlay position during drag.
     /// LocationChanged fires per-pixel, so we coalesce writes with a short delay.
     /// </summary>
     private DispatcherTimer? _positionSaveTimer;
+
+    /// <summary>Puts "Copy" back on the Copy button after "Copied!".</summary>
+    private DispatcherTimer? _copiedLabelTimer;
 
     /// <summary>
     /// Event handler for mode selection changes.
@@ -192,8 +214,9 @@ public partial class RecordingOverlayWindow : Window
         base.OnSourceInitialized(e);
         var helper = new WindowInteropHelper(this);
         int exStyle = GetWindowLong(helper.Handle, GWL_EXSTYLE);
-        SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE);
-        LoggingService.Debug("RecordingOverlayWindow: Set WS_EX_NOACTIVATE");
+        // A tool window stays out of Alt+Tab and Task View, which would tie it to one desktop.
+        SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
+        LoggingService.Debug("RecordingOverlayWindow: Set WS_EX_NOACTIVATE and WS_EX_TOOLWINDOW");
     }
 
     private void AnimateModeBadge()
@@ -273,44 +296,32 @@ public partial class RecordingOverlayWindow : Window
         var xRatio = SettingsService.Instance.RecordingOverlayXRatio;
         var yRatio = SettingsService.Instance.RecordingOverlayYRatio;
 
-        // The primary monitor's work area in its own DIP, not
-        // SystemParameters.WorkArea, which keeps the DPI the app started at and
-        // misplaces the overlay after a live scale change (issue #1501).
-        MonitorWorkArea.Place(this, MonitorWorkArea.Primary,
-            screen => OverlayTopLeft(screen, Width, Height, xRatio, yRatio));
+        // The screen the user works on, in its own DIP, not SystemParameters.WorkArea,
+        // which keeps the DPI the app started at and misplaces the overlay after a live
+        // scale change (issue #1501).
+        var monitor = MonitorWorkArea.Active();
+        var origin = monitor is { } area ? MonitorWorkArea.Rebase(area.OriginPixels, MonitorWorkArea.Scale.Identity, area.Scale) : default;
+        MonitorWorkArea.Place(this, () => monitor,
+            screen => OverlayTopLeft(screen, Width, Height, xRatio, yRatio, origin));
     }
 
     /// <summary>
-    /// Where the overlay goes in a work area, in the work area's DIP: the saved
-    /// position when one is saved and its centre is still on screen, else bottom
-    /// centre with a 20 DIP margin. Pure, so the smoke suite can pin it.
+    /// <see cref="OverlayPlacement.TopLeft"/> for WPF types. <paramref name="screenOrigin"/>
+    /// is the top left of the whole screen, (0,0) on the primary one.
     /// </summary>
-    internal static System.Windows.Point OverlayTopLeft(Rect screen, double width, double height, double xRatio, double yRatio)
+    internal static System.Windows.Point OverlayTopLeft(
+        Rect screen, double width, double height, double xRatio, double yRatio, System.Windows.Point screenOrigin = default)
     {
-        if (xRatio >= 0 && yRatio >= 0)
-        {
-            // Saved ratios already include the taskbar offset. If the taskbar
-            // now covers the saved position, move it to the work area's edge.
-            double x = Math.Max(screen.Left, xRatio * screen.Width);
-            double y = Math.Max(screen.Top, yRatio * screen.Height);
-
-            // Validate: ensure center point is on-screen
-            double centerX = x + width / 2;
-            double centerY = y + height / 2;
-
-            if (centerX >= screen.Left && centerX <= screen.Right &&
-                centerY >= screen.Top && centerY <= screen.Bottom)
-            {
-                return new System.Windows.Point(x, y);
-            }
-        }
-
-        // Default: bottom center with a 20 DIP margin
-        return new System.Windows.Point(screen.Left + (screen.Width - width) / 2, screen.Bottom - height - 20);
+        var (x, y) = OverlayPlacement.TopLeft(
+            new ScreenArea(screen.Left, screen.Top, screen.Width, screen.Height),
+            screenOrigin.X, screenOrigin.Y, width, height, xRatio, yRatio);
+        return new System.Windows.Point(x, y);
     }
 
-    internal static (double X, double Y) OverlayRatios(Rect screen, System.Windows.Point at) =>
-        (at.X / screen.Width, at.Y / screen.Height);
+    internal static (double X, double Y) OverlayRatios(Rect screen, System.Windows.Point at, System.Windows.Point screenOrigin = default) =>
+        OverlayPlacement.Ratios(
+            new ScreenArea(screen.Left, screen.Top, screen.Width, screen.Height),
+            screenOrigin.X, screenOrigin.Y, at.X, at.Y);
 
     private void SetupSpinnerAnimation()
     {
@@ -372,6 +383,7 @@ public partial class RecordingOverlayWindow : Window
         TranscribingState.Visibility = Visibility.Collapsed;
         SuccessState.Visibility = Visibility.Collapsed;
         CopiedState.Visibility = Visibility.Collapsed;
+        RetryState.Visibility = Visibility.Collapsed;
 
         _spinnerStoryboard?.Stop();
         _animationTimer.Start();
@@ -380,7 +392,9 @@ public partial class RecordingOverlayWindow : Window
         PositionOverlay();
 
         Show();
+        _desktopFollower.Start(new WindowInteropHelper(this).Handle);
         RefreshMicSilenceWarning();
+        if (_retryModeMenu is { } menu) menu.IsOpen = false;
         LoggingService.Debug("RecordingOverlayWindow: Shown in recording state");
     }
 
@@ -432,6 +446,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Visible;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Begin();
@@ -453,6 +468,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Visible;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Stop();
@@ -463,8 +479,8 @@ public partial class RecordingOverlayWindow : Window
     }
 
     /// <summary>
-    /// Shows copied state (blue clipboard icon).
-    /// Used when text was copied to clipboard but not pasted (e.g., password field detected).
+    /// The text was not pasted (no text field, a password field, auto-paste off). The bar
+    /// stays with Copy and Close until the user closes it or records again.
     /// </summary>
     public void ShowCopied()
     {
@@ -475,14 +491,88 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Visible;
+            RetryState.Visibility = Visibility.Collapsed;
+
+            _animationTimer.Stop();
+            _spinnerStoryboard?.Stop();
+            RefreshMicSilenceWarning();
+            // The text is on the clipboard already: say so first, then offer Copy.
+            ConfirmCopied();
+        });
+
+        LoggingService.Debug("RecordingOverlayWindow: Showing copied state");
+    }
+
+    /// <summary>Shows "Copied!" on the Copy button for 1.5 seconds, as on macOS.</summary>
+    public void ConfirmCopied()
+    {
+        CopyButton.Content = Loc.S("recording.copy.copied");
+        if (_copiedLabelTimer == null)
+        {
+            _copiedLabelTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            _copiedLabelTimer.Tick += (_, _) =>
+            {
+                _copiedLabelTimer.Stop();
+                CopyButton.Content = Loc.S("common.copy");
+            };
+        }
+
+        _copiedLabelTimer.Stop();
+        _copiedLabelTimer.Start();
+    }
+
+    private void CopyButton_Click(object sender, RoutedEventArgs e) => CopyRequested?.Invoke(this, EventArgs.Empty);
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// The recording could not be read. The bar stays with Retry and Close until one is
+    /// clicked or a new recording starts.
+    /// </summary>
+    public void ShowRetry()
+    {
+        _deferredHide.Supersede();
+        Dispatcher.Invoke(() =>
+        {
+            RecordingState.Visibility = Visibility.Collapsed;
+            TranscribingState.Visibility = Visibility.Collapsed;
+            SuccessState.Visibility = Visibility.Collapsed;
+            CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Visible;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Stop();
             RefreshMicSilenceWarning();
         });
 
-        LoggingService.Debug("RecordingOverlayWindow: Showing copied state");
+        LoggingService.Debug("RecordingOverlayWindow: Showing retry state");
     }
+
+    /// <summary>Lists the modes under Retry when the recording's own mode was deleted.</summary>
+    public void PickRetryMode(IReadOnlyList<Mode> modes, Action<Mode> pick)
+    {
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = RetryButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        menu.Items.Add(new System.Windows.Controls.MenuItem { Header = Loc.S("recording.retry.modeDeleted"), IsEnabled = false });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        foreach (var mode in modes)
+        {
+            // A TextBlock, so an underscore in the name is not read as an access key.
+            var item = new System.Windows.Controls.MenuItem { Header = new System.Windows.Controls.TextBlock { Text = mode.Name } };
+            item.Click += (_, _) => pick(mode);
+            menu.Items.Add(item);
+        }
+
+        _retryModeMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    private void RetryButton_Click(object sender, RoutedEventArgs e) => RetryRequested?.Invoke(this, EventArgs.Empty);
+
+    private void CloseRetryButton_Click(object sender, RoutedEventArgs e) => CloseRetryRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Hides the overlay.
@@ -493,8 +583,10 @@ public partial class RecordingOverlayWindow : Window
         _animationTimer.Stop();
         _spinnerStoryboard?.Stop();
         _isShowingCancelConfirmation = false;
+        if (_retryModeMenu is { } menu) menu.IsOpen = false;
         _micSilenceText = null;
         _micSilenceWindow?.Hide();
+        _desktopFollower.Stop();
         base.Hide();
         LoggingService.Debug("RecordingOverlayWindow: Hidden");
     }
@@ -527,6 +619,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
             CancelConfirmationState.Visibility = Visibility.Visible;
 
             // Stop waveform animation while showing confirmation
@@ -560,6 +653,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             // Resume waveform animation
             _animationTimer.Start();
@@ -694,14 +788,13 @@ public partial class RecordingOverlayWindow : Window
             {
                 _positionSaveTimer.Stop();
 
-                // Keep the original format: absolute pixels divided by work area size.
-                // PositionOverlay restores the same ratios in monitor DIP.
-                var primary = MonitorWorkArea.Primary();
-                if (primary is not { } wa) return;
+                // Keep the original format: pixels from the screen's top left divided by
+                // the work area size. PositionOverlay restores the same ratios in monitor DIP.
+                if (MonitorWorkArea.OfWindow(this) is not { } wa) return;
                 var at = MonitorWorkArea.Rebase(new System.Windows.Point(Left, Top),
                     MonitorWorkArea.WindowScale(this), MonitorWorkArea.Scale.Identity);
 
-                var ratios = OverlayRatios(wa.WorkAreaPixels, at);
+                var ratios = OverlayRatios(wa.WorkAreaPixels, at, wa.OriginPixels);
                 SettingsService.Instance.RecordingOverlayXRatio = ratios.X;
                 SettingsService.Instance.RecordingOverlayYRatio = ratios.Y;
             };
@@ -780,6 +873,8 @@ public partial class RecordingOverlayWindow : Window
         _animationTimer.Stop();
         _spinnerStoryboard?.Stop();
         _positionSaveTimer?.Stop();
+        _copiedLabelTimer?.Stop();
+        _desktopFollower.Dispose();
 
         // Unsubscribe from mode events to prevent memory leaks
         ModeService.Instance.ModeSelected -= _modeSelectedHandler;

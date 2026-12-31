@@ -26,9 +26,6 @@ internal sealed class DeferredOverlayHide
     /// <summary>How long the green "pasted" tick stays up.</summary>
     internal static readonly TimeSpan SuccessHold = TimeSpan.FromMilliseconds(400);
 
-    /// <summary>How long the blue "copied" state stays up (copied or secure field).</summary>
-    internal static readonly TimeSpan CopiedHold = TimeSpan.FromMilliseconds(500);
-
     private readonly Func<TimeSpan, Task> _delay;
     private readonly Action<Action> _runOnUi;
     private int _generation;
@@ -42,12 +39,13 @@ internal sealed class DeferredOverlayHide
     /// <summary>
     /// The one table of what the overlay shows when a dictation ends with
     /// <paramref name="result"/>, and for how long; null when that result shows
-    /// no end state and the overlay hides at once.
+    /// no end state and the overlay hides at once. A null hold stays until the user
+    /// closes the overlay or records again.
     /// </summary>
     internal static OverlayEndState? EndStateFor(SmartPasteResult result) => result switch
     {
         SmartPasteResult.Pasted => new(OverlayEndKind.Success, SuccessHold),
-        SmartPasteResult.CopiedToClipboard or SmartPasteResult.SecureFieldSkipped => new(OverlayEndKind.Copied, CopiedHold),
+        SmartPasteResult.CopiedToClipboard or SmartPasteResult.SecureFieldSkipped => new(OverlayEndKind.Copied, null),
         _ => null,
     };
 
@@ -123,9 +121,9 @@ internal enum OverlayEndKind
     /// <summary>The green "pasted" tick.</summary>
     Success,
 
-    /// <summary>The blue "copied" state (copied, or a secure field skipped).</summary>
+    /// <summary>The text was not pasted (or a secure field was skipped): Copy and Close.</summary>
     Copied,
 }
 
-/// <summary>What the overlay shows when a dictation ends, and how long it holds it.</summary>
-internal readonly record struct OverlayEndState(OverlayEndKind Kind, TimeSpan Hold);
+/// <summary>What the overlay shows when a dictation ends, and how long it holds it; null is until the user closes it.</summary>
+internal readonly record struct OverlayEndState(OverlayEndKind Kind, TimeSpan? Hold);

@@ -2783,4 +2783,25 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Cancel·la'l i comença</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Desactivat</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hores</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>La transcripció al núvol requereix connexió a Internet. Comproveu la configuració de xarxa o seleccioneu un mode de transcripció local.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>El fitxer d'àudio no s'ha pogut llegir després de la gravació.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Preparat per reintentar – feu clic per transcriure</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>S'ha suprimit el mode</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Reintent fallat: Fitxer d'àudio no trobat</value>
+  </data>
 </root>

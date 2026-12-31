@@ -13,6 +13,38 @@
         ResizeMode="NoResize"
         WindowStartupLocation="Manual">
 
+    <Window.Resources>
+        <!-- A text button on a bar that stays: long translations are trimmed, the tooltip has it all. -->
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Background" Value="#33FFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Pill"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="11"
+                                Padding="10,5">
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="White"
+                                       FontSize="9"
+                                       FontWeight="Medium"
+                                       MaxWidth="58"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Pill" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <!-- Pill-shaped container matching macOS design -->
     <Border x:Name="MainBorder"
             CornerRadius="20"
@@ -147,12 +179,12 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Copied State (clipboard-only, no paste) -->
+            <!-- Copied State: the text was not pasted. The bar stays with Copy and Close. -->
             <Grid x:Name="CopiedState" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center">
-                    <!-- Clipboard Circle (Blue) -->
+                    <!-- Clipboard Circle -->
                     <Grid Width="18" Height="18">
                         <Ellipse Fill="{DynamicResource SuccessBrush}"/>
                         <!-- Clipboard icon: simple rectangle with tab -->
@@ -162,13 +194,39 @@
                               HorizontalAlignment="Center"
                               Margin="2"/>
                     </Grid>
-                    <!-- Copied Text -->
-                    <TextBlock Text="{loc:Loc recording.copy.copied}"
-                               Foreground="#E6FFFFFF"
-                               FontSize="12"
-                               FontWeight="Medium"
-                               VerticalAlignment="Center"
-                               Margin="10,0,0,0"/>
+                    <Button x:Name="CopyButton"
+                            Style="{StaticResource PillButton}"
+                            Background="#CC0A84FF"
+                            Click="CopyButton_Click"
+                            Content="{loc:Loc common.copy}"
+                            ToolTip="{loc:Loc common.copy}"/>
+                    <Button Style="{StaticResource PillButton}"
+                            Click="CloseButton_Click"
+                            Content="{loc:Loc window.caption.close}"
+                            ToolTip="{loc:Loc window.caption.close}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Retry State: the recording could not be read. The bar stays with Retry and Close. -->
+            <Grid x:Name="RetryState" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7BA;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="13"
+                               Foreground="#FFFFC83D"
+                               VerticalAlignment="Center"/>
+                    <Button x:Name="RetryButton"
+                            Style="{StaticResource PillButton}"
+                            Background="#CC0A84FF"
+                            Click="RetryButton_Click"
+                            Content="{loc:Loc common.retry}"
+                            ToolTip="{loc:Loc recording.retry.pending}"/>
+                    <Button Style="{StaticResource PillButton}"
+                            Click="CloseRetryButton_Click"
+                            Content="{loc:Loc window.caption.close}"
+                            ToolTip="{loc:Loc window.caption.close}"/>
                 </StackPanel>
             </Grid>
 

@@ -2783,4 +2783,25 @@ Později jej můžete znovu stáhnout.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Zrušit a spustit</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Vypnuto</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hodin</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>Cloudovy prepis vyzaduje pripojeni k internetu. Zkontrolujte sve sitove nastaveni nebo vyberte lokalni rezim prepisu.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Zvukovy soubor nelze po nahravani precist.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Pripraveno k opakovani – kliknete pro prepis</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Režim byl smazán</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Opakovani selhalo: Zvukovy soubor nenalezen</value>
+  </data>
 </root>

@@ -77,7 +77,7 @@ public partial class ModeChangeToastWindow : Window
         // In the DIP of the overlay's monitor (or the primary one), not
         // SystemParameters.WorkArea, which keeps the DPI the app started at.
         MonitorWorkArea.Place(this,
-            () => overlay != null ? MonitorWorkArea.OfWindow(overlay) : MonitorWorkArea.Primary(),
+            () => overlay != null ? MonitorWorkArea.OfWindow(overlay) : MonitorWorkArea.Active(),
             workArea =>
             {
                 if (overlay != null)

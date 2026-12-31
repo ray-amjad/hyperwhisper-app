@@ -2783,4 +2783,25 @@ Később újra letöltheti.</value>
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>Megszakítás és indítás</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Kikapcsolva</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} óra</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>A felhőalapú átíráshoz internetkapcsolat szükséges. Kérlek ellenőrizd a hálózati beállításaidat vagy válassz helyi átírási módot.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Az audio fájl nem olvasható felvétel után.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Kész az újrapróbálásra – kattints az átíráshoz</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>A mód törölve lett</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Újrapróbálás sikertelen: Audio fájl nem található</value>
+  </data>
 </root>

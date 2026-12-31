@@ -2783,4 +2783,25 @@
   <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
     <value>לבטל ולהתחיל</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>כבוי</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} שעות</value>
+  </data>
+  <data name="alerts.api.internet.offline" xml:space="preserve">
+    <value>תמלול בענן דורש חיבור לאינטרנט. אנא בדוק את הגדרות הרשת או בחר מצב תמלול מקומי.</value>
+  </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>לא ניתן לקרוא קובץ אודיו לאחר ההקלטה.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>מוכן לנסות שוב – לחץ כדי לתמלל</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>המצב נמחק</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>הניסיון החוזר נכשל: קובץ אודיו לא נמצא</value>
+  </data>
 </root>

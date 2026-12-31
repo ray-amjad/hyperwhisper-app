@@ -150,7 +150,7 @@
           "properties": {
             "maxRecordingDuration": {
               "type": "integer",
-              "description": "Recording cap in seconds; 0 = no limit. macOS treats the legacy value 300 (the old never-exposed default) as unset on import. Windows has no \"no limit\": it caps the value at 3600 and reads 0 or less, and 300, as unset."
+              "description": "Recording cap in seconds; 0 = no limit. macOS treats the legacy value 300 (the old never-exposed default) as unset on import. Windows caps an imported value at 7200 and reads 0 or less, and 300, as unset, so a file cannot turn its limit off."
             },
             "typingSpeedWPM": { "type": "integer" }
           },
