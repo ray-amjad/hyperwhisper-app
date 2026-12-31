@@ -6,11 +6,21 @@ import type { BlogPost } from "@/src/content/blog";
 // (best-voice-to-text-app, free-speech-to-text-app) state HyperWhisper is not
 // a phone app. Docs mention iOS Cloud / Live Activity for an unpublished
 // companion — do not claim a public iPhone App Store app. Competitor apps
-// were checked on the App Store and each vendor's site on 2026-11-29. Arc
-// Search: The Browser Company turned off its AI features on 2026-11-23.
+// were checked on the App Store and each vendor's site on 2026-11-29.
+// ChatGPT App Store listing re-checked 2026-12-31: still free to install,
+// iOS 18+, voice and image generation; do not quote ratings or prices.
+// Arc Search: The Browser Company turned off its AI features on 2026-11-23.
 // Do not invent ratings, user counts, market-size figures, or competitor prices.
 const html = `
-<p><strong>Updated December 9, 2026.</strong> The <strong>best AI apps for iPhone</strong> in 2026 are the ones that match the job. <a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> is the default general assistant. <a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a> is the writing and reasoning alternative. <a href="https://apps.apple.com/us/app/google-gemini/id6477489729">Google Gemini</a> fits a Google account. <a href="https://www.perplexity.ai/iphone">Perplexity</a> is for answers with citations. For <strong>voice typing / dictation</strong>, Apple Dictation is already on the keyboard; <a href="/en/download">HyperWhisper</a> is the dedicated speech-to-text app on Mac, Windows, and Linux. There is no single winner.</p>
+<p><strong>Updated December 31, 2026.</strong> The <strong>best AI apps for iPhone</strong> in {{YEAR}}:</p>
+<ul>
+  <li><a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> — default general assistant (chat, images, voice). Free to install; iOS 18+.</li>
+  <li><a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a> — writing and reasoning. Free to install; iOS 18+.</li>
+  <li><a href="https://apps.apple.com/us/app/google-gemini/id6477489729">Google Gemini</a> — Gmail, Drive, Search. Free to install if you have a Google account.</li>
+  <li><a href="https://www.perplexity.ai/iphone">Perplexity</a> — short answers with citations.</li>
+  <li><strong>Apple Dictation</strong> — voice typing on the keyboard you already have.</li>
+</ul>
+<p><a href="/en/download">HyperWhisper</a> is desktop dictation for Mac, Windows, and Linux. It is <strong>not an iPhone App Store app</strong>. There is no single winner. Match the app to the job.</p>
 
 <p>Your iPhone already has Apple Dictation (the keyboard microphone) and, on supported models, Apple Intelligence. The App Store apps below are the extra layer: chat, research, writing, meetings, listening, and dictation. Install one for the task you repeat, not a stack of ten.</p>
 
@@ -164,10 +174,11 @@ export const aiAppsForIphone: BlogPost = {
   locale: "en",
   slug: "ai-apps-for-iphone",
   frontMatter: {
-    title: "Best AI Apps for iPhone (2026)",
+    title: "Best AI Apps for iPhone ({{YEAR}}): ChatGPT, Claude",
     description:
-      "Best AI apps for iPhone: ChatGPT, Claude, Gemini, and free voice typing. HyperWhisper is desktop dictation for Mac, Windows, and Linux.",
+      "Best AI apps for iPhone in {{YEAR}}: ChatGPT, Claude, Gemini, Perplexity. Apple Dictation for voice. HyperWhisper is desktop dictation, not an iPhone app.",
     date: "2026-12-09T20:00:00.000Z",
+    updated: "2026-12-31T12:00:00.000Z",
     tags: ["AI apps for iPhone", "iPhone apps", "AI tools"],
     slug: "ai-apps-for-iphone",
   },

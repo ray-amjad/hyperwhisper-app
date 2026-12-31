@@ -253,7 +253,7 @@ export default async function procedures(ctx) {
   const result = await call("admin.customers.grant", { email }, admin.cookie);
   const licenseKey = result.data?.licenseKey;
   assert.match(licenseKey, keyPattern);
-  assert.deepEqual(result, ok({ email, licenseKey }));
+  assert.deepEqual(result, ok({ email, licenseKey, emailSent: true }));
   assert.deepEqual(
     await sql(
       `select k.key,k.status,g.source_type,g.original_amount,g.remaining_amount,b.balance from account_keys k

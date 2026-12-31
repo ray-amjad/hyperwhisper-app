@@ -366,16 +366,20 @@ describe('usageRoute cached path (no force_refresh)', () => {
 });
 
 describe('usageRoute balance reporting', () => {
-  test('rounds the balance to a tenth BEFORE deriving minutes_remaining', async () => {
-    // 9.84 covers one minute until the displayed balance rounds down to 9.8.
-    cachedLicense = { isValid: true, credits: 9.84, cachedAt: 'cached' };
+  test.each([
+    [0.05, 0, 0],
+    [9.84, 9.8, 0],
+    [9.9, 9.9, 1],
+    [2.8 - 0.1, 2.7, 0],
+  ])('floors %f credits before deriving minutes', async (credits, displayed, minutes) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { credits_remaining: number; minutes_remaining: number };
 
-    expect(body.credits_remaining).toBe(9.8);
-    expect(body.minutes_remaining).toBe(0);
+    expect(body.credits_remaining).toBe(displayed);
+    expect(body.minutes_remaining).toBe(minutes);
   });
 
   test('reports the full balance payload for a licensed account', async () => {

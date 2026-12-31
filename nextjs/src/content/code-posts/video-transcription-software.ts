@@ -11,7 +11,7 @@ import type { BlogPost } from "@/src/content/blog";
 // PDF/Word exporter. Not a meeting bot. Do not invent WER, prices, or
 // market CAGRs. Sibling workflow post: video-audio-transcription.ts.
 const html = `
-<p><strong>Updated December 27, 2026.</strong> <strong>Video transcription software</strong> in 2026 is usually one of two products. One is a cloud SaaS that uploads the file (or joins the call) and returns captions, speaker labels, and a workspace. The other is a desktop app that opens a video you already have on disk and turns the soundtrack into text — locally if you want the file to stay on the computer. People searching <strong>transcribe video to text</strong>, <strong>best video transcription software</strong>, and <strong>transcribe video offline</strong> are almost always in the second job: a screen recording, an interview <code>.mov</code>, a lecture <code>.mp4</code>, sitting in Finder or Explorer. <a href="/en/download">HyperWhisper</a> is that desktop path for Mac, Windows, and Linux. It is not a meeting bot, not a caption/SRT exporter, and it does not label speakers.</p>
+<p><strong>Updated December 27, 2026.</strong> <strong>Video transcription software</strong> in {{YEAR}} is usually one of two products. One is a cloud SaaS that uploads the file (or joins the call) and returns captions, speaker labels, and a workspace. The other is a desktop app that opens a video you already have on disk and turns the soundtrack into text — locally if you want the file to stay on the computer. People searching <strong>transcribe video to text</strong>, <strong>best video transcription software</strong>, and <strong>transcribe video offline</strong> are almost always in the second job: a screen recording, an interview <code>.mov</code>, a lecture <code>.mp4</code>, sitting in Finder or Explorer. <a href="/en/download">HyperWhisper</a> is that desktop path for Mac, Windows, and Linux. It is not a meeting bot, not a caption/SRT exporter, and it does not label speakers.</p>
 
 <p><a href="/en/download">Download HyperWhisper</a> — free desktop app, local models, no account. Keep cloud modes off when the recording must stay on the machine.</p>
 
@@ -185,7 +185,7 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is the best video transcription software in 2026?</h3>
+<h3>What is the best video transcription software in {{YEAR}}?</h3>
 <p>The one that accepts the file you have, on the privacy boundary you accept, and that you can proofread. Cloud SaaS wins on speaker labels and workspaces. A local desktop app wins when the recording must not leave the machine. HyperWhisper is the second: drop-in files, on-device models, no published WER. Score it on a clip you own.</p>
 
 <h3>How do I transcribe video to text on a computer?</h3>
@@ -202,9 +202,9 @@ export const videoTranscriptionSoftware: BlogPost = {
   locale: "en",
   slug: "video-transcription-software",
   frontMatter: {
-    title: "Video Transcription Software: Local Files (2026)",
+    title: "Video Transcription Software: Local Files ({{YEAR}})",
     description:
-      "Best video transcription software for desktop files in 2026. Transcribe video to text locally or in the cloud. Offline on-device models; Mac video import.",
+      "Best video transcription software for desktop files in {{YEAR}}. Transcribe video to text locally or in the cloud. Offline on-device models; Mac video import.",
     date: "2026-12-27T18:00:00.000Z",
     tags: ["Transcription", "Video", "Privacy", "Offline"],
     slug: "video-transcription-software",

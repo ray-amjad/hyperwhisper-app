@@ -82,7 +82,7 @@ export interface DownloadRecordSource {
   /** One rate-limit check for this IP; the router wraps the Cloudflare limiter. */
   limit: (clientIP: string) => Promise<RateLimitOutcome>;
   getDisposableDomains: () => Promise<Set<string>>;
-  upsertEmail: (data: { email: string; source: string }) => Promise<void>;
+  upsertEmail: (data: { email: string; source: string }) => Promise<boolean>;
   sendWelcomeEmail: (
     data: WelcomeEmailData,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -133,9 +133,11 @@ export function createDownloadRecorder(
         });
       }
 
-      // Store email in database (ignore if already exists)
+      // Another spelling of the same domain can insert a row without a welcome.
+      let shouldWelcome = false;
+
       try {
-        await source.upsertEmail({
+        shouldWelcome = await source.upsertEmail({
           email: input.email,
           source: "hyperwhisper-download",
         });
@@ -151,26 +153,25 @@ export function createDownloadRecorder(
       const origin = source.origin;
       const emailDownloadUrl = `${origin}/api/download`;
 
-      const welcomeEmailPayload: WelcomeEmailData = {
-        customerName: input.email.split("@")[0] || "HyperWhisper user",
-        customerEmail: input.email,
-        productName: "HyperWhisper",
-        downloadUrl: `${origin}/download`,
-        supportEmail: source.supportEmail,
-      };
+      if (shouldWelcome) {
+        try {
+          const welcomeResult = await source.sendWelcomeEmail({
+            customerName: input.email.split("@")[0] || "HyperWhisper user",
+            customerEmail: input.email,
+            productName: "HyperWhisper",
+            downloadUrl: `${origin}/download`,
+            supportEmail: source.supportEmail,
+          });
 
-      try {
-        const welcomeResult =
-          await source.sendWelcomeEmail(welcomeEmailPayload);
-
-        if (!welcomeResult.success) {
-          console.error(
-            "Welcome email failed to send:",
-            welcomeResult.error ?? "Unknown error"
-          );
+          if (!welcomeResult.success) {
+            console.error(
+              "Welcome email failed to send:",
+              welcomeResult.error ?? "Unknown error",
+            );
+          }
+        } catch (err) {
+          console.error("Error sending welcome email:", err);
         }
-      } catch (err) {
-        console.error("Error sending welcome email:", err);
       }
 
       const directDownloadUrl = await source.latestDownloadUrl(origin);

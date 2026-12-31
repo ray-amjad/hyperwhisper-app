@@ -1,179 +1,99 @@
 import type { BlogPost } from "@/src/content/blog";
 
-// Rebuilt from the saved original article; only outdated HyperWhisper claims were updated.
+// Aqua Voice facts, read 2026-12-31 from:
+// https://aquavoice.com/pricing
+// https://aquavoice.com/download
+// https://aquavoice.com/llms.txt
+// HyperWhisper facts: /docs/system-requirements, /docs/linux-installation,
+// /docs/models, /docs/cloud-credits, /docs/data-privacy, /docs/going-open-source,
+// messages/en.json, the HIPAA code post. Do not invent accuracy percentages,
+// RAM figures, funding amounts, a $39 HyperWhisper Pro license, or a free
+// daily cloud allowance. Do not repeat stale Outrank claims (OpenAI sharing,
+// no SOC 2) that Aqua's current pages contradict.
 const html = `
-<p>Aqua Voice has gained attention as an AI-powered voice dictation app, built by Harvard founders Finnian Brown and Jack McIntire and backed by Y Combinator's W24 batch. The company has raised approximately $2.75 million in pre-seed funding and built a proprietary speech recognition model called Avalon. But when you compare HyperWhisper vs Aqua Voice on the dimensions that matter most — privacy, pricing, offline capability, and user control — one app pulls decisively ahead.</p>
-<p>This comparison of HyperWhisper vs Aqua Voice breaks down every dimension so you can make an informed decision about which voice-to-text app deserves a place in your workflow.</p>
-<h2>Privacy: HyperWhisper vs Aqua Voice</h2>
-<p>Privacy is the most critical factor when choosing a voice dictation app. These tools hear everything you say — confidential business calls, medical notes, personal thoughts, legal discussions. Where that audio goes matters enormously.</p>
-<h3>HyperWhisper: True Offline Privacy</h3>
-<p>HyperWhisper takes a privacy-first approach that you can independently verify:</p>
-<ul>
-<li><strong>True offline mode</strong>: HyperWhisper includes local Whisper and NVIDIA Parakeet models for transcription, plus Gemma models for post-processing, all running entirely on your device. When using offline mode, zero data leaves your machine.</li>
-<li><strong>User-controlled cloud</strong>: When you opt into cloud transcription, you choose your provider (Deepgram, Groq, ElevenLabs, OpenAI, and others). You know exactly where your audio goes and which company processes it.</li>
-<li><strong>No account required</strong>: Download and use HyperWhisper without creating an account or providing any personal information.</li>
-<li><strong>Open source backend</strong>: HyperWhisper Cloud's <a href="https://github.com/theramjad/hyperwhisper-fly">backend source code is publicly available on GitHub</a>, so anyone can audit exactly what happens when audio reaches the cloud service.</li>
-<li><strong>Verifiable claims</strong>: Because HyperWhisper offers genuine on-device processing, anyone can confirm audio stays local by monitoring network traffic with tools like Proxyman or Little Snitch.</li>
-</ul>
-<h3>Aqua Voice: Cloud-Only with Third-Party Data Sharing</h3>
-<p>Aqua Voice takes a fundamentally different approach — one that has raised significant concerns among privacy-conscious users, particularly in Hacker News discussions:</p>
-<ul>
-<li><strong>Cloud-only processing</strong>: Every word you speak is sent to Aqua Voice's remote servers. There is no offline mode and no way to keep your audio on your device. If your internet connection drops, dictation stops entirely.</li>
-<li><strong>Voice data shared with OpenAI</strong>: According to Aqua Voice's own privacy policy, voice data is shared with OpenAI for processing. This means a third party — beyond Aqua Voice itself — receives your spoken words.</li>
-<li><strong>No SOC 2 or HIPAA compliance</strong>: Aqua Voice does not hold SOC 2 or HIPAA certifications. For professionals handling sensitive data in healthcare, legal, or financial services, this is a serious gap.</li>
-<li><strong>Account required</strong>: Aqua Voice originally required Google-only sign-in, meaning you must create an account and share personal information before using the app.</li>
-</ul>
-<p>When comparing HyperWhisper vs Aqua Voice on privacy, the gap is wide. HyperWhisper gives you provable, auditable, offline-first privacy. Aqua Voice sends every word to the cloud and shares your voice data with OpenAI, with no alternative.</p>
-<h2>Pricing: HyperWhisper vs Aqua Voice</h2>
-<p>Cost is where the HyperWhisper vs Aqua Voice comparison gets especially compelling.</p>
+<p><strong>Updated December 31, 2026.</strong> <strong>HyperWhisper vs Aqua Voice:</strong> HyperWhisper is a free, open-source desktop dictation app with on-device models on Mac, Windows, and Linux. Aqua Voice is a cloud dictation app for Mac, Windows, iPhone, and Android. Aqua's download page says there is no offline mode. Pick HyperWhisper for local models, a Linux desktop app, and no app subscription. Pick Aqua if you want its iPhone and Android apps, Notetaker, or a signed BAA on Max and Business.</p>
+
+<p><em>Aqua Voice platforms and the offline statement are from <a href="https://aquavoice.com/download" rel="nofollow noopener" target="_blank">aquavoice.com/download</a>. Plans are from <a href="https://aquavoice.com/pricing" rel="nofollow noopener" target="_blank">aquavoice.com/pricing</a>, as published on December 31, 2026. Prices and platforms change; check their pages before you buy.</em></p>
+
+<h2>HyperWhisper vs Aqua Voice at a glance</h2>
+
 <table>
-<thead>
-<tr>
-<th>Feature</th>
-<th>HyperWhisper</th>
-<th>Aqua Voice</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Free tier</strong></td>
-<td>Unlimited local transcription; optional Cloud credits</td>
-<td>1,000 words total (not recurring)</td>
-</tr>
-<tr>
-<td><strong>Paid plan</strong></td>
-<td>Free app; optional Cloud credits from $5</td>
-<td>$8/month ($96/year)</td>
-</tr>
-<tr>
-<td><strong>Subscriptions</strong></td>
-<td>None, ever</td>
-<td>Required for unlimited use</td>
-</tr>
-<tr>
-<td><strong>Lifetime option</strong></td>
-<td>No app licence required</td>
-<td>Not available</td>
-</tr>
-<tr>
-<td><strong>Student discount</strong></td>
-<td>N/A</td>
-<td>70% off Pro</td>
-</tr>
-<tr>
-<td><strong>Offline transcription</strong></td>
-<td>Free, forever</td>
-<td>Not available at any price</td>
-</tr>
-<tr>
-<td><strong>1-year cost</strong></td>
-<td>$0 local; optional Cloud usage extra</td>
-<td>$96</td>
-</tr>
-<tr>
-<td><strong>3-year cost</strong></td>
-<td>$0 local; optional Cloud usage extra</td>
-<td>$288</td>
-</tr>
-</tbody>
+  <thead>
+    <tr><th></th><th>HyperWhisper</th><th>Aqua Voice</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Linux desktop app</td><td>Native .deb for Ubuntu 22.04+ / Debian 12+, amd64</td><td>Not on the download page. Aqua documents a CLI on Linux; that is not a native desktop dictation app on that page</td></tr>
+    <tr><td>Mac</td><td>macOS 14.6+, Apple Silicon or Intel</td><td>macOS 12.4 or later, Apple Silicon or Intel</td></tr>
+    <tr><td>Windows</td><td>Windows 10/11, x64 and ARM64</td><td>Windows 10 or 11</td></tr>
+    <tr><td>Phone</td><td>No public iPhone App Store app on the download page. Local models stay on desktop</td><td>iPhone (iOS 26+) and Android 10+</td></tr>
+    <tr><td>Local / offline models</td><td>Yes: Whisper, Parakeet, Qwen3 ASR, Nemotron, local Gemma cleanup</td><td>Download FAQ: audio is processed in the cloud; there is no offline mode</td></tr>
+    <tr><td>Free plan</td><td>Unlimited local transcription, no account</td><td>$0: 2,000 words and the first 3 Notetaker meetings, no credit card</td></tr>
+    <tr><td>Paid plan</td><td>Optional Cloud credits from $5, pay as you go. No app subscription</td><td>Pro $10/month billed annually ($12 monthly). Max $19/month billed annually ($24 monthly). Business $19/seat/month billed annually</td></tr>
+    <tr><td>BAA / HIPAA</td><td>Does not sign a BAA; not offered as HIPAA-compliant</td><td>Pricing FAQ: SOC 2 Type II, ISO 27001, GDPR and HIPAA programs. BAA on Max and Business</td></tr>
+    <tr><td>Source code</td><td>Open source (Apache-2.0), including the cloud backend</td><td>Not stated as open source on the pricing or download pages</td></tr>
+  </tbody>
 </table>
-<p>HyperWhisper is free and open source, with unlimited local transcription, all modes, and custom vocabulary. Bring your own API key or buy optional Cloud credits from $5 plus a 6% processing fee. There is no app subscription.</p>
-<p>Aqua Voice charges <strong>$8/month on an annual plan</strong> ($96/year). Over three years, that's $288. HyperWhisper's local transcription remains free over that period; optional Cloud usage depends on the credits you buy.</p>
-<p>The free tier comparison is even more telling. HyperWhisper offers unlimited local transcription without an account. Aqua Voice's free tier gives you a mere <strong>1,000 words total</strong>. Not per day. Not per week. Total. Once you hit 1,000 words, you must pay or stop dictating.</p>
-<h2>Features: HyperWhisper vs Aqua Voice</h2>
-<p>Both apps promise fast, accurate voice-to-text, but they differ significantly in flexibility, user control, and offline capability.</p>
-<h3>Offline Transcription</h3>
-<p>This is the single biggest feature gap between HyperWhisper and Aqua Voice.</p>
-<p><strong>HyperWhisper</strong> ships with a complete offline pipeline:</p>
+
+<h2>Offline and privacy</h2>
+
+<p>HyperWhisper's local path keeps audio on the device after you download a model. Cloud transcription is optional: HyperWhisper Cloud (pay-as-you-go) or your own provider key. The <a href="/docs/data-privacy">data privacy</a> guide describes each path. The desktop apps and the Cloud backend are Apache-2.0 on GitHub.</p>
+
+<p>Aqua Voice's download FAQ states: “Aqua processes audio in the cloud, where the Avalon model runs, so there is no offline mode.” Instant Mode uses Aqua's Avalon models. Realtime Mode, on Max and Business, streams audio to a third-party realtime speech provider per Aqua's own docs. Deep Context is optional and off until you turn it on; it reads on-screen text to spell names. Privacy Mode and Zero Data Retention are documented on Aqua's pricing and trust pages — confirm the current wording there.</p>
+
+<p>If a hospital review requires a signed BAA, Aqua's pricing FAQ says Max and Business include one. HyperWhisper does not sign a BAA and is not offered as HIPAA-compliant. Local models still keep that recording on the computer; that is a location-of-audio fact, not a certification.</p>
+
+<h2>Pricing</h2>
+
+<p>HyperWhisper does not sell an app license. Local models are free. Optional HyperWhisper Cloud is credits from $5 (1,000 credits per $1) at the providers' own processing cost, plus a 6% payment-processing fee at checkout. Credits expire 12 months after purchase. There is no $39 one-time Pro plan anymore; that old license was retired when the app went open source. See <a href="/docs/going-open-source">Going Open Source</a>.</p>
+
+<p>Aqua Voice US web prices on December 31, 2026, from <a href="https://aquavoice.com/pricing" rel="nofollow noopener" target="_blank">aquavoice.com/pricing</a>:</p>
+
 <ul>
-<li><strong>11 Whisper models</strong> ranging from Tiny (39 MB) to Large v3 (3.1 GB), including the fast Large v3 Turbo (809 MB)</li>
-<li><strong>NVIDIA Parakeet models</strong> optimized for Apple Neural Engine, supporting 25+ European languages</li>
-<li><strong>Gemma 3 models</strong> (1B, 4B, or 12B parameters) for offline post-processing, so even text cleanup happens locally</li>
-<li><strong>Silero VAD</strong> for local voice activity detection</li>
+  <li><strong>Free:</strong> $0, 2,000 words and the first 3 Notetaker meetings. No credit card.</li>
+  <li><strong>Pro:</strong> $10 per month billed annually ($120/year), or $12 month to month. Unlimited words, 3 meetings a month, custom instructions, personal dictionary.</li>
+  <li><strong>Max:</strong> $19 per month billed annually, or $24 month to month. Unlimited meetings, Realtime Mode, voice commands, early access.</li>
+  <li><strong>Business:</strong> $19 per seat per month billed annually, or $24 monthly, 2-seat minimum. SSO, SCIM, zero data retention, team billing.</li>
 </ul>
-<p>Every step of the pipeline — recording, voice detection, speech-to-text, and post-processing — runs fully on-device with zero network calls.</p>
-<p><strong>Aqua Voice</strong> has no offline capability whatsoever. Every dictation session requires an active internet connection and sends data to external servers. This is consistently cited as the biggest drawback in user reviews.</p>
-<h3>Smart Formatting and Context</h3>
-<p><strong>Aqua Voice</strong> uses its proprietary Avalon model for auto-formatting, fluid rewrites, and screen-context awareness. It also offers a custom dictionary (up to 800 entries on Pro). However, all of these features require cloud processing — your text must leave your device for any AI-powered functionality.</p>
-<p><strong>HyperWhisper</strong> provides built-in transcription modes for common workflows: Meeting, Email, Note, Code, Legal, and Medical. Users can create unlimited custom modes with specific formatting rules, vocabulary, and writing styles tailored to their exact needs. HyperWhisper's post-processing pipeline — powered by your choice of Claude, GPT-4, Gemini, Groq, or Cerebras — automatically removes filler words, adds punctuation, and formats output contextually based on your selected mode.</p>
-<h3>Provider Choice and Model Flexibility</h3>
-<p><strong>HyperWhisper</strong> gives you unprecedented control over your transcription stack:</p>
+
+<p>Students get 70% off Pro and Max with a school email, per Aqua's pricing FAQ. One Aqua subscription covers Mac, Windows, iPhone, and Android. App Store and Google Play prices can differ from the web cards; this page quotes the web pricing page only.</p>
+
+<h2>Which Aqua Voice alternative should you pick?</h2>
+
 <ul>
-<li><strong>12+ transcription providers</strong>: Deepgram, Groq, ElevenLabs, OpenAI, AssemblyAI, Fireworks AI, Mistral, and more</li>
-<li><strong>30+ transcription models</strong> across local and cloud options</li>
-<li><strong>Multiple post-processing providers</strong>: Claude, GPT-4, Gemini, Groq, Cerebras</li>
-<li><strong>HyperWhisper Cloud</strong>: Built-in edge service deployed across 17 global regions with no API key required</li>
+  <li><strong>You need Linux desktop dictation:</strong> HyperWhisper. Aqua's download page lists Mac, Windows, iPhone, and Android.</li>
+  <li><strong>You want on-device models or to work offline:</strong> HyperWhisper. Aqua's download FAQ says there is no offline mode.</li>
+  <li><strong>You want iPhone and Android from the same vendor, or Aqua's Notetaker:</strong> Aqua lists those. HyperWhisper is not an iPhone App Store app.</li>
+  <li><strong>You want a signed BAA:</strong> Aqua documents that on Max and Business. HyperWhisper does not.</li>
+  <li><strong>You want to read the source, or pay only for the cloud minutes you use:</strong> HyperWhisper.</li>
 </ul>
-<p>You can mix and match providers based on your priorities: fastest speed (Groq), highest accuracy (ElevenLabs), lowest cost (local models), or maximum privacy (fully offline).</p>
-<p><strong>Aqua Voice</strong> processes everything through its proprietary Avalon model. You cannot choose your transcription provider, switch models, or opt for a different processing pipeline. While Avalon is a capable model, you're locked into a single vendor's cloud infrastructure with no alternatives.</p>
-<h3>Language Support</h3>
-<p><strong>HyperWhisper</strong> supports <strong>100+ languages</strong> with automatic language detection in both offline and cloud modes.</p>
-<p><strong>Aqua Voice</strong> supports <strong>49 languages</strong> — less than half of HyperWhisper's coverage. If you work in multiple languages or need support for less common languages, HyperWhisper offers significantly broader reach.</p>
-<h3>Platform Support</h3>
-<p><strong>HyperWhisper</strong> is available on macOS, Windows, and Linux, with offline transcription on all three platforms.</p>
-<p><strong>Aqua Voice</strong> is available on Mac and Windows. HyperWhisper also runs on Linux.</p>
-<h2>Speed and Accuracy: HyperWhisper vs Aqua Voice</h2>
-<p><strong>Aqua Voice</strong> claims 99.1% accuracy with its proprietary Avalon model. However, accuracy is cloud-dependent, meaning it drops to zero when your internet connection is unreliable.</p>
-<p><strong>HyperWhisper</strong> transcribes after recording stops, using your chosen local or cloud model. Custom vocabulary further boosts accuracy for specialized terminology. Local transcription with Whisper Large v3 or Parakeet models provides excellent accuracy entirely offline, though naturally slower than cloud processing.</p>
-<p>Both apps deliver fast, accurate results for most dictation scenarios. The key difference is that HyperWhisper lets you choose between speed (cloud) and privacy (local), while Aqua Voice locks you into cloud-only processing. Some users have also noted that Aqua Voice's output can be non-deterministic — saying the same thing twice may produce different formatted output — and that it struggles with longer-form content like lecture transcription.</p>
-<h2>Resource Usage: HyperWhisper vs Aqua Voice</h2>
-<p>System performance matters, especially for a tool that runs in the background all day while you multitask.</p>
-<p><strong>HyperWhisper</strong> is built with <strong>Swift on macOS, .NET/WPF on Windows, and .NET/Avalonia on Linux</strong>. The Mac app runs as a menu bar utility. Local model resource usage scales with the model size you choose.</p>
-<p><strong>Aqua Voice</strong> also appears to be a native application, which is a smart architectural decision. Its claimed 50ms startup time reflects this. Without Electron overhead, Aqua Voice should maintain a reasonable system footprint compared to web-wrapped competitors. However, the cloud-only architecture means the app always needs an active network connection, and any cloud latency or downtime directly impacts your ability to dictate.</p>
-<h2>Trust and Transparency: HyperWhisper vs Aqua Voice</h2>
-<p><strong>HyperWhisper:</strong></p>
-<ul>
-<li>Built by an identifiable, public developer (Ray Amjad)</li>
-<li>Open source cloud backend on GitHub</li>
-<li>Privacy claims independently verifiable via network monitoring</li>
-<li>No account required to get started</li>
-<li>No hidden data collection beyond transcription functionality</li>
-<li>Clear privacy policy with specific, auditable commitments</li>
-</ul>
-<p><strong>Aqua Voice:</strong></p>
-<ul>
-<li>Founded by Finnian Brown (CEO) and Jack McIntire (CTO), both Harvard graduates</li>
-<li>Backed by ~$2.75M in YC-led pre-seed funding</li>
-<li>Privacy policy explicitly states voice data is shared with OpenAI</li>
-<li>No SOC 2 or HIPAA compliance certifications</li>
-<li>As a VC-funded startup, long-term pricing pressure is a real consideration — early-stage companies often raise prices as they scale to meet investor expectations</li>
-</ul>
-<p>Regardless of founding story, the technical reality is that all your voice data flows through their cloud and on to OpenAI.</p>
-<h2>The Verdict: HyperWhisper vs Aqua Voice</h2>
-<p>When comparing HyperWhisper vs Aqua Voice across every dimension that matters, HyperWhisper consistently delivers more value:</p>
-<ul>
-<li><strong>Better privacy</strong>: True offline mode with verifiable claims versus mandatory cloud processing with voice data shared with OpenAI</li>
-<li><strong>Better value</strong>: unlimited local transcription at no cost, versus Aqua Voice’s $96/year subscription; optional Cloud credits start at $5</li>
-<li><strong>More generous free use</strong>: unlimited local transcription versus a paltry 1,000 words total</li>
-<li><strong>More languages</strong>: 100+ languages versus 49</li>
-<li><strong>More control</strong>: Choose from 12+ providers and 30+ models, or go fully offline, versus a single locked-in cloud pipeline</li>
-<li><strong>More transparency</strong>: Open source backend and verifiable privacy versus third-party data sharing with no audit trail</li>
-</ul>
-<p>For anyone who values privacy, wants control over their transcription stack, needs offline capability, or wants unlimited local transcription without an app subscription, <strong>HyperWhisper is the clear winner</strong>.</p>
-<p><a href="https://www.hyperwhisper.com">Download HyperWhisper free</a> and experience the difference for yourself.</p>
+
+<p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux. Linux install is on <a href="/en/linux">/en/linux</a>. For Wispr Flow, see <a href="/en/blog/hyperwhisper-vs-wispr-flow">Wispr Flow alternative</a>.</p>
+
+<h2>FAQ</h2>
+
+<h3>Is HyperWhisper or Aqua Voice better?</h3>
+<p>It depends what you need. HyperWhisper is better if you want local models, a Linux desktop app, or no app subscription. Aqua Voice is better if you want iPhone and Android apps, Notetaker, or a BAA on Max and Business. Confirm Aqua's current prices on their site.</p>
+
+<h3>Does Aqua Voice work offline?</h3>
+<p>Aqua's download FAQ says no: audio is processed in the cloud, and there is no offline mode. HyperWhisper can transcribe with on-device models after you download them.</p>
+
+<h3>Does Aqua Voice work on Linux?</h3>
+<p>Aqua's download page lists Mac, Windows, iPhone, and Android. Aqua documents a CLI on Linux; that is not a native Linux desktop dictation app on the download page. HyperWhisper ships a native Linux .deb.</p>
+
+<h3>Does HyperWhisper still cost $39 once?</h3>
+<p>No. The old one-time Pro license is gone. The app is free and open source. You pay only for optional HyperWhisper Cloud credits.</p>
 `;
 
 export const hyperwhisperVsAquaVoice: BlogPost = {
   locale: "en",
   slug: "hyperwhisper-vs-aqua-voice",
   frontMatter: {
-    title:
-      "HyperWhisper vs Aqua Voice: Which Voice-to-Text App Is Better in 2026?",
+    title: "HyperWhisper vs Aqua Voice: Local vs Cloud",
     description:
-      "A detailed comparison of HyperWhisper vs Aqua Voice for speech-to-text dictation. Compare privacy, pricing, offline support, and features to find the best voice dictation app for Mac and Windows.",
-    date: "2026-02-14T00:00:00.000Z",
-    updated: "2026-12-31T00:00:00.000Z",
-    image: "/icon/1024.png",
-    imageAlt: "HyperWhisper vs Aqua Voice comparison",
-    tags: [
-      "hyperwhisper",
-      "aqua-voice",
-      "comparison",
-      "speech-to-text",
-      "voice-dictation",
-      "privacy",
-      "offline",
-    ],
+      "HyperWhisper vs Aqua Voice: free local models vs Aqua Pro at $10/month billed annually. Offline, Linux, iPhone, and privacy from each site.",
+    date: "2026-02-14T12:00:00.000Z",
+    updated: "2026-12-31T12:00:00.000Z",
+    tags: ["Comparison", "Aqua Voice", "Pricing"],
     slug: "hyperwhisper-vs-aqua-voice",
   },
   content: "",

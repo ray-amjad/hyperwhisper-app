@@ -54,7 +54,7 @@ describe('readAudioContainerDuration: real files', () => {
     expect(readAudioContainerDuration(fixture('flac-silence-3s.flac'))?.maxBytesPerSecond).toBe(MAX_UPLOAD_BYTES_PER_SECOND);
   });
 
-  test('WebM is not recognised, and fragmented or non-AAC MP4 is unreadable', () => {
+  test('reservations skip WebM, fragmented MP4 and non-AAC MP4', () => {
     expect(readAudioContainerDuration(fixture('opus-3s.webm'))).toBeUndefined();
     expect(readAudioContainerDuration(fixture('aac-fragmented-3s.m4a'))).toMatchObject({ container: 'mp4', durationSeconds: undefined });
     expect(readAudioContainerDuration(fixture('alac-silence-3s.m4a'))).toMatchObject({ container: 'mp4', durationSeconds: undefined });
@@ -197,6 +197,15 @@ describe('readAudioContainerDuration: tampered headers', () => {
     }
     expect(durationOf(audio)).toBeGreaterThanOrEqual(2.95);
     expect(durationOf(audio)).toBeLessThanOrEqual(3.2);
+  });
+
+  test('an inflated M4A timing table cannot turn three seconds into an hour of billing', () => {
+    const audio = fixture('aac-16kbps-moov-last-3s.m4a');
+    const stts = Buffer.from(audio).indexOf('stts');
+    expect(stts).toBeGreaterThan(0);
+    new DataView(audio).setUint32(stts + 16, 2_000_000);
+    expect(durationOf(audio)).toBeGreaterThan(3600);
+    expect(readAudioContainerDuration(audio, 'billing')?.durationSeconds).toBeCloseTo(3, 0);
   });
 
   test('an M4A whose stts and mdhd claim a millisecond is measured by its AAC frames', () => {

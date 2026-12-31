@@ -31,6 +31,7 @@ const rows = new Map<string, AccountKeyRow>();
 
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
+    findAccountById: async () => null,
     findAccountByKey: async (key: string) => {
       dbCalls.push("findAccountByKey");
       return rows.get(key) ?? null;
@@ -44,7 +45,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     },
     deductCreditBalance: async (_userId: string, amount: number) => {
       dbCalls.push("deductCreditBalance");
-      return 4_200 - amount;
+      return { status: "applied", balance: 4_200 - amount, deductedAmount: amount };
     },
     updateAccountKey: async () => {
       dbCalls.push("updateAccountKey");
