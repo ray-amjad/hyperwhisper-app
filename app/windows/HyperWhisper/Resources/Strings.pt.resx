@@ -1512,6 +1512,15 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Fechar</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Chave de API Obrigatória</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Adicione sua chave de API {0} para ativar o modo selecionado.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Adicionar Chave de API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>O nível de entrada de {0} é de cerca de {1}%. Aumente para pelo menos 25% nas definições de som.</value>
   </data>

@@ -1512,6 +1512,15 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Loka</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API lykill nauðsynlegur</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Bættu við {0} API lykilnum þínum til að virkja valinn ham.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Bæta við API lykli</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Inntaksstig {0} er um {1}%. Hækkaðu það í að minnsta kosti 25% í hljóðstillingum.</value>
   </data>

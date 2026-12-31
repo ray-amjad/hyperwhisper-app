@@ -1512,6 +1512,15 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Uždaryti</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Reikalingas API raktas</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Pridėkite savo {0} API raktą, kad suaktyvintumėte pasirinktą režimą.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Pridėti API raktą</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0} įvesties lygis yra apie {1}%. Padidinkite jį iki mažiausiai 25% garso nustatymuose.</value>
   </data>

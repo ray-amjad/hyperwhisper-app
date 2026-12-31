@@ -1512,6 +1512,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Закрыть</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Требуется ключ API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Добавьте ключ API {0} для включения выбранного режима.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Добавить ключ API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Уровень входного сигнала {0} составляет около {1}%. Увеличьте его до минимум 25% в настройках звука.</value>
   </data>

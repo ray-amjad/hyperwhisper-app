@@ -1596,6 +1596,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>关闭</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>需要 API 密钥</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>添加你的 {0} API 密钥以启用所选模式。</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>添加 API 密钥</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0} 的输入音量约为 {1}%，请在声音设置中将其提高到至少 25%。</value>
   </data>

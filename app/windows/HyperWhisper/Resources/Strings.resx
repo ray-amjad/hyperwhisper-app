@@ -1926,6 +1926,15 @@ You can re-download it later.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API Key Required</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Add your {0} API key to enable the selected mode.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Add API Key</value>
+  </data>
 
   <!-- Getting Started -->
   <data name="home.gettingStarted.title" xml:space="preserve">

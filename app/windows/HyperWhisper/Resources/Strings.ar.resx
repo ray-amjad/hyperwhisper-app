@@ -1512,6 +1512,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>إغلاق</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>مفتاح API مطلوب</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>أضف مفتاح API {0} الخاص بك لتفعيل الوضع المحدد.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>إضافة مفتاح API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>مستوى صوت الإدخال لـ {0} منخفض جداً ({1}%). ارفعه إلى 25% على الأقل في إعدادات الصوت.</value>
   </data>

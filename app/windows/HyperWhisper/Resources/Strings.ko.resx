@@ -1512,6 +1512,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>닫기</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API 키 필요</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>선택한 모드를 활성화하려면 {0} API 키를 추가하세요.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>API 키 추가</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0}의 입력 레벨이 약 {1}%입니다. 소리 설정에서 최소 25%로 높이세요.</value>
   </data>

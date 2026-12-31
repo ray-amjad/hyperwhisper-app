@@ -1512,6 +1512,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>סגור</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>נדרש מפתח API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>הוסף את מפתח ה-API שלך ל-{0} כדי לאפשר את המצב הנבחר.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>הוסף מפתח API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>רמת הקלט של {0} היא כ-{1}%. העלה אותה לפחות ל-25% בהגדרות הקול.</value>
   </data>

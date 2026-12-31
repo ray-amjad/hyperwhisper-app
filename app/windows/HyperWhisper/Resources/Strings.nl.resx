@@ -1512,6 +1512,15 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Sluiten</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API-sleutel vereist</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Voeg je {0} API-sleutel toe om de geselecteerde modus in te schakelen.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>API-sleutel toevoegen</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Het ingangsvolume van {0} is ongeveer {1}%. Verhoog dit naar minimaal 25% in de geluidsinstellingen.</value>
   </data>

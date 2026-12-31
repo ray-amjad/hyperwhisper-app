@@ -1596,6 +1596,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>APIキーが必要</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>{0}のAPIキーを追加して選択したモードを有効にしてください。</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>APIキーを追加</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0}の入力レベルが約{1}%です。サウンド設定で少なくとも25%に上げてください。</value>
   </data>

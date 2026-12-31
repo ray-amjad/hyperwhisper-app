@@ -1512,6 +1512,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Затвори</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API Кључ је Обавезан</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Додај свој {0} API кључ да омогућиш изабрани режим.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Додај API Кључ</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Ниво уласка за {0} је око {1}%. Повећајте га на најмање 25% у поставкама звука.</value>
   </data>

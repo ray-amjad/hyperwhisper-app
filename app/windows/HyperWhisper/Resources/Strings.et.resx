@@ -1512,6 +1512,15 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Sulge</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API võti on nõutud</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Lisa oma {0} API võti, et lubada valitud režiim.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Lisa API võti</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0} sisenditase on umbes {1}%. Suurendage seda heliaseadetes vähemalt 25%-ni.</value>
   </data>

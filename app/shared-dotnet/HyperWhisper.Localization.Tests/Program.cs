@@ -212,7 +212,9 @@ static void AllCatalogsLoad()
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
     // 866 -> 868: `menu.bar.state.recording` and `.processing` (the Windows tray icon says what the app
     // is doing), macOS's keys and translations.
-    Equal(868, PortableLocalizer.BaseKeyCount, "base key count");
+    // 868 -> 871: `api.key.required`, `home.api.keys.missing.single` and `home.add.api.key` (Windows Home
+    // warns when the selected mode has no key), macOS's keys and translations.
+    Equal(871, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

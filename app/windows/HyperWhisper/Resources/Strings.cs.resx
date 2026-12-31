@@ -1512,6 +1512,15 @@ Později jej můžete znovu stáhnout.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Zavřít</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Vyzadovan API klic</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Pridejte svuj API klic {0} pro povoleni vybraneho rezimu.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Pridat API klic</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Vstupní hlasitost {0} je přibližně {1}%. Zvyšte ji na alespoň 25 % v nastavení zvuku.</value>
   </data>

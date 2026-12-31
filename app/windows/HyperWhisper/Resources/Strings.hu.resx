@@ -1512,6 +1512,15 @@ Később újra letöltheti.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Bezárás</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API kulcs szükséges</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Add hozzá a(z) {0} API kulcsodat, hogy engedélyezd a kiválasztott módot.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>API kulcs hozzáadása</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>A(z) {0} bemeneti szintje körülbelül {1}%. Növelje legalább 25%-ra a hangbeállításokban.</value>
   </data>

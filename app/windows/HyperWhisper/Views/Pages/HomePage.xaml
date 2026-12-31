@@ -9,6 +9,28 @@
         <StackPanel MaxWidth="{StaticResource ContentMaxWidthWide}">
 
             <!-- ============================================================ -->
+            <!-- MISSING API KEY                                              -->
+            <!-- The selected mode's speech provider has no key, so a         -->
+            <!-- dictation would fail                                         -->
+            <!-- ============================================================ -->
+            <Border x:Name="MissingApiKeyBanner"
+                    Margin="0,0,0,16" Padding="12" CornerRadius="{StaticResource CardCornerRadius}"
+                    Background="{DynamicResource WarningBackgroundBrush}"
+                    BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1"
+                    Visibility="{Binding HasMissingApiKey, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc api.key.required}" FontWeight="SemiBold" FontSize="13"
+                               Foreground="{DynamicResource WarningForegroundBrush}" Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding MissingApiKeyMessage}"
+                               Foreground="{DynamicResource WarningForegroundBrush}" FontSize="12"
+                               TextWrapping="Wrap"/>
+                    <Button Content="{loc:Loc home.add.api.key}"
+                            HorizontalAlignment="Left" Padding="12,4" Margin="0,8,0,0"
+                            Command="{Binding AddMissingApiKeyCommand}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ============================================================ -->
             <!-- SHORTCUT CONFLICT WARNING                                    -->
             <!-- Persistent inline banner shown when shortcuts fail to        -->
             <!-- register (e.g., another app holds Ctrl+Shift+.)              -->

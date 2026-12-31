@@ -1596,6 +1596,15 @@ Puede volver a descargarlo más tarde.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Cerrar</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Se requiere clave de API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Añade tu clave de API de {0} para habilitar el modo seleccionado.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Añadir clave de API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>El nivel de entrada de {0} es aproximadamente {1}%. Auméntalo a al menos el 25% en la configuración de sonido.</value>
   </data>

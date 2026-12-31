@@ -16906,6 +16906,7 @@ internal static class Program
                 Assert(!WindowsLocalApiBackend.CloudAccountKeyPresent(), "precondition: the smoke process is unlicensed");
                 selectedMode.SetValue(vm, hyper);
                 updateModelStatus.Invoke(vm, null);
+                Assert(!vm.HasMissingApiKey, "a mode that needs the account, not a key, must not ask for a key");
                 Assert(!vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"no account key, yet the status bar says Ready: '{vm.ModelStatus}'");
                 Assert(vm.ModelStatus == L("status.model.notActivated", cloudName),
@@ -16954,6 +16955,11 @@ internal static class Program
                 Assert(vm.ModelStatus.EndsWith(L("status.model.noApiKey", "").Trim(), StringComparison.Ordinal)
                        && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"an OpenAI mode with no key must say No API key, got '{vm.ModelStatus}'");
+                Assert(vm.HasMissingApiKey && vm.MissingApiKeyMessage == L("home.api.keys.missing.single", "OpenAI"),
+                    $"Home does not warn that the OpenAI key is missing: '{vm.MissingApiKeyMessage}'");
+                selectedMode.SetValue(vm, hyper);
+                updateModelStatus.Invoke(vm, null);
+                Assert(!vm.HasMissingApiKey, "Home warns about a key on a HyperWhisper Cloud mode");
 
                 // #3198: an own-key mode's missing key names the company as the card, menu and
                 // History do, the catalog vendor display name: "SpaceXAI (No API key)", not

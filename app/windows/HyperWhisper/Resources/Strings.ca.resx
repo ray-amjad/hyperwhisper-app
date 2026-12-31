@@ -1512,6 +1512,15 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Descarta</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Es requereix la clau API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Afegiu la vostra clau API de {0} per activar el mode seleccionat.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Afegir clau API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>El volum d'entrada de {0} és aproximadament {1}%. Augmenta'l a almenys un 25% a la Configuració de so.</value>
   </data>

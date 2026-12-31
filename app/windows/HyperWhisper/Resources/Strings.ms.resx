@@ -1512,6 +1512,15 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Tutup</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Kunci API Diperlukan</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Tambah kunci API {0} anda untuk mendayakan mod yang dipilih.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Tambah Kunci API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Tahap input {0} adalah kira-kira {1}%. Naikkan ke sekurang-kurangnya 25% dalam tetapan bunyi.</value>
   </data>

@@ -1923,6 +1923,7 @@ public partial class MainViewModel : ViewModelBase
         UpdateLocalPostProcessingStatus();
 
         CurrentTranscriptionLabel = WindowsTranscriptionLabels.ForMode(SelectedMode);
+        UpdateMissingApiKey();
         if (SelectedMode == null) { ModelStatus = Loc.S("status.mode.none"); return; }
 
         var computeMode = PlatformHelper.IsArm64 ? "CPU" :
