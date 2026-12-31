@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Linux;
@@ -100,6 +104,27 @@ static class OpenedFilesWindowTests
         queue.Add(["/nowhere/third.wav", "/nowhere/fourth.wav"]);
         Toast()!.Hide();
         await Until(() => endless.Entered && queue.PendingCount == 1, "the third file did not start");
+
+        // The file runs, so another one asks first. Enter and Escape keep the running file.
+        await Until(() => Field(window, "_fileProgress") is Avalonia.Controls.Window { IsVisible: true }, "no progress window for a running file");
+        async Task<bool> Asked(Action<Avalonia.Controls.Window> answer)
+        {
+            var asking = (Task<bool>)typeof(MainWindow).GetMethod("ConfirmReplaceFileJobAsync", Hidden)!.Invoke(window, null)!;
+            await Until(() => window.OwnedWindows.OfType<ConfirmWindow>().Any(item => item.IsVisible), "the question did not open");
+            answer(window.OwnedWindows.OfType<ConfirmWindow>().Single());
+            return await asking.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        static void Press(Avalonia.Controls.Window question, Key key) =>
+            question.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key });
+        Check(!await Asked(question =>
+        {
+            Press(question, Key.Enter);
+            Check(question.IsVisible, "Enter answered the question");
+            Press(question, Key.Escape);
+        }), "Escape replaced the running file");
+        Check(await Asked(question => question.GetLogicalDescendants().OfType<Button>().Single(item => item.Name == "ConfirmYesButton")
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent))), "Cancel and Start did not replace the running file");
+        Check(queue.PendingCount == 1 && endless.Entered, "the question itself touched the files");
         var (stderr, told) = (Console.Error, new StringWriter());
         Console.SetError(told);
         try { window.Quit(); }
