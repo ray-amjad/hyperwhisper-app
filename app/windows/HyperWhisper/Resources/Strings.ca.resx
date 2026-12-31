@@ -1742,6 +1742,12 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Aturar la gravació</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Gravant</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Processant</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Micròfon</value>
   </data>

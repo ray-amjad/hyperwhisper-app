@@ -1742,6 +1742,12 @@ Możesz pobrać go ponownie później.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Zatrzymaj nagrywanie</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Nagrywanie</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Przetwarzanie</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofon</value>
   </data>

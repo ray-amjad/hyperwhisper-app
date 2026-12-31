@@ -1742,6 +1742,12 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Kaydı Durdur</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Kaydediliyor</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>İşleniyor</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofon</value>
   </data>

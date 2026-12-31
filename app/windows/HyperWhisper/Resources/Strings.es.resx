@@ -116,6 +116,12 @@
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Detener grabación</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Grabando</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Procesando</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Micrófono</value>
   </data>

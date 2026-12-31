@@ -1742,6 +1742,12 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Interrompi registrazione</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Registrazione</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Elaborazione</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Microfono</value>
   </data>

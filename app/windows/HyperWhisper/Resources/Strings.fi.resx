@@ -1742,6 +1742,12 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Lopeta nauhoitus</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Nauhoitetaan</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Käsitellään</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofoni</value>
   </data>

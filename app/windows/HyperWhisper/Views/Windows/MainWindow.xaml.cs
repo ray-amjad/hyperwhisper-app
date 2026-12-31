@@ -6,6 +6,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.AppShell;
 using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.Onboarding;
 using HyperWhisper.Services.Platform;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private ErrorToastWindow? _errorToast;
     private ModeChangeToastWindow? _modeToast;
     private System.Windows.Forms.NotifyIcon? _notifyIcon;
+    private TrayStatusIcon? _trayStatusIcon;
     private System.Windows.Forms.ToolStripMenuItem? _recordingMenu;
     private System.Windows.Forms.ToolStripMenuItem? _microphoneMenu;
     private System.Windows.Forms.ToolStripMenuItem? _modeMenu;
@@ -279,6 +281,7 @@ public partial class MainWindow : Window
             _fileProgressWindow?.Close();
             _modeToast?.Close();
             _notifyIcon?.Dispose();
+            _trayStatusIcon?.Dispose();
             LicenseManager.Instance.LicenseStatusChanged -= OnLicenseStatusChanged;
             ThemeService.Instance.ThemeChanged -= OnThemeChanged;
         }
@@ -594,6 +597,7 @@ public partial class MainWindow : Window
             var iconPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
             _notifyIcon = new System.Windows.Forms.NotifyIcon { Text = "HyperWhisper", Visible = true };
             if (System.IO.File.Exists(iconPath)) _notifyIcon.Icon = new System.Drawing.Icon(iconPath);
+            _trayStatusIcon = new TrayStatusIcon(_notifyIcon);
             var menu = new System.Windows.Forms.ContextMenuStrip();
             _recordingMenu = new System.Windows.Forms.ToolStripMenuItem();
             _recordingMenu.Click += (s, e) => Dispatcher.Invoke(ToggleRecordingFromTray);
@@ -642,6 +646,9 @@ public partial class MainWindow : Window
             // Subscribe to audio device and mode changes to refresh the menus
             _viewModel.PropertyChanged += (s, e) =>
             {
+                if (e.PropertyName is nameof(MainViewModel.IsRecording) or nameof(MainViewModel.IsTranscribing))
+                    Dispatcher.Invoke(RefreshTrayIcon);
+
                 if ((e.PropertyName is { } changed && MainViewModel.TrayFileTranscriptionInputs.Contains(changed)) ||
                     e.PropertyName == nameof(MainViewModel.SelectedAudioDevice) ||
                     e.PropertyName == nameof(MainViewModel.SelectedMode))
@@ -698,6 +705,9 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { LoggingService.Warn($"Failed to init tray: {ex.Message}"); }
     }
+
+    private void RefreshTrayIcon() =>
+        _trayStatusIcon?.Show(TrayActivityRules.Current(_viewModel.IsRecording, _viewModel.IsTranscribing));
 
     private void RefreshRecordingMenu()
     {

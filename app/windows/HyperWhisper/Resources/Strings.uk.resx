@@ -1741,6 +1741,12 @@
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Зупинити запис</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Запис</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Обробка</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Мікрофон</value>
   </data>

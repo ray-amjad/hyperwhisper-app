@@ -1741,6 +1741,12 @@ Bạn có thể tải lại sau.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Dừng ghi âm</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Ghi âm</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Đang xử lý</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Micrô</value>
   </data>

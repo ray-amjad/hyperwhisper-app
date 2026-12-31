@@ -197,6 +197,13 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.ModelLoadActivity.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6j. Tray, main window and Home rules
+      # ----------------------------------------------------------------
+      # Compiles the files that need no window.
+      - name: Run app shell tests
+        run: dotnet run --project app/windows/HyperWhisper.AppShell.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

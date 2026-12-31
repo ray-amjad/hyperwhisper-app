@@ -1742,6 +1742,12 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Ustavi snemanje</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Snemam</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Obdelava</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofon</value>
   </data>

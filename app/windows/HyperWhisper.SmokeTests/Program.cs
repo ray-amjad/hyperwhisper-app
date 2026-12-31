@@ -28547,6 +28547,7 @@ internal static class Program
             FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
+            AppShellChecks.RunAll(Run);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
             VideoAndLosslessImportChecks.RunAll(Run);
