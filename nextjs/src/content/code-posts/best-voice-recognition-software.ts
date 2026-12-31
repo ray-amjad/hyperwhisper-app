@@ -73,7 +73,7 @@ const html = `
 
 <p>People use these phrases interchangeably. On this page they mean the same desktop job: <strong>speech recognition software</strong> that writes what you said. <strong>Voice to text software</strong> is the same category when the output is text. Command systems (Voice Access, Dragon) add control of the OS on top of transcription.</p>
 
-<p>This is the canonical page for desktop <strong>voice recognition software</strong> and <strong>speech recognition software</strong>. App-store and phone queries live on <a href="/en/blog/best-voice-to-text-app">best voice to text app</a>. Dictation-only roundups: <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. Mac-only: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. Windows vs Dragon: <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
+<p>This is the canonical page for desktop <strong>voice recognition software</strong> and <strong>speech recognition software</strong>. App-store and phone queries live on <a href="/en/blog/best-voice-to-text-app">best voice to text app</a>. Dictation-only roundups: <a href="/en/blog/best-dictation-software">best dictation software ({{YEAR}})</a>. Mac-only: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. Windows vs Dragon: <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
 
 <h2>How to choose voice recognition software</h2>
 
@@ -107,7 +107,7 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is the best voice recognition software in 2026?</h3>
+<h3>What is the best voice recognition software in {{YEAR}}?</h3>
 <p>For dedicated desktop voice to text on Mac, Windows, and Linux, with unlimited local transcription and no account, use <a href="/en/download">HyperWhisper</a>. For short notes on a computer you already own, start with Apple Dictation or Windows Win+H. For Windows command-and-macro speech recognition, look at Dragon Professional and confirm the current edition with Nuance.</p>
 
 <h3>Is speech recognition software the same as a voice to text app?</h3>
@@ -124,7 +124,7 @@ export const bestVoiceRecognitionSoftware: BlogPost = {
   locale: "en",
   slug: "best-voice-recognition-software",
   frontMatter: {
-    title: "Best Voice Recognition Software (2026)",
+    title: "Best Voice Recognition Software ({{YEAR}})",
     description:
       "Compare voice recognition software, speech recognition software, and voice to text software. Desktop apps vs built-in dictation.",
     date: "2026-11-25T21:00:00.000Z",

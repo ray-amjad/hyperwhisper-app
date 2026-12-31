@@ -176,7 +176,7 @@ export const hyperwhisperVsHandyVsFluidvoice: BlogPost = {
   locale: "en",
   slug: "hyperwhisper-vs-handy-vs-fluidvoice",
   frontMatter: {
-    title: "FluidVoice vs Handy vs HyperWhisper (2026)",
+    title: "FluidVoice vs Handy vs HyperWhisper ({{YEAR}})",
     description:
       "Does FluidVoice run on Windows or Linux? Compare FluidVoice vs Handy. HyperWhisper ships on Windows, Mac, and Linux.",
     date: "2026-12-01T15:00:00.000Z",
