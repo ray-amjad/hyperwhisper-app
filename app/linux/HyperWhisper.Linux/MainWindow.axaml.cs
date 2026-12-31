@@ -167,6 +167,8 @@ public partial class MainWindow : Window
             // A retry of a non-WAV row in a Parakeet mode is converted to WAV
             // first, as Transcribe File and the Local API are (#1572, #1675).
             retryAudioImport: new DurableAudioImportService(_platformServices.PrivateFiles, _platformServices.Paths));
+        // Files and History retries run beside a dictation, as on macOS.
+        var fileLane = _workflow.CreateFileLane();
         _viewModel = new ApplicationShellViewModel(
             _database, _settings, _workflow, LinuxLocalPostProcessor.RuntimeStatus,
             _modelManager, _platformServices.AudioPlayback,
@@ -199,7 +201,9 @@ public partial class MainWindow : Window
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
             () => new PulseStreamingAudioCapture(),
-            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization));
+            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization),
+            fileLane: fileLane);
+        if (_viewModel.FileJobs is { } fileJobs) fileJobs.ConfirmReplace = ConfirmReplaceFileJobAsync;
         _viewModel.Backup.Status.Localize = _localization.StatusMessage;
         _viewModel.Settings.Status.Localize = _localization.StatusMessage;
         _viewModel.Modes.Status.Localize = _localization.StatusMessage;
@@ -223,8 +227,6 @@ public partial class MainWindow : Window
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
-            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
@@ -250,7 +252,9 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(ApplicationShellViewModel.CurrentPage)) ShowCurrentPage();
+            if (e.PropertyName != nameof(ApplicationShellViewModel.CurrentPage)) return;
+            ShowCurrentPage();
+            CountDownToStorageCheck(_viewModel.CurrentPage == _viewModel.Storage);
         };
         ShowCurrentPage();
         // The library count under the title moves with the filters, so it follows the view.
@@ -303,6 +307,8 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged += OnDevicesEnumeratedForTray;
         if (_viewModel.Recording is not null)
         {
+            _viewModel.Recording.FileTranscribed += OnFileTranscribed;
+            _viewModel.History.PropertyChanged += OnHistoryPropertyChanged;
             _viewModel.Recording.PropertyChanged += OnRecordingStatusChanged;
         }
         UpdateHomeRecordingState();
@@ -348,6 +354,7 @@ public partial class MainWindow : Window
             ApplyTelemetrySettings();
             ApplyDesktopSettings();
             await RunStorageMaintenanceAsync(_lifetime.Token);
+            _storageLoop.Schedule(_viewModel.Settings.AutoDeleteUnit);
             _ = _storageLoop.EnsureStarted(_lifetime.Token);
             await StartTrayAsync(launching: work == LinuxWindowOpenedWork.Launch);
             await WriteDiagnosticAsync(DiagnosticSeverity.Information, DiagnosticComponent.Application, DiagnosticOutcome.Succeeded);
@@ -402,11 +409,12 @@ public partial class MainWindow : Window
         // focused field is about to be lost with it (#692). Commit it and flush the debounced save
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
+        _viewModel.FileJobs?.Stop();
         CommitPendingSettingsEdits();
         StopOpenedFiles();
         _lifetime.Cancel();
         // Before the open session is cancelled below: an import waiting for it would start then.
-        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
+        if (_viewModel.Recording is { IsFileJobRunning: true } files) _ = files.CancelFileAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
@@ -469,6 +477,8 @@ public partial class MainWindow : Window
         if (_onboarding is not null) _onboarding.PropertyChanged -= OnOnboardingChangedForTray;
         if (_viewModel.Recording is not null)
         {
+            _viewModel.Recording.FileTranscribed -= OnFileTranscribed;
+            _viewModel.History.PropertyChanged -= OnHistoryPropertyChanged;
             _viewModel.Recording.PropertyChanged -= OnRecordingStatusChanged;
         }
         if (_modeToast is not null)
@@ -497,6 +507,7 @@ public partial class MainWindow : Window
         _cloudAccount.Dispose();
         _diagnosticLogger.Dispose();
         _modelHttp.Dispose();
+        CountDownToStorageCheck(shown: false);
         _storageTimer.Dispose();
     }
 
@@ -1093,6 +1104,14 @@ public partial class MainWindow : Window
 
     private async void OnStorageSettingsChanged(object? sender, EventArgs e)
     {
+        // As on macOS, a new unit takes effect at the next check. A wrong one can be put right before
+        // anything is deleted. With minutes or hours the next check is near, so no other change needs one.
+        if (_storageLoop.Schedule(_viewModel.Settings.AutoDeleteUnit))
+        {
+            ShowNextStorageCheck();
+            return;
+        }
+        if (_viewModel.Settings.AutoDeleteUnit != StorageRetentionUnit.Days) return;
         try { await RunStorageMaintenanceAsync(_lifetime.Token); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch { SetStorageError(L("linux.storage.maintenance_failed"), maintenance: true); }
@@ -1118,7 +1137,7 @@ public partial class MainWindow : Window
             try
             {
                 cleanup = await _storageCoordinator.CleanupAsync(
-                    new StorageRetentionPolicy(settings.KeepAudioFiles, settings.AutoDeleteEnabled, settings.AutoDeleteDaysOld),
+                    new StorageRetentionPolicy(settings.KeepAudioFiles, settings.AutoDeleteEnabled, settings.AutoDeleteValue, settings.AutoDeleteUnit),
                     DateTimeOffset.UtcNow,
                     cancellationToken).ConfigureAwait(false);
             }
@@ -2245,7 +2264,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(e.Text) && !e.Text.All(char.IsAsciiDigit)) e.Handled = true;
     }
 
-    // ...and DaysOld_LostFocus clamps to 1-365 and writes the clamped figure back, or restores the
+    // ...and DaysOld_LostFocus clamps (here to a year in the chosen unit) and writes the clamped figure back, or restores the
     // stored one when the text will not parse at all. This is the ONLY place the box writes the
     // setting: its binding is OneWay (#2199), because every write saves and runs a cleanup.
     private void OnAutoDeleteDaysLostFocus(object? sender, RoutedEventArgs e)
@@ -2258,8 +2277,8 @@ public partial class MainWindow : Window
     private void CommitAutoDeleteDays(TextBox box)
     {
         if (int.TryParse(box.Text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.CurrentCulture, out var value))
-            _viewModel.Settings.AutoDeleteDaysOld = Math.Clamp(value, 1, 365);
-        box.SetCurrentValue(TextBox.TextProperty, _viewModel.Settings.AutoDeleteDaysOld.ToString(System.Globalization.CultureInfo.CurrentCulture));
+            _viewModel.Settings.AutoDeleteValue = value;
+        box.SetCurrentValue(TextBox.TextProperty, _viewModel.Settings.AutoDeleteValue.ToString(System.Globalization.CultureInfo.CurrentCulture));
     }
 
     private async void OnChooseRecordingsDirectory(object? sender, RoutedEventArgs e)
@@ -3054,7 +3073,7 @@ public partial class MainWindow : Window
 
     /// <summary>Calls <paramref name="changed"/> whenever an input of <see cref="StatusBarLine"/> changes, on
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
-    /// CanStop, CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
+    /// CanStop, CanCancel or IsFileJobRunning, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
     /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
@@ -3065,7 +3084,7 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName is nameof(TranscriptionWorkflowViewModel.CanStop)
                 or nameof(TranscriptionWorkflowViewModel.CanCancel)
-                or nameof(TranscriptionWorkflowViewModel.IsImporting))
+                or nameof(TranscriptionWorkflowViewModel.IsFileJobRunning))
                 changed();
         };
         EventHandler onActivity = (_, _) => changed();
@@ -3109,7 +3128,7 @@ public partial class MainWindow : Window
     /// stopping, transcribing or importing (#2599).</summary>
     internal static bool IsRecordingInFlight(LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
         session is { IsRecordingOrFinishing: true }
-        || recording is { CanCancel: true } or { IsImporting: true };
+        || recording is { CanCancel: true } or { IsFileJobRunning: true };
 
     // Raised for a repeat of the same failure too, so every shell failure toasts each time (#1272).
     // The pair is taken now: a page change clears the status before the queued toast is shown.
@@ -3131,7 +3150,7 @@ public partial class MainWindow : Window
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
-            or nameof(recording.IsImportWaiting))
+            or nameof(recording.IsImportWaiting) or nameof(recording.IsImportTranscribing))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -3162,19 +3181,32 @@ public partial class MainWindow : Window
                 _fileProgress.CancelRequested += OnFileProgressCancelRequested;
             }
             if (!_fileProgress.IsVisible)
-                _fileProgress.ShowForFile(Path.GetFileName(recording.FilePath) is { Length: > 0 } name
-                    ? name
-                    : recording.FilePath);
+                _fileProgress.ShowForFile(recording.ImportFileName);
+            if (recording.IsImportTranscribing)
+            {
+                _fileProgress.ShowTranscribing(recording.ImportFileName);
+                return;
+            }
             _fileProgress.SetProgress(recording.ImportProgress);
             if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
 
+    /// <summary>A second file, from the tray, Home or History. The question also shows when the window is hidden.</summary>
+    private Task<bool> ConfirmReplaceFileJobAsync()
+    {
+        if (_closing || Program.IsSmokeTest) return Task.FromResult(false);
+        if (!IsVisible || WindowState == WindowState.Minimized) ShowFromTray();
+        return ConfirmWindow.ShowReplaceFileJobAsync(this, _localization);
+    }
+
     private void OnFileProgressCancelRequested(object? sender, EventArgs e)
     {
         if (_viewModel.Recording is not { } recording) return;
-        if (recording.CancelCommand.CanExecute(null)) recording.CancelCommand.Execute(null);
+        if (!recording.CancelFileCommand.CanExecute(null)) return;
+        recording.CancelFileCommand.Execute(null);
+        _viewModel.ShowCancellationStatus(fileTranscription: true);
     }
 
     private void OnHistorySelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -3183,6 +3215,25 @@ public partial class MainWindow : Window
         // The list is grouped, so it also holds day headers. They cannot be clicked, but a Cast
         // would still throw the moment one arrived, and OfType costs nothing.
         history.UpdateSelection(list.SelectedItems?.OfType<Transcript>() ?? []);
+    }
+
+    /// <summary>
+    /// The page can show another row than the one that was clicked, such as the new row of Retry With, and a
+    /// reload drops the mark of the list. The row that is shown is the one that is marked.
+    /// </summary>
+    private void OnHistoryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(HistoryViewModel.Selected)) Dispatcher.UIThread.Post(MarkShownHistoryRow);
+    }
+
+    // The page is made anew each time it opens, after its row was chosen.
+    private void OnHistoryListLoaded(object? sender, RoutedEventArgs e) => MarkShownHistoryRow();
+
+    private void MarkShownHistoryRow()
+    {
+        if (_viewModel.History.Selected is { } row && FindNamed<ListBox>("HistoryList") is { } list
+            && (list.SelectedItem as Transcript)?.Id != row.Id)
+            list.SelectedItem = row;
     }
 
     /// <summary>
@@ -3224,13 +3275,12 @@ public partial class MainWindow : Window
             AutomationProperties.SetName(item, captured.Name);
             item.Click += (_, _) =>
             {
-                history.SelectedRetryMode = captured;
-                if (history.RetryCommand.CanExecute(null)) history.RetryCommand.Execute(null);
+                if (history.RetryWithCommand.CanExecute(captured)) history.RetryWithCommand.Execute(captured);
             };
             items.Add(item);
         }
         retryWith.ItemsSource = items;
-        retryWith.IsEnabled = items.Count > 0 && history.CanRetry;
+        retryWith.IsEnabled = items.Count > 0 && history.CanRetryWith;
     }
 
     /// <summary>
@@ -3280,6 +3330,21 @@ public partial class MainWindow : Window
     /// <summary>The cap on a Retry With… label, matching the Windows ItemTemplate's MaxWidth.</summary>
     private const double RetryModeLabelMaxWidth = 260;
 
+    /// <summary>The Mac's Edit button, which reads Done while the text is edited.</summary>
+    private async void OnHistoryEditOrDone(object? sender, RoutedEventArgs e)
+    {
+        var history = _viewModel.History;
+        if (!history.IsEditing)
+        {
+            history.BeginEdit();
+            Dispatcher.UIThread.Post(() => FindNamed<TextBox>("HistoryEditText")?.Focus(), DispatcherPriority.Background);
+            return;
+        }
+        await history.SaveEditAsync(_lifetime.Token);
+        // The saved row took the old one's place, and the list let go of its selection.
+        if (!history.IsEditing && FindNamed<ListBox>("HistoryList") is { } list) list.SelectedItem = history.Selected;
+    }
+
     /// <summary>Windows swaps one outlined button's label rather than showing a check box.</summary>
     private void OnHistoryToggleRawTranscript(object? sender, RoutedEventArgs e)
     {
@@ -3292,7 +3357,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async void OnHistoryShowInFolder(object? sender, RoutedEventArgs e)
     {
-        if (_viewModel.History.Selected?.AudioFilePath is not { } path) return;
+        if (_viewModel.History.PlaybackPath is not { } path) return;
         try
         {
             var token = _lifetime.Token;
@@ -3403,10 +3468,8 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        // A dictation can have started while the picker was open. The import then waits for it; it
-        // used to be dropped here without a word.
-        if (_viewModel.Recording is { } recording)
-            await recording.TranscribeFileAsync(cancellationToken);
+        // Not awaited: the tray must be able to start a dictation beside it. The import reports its own end.
+        if (_viewModel.Recording is { } recording) _ = recording.TranscribeFileAsync(cancellationToken);
     }
 
     private async Task<bool> ChooseAudioFileAsync()

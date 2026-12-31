@@ -17,7 +17,7 @@ using HyperWhisper.Storage;
 /// Every case runs on one pumped thread, like the app's UI thread, over the real workflow, view
 /// model, importer and SQLite history. Only the microphone, ffmpeg and the speech engine are fakes.
 /// </remarks>
-static class ImportDuringOtherJobTests
+static partial class ImportDuringOtherJobTests
 {
     public static Task WaitsForDictation(string root) => RunAsync(root, async rig =>
     {
@@ -244,28 +244,31 @@ static class ImportDuringOtherJobTests
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    private static Task RunAsync(string root, Func<Rig, Task> body, bool keepAudio = true)
+    private static Task RunAsync(string root, Func<Rig, Task> body, bool keepAudio = true, bool lane = false)
     {
         PumpedThread.Run(async () =>
         {
-            using var rig = await Rig.CreateAsync(Path.Combine(root, Guid.NewGuid().ToString("N")), keepAudio);
+            using var rig = await Rig.CreateAsync(Path.Combine(root, Guid.NewGuid().ToString("N")), keepAudio, lane);
             await body(rig);
         });
         return Task.CompletedTask;
     }
 
-    private sealed class Rig : IDisposable
+    private sealed partial class Rig : IDisposable
     {
         public static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
         public required TestPaths Paths { get; init; }
         public required string Source { get; init; }
         public required HistoryRepository History { get; init; }
         public required TranscriptionWorkflow Workflow { get; init; }
+        /// <summary>Where files run: the same workflow, or its file lane.</summary>
+        public required TranscriptionWorkflow Files { get; init; }
+        public required FileJobGate? Gate { get; init; }
         public required TranscriptionWorkflowViewModel ViewModel { get; init; }
         public required GatedNormalizer Normalizer { get; init; }
         public required ScriptedTranscriber Transcriber { get; init; }
 
-        public static async Task<Rig> CreateAsync(string directory, bool keepAudio)
+        public static async Task<Rig> CreateAsync(string directory, bool keepAudio, bool lane)
         {
             var paths = new TestPaths(directory);
             Directory.CreateDirectory(paths.RecordingsDirectory);
@@ -281,17 +284,21 @@ static class ImportDuringOtherJobTests
                 audioRetention: keepAudio ? null : new CompletedAudioRetention(
                     () => false, new PortableStorageLifecycleService(paths, new UnixPrivateFiles())),
                 audioPreprocessor: keepAudio ? null : new PortableWaveVoiceActivityTrimmer(
-                    new EveryOtherWindow(), minimumDurationSeconds: 1));
+                    new EveryOtherWindow(), minimumDurationSeconds: 1),
+                retryAudioImport: new DurableAudioImportService(new UnixPrivateFiles(), paths, normalizer: normalizer));
             workflow.RefreshDevices();
+            var gate = lane ? new FileJobGate() : null;
+            var files = lane ? workflow.CreateFileLane() : workflow;
             var viewModel = new TranscriptionWorkflowViewModel(
                 workflow, () => new TranscriptionWorkflowRequest(SelectedMode: Mode()),
                 new DurableAudioImportService(new UnixPrivateFiles(), paths, normalizer: normalizer),
                 new PortableFileTranscriptionPreflight(
-                    new StreamingFileAudioMetadataSource(), new FakeReadiness(), new FakeCredentials()))
+                    new StreamingFileAudioMetadataSource(), new FakeReadiness(), new FakeCredentials()),
+                fileLane: files, fileJobs: gate)
             { FilePath = source };
             return new()
             {
-                Paths = paths, Source = source, History = history, Workflow = workflow, ViewModel = viewModel,
+                Paths = paths, Source = source, History = history, Workflow = workflow, Files = files, Gate = gate, ViewModel = viewModel,
                 Normalizer = normalizer, Transcriber = transcriber,
             };
         }

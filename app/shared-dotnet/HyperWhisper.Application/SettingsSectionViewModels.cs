@@ -29,6 +29,7 @@ public sealed class StorageSettingsViewModel(SettingsViewModel settings)
 {
     private string _lastCleanupText = string.Empty;
     private string? _errorText;
+    private string _nextCheckText = string.Empty;
 
     public string? ErrorText
     {
@@ -57,6 +58,18 @@ public sealed class StorageSettingsViewModel(SettingsViewModel settings)
             if (value == _lastCleanupText) return;
             _lastCleanupText = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LastCleanupText)));
+        }
+    }
+
+    /// <summary>The "Next check" countdown, written each second while the page shows. Here for the same reasons.</summary>
+    public string NextCheckText
+    {
+        get => _nextCheckText;
+        set
+        {
+            if (value == _nextCheckText) return;
+            _nextCheckText = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NextCheckText)));
         }
     }
 }

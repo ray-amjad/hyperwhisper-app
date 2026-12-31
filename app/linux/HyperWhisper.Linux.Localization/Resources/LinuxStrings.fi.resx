@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Tarkistetaan…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Ei tavoitettavissa</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ei testattu</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Ei voi yrittää uudelleen: Äänitiedostoa ei löydy</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuutit</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Tunnit</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Päivät</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Seuraava tarkistus: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Seuraava tarkistus: nyt</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Leikattu</value>
+  </data>
 </root>

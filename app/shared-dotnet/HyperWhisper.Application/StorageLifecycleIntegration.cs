@@ -41,8 +41,14 @@ public sealed class TranscriptStorageCoordinator(
         if (!policy.IsValid) return Empty(StorageLifecycleStatus.InvalidPolicy, utcNow);
         if (!policy.AutoDeleteEnabled) return Empty(StorageLifecycleStatus.Disabled, utcNow);
         // The cutoff is the shared core's (hw_stats::retention, shared-conformance/
-        // history-retention-vectors.json); IsValid above keeps this head's 1-365 day range.
-        if (SharedCoreBridge.HistoryRetentionCutoff(true, PortableRetentionUnit.Days, policy.AutoDeleteDays, utcNow) is not { } cutoffAt)
+        // history-retention-vectors.json); IsValid above keeps this head's range of a year.
+        var unit = policy.Unit switch
+        {
+            StorageRetentionUnit.Minutes => PortableRetentionUnit.Minutes,
+            StorageRetentionUnit.Hours => PortableRetentionUnit.Hours,
+            _ => PortableRetentionUnit.Days,
+        };
+        if (SharedCoreBridge.HistoryRetentionCutoff(true, unit, policy.AutoDeleteValue, utcNow) is not { } cutoffAt)
             return Empty(StorageLifecycleStatus.InvalidPolicy, utcNow);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -51,12 +57,17 @@ public sealed class TranscriptStorageCoordinator(
             try
             {
                 var cutoff = cutoffAt.UtcDateTime;
+                // A recording that is being transcribed can be older than some minutes. One left in that state
+                // for a day is not running any more.
+                var running = utcNow.UtcDateTime.AddDays(-1);
                 List<Transcript> transcripts;
                 await using (var context = _database.CreateContext())
                 await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false))
                 {
                     transcripts = await context.Transcripts
                         .Where(item => item.Date < cutoff)
+                        .Where(item => item.Status != TranscriptStatus.Processing
+                            || (item.Date < running && (item.LastRetryDate == null || item.LastRetryDate < running)))
                         .ToListAsync(cancellationToken).ConfigureAwait(false);
                     if (transcripts.Count != 0)
                     {

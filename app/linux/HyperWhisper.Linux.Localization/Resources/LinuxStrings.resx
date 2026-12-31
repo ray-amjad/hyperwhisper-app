@@ -1124,4 +1124,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Checking…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Unreachable</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Not tested</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Cannot retry: Audio file not found</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Next check: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Next check: now</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Trimmed</value>
+  </data>
 </root>

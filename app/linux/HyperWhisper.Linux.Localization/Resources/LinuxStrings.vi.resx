@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Đang kiểm tra…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Không kết nối được</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Chưa kiểm tra</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Xong</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Không thể thử lại: Tệp âm thanh không tìm thấy</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Phút</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Giờ</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Ngày</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Lần kiểm tra tiếp theo: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Lần kiểm tra tiếp theo: ngay bây giờ</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Đã cắt</value>
+  </data>
 </root>

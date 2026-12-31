@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrolujem…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nedostupné</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Netestované</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Nie je možné skúsiť znova: Zvukový súbor sa nenašiel</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minúty</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hodiny</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Dni</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Ďalšia kontrola: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Ďalšia kontrola: teraz</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Skrátený</value>
+  </data>
 </root>

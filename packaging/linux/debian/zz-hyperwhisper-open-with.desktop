@@ -11,6 +11,6 @@ Icon=hyperwhisper
 Terminal=false
 NoDisplay=true
 Categories=AudioVideo;Audio;
-MimeType=audio/x-wav;audio/mpeg;audio/x-m4a;audio/x-flac;application/x-ogg;video/webm;
+MimeType=audio/x-wav;audio/mpeg;audio/x-m4a;audio/x-flac;application/x-ogg;video/webm;audio/x-aiff;audio/x-aac;audio/x-caf;video/x-m4v;video/quicktime;
 StartupNotify=false
 DBusActivatable=false

@@ -43,6 +43,40 @@ await using (var context = fixture.Database.CreateContext())
     Assert(await context.Transcripts.CountAsync() == 1, "disabled cleanup preserves rows");
 Console.WriteLine("PASS disabled cleanup preserves database and files");
 
+// Minutes and hours, as on macOS. "recent" is 29 days old, so it goes first when the unit is read.
+await using (var context = fixture.Database.CreateContext())
+{
+    context.Transcripts.AddRange(
+        new Transcript { Text = "20 minutes", Status = TranscriptStatus.Completed, Date = now.AddMinutes(-20).UtcDateTime },
+        new Transcript { Text = "40 minutes", Status = TranscriptStatus.Completed, Date = now.AddMinutes(-40).UtcDateTime },
+        new Transcript { Text = "40 minutes, running", Status = TranscriptStatus.Processing, Date = now.AddMinutes(-40).UtcDateTime },
+        new Transcript { Text = "5 days, retried", Status = TranscriptStatus.Processing, Date = now.AddDays(-5).UtcDateTime, LastRetryDate = now.AddMinutes(-1).UtcDateTime },
+        new Transcript { Text = "3 hours", Status = TranscriptStatus.Completed, Date = now.AddHours(-3).UtcDateTime },
+        new Transcript { Text = "left running", Status = TranscriptStatus.Processing, Date = now.AddDays(-2).UtcDateTime });
+    await context.SaveChangesAsync();
+}
+async Task<string> Left()
+{
+    await using var context = fixture.Database.CreateContext();
+    return string.Join(", ", await context.Transcripts.Where(item => item.Text != "recent").OrderBy(item => item.Date).ThenBy(item => item.Text).Select(item => item.Text).ToListAsync());
+}
+// A policy that would also take the 29-day row, whose file the checks below still need.
+await using (var context = fixture.Database.CreateContext())
+    await context.Transcripts.Where(item => item.Text == "recent").ExecuteUpdateAsync(set => set.SetProperty(item => item.Date, now.UtcDateTime));
+await fixture.Coordinator.CleanupAsync(new(true, true, 2, StorageRetentionUnit.Hours), now);
+Assert(await Left() == "5 days, retried, 40 minutes, 40 minutes, running, 20 minutes", $"after 2 hours: {await Left()}");
+await fixture.Coordinator.CleanupAsync(new(true, true, 30, StorageRetentionUnit.Minutes), now);
+Assert(await Left() == "5 days, retried, 40 minutes, running, 20 minutes", $"after 30 minutes: {await Left()}");
+Assert((await fixture.Coordinator.CleanupAsync(new(true, true, 525_601, StorageRetentionUnit.Minutes), now)).Status == StorageLifecycleStatus.InvalidPolicy
+    && new StorageRetentionPolicy(true, true, 8760, StorageRetentionUnit.Hours).IsValid
+    && !new StorageRetentionPolicy(true, true, 8761, StorageRetentionUnit.Hours).IsValid, "a year is the longest in every unit");
+await using (var context = fixture.Database.CreateContext())
+{
+    await context.Transcripts.Where(item => item.Text != "recent").ExecuteDeleteAsync();
+    await context.Transcripts.ExecuteUpdateAsync(set => set.SetProperty(item => item.Date, now.AddDays(-29).UtcDateTime));
+}
+Console.WriteLine("PASS minutes and hours are counted, and a running transcription is kept");
+
 var invalid = await fixture.Coordinator.CleanupAsync(new(true, true, 0), now);
 Assert(invalid.Status == StorageLifecycleStatus.InvalidPolicy, "invalid policy");
 Console.WriteLine("PASS invalid retention is rejected before persistence");
@@ -98,7 +132,7 @@ Assert(retentionStore.Item is { AudioFilePath: null, Status: TranscriptStatus.Co
     "history clears deleted audio path before deletion");
 Console.WriteLine("PASS keep-audio off clears history path then deletes completed app-owned audio");
 await DeleteStaleItemTests.RunAsync();
-Console.WriteLine("Storage application integration verification passed (7/7 scenarios).");
+Console.WriteLine("Storage application integration verification passed (8/8 scenarios).");
 
 static void Assert(bool condition, string name)
 {

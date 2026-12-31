@@ -33,9 +33,9 @@ static class CompletedAudioRetentionTests
             ("keep on: both files stay after a dictation", () => KeepOnKeepsBoth(root)),
             ("keep on: a retry removes the trimmed copy it replaces", () => RetryReplacesTrimmed(root)),
             ("a cancelled dictation deletes its trimmed copy", () => CancelledLeavesNothing(root, Entry.Live)),
-            ("a cancelled import deletes its trimmed copy", () => CancelledLeavesNothing(root, Entry.Import)),
+            ("a cancelled import can be retried", () => CancelledImportCanBeRetried(root)),
             ("a cancelled retry keeps the recording and no trimmed copy", () => CancelledRetryKeepsOnlyRecording(root)),
-            ("a failed import deletes its trimmed copy", () => FailedImportLeavesNothing(root)),
+            ("a failed import can be retried, with Keep audio off too", () => FailedImportCanBeRetried(root)),
             ("a failed import whose failure cannot be saved keeps its audio", () => FailedImportUnsavedKeepsAudio(root)),
             ("a row deleted while transcribing leaves no trimmed copy", () => DeletedRowLeavesNoTrimmed(root)),
             ("a trimmed copy whose save fails is not orphaned", () => UnsavedTrimmedIsNotOrphaned(root)),
@@ -206,13 +206,31 @@ static class CompletedAudioRetentionTests
         app.CheckFiles(row.AudioFilePath);
     }
 
-    private static async Task FailedImportLeavesNothing(string root)
+    private static async Task CancelledImportCanBeRetried(string root)
     {
         using var app = await App.CreateAsync(root, keepAudio: true);
+        await app.CancelWhileTranscribing(() => app.TranscribeAsync(Entry.Import));
+        await RetryKeptImport(app);
+    }
+
+    private static async Task RetryKeptImport(App app)
+    {
+        var row = (await app.History.ListAsync()).Single();
+        Check(row.Status == TranscriptStatus.Failed && File.Exists(row.AudioFilePath), $"the file cannot be retried: {row.Status}, '{row.AudioFilePath}'");
+        await app.CheckNoOrphans();
+        app.Transcribe = _ => Task.FromResult(PortableTranscriptionResult.Success("words", "Test"));
+        Check((await app.RetryAsync(row)).IsSuccess, "the retry did not complete");
+        Check((await app.History.ListAsync()).Single().Status == TranscriptStatus.Completed, "the retry made another row");
+        await app.CheckNoOrphans();
+    }
+
+    private static async Task FailedImportCanBeRetried(string root)
+    {
+        using var app = await App.CreateAsync(root, keepAudio: false);
         app.Transcribe = _ => Task.FromResult(PortableTranscriptionResult.Failed(
             PortableTranscriptionErrorCode.TranscriptionFailed, "expected"));
         Check(!(await app.TranscribeAsync(Entry.Import)).IsSuccess, "the failing import succeeded");
-        await app.CheckRow(TranscriptStatus.Failed, audio: null, trimmed: null);
+        await RetryKeptImport(app);
         app.CheckFiles();
     }
 

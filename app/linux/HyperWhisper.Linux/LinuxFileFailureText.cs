@@ -47,6 +47,9 @@ internal static class LinuxFileFailureText
             case "audio_normalization.ffmpeg_failed":
                 return Error("linux.file.error.notAudio", name);
 
+            case "audio_normalization.no_audio_track":
+                return Error("errors.videoNoAudio");
+
             case "file_preflight.format_unsupported":
                 return Format(failure, text);
 

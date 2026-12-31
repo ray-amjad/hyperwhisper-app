@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Vérification…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Injoignable</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Non testée</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Impossible de relancer : fichier audio introuvable</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Heures</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Jours</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Prochaine vérification : {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Prochaine vérification : maintenant</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Raccourci</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../HyperWhisper.AudioNormalization/HyperWhisper.AudioNormalization.csproj" />
     <ProjectReference Include="../HyperWhisper.ModelManagement/HyperWhisper.ModelManagement.csproj" />
     <ProjectReference Include="../HyperWhisper.SharedCore/HyperWhisper.SharedCore.csproj" />
   </ItemGroup>

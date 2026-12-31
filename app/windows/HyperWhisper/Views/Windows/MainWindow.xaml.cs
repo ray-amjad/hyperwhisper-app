@@ -668,7 +668,8 @@ public partial class MainWindow : Window
             // Subscribe to audio device and mode changes to refresh the menus
             _viewModel.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName is nameof(MainViewModel.IsRecording) or nameof(MainViewModel.IsTranscribing))
+                if (e.PropertyName is nameof(MainViewModel.IsRecording) or nameof(MainViewModel.IsTranscribing)
+                    or nameof(MainViewModel.IsFileTranscribing))
                     Dispatcher.Invoke(RefreshTrayIcon);
 
                 if ((e.PropertyName is { } changed && MainViewModel.TrayFileTranscriptionInputs.Contains(changed)) ||
@@ -729,7 +730,8 @@ public partial class MainWindow : Window
     }
 
     private void RefreshTrayIcon() =>
-        _trayStatusIcon?.Show(TrayActivityRules.Current(_viewModel.IsRecording, _viewModel.IsTranscribing));
+        _trayStatusIcon?.Show(TrayActivityRules.Current(
+            _viewModel.IsRecording, _viewModel.IsTranscribing || _viewModel.IsFileTranscribing));
 
     private void RefreshRecordingMenu()
     {

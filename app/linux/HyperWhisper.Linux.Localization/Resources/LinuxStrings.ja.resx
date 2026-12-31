@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>確認中...</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>接続できません</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>未テスト</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>再試行できません: 音声ファイルが見つかりません</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>次回のチェック: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>次回のチェック: 今すぐ</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>トリミング済み</value>
+  </data>
 </root>

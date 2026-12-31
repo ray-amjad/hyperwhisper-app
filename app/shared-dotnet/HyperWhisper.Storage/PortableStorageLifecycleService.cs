@@ -2,12 +2,36 @@ using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Storage;
 
-public sealed record StorageRetentionPolicy(bool KeepAudio, bool AutoDeleteEnabled, int AutoDeleteDays)
+/// <summary>What <see cref="StorageRetentionPolicy.AutoDeleteValue"/> counts.</summary>
+public enum StorageRetentionUnit { Minutes, Hours, Days }
+
+public sealed record StorageRetentionPolicy(
+    bool KeepAudio, bool AutoDeleteEnabled, int AutoDeleteValue, StorageRetentionUnit Unit = StorageRetentionUnit.Days)
 {
-    public const int MinimumAutoDeleteDays = 1;
+    public const int MinimumAutoDeleteValue = 1;
     public const int MaximumAutoDeleteDays = 365;
 
-    public bool IsValid => AutoDeleteDays is >= MinimumAutoDeleteDays and <= MaximumAutoDeleteDays;
+    public bool IsValid => AutoDeleteValue >= MinimumAutoDeleteValue && AutoDeleteValue <= MaximumFor(Unit);
+
+    /// <summary>A year, in any unit.</summary>
+    public static int MaximumFor(StorageRetentionUnit unit) => (int)(TimeSpan.FromDays(MaximumAutoDeleteDays) / Length(unit));
+
+    /// <summary>How often old recordings are looked for, as on macOS.</summary>
+    public static TimeSpan CheckInterval(StorageRetentionUnit unit) => unit switch
+    {
+        StorageRetentionUnit.Minutes => TimeSpan.FromMinutes(1),
+        StorageRetentionUnit.Hours => TimeSpan.FromMinutes(5),
+        _ => TimeSpan.FromHours(1),
+    };
+
+    internal TimeSpan Age => AutoDeleteValue * Length(Unit);
+
+    private static TimeSpan Length(StorageRetentionUnit unit) => unit switch
+    {
+        StorageRetentionUnit.Minutes => TimeSpan.FromMinutes(1),
+        StorageRetentionUnit.Hours => TimeSpan.FromHours(1),
+        _ => TimeSpan.FromDays(1),
+    };
 }
 
 public enum StorageLifecycleStatus
@@ -89,7 +113,7 @@ public sealed class PortableStorageLifecycleService
         if (!policy.AutoDeleteEnabled)
             return Empty(StorageLifecycleStatus.Disabled);
 
-        var cutoff = utcNow.ToUniversalTime().AddDays(-policy.AutoDeleteDays);
+        var cutoff = utcNow.ToUniversalTime() - policy.Age;
         return await DeleteMatchingAsync(cutoff, cancellationToken).ConfigureAwait(false);
     }
 

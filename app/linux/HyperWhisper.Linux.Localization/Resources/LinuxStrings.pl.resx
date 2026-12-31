@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Sprawdzanie…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nieosiągalny</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Nieprzetestowany</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Gotowe</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Nie można powtórzyć: Plik audio nie znaleziony</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuty</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Godziny</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Dni</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Następne sprawdzenie: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Następne sprawdzenie: teraz</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Przycięte</value>
+  </data>
 </root>

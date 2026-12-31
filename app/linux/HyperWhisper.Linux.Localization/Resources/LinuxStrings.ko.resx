@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>확인 중…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>연결할 수 없음</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>테스트 안 됨</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>완료</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>재시도할 수 없음: 오디오 파일을 찾을 수 없음</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>분</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>시간</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>일</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>다음 확인: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>다음 확인: 지금</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>트리밍됨</value>
+  </data>
 </root>

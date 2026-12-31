@@ -330,8 +330,8 @@
             <TextBlock x:Name="HomeRecordingStateText" Text="{ReflectionBinding $parent[Window].HomeRecordingState, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=linux.format.state.value}" Classes="caption"/><TextBlock Text="{ReflectionBinding $parent[Window].DataContext.Recording.Message}" TextWrapping="Wrap" Classes="caption"/><TextBlock Text="{ReflectionBinding $parent[Window].DataContext.Recording.ErrorCode}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.ShowErrorCode}" Classes="caption"/>
             <Separator/>
             <TextBlock Text="{ReflectionBinding [linux.ui.transcribe.an.existing.audio.file], Source={StaticResource Localization}}" Classes="rowTitle"/>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8"><TextBox x:Name="HomeAudioFileInput" Text="{ReflectionBinding $parent[Window].DataContext.Recording.FilePath, Mode=TwoWay}" PlaceholderText="WAV, MP3, M4A, FLAC, OGG, or WebM"/><Button Grid.Column="1" Content="{ReflectionBinding [linux.ui.browse], Source={StaticResource Localization}}" Click="OnBrowseAudioFile"/><Button x:Name="HomeTranscribeFileButton" Grid.Column="2" Content="{ReflectionBinding [linux.ui.transcribe.file], Source={StaticResource Localization}}" Command="{ReflectionBinding $parent[Window].DataContext.Recording.TranscribeFileCommand}"/><Button Grid.Column="3" Content="{ReflectionBinding [linux.ui.cancel.import], Source={StaticResource Localization}}" Command="{ReflectionBinding $parent[Window].DataContext.Recording.CancelCommand}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.IsImporting}"/></Grid>
-            <ProgressBar Minimum="0" Maximum="1" Value="{ReflectionBinding $parent[Window].DataContext.Recording.ImportProgress}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.IsImporting}"/>
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8"><TextBox x:Name="HomeAudioFileInput" Text="{ReflectionBinding $parent[Window].DataContext.Recording.FilePath, Mode=TwoWay}" PlaceholderText="WAV, MP3, M4A, FLAC, AAC, MP4, MOV…"/><Button Grid.Column="1" Content="{ReflectionBinding [linux.ui.browse], Source={StaticResource Localization}}" Click="OnBrowseAudioFile"/><Button x:Name="HomeTranscribeFileButton" Grid.Column="2" Content="{ReflectionBinding [linux.ui.transcribe.file], Source={StaticResource Localization}}" Command="{ReflectionBinding $parent[Window].DataContext.Recording.TranscribeFileCommand}"/><Button Grid.Column="3" Content="{ReflectionBinding [linux.ui.cancel.import], Source={StaticResource Localization}}" Command="{ReflectionBinding $parent[Window].DataContext.Recording.CancelFileCommand}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.IsImporting}"/></Grid>
+            <ProgressBar Minimum="0" Maximum="1" Value="{ReflectionBinding $parent[Window].DataContext.Recording.ImportProgress}" IsIndeterminate="{ReflectionBinding $parent[Window].DataContext.Recording.IsImportTranscribing}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.IsImporting}"/>
           </StackPanel>
         </Border>
         </StackPanel>
@@ -401,6 +401,7 @@
             <ListBox x:Name="HistoryList" IsVisible="{Binding Items.Count}" Classes="plain flush"
                      ItemsSource="{Binding GroupedItems}" SelectionMode="Multiple"
                      ContainerPrepared="OnHistoryContainerPrepared"
+                     Loaded="OnHistoryListLoaded"
                      SelectionChanged="OnHistorySelectionChanged">
               <!-- Windows reaches Retry With… from the row's context menu, not from a combo box
                    parked in the footer. Delete, Ctrl+C and Ctrl+R do the same three things from
@@ -566,10 +567,16 @@
           <!-- No heading above the body: Windows shows the transcript alone, in a read-only but
                selectable field, and switches to a monospace face for the raw text. -->
           <ScrollViewer Grid.Row="1" Padding="24,16">
-            <TextBox x:Name="HistoryDetailText" Classes="transcript" IsReadOnly="True" TextWrapping="Wrap"
-                     Text="{Binding DetailText, Mode=OneWay}"
-                     FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
-                     Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+            <Panel>
+              <TextBox x:Name="HistoryDetailText" Classes="transcript" IsReadOnly="True" TextWrapping="Wrap"
+                       Text="{Binding DetailText, Mode=OneWay}" IsVisible="{Binding !IsEditing}"
+                       FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
+                       Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+              <!-- As on macOS, an editor takes the text's place until Done. Another row drops the draft. -->
+              <TextBox x:Name="HistoryEditText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="240" VerticalContentAlignment="Top"
+                       Text="{Binding EditText, Mode=TwoWay}" IsVisible="{Binding IsEditing}"
+                       AutomationProperties.Name="{ReflectionBinding [common.edit], Source={StaticResource Localization}}"/>
+            </Panel>
           </ScrollViewer>
           <!-- Playback band. Windows hides the transport when the audio cannot play and shows a
                one-line warning in its place, instead of a permanently dead transport. A failed row that
@@ -585,15 +592,24 @@
             <StackPanel>
               <!-- The Mac's Show in Finder. It follows the file on disk, not IsPlaybackAvailable, so
                    a recording that will not play can still be found. -->
+              <Panel>
+              <!-- As on macOS: the original recording, or the copy without its silences. -->
+              <StackPanel x:Name="HistoryTrimmedAudio" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8" HorizontalAlignment="Left" IsVisible="{Binding HasTrimmedAudio}">
+                <TextBlock Text="{ReflectionBinding [history.badge.originalTranscript], Source={StaticResource Localization}}" FontSize="11" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+                <CheckBox x:Name="HistoryPlayTrimmed" IsChecked="{Binding PlayTrimmed, Mode=TwoWay}" VerticalAlignment="Center"
+                          AutomationProperties.Name="{ReflectionBinding [linux.history.audio.trimmed], Source={StaticResource Localization}}"/>
+                <TextBlock Text="{ReflectionBinding [linux.history.audio.trimmed], Source={StaticResource Localization}}" FontSize="11" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
               <Button x:Name="HistoryShowInFolderButton" Classes="outline" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Right"
                       Click="OnHistoryShowInFolder"
-                      IsVisible="{Binding Selected, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
+                      IsVisible="{Binding PlaybackPath, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
                 <StackPanel Orientation="Horizontal">
                   <Path Data="{StaticResource HwIconFolder}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
                   <TextBlock Text="{ReflectionBinding [linux.history.audio.show_in_folder], Source={StaticResource Localization}}"
                              FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
+              </Panel>
               <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsPlaybackAvailable}">
                 <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
                   <Panel>
@@ -647,8 +663,14 @@
                     <TextBlock Text="{ReflectionBinding [history.context.retryAgain], Source={StaticResource Localization}}" IsVisible="{Binding HasRetryInfo}"/>
                   </Panel>
                 </Button>
+                <Button x:Name="HistoryEditButton" Classes="outline" Margin="0,0,8,0" Click="OnHistoryEditOrDone" IsVisible="{Binding CanEdit}">
+                  <Panel>
+                    <TextBlock Text="{ReflectionBinding [common.edit], Source={StaticResource Localization}}" IsVisible="{Binding !IsEditing}"/>
+                    <TextBlock Text="{ReflectionBinding [linux.history.edit.done], Source={StaticResource Localization}}" IsVisible="{Binding IsEditing}"/>
+                  </Panel>
+                </Button>
                 <Button x:Name="HistoryShowRawTranscript" Classes="outline" Margin="0,0,8,0"
-                        Click="OnHistoryToggleRawTranscript" IsVisible="{Binding HasRawTranscript}">
+                        Click="OnHistoryToggleRawTranscript" IsVisible="{Binding CanShowRawTranscript}">
                   <Panel>
                     <TextBlock Text="{ReflectionBinding [history.toggle.showOriginal], Source={StaticResource Localization}}" IsVisible="{Binding !ShowRawTranscript}"/>
                     <TextBlock Text="{ReflectionBinding [history.toggle.showProcessed], Source={StaticResource Localization}}" IsVisible="{Binding ShowRawTranscript}"/>
@@ -1208,8 +1230,8 @@
           <StackPanel IsVisible="{Binding Settings.AutoDeleteEnabled}">
             <Border Classes="divider"/>
             <Grid ColumnDefinitions="*,Auto">
-              <!-- Windows reverses the usual emphasis here: the label is 12px secondary and the
-                   "days" unit is primary, because the number is what the row is about. -->
+              <!-- Windows reverses the usual emphasis here: the label is 12px secondary, because the
+                   number is what the row is about. -->
               <TextBlock Text="{ReflectionBinding [settings.storage.autoDelete.deleteAfter], Source={StaticResource Localization}}"
                          Classes="rowSubtitle" VerticalAlignment="Center" Margin="0,0,12,0"/>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1224,12 +1246,16 @@
                      StorageSettingsChanged, which runs a cleanup: a pause after the "1" of "14" deleted
                      everything older than one day. OnAutoDeleteDaysLostFocus is the only commit, and
                      OnClosing commits an edit still focused at quit. -->
-                <TextBox x:Name="SettingsAutoDeleteDays" Width="60" TextAlignment="Center"
+                <TextBox x:Name="SettingsAutoDeleteDays" Width="76" MaxLength="9" TextAlignment="Center"
                          LostFocus="OnAutoDeleteDaysLostFocus"
-                         Text="{Binding Settings.AutoDeleteDaysOld, Mode=OneWay}"/>
-                <TextBlock Text="{ReflectionBinding [settings.storage.autoDelete.days], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextPrimaryBrush}"
-                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+                         Text="{Binding Settings.AutoDeleteValue, Mode=OneWay}"/>
+                <!-- macOS offers these three units, Windows days only. -->
+                <ComboBox x:Name="SettingsAutoDeleteUnit" MinWidth="120" VerticalAlignment="Center" Margin="8,0,0,0"
+                          SelectedIndex="{Binding Settings.AutoDeleteUnitIndex, Mode=TwoWay}">
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.minutes], Source={StaticResource Localization}}"/>
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.hours], Source={StaticResource Localization}}"/>
+                  <ComboBoxItem Content="{ReflectionBinding [linux.storage.autoDelete.unit.days], Source={StaticResource Localization}}"/>
+                </ComboBox>
               </StackPanel>
             </Grid>
             <Border Classes="divider"/>
@@ -1238,6 +1264,9 @@
                     Width="11" Height="11" VerticalAlignment="Top" Margin="0,2,8,0"/>
               <TextBlock Grid.Column="1" x:Name="StoragePathText" Classes="caption" Text="{Binding LastCleanupText}"/>
             </Grid>
+            <!-- As on macOS: when the next automatic check runs. -->
+            <TextBlock x:Name="StorageNextCheckText" Classes="caption" Margin="19,4,0,0" Text="{Binding NextCheckText}"
+                       IsVisible="{Binding NextCheckText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           </StackPanel>
           <Button x:Name="SettingsStorageDeleteNow" HorizontalAlignment="Left" Margin="0,12,0,0"
                   IsVisible="{Binding Settings.AutoDeleteEnabled}"

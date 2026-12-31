@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>檢查中…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>無法連線</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>未測試</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>無法重試：找不到音頻檔案</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分鐘</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>小時</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>下次檢查：{0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>下次檢查：現在</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>已修剪</value>
+  </data>
 </root>

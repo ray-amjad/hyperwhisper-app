@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrollimine…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Pole kättesaadav</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Testimata</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Ei saa uuesti proovida: helifail ei leitud</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutit</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Tundi</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Päeva</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Järgmine kontroll: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Järgmine kontroll: kohe</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Kärbitud</value>
+  </data>
 </root>

@@ -132,7 +132,15 @@
       "linux.modes.model.notInstalled": "{0} (غير مثبت)",
       "linux.modes.postProcessing.privacyNotice": "يتم إرسال نسختك فقط إلى {0} للمعالجة اللاحقة. لا تذهب في أي مكان آخر.",
       "linux.credentials.state.unreachable": "تعذّر الوصول",
-      "linux.credentials.state.untested": "لم يُختبر"
+      "linux.credentials.state.untested": "لم يُختبر",
+      "linux.history.edit.done": "تم",
+      "linux.history.retry.audio_missing": "لا يمكن إعادة المحاولة: لم يتم العثور على ملف الصوت",
+      "linux.storage.autoDelete.unit.minutes": "دقائق",
+      "linux.storage.autoDelete.unit.hours": "ساعات",
+      "linux.storage.autoDelete.unit.days": "أيام",
+      "linux.storage.autoDelete.nextCheck": "الفحص التالي: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "الفحص التالي: الآن",
+      "linux.history.audio.trimmed": "مقصوص"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -265,7 +273,15 @@
       "linux.modes.model.notInstalled": "{0} (не е инсталиран)",
       "linux.modes.postProcessing.privacyNotice": "Вашата транскрипция се изпраща САМО до {0} за последваща обработка. Никога другаде.",
       "linux.credentials.state.unreachable": "Недостъпен",
-      "linux.credentials.state.untested": "Не е тестван"
+      "linux.credentials.state.untested": "Не е тестван",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не може да се повтори: Аудио файлът не е намерен",
+      "linux.storage.autoDelete.unit.minutes": "Минути",
+      "linux.storage.autoDelete.unit.hours": "Часове",
+      "linux.storage.autoDelete.unit.days": "Дни",
+      "linux.storage.autoDelete.nextCheck": "Следваща проверка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следваща проверка: сега",
+      "linux.history.audio.trimmed": "Изрязан"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -398,7 +414,15 @@
       "linux.modes.model.notInstalled": "{0} (no instal·lat)",
       "linux.modes.postProcessing.privacyNotice": "La vostra transcripció NOMÉS s'envia a {0} per al post-processament. Mai a cap altre lloc.",
       "linux.credentials.state.unreachable": "No accessible",
-      "linux.credentials.state.untested": "No provada"
+      "linux.credentials.state.untested": "No provada",
+      "linux.history.edit.done": "Fet",
+      "linux.history.retry.audio_missing": "No es pot reintentar: Fitxer d'àudio no trobat",
+      "linux.storage.autoDelete.unit.minutes": "Minuts",
+      "linux.storage.autoDelete.unit.hours": "Hores",
+      "linux.storage.autoDelete.unit.days": "Dies",
+      "linux.storage.autoDelete.nextCheck": "Propera comprovació: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Propera comprovació: ara",
+      "linux.history.audio.trimmed": "Retallat"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -531,7 +555,15 @@
       "linux.modes.model.notInstalled": "{0} (není nainstalován)",
       "linux.modes.postProcessing.privacyNotice": "Vas prepis je POUZE odeslan na {0} pro nasledne zpracovani. Nikdy nikam jinam.",
       "linux.credentials.state.unreachable": "Nedostupné",
-      "linux.credentials.state.untested": "Netestováno"
+      "linux.credentials.state.untested": "Netestováno",
+      "linux.history.edit.done": "Hotovo",
+      "linux.history.retry.audio_missing": "Nelze opakovat: Zvukovy soubor nenalezen",
+      "linux.storage.autoDelete.unit.minutes": "Minuty",
+      "linux.storage.autoDelete.unit.hours": "Hodiny",
+      "linux.storage.autoDelete.unit.days": "Dny",
+      "linux.storage.autoDelete.nextCheck": "Další kontrola: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Další kontrola: nyní",
+      "linux.history.audio.trimmed": "Zkrácený"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -664,7 +696,15 @@
       "linux.modes.model.notInstalled": "{0} (ikke installeret)",
       "linux.modes.postProcessing.privacyNotice": "Din transskription sendes KUN til {0} til efterbehandling. Aldrig andre steder.",
       "linux.credentials.state.unreachable": "Kan ikke nås",
-      "linux.credentials.state.untested": "Ikke testet"
+      "linux.credentials.state.untested": "Ikke testet",
+      "linux.history.edit.done": "Færdig",
+      "linux.history.retry.audio_missing": "Kan ikke prøve igen: Lydfil ikke fundet",
+      "linux.storage.autoDelete.unit.minutes": "Minutter",
+      "linux.storage.autoDelete.unit.hours": "Timer",
+      "linux.storage.autoDelete.unit.days": "Dage",
+      "linux.storage.autoDelete.nextCheck": "Næste kontrol: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Næste kontrol: nu",
+      "linux.history.audio.trimmed": "Trimmet"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -797,7 +837,15 @@
       "linux.modes.model.notInstalled": "{0} (nicht installiert)",
       "linux.modes.postProcessing.privacyNotice": "Ihre Transkription wird NUR zur Nachbearbeitung an {0} gesendet. Nie irgendwo anders.",
       "linux.credentials.state.unreachable": "Nicht erreichbar",
-      "linux.credentials.state.untested": "Nicht getestet"
+      "linux.credentials.state.untested": "Nicht getestet",
+      "linux.history.edit.done": "Erledigt",
+      "linux.history.retry.audio_missing": "Wiederholen nicht möglich: Audiodatei nicht gefunden",
+      "linux.storage.autoDelete.unit.minutes": "Minuten",
+      "linux.storage.autoDelete.unit.hours": "Std",
+      "linux.storage.autoDelete.unit.days": "Tage",
+      "linux.storage.autoDelete.nextCheck": "Nächste Prüfung: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nächste Prüfung: jetzt",
+      "linux.history.audio.trimmed": "Gekürzt"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -930,7 +978,15 @@
       "linux.modes.model.notInstalled": "{0} (δεν είναι εγκατεστημένο)",
       "linux.modes.postProcessing.privacyNotice": "Η μεταγραφή σας αποστέλλεται ΜΟΝΟ σε {0} για μετα-επεξεργασία. Ποτέ πουθενά αλλού.",
       "linux.credentials.state.unreachable": "Μη προσβάσιμο",
-      "linux.credentials.state.untested": "Δεν έχει δοκιμαστεί"
+      "linux.credentials.state.untested": "Δεν έχει δοκιμαστεί",
+      "linux.history.edit.done": "Έγινε",
+      "linux.history.retry.audio_missing": "Δεν μπορώ να δοκιμάσω ξανά: Το αρχείο ήχου δεν βρέθηκε",
+      "linux.storage.autoDelete.unit.minutes": "Λεπτά",
+      "linux.storage.autoDelete.unit.hours": "Ώρες",
+      "linux.storage.autoDelete.unit.days": "Ημέρες",
+      "linux.storage.autoDelete.nextCheck": "Επόμενος έλεγχος: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Επόμενος έλεγχος: τώρα",
+      "linux.history.audio.trimmed": "Περικομμένο"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -1063,7 +1119,15 @@
       "linux.modes.model.notInstalled": "{0} (no instalado)",
       "linux.modes.postProcessing.privacyNotice": "Tu transcripción se envía SOLO a {0} para post-procesamiento. Nunca a ningún otro lugar.",
       "linux.credentials.state.unreachable": "No accesible",
-      "linux.credentials.state.untested": "Sin probar"
+      "linux.credentials.state.untested": "Sin probar",
+      "linux.history.edit.done": "Listo",
+      "linux.history.retry.audio_missing": "No se puede reintentar: archivo de audio no encontrado",
+      "linux.storage.autoDelete.unit.minutes": "Minutos",
+      "linux.storage.autoDelete.unit.hours": "Horas",
+      "linux.storage.autoDelete.unit.days": "Días",
+      "linux.storage.autoDelete.nextCheck": "Próxima comprobación: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Próxima comprobación: ahora",
+      "linux.history.audio.trimmed": "Recortado"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1196,7 +1260,15 @@
       "linux.modes.model.notInstalled": "{0} (pole installitud)",
       "linux.modes.postProcessing.privacyNotice": "Teie transkriptsioon saadetakse AINULT {0}-le järeltöötluseks. Mitte kunagi kuhugi mujale.",
       "linux.credentials.state.unreachable": "Pole kättesaadav",
-      "linux.credentials.state.untested": "Testimata"
+      "linux.credentials.state.untested": "Testimata",
+      "linux.history.edit.done": "Valmis",
+      "linux.history.retry.audio_missing": "Ei saa uuesti proovida: helifail ei leitud",
+      "linux.storage.autoDelete.unit.minutes": "Minutit",
+      "linux.storage.autoDelete.unit.hours": "Tundi",
+      "linux.storage.autoDelete.unit.days": "Päeva",
+      "linux.storage.autoDelete.nextCheck": "Järgmine kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Järgmine kontroll: kohe",
+      "linux.history.audio.trimmed": "Kärbitud"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1329,7 +1401,15 @@
       "linux.modes.model.notInstalled": "{0} (ei asennettu)",
       "linux.modes.postProcessing.privacyNotice": "Transkriptiosi lähetetään VAIN {0}:lle jälkikäsittelyä varten. Ei koskaan muualle.",
       "linux.credentials.state.unreachable": "Ei tavoitettavissa",
-      "linux.credentials.state.untested": "Ei testattu"
+      "linux.credentials.state.untested": "Ei testattu",
+      "linux.history.edit.done": "Valmis",
+      "linux.history.retry.audio_missing": "Ei voi yrittää uudelleen: Äänitiedostoa ei löydy",
+      "linux.storage.autoDelete.unit.minutes": "Minuutit",
+      "linux.storage.autoDelete.unit.hours": "Tunnit",
+      "linux.storage.autoDelete.unit.days": "Päivät",
+      "linux.storage.autoDelete.nextCheck": "Seuraava tarkistus: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Seuraava tarkistus: nyt",
+      "linux.history.audio.trimmed": "Leikattu"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1462,7 +1542,15 @@
       "linux.modes.model.notInstalled": "{0} (non installé)",
       "linux.modes.postProcessing.privacyNotice": "Votre transcription est envoyée UNIQUEMENT à {0} pour le post-traitement. Jamais ailleurs.",
       "linux.credentials.state.unreachable": "Injoignable",
-      "linux.credentials.state.untested": "Non testée"
+      "linux.credentials.state.untested": "Non testée",
+      "linux.history.edit.done": "Terminé",
+      "linux.history.retry.audio_missing": "Impossible de relancer : fichier audio introuvable",
+      "linux.storage.autoDelete.unit.minutes": "Minutes",
+      "linux.storage.autoDelete.unit.hours": "Heures",
+      "linux.storage.autoDelete.unit.days": "Jours",
+      "linux.storage.autoDelete.nextCheck": "Prochaine vérification : {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Prochaine vérification : maintenant",
+      "linux.history.audio.trimmed": "Raccourci"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1595,7 +1683,15 @@
       "linux.modes.model.notInstalled": "{0} (לא מותקן)",
       "linux.modes.postProcessing.privacyNotice": "התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.",
       "linux.credentials.state.unreachable": "לא זמין",
-      "linux.credentials.state.untested": "לא נבדק"
+      "linux.credentials.state.untested": "לא נבדק",
+      "linux.history.edit.done": "סיום",
+      "linux.history.retry.audio_missing": "לא ניתן לנסות שוב: קובץ אודיו לא נמצא",
+      "linux.storage.autoDelete.unit.minutes": "דקות",
+      "linux.storage.autoDelete.unit.hours": "שעות",
+      "linux.storage.autoDelete.unit.days": "ימים",
+      "linux.storage.autoDelete.nextCheck": "הבדיקה הבאה: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "הבדיקה הבאה: עכשיו",
+      "linux.history.audio.trimmed": "חתוך"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1728,7 +1824,15 @@
       "linux.modes.model.notInstalled": "{0} (इंस्टॉल नहीं है)",
       "linux.modes.postProcessing.privacyNotice": "आपका ट्रांसक्रिप्शन केवल {0} को बाद में प्रोसेसिंग के लिए भेजा जाता है। कहीं नहीं।",
       "linux.credentials.state.unreachable": "पहुँच से बाहर",
-      "linux.credentials.state.untested": "जाँचा नहीं गया"
+      "linux.credentials.state.untested": "जाँचा नहीं गया",
+      "linux.history.edit.done": "पूर्ण",
+      "linux.history.retry.audio_missing": "पुनः प्रयास नहीं कर सकते: ऑडियो फ़ाइल नहीं मिली",
+      "linux.storage.autoDelete.unit.minutes": "मिनट",
+      "linux.storage.autoDelete.unit.hours": "घंटे",
+      "linux.storage.autoDelete.unit.days": "दिन",
+      "linux.storage.autoDelete.nextCheck": "अगली जाँच: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "अगली जाँच: अभी",
+      "linux.history.audio.trimmed": "ट्रिम किया गया"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1861,7 +1965,15 @@
       "linux.modes.model.notInstalled": "{0} (nije instaliran)",
       "linux.modes.postProcessing.privacyNotice": "Vaša transkripcija se SAMO šalje na {0} za naknadnu obradu. Nikada nigdje drugdje.",
       "linux.credentials.state.unreachable": "Nedostupno",
-      "linux.credentials.state.untested": "Nije testirano"
+      "linux.credentials.state.untested": "Nije testirano",
+      "linux.history.edit.done": "Gotovo",
+      "linux.history.retry.audio_missing": "Nije moguće pokušati ponovno: audio datoteka nije pronađena",
+      "linux.storage.autoDelete.unit.minutes": "Minuta",
+      "linux.storage.autoDelete.unit.hours": "Sati",
+      "linux.storage.autoDelete.unit.days": "Dana",
+      "linux.storage.autoDelete.nextCheck": "Sljedeća provjera: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Sljedeća provjera: sada",
+      "linux.history.audio.trimmed": "Skraćeno"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1994,7 +2106,15 @@
       "linux.modes.model.notInstalled": "{0} (nincs telepítve)",
       "linux.modes.postProcessing.privacyNotice": "Az átírásod CSAK {0} részére kerül elküldésre utófeldolgozásra. Soha máshová.",
       "linux.credentials.state.unreachable": "Nem elérhető",
-      "linux.credentials.state.untested": "Nincs tesztelve"
+      "linux.credentials.state.untested": "Nincs tesztelve",
+      "linux.history.edit.done": "Kész",
+      "linux.history.retry.audio_missing": "Nem lehet újrapróbálni: Audio fájl nem található",
+      "linux.storage.autoDelete.unit.minutes": "Perc",
+      "linux.storage.autoDelete.unit.hours": "Óra",
+      "linux.storage.autoDelete.unit.days": "Nap",
+      "linux.storage.autoDelete.nextCheck": "Következő ellenőrzés: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Következő ellenőrzés: most",
+      "linux.history.audio.trimmed": "Vágott"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -2127,7 +2247,15 @@
       "linux.modes.model.notInstalled": "{0} (tidak terpasang)",
       "linux.modes.postProcessing.privacyNotice": "Transkripsi Anda HANYA dikirim ke {0} untuk pascapemrosesan. Tidak pernah ke tempat lain.",
       "linux.credentials.state.unreachable": "Tidak terjangkau",
-      "linux.credentials.state.untested": "Belum diuji"
+      "linux.credentials.state.untested": "Belum diuji",
+      "linux.history.edit.done": "Selesai",
+      "linux.history.retry.audio_missing": "Tidak dapat mencoba lagi: File audio tidak ditemukan",
+      "linux.storage.autoDelete.unit.minutes": "Menit",
+      "linux.storage.autoDelete.unit.hours": "Jam",
+      "linux.storage.autoDelete.unit.days": "Hari",
+      "linux.storage.autoDelete.nextCheck": "Pemeriksaan berikutnya: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Pemeriksaan berikutnya: sekarang",
+      "linux.history.audio.trimmed": "Dipangkas"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -2260,7 +2388,15 @@
       "linux.modes.model.notInstalled": "{0} (ekki uppsett)",
       "linux.modes.postProcessing.privacyNotice": "Afritin þín er EINGÖNGU sent til {0} fyrir eftirvinnslu. Aldrei annars staðar.",
       "linux.credentials.state.unreachable": "Næst ekki",
-      "linux.credentials.state.untested": "Ekki prófað"
+      "linux.credentials.state.untested": "Ekki prófað",
+      "linux.history.edit.done": "Lokið",
+      "linux.history.retry.audio_missing": "Get ekki reynt aftur: Hljóðskrá fannst ekki",
+      "linux.storage.autoDelete.unit.minutes": "Mínútur",
+      "linux.storage.autoDelete.unit.hours": "Klukkustundir",
+      "linux.storage.autoDelete.unit.days": "Dagar",
+      "linux.storage.autoDelete.nextCheck": "Næsta athugun: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Næsta athugun: núna",
+      "linux.history.audio.trimmed": "Klippt"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2393,7 +2529,15 @@
       "linux.modes.model.notInstalled": "{0} (non installato)",
       "linux.modes.postProcessing.privacyNotice": "La tua trascrizione viene inviata SOLO a {0} per la post-elaborazione. Mai da nessun'altra parte.",
       "linux.credentials.state.unreachable": "Non raggiungibile",
-      "linux.credentials.state.untested": "Non testata"
+      "linux.credentials.state.untested": "Non testata",
+      "linux.history.edit.done": "Fatto",
+      "linux.history.retry.audio_missing": "Impossibile riprovare: File audio non trovato",
+      "linux.storage.autoDelete.unit.minutes": "Minuti",
+      "linux.storage.autoDelete.unit.hours": "Ore",
+      "linux.storage.autoDelete.unit.days": "Giorni",
+      "linux.storage.autoDelete.nextCheck": "Prossimo controllo: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Prossimo controllo: ora",
+      "linux.history.audio.trimmed": "Ritagliato"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2526,7 +2670,15 @@
       "linux.modes.model.notInstalled": "{0}（未インストール）",
       "linux.modes.postProcessing.privacyNotice": "お客様の音声入力は後処理のためにのみ {0} に送信されます。他のサービスには送信されません。",
       "linux.credentials.state.unreachable": "接続できません",
-      "linux.credentials.state.untested": "未テスト"
+      "linux.credentials.state.untested": "未テスト",
+      "linux.history.edit.done": "完了",
+      "linux.history.retry.audio_missing": "再試行できません: 音声ファイルが見つかりません",
+      "linux.storage.autoDelete.unit.minutes": "分",
+      "linux.storage.autoDelete.unit.hours": "時間",
+      "linux.storage.autoDelete.unit.days": "日",
+      "linux.storage.autoDelete.nextCheck": "次回のチェック: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "次回のチェック: 今すぐ",
+      "linux.history.audio.trimmed": "トリミング済み"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2659,7 +2811,15 @@
       "linux.modes.model.notInstalled": "{0} (설치되지 않음)",
       "linux.modes.postProcessing.privacyNotice": "음성 인식은 후처리를 위해 {0}에만 전송됩니다. 다른 곳으로는 절대 전송되지 않습니다.",
       "linux.credentials.state.unreachable": "연결할 수 없음",
-      "linux.credentials.state.untested": "테스트 안 됨"
+      "linux.credentials.state.untested": "테스트 안 됨",
+      "linux.history.edit.done": "완료",
+      "linux.history.retry.audio_missing": "재시도할 수 없음: 오디오 파일을 찾을 수 없음",
+      "linux.storage.autoDelete.unit.minutes": "분",
+      "linux.storage.autoDelete.unit.hours": "시간",
+      "linux.storage.autoDelete.unit.days": "일",
+      "linux.storage.autoDelete.nextCheck": "다음 확인: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "다음 확인: 지금",
+      "linux.history.audio.trimmed": "트리밍됨"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2792,7 +2952,15 @@
       "linux.modes.model.notInstalled": "{0} (neįdiegtas)",
       "linux.modes.postProcessing.privacyNotice": "Jūsų transkripija siunčiama TIK {0} post apdorojimui. Niekur kitur.",
       "linux.credentials.state.unreachable": "Nepasiekiamas",
-      "linux.credentials.state.untested": "Neišbandytas"
+      "linux.credentials.state.untested": "Neišbandytas",
+      "linux.history.edit.done": "Atlikta",
+      "linux.history.retry.audio_missing": "Negalima bandyti iš naujo: audio failas nerastas",
+      "linux.storage.autoDelete.unit.minutes": "Minutės",
+      "linux.storage.autoDelete.unit.hours": "Valandos",
+      "linux.storage.autoDelete.unit.days": "Dienos",
+      "linux.storage.autoDelete.nextCheck": "Kitas patikrinimas: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Kitas patikrinimas: dabar",
+      "linux.history.audio.trimmed": "Apkarpyta"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2925,7 +3093,15 @@
       "linux.modes.model.notInstalled": "{0} (nav instalēts)",
       "linux.modes.postProcessing.privacyNotice": "Jūsu transkripcija tiek SŪTĪTA TIKAI {0} pēcapstrādei. Nekad ne uz citu vietu.",
       "linux.credentials.state.unreachable": "Nav sasniedzams",
-      "linux.credentials.state.untested": "Nav pārbaudīta"
+      "linux.credentials.state.untested": "Nav pārbaudīta",
+      "linux.history.edit.done": "Pabeigts",
+      "linux.history.retry.audio_missing": "Nevar atkārtot: Audio fails nav atrasts",
+      "linux.storage.autoDelete.unit.minutes": "Minūtes",
+      "linux.storage.autoDelete.unit.hours": "Stundas",
+      "linux.storage.autoDelete.unit.days": "Dienas",
+      "linux.storage.autoDelete.nextCheck": "Nākamā pārbaude: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nākamā pārbaude: tagad",
+      "linux.history.audio.trimmed": "Apgriezts"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -3058,7 +3234,15 @@
       "linux.modes.model.notInstalled": "{0} (tidak dipasang)",
       "linux.modes.postProcessing.privacyNotice": "Transkripsi anda HANYA dihantar ke {0} untuk pasca-pemprosesan. Tidak ke mana-mana lagi.",
       "linux.credentials.state.unreachable": "Tidak dapat dicapai",
-      "linux.credentials.state.untested": "Belum diuji"
+      "linux.credentials.state.untested": "Belum diuji",
+      "linux.history.edit.done": "Selesai",
+      "linux.history.retry.audio_missing": "Tidak dapat cuba semula: Fail audio tidak dijumpai",
+      "linux.storage.autoDelete.unit.minutes": "Minit",
+      "linux.storage.autoDelete.unit.hours": "Jam",
+      "linux.storage.autoDelete.unit.days": "Hari",
+      "linux.storage.autoDelete.nextCheck": "Semakan seterusnya: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Semakan seterusnya: sekarang",
+      "linux.history.audio.trimmed": "Dipangkas"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -3191,7 +3375,15 @@
       "linux.modes.model.notInstalled": "{0} (ikke installert)",
       "linux.modes.postProcessing.privacyNotice": "Transkripsjonen din sendes KUN til {0} for etterbehandling. Aldri noe annet sted.",
       "linux.credentials.state.unreachable": "Kan ikke nås",
-      "linux.credentials.state.untested": "Ikke testet"
+      "linux.credentials.state.untested": "Ikke testet",
+      "linux.history.edit.done": "Ferdig",
+      "linux.history.retry.audio_missing": "Kan ikke prøve på nytt: Lydfil ikke funnet",
+      "linux.storage.autoDelete.unit.minutes": "Minutter",
+      "linux.storage.autoDelete.unit.hours": "Timer",
+      "linux.storage.autoDelete.unit.days": "Dager",
+      "linux.storage.autoDelete.nextCheck": "Neste kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Neste kontroll: nå",
+      "linux.history.audio.trimmed": "Trimmet"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -3324,7 +3516,15 @@
       "linux.modes.model.notInstalled": "{0} (niet geïnstalleerd)",
       "linux.modes.postProcessing.privacyNotice": "Je transcriptie wordt ALLEEN naar {0} gestuurd voor nabewerking. Nooit ergens anders naartoe.",
       "linux.credentials.state.unreachable": "Onbereikbaar",
-      "linux.credentials.state.untested": "Niet getest"
+      "linux.credentials.state.untested": "Niet getest",
+      "linux.history.edit.done": "Klaar",
+      "linux.history.retry.audio_missing": "Kan niet opnieuw proberen: Audiobestand niet gevonden",
+      "linux.storage.autoDelete.unit.minutes": "Minuten",
+      "linux.storage.autoDelete.unit.hours": "Uren",
+      "linux.storage.autoDelete.unit.days": "Dagen",
+      "linux.storage.autoDelete.nextCheck": "Volgende controle: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Volgende controle: nu",
+      "linux.history.audio.trimmed": "Ingekort"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -3457,7 +3657,15 @@
       "linux.modes.model.notInstalled": "{0} (niezainstalowany)",
       "linux.modes.postProcessing.privacyNotice": "Twoja transkrypcja jest wysyłana WYŁĄCZNIE do {0} do przetwarzania końcowego. Nigdy nigdzie indziej.",
       "linux.credentials.state.unreachable": "Nieosiągalny",
-      "linux.credentials.state.untested": "Nieprzetestowany"
+      "linux.credentials.state.untested": "Nieprzetestowany",
+      "linux.history.edit.done": "Gotowe",
+      "linux.history.retry.audio_missing": "Nie można powtórzyć: Plik audio nie znaleziony",
+      "linux.storage.autoDelete.unit.minutes": "Minuty",
+      "linux.storage.autoDelete.unit.hours": "Godziny",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Następne sprawdzenie: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Następne sprawdzenie: teraz",
+      "linux.history.audio.trimmed": "Przycięte"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3590,7 +3798,15 @@
       "linux.modes.model.notInstalled": "{0} (não instalado)",
       "linux.modes.postProcessing.privacyNotice": "Sua transcrição é APENAS enviada para {0} para pós-processamento. Nunca para qualquer outro lugar.",
       "linux.credentials.state.unreachable": "Inacessível",
-      "linux.credentials.state.untested": "Não testada"
+      "linux.credentials.state.untested": "Não testada",
+      "linux.history.edit.done": "Pronto",
+      "linux.history.retry.audio_missing": "Não é possível tentar novamente: Arquivo de áudio não encontrado",
+      "linux.storage.autoDelete.unit.minutes": "Minutos",
+      "linux.storage.autoDelete.unit.hours": "Horas",
+      "linux.storage.autoDelete.unit.days": "Dias",
+      "linux.storage.autoDelete.nextCheck": "Próxima verificação: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Próxima verificação: agora",
+      "linux.history.audio.trimmed": "Cortado"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3723,7 +3939,15 @@
       "linux.modes.model.notInstalled": "{0} (neinstalat)",
       "linux.modes.postProcessing.privacyNotice": "Transcriere dvs. este DOAR trimisă la {0} pentru post-procesare. Niciodată altundeva.",
       "linux.credentials.state.unreachable": "Inaccesibil",
-      "linux.credentials.state.untested": "Netestată"
+      "linux.credentials.state.untested": "Netestată",
+      "linux.history.edit.done": "Gata",
+      "linux.history.retry.audio_missing": "Nu se poate reîncerca: Fișier audio nu a fost găsit",
+      "linux.storage.autoDelete.unit.minutes": "Minute",
+      "linux.storage.autoDelete.unit.hours": "Ore",
+      "linux.storage.autoDelete.unit.days": "Zile",
+      "linux.storage.autoDelete.nextCheck": "Următoarea verificare: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Următoarea verificare: acum",
+      "linux.history.audio.trimmed": "Scurtat"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3856,7 +4080,15 @@
       "linux.modes.model.notInstalled": "{0} (не установлена)",
       "linux.modes.postProcessing.privacyNotice": "Ваша транскрипция отправляется ТОЛЬКО на {0} для постобработки. Никогда никуда еще.",
       "linux.credentials.state.unreachable": "Недоступен",
-      "linux.credentials.state.untested": "Не проверен"
+      "linux.credentials.state.untested": "Не проверен",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Невозможно повторить: аудиофайл не найден",
+      "linux.storage.autoDelete.unit.minutes": "Минуты",
+      "linux.storage.autoDelete.unit.hours": "Часы",
+      "linux.storage.autoDelete.unit.days": "Дни",
+      "linux.storage.autoDelete.nextCheck": "Следующая проверка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следующая проверка: сейчас",
+      "linux.history.audio.trimmed": "Обрезанный"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3989,7 +4221,15 @@
       "linux.modes.model.notInstalled": "{0} (nie je nainštalovaný)",
       "linux.modes.postProcessing.privacyNotice": "Váš prepis sa odosiela IBA do {0} na následné spracovanie. Nikdy nikam inde.",
       "linux.credentials.state.unreachable": "Nedostupné",
-      "linux.credentials.state.untested": "Netestované"
+      "linux.credentials.state.untested": "Netestované",
+      "linux.history.edit.done": "Hotovo",
+      "linux.history.retry.audio_missing": "Nie je možné skúsiť znova: Zvukový súbor sa nenašiel",
+      "linux.storage.autoDelete.unit.minutes": "Minúty",
+      "linux.storage.autoDelete.unit.hours": "Hodiny",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Ďalšia kontrola: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Ďalšia kontrola: teraz",
+      "linux.history.audio.trimmed": "Skrátený"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -4122,7 +4362,15 @@
       "linux.modes.model.notInstalled": "{0} (ni nameščen)",
       "linux.modes.postProcessing.privacyNotice": "Tvoj prepis se SAMO pošlje ponudniku {0} za obdelavo. Nikoli drugam.",
       "linux.credentials.state.unreachable": "Nedosegljivo",
-      "linux.credentials.state.untested": "Ni preizkušeno"
+      "linux.credentials.state.untested": "Ni preizkušeno",
+      "linux.history.edit.done": "Končano",
+      "linux.history.retry.audio_missing": "Ni mogoče ponovno: Zvočna datoteka ne obstaja",
+      "linux.storage.autoDelete.unit.minutes": "Minut",
+      "linux.storage.autoDelete.unit.hours": "Ur",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Naslednje preverjanje: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Naslednje preverjanje: zdaj",
+      "linux.history.audio.trimmed": "Skrajšano"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -4255,7 +4503,15 @@
       "linux.modes.model.notInstalled": "{0} (није инсталиран)",
       "linux.modes.postProcessing.privacyNotice": "Твоја транскрипција је САМО послата {0} за постпроцесирање. Никад негде другде.",
       "linux.credentials.state.unreachable": "Недоступно",
-      "linux.credentials.state.untested": "Није тестирано"
+      "linux.credentials.state.untested": "Није тестирано",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не могу поново: Звучна датотека није пронађена",
+      "linux.storage.autoDelete.unit.minutes": "Минута",
+      "linux.storage.autoDelete.unit.hours": "Сати",
+      "linux.storage.autoDelete.unit.days": "Дана",
+      "linux.storage.autoDelete.nextCheck": "Следећа провера: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следећа провера: сада",
+      "linux.history.audio.trimmed": "Скраћено"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -4388,7 +4644,15 @@
       "linux.modes.model.notInstalled": "{0} (inte installerad)",
       "linux.modes.postProcessing.privacyNotice": "Din transkription skickas ENDAST till {0} för efterbearbetning. Aldrig någonstans annars.",
       "linux.credentials.state.unreachable": "Kan inte nås",
-      "linux.credentials.state.untested": "Inte testad"
+      "linux.credentials.state.untested": "Inte testad",
+      "linux.history.edit.done": "Klar",
+      "linux.history.retry.audio_missing": "Kan inte försöka igen: Ljudfilen hittades inte",
+      "linux.storage.autoDelete.unit.minutes": "Minuter",
+      "linux.storage.autoDelete.unit.hours": "Timmar",
+      "linux.storage.autoDelete.unit.days": "Dagar",
+      "linux.storage.autoDelete.nextCheck": "Nästa kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nästa kontroll: nu",
+      "linux.history.audio.trimmed": "Trimmad"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -4521,7 +4785,15 @@
       "linux.modes.model.notInstalled": "{0} (ยังไม่ได้ติดตั้ง)",
       "linux.modes.postProcessing.privacyNotice": "การสัญลักษณ์ของคุณจะถูกส่งไปยัง {0} สำหรับการประมวลผลหลังจากเท่านั้น ไม่ที่ไหนอื่น",
       "linux.credentials.state.unreachable": "เชื่อมต่อไม่ได้",
-      "linux.credentials.state.untested": "ยังไม่ได้ทดสอบ"
+      "linux.credentials.state.untested": "ยังไม่ได้ทดสอบ",
+      "linux.history.edit.done": "เสร็จ",
+      "linux.history.retry.audio_missing": "ไม่สามารถลองใหม่: ไม่พบไฟล์เสียง",
+      "linux.storage.autoDelete.unit.minutes": "นาที",
+      "linux.storage.autoDelete.unit.hours": "ชั่วโมง",
+      "linux.storage.autoDelete.unit.days": "วัน",
+      "linux.storage.autoDelete.nextCheck": "ตรวจสอบครั้งถัดไป: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "ตรวจสอบครั้งถัดไป: ตอนนี้",
+      "linux.history.audio.trimmed": "ตัดแล้ว"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -4654,7 +4926,15 @@
       "linux.modes.model.notInstalled": "{0} (yüklü değil)",
       "linux.modes.postProcessing.privacyNotice": "Transkripsiniz SON İŞLEME için YALNIZCA {0} için gönderilir. Başka hiçbir yere değil.",
       "linux.credentials.state.unreachable": "Ulaşılamıyor",
-      "linux.credentials.state.untested": "Test edilmedi"
+      "linux.credentials.state.untested": "Test edilmedi",
+      "linux.history.edit.done": "Bitti",
+      "linux.history.retry.audio_missing": "Yeniden denenemez: Ses dosyası bulunamadı",
+      "linux.storage.autoDelete.unit.minutes": "Dakikalar",
+      "linux.storage.autoDelete.unit.hours": "Saatler",
+      "linux.storage.autoDelete.unit.days": "Günler",
+      "linux.storage.autoDelete.nextCheck": "Sonraki kontrol: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Sonraki kontrol: şimdi",
+      "linux.history.audio.trimmed": "Kırpılmış"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4787,7 +5067,15 @@
       "linux.modes.model.notInstalled": "{0} (не встановлено)",
       "linux.modes.postProcessing.privacyNotice": "Ваша транскрипція надсилається ТІЛЬКИ на {0} для постобробки. Нікуди більше.",
       "linux.credentials.state.unreachable": "Недоступний",
-      "linux.credentials.state.untested": "Не перевірено"
+      "linux.credentials.state.untested": "Не перевірено",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не вдалося повторити: аудіо файл не знайдено",
+      "linux.storage.autoDelete.unit.minutes": "Хвилин",
+      "linux.storage.autoDelete.unit.hours": "Годин",
+      "linux.storage.autoDelete.unit.days": "Днів",
+      "linux.storage.autoDelete.nextCheck": "Наступна перевірка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Наступна перевірка: зараз",
+      "linux.history.audio.trimmed": "Обрізаний"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4920,7 +5208,15 @@
       "linux.modes.model.notInstalled": "{0} (chưa cài đặt)",
       "linux.modes.postProcessing.privacyNotice": "Bản chuyển đổi của bạn CHỈ được gửi đến {0} để xử lý sau. Không bao giờ ở nơi khác.",
       "linux.credentials.state.unreachable": "Không kết nối được",
-      "linux.credentials.state.untested": "Chưa kiểm tra"
+      "linux.credentials.state.untested": "Chưa kiểm tra",
+      "linux.history.edit.done": "Xong",
+      "linux.history.retry.audio_missing": "Không thể thử lại: Tệp âm thanh không tìm thấy",
+      "linux.storage.autoDelete.unit.minutes": "Phút",
+      "linux.storage.autoDelete.unit.hours": "Giờ",
+      "linux.storage.autoDelete.unit.days": "Ngày",
+      "linux.storage.autoDelete.nextCheck": "Lần kiểm tra tiếp theo: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Lần kiểm tra tiếp theo: ngay bây giờ",
+      "linux.history.audio.trimmed": "Đã cắt"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -5053,7 +5349,15 @@
       "linux.modes.model.notInstalled": "{0}（未安装）",
       "linux.modes.postProcessing.privacyNotice": "您的转录文本仅发送至 {0} 进行后期处理。绝不会发送至其他任何地方。",
       "linux.credentials.state.unreachable": "无法连接",
-      "linux.credentials.state.untested": "未测试"
+      "linux.credentials.state.untested": "未测试",
+      "linux.history.edit.done": "完成",
+      "linux.history.retry.audio_missing": "无法重试：找不到音频文件",
+      "linux.storage.autoDelete.unit.minutes": "分钟",
+      "linux.storage.autoDelete.unit.hours": "小时",
+      "linux.storage.autoDelete.unit.days": "天",
+      "linux.storage.autoDelete.nextCheck": "下次检查：{0}",
+      "linux.storage.autoDelete.nextCheck.now": "下次检查：现在",
+      "linux.history.audio.trimmed": "已修剪"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -5186,7 +5490,15 @@
       "linux.modes.model.notInstalled": "{0}（未安裝）",
       "linux.modes.postProcessing.privacyNotice": "您的轉錄僅傳送至 {0} 以進行後處理。不會傳送到其他地方。",
       "linux.credentials.state.unreachable": "無法連線",
-      "linux.credentials.state.untested": "未測試"
+      "linux.credentials.state.untested": "未測試",
+      "linux.history.edit.done": "完成",
+      "linux.history.retry.audio_missing": "無法重試：找不到音頻檔案",
+      "linux.storage.autoDelete.unit.minutes": "分鐘",
+      "linux.storage.autoDelete.unit.hours": "小時",
+      "linux.storage.autoDelete.unit.days": "天",
+      "linux.storage.autoDelete.nextCheck": "下次檢查：{0}",
+      "linux.storage.autoDelete.nextCheck.now": "下次檢查：現在",
+      "linux.history.audio.trimmed": "已修剪"
     }
   }
 }

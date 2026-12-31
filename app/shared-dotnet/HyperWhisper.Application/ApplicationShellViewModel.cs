@@ -49,12 +49,14 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Func<bool>? isRecordingActive = null,
         Func<IStreamingAudioCapture>? microphoneTestCapture = null,
         TimeProvider? timeProvider = null,
-        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null)
+        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null,
+        TranscriptionWorkflow? fileLane = null)
     {
         _database = database;
         _localize = localize;
         _isRecordingActive = isRecordingActive;
         _modelManager = modelManager;
+        FileJobs = fileLane is null ? null : new FileJobGate();
         var historyRepository = new HistoryRepository(database, paths);
         var vocabularyRepository = new VocabularyRepository(database);
         var modeRepository = new ModeRepository(database);
@@ -76,6 +78,29 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         LocalApi = new LocalApiSettingsViewModel(Settings);
         Shortcuts = new ShortcutsSettingsViewModel(Settings);
         Appearance = new AppearanceSettingsViewModel(Settings);
+        TranscriptionWorkflowRequest RetryRequest(Transcript item, Mode? retryMode) => new(
+            Language: retryMode?.Language ?? Settings.Language,
+            ModeName: retryMode?.Name ?? item.Mode,
+            ModeId: retryMode?.Id ?? item.ModeId,
+            SelectedMode: retryMode,
+            Vocabulary: Vocabulary.Items.Select(term => term.Word).ToArray(),
+            VocabularyReplacements: BuildVocabularyReplacements(),
+            OutputOptions: BuildOutputOptions(retryMode),
+            PasteResultText: Settings.PasteResultText,
+            StoreWordTimestamps: Settings.StoreWordTimestamps);
+        // Asked before a row changes or audio is copied.
+        async Task<PortableTranscriptionResult> AsFileJob(
+            Func<CancellationToken, Task<PortableTranscriptionResult>> run, CancellationToken token)
+        {
+            if (FileJobs is null) return await run(token);
+            if (await FileJobs.BeginAsync() is not { } ticket)
+                return PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.InvalidRequest, string.Empty)
+                    with { WorkflowErrorCode = TranscriptionWorkflow.BusyErrorCode };
+            using var job = CancellationTokenSource.CreateLinkedTokenSource(token, ticket.Token);
+            try { return await run(job.Token); }
+            finally { FileJobs.End(ticket); }
+        }
+        var retries = fileLane ?? transcriptionWorkflow;
         History = new HistoryViewModel(
             historyRepository,
             playback,
@@ -88,17 +113,10 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 ?? Modes.Items.FirstOrDefault(mode => string.Equals(mode.Name, item.Mode, StringComparison.OrdinalIgnoreCase))
                 ?? Modes.Items.FirstOrDefault(mode => mode.IsDefault)
                 ?? Modes.Selected;
-            return await transcriptionWorkflow!.RetryTranscriptAsync(item.Id, new(
-                Language: retryMode?.Language ?? Settings.Language,
-                ModeName: retryMode?.Name ?? item.Mode,
-                ModeId: retryMode?.Id ?? item.ModeId,
-                SelectedMode: retryMode,
-                Vocabulary: Vocabulary.Items.Select(term => term.Word).ToArray(),
-                VocabularyReplacements: BuildVocabularyReplacements(),
-                OutputOptions: BuildOutputOptions(retryMode),
-                PasteResultText: Settings.PasteResultText,
-                StoreWordTimestamps: Settings.StoreWordTimestamps), token);
-        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow)
+            return await AsFileJob(job => retries!.RetryTranscriptAsync(item.Id, RetryRequest(item, retryMode), job), token);
+        }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow,
+            retryInNewRow: retries is null ? null : (item, mode, rowAdded, token) =>
+                AsFileJob(job => retries.TranscribeCopyAsync(item, RetryRequest(item, mode), rowAdded, job), token))
         { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness)
@@ -125,7 +143,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         About = about;
         Recording = transcriptionWorkflow is null ? null : new TranscriptionWorkflowViewModel(
             transcriptionWorkflow,
-            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight, describeFileFailure);
+            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight, describeFileFailure, fileLane, FileJobs);
         // The ONE microphone choice: the Home "Audio input" box, Settings → Sound, onboarding
         // and the tray all read and write it through this view model.
         Microphone = Recording is null ? null : new MicrophonePickerViewModel(
@@ -170,6 +188,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     internal Task? AccountBalanceLoad { get; private set; }
     public AboutViewModel? About { get; }
     public TranscriptionWorkflowViewModel? Recording { get; }
+    /// <summary>With a file lane: one file or History retry at a time, and the user picks which.</summary>
+    public FileJobGate? FileJobs { get; }
     public MicrophonePickerViewModel? Microphone { get; }
     public UiStatus Status { get; } = new();
     public object? CurrentPage { get => _currentPage; private set => Set(ref _currentPage, value); }

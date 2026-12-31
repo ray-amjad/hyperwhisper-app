@@ -9,12 +9,44 @@ try
     var sourceWave = Path.Combine(root, "source.wav");
     WriteToneWave(sourceWave, seconds: 1.2);
     var fixtures = new Dictionary<string, string> { [".wav"] = sourceWave };
-    foreach (var format in new[] { ".mp3", ".m4a", ".flac", ".ogg", ".webm" })
+    foreach (var format in new[] { ".mp3", ".m4a", ".flac", ".ogg", ".webm", ".aiff", ".aac", ".caf", ".m4v" })
     {
         var fixture = Path.Combine(root, $"fixture{format}");
         await RunAsync("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", sourceWave, fixture);
         fixtures[format] = fixture;
     }
+
+    // A file from a camera: pictures and sound. The others above hold sound only.
+    foreach (var format in new[] { ".mp4", ".mov" })
+    {
+        var fixture = Path.Combine(root, $"fixture{format}");
+        await RunAsync("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", sourceWave,
+            "-f", "lavfi", "-i", "color=size=64x64:duration=1.2", "-c:v", "mpeg4", "-c:a", "aac", "-shortest", fixture);
+        fixtures[format] = fixture;
+    }
+    foreach (var format in SupportedAudioFiles.Extensions.Where(SupportedAudioFiles.IsConvertedForUpload))
+    {
+        if (!fixtures.TryGetValue(format, out var source))
+            File.Copy(fixtures[".aiff"], source = Path.Combine(root, $"fixture{format}"));
+        var destination = Path.Combine(root, $"upload-{format[1..]}");
+        var result = await new FfmpegAudioNormalizationService().ConvertForUploadAsync(source, destination);
+        Assert(result.IsSuccess && Path.GetExtension(result.Value) == ".mp3", $"{format} was not made ready for upload: {result.Error?.Code}");
+        Assert(await ProbeAsync(result.Value!, "stream=codec_name,sample_rate,channels") == "mp3|16000|1",
+            $"{format} upload is {await ProbeAsync(result.Value!, "stream=codec_name,sample_rate,channels")}");
+        Assert(Directory.GetFiles(destination).Length == 1, $"{format} conversion left a partial file");
+        passed++;
+    }
+    var silentVideo = Path.Combine(root, "silent.mp4");
+    await RunAsync("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=size=64x64:duration=1", "-c:v", "mpeg4", silentVideo);
+    var brokenVideo = Path.Combine(root, "broken.mp4");
+    await File.WriteAllTextAsync(brokenVideo, "not a video");
+    foreach (var (source, code) in new[] { (silentVideo, "no_audio_track"), (brokenVideo, "ffmpeg_failed") })
+    {
+        var refused = await new FfmpegAudioNormalizationService().NormalizeAsync(source, Path.Combine(root, "silent-output"));
+        Assert(refused.Error?.Code == $"audio_normalization.{code}", $"{Path.GetFileName(source)} ended as {refused.Error?.Code}");
+    }
+    passed++;
 
     foreach (var (format, source) in fixtures)
     {
@@ -91,8 +123,8 @@ try
     Assert(!Directory.EnumerateFiles(Path.Combine(root, "missing-output")).Any(), "missing FFmpeg left partial files");
     passed++;
 
-    Console.WriteLine($"Audio normalization verification passed ({passed}/13 scenarios).\n"
-        + "Formats: WAV, MP3, M4A, FLAC, OGG, WebM; canonical 16 kHz mono PCM; progress; privacy; injection; limits; cancellation; cleanup.");
+    Console.WriteLine($"Audio normalization verification passed ({passed} scenarios).\n"
+        + "Formats: WAV, MP3, M4A, FLAC, OGG, WebM, AIFF, AAC, CAF, MP4, MOV, M4V; canonical 16 kHz mono PCM; progress; privacy; injection; limits; cancellation; cleanup.");
 }
 finally
 {
@@ -166,6 +198,17 @@ static async Task RunAsync(string executable, params string[] arguments)
     var error = await process.StandardError.ReadToEndAsync();
     await process.WaitForExitAsync();
     Assert(process.ExitCode == 0, $"fixture generation failed: {error}");
+}
+
+static async Task<string> ProbeAsync(string path, string entries)
+{
+    var startInfo = new ProcessStartInfo("ffprobe") { UseShellExecute = false, RedirectStandardOutput = true };
+    foreach (var argument in new[] { "-v", "error", "-show_entries", entries, "-of", "csv=p=0:s=|", path })
+        startInfo.ArgumentList.Add(argument);
+    using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start ffprobe.");
+    var output = await process.StandardOutput.ReadToEndAsync();
+    await process.WaitForExitAsync();
+    return output.Trim();
 }
 
 static async Task AssertThrowsAsync<TException>(Func<Task> action) where TException : Exception

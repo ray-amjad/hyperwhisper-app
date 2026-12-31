@@ -2,6 +2,7 @@ using System.Windows.Input;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
+using HyperWhisper.Storage;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
@@ -49,6 +50,8 @@ public sealed class SettingsViewModel : ViewModelBase
     private string _recordingsDirectory = string.Empty;
     private bool _autoDeleteEnabled;
     private int _autoDeleteDaysOld = 30;
+    private int _autoDeleteShortValue = 30;
+    private StorageRetentionUnit _autoDeleteUnit = StorageRetentionUnit.Days;
     private int _maxRecordingDurationSeconds = DefaultMaxRecordingDurationSeconds;
     private IReadOnlyList<int> _maxRecordingDurationOptions = MaxRecordingDurationPresets;
     private bool _swappingMaxRecordingDurationOptions;
@@ -256,7 +259,45 @@ public sealed class SettingsViewModel : ViewModelBase
         set => Set(ref _recordingsDirectory, value?.Trim() ?? string.Empty);
     }
     public bool AutoDeleteEnabled { get => _autoDeleteEnabled; set => Set(ref _autoDeleteEnabled, value); }
-    public int AutoDeleteDaysOld { get => _autoDeleteDaysOld; set => Set(ref _autoDeleteDaysOld, Math.Clamp(value, 1, 365)); }
+    /// <summary>The age in days, which is <see cref="AutoDeleteValue"/> while that counts days.</summary>
+    public int AutoDeleteDaysOld
+    {
+        get => _autoDeleteDaysOld;
+        set
+        {
+            if (Set(ref _autoDeleteDaysOld, Math.Clamp(value, 1, 365)) && AutoDeleteUnit == StorageRetentionUnit.Days)
+                Notify(nameof(AutoDeleteValue));
+        }
+    }
+    /// <summary>Recordings older than this many <see cref="AutoDeleteUnit"/>s are deleted.</summary>
+    public int AutoDeleteValue
+    {
+        get => AutoDeleteUnit == StorageRetentionUnit.Days ? _autoDeleteDaysOld : _autoDeleteShortValue;
+        set
+        {
+            if (AutoDeleteUnit == StorageRetentionUnit.Days) AutoDeleteDaysOld = value;
+            else Set(ref _autoDeleteShortValue, Math.Clamp(value, 1, StorageRetentionPolicy.MaximumFor(AutoDeleteUnit)));
+        }
+    }
+    /// <summary>As on macOS, the number stays when the unit changes, within what the new unit allows.</summary>
+    public StorageRetentionUnit AutoDeleteUnit
+    {
+        get => _autoDeleteUnit;
+        set
+        {
+            var number = AutoDeleteValue;
+            if (!Set(ref _autoDeleteUnit, value)) return;
+            AutoDeleteValue = number;
+            Notify(nameof(AutoDeleteValue));
+            Notify(nameof(AutoDeleteUnitIndex));
+        }
+    }
+    /// <summary>The unit for the list on the Storage page. A list that is taken down selects nothing, which is no choice.</summary>
+    public int AutoDeleteUnitIndex
+    {
+        get => (int)AutoDeleteUnit;
+        set { if (Enum.IsDefined((StorageRetentionUnit)value)) AutoDeleteUnit = (StorageRetentionUnit)value; }
+    }
 
     /// <summary>
     /// The settings key, shared with the backup: <c>hw-backup</c>'s <c>LINUX_ADVANCED_PAIRS</c> maps
@@ -446,7 +487,7 @@ public sealed class SettingsViewModel : ViewModelBase
         StoreAsM4A = _settings.Get("storage.storeAsM4A", false);
         RecordingsDirectory = _settings.Get("storage.recordingsDirectory", string.Empty) ?? string.Empty;
         AutoDeleteEnabled = _settings.Get("autoDeleteEnabled", false);
-        AutoDeleteDaysOld = _settings.Get("autoDeleteDaysOld", 30);
+        LoadAutoDeleteAge();
         MaxRecordingDurationSeconds = NormalizeStoredMaxRecordingDuration(ReadMaxRecordingDurationSeconds());
         AudioEnvironmentPolicy = _settings.Get("audioEnvironmentPolicy", "unchanged") ?? "unchanged";
         EnableErrorLogging = _settings.Get("general.enableErrorLogging", true);
@@ -516,6 +557,8 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("storage.recordingsDirectory", RecordingsDirectory);
         _settings.Set("autoDeleteEnabled", AutoDeleteEnabled);
         _settings.Set("autoDeleteDaysOld", Math.Clamp(AutoDeleteDaysOld, 1, 365));
+        _settings.Set("autoDeleteTimeUnit", AutoDeleteUnit.ToString().ToLowerInvariant());
+        _settings.Set("autoDeleteValue", AutoDeleteValue);
         _settings.Set(MaxRecordingDurationKey, MaxRecordingDurationSeconds);
         _settings.Set("audioEnvironmentPolicy", NormalizeAudioPolicy(AudioEnvironmentPolicy));
         _settings.Set("general.enableErrorLogging", EnableErrorLogging);
@@ -527,6 +570,29 @@ public sealed class SettingsViewModel : ViewModelBase
         else Status.Failure(result.Error!.Code, result.Error.Message);
         if (result.IsSuccess && shortcutValidation.IsFailure)
             Status.Failure(shortcutValidation.Error!.Code, shortcutValidation.Error.Message);
+    }
+
+    /// <summary>
+    /// The days stay under their own key, which older versions and backups have alone. A unit or a number
+    /// that cannot be read means days: read as minutes, it would delete almost everything.
+    /// </summary>
+    private void LoadAutoDeleteAge()
+    {
+        var (unit, number) = (StorageRetentionUnit.Days, 0);
+        try
+        {
+            number = _settings.Get("autoDeleteValue", 0);
+            unit = _settings.Get("autoDeleteTimeUnit", "days") switch
+            {
+                "minutes" when number > 0 => StorageRetentionUnit.Minutes,
+                "hours" when number > 0 => StorageRetentionUnit.Hours,
+                _ => StorageRetentionUnit.Days,
+            };
+        }
+        catch (Exception exception) when (exception is System.Text.Json.JsonException or InvalidOperationException or FormatException) { }
+        AutoDeleteUnit = unit;
+        AutoDeleteDaysOld = _settings.Get("autoDeleteDaysOld", 30);
+        if (unit != StorageRetentionUnit.Days) AutoDeleteValue = number;
     }
 
     /// <summary>

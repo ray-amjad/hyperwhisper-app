@@ -131,6 +131,35 @@ static class StorageLastCleanupRenderTests
         Console.WriteLine($"storage-settings changes with no edit: {storageChanges}");
         if (storageChanges != 0)
             failures.Add($"{storageChanges} settings save(s) with no edit, each running another cleanup");
+
+        await CheckUnitAndCountdown(window, shell, database, failures);
+    }
+
+    /// <summary>Another unit takes effect at the next check, which the page counts down to, so a wrong one deletes nothing at once.</summary>
+    private static async Task CheckUnitAndCountdown(MainWindow window, ApplicationShellViewModel shell, ApplicationDb database, List<string> failures)
+    {
+        string? Countdown() => window.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(control => control.Name == "StorageNextCheckText" && control.IsEffectivelyVisible)?.Text;
+        var before = Countdown();
+        await Task.Delay(1500);
+        Console.WriteLine($"days: \"{before}\", then \"{Countdown()}\"");
+        if (before?.StartsWith("Next check: 59m", StringComparison.Ordinal) != true || before == Countdown()) failures.Add("the page does not count down to the hourly check");
+
+        await new HistoryRepository(database).AddAsync(new Transcript
+        {
+            Text = "ten minutes old", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow.AddMinutes(-10),
+        });
+        var units = window.GetVisualDescendants().OfType<ComboBox>().Single(control => control.Name == "SettingsAutoDeleteUnit");
+        if (units.SelectedIndex != 2) failures.Add($"the unit list opens at {units.SelectedIndex}, not at days");
+        units.SelectedIndex = 0;
+        await Settle();
+        await Settle();
+        Console.WriteLine($"minutes: \"{Countdown()}\", {shell.Settings.AutoDeleteValue} {shell.Settings.AutoDeleteUnit}");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(Countdown() ?? "", "^Next check: (1m|[0-9]+s)$")) failures.Add($"after a change to minutes the page reads {Countdown()}");
+        if (await Remaining(database) != 1) failures.Add("the change to minutes deleted a recording at once");
+        // What the next check does.
+        await Sweep(window);
+        if (await Remaining(database) != 0) failures.Add("the check did not count in minutes");
     }
 
     private static Task Sweep(MainWindow window) =>

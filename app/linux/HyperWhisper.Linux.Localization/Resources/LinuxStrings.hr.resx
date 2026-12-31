@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Provjera…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nedostupno</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Nije testirano</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Gotovo</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Nije moguće pokušati ponovno: audio datoteka nije pronađena</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuta</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Sati</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Dana</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Sljedeća provjera: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Sljedeća provjera: sada</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Skraćeno</value>
+  </data>
 </root>

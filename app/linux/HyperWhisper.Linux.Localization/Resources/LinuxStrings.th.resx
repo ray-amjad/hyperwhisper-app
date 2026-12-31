@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>กำลังตรวจสอบ…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>เชื่อมต่อไม่ได้</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>ยังไม่ได้ทดสอบ</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>เสร็จ</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>ไม่สามารถลองใหม่: ไม่พบไฟล์เสียง</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>นาที</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>ชั่วโมง</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>วัน</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>ตรวจสอบครั้งถัดไป: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>ตรวจสอบครั้งถัดไป: ตอนนี้</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>ตัดแล้ว</value>
+  </data>
 </root>

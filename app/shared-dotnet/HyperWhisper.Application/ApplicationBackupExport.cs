@@ -119,6 +119,8 @@ public sealed partial class ApplicationBackupService(
         linuxSettings["audioEnvironmentPolicy"] = _settings.Get("audioEnvironmentPolicy", "unchanged");
         linuxSettings["autoDeleteEnabled"] = _settings.Get("autoDeleteEnabled", false);
         linuxSettings["autoDeleteDaysOld"] = _settings.Get("autoDeleteDaysOld", 30);
+        linuxSettings["autoDeleteTimeUnit"] = _settings.Get("autoDeleteTimeUnit", "days");
+        linuxSettings["autoDeleteValue"] = _settings.Get("autoDeleteValue", 30);
         linuxSettings["enableVoiceActivityTrimming"] = _settings.Get("audio.enableVoiceActivityTrimming", true);
         linuxSettings["themeMode"] = _settings.Get("themeMode", "system");
         linuxSettings["minimizeToTray"] = _settings.Get("minimizeToTray", true);

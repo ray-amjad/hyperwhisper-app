@@ -481,4 +481,28 @@
   <data name="linux.credentials.state.checking" xml:space="preserve"><value>Patikrinama…</value></data>
   <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nepasiekiamas</value></data>
   <data name="linux.credentials.state.untested" xml:space="preserve"><value>Neišbandytas</value></data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Atlikta</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Negalima bandyti iš naujo: audio failas nerastas</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutės</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Valandos</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Dienos</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Kitas patikrinimas: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Kitas patikrinimas: dabar</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Apkarpyta</value>
+  </data>
 </root>

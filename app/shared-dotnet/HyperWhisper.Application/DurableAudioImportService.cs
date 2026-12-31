@@ -34,15 +34,31 @@ public sealed class DurableAudioImportService
     public async Task<PlatformResult<string>> ImportAsync(string sourcePath, CancellationToken cancellationToken = default)
         => await ImportAsync(sourcePath, progress: null, cancellationToken);
 
-    public async Task<PlatformResult<string>> ImportAsync(
+    public Task<PlatformResult<string>> ImportAsync(
         string sourcePath,
         IProgress<AudioNormalizationProgress>? progress,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ImportAsync(sourcePath, ".wav", progress, cancellationToken);
+
+    /// <summary>Makes the app's own MP3 of a file a cloud mode cannot upload as it is.</summary>
+    public Task<PlatformResult<string>> ImportForUploadAsync(
+        string sourcePath,
+        IProgress<AudioNormalizationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        ImportAsync(sourcePath, ".mp3", progress, cancellationToken);
+
+    private async Task<PlatformResult<string>> ImportAsync(
+        string sourcePath,
+        string extension,
+        IProgress<AudioNormalizationProgress>? progress,
+        CancellationToken cancellationToken)
     {
         string? normalizedPath = null;
         try
         {
-            var normalized = await _normalizer.NormalizeAsync(sourcePath, _recordingsDirectory, progress, cancellationToken);
+            var normalized = extension == ".wav"
+                ? await _normalizer.NormalizeAsync(sourcePath, _recordingsDirectory, progress, cancellationToken)
+                : await _normalizer.ConvertForUploadAsync(sourcePath, _recordingsDirectory, progress, cancellationToken);
             if (normalized.IsFailure) return normalized;
             var candidate = Path.GetFullPath(normalized.Value!);
             var relative = Path.GetRelativePath(_recordingsDirectory, candidate);
@@ -50,7 +66,7 @@ public sealed class DurableAudioImportService
                 || Path.IsPathFullyQualified(relative))
                 return PlatformResult<string>.Failure("audio_import.invalid_output_path", "The normalized audio destination was invalid.");
             normalizedPath = candidate;
-            if (!File.Exists(normalizedPath) || !string.Equals(Path.GetExtension(normalizedPath), ".wav", StringComparison.OrdinalIgnoreCase))
+            if (!File.Exists(normalizedPath) || !string.Equals(Path.GetExtension(normalizedPath), extension, StringComparison.OrdinalIgnoreCase))
                 return PlatformResult<string>.Failure("audio_import.invalid_output", "The normalized audio file was invalid.");
             var restricted = _privateFiles.IsRestrictedToCurrentUser(normalizedPath);
             if (restricted.IsFailure || restricted.Value != true)
