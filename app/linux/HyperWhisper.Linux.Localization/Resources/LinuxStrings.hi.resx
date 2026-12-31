@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>ट्रांसक्रिप्शन त्रुटि</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>केवल अंग्रेज़ी (अनुकूलित मॉडल)</value>
+  </data>
 </root>

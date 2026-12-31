@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Afritunar villa</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Eingöngu enska (hagrætt líkan)</value>
+  </data>
 </root>

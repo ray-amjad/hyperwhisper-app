@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Error de transcripció</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Només anglès (model optimitzat)</value>
+  </data>
 </root>

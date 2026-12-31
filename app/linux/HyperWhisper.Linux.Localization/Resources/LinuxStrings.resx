@@ -1052,4 +1052,7 @@
   <data name="linux.file.error.duration" xml:space="preserve">
     <value>{0} supports audio up to {1} minutes.</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>English only (optimized model)</value>
+  </data>
 </root>

@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>음성 인식 오류</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>영어만 (최적화된 모델)</value>
+  </data>
 </root>

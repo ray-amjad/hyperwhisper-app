@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptsiooni viga</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Ainult inglise keel (optimeeritud mudel)</value>
+  </data>
 </root>

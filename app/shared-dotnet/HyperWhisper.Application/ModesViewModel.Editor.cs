@@ -119,6 +119,7 @@ public sealed partial class ModesViewModel
             // here. Windows pins at the same point, from the same persisted value
             // (ModeEditorWindow.Load.cs:200-201).
             ApplyLoadedCloudModel();
+            ApplyLoadedLanguage();
             NotifyEditorReveals();
         }
         finally { _loadingEditor = false; }
@@ -160,19 +161,20 @@ public sealed partial class ModesViewModel
             NormalizeLocalModel();
             NormalizeCloudModel();
             NormalizeDictationDomain();
+            NormalizeLanguage();
             NotifyEditorReveals();
         }
     }
     public string LocalEngine
     {
         get => _localEngine;
-        set { if (Set(ref _localEngine, value)) { NormalizeLocalModel(); NotifyEditorReveals(); } }
+        set { if (Set(ref _localEngine, value)) { NormalizeLocalModel(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
 
     public string TranscriptionModel
     {
         get => _transcriptionModel;
-        set { if (Set(ref _transcriptionModel, value)) { NormalizeDictationDomain(); NotifyEditorReveals(); } }
+        set { if (Set(ref _transcriptionModel, value)) { NormalizeDictationDomain(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
 
     private bool _loadingEditor;
@@ -183,12 +185,12 @@ public sealed partial class ModesViewModel
         get => _cloudProvider;
         // Same shape as LocalEngine above: the list the picker draws is rebuilt lazily by the
         // getter, and the SELECTION is moved onto that list here, where the change is written.
-        set { if (Set(ref _cloudProvider, value)) { NormalizeCloudModel(); NormalizeDictationDomain(); NotifyEditorReveals(); } }
+        set { if (Set(ref _cloudProvider, value)) { NormalizeCloudModel(); NormalizeDictationDomain(); NormalizeLanguage(); NotifyEditorReveals(); } }
     }
     public string CloudAccuracyTier
     {
         get => _cloudAccuracyTier;
-        set { if (Set(ref _cloudAccuracyTier, value)) { NormalizeDictationDomain(); Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels)); NotifyEditorReveals(); } }
+        set { if (Set(ref _cloudAccuracyTier, value)) { NormalizeDictationDomain(); NormalizeLanguage(); Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels)); NotifyEditorReveals(); } }
     }
 
     public bool IsDictation => _transcriptionModel == "dictation"
@@ -209,7 +211,11 @@ public sealed partial class ModesViewModel
     }
 
     public IReadOnlyList<string> DictationLanguages { get; } = LoadFromCore(SharedCoreBridge.AssemblyAiDictationLanguages);
-    public string CloudDomain { get => _cloudDomain; set => Set(ref _cloudDomain, value); }
+    public string CloudDomain
+    {
+        get => _cloudDomain;
+        set { if (Set(ref _cloudDomain, value)) { NormalizeLanguage(); NotifyEditorReveals(); } }
+    }
     public string GeminiPrompt { get => _geminiPrompt; set => Set(ref _geminiPrompt, value); }
     public string CustomVocabulary { get => _customVocabulary; set => Set(ref _customVocabulary, value); }
     public bool EnableScreenOcr { get => _enableScreenOcr; set => Set(ref _enableScreenOcr, value); }
@@ -388,6 +394,7 @@ public sealed partial class ModesViewModel
             // On-device segment. Re-derived here, after the restore, for the same reason
             // LoadEditorFrom does it last — vendor and model are only final once every field is back.
             ApplyLoadedCloudModel();
+            ApplyLoadedLanguage();
             NotifyEditorReveals();
         }
         finally { _loadingEditor = false; }

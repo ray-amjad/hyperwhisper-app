@@ -192,7 +192,8 @@ public sealed partial class ModesViewModel
         Notify(nameof(ShowCloudAccuracyPanel)); Notify(nameof(ShowMedicalDomain));
         Notify(nameof(CloudVendor)); Notify(nameof(CloudTierModels));
         Notify(nameof(CloudTierModel)); Notify(nameof(IsDictation)); Notify(nameof(IsNotDictation));
-        Notify(nameof(DictationLanguage));
+        Notify(nameof(DictationLanguage)); Notify(nameof(Languages)); Notify(nameof(SelectedLanguage));
+        Notify(nameof(IsEnglishOnlyModel)); Notify(nameof(ShowLanguagePicker));
         Notify(nameof(ShowCloudModelPanel)); Notify(nameof(ShowGeminiPrompt));
         Notify(nameof(ShowNova3Warning)); Notify(nameof(ShowParakeetLanguageWarning));
         Notify(nameof(PostProcessingEnabled));

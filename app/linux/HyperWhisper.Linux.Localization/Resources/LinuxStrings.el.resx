@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Σφάλμα Μεταγραφής</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Μόνο αγγλικά (βελτιστοποιημένο μοντέλο)</value>
+  </data>
 </root>

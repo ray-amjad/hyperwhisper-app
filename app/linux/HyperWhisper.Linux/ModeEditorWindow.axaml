@@ -213,8 +213,19 @@
           <StackPanel>
             <TextBlock Classes="fieldLabel" Margin="0,0,0,4"
                        Text="{ReflectionBinding [mode.editor.field.language], Source={StaticResource Localization}}"/>
-            <TextBox x:Name="ModeLanguageInput" Text="{Binding Language}" PlaceholderText="auto" IsVisible="{Binding IsNotDictation}"/>
-            <ComboBox x:Name="ModeDictationLanguage" ItemsSource="{Binding DictationLanguages}" SelectedItem="{Binding DictationLanguage}" IsVisible="{Binding IsDictation}"/>
+            <!-- The names of the languages the chosen model knows. Typing jumps to a name. -->
+            <ComboBox x:Name="ModeLanguageInput" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                      IsVisible="{Binding ShowLanguagePicker}" IsTextSearchEnabled="True"
+                      TextSearch.TextBinding="{Binding Converter={StaticResource LanguageDisplayNameConverter}, DataType=x:String}"
+                      ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={StaticResource LanguageDisplayNameConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock x:Name="ModeEnglishOnlyHint" Classes="caption" IsVisible="{Binding IsEnglishOnlyModel}"
+                       Text="{ReflectionBinding [linux.modes.language.englishOnly], Source={StaticResource Localization}}"/>
+            <ComboBox x:Name="ModeDictationLanguage" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                      ItemsSource="{Binding DictationLanguages}" SelectedItem="{Binding DictationLanguage}" IsVisible="{Binding IsDictation}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding Converter={StaticResource LanguageDisplayNameConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
           <!-- Linux-only: a per-mode vocabulary list. Windows keeps vocabulary on its own page,

@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Lỗi Chuyển đổi</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>Chỉ Tiếng Anh (mô hình được tối ưu hóa)</value>
+  </data>
 </root>

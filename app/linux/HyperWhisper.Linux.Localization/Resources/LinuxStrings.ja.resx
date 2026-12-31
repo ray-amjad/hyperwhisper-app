@@ -414,4 +414,7 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>文字起こしエラー</value>
   </data>
+  <data name="linux.modes.language.englishOnly" xml:space="preserve">
+    <value>英語専用（最適化済みモデル）</value>
+  </data>
 </root>

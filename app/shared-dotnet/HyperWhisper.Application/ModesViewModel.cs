@@ -326,7 +326,9 @@ public sealed partial class ModesViewModel : ViewModelBase
     {
         mode.Name = Name.Trim();
         mode.Preset = string.IsNullOrWhiteSpace(Preset) ? "hyper" : Preset;
-        mode.Language = string.IsNullOrWhiteSpace(Language) ? "auto" : Language.Trim();
+        // A mode saved before its model became English-only may still hold another language.
+        mode.Language = IsEnglishOnlyModel ? ModeLanguages.English
+            : string.IsNullOrWhiteSpace(Language) ? "auto" : Language.Trim();
         mode.ProviderType = ProviderType == "cloud" ? "cloud" : "local";
         mode.LocalEngine = LocalEngine == "parakeet" ? "parakeet" : "whisper";
         if (mode.ProviderType == "cloud")

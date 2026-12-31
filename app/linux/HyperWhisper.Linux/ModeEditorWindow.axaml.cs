@@ -48,7 +48,8 @@ public partial class ModeEditorWindow : Window
             save.Content = L(isCreate ? "modes.button.create" : "modes.button.save");
 
         modes.PropertyChanged += OnModesPropertyChanged;
-        Closed += (_, _) => modes.PropertyChanged -= OnModesPropertyChanged;
+        modes.PropertyChanged += OnPickerListChanged;
+        Closed += (_, _) => DetachModes();
     }
 
     /// <summary>
@@ -79,6 +80,13 @@ public partial class ModeEditorWindow : Window
                     combo.SelectedValue = _modes.CloudTierModel;
             },
             DispatcherPriority.Background);
+    }
+
+    private void DetachModes()
+    {
+        if (_modes is null) return;
+        _modes.PropertyChanged -= OnModesPropertyChanged;
+        _modes.PropertyChanged -= OnPickerListChanged;
     }
 
     private static string L(string key) =>
@@ -179,7 +187,7 @@ public partial class ModeEditorWindow : Window
     {
         if (_writing) return;
         _closing = true;
-        if (_modes is not null) _modes.PropertyChanged -= OnModesPropertyChanged;
+        DetachModes();
         Discard();
         Close();
     }
@@ -206,7 +214,7 @@ public partial class ModeEditorWindow : Window
         if (_writing) { e.Cancel = true; return; }
         // Detach BEFORE Discard: the restore it runs raises the change this handler reacts to.
         _closing = true;
-        if (_modes is not null) _modes.PropertyChanged -= OnModesPropertyChanged;
+        DetachModes();
         Discard();
         base.OnClosing(e);
     }
