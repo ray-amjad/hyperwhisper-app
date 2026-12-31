@@ -4522,12 +4522,12 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
 
     // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
     // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
-    foreach (var (served, isFallback) in new[]
+    foreach (var (served, labelled) in new (string, string?)[]
     {
-        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", null),
         // The region cannot reach ElevenLabs: a sibling answers with no "(fallback from …)" (#3388).
-        ("deepgram/nova-3-general", true),
-        ("elevenlabs/scribe_v2", false),
+        ("deepgram/nova-3-general", "nova-3-general"),
+        ("elevenlabs/scribe_v2", "scribe_v2"),
     })
     {
         var servedStore = await CreateStoreAsync(root, $"workflow-served-{served.Replace('/', '-').Replace(' ', '-')}");
@@ -4548,7 +4548,7 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         var row = (await servedStore.History.ListAsync()).Single();
         Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
             $"the row lost the provider that answered: {row.TranscriptionProvider}");
-        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == labelled,
             $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
     }
 
@@ -4564,10 +4564,14 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         }
         foreach (var same in new string?[] { null, "", "elevenlabs/scribe_v2", "elevenlabs/scribe_v2_other", "someone-new/model" })
             Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, same) == asked, $"'{same}' changed the label");
+        // A retired model is served as its replacement, inside the same company.
+        var whisper = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("hyperwhisper", "openaiWhisper", "whisper-1");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(whisper, "openai/gpt-transcribe")!.ModelName == "GPT Transcribe",
+            "a retired model kept its name");
         var ownKey = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("elevenlabs", null, "scribe_v2");
         Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(ownKey, "deepgram/nova-3-general") == ownKey,
             "an own-key row took a HyperWhisper Cloud answer");
-        // A backup inside one company still counts when the server says so.
+        // A backup the catalog does not know still shows when the server names it.
         var gemini = HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, "someone-new/model-x (fallback from elevenlabs/scribe_v2)")!;
         Assert(gemini.ModelName == "model-x" && gemini.VendorName == "someone-new", $"an unknown backup was labelled {gemini}");
     }

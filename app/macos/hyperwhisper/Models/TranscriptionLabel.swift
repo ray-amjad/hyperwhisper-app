@@ -199,8 +199,9 @@ struct TranscriptionLabel: Hashable, Sendable {
 
     /// The label for the model that really answered (#3388). HyperWhisper Cloud
     /// can answer with another provider than the mode asks for: a backup after
-    /// a failure (the reported name then ends in "(fallback from …)"), or a
-    /// sibling when a region cannot reach the chosen provider (no such note).
+    /// a failure (the reported name then ends in "(fallback from …)"), a sibling
+    /// when a region cannot reach the chosen provider, or the replacement of a
+    /// retired model (both without the note).
     /// `reported` is its `X-STT-Provider` header, "deepgram/nova-3-general".
     /// Returns self when the asked provider answered, when nothing was reported,
     /// and for every route but HyperWhisper Cloud. The .NET twin is
@@ -219,11 +220,17 @@ struct TranscriptionLabel: Hashable, Sendable {
         let candidates = catalog.providers.filter { Self.providerKey($0.sttProvider ?? "") == key }
         let entry = candidates.first { catalog.model(forEntryId: $0.id, modelId: servedModel) != nil }
             ?? candidates.first
-        // Without the note only a different company counts: the header may spell
-        // the same provider's model in another way than the catalog does.
-        if note == nil, entry == nil || entry?.vendor.lowercased() == vendorKey.lowercased() { return self }
         let answeredBy = entry.map { Self.vendorDisplayName(of: $0) } ?? provider
         let name = entry.flatMap { catalog.model(forEntryId: $0.id, modelId: servedModel)?.displayName } ?? ""
+        // Without the note, the same company counts only when the catalog knows
+        // the served model under another name ("Whisper" is served as GPT
+        // Transcribe): the header may spell the model that was asked for in
+        // another way than the catalog does.
+        if note == nil {
+            guard let entry else { return self }
+            let sameCompany = entry.vendor.lowercased() == vendorKey.lowercased()
+            if sameCompany, name.isEmpty || name == modelName { return self }
+        }
         return TranscriptionLabel(
             route: .hyperwhisperCloud,
             vendorKey: entry?.vendor ?? provider,

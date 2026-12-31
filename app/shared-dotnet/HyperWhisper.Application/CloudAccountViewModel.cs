@@ -34,8 +34,9 @@ public sealed class CloudAccountViewModel : ViewModelBase
     private string? _storedAccountKey;
     private bool _isAccountKeyRevealed;
     private bool _isActivating;
+    private readonly object _operationGate = new();
     /// <summary>Completes when the running operation ends. A confirmed deactivation waits on it.</summary>
-    private volatile TaskCompletionSource _operationEnded = NewOperationSignal();
+    private TaskCompletionSource _operationEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public CloudAccountViewModel(
         PortableCloudAccountService service,
@@ -401,11 +402,11 @@ public sealed class CloudAccountViewModel : ViewModelBase
     public async Task DeactivateAsync(CancellationToken cancellationToken = default)
     {
         var waited = false;
-        while (!TryBeginOperation())
+        while (!TryBeginOperation(out var running))
         {
             waited = true;
             Status.Busy("Removing this device's account key…");
-            try { await _operationEnded.Task.WaitAsync(cancellationToken); }
+            try { await running.WaitAsync(cancellationToken); }
             catch (OperationCanceledException)
             {
                 Status.Failure("account.cancelled", "Account removal was cancelled.");
@@ -460,10 +461,20 @@ public sealed class CloudAccountViewModel : ViewModelBase
         return Task.CompletedTask;
     }
 
-    private bool TryBeginOperation()
+    private bool TryBeginOperation() => TryBeginOperation(out _);
+
+    /// <summary><paramref name="running"/> is the end of the operation that holds the gate.</summary>
+    private bool TryBeginOperation(out Task running)
     {
-        if (Interlocked.CompareExchange(ref _operationRunning, 1, 0) != 0) return false;
-        _operationEnded = NewOperationSignal();
+        lock (_operationGate)
+        {
+            running = _operationEnded.Task;
+            if (_operationRunning != 0) return false;
+            // The gate and its signal change together, so no waiter can hold a signal that
+            // belongs to no operation.
+            _operationEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _operationRunning, 1);
+        }
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
@@ -472,16 +483,18 @@ public sealed class CloudAccountViewModel : ViewModelBase
 
     private void EndOperation()
     {
-        var ended = _operationEnded;
-        if (Interlocked.Exchange(ref _operationRunning, 0) == 0) return;
+        TaskCompletionSource ended;
+        lock (_operationGate)
+        {
+            if (_operationRunning == 0) return;
+            ended = _operationEnded;
+            Volatile.Write(ref _operationRunning, 0);
+        }
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
         ended.TrySetResult();
     }
-
-    private static TaskCompletionSource NewOperationSignal() =>
-        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private void NotifyLicenseState()
     {

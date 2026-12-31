@@ -278,6 +278,11 @@ struct TranscriptionLabelTests {
         for same in [nil, "", "elevenlabs/scribe_v2", "elevenlabs/scribe_v2_other", "someone-new/model"] as [String?] {
             #expect(asked.forAnswer(reported: same) == asked, "\(same ?? "nil")")
         }
+        // A retired model is served as its replacement, inside the same company.
+        let whisper = TranscriptionLabel.forCloud(
+            cloudProvider: "hyperwhisper", cloudAccuracyTier: "openaiWhisper", cloudTranscriptionModel: "whisper-1"
+        )
+        #expect(whisper.forAnswer(reported: "openai/gpt-transcribe").modelName == "GPT Transcribe")
         let ownKey = TranscriptionLabel.forCloud(
             cloudProvider: "elevenlabs", cloudAccuracyTier: nil, cloudTranscriptionModel: "scribe_v2"
         )

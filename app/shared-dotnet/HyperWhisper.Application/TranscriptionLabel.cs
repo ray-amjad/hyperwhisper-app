@@ -290,8 +290,8 @@ public static class TranscriptionLabels
     /// <summary>
     /// The label for the model that really answered (#3388). HyperWhisper Cloud can answer with
     /// another provider than the mode asks for: a backup after a failure (the reported name then
-    /// ends in "(fallback from …)"), or a sibling when a region cannot reach the chosen provider
-    /// (no such note). <paramref name="reported"/> is its <c>X-STT-Provider</c> header,
+    /// ends in "(fallback from …)"), a sibling when a region cannot reach the chosen provider, or
+    /// the replacement of a retired model (both without the note). <paramref name="reported"/> is its <c>X-STT-Provider</c> header,
     /// "deepgram/nova-3-general". Returns <paramref name="asked"/> when that provider answered,
     /// when nothing was reported, and for every route but HyperWhisper Cloud.
     /// </summary>
@@ -317,10 +317,12 @@ public static class TranscriptionLabels
         {
             // The label is decoration: a catalog fault falls back to the reported ids.
         }
-        // Without the note only a different company counts: the header may spell the same
-        // provider's model in another way than the catalog does.
+        // Without the note, the same company counts only when the catalog knows the served model
+        // under another name ("Whisper" is served as GPT Transcribe): the header may spell the
+        // model that was asked for in another way than the catalog does.
         if (note < 0 && (vendor is null
-            || string.Equals(vendor.VendorKey, asked.VendorKey, StringComparison.OrdinalIgnoreCase)))
+            || (string.Equals(vendor.VendorKey, asked.VendorKey, StringComparison.OrdinalIgnoreCase)
+                && (modelName is null || modelName == asked.ModelName))))
             return asked;
         var vendorName = vendor?.VendorDisplayName ?? provider;
         return new TranscriptionLabel(
