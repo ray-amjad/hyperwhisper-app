@@ -92,6 +92,7 @@ internal sealed class VirtualDesktopFollower(
     {
         internal static IVirtualDesktops? TryCreate()
         {
+            if (!OperatingSystem.IsWindows()) return null;
             if (Type.GetTypeFromCLSID(new Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a")) is not { } type) return null;
             return Activator.CreateInstance(type) is IVirtualDesktopManager manager ? new ShellVirtualDesktops(manager) : null;
         }
