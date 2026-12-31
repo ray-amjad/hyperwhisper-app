@@ -313,16 +313,21 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                 {
                     var cloud = string.Equals(
                         request.SelectedMode?.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase);
-                    var copiesOriginal = cloud && preflight?.RequiresNormalization != true;
+                    var compresses = cloud && (preflight?.RequiresUploadConversion
+                        ?? SupportedAudioFiles.IsConvertedForUpload(path));
+                    var copiesOriginal = cloud && !compresses && preflight?.RequiresNormalization != true;
                     facts = new(MaximumBytes: copiesOriginal
                         ? preflight?.Constraints?.MaximumBytes : _audioImport.MaximumBytes);
-                    imported = copiesOriginal
+                    imported = compresses
+                        ? await _audioImport.ImportForUploadAsync(path, progress, import.Token)
+                        : copiesOriginal
                         ? await _audioImport.ImportOriginalAsync(
                             path, preflight?.Constraints?.MaximumBytes ?? long.MaxValue, progress, import.Token)
                         : await _audioImport.ImportAsync(path, progress, import.Token);
                     _importedCopy = imported.Value;
                 }
-                if (imported?.IsSuccess == true && preflight?.RequiresNormalization == true
+                if (imported?.IsSuccess == true && (preflight?.RequiresNormalization == true
+                        || preflight?.RequiresUploadConversion == true)
                     && _filePreflight is not null)
                 {
                     var target = CreateFileTarget(request.SelectedMode);

@@ -21,6 +21,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("non-Muse cloud tiers keep the existing portable import policy", NonMuseCloudTierLimits),
     ("local backend model and install state fail before metadata", LocalReadinessPrecedesMetadata),
     ("local import has no provider byte or duration cap", LocalHasNoProviderLimit),
+    ("a cloud mode converts videos and rare sound files before the size rules", UploadConversion),
     ("unsupported format and missing file are stable", FileValidation),
     ("failures do not expose path model or credentials", FailurePrivacy),
     ("WAV metadata is streamed from a sparse file", SparseWaveMetadata),
@@ -252,6 +253,38 @@ static async Task AssemblyAiDictationFiles()
         "file_preflight.model_unsupported");
 }
 
+static async Task UploadConversion()
+{
+    // 900 MB: far over every upload limit below, but the sound of a video is small.
+    var metadata = new FakeMetadata { Value = new(900L * 1024 * 1024, null) };
+    FileTranscriptionTarget Cloud(CloudTranscriptionProvider provider, string model) =>
+        new(FileTranscriptionRoute.Cloud, model, CloudProvider: provider);
+    foreach (var name in new[] { "talk.MP4", "talk.mov", "talk.m4v", "talk.aiff", "talk.aif", "talk.aac", "talk.caf" })
+    {
+        var openAi = await Service(metadata).ValidateAsync(name, Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe"));
+        Assert(openAi is { IsSuccess: true, RequiresUploadConversion: true, RequiresNormalization: false },
+            $"{name} was not converted for OpenAI ({openAi.Failure?.Code})");
+        // These two take a WAV only.
+        foreach (var target in new[]
+        {
+            Cloud(CloudTranscriptionProvider.AssemblyAi, "dictation"),
+            Cloud(CloudTranscriptionProvider.Meta, "muse-voice-transcribe-1.0"),
+        })
+        {
+            var wave = await Service(metadata).ValidateAsync(name, target);
+            Assert(wave is { IsSuccess: true, RequiresUploadConversion: false, RequiresNormalization: true },
+                $"{name} was not made a WAV for {target.CloudProvider} ({wave.Failure?.Code})");
+        }
+        var local = await Service(metadata).ValidateAsync(name, new(FileTranscriptionRoute.Local, "base", LocalTranscriptionEngine.Whisper));
+        Assert(local is { IsSuccess: true, RequiresUploadConversion: false }, $"{name} was refused locally ({local.Failure?.Code})");
+    }
+    AssertCode(await Service(metadata).ValidateAsync("talk.mp3", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe")),
+        "file_preflight.file_too_large");
+    metadata.Value = new(0, null);
+    AssertCode(await Service(metadata).ValidateAsync("talk.mp4", Cloud(CloudTranscriptionProvider.OpenAi, "gpt-transcribe")),
+        "file_preflight.file_empty");
+}
+
 static async Task HyperWhisperGuestReadiness()
 {
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
@@ -430,7 +463,7 @@ static async Task FileValidation()
 {
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
     var service = Service(metadata);
-    AssertCode(await service.ValidateAsync("recording.aac",
+    AssertCode(await service.ValidateAsync("recording.mkv",
         new(FileTranscriptionRoute.Local, "base", LocalTranscriptionEngine.Whisper)),
         "file_preflight.format_unsupported");
     Assert(metadata.Calls == 0, "unsupported format reached metadata reader");

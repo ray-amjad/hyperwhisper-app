@@ -17,6 +17,7 @@ try
     var tests = new (string Name, Func<Task> Run)[]
     {
         ("cloud import preserves private provider-native bytes", CloudPreservesOriginal),
+        ("a cloud mode uploads a small MP3 of a video", CloudConvertsVideo),
         ("Meta Muse converts MP3 and M4A to canonical WAV", MetaMuseNormalizesPortableSources),
         ("Meta Muse preserves a compatible WAV", MetaMusePreservesCompatibleWave),
         ("Meta Muse rejects and cleans an oversized normalized WAV", MetaMuseRejectsNormalizedOverflow),
@@ -88,6 +89,25 @@ async Task CloudPreservesOriginal()
         "cloud import changed provider-native bytes");
     Assert(IsOwnerOnly(transcriber.Path!), "cloud owned artifact was not private");
     Assert(File.Exists(source), "cloud import deleted the user's original");
+}
+
+async Task CloudConvertsVideo()
+{
+    var source = Source("holiday.MOV", [1, 2, 3, 4]);
+    var normalizer = new FakeNormalizer();
+    var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Success("hello world", "OpenAI"));
+    using var fixture = Fixture(source, CloudMode(), transcriber, normalizer);
+    await fixture.ViewModel.TranscribeFileAsync();
+    Assert(normalizer is { Calls: 0, UploadCalls: 1 } && Path.GetExtension(transcriber.Path) == ".mp3",
+        $"the provider was given {Path.GetExtension(transcriber.Path)} ({fixture.ViewModel.ErrorCode}: {fixture.ViewModel.Message})");
+    Assert(File.Exists(source), "the import deleted the user's video");
+
+    // The limit is for the MP3: this one is over it, and nothing says the user's file is too large.
+    var large = new FakeNormalizer { OutputDataBytes = 26L * 1024 * 1024 };
+    FileInputFailure? seen = null;
+    using var refused = Fixture(source, CloudMode(), transcriber, large, describe: failure => { seen = failure; return null; });
+    await refused.ViewModel.TranscribeFileAsync();
+    Assert(seen is { Converted: true, Code: "file_preflight.file_too_large" }, $"the large MP3 ended as {seen}");
 }
 
 async Task MetaMuseNormalizesPortableSources()
@@ -405,6 +425,19 @@ sealed class FakeNormalizer : IAudioNormalizationService
     public int Calls { get; private set; }
     public long OutputDataBytes { get; init; } = 4;
     public bool Fail { get; init; }
+    public int UploadCalls { get; private set; }
+    public async Task<PlatformResult<string>> ConvertForUploadAsync(
+        string sourcePath, string destinationDirectory,
+        IProgress<AudioNormalizationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        UploadCalls++;
+        var path = Path.Combine(destinationDirectory, $"upload-{Guid.NewGuid():N}.mp3");
+        await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            stream.SetLength(OutputDataBytes);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        return PlatformResult<string>.Success(path);
+    }
     public async Task<PlatformResult<string>> NormalizeAsync(
         string sourcePath, string destinationDirectory,
         IProgress<AudioNormalizationProgress>? progress = null,
