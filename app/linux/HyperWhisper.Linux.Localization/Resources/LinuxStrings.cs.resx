@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Používá vaše vlastní pokyny pro formátování ke zpracování přepisu.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Neplatny klic</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrola…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nedostupné</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Netestováno</value></data>
 </root>

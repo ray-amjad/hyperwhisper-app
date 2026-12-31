@@ -45,7 +45,13 @@ internal static class LinuxModeAwareTranscriptionFactory
             return settings.Load().IsFailure || settings.Get("general.shareAnonymousSpeedData", true);
         }
         var cloud = new SharedCoreBatchCloudClient(new CloudTranscriptionService(
-            new HttpClientHandler(),
+            // The connection opened at the start of a recording must outlive it: the pool drops an
+            // idle one after a minute by default. The Windows client keeps the same five.
+            new SocketsHttpHandler
+            {
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+            },
             credentials,
             shareAnonymousSpeedData: ShareAnonymousSpeedData,
             retryBudgetMs: BatchRetryBudgetMs));

@@ -51,6 +51,11 @@ public partial class ProviderApiKeyWindow : Window
         SetText("ProviderKeyStatus", configured
             ? LF("providerApiKey.currentStatus.configured", MaskedPlaceholder)
             : L("providerApiKey.currentStatus.none"));
+        if (this.FindControl<ApiKeyTools>("ProviderKeyTools") is { } tools)
+        {
+            tools.Account = credentials.Selected;
+            tools.Tester = credentials.KeyTester;
+        }
         if (this.FindControl<Button>("ProviderKeyClearButton") is { } clear) clear.IsEnabled = configured;
         if (this.FindControl<Button>("ProviderKeyGetKeyButton") is { } getKey)
             getKey.IsVisible = _apiKeyUrl.Length > 0;

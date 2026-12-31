@@ -11,7 +11,7 @@ namespace HyperWhisper.LocalPostProcessing;
 /// transcript. LLamaSharp's native backend is process-wide; the first request
 /// pins CPU, Vulkan, or CUDA for the lifetime of the process.
 /// </summary>
-public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
+public sealed partial class LLamaSharpLocalLlmEngine : ILocalLlmEngine
 {
     public const int ContextSize = 16_384;
     public const int MaxTokens = 8_192;
@@ -24,6 +24,7 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
     private LLamaWeights? _weights;
     private ModelParams? _parameters;
     private string? _activeModelPath;
+    private LocalLlmBackend? _activeBackend;
     private string? _runtime;
     private bool _disposed;
 
@@ -78,7 +79,11 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
         try
         {
             var chosenBackend = ConfigureNativeBackendOnce(request.Backend, request.AllowCpuFallback);
-            if (chosenBackend != request.Backend)
+            if (UsableBackend(chosenBackend, request.Backend, request.AllowCpuFallback) is { } usable)
+            {
+                request = request with { Backend = usable };
+            }
+            else
             {
                 return LocalLlmGenerationResult.Failed(
                     LocalPostProcessingErrorCode.RuntimeUnavailable,
@@ -192,12 +197,14 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
     {
         var modelPath = Path.GetFullPath(request.ModelPath);
         if (_weights is not null
+            && _activeBackend == request.Backend
             && string.Equals(_activeModelPath, modelPath, StringComparison.Ordinal))
         {
             return null;
         }
 
         Unload();
+        _activeBackend = request.Backend;
         var requestedGpuLayers = request.Backend == LocalLlmBackend.Cpu ? 0 : 99;
         var parameters = CreateParameters(modelPath, requestedGpuLayers);
         try
@@ -207,6 +214,7 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
             if (requestedGpuLayers > 0 && !NativeApi.llama_supports_gpu_offload())
             {
                 Unload();
+                _activeBackend = request.Backend;
                 if (!request.AllowCpuFallback)
                 {
                     return LocalLlmGenerationResult.Failed(
@@ -234,6 +242,7 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
         catch (Exception) when (requestedGpuLayers > 0 && request.AllowCpuFallback)
         {
             Unload();
+            _activeBackend = request.Backend;
             parameters = CreateParameters(modelPath, 0);
             try
             {
@@ -326,6 +335,7 @@ public sealed class LLamaSharpLocalLlmEngine : ILocalLlmEngine
         _weights = null;
         _parameters = null;
         _activeModelPath = null;
+        _activeBackend = null;
         _runtime = null;
     }
 }

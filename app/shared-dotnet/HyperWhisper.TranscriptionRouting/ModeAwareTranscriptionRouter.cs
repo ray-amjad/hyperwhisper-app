@@ -9,6 +9,9 @@ public interface IBatchCloudTranscriptionClient
     Task<CloudTranscriptionResult> TranscribeAsync(
         CloudTranscriptionRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Opens the connection to HyperWhisper Cloud early. True when the server answered.</summary>
+    Task<bool> WarmUpAsync(bool force = false, CancellationToken cancellationToken = default) => Task.FromResult(false);
 }
 
 public sealed class SharedCoreBatchCloudClient(CloudTranscriptionService service) :
@@ -19,11 +22,13 @@ public sealed class SharedCoreBatchCloudClient(CloudTranscriptionService service
         CloudTranscriptionRequest request,
         CancellationToken cancellationToken = default) =>
         _service.TranscribeAsync(request, cancellationToken);
+    public Task<bool> WarmUpAsync(bool force = false, CancellationToken cancellationToken = default) =>
+        _service.WarmUpAsync(LlmPostProcessing.DefaultHyperWhisperCloudBaseUrl, force, cancellationToken);
     public void Dispose() => _service.Dispose();
 }
 
 /// <summary>Routes one completed audio file using the selected persisted mode.</summary>
-public sealed class ModeAwareTranscriptionRouter :
+public sealed partial class ModeAwareTranscriptionRouter :
     IRecordedAudioTranscriber, ILocalEngineVocabularyCorrection, IDisposable
 {
     private readonly IRecordedAudioTranscriber _whisper;
@@ -469,7 +474,9 @@ public sealed class ModeAwareTranscriptionRouter :
         if (provider == CloudTranscriptionProvider.GoogleChirp)
             return string.Equals(trimmed, DefaultModel(provider), StringComparison.OrdinalIgnoreCase);
         return SharedCoreBridge.CloudSttContainsModelResolvingAlias(
-            CatalogTier(provider), trimmed, ProviderIdentifier(provider));
+                CatalogTier(provider), trimmed, ProviderIdentifier(provider))
+            // A model that runs on the user's own key only (Scribe v3) has no cloud tier row.
+            || SharedCoreBridge.SharedModelsListVoiceModel(ProviderIdentifier(provider), trimmed);
     }
 
     private static string DefaultModel(CloudTranscriptionProvider provider) => provider switch

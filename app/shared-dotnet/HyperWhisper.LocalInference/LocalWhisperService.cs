@@ -776,6 +776,14 @@ public sealed class LocalWhisperService : ILocalWhisperService
     /// <summary>A fault in making the ARM64 rule's factory or its builder: a load fault, not a transcription one.</summary>
     private sealed class RequestFactoryFault(Exception inner) : Exception(inner.Message, inner);
 
+    public async Task UnloadAsync()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try { await DisposeFactoryAsync().ConfigureAwait(false); }
+        finally { _gate.Release(); }
+    }
+
     private async Task DisposeFactoryAsync()
     {
         // The kept processor uses the factory's model, so it goes first.

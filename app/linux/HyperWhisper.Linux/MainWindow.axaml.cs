@@ -113,6 +113,11 @@ public partial class MainWindow : Window
         _database = LinuxApplicationDatabase.Open(_platformServices.Paths);
         _settings = new PortableSettingsService(_platformServices.PrivateFiles, _platformServices.Paths);
         _modelManager = new PortableModelManager(_platformServices.Paths, _modelHttp);
+        // Off the UI thread: a leftover can be several gigabytes.
+        var startedAt = DateTime.UtcNow;
+        // Disk work off the UI thread. RemoveLeftovers handles its own file errors, and a leftover is tried again at the next start.
+        // ast-grep-ignore: no-discarded-task-run
+        _ = Task.Run(() => _modelManager.RemoveLeftovers(startedAt));
         _onboardingReadiness = new LinuxOnboardingModeReadiness(
             new SecureStoreProviderCredentialSource(_platformServices.CredentialStore),
             new PortableLocalModelReadinessSource(_modelManager));
@@ -454,6 +459,7 @@ public partial class MainWindow : Window
         _interaction.ChangeModeRequested -= OnChangeModeRequested;
         _platformServices.Tray.ActionRequested -= OnTrayActionRequested;
         _platformServices.Tray.Unavailable -= OnTrayUnavailable;
+        StopWarmth();
         _viewModel.Modes.PropertyChanged -= OnModesChangedForParakeetPrewarm;
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged -= OnModesChangedForTray;
@@ -514,7 +520,7 @@ public partial class MainWindow : Window
     /// Loads the batch Parakeet daemon for the mode the next dictation will use, so the first
     /// dictation after launch does not wait for the model load (#1791), as Windows loads
     /// Parakeet on mode select. Fire and forget: a failure is logged, never shown, and the
-    /// dictation then starts the daemon itself as before. Whisper and cloud modes load nothing.
+    /// dictation then starts the daemon itself as before. WarmMode does the rest of the mode.
     /// </summary>
     private void PrewarmSelectedParakeetMode()
     {
@@ -522,6 +528,7 @@ public partial class MainWindow : Window
         // The same pick LinuxInteractionRecordingSession.StartCoreAsync makes.
         var mode = _viewModel.Modes.Selected ?? _viewModel.Modes.Items.FirstOrDefault(item => item.IsDefault)
             ?? _viewModel.Modes.Items.FirstOrDefault();
+        WarmMode(mode);
         if (mode is null
             || string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
@@ -697,9 +704,8 @@ public partial class MainWindow : Window
         {
             await new CredentialsWindow(credentials).ShowDialog(this);
         }
-        // Windows re-runs provider health once the modal closes.
-        if (_viewModel.Models?.RefreshReadinessCommand.CanExecute(null) == true)
-            _viewModel.Models.RefreshReadinessCommand.Execute(null);
+        // A saved or removed key was checked as it changed; this asks again about an old answer.
+        _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
     }
 
     /// <summary>
@@ -744,7 +750,8 @@ public partial class MainWindow : Window
     private async void OnModelRowDelete(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender) is not { } row || _viewModel.Models is not { } models) return;
-        if (ModeUsingModel(row) is { } modeName)
+        // A damaged model works for no mode, so it may always go.
+        if (!row.IsDamaged && ModeUsingModel(row) is { } modeName)
         {
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("linux.models.delete.inUse.title"),
@@ -775,6 +782,8 @@ public partial class MainWindow : Window
         }
         return null;
     }
+
+    private void OnStatusModelDownload(object? sender, RoutedEventArgs e) => NavigateFromModel("models");
 
     private void NavigateFromModel(string page)
     {
@@ -2820,6 +2829,7 @@ public partial class MainWindow : Window
             // Create Mode belongs on the header band beside the title, as on Windows.
             if (ModeNewButton is not null) ModeNewButton.IsVisible = pageId == "modes";
             if (pageId == "models") Dispatcher.UIThread.Post(UpdateModelLibrarySubtitle);
+            if (pageId is "models" or "credentials") _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
             if (pageId == "sound") Dispatcher.UIThread.Post(UpdateSoundUi);
             if (pageId == "settings") Dispatcher.UIThread.Post(UpdateGeneralVersionText);
             // Windows draws no page heading on Home, on History or on any settings section: each
@@ -3458,6 +3468,7 @@ public partial class MainWindow : Window
         if (_viewModel.Credentials is not { } credentials) return;
         // The manager edits one selected account, so it opens on the provider the notice named.
         credentials.SelectAccount(UnifiedModelCatalog.CredentialAccountFor(provider));
+        _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
         await new CredentialsWindow(credentials).ShowDialog(this);
     }
 
@@ -3759,20 +3770,10 @@ public partial class MainWindow : Window
         var menu = new ContextMenu();
         menu.Items.Add(Checkable(L("linux.models.language.any"), !models.HasLanguageFilter,
             _ => models.LanguageFilter = null));
-        var codes = models.Items
-            .SelectMany(row => row.Capability.SupportedLanguages)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
-            .Take(40)
-            .ToList();
-        if (codes.Count > 0) menu.Items.Add(new Separator());
-        foreach (var code in codes)
-        {
-            var value = code;
-            menu.Items.Add(Checkable(value,
-                string.Equals(models.LanguageFilter, value, StringComparison.OrdinalIgnoreCase),
-                _ => models.LanguageFilter = value));
-        }
+        menu.Items.Add(new Separator());
+        foreach (var language in ModelLanguageFilter.Languages)
+            menu.Items.Add(Checkable(language.DisplayName ?? language.Code,
+                models.LanguageFilter == language.Code, _ => models.LanguageFilter = language.Code));
         Open(menu, button);
     }
 
@@ -3784,15 +3785,15 @@ public partial class MainWindow : Window
     private void OnModelRowPrimaryAction(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender) is not { } row || _viewModel.Models is not { } models) return;
-        if (row.CanDownload) { if (models.DownloadCommand.CanExecute(null)) models.DownloadCommand.Execute(null); return; }
+        if (row.CanDownload) { _ = models.DownloadAsync(row); return; }
+        if (row.IsDownloading) return;
         if (row.NeedsCredential) { OnModelCredentialAction(sender, e); return; }
         if (models.RefreshReadinessCommand.CanExecute(null)) models.RefreshReadinessCommand.Execute(null);
     }
 
     private void OnModelRowCancel(object? sender, RoutedEventArgs e)
     {
-        if (SelectModelRow(sender) is null || _viewModel.Models is not { } models) return;
-        if (models.CancelCommand.CanExecute(null)) models.CancelCommand.Execute(null);
+        if (SelectModelRow(sender) is { } row) _viewModel.Models?.CancelDownload(row);
     }
 
     /// <summary>

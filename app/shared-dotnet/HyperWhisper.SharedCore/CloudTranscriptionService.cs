@@ -10,7 +10,7 @@ namespace HyperWhisper.SharedCore;
 /// Provider URLs, headers, multipart fields, prompts and response parsing stay
 /// in the generated UniFFI binding; this class owns HTTP, cancellation and flow.
 /// </summary>
-public sealed class CloudTranscriptionService : IDisposable
+public sealed partial class CloudTranscriptionService : IDisposable
 {
     private const int MaxPollAttempts = 500;
     private static readonly TimeSpan PollDelay = TimeSpan.FromMilliseconds(300);

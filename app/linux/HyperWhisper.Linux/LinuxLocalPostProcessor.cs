@@ -8,7 +8,7 @@ using HyperWhisper.Linux.Platform.SystemIntegration;
 
 namespace HyperWhisper.Linux;
 
-internal sealed class LinuxLocalPostProcessor : ITranscriptionPostProcessor, IDisposable
+internal sealed partial class LinuxLocalPostProcessor : ITranscriptionPostProcessor, IDisposable
 {
     private readonly string _modelsDirectory;
     private readonly PortableSettingsService _settings;
@@ -67,13 +67,16 @@ internal sealed class LinuxLocalPostProcessor : ITranscriptionPostProcessor, IDi
                 transcript, "postprocessing.empty_transcript", "The transcript is empty.");
 
         var fileName = mode.LocalPostProcessingModel;
-        if (string.IsNullOrWhiteSpace(fileName)
-            || fileName != Path.GetFileName(fileName)
-            || fileName.Contains('\\')
-            || !fileName.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+        if (!IsModelFileName(fileName))
         {
             return PortablePostProcessingResult.Skipped(
                 transcript, "postprocessing.model_invalid", "Choose a local GGUF model filename.");
+        }
+
+        if (EndedTheApp(Path.Combine(_modelsDirectory, fileName)))
+        {
+            return PortablePostProcessingResult.Skipped(
+                transcript, "postprocessing.modelloadfailed", "The local LLM model could not be loaded.");
         }
 
         // Shared core rule: sanitize, drop empties, dedupe case-insensitively.

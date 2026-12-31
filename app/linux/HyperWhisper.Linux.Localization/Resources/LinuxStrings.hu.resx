@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Az egyéni formázási utasításaidat használja az átírás feldolgozásához.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Érvénytelen kulcs</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Ellenőrzés…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nem elérhető</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Nincs tesztelve</value></data>
 </root>

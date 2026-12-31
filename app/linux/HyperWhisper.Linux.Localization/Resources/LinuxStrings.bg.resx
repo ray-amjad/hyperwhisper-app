@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Използва вашите персонализирани инструкции за форматиране за обработка на транскрипцията.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Невалиден ключ</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Проверка...</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Недостъпен</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Не е тестван</value></data>
 </root>

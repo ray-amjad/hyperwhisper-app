@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Käyttää mukautettuja muotoiluohjeita transkription käsittelyyn.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Virheellinen avain</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Tarkistetaan…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Ei tavoitettavissa</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ei testattu</value></data>
 </root>

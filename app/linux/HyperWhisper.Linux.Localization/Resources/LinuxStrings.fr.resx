@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Utilise vos instructions de mise en forme personnalisées pour traiter la transcription.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Clé invalide</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Vérification…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Injoignable</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Non testée</value></data>
 </root>

@@ -23,6 +23,7 @@ try
     await TestParakeetDisposeBoundedByFloorAsync(root);
     await TestParakeetPrewarmAsync(root);
     await TestParakeetLoadActivityAsync(root);
+    await ModelResidencyTests.RunAsync(root);
     TestCredentials();
     TestDefaultModelVectors();
     Console.WriteLine("HyperWhisper.TranscriptionRouting tests passed.");
@@ -290,6 +291,26 @@ static async Task TestRouterAsync(string root)
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azureStaleMode));
     Assert(cloud.LastRequest!.RoutedModel == SharedCoreBridge.CloudSttDefaultModel("azureMaiTranscribe"),
         $"a stale Azure MAI model id routed as '{cloud.LastRequest.RoutedModel}' instead of the catalog default");
+
+    // A model that runs on the user's own key only is sent as saved, and is the vendor's own.
+    foreach (var (vendor, provider, model) in new[]
+    {
+        ("elevenlabs", CloudTranscriptionProvider.ElevenLabs, "scribe_v3"),
+        ("assemblyai", CloudTranscriptionProvider.AssemblyAi, "assemblyai-stt-3-7-medical"),
+        ("mistral", CloudTranscriptionProvider.Mistral, "voxtral-small-transcribe-3"),
+        ("gemini", CloudTranscriptionProvider.Gemini, "gemini-3.1-flash-lite"),
+    })
+    {
+        await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: new Mode
+        {
+            ProviderType = "cloud", CloudProvider = vendor, CloudTranscriptionModel = model,
+        }));
+        Assert(cloud.LastRequest!.Provider == provider && cloud.LastRequest.Model == model && cloud.LastRequest.RoutedModel is null,
+            $"{model} was not sent to {vendor} as saved");
+        Assert(ModeAwareTranscriptionRouter.CloudModelBelongsToProvider(provider, model), $"{model} reads as another vendor's");
+    }
+    Assert(!ModeAwareTranscriptionRouter.CloudModelBelongsToProvider(CloudTranscriptionProvider.Deepgram, "scribe_v3"),
+        "Scribe v3 reads as a Deepgram model");
 
     // BYOK providers must NOT gain a routed model: their model travels in their
     // own request body, and a routed value would become a stray X-STT-Model.
@@ -1003,6 +1024,9 @@ sealed class FailingCloud(CloudTranscriptionErrorCode code) : IBatchCloudTranscr
 sealed class RecordingCloud : IBatchCloudTranscriptionClient
 {
     public CloudTranscriptionRequest? LastRequest { get; private set; }
+    public List<bool> WarmUps { get; } = [];
+    public Task<bool> WarmUpAsync(bool force = false, CancellationToken token = default)
+    { WarmUps.Add(force); return Task.FromResult(true); }
     public Task<CloudTranscriptionResult> TranscribeAsync(CloudTranscriptionRequest request, CancellationToken token = default)
     {
         LastRequest = request;
@@ -1045,7 +1069,8 @@ sealed class CountingLauncher(Func<FakeProcess> next) : IChildProcessLauncher
 }
 
 sealed class FakeProcess(
-    string stdout, bool blockAfterContent = false, (string Line, TimeSpan Delay)? delayedReply = null) : IChildProcess
+    string stdout, bool blockAfterContent = false, (string Line, TimeSpan Delay)? delayedReply = null,
+    string stderr = "") : IChildProcess
 {
     public MemoryStream Input { get; } = new();
     public bool Terminated { get; private set; }
@@ -1059,7 +1084,7 @@ sealed class FakeProcess(
     public int? ExitCode => HasExited ? 0 : null;
     public Stream StandardInput => Input;
     public Stream StandardOutput => _output;
-    public Stream StandardError => Stream.Null;
+    public Stream StandardError { get; } = new MemoryStream(Encoding.UTF8.GetBytes(stderr));
     public ValueTask<int> WaitForExitAsync(CancellationToken cancellationToken = default)
     { HasExited = true; return ValueTask.FromResult(0); }
     public ValueTask TerminateAsync(CancellationToken cancellationToken = default)

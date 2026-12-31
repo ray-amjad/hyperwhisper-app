@@ -4,8 +4,8 @@ namespace HyperWhisper.Linux;
 
 /// <summary>
 /// Conservative Linux readiness probe. Credential presence and local installation are checked by
-/// the shared service; providers are never sent inference content. Provider-specific authenticated
-/// metadata probes can be added independently without turning page load into network activity.
+/// the shared service; providers are never sent inference content. The Model Library asks once per
+/// saved key when it opens; without a saved key nothing is sent.
 /// </summary>
 internal sealed class LinuxMetadataOnlyHealthProbe : IProviderHealthProbe
 {
@@ -24,7 +24,7 @@ internal sealed class LinuxMetadataOnlyHealthProbe : IProviderHealthProbe
         CancellationToken cancellationToken = default)
     {
         var result = await Probe.CheckAsync(request, cancellationToken).ConfigureAwait(false);
-        LinuxProviderReadinessSnapshot.Record(request.ProviderId, request.Surface, result);
+        if (request.KeyIsSaved) LinuxProviderReadinessSnapshot.Record(request.ProviderId, request.Surface, result);
         return result;
     }
 }

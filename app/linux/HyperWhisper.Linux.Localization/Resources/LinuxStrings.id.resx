@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Menggunakan instruksi pemformatan kustom Anda untuk memproses transkripsi.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Kunci tidak valid</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Memeriksa…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Tidak terjangkau</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Belum diuji</value></data>
 </root>

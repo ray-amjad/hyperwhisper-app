@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Bruger dine brugerdefinerede formateringsinstruktioner til at behandle transkriptionen.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Ugyldig nøgle</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrollerer…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Kan ikke nås</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ikke testet</value></data>
 </root>

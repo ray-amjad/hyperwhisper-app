@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Utilitza les vostres instruccions de format personalitzades per processar la transcripció.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Clau no vàlida</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Comprovant…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>No accessible</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>No provada</value></data>
 </root>

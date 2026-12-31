@@ -2143,11 +2143,15 @@ static async Task RunShellMissingLocalModelStatusTestsAsync(string root)
         $"a truncated selected model left the status bar on '{shell.Status.Message}'");
     shell.Navigate("home");
     Assert(shell.Status.Message == "Model 'Base' not downloaded", "a page change said Ready over a truncated model");
+    Assert(shell.IsSelectedModelMissing, "the status bar offers no download for a missing model");
+    var linkUpdates = 0;
+    shell.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(shell.IsSelectedModelMissing)) linkUpdates++; };
 
     using (var stream = File.OpenWrite(file)) stream.SetLength(baseModel.ApproximateSizeBytes);
     var row = shell.Models!.Items.Single(item => item.Model?.Id == "base");
     row.Installed = true;
     Assert(shell.Status.Message == "Ready", $"a finished download left the status bar on '{shell.Status.Message}'");
+    Assert(!shell.IsSelectedModelMissing && linkUpdates > 0, "the download link stayed after the download");
 
     shell.Modes.Selected = shell.Modes.Items.First(item => item.Id != mode.Id);
     var other = shell.Status.Message;

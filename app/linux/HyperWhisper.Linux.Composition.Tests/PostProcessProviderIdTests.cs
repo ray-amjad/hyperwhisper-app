@@ -73,6 +73,17 @@ static class PostProcessProviderIdTests
                 CancellationToken.None);
             Assert(localApi.Provider == "local_llm", $"/post-process provider for a local run is '{localApi.Provider}'");
 
+            // llama.cpp ends the app on some damaged files. Such a file is not loaded again for a clean-up.
+            var file = Path.Combine(root, "LLM", "tiny.gguf");
+            var calls = engine.Calls;
+            LocalModelResidencyTests.LeaveNote(file);
+            var refused = await router.ProcessAsync("raw words",
+                new Mode { Name = "Local", PostProcessingMode = 2, PostProcessingProvider = "local_llm", LocalPostProcessingModel = "tiny.gguf" }, null);
+            Assert(engine.Calls == calls && !refused.WasApplied && refused.Text == "raw words"
+                && HyperWhisper.ModelManagement.LocalModelHealth.IsBroken(file), "a clean-up loaded the file that ended the app");
+            File.Delete(file + ".loading");
+            HyperWhisper.ModelManagement.LocalModelHealth.ClearBroken(file);
+
             // The same successful but incomplete reply must be rejected on every route.
             const string original = "Open the calendar. Do not book the tickets until we confirm the dates.";
             handler.Cleaned = engine.Cleaned = "Open the calendar.";

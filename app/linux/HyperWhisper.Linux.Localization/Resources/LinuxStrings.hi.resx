@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>ट्रांसक्रिप्शन को प्रोसेस करने के लिए आपके कस्टम फॉर्मेटिंग निर्देशों का उपयोग करता है।</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>अमान्य कुंजी</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>जांच की जा रही है…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>पहुँच से बाहर</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>जाँचा नहीं गया</value></data>
 </root>

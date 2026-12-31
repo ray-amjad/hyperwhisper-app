@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Uses your custom formatting instructions to process the transcription.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>无效密钥</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>检查中…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>无法连接</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>未测试</value></data>
 </root>

@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>يستخدم تعليمات التنسيق المخصصة الخاصة بك لمعالجة النسخ.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>مفتاح غير صحيح</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>جارٍ الفحص…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>تعذّر الوصول</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>لم يُختبر</value></data>
 </root>

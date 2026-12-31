@@ -22,7 +22,7 @@ public sealed record ParakeetDaemonTimeouts(
 }
 
 /// <summary>Serialized JSON-lines client for the packaged Parakeet daemon.</summary>
-public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisposable
+public sealed partial class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisposable
 {
     private readonly INativeRuntimeLocator _runtime;
     private readonly IChildProcessLauncher _launcher;
@@ -196,7 +196,7 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
                 return Failure(PortableTranscriptionErrorCode.TranscriptionFailed, "The Parakeet daemon connection failed.");
             }
         }
-        finally { _gate.Release(); }
+        finally { _lastUsed = TimeProvider.System.GetTimestamp(); _gate.Release(); }
     }
 
     /// <summary>
@@ -233,7 +233,11 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
                 await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
                 if (await StartDaemonAsync(model, modelDirectory!, resolvedLanguage, linked.Token)
                     .ConfigureAwait(false) is not null) return false;
-                if (await WarmUpAsync(linked.Token).ConfigureAwait(false)) return true;
+                if (await WarmUpAsync(linked.Token).ConfigureAwait(false))
+                {
+                    _lastUsed = TimeProvider.System.GetTimestamp();
+                    return true;
+                }
                 await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
                 return false;
             }
@@ -300,12 +304,15 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
         _process = started.Value!;
         _stdin = new StreamWriter(_process.StandardInput!, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
         _stdout = new StreamReader(_process.StandardOutput!, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        _stderrDrain = _process.StandardError!.CopyToAsync(Stream.Null);
+        var stderr = new StderrTail();
+        _stderrDrain = stderr.ReadAsync(_process.StandardError!);
 
         var ready = await ReadLineAsync(_stdout, StartupTimeout(model.Id), cancellationToken).ConfigureAwait(false);
         if (ready is null)
         {
             await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
+            // The stop waited for the end of the daemon's stderr.
+            if (IsModelFault(stderr.Lines, modelDirectory)) LocalModelHealth.MarkBroken(modelDirectory);
             return Failure(PortableTranscriptionErrorCode.BackendUnavailable, "The Parakeet daemon exited during startup.");
         }
         using var document = JsonDocument.Parse(ready);
@@ -313,10 +320,12 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
             || status.GetString() != "ready")
         {
             await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
+            if (IsModelFault(stderr.Lines, modelDirectory)) LocalModelHealth.MarkBroken(modelDirectory);
             return Failure(PortableTranscriptionErrorCode.BackendUnavailable, "The Parakeet daemon failed to initialize.");
         }
         _provider = document.RootElement.TryGetProperty("provider", out var provider)
             ? provider.GetString() : "cpu";
+        LocalModelHealth.ClearBroken(modelDirectory);
         _loadedModel = model.Id;
         _loadedLanguage = language;
         return null;

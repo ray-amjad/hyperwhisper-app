@@ -477,4 +477,8 @@
   <data name="linux.modes.preset.custom.preview" xml:space="preserve">
     <value>Uses your custom formatting instructions to process the transcription.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Ongeldige sleutel</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Controleren…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Onbereikbaar</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Niet getest</value></data>
 </root>
