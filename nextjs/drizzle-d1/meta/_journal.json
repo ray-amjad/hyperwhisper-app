@@ -43,6 +43,13 @@
       "when": 1798665516754,
       "tag": "0005_credit_deductions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798694036010,
+      "tag": "0006_top_up_receipt",
+      "breakpoints": true
     }
   ]
 }

@@ -178,6 +178,7 @@ export const creditGrants = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     sourceType: text("source_type").notNull(),
     sourceId: text("source_id").notNull(),
+    topUpReceiptState: text("top_up_receipt_state"),
     originalAmount: credits("original_amount").notNull(),
     remainingAmount: credits("remaining_amount").notNull(),
     refundedAmount: credits("refunded_amount").notNull().default("0"),

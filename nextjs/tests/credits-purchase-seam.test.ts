@@ -227,16 +227,16 @@ function answers(ok: boolean, status: number, body: unknown) {
 
 const COMPONENT_PATH = "../components/credits/CreditsPurchase.tsx";
 
-type CreditsPurchase = (props: { locale: string }) => ReactElement;
+type CreditsPurchase = (props: { locale: string; code?: string }) => ReactElement;
 
 /** Renders the real form once and answers the markup. */
-async function renderForm(email: string | undefined = TYPED_EMAIL) {
+async function renderForm(email: string | undefined = TYPED_EMAIL, code?: string) {
   typed = email;
   const { default: Component } = (await import(COMPONENT_PATH)) as {
     default: CreditsPurchase;
   };
 
-  return renderToStaticMarkup(createElement(Component, { locale: "en" }));
+  return renderToStaticMarkup(createElement(Component, { locale: "en", code }));
 }
 
 /** The settled CTA's `onPress` — the component's own `handleCheckout`. */
@@ -313,6 +313,13 @@ test("the form hands the seam the trimmed email identity and translated copy", a
   assert.equal(typeof request.setBusy, "function");
   assert.equal(typeof request.setError, "function");
   assert.equal(typeof request.onRedirectScheduled, "function");
+});
+
+test("the public form posts the link code with the purchase", async () => {
+  stubFetch(answers(false, 400, { error: "Invalid promotion code" }));
+  await renderForm(TYPED_EMAIL, "SAVE10");
+  await press();
+  assert.equal(requests[0]?.init?.body, JSON.stringify({ email: EMAIL, amount: 5, code: "SAVE10" }));
 });
 
 test("a click posts exactly { email, amount } to the checkout route", async () => {

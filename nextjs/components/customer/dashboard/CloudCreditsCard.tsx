@@ -24,6 +24,7 @@ interface CloudCreditsCardProps {
   creditsPerMinute: number;
   /** Row id of the Account Key to buy credits for (the first usable one). */
   topUpKeyId: string | null;
+  code?: string;
 }
 
 const CREDIT_TIERS = [
@@ -69,6 +70,7 @@ export default function CloudCreditsCard({
   totalMinutesRemaining,
   creditsPerMinute,
   topUpKeyId,
+  code,
 }: CloudCreditsCardProps) {
   const t = useTranslations("cloudCreditsCard");
   const locale = useLocale();
@@ -114,6 +116,7 @@ export default function CloudCreditsCard({
     // Nullable, and passed straight through: the factory owns the no-licence
     // refusal so no component can forget it.
     accountKeyId: topUpKeyId,
+    code,
     // NOT the bare global `fetch`. Passed as a value it loses its `this` and
     // throws `Illegal invocation` in the browser.
     fetchImpl: (input, init) => fetch(input, init),
