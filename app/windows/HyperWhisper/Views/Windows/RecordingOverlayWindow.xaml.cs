@@ -121,6 +121,14 @@ public partial class RecordingOverlayWindow : Window
     /// <summary>Close was clicked on a bar that stays.</summary>
     public event EventHandler? CloseRequested;
 
+    /// <summary>Retry was clicked for a recording that could not be read.</summary>
+    public event EventHandler? RetryRequested;
+
+    /// <summary>Close was clicked instead of Retry.</summary>
+    public event EventHandler? CloseRetryRequested;
+
+    private System.Windows.Controls.ContextMenu? _retryModeMenu;
+
     /// <summary>
     /// Tracks whether the cancel confirmation UI is currently visible.
     /// Used for keyboard event routing.
@@ -375,6 +383,7 @@ public partial class RecordingOverlayWindow : Window
         TranscribingState.Visibility = Visibility.Collapsed;
         SuccessState.Visibility = Visibility.Collapsed;
         CopiedState.Visibility = Visibility.Collapsed;
+        RetryState.Visibility = Visibility.Collapsed;
 
         _spinnerStoryboard?.Stop();
         _animationTimer.Start();
@@ -385,6 +394,7 @@ public partial class RecordingOverlayWindow : Window
         Show();
         _desktopFollower.Start(new WindowInteropHelper(this).Handle);
         RefreshMicSilenceWarning();
+        if (_retryModeMenu is { } menu) menu.IsOpen = false;
         LoggingService.Debug("RecordingOverlayWindow: Shown in recording state");
     }
 
@@ -436,6 +446,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Visible;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Begin();
@@ -457,6 +468,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Visible;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Stop();
@@ -479,6 +491,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Visible;
+            RetryState.Visibility = Visibility.Collapsed;
 
             _animationTimer.Stop();
             _spinnerStoryboard?.Stop();
@@ -513,6 +526,55 @@ public partial class RecordingOverlayWindow : Window
     private void CloseButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
+    /// The recording could not be read. The bar stays with Retry and Close until one is
+    /// clicked or a new recording starts.
+    /// </summary>
+    public void ShowRetry()
+    {
+        _deferredHide.Supersede();
+        Dispatcher.Invoke(() =>
+        {
+            RecordingState.Visibility = Visibility.Collapsed;
+            TranscribingState.Visibility = Visibility.Collapsed;
+            SuccessState.Visibility = Visibility.Collapsed;
+            CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Visible;
+
+            _animationTimer.Stop();
+            _spinnerStoryboard?.Stop();
+            RefreshMicSilenceWarning();
+        });
+
+        LoggingService.Debug("RecordingOverlayWindow: Showing retry state");
+    }
+
+    /// <summary>Lists the modes under Retry when the recording's own mode was deleted.</summary>
+    public void PickRetryMode(IReadOnlyList<Mode> modes, Action<Mode> pick)
+    {
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = RetryButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        menu.Items.Add(new System.Windows.Controls.MenuItem { Header = Loc.S("recording.retry.modeDeleted"), IsEnabled = false });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        foreach (var mode in modes)
+        {
+            // A TextBlock, so an underscore in the name is not read as an access key.
+            var item = new System.Windows.Controls.MenuItem { Header = new System.Windows.Controls.TextBlock { Text = mode.Name } };
+            item.Click += (_, _) => pick(mode);
+            menu.Items.Add(item);
+        }
+
+        _retryModeMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    private void RetryButton_Click(object sender, RoutedEventArgs e) => RetryRequested?.Invoke(this, EventArgs.Empty);
+
+    private void CloseRetryButton_Click(object sender, RoutedEventArgs e) => CloseRetryRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
     /// Hides the overlay.
     /// </summary>
     public new void Hide()
@@ -521,6 +583,7 @@ public partial class RecordingOverlayWindow : Window
         _animationTimer.Stop();
         _spinnerStoryboard?.Stop();
         _isShowingCancelConfirmation = false;
+        if (_retryModeMenu is { } menu) menu.IsOpen = false;
         _micSilenceText = null;
         _micSilenceWindow?.Hide();
         _desktopFollower.Stop();
@@ -556,6 +619,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
             CancelConfirmationState.Visibility = Visibility.Visible;
 
             // Stop waveform animation while showing confirmation
@@ -589,6 +653,7 @@ public partial class RecordingOverlayWindow : Window
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Collapsed;
             CopiedState.Visibility = Visibility.Collapsed;
+            RetryState.Visibility = Visibility.Collapsed;
 
             // Resume waveform animation
             _animationTimer.Start();

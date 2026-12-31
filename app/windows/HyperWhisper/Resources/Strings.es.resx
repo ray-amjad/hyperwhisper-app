@@ -2796,4 +2796,16 @@ Puede volver a descargarlo más tarde.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>La transcripción en la nube requiere conexión a Internet. Revisa tu red o selecciona un modo de transcripción local.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>No se pudo leer el archivo de audio después de la grabación.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Listo para reintentar – haz clic para transcribir</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Se eliminó el modo</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Reintento fallido: archivo de audio no encontrado</value>
+  </data>
 </root>

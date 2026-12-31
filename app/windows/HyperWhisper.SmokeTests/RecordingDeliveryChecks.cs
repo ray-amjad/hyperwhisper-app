@@ -86,6 +86,35 @@ internal static class RecordingDeliveryChecks
             rig.Dictate();
             Assert((shown, timed, hidden) == (1, 1, 1), $"pasted: shown {shown}, timed {timed}, hidden {hidden}");
         }));
+
+        run("dictation: a recording that cannot be read is kept, and Retry completes its row and delivers the text", () => WithRig(rig =>
+        {
+            var (retry, copied, picks) = (0, 0, new List<IReadOnlyList<Mode>>());
+            rig.Vm.ShowRetryRequested += (_, _) => retry++;
+            rig.Vm.ShowCopiedRequested += (_, _) => copied++;
+            rig.Vm.PickRetryModeRequested += (_, modes) => picks.Add(modes);
+            rig.Vm.FileJobs = new HyperWhisper.Services.FileJobs.FileJobGate();
+            rig.Vm.RecordingReadableOverride = _ => Task.FromResult(false);
+            rig.PasteResult = SmartPasteResult.CopiedToClipboard;
+
+            rig.Dictate();
+            Assert(retry == 1 && rig.Transcribed.Count == 0, $"{retry} offers, {rig.Transcribed.Count} transcriptions");
+            Assert(rig.Toasts.SequenceEqual([Loc.S("audio.error.readFile")]), $"showed '{rig.Toasts.LastOrDefault()}'");
+            Assert(rig.Statuses().SequenceEqual([TranscriptStatus.Failed]), "the recording has no failed History row");
+
+            // Its mode is gone: nothing is sent, the user picks.
+            rig.Vm.RetryModesOverride = () => [rig.Modes[1]];
+            rig.Vm.RetryPendingRecordingAsync().GetAwaiter().GetResult();
+            Assert(picks.Count == 1 && rig.Transcribed.Count == 0, "a deleted mode was replaced without asking");
+
+            rig.Vm.RetryPendingRecordingAsync(rig.Modes[1]).GetAwaiter().GetResult();
+            Assert(rig.Transcribed.Count == 1 && rig.Transcribed[0].Mode.Name == rig.Modes[1].Name, "the picked mode did not run");
+            Assert(copied == 1, "the text of the retry was not delivered");
+            Assert(rig.Statuses().SequenceEqual([TranscriptStatus.Completed]), "the retry did not complete the same row");
+
+            rig.Vm.RetryPendingRecordingAsync().GetAwaiter().GetResult();
+            Assert(rig.Transcribed.Count == 1, "a finished retry ran again");
+        }));
     }
 
     private sealed class Rig
@@ -102,6 +131,13 @@ internal static class RecordingDeliveryChecks
             Vm.StartRecordingAsync().GetAwaiter().GetResult();
             whileRecording?.Invoke();
             Vm.StopRecordingAndTranscribeAsync().GetAwaiter().GetResult();
+        }
+
+        public List<TranscriptStatus> Statuses()
+        {
+            using var db = new HyperWhisperDbContext();
+            return db.Transcripts.AsNoTracking()
+                .Where(t => t.Mode != null && t.Mode.StartsWith(ModePrefix)).Select(t => t.Status).ToList();
         }
 
         public int HistoryRows()

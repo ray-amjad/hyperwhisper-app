@@ -2792,4 +2792,16 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Oblační prepis zahteva internetno povezavo. Prosimo, preveri nastavitve omrežja ali izberi lokalni način prepisa.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Zvočne datoteke ni bilo mogoče prebrati po snemanju.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Pripravljen za ponovno poskus – klikni za prepis</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Način je bil izbrisan</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Ponovno ni uspelo: Zvočna datoteka ne obstaja</value>
+  </data>
 </root>

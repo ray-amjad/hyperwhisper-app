@@ -2792,4 +2792,16 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Mākoņa transkripcija prasa internetapiņķi. Lūdzu pārbaudiet savu tīkla iestatījumus vai atlasiet lokālo transkripciijas režīmu.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audio fails nevarēja tikt nolasīts pēc ierakstīšanas.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Gatavs atkārtot – noklikšķiniet, lai transkribētu</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Režīms tika dzēsts</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Atkārtošana neizdevās: Audio fails nav atrasts</value>
+  </data>
 </root>

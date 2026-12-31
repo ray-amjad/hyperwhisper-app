@@ -2462,6 +2462,7 @@ public partial class MainViewModel : ViewModelBase
 
         _recordingModeChanged = false;
         _undeliveredText = null;
+        _pendingRetry = null;
         IsRecording = true;
         ShowJobStatus("recording.state.recording");
         SoundEffectsService.Instance.PlayStartSound();
@@ -2971,6 +2972,14 @@ public partial class MainViewModel : ViewModelBase
                 permanentAudioPath);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
+            var readable = await RecordingBecomesReadableAsync(permanentAudioPath);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+            if (!readable)
+            {
+                OfferRetryOfUnreadableRecording(transcript, recordingMode);
+                return;
+            }
+
             await LoadModelForChangedModeAsync(recordingMode);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
@@ -3034,19 +3043,7 @@ public partial class MainViewModel : ViewModelBase
             string spacedText = PrepareInsertText(recordingMode, result);
             var (pasteResult, autoPasteLostTranscript) = await DeliverInsertTextAsync(spacedText);
 
-            _undeliveredText = DeliveryRules.BarStays(pasteResult) ? spacedText : null;
-
-            // CLIPBOARD PRESERVATION - STEP 2: bring the user's clipboard back, but only
-            // after a real paste. Text that was not pasted stays for a manual Ctrl+V.
-            switch (DeliveryRules.ClipboardAfter(pasteResult))
-            {
-                case ClipboardAfterDelivery.RestoreUserContent:
-                    _pasteService?.ScheduleClipboardRestore();
-                    break;
-                case ClipboardAfterDelivery.KeepTranscript:
-                    _pasteService?.KeepTranscriptOnClipboard();
-                    break;
-            }
+            SettleClipboard(pasteResult, spacedText);
 
             // Persist the terminal transcript status after paste. If this write
             // fails, the finally safety net below will retry before the flow exits.
@@ -3289,6 +3286,24 @@ public partial class MainViewModel : ViewModelBase
         show?.Invoke(this, EventArgs.Empty);
         if (endState.Hold is { } hold) HideOverlayAfterHoldRequested?.Invoke(this, hold);
         return true;
+    }
+
+    /// <summary>
+    /// CLIPBOARD PRESERVATION - STEP 2: brings the user's clipboard back, but only after a
+    /// real paste. Text that was not pasted stays for a manual Ctrl+V and the bar's Copy.
+    /// </summary>
+    private void SettleClipboard(SmartPasteResult pasteResult, string text)
+    {
+        _undeliveredText = DeliveryRules.BarStays(pasteResult) ? text : null;
+        switch (DeliveryRules.ClipboardAfter(pasteResult))
+        {
+            case ClipboardAfterDelivery.RestoreUserContent:
+                _pasteService?.ScheduleClipboardRestore();
+                break;
+            case ClipboardAfterDelivery.KeepTranscript:
+                _pasteService?.KeepTranscriptOnClipboard();
+                break;
+        }
     }
 
     /// <summary>The text the recording bar's Copy button puts on the clipboard; null when it was pasted.</summary>

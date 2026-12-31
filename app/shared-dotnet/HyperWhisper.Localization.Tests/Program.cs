@@ -214,7 +214,9 @@ static void AllCatalogsLoad()
     // 2-hour and Off recording limits).
     // 868 -> 869: `alerts.api.internet.offline` (Windows refuses a cloud recording while offline,
     // macOS's words).
-    Equal(869, PortableLocalizer.BaseKeyCount, "base key count");
+    // 869 -> 873: `audio.error.readFile` and `recording.retry.pending`, `.modeDeleted` and
+    // `.failed.missing` (Windows offers Retry on the recording bar, macOS's keys and translations).
+    Equal(873, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

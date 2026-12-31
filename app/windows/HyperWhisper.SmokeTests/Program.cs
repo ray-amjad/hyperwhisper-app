@@ -8241,7 +8241,7 @@ internal static class Program
                 // shows the overlay next, the last dictation's late hide must not
                 // hide it. Read each show/hide method's IL for the Supersede call.
                 var overlay = typeof(HyperWhisper.Views.Windows.RecordingOverlayWindow);
-                foreach (var name in new[] { "ShowRecording", "ShowStatusState", "ShowSuccess", "ShowCopied", "ShowCancelConfirmation", "Hide" })
+                foreach (var name in new[] { "ShowRecording", "ShowStatusState", "ShowSuccess", "ShowCopied", "ShowRetry", "ShowCancelConfirmation", "Hide" })
                 {
                     var method = overlay.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, Type.EmptyTypes);
                     Assert(method != null, $"RecordingOverlayWindow.{name}() is gone; update this check");

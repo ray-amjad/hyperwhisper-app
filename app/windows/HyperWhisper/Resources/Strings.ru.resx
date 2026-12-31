@@ -2792,4 +2792,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Облачная транскрипция требует подключения к интернету. Пожалуйста, проверьте параметры сети или выберите локальный режим транскрипции.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Аудиофайл не может быть прочитан после записи.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Готов к повтору – щелкните для транскрипции</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Режим удалён</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Ошибка повтора: аудиофайл не найден</value>
+  </data>
 </root>

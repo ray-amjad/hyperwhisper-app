@@ -2792,4 +2792,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Облачната транскрипция изисква интернет връзка. Моля, проверете мрежовите си настройки или изберете локален режим на транскрипция.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Аудио файлът не може да бъде прочетен след запис.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Готов за повторен опит – натиснете за транскрибиране</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Режимът е изтрит</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Повторният опит е неуспешен: Аудио файлът не е намерен</value>
+  </data>
 </root>

@@ -2796,4 +2796,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>クラウド文字起こしにはインターネット接続が必要です。ネットワークを確認するかローカル文字起こしモードを選択してください。</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>録音後に音声ファイルを読み取れませんでした</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>再試行できます – クリックして文字起こし</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>モードは削除されました</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>再試行に失敗: 音声ファイルが見つかりません</value>
+  </data>
 </root>

@@ -2792,4 +2792,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>การสัญลักษณ์แบบคลาวด์ต้องการการเชื่อมต่ออินเทอร์เน็ต โปรดตรวจสอบการตั้งค่าเครือข่ายของคุณหรือเลือกโหมดการสัญลักษณ์โลคัล</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>ไม่สามารถอ่านไฟล์เสียงหลังการบันทึก</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>พร้อมที่จะลองใหม่ – คลิกเพื่อสัญลักษณ์</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>โหมดถูกลบแล้ว</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>การลองใหม่ล้มเหลว: ไม่พบไฟล์เสียง</value>
+  </data>
 </root>

@@ -2792,4 +2792,16 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>La transcription cloud nécessite une connexion Internet. Vérifiez vos paramètres réseau ou choisissez un mode de transcription local.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Impossible de lire le fichier audio après l'enregistrement.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Prêt à réessayer - cliquez pour transcrire</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Le mode a été supprimé</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Nouvelle tentative échouée : fichier audio introuvable</value>
+  </data>
 </root>

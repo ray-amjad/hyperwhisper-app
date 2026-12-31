@@ -2796,4 +2796,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>云端转写需要互联网连接。请检查网络设置或选择本地转写模式。</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>录音后无法读取音频文件。</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>可重试 – 点击开始转写</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>模式已被删除</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>重试失败：找不到音频文件</value>
+  </data>
 </root>

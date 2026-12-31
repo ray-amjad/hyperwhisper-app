@@ -2792,4 +2792,16 @@ Sie können es später erneut herunterladen.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Für die Cloud-Transkription ist eine Internetverbindung erforderlich. Bitte überprüfen Sie Ihre Netzwerkeinstellungen oder wählen Sie einen lokalen Transkriptionsmodus.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audiodatei konnte nach der Aufnahme nicht gelesen werden.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Bereit zum erneuten Versuch – zum Transkribieren klicken</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Modus wurde gelöscht</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Wiederholen fehlgeschlagen: Audiodatei nicht gefunden</value>
+  </data>
 </root>

@@ -2792,4 +2792,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Облак транскрипција захтева интернетску везу. Молимо провери своје поставке мреже или изабери локални режим транскрипције.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Звучна датотека не може бити прочитана после снимања.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Спремно за поновно покушавање – кликни да транскрибујеш</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Режим је обрисан</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Поново Покушавање Неуспешно: Звучна датотека није пронађена</value>
+  </data>
 </root>

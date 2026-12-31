@@ -2792,4 +2792,16 @@ Později jej můžete znovu stáhnout.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Cloudovy prepis vyzaduje pripojeni k internetu. Zkontrolujte sve sitove nastaveni nebo vyberte lokalni rezim prepisu.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Zvukovy soubor nelze po nahravani precist.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Pripraveno k opakovani – kliknete pro prepis</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Režim byl smazán</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Opakovani selhalo: Zvukovy soubor nenalezen</value>
+  </data>
 </root>

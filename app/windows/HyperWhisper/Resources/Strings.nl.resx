@@ -2792,4 +2792,16 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Cloud-transcriptie vereist een internetverbinding. Controleer je netwerkinstellingen of selecteer een modus voor lokale transcriptie.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audiobestand kon na opnamen niet worden gelezen.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Klaar om opnieuw te proberen – klik om te transcriberen</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Modus is verwijderd</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Opnieuw proberen mislukt: Audiobestand niet gevonden</value>
+  </data>
 </root>

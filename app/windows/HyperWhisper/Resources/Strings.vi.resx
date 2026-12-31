@@ -2791,4 +2791,16 @@ Bạn có thể tải lại sau.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Phiên bản chuyển đổi đám mây yêu cầu kết nối internet. Vui lòng kiểm tra cài đặt mạng hoặc chọn chế độ phiên bản chuyển đổi cục bộ.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Không thể đọc tệp âm thanh sau ghi âm.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Sẵn sàng để thử lại – nhấp để chuyển đổi</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Chế độ đã bị xóa</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Thử lại không thành công: Tệp âm thanh không tìm thấy</value>
+  </data>
 </root>

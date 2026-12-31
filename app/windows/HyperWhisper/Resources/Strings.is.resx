@@ -2792,4 +2792,16 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Skýjaafritun krefst nettenging. Vinsamlegast athugaðu netstillingar þínar eða veldu staðbundinn afritunarham.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Hljóðskrá gat ekki verið lesin eftir upptöku.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Tilbúið að reyna aftur – smelltu til að afrita</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Hamnum var eytt</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Endurtilraun mistókst: Hljóðskrá fannst ekki</value>
+  </data>
 </root>

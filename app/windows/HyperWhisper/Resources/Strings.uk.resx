@@ -2791,4 +2791,16 @@
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Хмарна транскрипція потребує підключення до інтернету. Будь ласка, перевірте параметри мережі або виберіть режим локальної транскрипції.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Аудіо файл не може бути прочитаний після запису.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Готово для повторення – клацніть для транскрипції</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Режим видалено</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Повторна спроба не вдалася: аудіо файл не знайдено</value>
+  </data>
 </root>

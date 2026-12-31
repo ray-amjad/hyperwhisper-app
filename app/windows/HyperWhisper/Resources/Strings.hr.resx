@@ -2792,4 +2792,16 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Transkripcija u oblaku zahtijeva internetsku vezu. Molimo provjerite svoje mrežne postavke ili odaberite lokalni način transkripcije.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Audio datoteka se nije mogla pročitati nakon snimanja.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Spremno za ponovno pokušavanje – kliknite za transkripciju</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Način je izbrisan</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Ponovno pokušavanje nije uspjelo: audio datoteka nije pronađena</value>
+  </data>
 </root>

@@ -2792,4 +2792,16 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Molntranskription kräver en internetanslutning. Kontrollera dina nätverksinställningar eller välj ett lokalt transkriptionsläge.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Ljudfilen kunde inte läsas efter inspelning.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Klar för att försöka igen – klicka för att transkribera</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Läget har tagits bort</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Försök igen misslyckades: Ljudfilen hittades inte</value>
+  </data>
 </root>

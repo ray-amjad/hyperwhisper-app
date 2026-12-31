@@ -2792,4 +2792,16 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="alerts.api.internet.offline" xml:space="preserve">
     <value>Bulut transkripsiyon bir internet bağlantısı gerektirir. Lütfen ağ ayarlarınızı kontrol edin veya yerel bir transkripsiyon modu seçin.</value>
   </data>
+  <data name="audio.error.readFile" xml:space="preserve">
+    <value>Ses dosyası kaydedildikten sonra okunamadı.</value>
+  </data>
+  <data name="recording.retry.pending" xml:space="preserve">
+    <value>Yeniden denemeye hazır – transkribe etmek için tıklayın</value>
+  </data>
+  <data name="recording.retry.modeDeleted" xml:space="preserve">
+    <value>Mod silindi</value>
+  </data>
+  <data name="recording.retry.failed.missing" xml:space="preserve">
+    <value>Yeniden deneme başarısız: Ses dosyası bulunamadı</value>
+  </data>
 </root>

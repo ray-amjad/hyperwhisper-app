@@ -207,6 +207,29 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Retry State: the recording could not be read. The bar stays with Retry and Close. -->
+            <Grid x:Name="RetryState" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7BA;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="13"
+                               Foreground="#FFFFC83D"
+                               VerticalAlignment="Center"/>
+                    <Button x:Name="RetryButton"
+                            Style="{StaticResource PillButton}"
+                            Background="#CC0A84FF"
+                            Click="RetryButton_Click"
+                            Content="{loc:Loc common.retry}"
+                            ToolTip="{loc:Loc recording.retry.pending}"/>
+                    <Button Style="{StaticResource PillButton}"
+                            Click="CloseRetryButton_Click"
+                            Content="{loc:Loc window.caption.close}"
+                            ToolTip="{loc:Loc window.caption.close}"/>
+                </StackPanel>
+            </Grid>
+
             <!-- Cancel Confirmation State -->
             <!-- Matches macOS design: "Cancel?" text with No/Yes buttons -->
             <!-- No button (Escape): dismisses confirmation, resumes recording -->
