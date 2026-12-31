@@ -1247,6 +1247,7 @@ internal static class ScriptGuardPorts
         vm.CloudAccountKeyPresentOverride = () => false;
         // The dictation tests fake the transcriber, so a cloud mode needs no key here.
         vm.CloudStartBlockOverride = _ => CloudStartBlock.None;
+        vm.IsOnlineOverride = () => true;
         vm.DictationRecorderOverride = recorder;
         return vm;
     }

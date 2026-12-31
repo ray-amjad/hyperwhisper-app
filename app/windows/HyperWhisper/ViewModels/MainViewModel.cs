@@ -1490,11 +1490,18 @@ public partial class MainViewModel : ViewModelBase
 
     private bool CycleMode()
     {
-        if (Modes.Count == 0) return false;
+        var online = IsOnline();
+        if (!ModeCycle.TryNext(
+                Modes,
+                mode => online || HyperWhisper.Converters.ModeOfflineVisibilityConverter.IsOfflineCapable(mode),
+                mode => mode.Id == SelectedMode?.Id,
+                out var next))
+        {
+            LoggingService.Info($"MainViewModel: No mode to switch to (online={online})");
+            return false;
+        }
 
-        int currentIndex = SelectedMode != null ? Modes.FindIndex(m => m.Id == SelectedMode.Id) : -1;
-        int nextIndex = currentIndex >= 0 ? (currentIndex + 1) % Modes.Count : 0;
-        return TrySelectMode(Modes[nextIndex]);
+        return TrySelectMode(next);
     }
 
     /// <summary>

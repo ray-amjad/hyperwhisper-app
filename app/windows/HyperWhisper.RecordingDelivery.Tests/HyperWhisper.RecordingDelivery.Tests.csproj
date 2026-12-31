@@ -18,6 +18,7 @@
     <Compile Include="..\HyperWhisper\Services\RecordingDurationLimit.cs" Link="App\RecordingDurationLimit.cs" />
     <Compile Include="..\HyperWhisper\Services\KeepAwakeService.cs" Link="App\KeepAwakeService.cs" />
     <Compile Include="..\HyperWhisper\Services\RecordingStartRules.cs" Link="App\RecordingStartRules.cs" />
+    <Compile Include="..\HyperWhisper\Services\ModeCycle.cs" Link="App\ModeCycle.cs" />
     <Compile Include="..\HyperWhisper.SmokeTests\RecordingDurationLimitChecks.cs" Link="Shared\RecordingDurationLimitChecks.cs" />
   </ItemGroup>
 
