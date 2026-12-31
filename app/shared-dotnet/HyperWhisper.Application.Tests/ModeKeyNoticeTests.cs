@@ -85,7 +85,9 @@ static class ModeKeyNoticeTests
         async Task ChooseAsync(string id)
         {
             // Through another provider, so choosing the same id again is a change that re-reads.
+            // Each read is awaited: this test has no UI thread, so a superseded read could still land late.
             choose(ids.First(other => other != id));
+            await modes.KeyNoticeChecks;
             choose(id);
             await modes.KeyNoticeChecks;
         }
@@ -114,6 +116,7 @@ static class ModeKeyNoticeTests
         modes.IsHwCloudSource = true;
         await ExpectAsync(modes, null, null, "back to HyperWhisper Cloud");
         modes.IsYourProviderSource = true;
+        await modes.KeyNoticeChecks;
         modes.IsOnDeviceSource = true;
         await ExpectAsync(modes, null, null, "On-device");
 
@@ -126,6 +129,7 @@ static class ModeKeyNoticeTests
         modes.LocalPostProcessingEnabled = true;
         await ExpectAsync(modes, null, null, "post-processing on-device");
         modes.IsPpYourProviderSource = true;
+        await modes.KeyNoticeChecks;
         modes.PostProcessingProvider = "custom";
         await ExpectAsync(modes, null, null, "a custom endpoint");
         modes.PostProcessingProvider = "anthropic";
@@ -181,6 +185,7 @@ static class ModeKeyNoticeTests
         modes.BeginEditorSession();
         modes.IsYourProviderSource = true;
         modes.IsPpYourProviderSource = true;
+        await modes.KeyNoticeChecks;
         modes.CloudProvider = "openai";
         await ExpectAsync(modes, null, null, "a stored key nobody checked");
         Check(probe.Calls == 0, "the editor asked a provider");
