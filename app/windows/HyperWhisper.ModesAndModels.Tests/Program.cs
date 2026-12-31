@@ -8,6 +8,7 @@ var checks = 0;
 
 NewModeDefaultsTests.RunAll(Check);
 LocalTextModelPreloadTests.RunAll(Check);
+ApiKeyTestTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

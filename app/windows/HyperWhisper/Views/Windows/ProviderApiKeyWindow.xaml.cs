@@ -14,6 +14,9 @@ public partial class ProviderApiKeyWindow : Window
     private readonly Func<string?> _getKey;
     private readonly Func<string?, PlatformContracts.PlatformResult> _setKey;
 
+    /// <summary>Null when the provider has no way to check a key without transcribing.</summary>
+    private readonly ApiKeyTest? _keyTest;
+
     public ProviderApiKeyWindow(CloudTranscriptionProvider provider)
     {
         var pairedProvider = provider.GetApiKeyProvider();
@@ -35,6 +38,9 @@ public partial class ProviderApiKeyWindow : Window
             _setKey = key => ApiKeyService.Instance.SetApiKey(keyType, key);
         }
 
+        if (provider.SupportsKeyHealthProbe())
+            _keyTest = new ApiKeyTest((key, ct) => CloudProviderHealthService.Instance.ProbeAsync(provider, key, ct));
+
         InitializeComponent();
         Configure();
     }
@@ -43,6 +49,7 @@ public partial class ProviderApiKeyWindow : Window
     {
         (_displayName, _apiKeyUrl, _getKey, _setKey) =
             CreatePostProcessingTarget(provider);
+        _keyTest = new ApiKeyTest((key, ct) => CloudProviderHealthService.Instance.ProbeAsync(provider, key, ct));
 
         InitializeComponent();
         Configure();
@@ -59,7 +66,18 @@ public partial class ProviderApiKeyWindow : Window
         CurrentStatusText.Text = string.IsNullOrWhiteSpace(existingKey)
             ? Loc.S("providerApiKey.currentStatus.none")
             : Loc.S("providerApiKey.currentStatus.configured", ApiKeyService.MaskKeyForDisplay(existingKey));
+        TestPanel.Visibility = _keyTest == null ? Visibility.Collapsed : Visibility.Visible;
+        if (_keyTest != null)
+        {
+            _keyTest.Changed += ShowKeyTest;
+            Closed += (_, _) =>
+            {
+                _keyTest.Changed -= ShowKeyTest;
+                _keyTest.Dispose();
+            };
+        }
         ApiKeyBox.Password = existingKey ?? string.Empty;
+        ShowKeyTest();
         ClearButton.IsEnabled = !string.IsNullOrWhiteSpace(existingKey);
         GetKeyButton.Visibility = string.IsNullOrWhiteSpace(_apiKeyUrl) ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -85,6 +103,22 @@ public partial class ProviderApiKeyWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    private void ApiKeyBox_PasswordChanged(object sender, RoutedEventArgs e) => _keyTest?.Edit(ApiKeyBox.Password);
+
+    private async void Test_Click(object sender, RoutedEventArgs e)
+    {
+        if (_keyTest != null) await _keyTest.RunAsync();
+    }
+
+    private void ShowKeyTest()
+    {
+        if (_keyTest == null) return;
+        TestButton.IsEnabled = _keyTest.CanTest;
+        var status = _keyTest.Status;
+        TestResultText.Text = status is { } line ? Loc.S(line.TextKey) : string.Empty;
+        if (status is { } tone) TestResultText.SetResourceReference(ForegroundProperty, tone.Brush);
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)

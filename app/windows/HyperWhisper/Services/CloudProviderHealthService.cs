@@ -327,6 +327,17 @@ public class CloudProviderHealthService : IDisposable
     }
 
     /// <summary>
+    /// Probes a candidate clean-up key, on the same terms: nothing is published, cached or saved.
+    /// </summary>
+    internal Task<ProviderHealth> ProbeAsync(
+        PostProcessingProvider provider,
+        string apiKey,
+        CancellationToken cancellationToken = default) =>
+        string.IsNullOrWhiteSpace(apiKey)
+            ? Task.FromResult(ProviderHealth.Unknown)
+            : PerformPostProcessingHealthCheckAsync(provider, apiKey.Trim(), cancellationToken);
+
+    /// <summary>
     /// Registers an API key change with debounced refresh.
     /// </summary>
     public void RegisterApiKeyChange(CloudTranscriptionProvider provider, string? newValue)
@@ -549,7 +560,10 @@ public class CloudProviderHealthService : IDisposable
         _ => ProviderHealth.Unreachable,
     };
 
-    private async Task<ProviderHealth> PerformPostProcessingHealthCheckAsync(PostProcessingProvider provider, string apiKey)
+    private async Task<ProviderHealth> PerformPostProcessingHealthCheckAsync(
+        PostProcessingProvider provider,
+        string apiKey,
+        CancellationToken cancellationToken = default)
     {
         if (!PostProcessingEndpoints.TryGetValue(provider, out var endpoint))
         {
@@ -581,7 +595,7 @@ public class CloudProviderHealthService : IDisposable
                 // Query - already added to URL
             }
 
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
 
             return MapPostProcessingHealthStatus(provider, response.StatusCode);
         }
