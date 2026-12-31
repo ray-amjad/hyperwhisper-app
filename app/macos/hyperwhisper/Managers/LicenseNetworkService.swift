@@ -187,42 +187,8 @@ class LicenseNetworkService: LicenseNetworkServing {
             return Self.adapt(licenseEmptyKeyOutcome())
         }
 
-        let requestBody: Data
-        let contentType: String
-        if mode.includesDeviceTracking {
-            // Stateful validation identifies this Mac so the backend can enforce
-            // its fair-usage device policy.
-            let coreRequest = licenseBuildValidateRequest(
-                licenseKey: trimmedKey,
-                deviceId: DeviceIdentifierGenerator.generate(),
-                // `ProcessInfo.processInfo.hostName` used to be here. It routes
-                // through `-[NSHost name]` → a blocking `.local` mDNS resolve
-                // (issue #313), and this call site is on the cooperative pool
-                // during launch validation. `DeviceName` reads the friendly
-                // computer name locally instead: "Ray's MacBook Pro" rather than
-                // "Rays-MacBook-Pro.local". The field is a display label in the
-                // licence portal's device list — device identity is carried by
-                // `device_id` — so the friendlier spelling is also the better one.
-                deviceName: DeviceName.current
-            )
-            requestBody = coreRequest.body
-            contentType = coreRequest.contentType
-        } else {
-            // The backend treats device_id as optional and only records a device
-            // validation when it is present. Keep onboarding's Test action a
-            // lookup-only request.
-            guard let body = Self.makeProbeRequestBody(licenseKey: trimmedKey) else {
-                return LicenseValidationResult(
-                    isValid: false,
-                    status: .invalid,
-                    customerId: nil,
-                    customerEmail: nil,
-                    customerName: nil,
-                    errorMessage: "Invalid request configuration"
-                )
-            }
-            requestBody = body
-            contentType = "application/json"
+        guard let (requestBody, contentType) = Self.makeRequestBody(trimmedKey: trimmedKey, mode: mode) else {
+            return Self.invalidResult("Invalid request configuration")
         }
 
         // Create the URLRequest shell natively (timeout, headers), then attach the
@@ -245,14 +211,7 @@ class LicenseNetworkService: LicenseNetworkServing {
             for: NetworkConfig.licenseValidateEndpoint,
             timeout: policy.requestTimeout
         ) else {
-            return LicenseValidationResult(
-                isValid: false,
-                status: .invalid,
-                customerId: nil,
-                customerEmail: nil,
-                customerName: nil,
-                errorMessage: "Invalid request configuration"
-            )
+            return Self.invalidResult("Invalid request configuration")
         }
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = requestBody
@@ -285,47 +244,11 @@ class LicenseNetworkService: LicenseNetworkServing {
                         statusCode: httpResponse.statusCode,
                         body: data
                     )
-                    let reasonForDiagnostics = verdictReason ?? Self.unstatedReason
-
-                    if verdictReason == Self.notEntitledReason {
-                        // The core already extracted the server's `error` field into
-                        // `outcome.errorMessage` — don't re-decode, and never log the
-                        // license key itself. `.public` on every interpolation: an
-                        // os.Logger redacts by default, which would throw away the
-                        // only record of a rejection we deliberately don't capture.
-                        let serverMessage = outcome.errorMessage ?? "no message"
-                        AppLogger.network.warning(
-                            "License validation rejected by server · status=\(httpResponse.statusCode, privacy: .public) · reason=\(reasonForDiagnostics, privacy: .public) · message=\(serverMessage, privacy: .public)"
-                        )
-                    } else if AppLogger.isErrorLoggingEnabled {
-                        let err = NSError(
-                            domain: "LicenseHTTP",
-                            code: httpResponse.statusCode,
-                            userInfo: [NSLocalizedDescriptionKey: outcome.errorMessage ?? "Server error"]
-                        )
-                        // `license_reason` as a TAG, not just an extra: everything
-                        // that reaches here shares one issue title, so without it
-                        // `lookup_failed` (a real backend incident), `bad_request`
-                        // (a client bug), an unrecognised reason and an unstated
-                        // one are one undifferentiated pile. As a tag it is
-                        // searchable and chartable, which is what triage needs.
-                        // Grouping is deliberately NOT changed — no fingerprint
-                        // override — so existing HYPERWHISPER-SP / -FM history
-                        // stays intact.
-                        SentryService.capture(
-                            error: err,
-                            message: "License validation server error",
-                            extras: [
-                                "endpoint": NetworkConfig.licenseValidateEndpoint,
-                                "status": httpResponse.statusCode,
-                                "license_reason": reasonForDiagnostics
-                            ],
-                            tags: [
-                                "component": "license",
-                                "license_reason": reasonForDiagnostics
-                            ]
-                        )
-                    }
+                    Self.reportServerRejection(
+                        statusCode: httpResponse.statusCode,
+                        outcome: outcome,
+                        verdictReason: verdictReason
+                    )
 
                     // A non-200 without the site's `not_entitled` (a malformed-
                     // request 400, a proxy's 403 page) is not a verdict on the
@@ -423,167 +346,277 @@ class LicenseNetworkService: LicenseNetworkServing {
                 return Self.adapt(outcome)
             }
         } catch is CancellationError {
-            return LicenseValidationResult(
-                isValid: false,
-                status: .invalid,
-                customerId: nil,
-                customerEmail: nil,
-                customerName: nil,
-                errorMessage: "Validation cancelled"
-            )
+            return Self.invalidResult("Validation cancelled")
         } catch {
-            guard mode.allowsOfflineFallback else {
-                return LicenseValidationResult(
-                    isValid: false,
-                    status: .invalid,
-                    customerId: nil,
-                    customerEmail: nil,
-                    customerName: nil,
-                    errorMessage: "Unable to verify license while offline"
-                )
-            }
-
-            // Retries exhausted. The cached offline-grace status is only valid for
-            // the SAME license key it was cached under. If the user is validating a
-            // DIFFERENT key (or there is no stored key yet), reporting the cached
-            // verdict would wrongly mark an unverified key as Active/offline — so
-            // only honor the offline fallback when the submitted key matches the
-            // stored one. (G2 parity with Windows LicenseNetworkService.)
-            if licenseStoredLicenseKey(store: store) != trimmedKey {
-                AppLogger.network.info(
-                    "License validation offline · submitted key differs from stored — not honoring cached verdict"
-                )
-                return LicenseValidationResult(
-                    isValid: false,
-                    status: .invalid,
-                    customerId: nil,
-                    customerEmail: nil,
-                    customerName: nil,
-                    errorMessage: "Unable to verify license while offline"
-                )
-            }
-
-            // Core decides the offline fallback (cached status within the 7-day
-            // grace, else Invalid) for the key currently on file.
-            let nowUnixSecs = RustLicenseTime.nowUTC()
-            let outcome = licenseOfflineFallbackOutcome(
-                store: store,
-                nowUnixSecs: nowUnixSecs
+            return offlineFallbackResult(
+                for: error,
+                trimmedKey: trimmedKey,
+                mode: mode,
+                isLaunchValidation: isLaunchValidation,
+                policy: policy,
+                validationStartedAt: validationStartedAt,
+                hasCachedVerdictAtRequestStart: hasCachedVerdictAtRequestStart
             )
-
-            // Whether there is a genuinely cached SERVER verdict at all — distinct
-            // from `outcome.isValid`, which only means "the cached verdict is
-            // currently Active." A cached Expired/Invalid verdict within the 7-day
-            // grace is still a real cache hit (the core's `licenseOfflineFallbackOutcome`
-            // returns it as-is); it's just not an active entitlement. Gating the
-            // Sentry signal below on `outcome.isValid` would misfire it for every
-            // offline Expired/Invalid user even though the cache did its job.
-            //
-            // NOTE: this is a second, separate FFI read of the same underlying
-            // cache that `licenseOfflineFallbackOutcome` above just read — in
-            // principle a concurrent `clearStoredLicense()` landing between the
-            // two calls could make them disagree (e.g. `outcome` reflects the
-            // pre-clear cache while `hasCachedVerdict` reflects the post-clear
-            // empty state), which would only mislabel the diagnostic below, not
-            // the `outcome` actually returned to the caller. Narrow and
-            // theoretical (deactivation racing an in-flight offline validation),
-            // not worth a Swift-side workaround (duplicating the core's
-            // is-valid/customer-id derivation here to collapse this to one call
-            // would re-introduce cache logic on the client, which is exactly what
-            // the Rust core migration was meant to centralize). A real fix is a
-            // single combined Rust core accessor (e.g. returning the outcome
-            // alongside a `hadCache` flag from one read) — tracked as a follow-up,
-            // out of scope for this Swift-only PR. HYPERWHISPER-F4 (review round 2).
-            let hasCachedVerdictAfterRetries = licenseCachedStatusWithinGrace(
-                store: store,
-                nowUnixSecs: nowUnixSecs
-            ) != nil
-
-            // Distinguishes a genuine connectivity failure (can't reach the
-            // network at all) from repeated 5xx/429 responses that exhausted
-            // retries (the server WAS reached, it just kept erroring) — used to
-            // split both the Sentry signal below and the "should we retry again
-            // soon" decision surfaced to `LicenseManager`. HYPERWHISPER-F4
-            // (review round 2).
-            let isNetworkFailure = Self.isNetworkFailure(error)
-
-            if hasCachedVerdictAfterRetries {
-                // Retries exhausted, but we have a last-known-good server verdict
-                // for this exact key within its 7-day grace — serve it and move on
-                // (whatever that verdict is — Active, Expired, or Invalid). This is
-                // the resilience behavior we WANT (HYPERWHISPER-F4): no hard error,
-                // no Sentry noise, the app just proceeds on the cached verdict as
-                // if the network blip never happened.
-                AppLogger.network.info(
-                    "License validation offline · serving cached verdict status=\(Self.adapt(outcome.status).rawValue) after retries exhausted (launch=\(isLaunchValidation), networkFailure=\(isNetworkFailure))"
-                )
-            } else {
-                // No usable cached fallback (never validated yet, or the 7-day
-                // grace has elapsed) — the user is genuinely stuck offline with no
-                // safety net. Worth its own distinct signal: unlike the non-200
-                // "License validation server error" above, this is a pure
-                // connectivity failure with nothing to fall back on. Tagged
-                // distinctly so it doesn't get lumped in with that one.
-                //
-                // `failure_kind` further splits this signal by `isNetworkFailure`:
-                // a genuine connectivity failure (dead network, DNS, etc.) is a
-                // very different operational condition from repeated 5xx/429
-                // responses exhausting retries (the server IS reachable, it's
-                // unhealthy) — conflating them into one tag would make this signal
-                // much less actionable. HYPERWHISPER-F4.
-                let nsError = error as NSError
-                let failureCode = Self.validationFailureCode(error)
-                let elapsedMs = max(
-                    0,
-                    Int(((ProcessInfo.processInfo.systemUptime - validationStartedAt) * 1_000).rounded())
-                )
-                let requestTimeoutMs = Int((policy.requestTimeout * 1_000).rounded())
-                let validationMode = isLaunchValidation ? "launch" : "interactive"
-
-                if AppLogger.isErrorLoggingEnabled {
-                    SentryService.capture(
-                        error: error,
-                        message: isNetworkFailure
-                            ? "License validation offline — no cached fallback available (network unreachable)"
-                            : "License validation offline — no cached fallback available (server error exhausted retries)",
-                        extras: [
-                            "endpoint": NetworkConfig.licenseValidateEndpoint,
-                            "isLaunchValidation": isLaunchValidation,
-                            "error_domain": nsError.domain,
-                            "error_code": nsError.code,
-                            "validation_elapsed_ms": elapsedMs,
-                            "request_timeout_ms": requestTimeoutMs,
-                            "retry_max_attempts": policy.retryConfig.maxAttempts,
-                            "cache_usable_at_request_start": hasCachedVerdictAtRequestStart,
-                        ],
-                        tags: [
-                            "component": "license",
-                            "reason": "offline_no_cache",
-                            "failure_kind": isNetworkFailure ? "network" : "server_error",
-                            "failure_code": failureCode,
-                            "validation_mode": validationMode,
-                            "request_policy": policy.diagnosticName,
-                        ]
-                    )
-                }
-                AppLogger.network.warning(
-                    "License validation offline · no cached fallback available · failureCode=\(failureCode, privacy: .public) · errorCode=\(nsError.code, privacy: .public) · mode=\(validationMode, privacy: .public) · policy=\(policy.diagnosticName, privacy: .public) · maxAttempts=\(policy.retryConfig.maxAttempts, privacy: .public) · timeoutMs=\(requestTimeoutMs, privacy: .public) · elapsedMs=\(elapsedMs, privacy: .public) · cacheAtStart=\(hasCachedVerdictAtRequestStart, privacy: .public)"
-                )
-            }
-
-            // Surface "this specific result was served from a cached verdict (or
-            // Invalid) because we couldn't reach the network" so a launch-time
-            // caller (`LicenseManager.loadStoredLicense()`) can schedule a prompt
-            // background retry instead of waiting out the full 24h cache TTL / 7-
-            // day grace — a merely-slow-but-live network shouldn't ride a stale
-            // cached verdict for up to a week. Deliberately NOT set for the
-            // "submitted key differs from stored" early-return above (that path
-            // never applies to launch validation, which always revalidates the
-            // stored key) or for exhausted-5xx/429 fallbacks (a real server
-            // response, not a connectivity problem — retrying again in a minute
-            // is unlikely to help). HYPERWHISPER-F4 (review round 2).
-            return Self.adapt(outcome, networkFailureFallback: isNetworkFailure)
         }
+    }
+
+    /// "Invalid, no customer", with the reason the user sees.
+    private static func invalidResult(_ message: String) -> LicenseValidationResult {
+        LicenseValidationResult(
+            isValid: false,
+            status: .invalid,
+            customerId: nil,
+            customerEmail: nil,
+            customerName: nil,
+            errorMessage: message
+        )
+    }
+
+    /// The validate request's body and content type; nil when it cannot be encoded.
+    private static func makeRequestBody(trimmedKey: String, mode: ValidationMode) -> (body: Data, contentType: String)? {
+        if mode.includesDeviceTracking {
+            // Stateful validation identifies this Mac so the backend can enforce
+            // its fair-usage device policy.
+            let coreRequest = licenseBuildValidateRequest(
+                licenseKey: trimmedKey,
+                deviceId: DeviceIdentifierGenerator.generate(),
+                // `ProcessInfo.processInfo.hostName` used to be here. It routes
+                // through `-[NSHost name]` → a blocking `.local` mDNS resolve
+                // (issue #313), and this call site is on the cooperative pool
+                // during launch validation. `DeviceName` reads the friendly
+                // computer name locally instead: "Ray's MacBook Pro" rather than
+                // "Rays-MacBook-Pro.local". The field is a display label in the
+                // licence portal's device list — device identity is carried by
+                // `device_id` — so the friendlier spelling is also the better one.
+                deviceName: DeviceName.current
+            )
+            return (coreRequest.body, coreRequest.contentType)
+        } else {
+            // The backend treats device_id as optional and only records a device
+            // validation when it is present. Keep onboarding's Test action a
+            // lookup-only request.
+            guard let body = Self.makeProbeRequestBody(licenseKey: trimmedKey) else {
+                return nil
+            }
+            return (body, "application/json")
+        }
+    }
+
+    /// Logs a rejection the server meant (`not_entitled`) and reports every other non-200.
+    private static func reportServerRejection(
+        statusCode: Int,
+        outcome: ValidationOutcome,
+        verdictReason: String?
+    ) {
+        let reasonForDiagnostics = verdictReason ?? Self.unstatedReason
+
+        if verdictReason == Self.notEntitledReason {
+            // The core already extracted the server's `error` field into
+            // `outcome.errorMessage` — don't re-decode, and never log the
+            // license key itself. `.public` on every interpolation: an
+            // os.Logger redacts by default, which would throw away the
+            // only record of a rejection we deliberately don't capture.
+            let serverMessage = outcome.errorMessage ?? "no message"
+            AppLogger.network.warning(
+                "License validation rejected by server · status=\(statusCode, privacy: .public) · reason=\(reasonForDiagnostics, privacy: .public) · message=\(serverMessage, privacy: .public)"
+            )
+        } else if AppLogger.isErrorLoggingEnabled {
+            let err = NSError(
+                domain: "LicenseHTTP",
+                code: statusCode,
+                userInfo: [NSLocalizedDescriptionKey: outcome.errorMessage ?? "Server error"]
+            )
+            // `license_reason` as a TAG, not just an extra: everything
+            // that reaches here shares one issue title, so without it
+            // `lookup_failed` (a real backend incident), `bad_request`
+            // (a client bug), an unrecognised reason and an unstated
+            // one are one undifferentiated pile. As a tag it is
+            // searchable and chartable, which is what triage needs.
+            // Grouping is deliberately NOT changed — no fingerprint
+            // override — so existing HYPERWHISPER-SP / -FM history
+            // stays intact.
+            SentryService.capture(
+                error: err,
+                message: "License validation server error",
+                extras: [
+                    "endpoint": NetworkConfig.licenseValidateEndpoint,
+                    "status": statusCode,
+                    "license_reason": reasonForDiagnostics
+                ],
+                tags: [
+                    "component": "license",
+                    "license_reason": reasonForDiagnostics
+                ]
+            )
+        }
+    }
+
+    /// The result once the request could not be answered: the cached verdict of this same key, or Invalid.
+    private func offlineFallbackResult(
+        for error: Error,
+        trimmedKey: String,
+        mode: ValidationMode,
+        isLaunchValidation: Bool,
+        policy: RequestPolicy,
+        validationStartedAt: TimeInterval,
+        hasCachedVerdictAtRequestStart: Bool
+    ) -> LicenseValidationResult {
+        guard mode.allowsOfflineFallback else {
+            return Self.invalidResult("Unable to verify license while offline")
+        }
+
+        // Retries exhausted. The cached offline-grace status is only valid for
+        // the SAME license key it was cached under. If the user is validating a
+        // DIFFERENT key (or there is no stored key yet), reporting the cached
+        // verdict would wrongly mark an unverified key as Active/offline — so
+        // only honor the offline fallback when the submitted key matches the
+        // stored one. (G2 parity with Windows LicenseNetworkService.)
+        if licenseStoredLicenseKey(store: store) != trimmedKey {
+            AppLogger.network.info(
+                "License validation offline · submitted key differs from stored — not honoring cached verdict"
+            )
+            return Self.invalidResult("Unable to verify license while offline")
+        }
+
+        // Core decides the offline fallback (cached status within the 7-day
+        // grace, else Invalid) for the key currently on file.
+        let nowUnixSecs = RustLicenseTime.nowUTC()
+        let outcome = licenseOfflineFallbackOutcome(
+            store: store,
+            nowUnixSecs: nowUnixSecs
+        )
+
+        // Whether there is a genuinely cached SERVER verdict at all — distinct
+        // from `outcome.isValid`, which only means "the cached verdict is
+        // currently Active." A cached Expired/Invalid verdict within the 7-day
+        // grace is still a real cache hit (the core's `licenseOfflineFallbackOutcome`
+        // returns it as-is); it's just not an active entitlement. Gating the
+        // Sentry signal below on `outcome.isValid` would misfire it for every
+        // offline Expired/Invalid user even though the cache did its job.
+        //
+        // NOTE: this is a second, separate FFI read of the same underlying
+        // cache that `licenseOfflineFallbackOutcome` above just read — in
+        // principle a concurrent `clearStoredLicense()` landing between the
+        // two calls could make them disagree (e.g. `outcome` reflects the
+        // pre-clear cache while `hasCachedVerdict` reflects the post-clear
+        // empty state), which would only mislabel the diagnostic below, not
+        // the `outcome` actually returned to the caller. Narrow and
+        // theoretical (deactivation racing an in-flight offline validation),
+        // not worth a Swift-side workaround (duplicating the core's
+        // is-valid/customer-id derivation here to collapse this to one call
+        // would re-introduce cache logic on the client, which is exactly what
+        // the Rust core migration was meant to centralize). A real fix is a
+        // single combined Rust core accessor (e.g. returning the outcome
+        // alongside a `hadCache` flag from one read) — tracked as a follow-up,
+        // out of scope for this Swift-only PR. HYPERWHISPER-F4 (review round 2).
+        let hasCachedVerdictAfterRetries = licenseCachedStatusWithinGrace(
+            store: store,
+            nowUnixSecs: nowUnixSecs
+        ) != nil
+
+        // Distinguishes a genuine connectivity failure (can't reach the
+        // network at all) from repeated 5xx/429 responses that exhausted
+        // retries (the server WAS reached, it just kept erroring) — used to
+        // split both the Sentry signal below and the "should we retry again
+        // soon" decision surfaced to `LicenseManager`. HYPERWHISPER-F4
+        // (review round 2).
+        let isNetworkFailure = Self.isNetworkFailure(error)
+
+        if hasCachedVerdictAfterRetries {
+            // Retries exhausted, but we have a last-known-good server verdict
+            // for this exact key within its 7-day grace — serve it and move on
+            // (whatever that verdict is — Active, Expired, or Invalid). This is
+            // the resilience behavior we WANT (HYPERWHISPER-F4): no hard error,
+            // no Sentry noise, the app just proceeds on the cached verdict as
+            // if the network blip never happened.
+            AppLogger.network.info(
+                "License validation offline · serving cached verdict status=\(Self.adapt(outcome.status).rawValue) after retries exhausted (launch=\(isLaunchValidation), networkFailure=\(isNetworkFailure))"
+            )
+        } else {
+            // No usable cached fallback (never validated yet, or the 7-day
+            // grace has elapsed) — the user is genuinely stuck offline with no
+            // safety net. Worth its own distinct signal: unlike the non-200
+            // "License validation server error" above, this is a pure
+            // connectivity failure with nothing to fall back on. Tagged
+            // distinctly so it doesn't get lumped in with that one.
+            //
+            // `failure_kind` further splits this signal by `isNetworkFailure`:
+            // a genuine connectivity failure (dead network, DNS, etc.) is a
+            // very different operational condition from repeated 5xx/429
+            // responses exhausting retries (the server IS reachable, it's
+            // unhealthy) — conflating them into one tag would make this signal
+            // much less actionable. HYPERWHISPER-F4.
+            Self.reportOfflineNoCache(
+                error,
+                isNetworkFailure: isNetworkFailure,
+                isLaunchValidation: isLaunchValidation,
+                policy: policy,
+                validationStartedAt: validationStartedAt,
+                hasCachedVerdictAtRequestStart: hasCachedVerdictAtRequestStart
+            )
+        }
+
+        // Surface "this specific result was served from a cached verdict (or
+        // Invalid) because we couldn't reach the network" so a launch-time
+        // caller (`LicenseManager.loadStoredLicense()`) can schedule a prompt
+        // background retry instead of waiting out the full 24h cache TTL / 7-
+        // day grace — a merely-slow-but-live network shouldn't ride a stale
+        // cached verdict for up to a week. Deliberately NOT set for the
+        // "submitted key differs from stored" early-return above (that path
+        // never applies to launch validation, which always revalidates the
+        // stored key) or for exhausted-5xx/429 fallbacks (a real server
+        // response, not a connectivity problem — retrying again in a minute
+        // is unlikely to help). HYPERWHISPER-F4 (review round 2).
+        return Self.adapt(outcome, networkFailureFallback: isNetworkFailure)
+    }
+
+    /// Reports a validation that failed with no cached verdict to fall back on.
+    private static func reportOfflineNoCache(
+        _ error: Error,
+        isNetworkFailure: Bool,
+        isLaunchValidation: Bool,
+        policy: RequestPolicy,
+        validationStartedAt: TimeInterval,
+        hasCachedVerdictAtRequestStart: Bool
+    ) {
+        let nsError = error as NSError
+        let failureCode = Self.validationFailureCode(error)
+        let elapsedMs = max(
+            0,
+            Int(((ProcessInfo.processInfo.systemUptime - validationStartedAt) * 1_000).rounded())
+        )
+        let requestTimeoutMs = Int((policy.requestTimeout * 1_000).rounded())
+        let validationMode = isLaunchValidation ? "launch" : "interactive"
+
+        if AppLogger.isErrorLoggingEnabled {
+            SentryService.capture(
+                error: error,
+                message: isNetworkFailure
+                    ? "License validation offline — no cached fallback available (network unreachable)"
+                    : "License validation offline — no cached fallback available (server error exhausted retries)",
+                extras: [
+                    "endpoint": NetworkConfig.licenseValidateEndpoint,
+                    "isLaunchValidation": isLaunchValidation,
+                    "error_domain": nsError.domain,
+                    "error_code": nsError.code,
+                    "validation_elapsed_ms": elapsedMs,
+                    "request_timeout_ms": requestTimeoutMs,
+                    "retry_max_attempts": policy.retryConfig.maxAttempts,
+                    "cache_usable_at_request_start": hasCachedVerdictAtRequestStart,
+                ],
+                tags: [
+                    "component": "license",
+                    "reason": "offline_no_cache",
+                    "failure_kind": isNetworkFailure ? "network" : "server_error",
+                    "failure_code": failureCode,
+                    "validation_mode": validationMode,
+                    "request_policy": policy.diagnosticName,
+                ]
+            )
+        }
+        AppLogger.network.warning(
+            "License validation offline · no cached fallback available · failureCode=\(failureCode, privacy: .public) · errorCode=\(nsError.code, privacy: .public) · mode=\(validationMode, privacy: .public) · policy=\(policy.diagnosticName, privacy: .public) · maxAttempts=\(policy.retryConfig.maxAttempts, privacy: .public) · timeoutMs=\(requestTimeoutMs, privacy: .public) · elapsedMs=\(elapsedMs, privacy: .public) · cacheAtStart=\(hasCachedVerdictAtRequestStart, privacy: .public)"
+        )
     }
 
     static func makeProbeRequestBody(licenseKey: String) -> Data? {
