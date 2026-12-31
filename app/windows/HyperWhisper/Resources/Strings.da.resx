@@ -1973,6 +1973,12 @@ Du kan downloade den igen senere.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Hold en lydstrøm fra mikrofonen åben mellem optagelser for at mindske startforsinkelsen, især med Bluetooth-mikrofoner.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjern stilhed før transskription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Registrerer og fjerner automatisk indledende og afsluttende stilhed ved hjælp af AI-stemmegenkendelse. Dette kan forbedre transskriptionsnøjagtigheden og reducere behandlingstiden.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Bruges kun af HyperWhisper. Huskes efter genstart.</value>
   </data>

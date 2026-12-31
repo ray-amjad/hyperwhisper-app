@@ -413,7 +413,8 @@
       "defaultDrift": false,
       "defaults": {
         "linux": true,
-        "macos": true
+        "macos": true,
+        "windows": true
       },
       "group": "sound",
       "intEnumPlatforms": [],
@@ -422,9 +423,10 @@
       "min": null,
       "nativeKeys": {
         "linux": "audio.enableVoiceActivityTrimming",
-        "macos": "enableVAD"
+        "macos": "enableVAD",
+        "windows": "EnableVAD"
       },
-      "note": "macOS registers true (its @AppStorage initial value false never applies). Windows has no setting.",
+      "note": "macOS registers true (its @AppStorage initial value false never applies).",
       "nullAsFalse": [],
       "nullable": false,
       "readAliases": [],

@@ -1973,6 +1973,12 @@ Később újra letöltheti.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>A felvételek között csendes bemeneti adatfolyamot tart nyitva az indítási késleltetés csökkentésére, különösen Bluetooth-mikrofonoknál.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Csend eltávolítása átírás előtt</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatikusan érzékeli és eltávolítja a kezdő és záró csendet AI hang érzékelés használatával. Ez javíthatja az átírás pontosságát és csökkentheti a feldolgozási időt.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Csak a HyperWhisper használja. Újraindítás után is megmarad.</value>
   </data>

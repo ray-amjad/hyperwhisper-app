@@ -1973,6 +1973,12 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Håll en tyst indataström öppen mellan inspelningar för att minska startfördröjningen, särskilt med Bluetooth-mikrofoner.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Ta bort tystnad innan transkription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Upptäcker och tar bort automatiskt ledande och avslutande tystnad med AI-röstidentifiering. Detta kan förbättra transkriptionsnoggrannheten och minska bearbetningstiden.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Används bara av HyperWhisper. Sparas efter omstart.</value>
   </data>

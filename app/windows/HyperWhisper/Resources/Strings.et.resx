@@ -1973,6 +1973,12 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Hoia salvestuste vahel avatuna vaikne sisendvoog, et salvestamine algaks kiiremini, eriti Bluetoothi mikrofoniga.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eemalda vaikus enne transkriptsiooni</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tuvastab ja eemaldab automaatselt algus- ja lõpuvaigistuse AI häältuvastuse abil. See võib parandada transkriptsiooni täpsust ja vähendada töötlemisaega.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.</value>
   </data>

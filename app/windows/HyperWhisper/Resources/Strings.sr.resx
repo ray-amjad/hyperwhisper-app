@@ -1973,6 +1973,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Одржавај тихи улазни ток између снимања да би снимање брже почињало, нарочито са Bluetooth микрофонима.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Уклони тишину пре транскрипције</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Аутоматски детектује и уклања водећу и пратећу тишину користећи AI детекцију гласа. Ово може да побољша тачност транскрипције и смањи време обраде.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Користи га само HyperWhisper. Памти се и након поновног покретања.</value>
   </data>

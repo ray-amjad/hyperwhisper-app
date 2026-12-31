@@ -204,7 +204,9 @@ static void AllCatalogsLoad()
     // 857 -> 858: errors.audioTooLong shows the duration and provider limit.
     // 858 -> 859 (macOS #3151 parity): `recording.state.loadingModel` (the Windows overlay says
     // "Loading model…" while Parakeet cold-loads).
-    Equal(859, PortableLocalizer.BaseKeyCount, "base key count");
+    // 859 -> 861: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
+    // "Remove silence before transcription" switch (macOS's enableVAD card).
+    Equal(861, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

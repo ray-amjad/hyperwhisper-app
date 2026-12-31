@@ -1973,6 +1973,12 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Pidä hiljainen syötevirta avoinna nauhoitusten välillä käynnistysviiveen vähentämiseksi, etenkin Bluetooth-mikrofoneilla.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Poista hiljaisuus ennen transkriptiota</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tunnistaa ja poistaa automaattisesti alku- ja loppuhiljaisuuden AI-puheentunnistuksella. Tämä voi parantaa transkription tarkkuutta ja vähentää käsittelyaikaa.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Vain HyperWhisperin käytössä. Säilyy uudelleenkäynnistyksen jälkeen.</value>
   </data>

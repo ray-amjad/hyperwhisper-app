@@ -1973,6 +1973,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>إبقاء دفق إدخال صامت مفتوحًا بين التسجيلات لتقليل تأخر البدء، خاصةً مع ميكروفونات Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>إزالة الصمت قبل النسخ</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>يكتشف تلقائياً ويزيل الصمت البادئ واللاحق باستخدام كشف الصوت بـ AI. هذا يمكن أن يحسن دقة النسخ ويقلل وقت المعالجة.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>يستخدمه HyperWhisper فقط. يُحفَظ بعد إعادة التشغيل.</value>
   </data>

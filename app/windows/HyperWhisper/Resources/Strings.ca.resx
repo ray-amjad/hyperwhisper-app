@@ -1973,6 +1973,12 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Manté obert un flux d'entrada silenciós entre gravacions per reduir el retard en començar, sobretot amb micròfons Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eliminar silenci abans de la transcripció</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detecta i elimina automàticament el silenci inicial i final mitjançant la detecció de veu per IA. Això pot millorar la precisió de la transcripció i reduir el temps de processament.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Només l'utilitza HyperWhisper. Es recorda entre reinicis.</value>
   </data>

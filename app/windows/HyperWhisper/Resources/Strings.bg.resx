@@ -1973,6 +1973,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Поддържайте отворен тих входен поток между записите, за да намалите забавянето при стартиране, особено с Bluetooth микрофони.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Премахване на тишината преди транскрипция</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Автоматично разпознава и премахва началната и крайната тишина с помощта на ИИ гласово разпознаване. Това може да подобри точността на транскрипцията и да намали времето за обработка.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Използва се само от HyperWhisper. Запомня се след рестарт.</value>
   </data>

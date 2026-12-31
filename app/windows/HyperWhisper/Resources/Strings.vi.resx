@@ -1972,6 +1972,12 @@ Bạn có thể tải lại sau.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Giữ luồng micrô đầu vào ở trạng thái chờ giữa các lần ghi để giảm độ trễ khi bắt đầu, đặc biệt với micrô Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Loại bỏ Im lặng trước khi chuyển đổi</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tự động phát hiện và loại bỏ im lặng ở đầu và cuối bằng cách sử dụng phát hiện thoại AI. Điều này có thể cải thiện độ chính xác của bản chuyển đổi và giảm thời gian xử lý.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.</value>
   </data>

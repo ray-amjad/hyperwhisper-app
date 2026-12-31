@@ -19,6 +19,7 @@ using System.IO;
 using NAudio.Wave;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.ViewModels;
 using HyperWhisper.Services.Onboarding;
 
@@ -153,6 +154,7 @@ public class TranscriptionRetryHandler : IDisposable
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
+        SilenceTrimOutcome? silenceTrim = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
@@ -186,8 +188,18 @@ public class TranscriptionRetryHandler : IDisposable
                 : null;
 
             var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
+
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // TranscriptionRetryController: the retry trims the original audio again with
+            // the current setting. Nothing is trimmed for a row under 30 s, an M4A row, or
+            // with the setting off; the original is transcribed then. The trimmed copy is
+            // scratch, deleted in the finally below; the row never records it.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                transcript.AudioFilePath!, transcript.Duration, "Retry", cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                silenceTrim.TranscriptionPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -212,6 +224,7 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
             ActiveRetries.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }

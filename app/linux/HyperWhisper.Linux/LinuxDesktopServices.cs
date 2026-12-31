@@ -11,6 +11,7 @@ using HyperWhisper.SharedCore;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.Telemetry;
 using HyperWhisper.PortableApplication.Audio;
+using HyperWhisper.SileroVad;
 using HyperWhisper.TranscriptionRouting;
 
 namespace HyperWhisper.Linux;

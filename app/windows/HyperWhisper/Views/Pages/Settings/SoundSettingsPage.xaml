@@ -201,6 +201,31 @@
                     </Grid>
                 </StackPanel>
             </Border>
+
+            <!-- Remove Silence Card (macOS voiceActivityDetectionCard). macOS shows the
+                 explanation as an info popover; the sibling rows here use a caption. -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc settings.sound.vad.title}" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:Loc settings.sound.vad.info}"
+                                   FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <CheckBox x:Name="EnableVADCheckbox" Grid.Column="1"
+                              VerticalAlignment="Center"
+                              AutomationProperties.Name="{loc:Loc settings.sound.vad.title}"
+                              Checked="EnableVADCheckbox_Checked"
+                              Unchecked="EnableVADCheckbox_Unchecked"/>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

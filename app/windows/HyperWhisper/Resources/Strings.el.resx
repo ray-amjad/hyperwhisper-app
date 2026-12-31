@@ -1973,6 +1973,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Διατηρεί μια αθόρυβη ροή εισόδου ανοιχτή μεταξύ των εγγραφών, για ταχύτερη έναρξη, ιδίως με μικρόφωνα Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Αφαιρέστε τη σιγή πριν τη μεταγραφή</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Αυτόματη ανίχνευση και αφαίρεση της κύριας και ουραίας σιγής χρησιμοποιώντας τεχνητή νοημοσύνη ανίχνευσης φωνής. Αυτό μπορεί να βελτιώσει την ακρίβεια της μεταγραφής και να μειώσει τον χρόνο επεξεργασίας.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκίνηση.</value>
   </data>
