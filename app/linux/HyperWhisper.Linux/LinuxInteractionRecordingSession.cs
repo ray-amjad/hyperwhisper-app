@@ -30,7 +30,6 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private int _audioPrepared;
     private bool _showingCancelConfirmation;
     private TextInjectionOutcome? _lastInjectionOutcome;
-    private PortableCursorContext _cursorContext = PortableCursorContext.Unknown;
 
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
@@ -143,7 +142,6 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             return deviceGate;
         }
 
-        _cursorContext = MapCursorContext(
             await _services.InsertionContext.GetCursorContextAsync(cancellationToken));
 
         var captured = await _contextCapture.CaptureAsync(_mode.EnableScreenOCR, cancellationToken: cancellationToken);
@@ -404,7 +402,13 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         };
 
     private TranscriptionWorkflowRequest BuildRequest() =>
-        _viewModel.CreateTranscriptionRequest(_mode, _context, _cursorContext);
+        _viewModel.CreateTranscriptionRequest(_mode, _context) with
+        {
+            // Read when the text goes in, not at the start: the caret can move while the user speaks.
+            ReadCursorContext = async token =>
+                MapCursorContext(await _services.InsertionContext.GetCursorContextAsync(token)),
+            ReadScreenText = _screenText is { } read ? token => ReadScreenTextAsync(read, token) : null,
+        };
 
     internal static PortableCursorContext MapCursorContext(InsertionCursorContext context) => context switch
     {
@@ -461,7 +465,6 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _micSilence.Stop();
         _context = null;
         _mode = null;
-        _cursorContext = PortableCursorContext.Unknown;
         _showingCancelConfirmation = false;
         _lastInjectionOutcome = null;
     }
