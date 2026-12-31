@@ -11,6 +11,7 @@ using (var db = new HyperWhisperDbContext()) db.Database.EnsureCreated();
 (string Name, Func<Task> Check)[] tests =
 [
     .. TranscribeAgainTests.All,
+    .. EditTextTests.All,
 ];
 
 var failures = 0;

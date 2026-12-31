@@ -2786,4 +2786,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Ei voi yrittää uudelleen: Äänitiedostoa ei löydy</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
 </root>

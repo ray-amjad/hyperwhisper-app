@@ -2786,4 +2786,7 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Tidak dapat mencoba lagi: File audio tidak ditemukan</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
 </root>

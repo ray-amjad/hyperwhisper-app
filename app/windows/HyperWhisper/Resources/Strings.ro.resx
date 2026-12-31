@@ -2786,4 +2786,7 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Nu se poate reîncerca: Fișier audio nu a fost găsit</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Gata</value>
+  </data>
 </root>

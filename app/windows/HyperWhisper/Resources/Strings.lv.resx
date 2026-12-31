@@ -2786,4 +2786,7 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Nevar atkārtot: Audio fails nav atrasts</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Pabeigts</value>
+  </data>
 </root>

@@ -2786,4 +2786,7 @@
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>لا يمكن إعادة المحاولة: لم يتم العثور على ملف الصوت</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>تم</value>
+  </data>
 </root>

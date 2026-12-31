@@ -2786,4 +2786,7 @@ Později jej můžete znovu stáhnout.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Nelze opakovat: Zvukovy soubor nenalezen</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
 </root>

@@ -212,7 +212,9 @@ static void AllCatalogsLoad()
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
     // 866 -> 867: `transcripts.error.cannotRetry` is new (Windows "Retry With..." on a recording
     // whose audio is gone, macOS's words).
-    Equal(867, PortableLocalizer.BaseKeyCount, "base key count");
+    // 867 -> 868: `common.done` is new (Windows ends editing a History text with it, macOS's
+    // key and translations).
+    Equal(868, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

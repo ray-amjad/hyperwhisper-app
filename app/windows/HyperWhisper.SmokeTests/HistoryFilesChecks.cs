@@ -75,6 +75,25 @@ internal static class HistoryFilesChecks
                 HistoryService.Instance.DeleteTranscript(made.Id);
             }
         }));
+
+        run("edit: Done saves the draft, another selection drops it, and a row that is retried has no editor", () => WithRow(row =>
+        {
+            var history = Page(row, (_, _, _, _, _, _, _) => throw new InvalidOperationException("not used"));
+            var shown = history.SelectedTranscript!;
+            history.ToggleTextEditCommand.Execute(null);
+            Assert(history.IsEditingText && history.EditedText == "first words", $"the draft is '{history.EditedText}'");
+            history.EditedText = "my words";
+            Assert(HistoryService.Instance.GetTranscript(row.Id)!.Text == "first words", "the draft was saved before Done");
+            history.ToggleTextEditCommand.Execute(null);
+            Assert(!history.IsEditingText && HistoryService.Instance.GetTranscript(row.Id)!.Text == "my words", "Done did not save");
+
+            history.ToggleTextEditCommand.Execute(null);
+            history.ShowRawText = true;
+            Assert(!history.CanEditText, "the raw text can be edited");
+            history.ShowRawText = false;
+            shown.IsRetrying = true;
+            Assert(!history.CanEditText, "a row that is retried can be edited");
+        }));
     }
 
     // =========================================================================

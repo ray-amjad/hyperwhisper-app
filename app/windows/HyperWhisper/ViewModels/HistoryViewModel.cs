@@ -513,6 +513,8 @@ public partial class HistoryViewModel : ViewModelBase
         _copyFeedbackTimer?.Stop();
         IsCopiedRecently = false;
 
+        DropTextEdit();
+
         // Stop playback when selection changes
         StopPlayback();
         ShowRawText = false;
@@ -551,6 +553,7 @@ public partial class HistoryViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(CurrentDisplayText));
+        OnPropertyChanged(nameof(CanEditText));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(IsPlaybackAvailable));
         OnPropertyChanged(nameof(ShowAudioUnavailableMessage));
@@ -599,6 +602,7 @@ public partial class HistoryViewModel : ViewModelBase
     partial void OnShowRawTextChanged(bool value)
     {
         OnPropertyChanged(nameof(CurrentDisplayText));
+        OnPropertyChanged(nameof(CanEditText));
     }
 
     private void ClearSelection()
@@ -652,9 +656,11 @@ public partial class HistoryViewModel : ViewModelBase
     {
         if (SelectedTranscript == null) return;
 
-        var text = ShowRawText
-            ? SelectedTranscript.RawDisplayText
-            : SelectedTranscript.ProcessedDisplayText;
+        var text = IsEditingText
+            ? EditedText
+            : ShowRawText
+                ? SelectedTranscript.RawDisplayText
+                : SelectedTranscript.ProcessedDisplayText;
 
         try
         {
@@ -804,6 +810,7 @@ public partial class HistoryViewModel : ViewModelBase
     {
         var transcript = SelectedTranscript;
         if (transcript == null || !_retryHandler.CanRetry(transcript)) return;
+        if (!CommitTextEdit()) return;
 
         // REFUSAL (#1644, the rule Ray set for macOS in #1440 / #1617): no
         // default-mode fallback. When the mode that made the recording is gone,
@@ -961,6 +968,7 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleRawText()
     {
+        if (!CanChangeTextView) return;
         ShowRawText = !ShowRawText;
     }
 
@@ -1069,6 +1077,9 @@ public partial class HistoryViewModel : ViewModelBase
 
         // ModeService is a singleton; this subscription would root the VM (issue #977).
         ModeService.Instance.ModeChanged -= OnModeChanged;
+
+        // Its row can live on in the running retry.
+        SelectedTranscript = null;
 
         _playbackService.Dispose();
         _retryHandler.Dispose();

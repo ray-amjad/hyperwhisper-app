@@ -2786,4 +2786,7 @@ Du kan downloade den igen senere.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Kan ikke prøve igen: Lydfil ikke fundet</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Færdig</value>
+  </data>
 </root>

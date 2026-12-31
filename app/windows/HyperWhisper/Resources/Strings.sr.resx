@@ -2786,4 +2786,7 @@
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Не могу поново: Звучна датотека није пронађена</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
 </root>

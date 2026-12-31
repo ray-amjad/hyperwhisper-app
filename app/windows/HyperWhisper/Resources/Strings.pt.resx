@@ -2786,4 +2786,7 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Não é possível tentar novamente: Arquivo de áudio não encontrado</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
 </root>

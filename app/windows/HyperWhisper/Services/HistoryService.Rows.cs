@@ -5,8 +5,8 @@ using HyperWhisper.Localization;
 namespace HyperWhisper.Services;
 
 /// <summary>
-/// Writes that belong to one History row: the copy "Retry With..." transcribes, and a file
-/// job the user stopped.
+/// Writes that belong to one History row: the copy "Retry With..." transcribes, a file job the
+/// user stopped, and a text the user edited.
 /// </summary>
 public partial class HistoryService
 {
@@ -67,6 +67,44 @@ public partial class HistoryService
         }
 
         foreach (var row in rows) TranscriptUpdated?.Invoke(this, row);
+    }
+
+    /// <summary>
+    /// Stores the text the user edited in History, and nothing else, so a row that changed
+    /// meanwhile keeps its other values. The raw transcription stays as it was.
+    /// </summary>
+    /// <returns>False when the row is gone. Throws when the database refuses the write.</returns>
+    internal bool SaveEditedText(Guid id, string text)
+    {
+        // The processed text is what History shows. A row without one shows Text.
+        void Apply(Transcript row)
+        {
+            if (row.PostProcessedText != null) row.PostProcessedText = text;
+            row.Text = text;
+        }
+
+        Transcript updated;
+        lock (_lock)
+        {
+            if (Pending.Get(id) is { } pending)
+            {
+                Apply(pending);
+                Pending.Upsert(pending);
+                updated = pending;
+            }
+            else
+            {
+                using var context = NewRowWriteContext();
+                if (context.Transcripts.Find(id) is not { } existing) return false;
+                Apply(existing);
+                context.SaveChanges();
+                updated = existing;
+            }
+        }
+
+        LoggingService.Info($"HistoryService: Saved the edited text of transcript {id}");
+        TranscriptUpdated?.Invoke(this, updated);
+        return true;
     }
 
     /// <summary>

@@ -2786,4 +2786,7 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="transcripts.error.cannotRetry" xml:space="preserve">
     <value>Nije moguće pokušati ponovno: audio datoteka nije pronađena</value>
   </data>
+  <data name="common.done" xml:space="preserve">
+    <value>Gotovo</value>
+  </data>
 </root>
