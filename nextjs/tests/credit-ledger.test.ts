@@ -130,6 +130,20 @@ describe("grantCreditsForStripeEvent", () => {
     assert.equal(await stripeEventCount(), 1);
   });
 
+  test("a pack bought on March 1 before a leap year expires on February 29", async (t) => {
+    const userId = await seedUser("u1");
+    t.mock.method(Date, "now", () => Date.parse("2023-03-01T12:00:00Z"));
+    await L.grantCreditsForStripeEvent({
+      eventId: "evt_1",
+      eventType: "checkout.session.completed",
+      stripeObjectId: "cs_1",
+      userId,
+      creditAmount: 5000,
+    });
+    const grant = (await grantsBySource(userId)).get("cs_1");
+    assert.equal(grant?.expiresAt?.toISOString(), "2024-02-29T12:00:00.000Z");
+  });
+
   test("a redelivered object under a NEW event id grants nothing", async () => {
     await seedUser("u1");
     const base = {

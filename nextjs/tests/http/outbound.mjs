@@ -32,6 +32,10 @@ export function fakeServices() {
         type: req.headers.get("content-type"),
       });
       switch (route) {
+        case "GET /v1/promotion_codes":
+          return list(url.searchParams.get("code") === "one"
+            ? [{ id: "promo_one", code: "one", active: true }]
+            : []);
         case "GET /v1/customers":
           return list(url.searchParams.has("email") ? [] : [customer]);
         case "POST /v1/customers":

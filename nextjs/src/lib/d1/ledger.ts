@@ -74,10 +74,11 @@ export function grantStatements(
   return [
       sql`INSERT INTO credit_grants (id, user_id, source_type, source_id,
           original_amount, remaining_amount, refunded_amount, status,
-          expires_at, created_at, updated_at)
+          expires_at, created_at, updated_at, top_up_receipt_state)
         SELECT ${id}, owner.user_id, ${data.sourceType}, ${data.sourceId},
           ${amount}, ${amount}, 0, 'active',
-          ${data.expiresAt?.getTime() ?? now + CREDIT_GRANT_TTL_MS}, ${now}, ${now}
+          ${data.expiresAt?.getTime() ?? now + CREDIT_GRANT_TTL_MS}, ${now}, ${now},
+          ${data.topUpReceipt ? "pending" : null}
         FROM (${owner}) AS owner WHERE true
         ON CONFLICT (source_type, source_id) DO NOTHING
         RETURNING id`,
@@ -121,6 +122,7 @@ export async function grantCreditsForStripeEvent(
       WHERE stripe_object_id = ${data.stripeObjectId})`,
     {
       amount: data.creditAmount,
+      topUpReceipt: data.topUpReceipt,
       sourceType: data.sourceType ?? "stripe_credit_pack",
       sourceId: data.sourceId ?? data.stripeObjectId,
     },

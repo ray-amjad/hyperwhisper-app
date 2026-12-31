@@ -64,6 +64,18 @@ const allPlainText = () => [
   magicLinkEmailText({ url: magicLinkUrl }),
 ];
 
+test("both credit receipts promise 365 days in HTML and plain text", () => {
+  const purchase = { ...base, creditAmount: 5000, newBalance: 7500 };
+
+  for (const render of [
+    creditMintEmailHtml, creditMintEmailText, creditTopUpEmailHtml, creditTopUpEmailText,
+  ]) {
+    const body = render(purchase);
+    assert.ok(body.includes("valid for 365 days"), render.name);
+    assert.doesNotMatch(body, /12 months/);
+  }
+});
+
 test("the welcome email links to the download, and to no video (#3298)", () => {
   const data = { ...base, downloadUrl: "https://example.com/download" };
 
