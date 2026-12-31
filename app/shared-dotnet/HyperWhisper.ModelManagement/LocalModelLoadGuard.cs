@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace HyperWhisper.ModelManagement;
 
 /// <summary>
@@ -11,28 +9,43 @@ namespace HyperWhisper.ModelManagement;
 public static class LocalModelLoadGuard
 {
     private const string Suffix = ".loading";
-    private static readonly ConcurrentDictionary<string, byte> Open = new(StringComparer.Ordinal);
+    /// <summary>The notes of this run's own loads, with how many share each.</summary>
+    private static readonly Dictionary<string, int> Open = new(StringComparer.Ordinal);
     private static readonly string Session = ReadSession();
 
     // Runs when the app ends by itself or is asked to, not when native code ends it.
     static LocalModelLoadGuard() => AppDomain.CurrentDomain.ProcessExit += (_, _) => ForgetOpenLoads();
 
     /// <summary>The loads that still run are not the reason why the app ends.</summary>
-    internal static void ForgetOpenLoads() { foreach (var path in Open.Keys) Remove(path); }
+    internal static void ForgetOpenLoads()
+    {
+        lock (Open)
+        {
+            foreach (var note in Open.Keys) Delete(note);
+            Open.Clear();
+        }
+    }
 
-    /// <summary>True when the last load of exactly this file never came back.</summary>
+    /// <summary>True when the last load of exactly this file never came back. One that still runs here says nothing.</summary>
     public static bool NeverCameBack(string modelPath)
     {
-        try { return File.Exists(modelPath + Suffix) && File.ReadAllText(modelPath + Suffix) == Stamp(modelPath); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
+        lock (Open)
+        {
+            if (Open.ContainsKey(modelPath + Suffix)) return false;
+            try { return File.Exists(modelPath + Suffix) && File.ReadAllText(modelPath + Suffix) == Stamp(modelPath); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
+        }
     }
 
     /// <summary>Leaves the note until the returned value is disposed. A folder that cannot be written gets none.</summary>
     public static IDisposable Enter(string modelPath)
     {
-        Open[modelPath + Suffix] = 0;
-        try { File.WriteAllText(modelPath + Suffix, Stamp(modelPath)); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        lock (Open)
+        {
+            Open[modelPath + Suffix] = Open.GetValueOrDefault(modelPath + Suffix) + 1;
+            try { File.WriteAllText(modelPath + Suffix, Stamp(modelPath)); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        }
         return new Note(modelPath + Suffix);
     }
 
@@ -50,15 +63,27 @@ public static class LocalModelLoadGuard
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return string.Empty; }
     }
 
-    private static void Remove(string note)
+    private static void Leave(string note)
     {
-        Open.TryRemove(note, out _);
+        lock (Open)
+        {
+            if (!Open.TryGetValue(note, out var loads)) return;
+            // Another load of the same file still runs.
+            if (loads > 1) { Open[note] = loads - 1; return; }
+            Open.Remove(note);
+            Delete(note);
+        }
+    }
+
+    private static void Delete(string note)
+    {
         try { File.Delete(note); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     private sealed class Note(string path) : IDisposable
     {
-        public void Dispose() => Remove(path);
+        private int _left;
+        public void Dispose() { if (Interlocked.Exchange(ref _left, 1) == 0) Leave(path); }
     }
 }

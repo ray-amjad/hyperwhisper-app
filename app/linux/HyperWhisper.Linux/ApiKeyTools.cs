@@ -43,7 +43,7 @@ public sealed class ApiKeyTools : StackPanel
             [!Avalonia.Controls.Shapes.Path.DataProperty] = _eye.GetResourceObservable("HwIconEye").ToBinding(),
             [!Avalonia.Controls.Shapes.Shape.FillProperty] = _eye.GetResourceObservable("HwTextSecondaryBrush").ToBinding(),
         };
-        _eye.Click += (_, _) => { if (KeyInput is { } input) { input.RevealPassword = !input.RevealPassword; Refresh(); } };
+        _eye.Click += (_, _) => { if (KeyInput is { } input) { input.RevealPassword = !input.RevealPassword; } };
         _test.Click += OnTest;
         Forget();
     }
@@ -70,6 +70,8 @@ public sealed class ApiKeyTools : StackPanel
 
     private void OnInputChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
+        // The field hides the key by itself when it loses the focus.
+        if (change.Property == TextBox.RevealPasswordProperty) Refresh();
         if (change.Property != TextBox.TextProperty) return;
         // The next key starts hidden, whatever was done with this one.
         if (string.IsNullOrEmpty(KeyInput?.Text) && KeyInput is { } input) input.RevealPassword = false;

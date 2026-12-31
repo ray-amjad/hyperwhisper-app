@@ -65,6 +65,11 @@ static class ApiKeyToolsRenderTests
                         Expect($"{name} hidden at first", input.RevealPassword, false);
                         Press(eye);
                         Expect($"{name} shown", input.RevealPassword, true);
+                        Expect($"{name} eye while shown", ToolTip.GetTip(eye) as string, "Hide");
+                        // What the field does when it loses the focus.
+                        input.RevealPassword = false;
+                        Expect($"{name} eye while hidden", ToolTip.GetTip(eye) as string, "Show");
+                        Press(eye);
                         Press(eye);
                         Expect($"{name} hidden again", input.RevealPassword, false);
 

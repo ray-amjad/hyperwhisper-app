@@ -853,12 +853,15 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
         => OnUi(() => ApplyReadiness(e.Readiness));
 
     private void OnCredentialInvalidated(object? sender, string account)
-        => OnUi(() =>
+    {
+        // At once: posted, it would stop the check of the new key that starts right after this.
+        ForgetKeyCheck(account, replaced: true);
+        OnUi(() =>
         {
-            ForgetKeyCheck(account, replaced: true);
             foreach (var item in _allItems.Where(item => string.Equals(item.CredentialAccount, account, StringComparison.Ordinal)))
                 item.InvalidateCredential();
         });
+    }
 
     private void OnUi(Action action)
     {

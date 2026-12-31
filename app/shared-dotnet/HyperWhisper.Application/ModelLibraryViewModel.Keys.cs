@@ -14,7 +14,7 @@ public sealed partial class ModelLibraryViewModel
     public static readonly TimeSpan KeyCheckLifetime = TimeSpan.FromSeconds(60);
 
     /// <summary>When a key was last asked about, and the way to stop asking once it is replaced.</summary>
-    private sealed record KeyCheck(DateTimeOffset At, CancellationTokenSource Cancellation);
+    private sealed record KeyCheck(DateTimeOffset At, CancellationTokenSource Replaced);
 
     private readonly ConcurrentDictionary<string, KeyCheck> _keyChecks = new(StringComparer.Ordinal);
 
@@ -40,12 +40,13 @@ public sealed partial class ModelLibraryViewModel
             .Where(item => !_keyChecks.TryGetValue(item.CredentialAccount!, out var last) || now - last.At >= KeyCheckLifetime)
             // Kept before the first answer, so a second visit does not ask again meanwhile.
             .Select(item => (item.Capability, Check: _keyChecks[item.CredentialAccount!] =
-                new(now, CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))))
+                new(now, new CancellationTokenSource())))
             .ToArray();
         // The credential store answers synchronously, so the reads leave the UI thread.
         await Task.WhenAll(due.Select(item => Task.Run(async () =>
         {
-            try { await readiness.CheckAsync(item.Capability, item.Check.Cancellation.Token); }
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, item.Check.Replaced.Token);
+            try { await readiness.CheckAsync(item.Capability, stop.Token); }
             catch (Exception)
             {
                 _keyChecks.TryRemove(new(item.Capability.CredentialAccount!, item.Check));
@@ -72,7 +73,7 @@ public sealed partial class ModelLibraryViewModel
     /// <summary>The next visit asks again, and the answer about a replaced key is not waited for.</summary>
     private void ForgetKeyCheck(string account, bool replaced = false)
     {
-        if (_keyChecks.TryRemove(account, out var check) && replaced) check.Cancellation.Cancel();
+        if (_keyChecks.TryRemove(account, out var check) && replaced) check.Replaced.Cancel();
     }
 
     private void ApplyReadiness(HyperWhisper.ModelReadiness.ModelReadiness readiness)

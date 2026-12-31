@@ -20,12 +20,6 @@ internal sealed partial class LinuxLocalWhisperTranscriber
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (TryResolveModelPath(modelId).Path is not { } modelPath || !LinuxMemory.HasRoomFor(modelPath)) return false;
-        if (LocalModelLoadGuard.NeverCameBack(modelPath))
-        {
-            // The app closed while it read this file. The library now offers a new download.
-            LocalModelHealth.MarkBroken(modelPath);
-            return false;
-        }
         var preference = _preferences.Resolve();
         if (preference.Unavailable) return false;
         try { await _loadGate.WaitAsync(cancellationToken).ConfigureAwait(false); }
@@ -66,6 +60,15 @@ internal sealed partial class LinuxLocalWhisperTranscriber
         var loadOptions = new LocalWhisperLoadOptions(
             modelPath, preference.Backend, preference.GpuDevice, preference.AllowCpuFallback, VerifyModelOnLoad: true);
         if (_loadedOptions == loadOptions) return null;
+        if (LocalModelLoadGuard.NeverCameBack(modelPath))
+        {
+            // The app closed while it read this file, and would again. The library now offers a new download.
+            LocalModelHealth.MarkBroken(modelPath);
+            return PortableTranscriptionResult.Failed(
+                PortableTranscriptionErrorCode.BackendUnavailable,
+                "The Whisper model could not be loaded by the selected runtime.",
+                preference.DisplayName);
+        }
         var token = LocalModelLoadActivity.Shared.Begin(LoadActivityModelId);
         try
         {

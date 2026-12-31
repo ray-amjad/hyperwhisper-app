@@ -23,6 +23,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("health request cannot carry user content", TestRequestSurfaceAsync),
     ("credential lookup is provider scoped", TestCredentialScopeAsync),
     ("credential change hook is scoped", TestCredentialChangeAsync),
+    ("a slow answer about a replaced key is not published", TestReplacedKeyAnswerAsync),
     ("known key state asks no provider and ties a rejection to the rejected key", TestKnownKeyStateAsync),
     ("a late pass of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Healthy)),
     ("a late rejection of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Unauthorized)),
@@ -520,6 +521,25 @@ static Task TestCredentialChangeAsync()
     Equal("GroqApiKey", changed);
     Throws<ArgumentException>(() => service.NotifyCredentialChanged(" "));
     return Task.CompletedTask;
+}
+
+// The answer had arrived when the key was replaced, so there was nothing left to cancel.
+static async Task TestReplacedKeyAnswerAsync()
+{
+    var row = Load().First(item => item.CredentialAccount == "GroqApiKey");
+    var gate = new TaskCompletionSource();
+    var probe = new FakeProbe { Response = new(ProviderHealthOutcome.Unauthorized), Release = gate.Task };
+    var service = new ModelReadinessService(new FakeCredentials(("GroqApiKey", "old")), probe, new FakeLocal(false));
+    var published = new List<ReadinessState>();
+    service.ReadinessChanged += (_, e) => { lock (published) published.Add(e.Readiness.State); };
+    var old = service.CheckAsync(row).AsTask();
+    service.NotifyCredentialChanged("OpenAIApiKey");
+    service.NotifyCredentialChanged("GroqApiKey");
+    gate.SetResult();
+    await old;
+    Equal("Checking", string.Join(",", published));
+    await service.CheckAsync(row);
+    Equal("Checking,Checking,Unauthorized", string.Join(",", published));
 }
 
 static async Task TestKnownKeyStateAsync()

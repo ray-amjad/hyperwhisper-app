@@ -13,7 +13,13 @@ await CheckAsync("a load that ended the app is remembered, one that was only int
     try
     {
         Assert(!LocalModelLoadGuard.NeverCameBack(model), "a model that was never loaded is blamed");
-        using (LocalModelLoadGuard.Enter(model)) Assert(LocalModelLoadGuard.NeverCameBack(model), "a running load leaves no note");
+        using (LocalModelLoadGuard.Enter(model))
+        {
+            Assert(File.Exists(note), "a running load leaves no note");
+            Assert(!LocalModelLoadGuard.NeverCameBack(model), "a load that still runs is taken for a crash");
+            LocalModelLoadGuard.Enter(model).Dispose();
+            Assert(File.Exists(note), "the first of two loads to finish took the note of the other");
+        }
         Assert(!File.Exists(note), "a finished load left its note");
 
         _ = LocalModelLoadGuard.Enter(model);

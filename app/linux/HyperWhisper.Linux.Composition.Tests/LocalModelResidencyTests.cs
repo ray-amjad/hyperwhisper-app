@@ -36,12 +36,15 @@ static class LocalModelResidencyTests
         using (var fatal = new WhisperTranscriberFixture(LocalWhisperBackend.Cpu, allowFallback: true, "Cpu: test"))
         {
             var noted = false;
-            fatal.Service.Refuses = _ => { noted = LocalModelLoadGuard.NeverCameBack(fatal.ModelPath); return false; };
-            Check(await fatal.Transcriber.PrewarmAsync("base") && noted && !LocalModelLoadGuard.NeverCameBack(fatal.ModelPath),
+            fatal.Service.Refuses = _ => { noted = File.Exists(fatal.ModelPath + ".loading"); return false; };
+            Check(await fatal.Transcriber.PrewarmAsync("base") && noted && !File.Exists(fatal.ModelPath + ".loading"),
                 "the load left no note while it ran, or left one after it");
-            _ = LocalModelLoadGuard.Enter(fatal.ModelPath);
+            await fatal.Transcriber.UnloadIfIdleAsync(TimeSpan.Zero);
+            LeaveNote(fatal.ModelPath);
             Check(!await fatal.Transcriber.PrewarmAsync("base") && fatal.Service.LoadCalls == 1
                 && LocalModelHealth.IsBroken(fatal.ModelPath), "the file that ended the app was loaded again at the next start");
+            Check(!(await fatal.Transcriber.TranscribeAsync(fatal.AudioPath, "en")).IsSuccess && fatal.Service.LoadCalls == 1,
+                "a dictation loaded the file that ended the app");
             File.WriteAllBytes(fatal.ModelPath, [1, 2]);
             await fatal.Transcriber.UnloadIfIdleAsync(TimeSpan.Zero);
             Check(await fatal.Transcriber.PrewarmAsync("base") && !LocalModelHealth.IsBroken(fatal.ModelPath),
@@ -112,6 +115,14 @@ static class LocalModelResidencyTests
         Check(LinuxLocalPostProcessor.ModelFileFor(With(2, "openai", "gemma.gguf")) is null, "a cloud clean-up loads a text model");
         Check(LinuxLocalPostProcessor.ModelFileFor(With(2, "local_llm", "../gemma.gguf")) is null, "a path outside the folder was taken");
         return Task.CompletedTask;
+    }
+
+    /// <summary>What a load leaves behind when native code ends the app in it.</summary>
+    internal static void LeaveNote(string modelPath)
+    {
+        string note;
+        using (LocalModelLoadGuard.Enter(modelPath)) note = File.ReadAllText(modelPath + ".loading");
+        File.WriteAllText(modelPath + ".loading", note);
     }
 
     private static void Check(bool condition, string message)

@@ -73,6 +73,12 @@ internal sealed partial class LinuxLocalPostProcessor : ITranscriptionPostProces
                 transcript, "postprocessing.model_invalid", "Choose a local GGUF model filename.");
         }
 
+        if (EndedTheApp(Path.Combine(_modelsDirectory, fileName)))
+        {
+            return PortablePostProcessingResult.Skipped(
+                transcript, "postprocessing.modelloadfailed", "The local LLM model could not be loaded.");
+        }
+
         // Shared core rule: sanitize, drop empties, dedupe case-insensitively.
         // Terms now get trimmed first, so " API" and "API" collapse to one.
         var vocabulary = SharedCoreBridge.NormalizeVocabularyTerms(

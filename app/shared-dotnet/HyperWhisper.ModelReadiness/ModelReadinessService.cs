@@ -17,6 +17,8 @@ public sealed class ModelReadinessService
     // key, so a replaced key is never still called rejected, whichever path stored it, and a slow
     // check of the old key cannot clear or overwrite the verdict on the new one.
     private readonly ConcurrentDictionary<(string Account, string Digest), byte> _rejectedKeys = new();
+    // How often each account's key was replaced. An answer about an earlier key is not published.
+    private readonly Dictionary<string, int> _replacements = new(StringComparer.Ordinal);
     private readonly byte[] _digestSecret = RandomNumberGenerator.GetBytes(32);
 
     public ModelReadinessService(
@@ -44,8 +46,12 @@ public sealed class ModelReadinessService
         if (capability.Deployment == ModelDeployment.Local)
         {
             var installed = await _local.IsInstalledAsync(capability, cancellationToken).ConfigureAwait(false);
-            return Publish(capability.Key, installed ? ReadinessState.Installed : ReadinessState.Downloadable);
+            return this.Publish(capability.Key, installed ? ReadinessState.Installed : ReadinessState.Downloadable);
         }
+
+        var replacements = Replacements(capability.CredentialAccount);
+        ModelReadiness Publish(string key, ReadinessState state, string? detail = null) =>
+            this.Publish(key, state, detail, () => Replacements(capability.CredentialAccount) == replacements);
 
         if (capability.RequiresCredential && string.IsNullOrWhiteSpace(capability.CredentialAccount))
             return Publish(capability.Key, ReadinessState.Unsupported, "No credential mapping is available.");
@@ -171,12 +177,20 @@ public sealed class ModelReadinessService
     public void NotifyCredentialChanged(string account)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(account);
+        lock (_replacements) _replacements[account] = _replacements.GetValueOrDefault(account) + 1;
         CredentialInvalidated?.Invoke(this, account);
     }
 
-    private ModelReadiness Publish(string key, ReadinessState state, string? detail = null)
+    private int Replacements(string? account)
+    {
+        if (account is null) return 0;
+        lock (_replacements) return _replacements.GetValueOrDefault(account);
+    }
+
+    private ModelReadiness Publish(string key, ReadinessState state, string? detail = null, Func<bool>? isCurrent = null)
     {
         var readiness = new ModelReadiness(key, state, detail);
+        if (isCurrent?.Invoke() == false) return readiness;
         ReadinessChanged?.Invoke(this, new ModelReadinessChangedEventArgs(readiness));
         return readiness;
     }

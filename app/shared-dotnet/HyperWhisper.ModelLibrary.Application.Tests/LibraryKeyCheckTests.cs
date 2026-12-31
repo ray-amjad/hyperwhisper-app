@@ -73,6 +73,44 @@ static class LibraryKeyCheckTests
         gate.SetResult();
         await slow;
         All("GroqApiKey", ReadinessState.Healthy, "HwIconCheck", "Connected");
+
+        await SavedOnAWindowAsync(manager);
+    }
+
+    /// <summary>
+    /// Avalonia gives a click another context object than the one the library was made on, so what the
+    /// library posts comes after the save. It must not stop the check of the key that was just saved.
+    /// </summary>
+    private static async Task SavedOnAWindowAsync(PortableModelManager manager)
+    {
+        var gate = new TaskCompletionSource();
+        var credentials = new KeyRing { ["GroqApiKey"] = "groq" };
+        var probe = new ProviderProbe { Answer = _ => ProviderHealthOutcome.Healthy, Wait = gate.Task };
+        var readiness = new ModelReadinessService(credentials, probe, new CountingLocalSource());
+        var window = new PostedContext();
+        var before = SynchronizationContext.Current;
+        ModelLibraryViewModel library;
+        SynchronizationContext.SetSynchronizationContext(window);
+        try { library = new ModelLibraryViewModel(manager, readiness); }
+        finally { SynchronizationContext.SetSynchronizationContext(before); }
+        using var _ = library;
+        readiness.NotifyCredentialChanged("GroqApiKey");
+        var check = library.CheckKeysAsync();
+        window.Run();
+        gate.SetResult();
+        await check;
+        window.Run();
+        Check(library.Items.First(row => row.CredentialAccount == "GroqApiKey").Readiness == ReadinessState.Healthy,
+            "the key that was just saved was not checked");
+        await library.CheckKeysAsync();
+        Check(probe.Asked.Count == 1, "the answer about the saved key was not kept");
+    }
+
+    private sealed class PostedContext : SynchronizationContext
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _posted = new();
+        public override void Post(SendOrPostCallback callback, object? state) => _posted.Enqueue(() => callback(state));
+        public void Run() { while (_posted.TryDequeue(out var action)) action(); }
     }
 
     private static void Check(bool condition, string message)
