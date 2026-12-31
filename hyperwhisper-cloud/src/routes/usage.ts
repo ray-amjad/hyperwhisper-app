@@ -12,7 +12,7 @@ import { creditPoolBalanceKey } from '../lib/credit-hold-store';
 import { toRedactedLogLine } from '../lib/log-redaction';
 import { errorResponse, jsonResponse } from '../lib/responses';
 import { openRequestGate } from '../middleware/request-gate';
-import { roundToTenth } from '../lib/utils';
+import { floorToTenth } from '../lib/utils';
 import { rawQuery } from '../lib/query';
 import { ACCOUNT_KEY_FIELDS, readRequestAccountKey } from '../lib/account-key';
 
@@ -212,7 +212,7 @@ export async function usageRoute(c: Context) {
       return errorResponse(401, 'Invalid license key', 'The provided license key is invalid or expired');
     }
 
-    const normalizedCredits = roundToTenth(credits);
+    const normalizedCredits = floorToTenth(credits);
     const minutesRemaining = Math.floor(normalizedCredits / CREDITS_PER_MINUTE);
 
     const response = {

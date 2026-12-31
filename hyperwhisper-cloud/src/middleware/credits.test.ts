@@ -164,6 +164,19 @@ describe('validateCredits', () => {
     }
   });
 
+  test('a 402 floors the displayed balance without changing admission', async () => {
+    const result = await validateCredits(auth(0.05), 1.7);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(402);
+      expect(await result.response.json()).toMatchObject({
+        credits_remaining: 0,
+        message: 'You have 0.0 credits remaining. This transcription requires approximately 1.7 credits.',
+      });
+    }
+    expect((await validateCredits(auth(0.05), 0.1, { hold: false })).ok).toBe(true);
+  });
+
   test('rounds the balance to the nearest tenth before comparing, so 5.04 cannot cover a 5.05 estimate', async () => {
     const result = await validateCredits(auth(5.04), 5.05);
     expect(result.ok).toBe(false);

@@ -385,7 +385,7 @@ export function makeStreamingPreflight(
     const creditCheck = await validateCredits(admission.auth, requiredCredits, { hold: false });
     if (!creditCheck.ok) {
       logRejected('insufficient_credits', creditCheck.response.status, {
-        // The rounded balance validateCredits compared, which the 402 body reports too.
+        // The rounded balance validateCredits compared.
         credits: roundToTenth(admission.auth.credits),
         minimumCredits: requiredCredits,
       });
@@ -417,7 +417,7 @@ export function makeStreamingPreflight(
         minimumCredits: requiredCredits,
         heldElsewhere: true,
       });
-      return insufficientCreditsResponse(available, requiredCredits);
+      return insufficientCreditsResponse(outcome.availableCredits, requiredCredits);
     }
 
     c.set('wsAuth', admission.auth);

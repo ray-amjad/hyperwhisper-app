@@ -76,7 +76,7 @@ async function checkCredits(
 ): Promise<CreditsResult> {
   const balance = roundToTenth(auth.credits);
   if (balance < estimatedCredits) {
-    return { ok: false, response: insufficientCreditsResponse(balance, estimatedCredits) };
+    return { ok: false, response: insufficientCreditsResponse(auth.credits, estimatedCredits) };
   }
   // `hold: false` is a cheap floor check ahead of the real estimate. It must not
   // hold: two requests each holding a floor can starve each other's full hold.
@@ -95,7 +95,7 @@ async function checkCredits(
   if (outcome.kind === 'refused') {
     return {
       ok: false,
-      response: insufficientCreditsResponse(roundToTenth(outcome.availableCredits), estimatedCredits),
+      response: insufficientCreditsResponse(outcome.availableCredits, estimatedCredits),
     };
   }
   return { ok: true };

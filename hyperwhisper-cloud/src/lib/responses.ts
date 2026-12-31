@@ -2,6 +2,7 @@
 // Standardized JSON responses with CORS headers
 
 import { CREDITS_PER_MINUTE } from './constants';
+import { floorToTenth } from './utils';
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -71,7 +72,8 @@ export function licenseCheckUnavailableResponse(): Response {
   return response;
 }
 
-export function insufficientCreditsResponse(balance: number, estimated: number): Response {
+export function insufficientCreditsResponse(credits: number, estimated: number): Response {
+  const balance = floorToTenth(credits);
   const minutesRemaining = Math.floor(balance / CREDITS_PER_MINUTE);
   const minutesRequired = Math.ceil(estimated / CREDITS_PER_MINUTE);
 

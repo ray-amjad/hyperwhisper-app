@@ -366,17 +366,20 @@ describe('usageRoute cached path (no force_refresh)', () => {
 });
 
 describe('usageRoute balance reporting', () => {
-  test('rounds the balance to a tenth BEFORE deriving minutes_remaining', async () => {
-    // 1.66 credits is under one minute at 1.67 credits/min, but the route rounds
-    // first (to 1.7) — so the user is told they have 1 minute, not 0.
-    cachedLicense = { isValid: true, credits: 1.66, cachedAt: 'cached' };
+  test.each([
+    [0.05, 0, 0],
+    [1.66, 1.6, 0],
+    [1.7, 1.7, 1],
+    [2.8 - 0.1, 2.7, 1],
+  ])('floors %f credits before deriving minutes', async (credits, displayed, minutes) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { credits_remaining: number; minutes_remaining: number };
 
-    expect(body.credits_remaining).toBe(1.7);
-    expect(body.minutes_remaining).toBe(1);
+    expect(body.credits_remaining).toBe(displayed);
+    expect(body.minutes_remaining).toBe(minutes);
   });
 
   test('reports the full balance payload for a licensed account', async () => {

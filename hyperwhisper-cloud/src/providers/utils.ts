@@ -99,10 +99,8 @@ export function isExplicitLanguage(language: string | undefined): language is st
  * the exception: Speech V2 wants the canonical BCP-47 code, so it uses
  * {@link isExplicitLanguage} and passes the tag through untouched.
  *
- * Deliberately does NOT trim: the inline copies did not, and a caller that
- * needs trimming (AssemblyAI's sync path) trims before calling. Callers that
- * must reproduce the inline behaviour for a degenerate tag like `'-en'` (which
- * reduces to `''`) should test against `undefined`, not truthiness.
+ * Callers handle whitespace and empty subtags. Both AssemblyAI paths trim
+ * first and treat an empty primary subtag (as in `'-en'`) as auto-detect.
  */
 export function explicitLanguageSubtag(language: string | undefined): string | undefined {
   return isExplicitLanguage(language) ? language.toLowerCase().split(/[-_]/)[0] : undefined;
@@ -124,7 +122,7 @@ export interface VocabularyTermPolicy {
   maxTermChars?: number;
   /**
    * Drop a term of more than this many whitespace-separated words. Omit for no
-   * word limit. Only ElevenLabs Scribe documents one.
+   * word limit. ElevenLabs Scribe and AssemblyAI both apply one.
    */
   maxTermWords?: number;
   /**
