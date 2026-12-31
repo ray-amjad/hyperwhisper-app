@@ -41,10 +41,7 @@ const NAV_LINK =
  * Back finds the page it left as it was (#3301). A section link stays a native
  * <a>: client-side routing breaks anchor scrolling.
  */
-function SiteLink({
-  href,
-  ...props
-}: ComponentProps<"a"> & { href: string }) {
+function SiteLink({ href, ...props }: ComponentProps<"a"> & { href: string }) {
   return href.includes("#") ? (
     <a href={href} {...props} />
   ) : (
