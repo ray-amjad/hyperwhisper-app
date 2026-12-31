@@ -421,7 +421,7 @@ class AssemblyAIProvider: TranscriptionProvider {
 
 /// Shared by BYOK and credit-based Dictation uploads. Each call owns its temporary file.
 enum AssemblyAIDictationAudio {
-    static let languages = Set(["en", "es", "de", "fr", "it", "pt", "tr", "nl", "sv", "no", "da", "fi", "hi", "vi", "he", "ur", "ko", "ca", "gl", "ru", "ro", "et", "fa", "yue", "af", "mr", "zu", "xh", "nn", "ar", "ja", "zh"])
+    static let languages = Set(assemblyaiDictationLanguages())
 
     static func validateSelection(model: String, language: String?, domain: String?) throws {
         guard model == "dictation", (domain ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

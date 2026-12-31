@@ -1386,62 +1386,6 @@ static class _UniFFILib {
     
     
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1980,6 +1924,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_build_transcribe_request(RustBuffer @params,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_credit_balance_state(double @creditsRemaining,long @minutesRemaining,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3388,6 +3336,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_credit_balance_state(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4870,6 +4822,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request();
             if (checksum != 49953) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request` checksum `49953`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_credit_balance_state();
+            if (checksum != 45635) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_credit_balance_state` checksum `45635`, library returned `{checksum}`");
             }
         }
         {
@@ -9493,7 +9451,7 @@ internal record HwPttConfig (
     /// `0` commits a release immediately, which is what macOS does.
     /// </summary>
     ulong @keyUpDebounceMs, 
-    bool @doublePressLock,
+    bool @doublePressLock, 
     bool @hasHardwareProbe
 ) {
 }
@@ -12576,6 +12534,43 @@ class FfiConverterTypeCompletionState: FfiConverterRustBuffer<CompletionState> {
     }
 
     public override void Write(CompletionState value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How urgent a Cloud balance is.
+/// </summary>
+internal enum CreditBalanceState: int {
+    
+    Ok,
+    Low,
+    Exhausted
+}
+
+class FfiConverterTypeCreditBalanceState: FfiConverterRustBuffer<CreditBalanceState> {
+    public static FfiConverterTypeCreditBalanceState INSTANCE = new FfiConverterTypeCreditBalanceState();
+
+    public override CreditBalanceState Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(CreditBalanceState), value)) {
+            return (CreditBalanceState)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeCreditBalanceState.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(CreditBalanceState value) {
+        return 4;
+    }
+
+    public override void Write(CreditBalanceState value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -17219,6 +17214,8 @@ class FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer<HwShortcutVerdic
 
 
 
+
+
 /// <summary>
 /// The persisted status of a transcript row. Mirrors
 /// `hw_stats::TranscriptStatus`.
@@ -17351,7 +17348,8 @@ internal class HwTranscriptionException: UniffiException {
             this.@message = @message;
         }
     }
-
+    
+    
     public class ChargedNoSpeech : HwTranscriptionException {
         // Members
         public double @credits;
@@ -21615,6 +21613,17 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHttpRequest.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_build_transcribe_request(FfiConverterTypeTranscribeParams.INSTANCE.Lower(@params), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The one rule for the low and exhausted credit warnings in every app.
+    /// </summary>
+    public static CreditBalanceState HyperwhisperCloudCreditBalanceState(double @creditsRemaining, long @minutesRemaining) {
+        return FfiConverterTypeCreditBalanceState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_credit_balance_state(FfiConverterDouble.INSTANCE.Lower(@creditsRemaining), FfiConverterInt64.INSTANCE.Lower(@minutesRemaining), ref _status)
 ));
     }
 
