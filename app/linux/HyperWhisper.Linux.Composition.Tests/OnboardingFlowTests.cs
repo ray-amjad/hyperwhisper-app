@@ -120,7 +120,10 @@ static class OnboardingFlowTests
 
         onboarding.SelectedDevice = Second;
         await GoTo(onboarding, LinuxOnboardingStep.Test);
-        Check(onboarding.IsTestReady && onboarding.ContinueLabel == "linux.onboarding.finish", "the last step is not ready to finish");
+        Check(onboarding.IsTestReady && onboarding.ContinueLabel == "linux.onboarding.continue", "the trial step is not ready");
+        await onboarding.NextAsync();
+        Check(onboarding.IsVisible && onboarding.IsDone && decisions.Count == 0
+            && onboarding.ContinueLabel == "linux.onboarding.finish", "setup closed without its summary");
         await onboarding.NextAsync();
         Check(!onboarding.IsVisible && decisions.SequenceEqual([false]), "Finish was not saved");
         Check(selected?.Id == "mic-2" && !backend.Calls.Contains("roll back"), "Finish lost a choice");
@@ -171,6 +174,46 @@ static class OnboardingFlowTests
 
         var noCapture = Create(new FakeOnboardingBackend(), devices: [], capture: false, text: key => strings.GetRequired(key));
         Check(noCapture.TestBlocker == captureBlocked && noCapture.HasNoMicrophone, "missing capture was not named first");
+    }
+
+    public static async Task SummaryNamesTheChoices()
+    {
+        using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+        var backend = new FakeOnboardingBackend();
+        backend.SetCloud(true, "120.0");
+        backend.Installed.Add("base");
+        backend.Keys["openai"] = "saved";
+        var tray = false;
+        var onboarding = new LinuxOnboardingViewModel(Permissions(new(true, true, true, true)), backend, [], null,
+            _ => true, _ => { }, key => strings.GetRequired(key), hasTray: () => tray);
+        // A bound row reads its value again only when it is told to, so stand in for the binding.
+        string? source = null, microphone = null;
+        onboarding.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(LinuxOnboardingViewModel.SourceSummary)) source = onboarding.SourceSummary;
+            if (args.PropertyName == nameof(LinuxOnboardingViewModel.MicrophoneSummary)) microphone = onboarding.MicrophoneSummary;
+        };
+        onboarding.Show();
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Done);
+        Check(source == "HyperWhisper Cloud · 120.0 credits", $"the account row reads {source}");
+        Check(microphone == "None connected" && !onboarding.HasTray, $"with no microphone and no tray: {microphone}");
+
+        tray = true;
+        onboarding.SetDevices([Microphone], Microphone);
+        while (!onboarding.IsSource) onboarding.Back();
+        onboarding.Setup.IsOnDevice = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Done);
+        Check(source == "Base · on this PC" && microphone == "Test microphone" && onboarding.HasTray, $"the model row reads {source}, {microphone}");
+        while (!onboarding.IsSource) onboarding.Back();
+        onboarding.Setup.IsOwnKey = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Done);
+        Check(source == "OpenAI · your own key", $"the own-key row reads {source}");
+        backend.SetCloud(true, null);
+        while (!onboarding.IsSource) onboarding.Back();
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Done);
+        Check(source == "HyperWhisper Cloud", $"an unknown balance reads {source}");
     }
 
     public static async Task TrialShowsItsText()

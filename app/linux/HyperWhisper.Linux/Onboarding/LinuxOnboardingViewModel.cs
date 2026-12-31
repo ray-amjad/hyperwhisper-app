@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Transcription;
@@ -6,7 +7,7 @@ using HyperWhisper.PortableApplication.ViewModels;
 
 namespace HyperWhisper.Linux;
 
-internal enum LinuxOnboardingStep { Welcome, Permissions, Source, Setup, Microphone, Test }
+internal enum LinuxOnboardingStep { Welcome, Permissions, Source, Setup, Microphone, Test, Done }
 
 /// <summary>The first-run setup: which step shows, what may continue, and what is kept or undone.</summary>
 internal sealed class LinuxOnboardingViewModel : ViewModelBase
@@ -16,6 +17,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private readonly Action<AudioInputDevice?> _selectDevice;
     private readonly Func<string, string> _text;
     private readonly Action? _cancelTrial;
+    private readonly Func<bool>? _hasTray;
     private LinuxOnboardingStep _step;
     private bool _isVisible;
     private bool _isBusy;
@@ -32,10 +34,12 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         Action<AudioInputDevice?> selectDevice,
         Func<string, string> text,
         LinuxOnboardingMeter? meter = null,
-        Action? cancelTrial = null)
+        Action? cancelTrial = null,
+        Func<bool>? hasTray = null)
     {
         Meter = meter;
         _cancelTrial = cancelTrial;
+        _hasTray = hasTray;
         Permissions = permissions;
         _backend = backend;
         Setup = new(backend, text);
@@ -64,6 +68,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     public bool IsSetup => Step == LinuxOnboardingStep.Setup;
     public bool IsMicrophone => Step == LinuxOnboardingStep.Microphone;
     public bool IsTest => Step == LinuxOnboardingStep.Test;
+    public bool IsDone => Step == LinuxOnboardingStep.Done;
     /// <summary>The mode is being written or put back; no button may start a second change.</summary>
     public bool IsBusy
     {
@@ -92,7 +97,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     public bool IsTestReady => Capabilities.AudioCapture && IsSourceReady && SelectedDevice is not null;
 
     /// <summary>"Continue" on every step but the last, "Finish" on the last.</summary>
-    public string ContinueLabel => _text(IsTest ? "linux.onboarding.finish" : "linux.onboarding.continue");
+    public string ContinueLabel => _text(IsDone ? "linux.onboarding.finish" : "linux.onboarding.continue");
 
     /// <summary>Why the setup step could not move on, or null.</summary>
     public string? SourceError { get => _sourceError; private set { if (Set(ref _sourceError, value)) Notify(nameof(HasSourceError)); } }
@@ -136,6 +141,32 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         }
     }
 
+    // ---- the summary at the end -------------------------------------------------------------------
+
+    /// <summary>What turns speech into text now: the model, the account with its balance, or the company.</summary>
+    public string SourceSummary
+    {
+        get
+        {
+            var cloud = _text("onboarding.source.cloud.title");
+            return Setup.Choice switch
+            {
+                { Source: LinuxOnboardingSource.Cloud } => _backend.CloudCredits is { Length: > 0 } credits
+                    ? Format("onboarding.done.summary.cloud", cloud, credits) : cloud,
+                { Model: { } model } => Format("onboarding.done.summary.onDevice", model.Name),
+                { Provider: { } provider } => Format("onboarding.done.summary.provider", provider.Name),
+                _ => string.Empty,
+            };
+        }
+    }
+
+    public string MicrophoneSummary => SelectedDevice?.Name ?? _text("onboarding.done.mic.noneConnected");
+    /// <summary>The line about the tray is only true on a desktop that has one.</summary>
+    public bool HasTray => _hasTray?.Invoke() == true;
+
+    private string Format(string key, params object[] values) =>
+        string.Format(CultureInfo.CurrentCulture, _text(key), values);
+
     public void Show() { Step = LinuxOnboardingStep.Welcome; IsVisible = true; }
 
     public void Back()
@@ -152,7 +183,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         // The mode is written on the way out of the setup step, so everything after it, the hotkey
         // included, records with the source the user just set up.
         if (IsSetup && !await ApplySourceAsync()) return;
-        if (Step < LinuxOnboardingStep.Test)
+        if (Step < LinuxOnboardingStep.Done)
         {
             Step++;
             if (IsSetup) await Setup.RefreshInstalledModelsAsync();
@@ -275,8 +306,10 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     private void NotifyStep()
     {
         Notify(nameof(IsWelcome)); Notify(nameof(IsPermissions)); Notify(nameof(IsSource)); Notify(nameof(IsSetup));
-        Notify(nameof(IsMicrophone)); Notify(nameof(IsTest)); Notify(nameof(CanGoBack)); Notify(nameof(CanGoNext));
+        Notify(nameof(IsMicrophone)); Notify(nameof(IsTest)); Notify(nameof(IsDone)); Notify(nameof(CanGoBack)); Notify(nameof(CanGoNext));
         Notify(nameof(ContinueLabel));
+        // Every row names a choice made on an earlier step, so arriving here is when they are read.
+        Notify(nameof(SourceSummary)); Notify(nameof(MicrophoneSummary)); Notify(nameof(HasTray));
     }
 
     private void NotifyReadiness()

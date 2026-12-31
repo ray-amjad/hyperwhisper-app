@@ -240,13 +240,45 @@
             <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !Permissions.IsPasteReady}" Text="{ReflectionBinding [onboarding.tryIt.note], Source={StaticResource Localization}}"/>
             <TextBlock Classes="caption" TextWrapping="Wrap" Text="{ReflectionBinding [linux.onboarding.test.privacy], Source={StaticResource Localization}}"/>
           </StackPanel>
+
+          <StackPanel x:Name="OnboardingDoneStep" IsVisible="{Binding IsDone}" Spacing="12">
+            <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [onboarding.completion.title], Source={StaticResource Localization}}"/>
+            <TextBlock TextWrapping="Wrap" IsVisible="{Binding Permissions.IsShortcutReady}" Text="{ReflectionBinding [onboarding.done.detail], Source={StaticResource Localization}}"/>
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <TextBlock Classes="rowTitle" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.done.summary.transcription], Source={StaticResource Localization}}"/>
+                  <TextBlock Grid.Column="1" Classes="rowSubtitle" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SourceSummary}"/>
+                </Grid>
+                <Separator/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <TextBlock Classes="rowTitle" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.done.summary.microphone], Source={StaticResource Localization}}"/>
+                  <TextBlock Grid.Column="1" Classes="rowSubtitle" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding MicrophoneSummary}"/>
+                </Grid>
+                <Separator/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <TextBlock Classes="rowTitle" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.done.summary.textDelivery], Source={StaticResource Localization}}"/>
+                  <TextBlock Grid.Column="1" Classes="rowSubtitle" TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Permissions.DeliveryState}"/>
+                </Grid>
+                <Separator/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <TextBlock Classes="rowTitle" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.done.summary.shortcut], Source={StaticResource Localization}}"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <TextBlock Classes="rowSubtitle" VerticalAlignment="Center" IsVisible="{Binding !Permissions.IsShortcutReady}" Text="{Binding Permissions.ShortcutState}"/>
+                    <Border Classes="shortcutChip" IsVisible="{Binding Permissions.IsShortcutReady}"><TextBlock Text="{Binding Permissions.Shortcut}"/></Border>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <TextBlock TextWrapping="Wrap" IsVisible="{Binding HasTray}" Text="{ReflectionBinding [onboarding.done.menuBarNote], Source={StaticResource Localization}}"/>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
       <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
         <Button x:Name="OnboardingBack" Content="{ReflectionBinding [linux.onboarding.back], Source={StaticResource Localization}}"
                 Click="OnBackClick" IsEnabled="{Binding CanGoBack}"/>
         <Button x:Name="OnboardingSkip" Grid.Column="2" Content="{ReflectionBinding [linux.onboarding.skip], Source={StaticResource Localization}}"
-                Click="OnSkipClick" IsEnabled="{Binding CanSkip}"/>
+                Click="OnSkipClick" IsVisible="{Binding !IsDone}" IsEnabled="{Binding CanSkip}"/>
         <Button x:Name="OnboardingNext" Grid.Column="3" Classes="accent" Content="{Binding ContinueLabel}" Click="OnNextClick" IsEnabled="{Binding CanGoNext}"/>
       </Grid>
     </Grid>

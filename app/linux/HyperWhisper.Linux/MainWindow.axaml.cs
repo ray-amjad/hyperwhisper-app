@@ -942,7 +942,8 @@ public partial class MainWindow : Window
                     action => Dispatcher.UIThread.Post(action))
                 : null,
             // A step the user has left asks nothing, however long the recording is.
-            () => _ = _interaction.ConfirmCancelRecordingAsync());
+            () => _ = _interaction.ConfirmCancelRecordingAsync(),
+            () => _trayAvailable);
         _recordingSession.IsTrial = () => _onboarding?.IsTrialOpen == true;
         _recordingSession.TrialCompleted = result => Dispatcher.UIThread.Post(() => _onboarding?.CompleteTrial(result));
         // The list above is a snapshot, and it is normally taken before the first enumeration

@@ -242,6 +242,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("first-run setup walks its steps, applies the source once, and persists or undoes the decision", OnboardingFlowTests.StepsAndDecision),
     ("setup's permissions step names each fix, copies its command, and sees the fix when the user is back", OnboardingFlowTests.PermissionsCanBeFixed),
     ("setup's microphone step shows a live level for as long as it is open, and never beside a recording", OnboardingFlowTests.MeterFollowsTheStep),
+    ("setup ends with a summary of the source, the microphone and the tray", OnboardingFlowTests.SummaryNamesTheChoices),
     ("setup's trial shows its own text and nothing else's, and ends with its step", OnboardingFlowTests.TrialShowsItsText),
     ("setup's trial recording reaches setup and History, never an app or the clipboard", RecordingStatusAfterStopTests.TrialKeepsItsText),
     ("setup's test line names what blocks the test, and keeps a real result (#671, #924)", OnboardingFlowTests.TestLineFollowsTheGate),

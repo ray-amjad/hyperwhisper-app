@@ -39,6 +39,15 @@ static class OnboardingRenderTests
         probe.Expect("the mode runs on the company", $"{mode.CloudProvider} {mode.PostProcessingMode}", "meta 0");
         probe.Expect("the selected mode follows", probe.Shell.Modes.Selected?.CloudProvider, "meta");
 
+        await Next(LinuxOnboardingStep.Test);
+        probe.Expect("Record follows the gate", probe.Named<Button>("OnboardingRecord").IsEffectivelyEnabled, onboarding.IsTestReady);
+        await Next(LinuxOnboardingStep.Done);
+        probe.Expect("the summary names the source", onboarding.SourceSummary, "Meta · your own key");
+        probe.Expect("the summary is on screen", probe.Named<StackPanel>("OnboardingDoneStep").IsEffectivelyVisible, true);
+        probe.Expect("the summary has nothing to skip", probe.Named<Button>("OnboardingSkip").IsEffectivelyVisible, false);
+        Click("OnboardingBack");
+        await MainWindowProbeContext.Settle();
+
         Click("OnboardingSkip");
         await MainWindowProbeContext.Settle(700);
         mode = (await modes.ListAsync()).Single();
