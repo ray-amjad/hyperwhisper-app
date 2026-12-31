@@ -57,7 +57,7 @@ internal static class TranscriptionLabelChecks
             var captured = WindowsTranscriptionLabels.CaptureForHistory(mode);
             mode.ProviderType = "local";
             mode.Model = "parakeet-v3";
-            WindowsTranscriptionLabels.Stamp(row, captured);
+            WindowsTranscriptionLabels.Stamp(row, captured, "grok/grok-voice-transcribe-2.0");
             Assert(row.TranscriptionRoute == "hyperwhisperCloud", $"route column {row.TranscriptionRoute}");
             Assert(row.TranscriptionVendor == "xai", $"vendor column {row.TranscriptionVendor}");
             var back = TranscriptionLabels.ForHistory(row);
@@ -65,6 +65,17 @@ internal static class TranscriptionLabelChecks
 
             var legacy = new Transcript { TranscriptionProvider = "HyperWhisper Cloud" };
             Assert(TranscriptionLabels.ForHistory(legacy) is null, "a row saved before the model was stored must keep its old label");
+        });
+
+        run("model label: History names the model that answered, not the one that was asked for (#3388)", () =>
+        {
+            var mode = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "elevenLabs", CloudTranscriptionModel = "scribe_v2" };
+            var row = new Transcript { TranscriptionProvider = "HyperWhisper Cloud" };
+            WindowsTranscriptionLabels.Stamp(row, WindowsTranscriptionLabels.CaptureForHistory(mode), "deepgram/nova-3-general");
+            Assert(row.TranscriptionVendor == "deepgram" && row.TranscriptionModelId == "nova-3-general",
+                $"the row names {row.TranscriptionVendor}/{row.TranscriptionModelId}");
+            WindowsTranscriptionLabels.Stamp(row, WindowsTranscriptionLabels.CaptureForHistory(mode), "elevenlabs/scribe_v2");
+            Assert(row.TranscriptionModelId == "scribe_v2", $"a direct answer names {row.TranscriptionModelId}");
         });
     }
 

@@ -2850,7 +2850,7 @@ public partial class MainViewModel : ViewModelBase
 
             ApplyTranscriptionResult(transcript, result);
             // Option A: save the model with the row so History can draw logo + model + badge.
-            WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
+            WindowsTranscriptionLabels.Stamp(transcript, modelLabel, result.Diagnostics?.BackendSttProvider);
 
             // STEP 6: Smart paste FIRST, then persist to DB (paste is latency-critical)
             string spacedText = PrepareInsertText(recordingMode, result);

@@ -34,6 +34,8 @@ public sealed class CloudAccountViewModel : ViewModelBase
     private string? _storedAccountKey;
     private bool _isAccountKeyRevealed;
     private bool _isActivating;
+    /// <summary>Completes when the running operation ends. A confirmed deactivation waits on it.</summary>
+    private volatile TaskCompletionSource _operationEnded = NewOperationSignal();
 
     public CloudAccountViewModel(
         PortableCloudAccountService service,
@@ -392,9 +394,26 @@ public sealed class CloudAccountViewModel : ViewModelBase
         finally { IsLoadingCredits = false; NotifyBalance(); EndOperation(); }
     }
 
+    /// <summary>
+    /// Removes the key from this device. The user has confirmed it, so a running operation (the
+    /// credit fetch at launch can take up to its timeout) delays it and never drops it (#2931).
+    /// </summary>
     public async Task DeactivateAsync(CancellationToken cancellationToken = default)
     {
-        if (!TryBeginOperation()) return;
+        var waited = false;
+        while (!TryBeginOperation())
+        {
+            waited = true;
+            Status.Busy("Removing this device's account key…");
+            try { await _operationEnded.Task.WaitAsync(cancellationToken); }
+            catch (OperationCanceledException)
+            {
+                Status.Failure("account.cancelled", "Account removal was cancelled.");
+                return;
+            }
+        }
+        // The operation it waited for was the same removal, confirmed twice: its message stays.
+        if (waited && !HasAccount && StoredAccountKey is null) { EndOperation(); return; }
         Status.Busy("Removing this device's account key…");
         try
         {
@@ -444,6 +463,7 @@ public sealed class CloudAccountViewModel : ViewModelBase
     private bool TryBeginOperation()
     {
         if (Interlocked.CompareExchange(ref _operationRunning, 1, 0) != 0) return false;
+        _operationEnded = NewOperationSignal();
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
@@ -452,11 +472,16 @@ public sealed class CloudAccountViewModel : ViewModelBase
 
     private void EndOperation()
     {
+        var ended = _operationEnded;
         if (Interlocked.Exchange(ref _operationRunning, 0) == 0) return;
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
+        ended.TrySetResult();
     }
+
+    private static TaskCompletionSource NewOperationSignal() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private void NotifyLicenseState()
     {

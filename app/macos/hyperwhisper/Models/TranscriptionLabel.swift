@@ -197,6 +197,42 @@ struct TranscriptionLabel: Hashable, Sendable {
         )
     }
 
+    /// The label for the model that really answered (#3388). HyperWhisper Cloud
+    /// can answer with another provider than the mode asks for: a backup after
+    /// a failure (the reported name then ends in "(fallback from …)"), or a
+    /// sibling when a region cannot reach the chosen provider (no such note).
+    /// `reported` is its `X-STT-Provider` header, "deepgram/nova-3-general".
+    /// Returns self when the asked provider answered, when nothing was reported,
+    /// and for every route but HyperWhisper Cloud. The .NET twin is
+    /// `TranscriptionLabels.ForAnswer`.
+    func forAnswer(reported: String?) -> TranscriptionLabel {
+        guard route == .hyperwhisperCloud, let reported else { return self }
+        let note = reported.range(of: "(fallback from ")
+        let served = (note.map { String(reported[..<$0.lowerBound]) } ?? reported)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = served.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        guard let provider = parts.first, !provider.isEmpty else { return self }
+        let servedModel = parts.count > 1 ? parts[1] : ""
+
+        let catalog = CloudSTTCatalog.shared
+        let key = Self.providerKey(provider)
+        let candidates = catalog.providers.filter { Self.providerKey($0.sttProvider ?? "") == key }
+        let entry = candidates.first { catalog.model(forEntryId: $0.id, modelId: servedModel) != nil }
+            ?? candidates.first
+        // Without the note only a different company counts: the header may spell
+        // the same provider's model in another way than the catalog does.
+        if note == nil, entry == nil || entry?.vendor.lowercased() == vendorKey.lowercased() { return self }
+        let answeredBy = entry.map { Self.vendorDisplayName(of: $0) } ?? provider
+        let name = entry.flatMap { catalog.model(forEntryId: $0.id, modelId: servedModel)?.displayName } ?? ""
+        return TranscriptionLabel(
+            route: .hyperwhisperCloud,
+            vendorKey: entry?.vendor ?? provider,
+            vendorName: answeredBy,
+            modelId: servedModel,
+            modelName: !name.isEmpty ? name : (servedModel.isEmpty ? answeredBy : servedModel)
+        )
+    }
+
     /// An on-device model. The vendor follows the model family.
     static func forLocalModel(_ modelId: String, displayName: String? = nil) -> TranscriptionLabel {
         let vendor = localVendor(forModelId: modelId)

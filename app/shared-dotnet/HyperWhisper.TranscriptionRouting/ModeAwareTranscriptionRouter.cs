@@ -1,4 +1,5 @@
 using HyperWhisper.Data.Entities;
+using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.SharedCore;
 
@@ -94,8 +95,11 @@ public sealed class ModeAwareTranscriptionRouter :
                 : $"{attribution} · {result.Transcript.RawProvider}";
             return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw) with
             {
-                // HyperWhisper Cloud's own X-STT-Provider wording (transcribe-completion.ts).
-                ServedByFallback = result.Transcript.RawProvider?.Contains("(fallback from ", StringComparison.Ordinal) == true,
+                // The provider text then names the one that answered, with or without a
+                // "(fallback from …)" note (#3388).
+                ServedByFallback = provider == CloudTranscriptionProvider.HyperWhisperCloud
+                    && TranscriptionLabels.ForMode(mode) is { } asked
+                    && TranscriptionLabels.ForAnswer(asked, result.Transcript.RawProvider) != asked,
             };
         }
 

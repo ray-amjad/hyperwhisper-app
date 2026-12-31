@@ -3285,7 +3285,9 @@ public partial class MainWindow : Window
             L("settings.license.deactivate.confirm.title"),
             L("settings.license.deactivate.confirm.message"));
         if (!confirmed) return;
-        if (account.DeactivateCommand.CanExecute(null)) account.DeactivateCommand.Execute(null);
+        // Not through DeactivateCommand: it is off while an operation runs, and the confirmed
+        // removal was dropped without a word (#2931). This waits its turn.
+        await account.DeactivateAsync();
     }
 
     /// <summary>

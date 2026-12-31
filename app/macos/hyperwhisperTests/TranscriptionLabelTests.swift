@@ -262,6 +262,28 @@ struct TranscriptionLabelTests {
         #expect(pipeline.historyLabel(for: mode, providerName: "HyperWhisper Cloud").route == .hyperwhisperCloud)
     }
 
+    @Test("History names the model that answered, not the one that was asked for (#3388)")
+    func labelFollowsTheProviderThatAnswered() {
+        let asked = TranscriptionLabel.forCloud(
+            cloudProvider: "hyperwhisper", cloudAccuracyTier: "elevenLabs", cloudTranscriptionModel: "scribe_v2"
+        )
+        #expect(asked.vendorKey == "elevenlabs")
+        for reported in ["deepgram/nova-3-general", "deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)"] {
+            let answered = asked.forAnswer(reported: reported)
+            #expect(answered.route == .hyperwhisperCloud)
+            #expect(answered.vendorKey == "deepgram", "\(reported)")
+            #expect(answered.modelId == "nova-3-general")
+            #expect(answered.modelName.hasPrefix("Nova"), "\(answered.modelName)")
+        }
+        for same in [nil, "", "elevenlabs/scribe_v2", "elevenlabs/scribe_v2_other", "someone-new/model"] as [String?] {
+            #expect(asked.forAnswer(reported: same) == asked, "\(same ?? "nil")")
+        }
+        let ownKey = TranscriptionLabel.forCloud(
+            cloudProvider: "elevenlabs", cloudAccuracyTier: nil, cloudTranscriptionModel: "scribe_v2"
+        )
+        #expect(ownKey.forAnswer(reported: "deepgram/nova-3-general") == ownKey)
+    }
+
     /// Codex on 385ea04b: a V2 -> V3 mode switch during a transcription defers
     /// preparation, so `modelReadyState` still says "Parakeet V2" while the
     /// mode says V3. `ModelStatusBar` takes the mode's catalog name, logo and

@@ -300,7 +300,7 @@ extension SentryService {
         event.extra = sanitized
 
         // CREDENTIALS IN A FAILED REQUEST
-        // `failedRequestTargets` makes the SDK report every remote 5xx with
+        // `failedRequestTargets` makes the SDK report our servers' 5xx with
         // the request attached: its URL, query, fragment and headers, which
         // can hold the Account Key or the user's own provider key. Every
         // decision is `SentryRedaction`'s, which the unit tests run.

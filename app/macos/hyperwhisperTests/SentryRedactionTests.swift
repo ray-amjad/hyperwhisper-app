@@ -240,4 +240,23 @@ struct SentryRedactionTests {
             #expect(!SentryRedaction.isSensitiveName(name), "\(name)")
         }
     }
+
+    /// #3105: the pattern was a `String`, which the SDK reads as a substring, so
+    /// no failed request was ever reported.
+    @Test func onlyOurOwnServersAreWatchedForFailures() {
+        func watched(_ url: String) -> Bool {
+            SentryRedaction.failedRequestTargets.contains {
+                $0.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)) != nil
+            }
+        }
+        for url in ["https://transcribe-prod-v2.hyperwhisper.com/transcribe?mode=x",
+                    "https://www.hyperwhisper.com/api/license/validate", "https://hyperwhisper.com"] {
+            #expect(watched(url), "\(url)")
+        }
+        for url in ["http://127.0.0.1:8080/health", "http://localhost:11434/v1", "http://[::1]:9/health",
+                    "https://api.openai.com/v1/audio", "https://my-server.example/v1?next=https://hyperwhisper.com/",
+                    "https://hyperwhisper.com.example.net/", "https://nothyperwhisper.com/"] {
+            #expect(!watched(url), "\(url)")
+        }
+    }
 }

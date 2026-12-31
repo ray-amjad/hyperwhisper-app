@@ -6,8 +6,8 @@
 //  network request: the HTTPClientError event's `request`, the `http.client`
 //  span's data and description, and the http breadcrumb's data.
 //
-//  Why this exists: `failedRequestTargets` makes the SDK report every 5xx from
-//  a remote host, and the request it attaches can carry the user's Account Key
+//  Why this exists: `failedRequestTargets` makes the SDK report a 5xx from
+//  our own servers, and the request it attaches can carry the user's Account Key
 //  and their own provider API keys — in `Authorization`, in an `x-api-key` /
 //  `xi-api-key` / `x-goog-api-key` style header, or in the query (Gemini's
 //  `?key=`). The SDK's own header filter only knows a fixed list of names.
@@ -25,6 +25,19 @@ import Foundation
 enum SentryRedaction {
 
     static let redacted = "[redacted]"
+
+    // MARK: - Which servers are watched
+
+    /// The servers whose 5xx answers the SDK reports: HyperWhisper's own, and
+    /// nothing else. A user's own endpoint or provider is not ours to report on,
+    /// and the local llama.cpp runtime answers 503 while it warms up
+    /// (HYPERWHISPER-EW). An `NSRegularExpression` on purpose: the SDK reads a
+    /// plain `String` target as a substring, so a pattern in one matches no URL
+    /// and nothing was ever reported (#3105).
+    static let failedRequestTargets: [NSRegularExpression] = [
+        // swiftlint:disable:next force_try
+        try! NSRegularExpression(pattern: #"^https://([a-z0-9-]+\.)*hyperwhisper\.com(:[0-9]+)?([/?#]|$)"#, options: [.caseInsensitive])
+    ]
 
     // MARK: - Names
 
