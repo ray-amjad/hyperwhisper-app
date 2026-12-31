@@ -22747,7 +22747,12 @@ internal static class Program
                 EnsureSmokeApplication();
                 var page = new HyperWhisper.Views.Pages.HistoryPage();
                 var menu = page.TranscriptList.ContextMenu;
-                var row = new TranscriptViewModel(new Transcript { Status = TranscriptStatus.Failed }) { IsRetrying = true };
+                // Retry With... needs the recording. Any file that is there will do.
+                var row = new TranscriptViewModel(new Transcript
+                {
+                    Status = TranscriptStatus.Failed,
+                    AudioFilePath = typeof(Program).Assembly.Location,
+                }) { IsRetrying = true };
                 menu.DataContext = new { SelectedTranscript = row };
                 var items = menu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
                 var retry = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("common.retry")));

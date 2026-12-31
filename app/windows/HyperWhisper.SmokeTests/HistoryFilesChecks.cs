@@ -136,7 +136,9 @@ internal static class HistoryFilesChecks
         run("player: a file that was loaded can be deleted after Unload", () => WithRow(row =>
         {
             using var player = new AudioPlaybackService();
-            Assert(player.Load(row.AudioFilePath!), "the test file did not load");
+            // A build machine without a sound card cannot load it, and must let go of it all the same.
+            Assert(player.Load(row.AudioFilePath!) || NAudio.Wave.WaveInterop.waveOutGetNumDevs() == 0,
+                "the test file did not load");
             player.Unload();
             Assert(!player.IsLoaded, "the file is still loaded");
             File.Delete(row.AudioFilePath!);
