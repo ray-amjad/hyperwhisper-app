@@ -643,9 +643,15 @@ fn vector_groups_are_populated() {
     //
     // 139 → 141: Ray moved `gemini-2.5-flash` onto 3.8 Flash too (#3009): one
     // provider-scoped row and one chain-arm row. No row was removed.
+    //
+    // 141 → 150: Ray's 2026-12-15 model review (agreed 2026-12-17) retired the
+    // OpenAI gpt-4o-* / whisper-1 rows, the older Gemini voice rows and Gemini
+    // 3.5 Transcribe. Seven provider-scoped rows and two chain-arm rows. No row
+    // was removed; `gemini-3.1-flash-lite-preview` now expects 3.5 Flash Lite
+    // and `gpt-4o-mini-transcribe` expects gpt-transcribe, the new chain ends.
     assert_eq!(
         rows("modeNormalization").len(),
-        141,
+        150,
         "the frozen modeNormalization row count changed; a row may only be ADDED, and the \
          count here must be updated deliberately when one is"
     );

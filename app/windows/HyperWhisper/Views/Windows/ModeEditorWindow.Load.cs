@@ -199,7 +199,7 @@ public partial class ModeEditorWindow
                     CloudAccuracyPanel.Visibility = Visibility.Collapsed;
                 }
                 // Select the saved cloud model (resolve legacy provider-specific IDs)
-                var rawCloudModelId = mode.CloudTranscriptionModel ?? CloudTranscriptionModels.GetModelsForProvider(cloudProvider).FirstOrDefault()?.Id ?? "whisper-1";
+                var rawCloudModelId = mode.CloudTranscriptionModel ?? CloudTranscriptionModels.GetModelsForProvider(cloudProvider).FirstOrDefault()?.Id ?? "gpt-transcribe";
                 var cloudModelId = CloudTranscriptionModels.ResolveModelAlias(rawCloudModelId, cloudProvider);
                 LoadCloudModels(cloudProvider, cloudModelId);
 

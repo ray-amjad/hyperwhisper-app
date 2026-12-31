@@ -47,7 +47,7 @@ public partial class HyperWhisperCloudService
     ///
     /// An empty/null stored model — OR a stale value that does not belong to this
     /// tier (the field is shared with the BYOK path, so a mode can carry e.g.
-    /// "whisper-1") — means "use the catalog default for this tier". Validating
+    /// "nova-3-general" under the Gemini tier) — means "use the catalog default for this tier". Validating
     /// the id keeps the header consistent with the picker and avoids a backend
     /// 400 on a mismatched model. Falls back to empty (backend default) when the
     /// catalog has no models for the tier.
@@ -70,11 +70,19 @@ public partial class HyperWhisperCloudService
         if (tierStorageId == "assemblyAI" && cloudTranscriptionModel == "dictation-medical")
             throw new TranscriptionException(TranscriptionErrorCode.InvalidRequest, "AssemblyAI Dictation does not support Medical Mode.", "AssemblyAI");
         var catalog = Services.AppClassification.CloudSttCatalog.Shared;
-        var modelBelongsToTier = !string.IsNullOrEmpty(cloudTranscriptionModel)
-            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(cloudTranscriptionModel)
-            && catalog.GetModel(tierStorageId, cloudTranscriptionModel) != null;
+        // A retired id resolves to its successor BEFORE the membership check, so a
+        // mode saved on gemini-2.5-flash-lite sends gemini-3.5-flash-lite (same
+        // tier) rather than falling to the tier default (Ray's model review,
+        // 2026-12-15). Provider null chains every core alias table: the tier, not
+        // a BYOK provider, owns this id.
+        var model = string.IsNullOrEmpty(cloudTranscriptionModel)
+            ? cloudTranscriptionModel
+            : CloudTranscriptionModels.ResolveModelAlias(cloudTranscriptionModel, null);
+        var modelBelongsToTier = !string.IsNullOrEmpty(model)
+            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(model)
+            && catalog.GetModel(tierStorageId, model) != null;
         return modelBelongsToTier
-            ? cloudTranscriptionModel!
+            ? model!
             : (catalog.DefaultModelIdForId(tierStorageId) ?? "");
     }
 

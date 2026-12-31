@@ -15,6 +15,7 @@
     <Content Include="../../../shared-models/models-catalog.json" Link="Catalogs/models-catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../shared-app-classification/cloud-stt-catalog.json" Link="Catalogs/cloud-stt-catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../shared-app-classification/cloud-pp-catalog.json" Link="Catalogs/cloud-pp-catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../shared-conformance/live-only-models.json" Link="Catalogs/live-only-models.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../shared-core-rs/target/x86_64-unknown-linux-gnu/release/libhyperwhisper_core.so"
              Condition="Exists('../../../shared-core-rs/target/x86_64-unknown-linux-gnu/release/libhyperwhisper_core.so')">
       <Link>libhyperwhisper_core.so</Link>

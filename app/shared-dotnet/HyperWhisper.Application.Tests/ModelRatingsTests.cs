@@ -15,6 +15,10 @@ static class ModelRatingsTests
     {
         "gemini-3.5-transcribe-live", // Linux live row; no measurement
         "open-mistral-nemo",          // BYOK text row; no measurement
+        // Voice rows added 2026-12-15 (Ray's model review). Unmeasured: they take the
+        // (3, 3) default, never a predecessor's bars.
+        "gemini-3.5-flash-lite",
+        "gemini-transcribe-1",
     };
 
     // Rows only the Linux head draws, so only the shared table carries them.

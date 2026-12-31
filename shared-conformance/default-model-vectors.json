@@ -34,8 +34,8 @@
     {
       "catalogEntryId": "geminiTranscribe",
       "providerIdentifier": "geminiTranscribe",
-      "defaultModelId": "gemini-3.5-transcribe",
-      "creditsPerMinute": 5.5,
+      "defaultModelId": "gemini-transcribe-1",
+      "creditsPerMinute": 3.3,
       "byokRequestBuilder": true
     },
     {
@@ -77,7 +77,7 @@
       "catalogEntryId": "gemini",
       "providerIdentifier": "gemini",
       "defaultModelId": "gemini-3.8-flash",
-      "creditsPerMinute": 3.0,
+      "creditsPerMinute": 6.0,
       "byokRequestBuilder": true
     },
     {

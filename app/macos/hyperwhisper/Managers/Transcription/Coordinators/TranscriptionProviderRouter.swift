@@ -409,7 +409,7 @@ class TranscriptionProviderRouter {
     ///
     /// - Parameters:
     ///   - engine: Engine identifier (see above).
-    ///   - model: Engine-specific model id (e.g. "large-v3", "gpt-4o-transcribe").
+    ///   - model: Engine-specific model id (e.g. "large-v3", "gpt-transcribe").
     ///     For Apple Speech and Qwen3 ASR the model arg is ignored — those
     ///     engines have a single model.
     ///   - language: BCP-47 language code, or "auto"/nil for auto-detect.

@@ -206,7 +206,7 @@ describe('completeTranscription billing', () => {
     // comes back. Skipping the deduction here would make silent audio a free
     // channel to a paid upstream.
     const response = await complete({
-      preparation: { provider: 'gemini-transcribe', model: 'gemini-3.5-transcribe' },
+      preparation: { provider: 'gemini-transcribe', model: 'gemini-transcribe-1' },
       result: transcript({
         text: '',
         language: undefined,
@@ -214,14 +214,14 @@ describe('completeTranscription billing', () => {
         costUsd: 0.0004,
         source: 'no_speech',
       }),
-      usedModel: 'gemini-3.5-transcribe',
+      usedModel: 'gemini-transcribe-1',
       servedBy: 'gemini-transcribe',
     });
 
     expect(billingPosts).toHaveLength(1);
     expect(billingPosts[0].amount).toBe(0.4);
     expect(billingPosts[0].metadata.transcription_cost_usd).toBe(0.0004);
-    expect(billingPosts[0].metadata.stt_provider).toBe('gemini-transcribe/gemini-3.5-transcribe');
+    expect(billingPosts[0].metadata.stt_provider).toBe('gemini-transcribe/gemini-transcribe-1');
     expect(response.headers.get('X-Credits-Used')).toBe('0.4');
     expect((await response.json()).no_speech_detected).toBe(true);
   });

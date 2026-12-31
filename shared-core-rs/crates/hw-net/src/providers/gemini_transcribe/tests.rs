@@ -1,4 +1,4 @@
-//! Tests for the Gemini 3.5 Transcribe pre-recorded request builder and
+//! Tests for the Gemini Transcribe pre-recorded request builder and
 //! the TRAP 2 exclusion rule.
 
 use super::*;
@@ -314,5 +314,35 @@ fn no_built_body_ever_pairs_vocabulary_with_diarization_or_timestamps() {
                 check(&frame["setup"]["input_audio_transcription"], "live setup");
             }
         }
+    }
+}
+
+#[test]
+fn default_model_is_gemini_transcribe_1() {
+    // Asserted against the literal: Ray's 2026-12-15 review made Google's
+    // drop-in upgrade the default (catalog isDefault).
+    assert_eq!(default_model(), "gemini-transcribe-1");
+    let mut p = params();
+    p.model = String::new();
+    let json = body_json(&build_transcribe_request(&p).unwrap());
+    assert_eq!(json["model"], "gemini-transcribe-1");
+}
+
+#[test]
+fn retired_gemini_3_5_transcribe_is_sent_as_transcribe_1() {
+    // Same request schema (aistudio.google.com/docs/models/gemini-transcribe-1),
+    // so only the model string changes; a saved 3.5 mode keeps working.
+    for model in ["gemini-3.5-transcribe", " Gemini-3.5-Transcribe "] {
+        let mut p = params();
+        p.model = model.to_string();
+        p.vocabulary = vec!["HyperWhisper".to_string()];
+        let req = build_transcribe_request(&p).unwrap();
+        assert!(req.url.ends_with("/v1beta/interactions"), "{}", req.url);
+        let json = body_json(&req);
+        assert_eq!(json["model"], "gemini-transcribe-1", "{model}");
+        assert_eq!(
+            json["generation_config"]["transcription_config"]["custom_vocabulary"][0],
+            "HyperWhisper"
+        );
     }
 }

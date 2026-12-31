@@ -30,7 +30,7 @@ public static class LibraryModelSearch
 
     /// <summary>
     /// The model id the Local API and the docs show (<c>base.en</c>,
-    /// <c>gpt-4o-transcribe</c>), read from the row's payload rather than from
+    /// <c>gpt-transcribe</c>), read from the row's payload rather than from
     /// <see cref="LibraryModel.Id"/>, whose <c>cloud-tx-</c>/<c>pp-</c>/<c>whisper-</c>
     /// prefix would make words like "cloud" or "pp" match every row of a kind.
     /// </summary>

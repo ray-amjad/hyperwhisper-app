@@ -97,7 +97,7 @@ extension PersistenceController {
     /// and several BYOK providers store an empty `cloudTranscriptionModel` (Grok's
     /// single model is catalogued under the id `""`). Without the guard, such a
     /// row matches on the stale tier, trips the `storedModel.isEmpty` branch and
-    /// has Google's `gemini-3.5-transcribe` stamped onto it — which the next
+    /// has the Gemini Transcribe tier default (`gemini-transcribe-1`) stamped onto it — which the next
     /// dictation then POSTs to xAI.
     ///
     /// A nil/empty provider counts as HyperWhisper Cloud: the shared core's

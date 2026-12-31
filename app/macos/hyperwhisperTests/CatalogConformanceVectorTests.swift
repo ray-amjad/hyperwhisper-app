@@ -377,9 +377,11 @@ struct CatalogConformanceVectorTests {
         let vectors = try Self.vectors().pickerLanguageCodes
         let all = Set(LanguageData.allLanguages.map(\.code))
 
-        // The issue's two models: no STTCapabilities row, and every language before.
+        // The issue's model: no STTCapabilities row, and every language before.
+        // (Its sibling, gpt-4o-mini-transcribe-2025-12-15, left the lineup in
+        // Ray's 2026-12-15 model review.)
         let openai = try #require(vectors.first { $0.id == "openaiWhisper" }?.codes)
-        for modelId in ["gpt-transcribe", "gpt-4o-mini-transcribe-2025-12-15"] {
+        for modelId in ["gpt-transcribe"] {
             #expect(STTCapabilities.languages(providerId: "openai", modelId: modelId).isEmpty)
             #expect(
                 ModeEditorView.languageFilterCatalogEntryId(cloudProvider: .openai, cloudTier: .fromStorageValue(nil), modelId: modelId)

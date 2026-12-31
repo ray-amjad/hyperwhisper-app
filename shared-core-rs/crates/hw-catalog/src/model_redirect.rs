@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn live_only_is_trimmed_and_case_insensitive() {
         assert!(is_live_only_model(Some("  GEMINI-3.5-TRANSCRIBE-LIVE  ")));
-        for id in [None, Some(""), Some("   "), Some("gemini-3.5-transcribe")] {
+        for id in [None, Some(""), Some("   "), Some("gemini-transcribe-1")] {
             assert!(!is_live_only_model(id), "{id:?}");
         }
     }

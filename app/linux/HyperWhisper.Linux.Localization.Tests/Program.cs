@@ -115,7 +115,7 @@ static void FormatArgumentsAreValidated()
 static void IdentifiersRemainOpaque()
 {
     Equal("openai", AvaloniaLocalizationBridge.ProviderIdentifier("openai"), "provider");
-    Equal("whisper-1", AvaloniaLocalizationBridge.ModelIdentifier("whisper-1"), "model");
+    Equal("gpt-transcribe", AvaloniaLocalizationBridge.ModelIdentifier("gpt-transcribe"), "model");
     Throws<ArgumentException>(() => AvaloniaLocalizationBridge.ProviderIdentifier(" "));
 }
 

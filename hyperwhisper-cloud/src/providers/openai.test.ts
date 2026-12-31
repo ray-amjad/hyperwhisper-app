@@ -70,19 +70,15 @@ describe('transcribeWithOpenAI — gates that run before any upstream call', () 
 });
 
 describe('transcribeWithOpenAI — multipart request shape', () => {
-  test('sends verbose_json only for whisper-1; gpt-4o models get json', async () => {
-    const whisper = captureMultipartRequest({ text: 'hi', duration: 3 });
-    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'whisper-1' });
-    expect(whisper.form?.get('response_format')).toBe('verbose_json');
-    expect(whisper.form?.get('model')).toBe('whisper-1');
-
-    const gpt4o = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 10, output_tokens: 5 } });
-    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' });
-    expect(gpt4o.form?.get('response_format')).toBe('json');
+  test('always asks for response_format=json (verbose_json was whisper-1 only, now retired)', async () => {
+    const captured = captureMultipartRequest({ text: 'hi', duration: 3 });
+    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-transcribe' });
+    expect(captured.form?.get('response_format')).toBe('json');
+    expect(captured.form?.get('model')).toBe('gpt-transcribe');
   });
 
   test('defaults to the registry default (gpt-transcribe) when the context names no model', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 10 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav');
     expect(captured.form?.get('model')).toBe('gpt-transcribe');
@@ -90,34 +86,37 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
   });
 
   test('strips a BCP-47 region subtag to the bare ISO-639-1 code', async () => {
-    const captured = captureMultipartRequest({ text: 'olá', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'olá', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav', 'pt-BR');
     expect(captured.form?.get('language')).toBe('pt');
   });
 
   test('omits the language field for "auto" and for an unset language', async () => {
-    const auto = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const auto = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     await transcribeWithOpenAI(audio(), 'audio/wav', 'AUTO');
     expect(auto.form?.has('language')).toBe(false);
 
-    const unset = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const unset = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     await transcribeWithOpenAI(audio(), 'audio/wav');
     expect(unset.form?.has('language')).toBe(false);
   });
 
-  test('forwards an initial prompt as `prompt`, and omits the field without one', async () => {
-    const withPrompt = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
-    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, 'HyperWhisper, Drizzle', { model: 'gpt-4o-transcribe' });
+  test('a model without keyword support gets the vocabulary as `prompt`, and no field without one', async () => {
+    // No registered row takes this path any more (gpt-transcribe uses keywords[],
+    // gpt-live-transcribe is refused), so pin it with an unregistered id.
+    const withPrompt = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
+    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, 'HyperWhisper, Drizzle', { model: 'gpt-future-transcribe' });
     expect(withPrompt.form?.get('prompt')).toBe('HyperWhisper, Drizzle');
+    expect(withPrompt.form?.has('keywords[]')).toBe(false);
 
-    const without = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
-    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' });
+    const without = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
+    await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-future-transcribe' });
     expect(without.form?.has('prompt')).toBe(false);
   });
 
   test('sends the vocabulary as keywords[] on gpt-transcribe, not as prompt', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav', undefined, 'HyperWhisper, Drizzle', {
       model: 'gpt-transcribe',
@@ -127,7 +126,7 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
   });
 
   test('de-duplicates keywords, strips angle brackets, and caps the list at 100', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     const terms = ['<b>Bold', 'Kept', 'kept', ...Array.from({ length: 120 }, (_, i) => `term${i}`)];
 
     await transcribeWithOpenAI(audio(), 'audio/wav', undefined, terms.join(', '), {
@@ -140,7 +139,7 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
   });
 
   test('truncates a keyword longer than 80 characters, like the canonical sanitizer', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     const longSentence = 'a'.repeat(90);
 
     await transcribeWithOpenAI(audio(), 'audio/wav', undefined, `${longSentence}, Kept`, {
@@ -150,7 +149,7 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
   });
 
   test('keeps a leading dash or asterisk that is part of the term', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav', undefined, '-Xmx, *args, - bulleted', {
       model: 'gpt-transcribe',
@@ -159,7 +158,7 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
   });
 
   test('collapses whitespace runs inside a keyword', async () => {
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav', undefined, 'Hyper   Whisper', {
       model: 'gpt-transcribe',
@@ -167,28 +166,19 @@ describe('transcribeWithOpenAI — multipart request shape', () => {
     expect(captured.form?.getAll('keywords[]')).toEqual(['Hyper Whisper']);
   });
 
-  test('keeps the prompt path for whisper-1 and the gpt-4o models', async () => {
-    for (const model of ['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15']) {
-      const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
-      await transcribeWithOpenAI(audio(), 'audio/wav', undefined, 'HyperWhisper', { model });
-      expect(captured.form?.get('prompt')).toBe('HyperWhisper');
-      expect(captured.form?.has('keywords[]')).toBe(false);
-    }
-  });
-
   test('names the file part from the content type, falling back to .wav', async () => {
-    const mp3 = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const mp3 = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     await transcribeWithOpenAI(audio(), 'audio/mpeg');
     expect((mp3.form?.get('file') as File).name).toBe('audio.mp3');
 
-    const unknown = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const unknown = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
     await transcribeWithOpenAI(audio(), 'application/octet-stream');
     expect((unknown.form?.get('file') as File).name).toBe('audio.wav');
   });
 
   test('sends the API key as a bearer token', async () => {
     process.env.OPENAI_API_KEY = 'sk-unit-test';
-    const captured = captureMultipartRequest({ text: 'hi', usage: { input_tokens: 1 } });
+    const captured = captureMultipartRequest({ text: 'hi', usage: { type: 'duration', seconds: 1 } });
 
     await transcribeWithOpenAI(audio(), 'audio/wav');
     expect((captured.headers as Record<string, string>).Authorization).toBe('Bearer sk-unit-test');
@@ -250,38 +240,21 @@ describe('transcribeWithOpenAI — HTTP error classification', () => {
 });
 
 describe('transcribeWithOpenAI — transcript, duration and billing', () => {
-  test('returns the transcript, language and duration whisper-1 reports', async () => {
+  test('returns the transcript, language and the duration OpenAI reports', async () => {
     captureMultipartRequest({ text: 'hello world', language: 'english', duration: 12.5 });
 
-    const result = await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'whisper-1' });
+    const result = await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-transcribe' });
     expect(result.text).toBe('hello world');
     expect(result.language).toBe('english');
     expect(result.durationSeconds).toBe(12.5);
     expect(result.source).toBe('openai');
-    expect(result.costUsd).toBeGreaterThan(0);
-  });
-
-  test('whisper-1 falls back to usage.seconds when the body omits duration', async () => {
-    captureMultipartRequest({ text: 'hello', usage: { type: 'duration', seconds: 30 } });
-
-    const result = await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'whisper-1' });
-    expect(result.durationSeconds).toBe(30);
-  });
-
-  test('whisper-1 fails closed: a transcript with no usable duration bills a byte estimate, never $0', async () => {
-    captureMultipartRequest({ text: 'hello', duration: 0 });
-
-    const result = await transcribeWithOpenAI(
-      audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'whisper-1' },
-    );
-    expect(result.durationSeconds).toBeCloseTo(120, 6);
-    expect(result.costUsd).toBeGreaterThan(0);
+    expect(result.costUsd).toBeCloseTo(12.5 / 60 * 0.0045, 5);
   });
 
   test('gpt-transcribe bills on the seconds OpenAI reports, not the byte estimate (#797)', async () => {
     // A 60 s 16 kHz mono WAV is 1.92 MB, which the 64 kbps byte estimate reads
-    // as 240 s. whisper-1 and gpt-4o-transcribe now alias to gpt-transcribe, so
-    // billing it on the estimate would have tripled their bill.
+    // as 240 s. Every retired OpenAI id aliases to gpt-transcribe, so billing
+    // it on the estimate would quadruple their bill.
     const wav60s = 44 + 60 * 32_000;
     captureMultipartRequest({ text: 'hello', usage: { type: 'duration', seconds: 60 } });
     const result = await transcribeWithOpenAI(
@@ -289,12 +262,6 @@ describe('transcribeWithOpenAI — transcript, duration and billing', () => {
     );
     expect(result.durationSeconds).toBe(60);
     expect(result.costUsd).toBeCloseTo(0.0045, 6);
-
-    captureMultipartRequest({ text: 'hello', duration: 60 });
-    const whisper = await transcribeWithOpenAI(
-      audio(wav60s), 'audio/wav', undefined, undefined, { model: 'whisper-1' },
-    );
-    expect(result.costUsd).toBeLessThan(whisper.costUsd);
   });
 
   test('gpt-transcribe fails closed to the byte estimate when OpenAI reports no seconds', async () => {
@@ -303,30 +270,24 @@ describe('transcribeWithOpenAI — transcript, duration and billing', () => {
       audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'gpt-transcribe' },
     );
     expect(result.durationSeconds).toBeCloseTo(120, 6);
+    expect(result.costUsd).toBeCloseTo(2 * 0.0045, 6);
+  });
+
+  test('a transcript with no usage block at all bills the byte estimate, never $0', async () => {
+    captureMultipartRequest({ text: 'hello' });
+    const result = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav');
+    expect(result.durationSeconds).toBeCloseTo(120, 6);
     expect(result.costUsd).toBeGreaterThan(0);
   });
 
-  test('gpt-4o ignores any echoed duration and estimates seconds from the payload size', async () => {
-    captureMultipartRequest({ text: 'hello', duration: 999, usage: { input_tokens: 100, output_tokens: 20 } });
-
-    const result = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' });
-    expect(result.durationSeconds).toBeCloseTo(120, 6);
-  });
-
-  test('gpt-4o bills on tokens — mini is cheaper than the full model for identical usage', async () => {
-    const usage = { input_tokens: 100_000, output_tokens: 20_000 };
-
-    captureMultipartRequest({ text: 'hello', usage });
-    const full = await transcribeWithOpenAI(audio(), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' });
-
-    captureMultipartRequest({ text: 'hello', usage });
-    const mini = await transcribeWithOpenAI(
-      audio(), 'audio/wav', undefined, undefined, { model: 'gpt-4o-mini-transcribe' },
+  test('an id with no registry row bills at the dearest OpenAI rate, never cheaper', async () => {
+    // The route aliases every retired id first; a raw unknown id reaching the
+    // adapter fails closed to gpt-live-transcribe's $0.017/min.
+    captureMultipartRequest({ text: 'hello', usage: { type: 'duration', seconds: 60 } });
+    const result = await transcribeWithOpenAI(
+      audio(), 'audio/wav', undefined, undefined, { model: 'gpt-future-transcribe' },
     );
-
-    expect(full.costUsd).toBeGreaterThan(0);
-    expect(mini.costUsd).toBeGreaterThan(0);
-    expect(mini.costUsd).toBeLessThan(full.costUsd);
+    expect(result.costUsd).toBeCloseTo(0.017, 6);
   });
 
   test('a per-minute model: an empty or whitespace-only transcript returns no_speech at zero duration and zero cost', async () => {
@@ -343,43 +304,12 @@ describe('transcribeWithOpenAI — transcript, duration and billing', () => {
     }
   });
 
-  test('whisper-1 no_speech stays free too: a per-minute model keeps the goodwill $0', async () => {
-    captureMultipartRequest({ text: '', language: 'en', duration: 42 });
-    const result = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'whisper-1' });
-    expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBe(0);
-  });
-
-  // Issue #2634: OpenAI bills a token-billed model's input tokens whether or not
-  // a word comes back, so a no_speech result charges them, never $0.
-  test('a token-billed gpt-4o*-transcribe no_speech bills the tokens OpenAI reported', async () => {
-    for (const model of ['gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15']) {
-      const usage = { input_tokens: 600_000, output_tokens: 0 };
-      captureMultipartRequest({ text: '', language: 'en', usage });
-      const silent = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model });
-      captureMultipartRequest({ text: 'hello', language: 'en', usage });
-      const spoken = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model });
-      expect(silent.source).toBe('no_speech');
-      expect(silent.text).toBe('');
-      expect(silent.costUsd).toBeGreaterThan(0);
-      expect(silent.costUsd).toBe(spoken.costUsd);
-    }
-  });
-
-  test('a token-billed no_speech with no usage block falls back to the byte-estimate floor, never $0', async () => {
-    captureMultipartRequest({ text: '  ', language: 'en' });
-    const result = await transcribeWithOpenAI(audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' });
-    expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBeGreaterThan(0);
-    expect(result.durationSeconds).toBeCloseTo(120, 6);
-  });
-
-  test('the no_speech log event never records the gpt-4o byte estimate as the upstream duration', async () => {
-    // gpt-4o returns no `duration`, so this adapter's `durationSeconds` is
-    // already our own 120 s byte estimate by the time the empty check runs.
+  test('the no_speech log event never records a byte estimate as the upstream duration', async () => {
+    // With no `duration` / `usage.seconds` in the response, the only figure we
+    // could log is our own 120 s byte estimate — which must not pose as OpenAI's.
     captureMultipartRequest({ text: '', language: 'en' });
     const estimated = await captureNoSpeechEvent(() => transcribeWithOpenAI(
-      audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'gpt-4o-transcribe' },
+      audio(BYTES_FOR_120_SECONDS), 'audio/wav', undefined, undefined, { model: 'gpt-transcribe' },
     ));
     expect(estimated.upstreamDurationSeconds).toBeNull();
     expect(estimated.upstreamDurationSeconds).not.toBe(120);

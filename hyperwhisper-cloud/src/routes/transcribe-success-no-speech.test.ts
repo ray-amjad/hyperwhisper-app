@@ -1,5 +1,5 @@
 // Issue #2634: a no_speech result from a TOKEN-billed upstream (Gemini
-// :generateContent, OpenAI gpt-4o*-transcribe) carries the cost the upstream
+// :generateContent, Gemini Transcribe) carries the cost the upstream
 // billed, and the real /transcribe route charges it. A per-minute model's
 // no_speech stays free. Every request goes through the real route — real auth,
 // real `validateCredits`, real `deductCredits` — with only the edges faked: the
@@ -81,7 +81,7 @@ afterEach(() => {
   while (restores.length > 0) restores.pop()!();
 });
 
-describe('/transcribe reports WAV duration independently of the OpenAI charge', () => {
+describe('/transcribe charges a retired OpenAI id at the gpt-transcribe minute rate', () => {
   test('a per-minute model with no upstream duration still charges the byte estimate', async () => {
     upstreamBody = { text: 'hello' };
     const { status, body } = await send('openai', 'gpt-transcribe', pcm16Wav(5));
@@ -91,35 +91,43 @@ describe('/transcribe reports WAV duration independently of the OpenAI charge', 
     expect(charges[0].amount).toBe(1.5);
   });
 
-  for (const text of ['hello', '']) {
-    const outcome = text ? 'speech' : 'no speech';
-    const tokens = { type: 'tokens', input_tokens: 200, output_tokens: 10 };
-    for (const { highRate, usage, usd, credits } of [
-      { highRate: false, usage: tokens, usd: 0.0003, credits: 0.3 },
-      { highRate: true, usage: tokens, usd: 0.0003, credits: 0.3 },
-      // Without usage, charge all bytes at 64 kbps (~20 s or ~360 s).
-      { highRate: false, usage: undefined, usd: 0.001, credits: 1 },
-      { highRate: true, usage: undefined, usd: 0.018, credits: 18 },
-    ]) {
-      const format = highRate ? '96 kHz stereo PCM24' : '16 kHz mono PCM16';
-      test(`${outcome}, ${format}, ${usage ? 'token charge' : 'byte fallback'}`, async () => {
-        const audio = highRate
-          ? wav({ sampleRate: 96_000, channels: 2, bitsPerSample: 24, dataBytes: 5 * 576_000 })
-          : pcm16Wav(5);
-        if (highRate) {
-          expect(readAudioContainerDuration(audio)).toMatchObject({ maxBytesPerSecond: 384_000, durationSeconds: 7.5 });
-          expect(reservationAudioSeconds(audio)).toBe(10);
-        }
-        upstreamBody = { text, usage };
-        const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', audio);
-        expect(status).toBe(200);
-        expect(body.cost).toEqual({ usd, credits });
-        expect(charges).toHaveLength(1);
-        expect(charges[0]).toMatchObject({ amount: credits, metadata: { transcription_cost_usd: usd } });
-        expect(body.duration).toBe(5);
-        expect(charges[0]).toMatchObject({ metadata: { audio_duration_seconds: 5 } });
-      });
-    }
+  const reported = { type: 'duration', seconds: 5 };
+  for (const { highRate, usage, usd, credits, seconds } of [
+    { highRate: false, usage: reported, usd: 0.000375, credits: 0.4, seconds: 5 },
+    { highRate: true, usage: reported, usd: 0.000375, credits: 0.4, seconds: 5 },
+    // Without a reported duration, charge all bytes at 64 kbps (~20 s or ~360 s).
+    { highRate: false, usage: undefined, usd: 0.0015, credits: 1.5, seconds: 20 },
+    { highRate: true, usage: undefined, usd: 0.027, credits: 27, seconds: 360 },
+  ]) {
+    const format = highRate ? '96 kHz stereo PCM24' : '16 kHz mono PCM16';
+    const clip = () => {
+      const audio = highRate
+        ? wav({ sampleRate: 96_000, channels: 2, bitsPerSample: 24, dataBytes: 5 * 576_000 })
+        : pcm16Wav(5);
+      if (highRate) {
+        expect(readAudioContainerDuration(audio)).toMatchObject({ maxBytesPerSecond: 384_000, durationSeconds: 7.5 });
+        expect(reservationAudioSeconds(audio)).toBe(10);
+      }
+      return audio;
+    };
+
+    test(`speech, ${format}, ${usage ? 'reported seconds' : 'byte fallback'}`, async () => {
+      upstreamBody = { text: 'hello', usage };
+      const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', clip());
+      expect(status).toBe(200);
+      expect(body.cost).toEqual({ usd, credits });
+      expect(charges).toHaveLength(1);
+      expect(charges[0]).toMatchObject({ amount: credits, metadata: { transcription_cost_usd: usd } });
+      expect(body.duration).toBeCloseTo(seconds, 1);
+    });
+
+    test(`no speech, ${format}, ${usage ? 'reported seconds' : 'byte fallback'}: free`, async () => {
+      upstreamBody = { text: '', usage };
+      const { status, body } = await send('openai', 'gpt-4o-mini-transcribe', clip());
+      expect(status).toBe(200);
+      expect(body.cost.credits).toBe(0);
+      expect(charges).toEqual([]);
+    });
   }
 });
 
@@ -143,14 +151,17 @@ describe('/transcribe charges a token-billed no_speech (#2634)', () => {
     expect(charges[0]).toMatchObject({ license_key: 'test-license', amount: body.cost.credits });
   });
 
-  test('openai gpt-4o-mini-transcribe: silent audio is charged the tokens OpenAI billed', async () => {
-    upstreamBody = { text: '', language: 'en', usage: { type: 'tokens', input_tokens: 6_000, output_tokens: 0 } };
-    const { status, body } = await send('openai', 'gpt-4o-mini-transcribe-2025-12-15');
-    expect(status).toBe(200);
-    expect(body.no_speech_detected).toBe(true);
-    expect(body.cost.usd).toBeGreaterThan(0);
-    expect(charges).toHaveLength(1);
-    expect(charges[0]).toMatchObject({ license_key: 'test-license', amount: body.cost.credits });
+  test('a retired openai id (gpt-4o-mini-transcribe) is served as per-minute gpt-transcribe: silence stays free', async () => {
+    // The token-billed gpt-4o-* rows were retired in Dec 2026; their ids alias
+    // to gpt-transcribe, so an old app's silent clip is no longer charged.
+    for (const retired of ['gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15', 'whisper-1']) {
+      upstreamBody = { text: '', language: 'en', usage: { type: 'duration', seconds: 60 } };
+      const { status, body } = await send('openai', retired);
+      expect(status, retired).toBe(200);
+      expect(body.no_speech_detected, retired).toBe(true);
+      expect(body.cost.credits, retired).toBe(0);
+    }
+    expect(charges).toEqual([]);
   });
 
   test('openai gpt-transcribe (per minute): silent audio stays free', async () => {

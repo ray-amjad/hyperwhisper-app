@@ -200,23 +200,11 @@ enum STTCapabilities {
                 id: "openai",
                 authKeyName: "OpenAI",
                 lastVerifiedAt: "2025-09-17",
-                models: [
-                    STTModelSpec(
-                        id: "gpt-4o-transcribe",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "Advanced speech-to-text powered by GPT-4o with Whisper language coverage."
-                    ),
-                    STTModelSpec(
-                        id: "gpt-4o-mini-transcribe",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "Fast GPT-4o Mini transcription with full Whisper language support."
-                    ),
-                    STTModelSpec(
-                        id: "whisper-1",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "General-purpose Whisper model with multilingual support and auto-detection."
-                    )
-                ]
+                // whisper-1, gpt-4o-transcribe and gpt-4o-mini-transcribe left the
+                // lineup in Ray's 2026-12-15 model review (aliased to
+                // gpt-transcribe). gpt-transcribe deliberately has no row here: its
+                // picker takes the openaiWhisper catalog set (#831, #1942).
+                models: []
             ),
             STTProviderSpec(
                 id: "groq",

@@ -211,7 +211,13 @@ struct BackupConformanceVectorTests {
         //
         // 139 → 141: `gemini-2.5-flash` follows 2.5 Pro to `gemini-3.8-flash`
         // (#3009): one provider-scoped row and one no-provider chain row.
-        #expect(rows.count == 141, "the frozen modeNormalization row count changed")
+        //
+        // 141 → 150: Ray's 2026-12-15 model review (agreed 2026-12-17) retired the
+        // OpenAI gpt-4o-* / whisper-1 rows, the older Gemini voice rows and Gemini
+        // 3.5 Transcribe. Seven provider-scoped rows and two chain-arm rows. No row
+        // was removed; `gemini-3.1-flash-lite-preview` now expects 3.5 Flash Lite
+        // and `gpt-4o-mini-transcribe` expects gpt-transcribe, the new chain ends.
+        #expect(rows.count == 150, "the frozen modeNormalization row count changed")
 
         for row in rows {
             let label = Self.name(row)

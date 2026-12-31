@@ -68,11 +68,16 @@ fn root(params: &TranscribeParams) -> String {
         .unwrap_or_else(|| API_ROOT.to_string())
 }
 
+/// A retired id is folded onto its successor through the shared alias table,
+/// as `grok::resolve_model` does, so a mode that still names a removed row
+/// (2026-12-15 review: 2.5 / 3.1 Flash Lite, 3.6 Flash, 3.1 Pro) sends the live
+/// one instead of a model Google is shutting off.
 fn model(params: &TranscribeParams) -> String {
-    if params.model.trim().is_empty() {
+    let trimmed = params.model.trim();
+    if trimmed.is_empty() {
         default_model().to_string()
     } else {
-        params.model.clone()
+        hw_catalog::resolve_model_alias(trimmed, Some("gemini"))
     }
 }
 
@@ -479,7 +484,7 @@ mod tests {
     fn params() -> TranscribeParams {
         TranscribeParams {
             api_key: "gem-key".to_string(),
-            model: "gemini-2.5-flash-lite".to_string(),
+            model: "gemini-3.5-flash-lite".to_string(),
             audio_path: "/tmp/rec.m4a".to_string(),
             ..Default::default()
         }
@@ -727,6 +732,34 @@ mod tests {
     // ---- step 4: generate --------------------------------------------------
 
     #[test]
+    fn retired_models_are_sent_as_their_successor() {
+        // 2026-12-15 review: a mode still naming a removed Gemini voice row
+        // calls the live successor, never the retired model.
+        let file = GeminiFile {
+            name: Some("files/abc".to_string()),
+            uri: Some("https://u/abc".to_string()),
+            mime_type: Some("audio/mp4".to_string()),
+            state: Some("ACTIVE".to_string()),
+        };
+        for (from, to) in [
+            ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini-3.6-flash", "gemini-3.8-flash"),
+            ("gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
+        ] {
+            let mut p = params();
+            p.model = from.to_string();
+            let req = build_generate_request(&p, &file).unwrap();
+            assert!(
+                req.url.contains(&format!("/models/{to}:generateContent")),
+                "{from} -> {}",
+                req.url
+            );
+        }
+    }
+
+    #[test]
     fn generate_request_shape() {
         let file = GeminiFile {
             name: Some("files/abc".to_string()),
@@ -737,7 +770,7 @@ mod tests {
         let req = build_generate_request(&params(), &file).unwrap();
         assert_eq!(
             req.url,
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=gem-key"
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=gem-key"
         );
         let j = body_json(&req);
         let parts = &j["contents"][0]["parts"];

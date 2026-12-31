@@ -2,7 +2,7 @@
 //  GeminiTranscribeProvider.swift
 //  hyperwhisper
 //
-//  GEMINI 3.5 TRANSCRIBE PROVIDER
+//  GEMINI TRANSCRIBE PROVIDER (Gemini Transcribe 1, batch)
 //  Adapter for Google's dedicated speech API, `POST /v1beta/interactions`.
 //
 //  API SPECIFICATION:
@@ -13,7 +13,7 @@
 //
 //  NOT THE SAME PROVIDER AS `GeminiTranscriptionProvider`. Same vendor, but a
 //  different API, a different BYOK key slot (`.geminiTranscribe`) and different
-//  eligibility. Routing `gemini-3.5-transcribe` through `:generateContent` — the
+//  eligibility. Routing `gemini-transcribe-1` through `:generateContent` — the
 //  path `GeminiTranscriptionProvider` uses — is accepted, BILLS the audio, and
 //  returns empty text with no error. See the module docs on
 //  `hw_net::providers::gemini_transcribe` (TRAP 1).
@@ -23,7 +23,8 @@
 //  Rust-backed single-shot one (Grok / Mistral): build via the core, execute via
 //  `RustRetry` + `RustHTTPExecutor`, parse via the core.
 //
-//  The core owns model defaulting (empty → gemini-3.5-transcribe), the
+//  The core owns model defaulting (empty → gemini-transcribe-1, the catalog
+//  default since Ray's 2026-12-15 model review retired gemini-3.5-transcribe), the
 //  `language_codes` array, the `custom_vocabulary` list and its mutual exclusion
 //  with diarization/timestamps (TRAP 2), the `Api-Revision` pin, and the
 //  NoSpeech-on-empty parse. The live model (`gemini-3.5-transcribe-live`) is
@@ -94,12 +95,17 @@ class GeminiTranscribeProvider: TranscriptionProvider {
         }
 
         // STEP 2: Build TranscribeParams. Model: mode selection or "" (core
-        // defaults to gemini-3.5-transcribe). Pass the RAW vocabulary terms —
+        // defaults to gemini-transcribe-1). A saved retired id
+        // (`gemini-3.5-transcribe`) is folded onto its successor here, as the
+        // core's builder also does. Pass the RAW vocabulary terms —
         // the core normalizes them and owns the custom_vocabulary rules. Pass
         // the natively-resolved mime explicitly.
-        let model = (mode?.cloudTranscriptionModel?.isEmpty == false)
+        let rawModel = (mode?.cloudTranscriptionModel?.isEmpty == false)
             ? (mode?.cloudTranscriptionModel ?? "")
             : ""
+        let model = rawModel.isEmpty
+            ? ""
+            : CloudTranscriptionModels.resolveModelAlias(rawModel, provider: .geminiTranscribe)
         let contentType = AudioMimeTypeResolver.infer(for: audioURL, fallback: "audio/wav")
         let params = RustCoreMapping.transcribeParams(
             audioPath: audioURL.path,

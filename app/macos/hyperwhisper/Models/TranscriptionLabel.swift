@@ -172,10 +172,13 @@ struct TranscriptionLabel: Hashable, Sendable {
                 modelId: storedModel, modelName: storedModel.isEmpty ? name : storedModel
             )
         }
-        let modelId = storedModel.isEmpty ? catalog.defaultModelId(forEntryId: entry.id) : storedModel
-        let resolved = cloudSttResolveModelAlias(modelId: modelId, provider: provider)
+        let stored = storedModel.isEmpty ? catalog.defaultModelId(forEntryId: entry.id) : storedModel
+        // The own-key providers send the alias successor (whisper-1 runs as
+        // gpt-transcribe, gemini-3.5-transcribe as gemini-transcribe-1), so the
+        // label and the History stamp record that id, not the stored one.
+        let modelId = stored.isEmpty ? stored : cloudSttResolveModelAlias(modelId: stored, provider: provider)
         let name = catalog.model(forEntryId: entry.id, modelId: modelId)?.displayName
-            ?? catalog.model(forEntryId: entry.id, modelId: resolved)?.displayName
+            ?? catalog.model(forEntryId: entry.id, modelId: stored)?.displayName
         return TranscriptionLabel(
             route: .ownKey,
             vendorKey: entry.vendor,

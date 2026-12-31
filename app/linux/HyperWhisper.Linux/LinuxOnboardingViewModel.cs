@@ -320,13 +320,20 @@ internal sealed class LinuxOnboardingModeReadiness(
         // A cloud mode with no stored provider runs on HyperWhisper Cloud (issue #1709), so it is
         // ready exactly when an explicit "hyperwhisper" mode would be.
         var providerId = NormalizeCloudProvider(SharedCoreBridge.EffectiveModeCloudProvider(mode.CloudProvider));
+        // A retired id (whisper-1, gemini-2.5-flash-lite, gemini-3.5-transcribe, ...) is no catalog
+        // row, but the mode still dictates: the core sends its successor. Judge the successor.
+        var storedModel = mode.CloudTranscriptionModel;
+        var resolvedModel = string.IsNullOrWhiteSpace(storedModel)
+            ? storedModel
+            : SharedCoreBridge.ResolveCloudSttModelAlias(storedModel, mode.CloudProvider);
         var knownProvider = string.Equals(providerId, "hyperwhisper", StringComparison.Ordinal)
             || _capabilities.Any(item => item.Deployment == ModelDeployment.Cloud
                 && item.Workload == ModelWorkload.Voice
                 && item.Surface == ModelSurface.BatchTranscription
                 && string.Equals(item.ProviderId, providerId, StringComparison.OrdinalIgnoreCase)
-                && (string.IsNullOrWhiteSpace(mode.CloudTranscriptionModel)
-                    || string.Equals(item.ModelId, mode.CloudTranscriptionModel, StringComparison.Ordinal)));
+                && (string.IsNullOrWhiteSpace(storedModel)
+                    || string.Equals(item.ModelId, storedModel, StringComparison.Ordinal)
+                    || string.Equals(item.ModelId, resolvedModel, StringComparison.Ordinal)));
         if (!knownProvider) return false;
         var credential = await _credentials.GetCredentialAsync(
             UnifiedModelCatalog.CredentialAccountFor(providerId), cancellationToken).ConfigureAwait(false);

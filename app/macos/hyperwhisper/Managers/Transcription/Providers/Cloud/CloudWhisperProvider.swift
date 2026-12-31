@@ -117,10 +117,16 @@ class CloudWhisperProvider: TranscriptionProvider {
         // Build TranscribeParams. Pass the RAW boost-vocabulary terms — the core
         // builds the OpenAI/Groq `prompt` CSV itself (trim + drop-empty, no
         // lowercase/sanitize/dedup). Model: pass the mode's selected model, or ""
-        // so the core applies its provider default (whisper-1 / whisper-large-v3-turbo).
-        let modelToSend = (mode?.cloudTranscriptionModel?.isEmpty == false)
+        // so the core applies its provider default (gpt-transcribe / whisper-large-v3-turbo).
+        // A retired OpenAI id (`whisper-1`, the `gpt-4o-*transcribe*` ids; Ray's
+        // 2026-12-15 model review) is folded onto `gpt-transcribe` here, as the
+        // core's builder also does.
+        let rawModel = (mode?.cloudTranscriptionModel?.isEmpty == false)
             ? (mode?.cloudTranscriptionModel ?? "")
             : ""
+        let modelToSend = rawModel.isEmpty
+            ? ""
+            : CloudTranscriptionModels.resolveModelAlias(rawModel, provider: provider)
         // OpenAI/Groq: the native impl folded mode.customInstructions into the
         // `prompt` field after the vocabulary terms. The core appends
         // `params.prompt` after the vocab CSV, so pass customInstructions there.

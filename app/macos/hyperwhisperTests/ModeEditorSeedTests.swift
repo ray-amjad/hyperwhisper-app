@@ -93,18 +93,46 @@ struct ModeEditorSeedTests {
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
-        #expect(seed.cloudTranscriptionModel == "whisper-1")
+        // The OpenAI default, never the retired "whisper-1" (Ray's 2026-12-15
+        // model review).
+        #expect(seed.cloudTranscriptionModel == CloudTranscriptionModels.defaultModelId)
+        #expect(seed.cloudTranscriptionModel == "gpt-transcribe")
     }
 
     @Test func aSavedModelIsKept() {
         let persistence = PersistenceController(inMemory: true)
         let mode = makeMode(in: persistence)
         mode.cloudProvider = CloudProvider.openai.rawValue
-        mode.cloudTranscriptionModel = "gpt-4o-transcribe"
+        mode.cloudTranscriptionModel = "gpt-transcribe"
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
-        #expect(seed.cloudTranscriptionModel == "gpt-4o-transcribe")
+        #expect(seed.cloudTranscriptionModel == "gpt-transcribe")
+    }
+
+    /// Ray's 2026-12-15 model review removed these speech rows. A mode saved on
+    /// one opens on its successor, so the Model picker shows a live row instead
+    /// of a blank menu button.
+    @Test func aSavedRetiredModelOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = makeMode(in: persistence)
+        let cases: [(CloudProvider, String, String)] = [
+            (.openai, "whisper-1", "gpt-transcribe"),
+            (.openai, "gpt-4o-transcribe", "gpt-transcribe"),
+            (.openai, "gpt-4o-mini-transcribe", "gpt-transcribe"),
+            (.openai, "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+            (.gemini, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            (.gemini, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+            (.gemini, "gemini-3.6-flash", "gemini-3.8-flash"),
+            (.gemini, "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            (.geminiTranscribe, "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ]
+        for (provider, stored, successor) in cases {
+            mode.cloudProvider = provider.rawValue
+            mode.cloudTranscriptionModel = stored
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == successor, "\(provider.rawValue)/\(stored)")
+        }
     }
 
     // MARK: - Cloud provider spelling
@@ -116,7 +144,7 @@ struct ModeEditorSeedTests {
         let persistence = PersistenceController(inMemory: true)
         let mode = makeMode(in: persistence)
         mode.cloudProvider = "geminiTranscribe"
-        mode.cloudTranscriptionModel = "gemini-3.5-transcribe"
+        mode.cloudTranscriptionModel = "gemini-transcribe-1"
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
