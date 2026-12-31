@@ -122,6 +122,8 @@ public partial class SettingsService
         public bool UnloadIdleModels { get; set; }
         public string? LastSelectedMicrophone { get; set; }
         public Guid? SelectedModeId { get; set; }
+        /// <summary>The main window's last page, by name. Not in the backup: it is about this PC.</summary>
+        public string? LastPage { get; set; }
         public string? ToggleShortcut { get; set; }
         public string? CancelShortcut { get; set; }
         public string? ChangeModeShortcut { get; set; }
@@ -156,7 +158,11 @@ public partial class SettingsService
 
         // Auto-delete settings
         public bool? AutoDeleteEnabled { get; set; }
+        // Always the time in whole days, so an older version keeps to it.
         public int? AutoDeleteDaysOld { get; set; }
+        // "minutes" or "hours" with its number. Null means days, in AutoDeleteDaysOld.
+        public string? AutoDeleteTimeUnit { get; set; }
+        public int? AutoDeleteValue { get; set; }
 
         // Auto-delete RESULT, not a preference: when the last cleanup sweep finished
         // and how many transcripts it removed. Persisted because the Storage page's

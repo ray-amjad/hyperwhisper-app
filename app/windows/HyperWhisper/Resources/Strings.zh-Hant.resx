@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>天</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分鐘</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>小時</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>天</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>立即刪除</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>上次清理：{0} - 已刪除 {1} 個錄音</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>下次檢查：{0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>下次檢查：現在</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>尚未執行過清理</value>
@@ -1511,6 +1526,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>需要 API 金鑰</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>新增您的 {0} API 金鑰以啟用選定的模式。</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>新增 API 金鑰</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0} 的輸入音量約為 {1}%，請在聲音設定中將其提高至少 25%。</value>
   </data>
@@ -1740,6 +1764,12 @@
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>停止錄音</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>錄音中</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>處理中</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>麥克風</value>
@@ -2010,6 +2040,9 @@
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>本月字數</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>今年的字數</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>本週節省</value>

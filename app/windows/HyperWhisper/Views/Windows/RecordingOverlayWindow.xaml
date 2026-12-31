@@ -73,6 +73,7 @@
                         Grid.Column="0"
                         Width="24" Height="24"
                         Click="StopButton_Click"
+                        AutomationProperties.Name="{loc:Loc menu.recording.stop}"
                         Cursor="Hand">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -258,6 +259,9 @@
                 <Button x:Name="NoButton"
                         Grid.Column="2"
                         Click="NoButton_Click"
+                        AutomationProperties.Name="{loc:Loc common.no}"
+                        AutomationProperties.HelpText="{loc:Loc recording.cancel.prompt}"
+                        AutomationProperties.AcceleratorKey="Esc"
                         Cursor="Hand"
                         Margin="0,0,6,0">
                     <Button.Template>
@@ -292,6 +296,9 @@
                 <Button x:Name="YesButton"
                         Grid.Column="3"
                         Click="YesButton_Click"
+                        AutomationProperties.Name="{loc:Loc common.yes}"
+                        AutomationProperties.HelpText="{loc:Loc recording.cancel.prompt}"
+                        AutomationProperties.AcceleratorKey="Enter"
                         Cursor="Hand"
                         Margin="0,0,4,0">
                     <Button.Template>

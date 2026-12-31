@@ -1,6 +1,8 @@
 <Window x:Class="HyperWhisper.Views.Windows.ModeChangeToastWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HyperWhisper.Localization"
+        AutomationProperties.Name="{loc:Loc settings.shortcuts.changeMode.label}"
         Width="200" Height="36"
         WindowStyle="None"
         AllowsTransparency="True"

@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>일</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>분</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>시간</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>일</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>지금 삭제</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>마지막 정리: {0} - 녹음 {1}개 삭제됨</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>다음 확인: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>다음 확인: 지금</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>아직 정리가 실행되지 않았습니다</value>
@@ -1512,6 +1527,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>닫기</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API 키 필요</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>선택한 모드를 활성화하려면 {0} API 키를 추가하세요.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>API 키 추가</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>{0}의 입력 레벨이 약 {1}%입니다. 소리 설정에서 최소 25%로 높이세요.</value>
   </data>
@@ -1741,6 +1765,12 @@
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>녹음 중지</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>녹음 중</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>처리 중</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>마이크</value>
@@ -2011,6 +2041,9 @@
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>이번 달 단어 수</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>올해 단어 수</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>이번 주 절약한 시간</value>

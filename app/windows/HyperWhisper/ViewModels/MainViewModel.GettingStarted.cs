@@ -323,6 +323,8 @@ public partial class MainViewModel
 
     partial void OnCurrentPageChanged(NavigationPage value)
     {
+        SettingsService.Instance.LastPage = value.ToString();
+
         // Back on Home: the user may have made a Mode, a word or a shortcut meanwhile.
         if (value == NavigationPage.Home)
         {

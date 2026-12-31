@@ -133,6 +133,12 @@
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Stop Recording</value>
   </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Microphone</value>
   </data>
@@ -1569,6 +1575,15 @@ You can re-download it later.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>days</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Days</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Delete Now</value>
   </data>
@@ -1577,6 +1592,12 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Next check: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Next check: now</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>No cleanup has run yet</value>
@@ -1897,6 +1918,9 @@ You can re-download it later.</value>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Words this month</value>
   </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Words this year</value>
+  </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Saved this week</value>
   </data>
@@ -1919,6 +1943,15 @@ You can re-download it later.</value>
   </data>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Dismiss</value>
+  </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>API Key Required</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Add your {0} API key to enable the selected mode.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Add API Key</value>
   </data>
 
   <!-- Getting Started -->

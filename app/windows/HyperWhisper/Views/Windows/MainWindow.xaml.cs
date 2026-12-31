@@ -6,6 +6,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.AppShell;
 using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.Onboarding;
 using HyperWhisper.Services.Platform;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private ErrorToastWindow? _errorToast;
     private ModeChangeToastWindow? _modeToast;
     private System.Windows.Forms.NotifyIcon? _notifyIcon;
+    private TrayStatusIcon? _trayStatusIcon;
     private System.Windows.Forms.ToolStripMenuItem? _recordingMenu;
     private System.Windows.Forms.ToolStripMenuItem? _microphoneMenu;
     private System.Windows.Forms.ToolStripMenuItem? _modeMenu;
@@ -56,6 +58,7 @@ public partial class MainWindow : Window
         WindowWorkAreaFit.Attach(this);
 
         _viewModel = (MainViewModel)DataContext;
+        _viewModel.RestoreLastPage();
         _viewModel.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(MainViewModel.CurrentPage)) NavigateToPage(_viewModel.CurrentPage, _viewModel.TakePendingSettingsSection()); };
 
         // The nav rail is its own control now (issue #570); it reports the credits
@@ -288,6 +291,7 @@ public partial class MainWindow : Window
             _fileProgressWindow?.Close();
             _modeToast?.Close();
             _notifyIcon?.Dispose();
+            _trayStatusIcon?.Dispose();
             LicenseManager.Instance.LicenseStatusChanged -= OnLicenseStatusChanged;
             ThemeService.Instance.ThemeChanged -= OnThemeChanged;
         }
@@ -614,7 +618,9 @@ public partial class MainWindow : Window
             var iconPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
             _notifyIcon = new System.Windows.Forms.NotifyIcon { Text = "HyperWhisper", Visible = true };
             if (System.IO.File.Exists(iconPath)) _notifyIcon.Icon = new System.Drawing.Icon(iconPath);
+            _trayStatusIcon = new TrayStatusIcon(_notifyIcon);
             var menu = new System.Windows.Forms.ContextMenuStrip();
+            if (RightToLeftLayout.IsActive) menu.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             _recordingMenu = new System.Windows.Forms.ToolStripMenuItem();
             _recordingMenu.Click += (s, e) => Dispatcher.Invoke(ToggleRecordingFromTray);
             menu.Items.Add(_recordingMenu);
@@ -662,6 +668,9 @@ public partial class MainWindow : Window
             // Subscribe to audio device and mode changes to refresh the menus
             _viewModel.PropertyChanged += (s, e) =>
             {
+                if (e.PropertyName is nameof(MainViewModel.IsRecording) or nameof(MainViewModel.IsTranscribing))
+                    Dispatcher.Invoke(RefreshTrayIcon);
+
                 if ((e.PropertyName is { } changed && MainViewModel.TrayFileTranscriptionInputs.Contains(changed)) ||
                     e.PropertyName == nameof(MainViewModel.SelectedAudioDevice) ||
                     e.PropertyName == nameof(MainViewModel.SelectedMode))
@@ -719,6 +728,9 @@ public partial class MainWindow : Window
         catch (Exception ex) { LoggingService.Warn($"Failed to init tray: {ex.Message}"); }
     }
 
+    private void RefreshTrayIcon() =>
+        _trayStatusIcon?.Show(TrayActivityRules.Current(_viewModel.IsRecording, _viewModel.IsTranscribing));
+
     private void RefreshRecordingMenu()
     {
         if (_recordingMenu == null) return;
@@ -726,6 +738,7 @@ public partial class MainWindow : Window
         _recordingMenu.Text = _viewModel.IsRecording
             ? Loc.S("menu.recording.stop")
             : Loc.S("menu.recording.toggle");
+        ShowShortcut(_recordingMenu, _viewModel.HotkeyText);
         // While onboarding is open the tray sits behind a modal that owns its own
         // recorder and stages the Mode the tray would record with, so no recording
         // may be started (or stopped) from here.
@@ -735,6 +748,16 @@ public partial class MainWindow : Window
              !_viewModel.IsModelLoading &&
              _viewModel.SelectedAudioDevice != null &&
              _viewModel.SelectedMode != null));
+    }
+
+    /// <summary>
+    /// The grey text at the end of a tray item. It shows the shortcut and never registers one:
+    /// KeyboardShortcutService owns the real, system-wide shortcut.
+    /// </summary>
+    internal static void ShowShortcut(System.Windows.Forms.ToolStripMenuItem item, string shortcut)
+    {
+        item.ShortcutKeyDisplayString = MenuItemText.Bound(shortcut);
+        item.ShowShortcutKeys = true;
     }
 
     private async void ToggleRecordingFromTray()

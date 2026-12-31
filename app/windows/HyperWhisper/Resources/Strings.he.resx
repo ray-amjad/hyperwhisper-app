@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>ימים</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>דקות</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>שעות</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>ימים</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>מחק עכשיו</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>ניקוי אחרון: {0} — נמחקו {1} הקלטות</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>הבדיקה הבאה: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>הבדיקה הבאה: עכשיו</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>עדיין לא בוצע ניקוי</value>
@@ -1512,6 +1527,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>סגור</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>נדרש מפתח API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>הוסף את מפתח ה-API שלך ל-{0} כדי לאפשר את המצב הנבחר.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>הוסף מפתח API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>רמת הקלט של {0} היא כ-{1}%. העלה אותה לפחות ל-25% בהגדרות הקול.</value>
   </data>
@@ -1741,6 +1765,12 @@
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>עצור הקלטה</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>מקליט</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>מעבד</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>מיקרופון</value>
@@ -2011,6 +2041,9 @@
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>מילים החודש</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>מילים השנה</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>נחסך השבוע</value>

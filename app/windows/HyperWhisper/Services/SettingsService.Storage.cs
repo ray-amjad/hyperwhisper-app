@@ -121,6 +121,22 @@ public partial class SettingsService
     }
 
     /// <summary>
+    /// The page the main window showed last. Raises no settings change: that would register
+    /// every global shortcut again on each click in the sidebar.
+    /// </summary>
+    public string? LastPage
+    {
+        get => _settings.LastPage;
+        set
+        {
+            if (_settings.LastPage == value) return;
+
+            _settings.LastPage = value;
+            Save();
+        }
+    }
+
+    /// <summary>
     /// Gets or sets the last selected model file name (e.g., "ggml-base.bin").
     /// Setting this property automatically saves to disk.
     /// </summary>

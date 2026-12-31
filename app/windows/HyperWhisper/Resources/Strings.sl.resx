@@ -1236,6 +1236,15 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dni</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minut</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Ur</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dni</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Izbriši zdaj</value>
   </data>
@@ -1244,6 +1253,12 @@ Pozneje ga lahko znova prenesete.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Zadnje čiščenje: {0} – izbrisanih posnetkov: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Naslednje preverjanje: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Naslednje preverjanje: zdaj</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Čiščenje še ni bilo izvedeno</value>
@@ -1512,6 +1527,15 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Zapri</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Potreben je API ključ</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Dodaj svoj {0} API ključ za omogočanje izbranega načina.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Dodaj API ključ</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>Vhodna raven za {0} je okoli {1} %. Povečajte jo na vsaj 25 % v zvočnih nastavitvah.</value>
   </data>
@@ -1741,6 +1765,12 @@ Pozneje ga lahko znova prenesete.</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Ustavi snemanje</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Snemam</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Obdelava</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Mikrofon</value>
@@ -2011,6 +2041,9 @@ Pozneje ga lahko znova prenesete.</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Besede ta mesec</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Besede letos</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Prihranjeno ta teden</value>

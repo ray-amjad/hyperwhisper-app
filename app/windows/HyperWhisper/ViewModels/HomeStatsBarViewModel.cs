@@ -7,9 +7,9 @@ using HyperWhisper.Statistics;
 namespace HyperWhisper.ViewModels;
 
 /// <summary>
-/// Backs the four-column stats strip at the top of HomePage.
-/// Mirrors the macOS HomeStatsBar:
-///   [ avg WPM ] | [ words this week ] | [ words this month ] | [ minutes saved ⚙ ]
+/// Backs the five-column stats strip at the top of HomePage.
+/// Mirrors the macOS HomeStatsBar, plus the week:
+///   [ avg WPM ] | [ words this week ] | [ words this month ] | [ words this year ] | [ minutes saved ⚙ ]
 ///
 /// Every number comes from <see cref="HomeStatisticsService"/>, which calls the
 /// shared Rust core (issue #285). This class used to carry its own average-WPM
@@ -41,6 +41,7 @@ public partial class HomeStatsBarViewModel : ObservableObject
     [ObservableProperty] private int _averageWpm;
     [ObservableProperty] private int _wordsThisWeek;
     [ObservableProperty] private int _wordsThisMonth;
+    [ObservableProperty] private int _wordsThisYear;
     [ObservableProperty] private int _savedThisWeekMinutes;
     [ObservableProperty] private int _typingSpeedWpm;
 
@@ -200,6 +201,7 @@ public partial class HomeStatsBarViewModel : ObservableObject
             AverageWpm = applied.AverageWordsPerMinute;
             WordsThisWeek = applied.ThisWeek.WordCount;
             WordsThisMonth = applied.ThisMonth.WordCount;
+            WordsThisYear = applied.ThisYear.WordCount;
             // The speed may have changed while the rows were loading.
             SavedThisWeekMinutes = applied.SavedThisWeekMinutesAtSpeed(TypingSpeedWpm);
         });

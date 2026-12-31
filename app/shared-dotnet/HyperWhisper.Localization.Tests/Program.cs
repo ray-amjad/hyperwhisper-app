@@ -232,8 +232,15 @@ static void AllCatalogsLoad()
     // key and translations).
     // 868 -> 869: `history.audio.trimmed` is new (Windows History plays the recording without
     // its silence, macOS's word, translated).
-    // The numbers above are per branch; joined, the English file holds 891.
-    Equal(891, PortableLocalizer.BaseKeyCount, "base key count");
+    // 866 -> 868: `menu.bar.state.recording` and `.processing` (the Windows tray icon says what the app
+    // is doing), macOS's keys and translations.
+    // 868 -> 871: `api.key.required`, `home.api.keys.missing.single` and `home.add.api.key` (Windows Home
+    // warns when the selected mode has no key), macOS's keys and translations.
+    // 871 -> 872: `home.stats.wordsThisYear` is new (Windows Home), macOS's translations.
+    // 872 -> 877: `history.autoDelete.unit.minutes`, `.hours` and `.days`, and
+    // `settings.storage.autoDelete.nextCheck` and `.nextCheck.now` (Windows Storage), macOS's.
+    // The numbers above are per branch; joined, the English file holds 902.
+    Equal(902, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

@@ -1236,6 +1236,15 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>dies</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Minuts</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>Hores</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>Dies</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>Eliminar ara</value>
   </data>
@@ -1244,6 +1253,12 @@ El podreu tornar a descarregar més endavant.</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>Última neteja: {0} - gravacions eliminades: {1}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Propera comprovació: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Propera comprovació: ara</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>Encara no s'ha fet cap neteja</value>
@@ -1512,6 +1527,15 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>Descarta</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>Es requereix la clau API</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>Afegiu la vostra clau API de {0} per activar el mode seleccionat.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>Afegir clau API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>El volum d'entrada de {0} és aproximadament {1}%. Augmenta'l a almenys un 25% a la Configuració de so.</value>
   </data>
@@ -1741,6 +1765,12 @@ El podreu tornar a descarregar més endavant.</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>Aturar la gravació</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>Gravant</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>Processant</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>Micròfon</value>
@@ -2011,6 +2041,9 @@ El podreu tornar a descarregar més endavant.</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>Paraules aquest mes</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>Paraules enguany</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>Temps estalviat aquesta setmana</value>

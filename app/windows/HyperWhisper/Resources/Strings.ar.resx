@@ -1236,6 +1236,15 @@
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
     <value>أيام</value>
   </data>
+  <data name="history.autoDelete.unit.minutes" xml:space="preserve">
+    <value>دقائق</value>
+  </data>
+  <data name="history.autoDelete.unit.hours" xml:space="preserve">
+    <value>ساعات</value>
+  </data>
+  <data name="history.autoDelete.unit.days" xml:space="preserve">
+    <value>أيام</value>
+  </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
     <value>احذف الآن</value>
   </data>
@@ -1244,6 +1253,12 @@
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
     <value>آخر تنظيف: {0} - تم حذف {1} من التسجيلات</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>الفحص التالي: {0}</value>
+  </data>
+  <data name="settings.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>الفحص التالي: الآن</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
     <value>لم يُجرَ تنظيف بعد</value>
@@ -1512,6 +1527,15 @@
   <data name="home.microphone.low.dismiss" xml:space="preserve">
     <value>إغلاق</value>
   </data>
+  <data name="api.key.required" xml:space="preserve">
+    <value>مفتاح API مطلوب</value>
+  </data>
+  <data name="home.api.keys.missing.single" xml:space="preserve">
+    <value>أضف مفتاح API {0} الخاص بك لتفعيل الوضع المحدد.</value>
+  </data>
+  <data name="home.add.api.key" xml:space="preserve">
+    <value>إضافة مفتاح API</value>
+  </data>
   <data name="home.microphone.low.message" xml:space="preserve">
     <value>مستوى صوت الإدخال لـ {0} منخفض جداً ({1}%). ارفعه إلى 25% على الأقل في إعدادات الصوت.</value>
   </data>
@@ -1741,6 +1765,12 @@
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
     <value>إيقاف التسجيل</value>
+  </data>
+  <data name="menu.bar.state.recording" xml:space="preserve">
+    <value>التسجيل</value>
+  </data>
+  <data name="menu.bar.state.processing" xml:space="preserve">
+    <value>المعالجة</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
     <value>الميكروفون</value>
@@ -2011,6 +2041,9 @@
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
     <value>الكلمات هذا الشهر</value>
+  </data>
+  <data name="home.stats.wordsThisYear" xml:space="preserve">
+    <value>الكلمات هذا العام</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
     <value>الوقت الموفَّر هذا الأسبوع</value>
