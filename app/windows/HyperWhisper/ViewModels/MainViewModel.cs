@@ -81,6 +81,9 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private PendingRecordingStart? _pendingRecordingStart;
 
+    /// <summary>The user picked another mode during the running recording.</summary>
+    private bool _recordingModeChanged;
+
     /// <summary>
     /// A dictation's hold on the shared Parakeet daemon (#2839), from the start's model
     /// check to the end of its transcription: a Local API or History Retry reload for
@@ -369,8 +372,8 @@ public partial class MainViewModel : ViewModelBase
     // The dictation start, stop and cancel path reaches the microphone, the
     // transcription and the paste target only through these, so the smoke suite
     // can drive that whole path with fakes. Its check pins the rule that a mode
-    // switch mid-dictation (tray or hotkey) leaves the recording on the mode it
-    // started with. All are null in the app.
+    // switch mid-dictation (tray or hotkey) counts for the running recording.
+    // All are null in the app.
     // =========================================================================
 
     internal Func<Mode, Task>? CaptureRecordingContextOverride { get; set; }
@@ -1323,6 +1326,7 @@ public partial class MainViewModel : ViewModelBase
         {
             ModeService.Instance.SetSelectedMode(value.Id);
             CurrentMode = value;
+            FollowSelectedModeWhileRecording(value);
             CancelWhisperUnloadIfNoLongerWanted(value);
             UpdateModelStatus();
 
@@ -1342,6 +1346,46 @@ public partial class MainViewModel : ViewModelBase
                 LoadModelInBackground(value);
             }
         }
+    }
+
+    /// <summary>
+    /// A mode picked while the user still speaks counts for that recording, as on macOS.
+    /// Once the recording stops, its mode is fixed: the request is already on its way.
+    /// </summary>
+    private void FollowSelectedModeWhileRecording(Mode mode)
+    {
+        if (!IsRecording || _isStoppingRecording || ActiveRecordingMode is not { } previous) return;
+
+        ActiveRecordingMode = mode;
+        if (previous.Id == mode.Id) return;
+
+        LoggingService.Info("MainViewModel: Mode changed while recording; this recording uses the new mode");
+        _recordingModeChanged = true;
+        DropScreenOcrTheModeDoesNotWant(mode);
+
+        // The hold on the Parakeet engine follows, so a Whisper model can take its place.
+        if (UsesLocalParakeet(mode))
+            _parakeetRecordingLease ??= _parakeetTranscriptionService.ReserveForJob();
+        else
+            ReleaseParakeetRecordingLease();
+
+        if (mode.ProviderType != "cloud" && mode.LocalEngine != "parakeet")
+            _transcriptionService.NotifyWhisperRecordingStarted();
+    }
+
+    /// <summary>
+    /// A mode picked mid-recording can need a local model that is not loaded: the preload
+    /// leaves a Parakeet model out while a dictation runs. Loads it before the request.
+    /// </summary>
+    private async Task LoadModelForChangedModeAsync(Mode recordingMode)
+    {
+        if (!_recordingModeChanged) return;
+        _recordingModeChanged = false;
+
+        if (recordingMode.ProviderType == "cloud" || IsLocalProviderReady(recordingMode)) return;
+
+        LoggingService.Info("TranscriptionFlow: Loading the model of the mode picked during the recording");
+        await LoadModelAsync();
     }
 
     /// <summary>
@@ -1662,8 +1706,7 @@ public partial class MainViewModel : ViewModelBase
 
     private bool ParakeetJobKeepsWhisperOut()
     {
-        // A dictation stays on the mode it started with through transcription.
-        // During startup it can still follow a switch to another mode.
+        // A dictation follows a mode switch until it stops; its mode is fixed from then on.
         var dictating = (IsRecording || IsTranscribing)
             && ActiveRecordingMode is { } mode && UsesLocalParakeet(mode);
         if (!_parakeetFileJobOwnsDaemon && !dictating) return false;
@@ -2410,6 +2453,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        _recordingModeChanged = false;
         IsRecording = true;
         ShowJobStatus("recording.state.recording");
         SoundEffectsService.Instance.PlayStartSound();
@@ -2917,6 +2961,9 @@ public partial class MainViewModel : ViewModelBase
                 RecordingDuration.TotalSeconds,
                 recordingMode.Name,
                 permanentAudioPath);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+
+            await LoadModelForChangedModeAsync(recordingMode);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS

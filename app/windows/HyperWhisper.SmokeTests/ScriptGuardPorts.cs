@@ -1051,16 +1051,16 @@ internal static class ScriptGuardPorts
 
     /// <summary>
     /// The mode a dictation runs on (#2241). A tray or hotkey mode switch while
-    /// the user is still speaking must not move the recording already in progress
-    /// to the new mode: its provider, language, trailing-period rule and History
-    /// label stay the ones it started with. The check drives the real start, stop
+    /// the user is still speaking counts for the recording in progress, as on macOS:
+    /// its provider, language, trailing-period rule and History label are the new
+    /// mode's. A switch after the stop does not change it. The check drives the real start, stop
     /// and cancel path through MainViewModel's dictation seams, with a fake
     /// microphone, transcriber and paste target. It replaces the deleted
     /// verify_ptt_tray_mode_pinning.ps1, which matched source text.
     /// </summary>
     private static void RunDictationModePinning(Action<string, Action> run)
     {
-        run("dictation: a tray or hotkey mode switch mid-dictation leaves the recording on the mode it started with (#2241)", () =>
+        run("dictation: a tray or hotkey mode switch mid-dictation counts for that recording, a later one does not (#2241)", () =>
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
@@ -1112,8 +1112,10 @@ internal static class ScriptGuardPorts
 
                 var recorder = new FakeDictationRecorder();
                 vm = NewDictationViewModel(shortcuts, pushToTalk, recorder, alpha, beta);
+                Action? duringTranscription = null;
                 vm.TranscribeRecordingOverride = (audioPath, mode) =>
                 {
+                    duringTranscription?.Invoke();
                     transcribed.Add((audioPath, mode));
                     return Task.FromResult(new TranscriptionResult(spoken, spoken, "G2241 Provider"));
                 };
@@ -1138,13 +1140,13 @@ internal static class ScriptGuardPorts
                     vm.StartRecordingAsync().GetAwaiter().GetResult();
                     Assert(vm.IsRecording && recorder.Recording, $"{label}: the dictation did not start");
                     switchMode();
-                    Assert(!ReferenceEquals(vm.SelectedMode, expected), $"{label}: precondition: the switch moved the selection off {expected.Name}");
+                    Assert(ReferenceEquals(vm.SelectedMode, expected), $"{label}: precondition: the switch moved the selection to {expected.Name}");
                     vm.StopRecordingAndTranscribeAsync().GetAwaiter().GetResult();
                     Assert(!vm.IsRecording && !vm.IsTranscribing, $"{label}: the dictation did not finish");
                     Assert(transcribed.Count == before + 1, $"{label}: {transcribed.Count - before} transcriptions ran, expected 1");
                     var (audioPath, mode) = transcribed[^1];
                     Assert(ReferenceEquals(mode, expected),
-                        $"{label}: the recording was transcribed for '{mode.Name}', the mode selected mid-dictation, not '{expected.Name}' it started on");
+                        $"{label}: the recording was transcribed for '{mode.Name}', not '{expected.Name}', the mode picked mid-dictation");
                     Assert(pasted.Count == transcribed.Count && pasted[^1] == expectedText,
                         $"{label}: pasted '{pasted.LastOrDefault()}', expected '{expectedText}' ({expected.Name}'s language and trailing-period rule)");
                     var history = HistoryLabel(audioPath);
@@ -1153,12 +1155,22 @@ internal static class ScriptGuardPorts
 
                 // The changeMode hotkey goes through CycleMode, Alpha -> Beta.
                 Dictate("hotkey switch", () => Assert((bool)cycleMode.Invoke(vm, null)!, "CycleMode refused the switch"),
-                    alpha, alphaText);
+                    beta, betaText);
                 Assert(ReferenceEquals(vm.SelectedMode, beta), "the hotkey's switch did not stay selected after the dictation");
 
                 // The tray's Mode submenu goes through TrySelectMode, Beta -> Alpha.
                 Dictate("tray switch", () => Assert(vm.TrySelectMode(alpha), "TrySelectMode refused the switch"),
-                    beta, betaText);
+                    alpha, alphaText);
+
+                // A switch after the stop, while the text is on its way, is for the next one.
+                duringTranscription = () => vm.TrySelectMode(beta);
+                vm.StartRecordingAsync().GetAwaiter().GetResult();
+                vm.StopRecordingAndTranscribeAsync().GetAwaiter().GetResult();
+                duringTranscription = null;
+                Assert(ReferenceEquals(transcribed[^1].Mode, alpha) && pasted[^1] == alphaText,
+                    "a switch during the transcription changed the recording that was already stopped");
+                Assert(ReferenceEquals(vm.SelectedMode, beta), "the switch during the transcription was lost");
+                Assert(vm.TrySelectMode(alpha), "TrySelectMode refused the switch");
 
                 // Cancel: nothing is transcribed or pasted, and the next dictation
                 // runs on the mode selected when IT starts.
@@ -1171,7 +1183,7 @@ internal static class ScriptGuardPorts
                 Assert(transcribed.Count == transcriptions && pasted.Count == transcriptions,
                     "cancel: a cancelled dictation was transcribed or pasted");
                 Dictate("after cancel", () => Assert(vm.TrySelectMode(alpha), "TrySelectMode refused the switch"),
-                    beta, betaText);
+                    alpha, alphaText);
             }
             finally
             {
