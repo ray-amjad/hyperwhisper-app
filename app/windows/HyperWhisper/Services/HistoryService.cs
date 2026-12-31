@@ -1124,10 +1124,11 @@ public class HistoryService
     }
 
     /// <summary>
-    /// A user's own MP3 or M4A keeps its type (#3268): playback, a Whisper retry and
-    /// the upload's MIME type all go by the extension. Anything else is saved as .wav.
+    /// An MP3 or M4A keeps its type, a user's own (#3268) as well as the MP3 the app makes
+    /// from a video: playback, a Whisper retry and the upload's MIME type all go by the
+    /// extension. Anything else is saved as .wav.
     /// </summary>
-    private static string SavedAudioExtension(string sourcePath)
+    internal static string SavedAudioExtension(string sourcePath)
     {
         var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
         return extension is ".mp3" or ".m4a" ? extension : ".wav";
@@ -1230,8 +1231,11 @@ public class HistoryService
         var extension = Path.GetExtension(fullPath);
 
         return string.Equals(Path.GetDirectoryName(fullPath), Path.TrimEndingDirectorySeparator(tempRoot), StringComparison.OrdinalIgnoreCase)
-            && fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase);
+            && ((fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase))
+                // The MP3 FileTranscriptionService makes for an upload.
+                || (fileName.StartsWith("hyperwhisper_converted_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".mp3", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool IsPathUnderDirectory(string fullPath, string directory)

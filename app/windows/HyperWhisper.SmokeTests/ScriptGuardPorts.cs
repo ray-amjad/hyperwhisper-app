@@ -1208,7 +1208,7 @@ internal static class ScriptGuardPorts
     /// key or licence, and the caller sets the transcriber and the paste target.
     /// </summary>
     internal static MainViewModel NewDictationViewModel(
-        KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder recorder, params Mode[] modes)
+        KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder? recorder, params Mode[] modes)
     {
         var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
         foreach (var (name, value) in new (string, object?)[]

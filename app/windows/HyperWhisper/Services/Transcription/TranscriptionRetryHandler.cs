@@ -155,6 +155,7 @@ public class TranscriptionRetryHandler : IDisposable
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
         SilenceTrimOutcome? silenceTrim = null;
+        string? convertedPath = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
@@ -187,15 +188,26 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            var audioPath = transcript.AudioFilePath!;
+            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
+            {
+                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
+                if (converted.IsFailure)
+                {
+                    throw new InvalidOperationException(converted.Error);
+                }
+                convertedPath = audioPath = converted.Value!;
+            }
+
             var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
 
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
-            // TranscriptionRetryController: the retry trims the original audio again with
-            // the current setting. Nothing is trimmed for a row under 30 s, an M4A row, or
-            // with the setting off; the original is transcribed then. The trimmed copy is
+            // TranscriptionRetryController: the retry trims the original audio (or the WAV
+            // made from it above) again with the current setting. Nothing is trimmed for a row
+            // under 30 s, another MP3 or M4A row, or with the setting off; the original is transcribed then. The trimmed copy is
             // scratch, deleted in the finally below; the row never records it.
             silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
-                transcript.AudioFilePath!, transcript.Duration, "Retry", cancellationToken);
+                audioPath, transcript.Duration, "Retry", cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
             var result = await _transcribe(
@@ -225,6 +237,10 @@ public class TranscriptionRetryHandler : IDisposable
         finally
         {
             SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+            if (convertedPath != null)
+            {
+                FileTranscriptionService.DeleteTempFile(convertedPath);
+            }
             ActiveRetries.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }

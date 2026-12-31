@@ -206,7 +206,9 @@ static void AllCatalogsLoad()
     // "Loading model…" while Parakeet cold-loads).
     // 859 -> 861: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
     // "Remove silence before transcription" switch (macOS's enableVAD card).
-    Equal(861, PortableLocalizer.BaseKeyCount, "base key count");
+    // 861 -> 862: `errors.videoNoAudio` is new (Windows Transcribe File names a video that has no
+    // audio track, macOS's wording and translations).
+    Equal(862, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
