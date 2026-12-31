@@ -2804,4 +2804,49 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Endurtilraun mistókst: Hljóðskrá fannst ekki</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Athuga…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ógildur lykill</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Gildur</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Ekki prófaður</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Næst ekki samband</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Sækja staðbundin líkön?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} af endurheimtu hömunum þínum nota gervigreindarlíkön í tækinu sem hafa ekki verið sótt.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Hlaða öllu niður</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Loka</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Gleymdirðu leyfislyklinum þínum?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Fara í viðskiptavinasvæði</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} þarf virkan lykil.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Stjórna í safninu →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Afritin þín er EINGÖNGU sent til {0} fyrir eftirvinnslu. Aldrei annars staðar.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

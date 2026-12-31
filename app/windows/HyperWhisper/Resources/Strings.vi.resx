@@ -2803,4 +2803,49 @@ Bạn có thể tải lại sau.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Thử lại không thành công: Tệp âm thanh không tìm thấy</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Đang kiểm tra…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Khóa không hợp lệ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Hợp lệ</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Chưa kiểm tra</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Không kết nối được</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Tải xuống mô hình cục bộ?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} chế độ đã khôi phục của bạn dùng mô hình AI trên thiết bị nhưng chưa được tải xuống.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tải xuống tất cả</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Bỏ qua</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Quên khóa giấy phép của bạn?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Đi đến cổng thông tin khách hàng</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} cần một khóa hoạt động.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Quản lý trong Thư viện →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Bản chuyển đổi của bạn CHỈ được gửi đến {0} để xử lý sau. Không bao giờ ở nơi khác.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

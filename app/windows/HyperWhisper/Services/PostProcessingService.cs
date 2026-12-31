@@ -704,8 +704,35 @@ public class PostProcessingService : IDisposable
     }
 
     // =========================================================================
-    // LOW MEMORY
+    // PRELOAD AND LOW MEMORY
     // =========================================================================
+
+    /// <summary>
+    /// The file a local-LLM mode runs on, as <see cref="CallLocalLlmAsync"/> picks it. Null when
+    /// it is not downloaded or this PC cannot run it.
+    /// </summary>
+    internal string? DownloadedLocalLlmPath(Mode mode)
+    {
+        if (!PlatformHelper.SupportsLocalLlmPostProcessing) return null;
+        var resolved = ResolveModel(
+            PostProcessingProvider.LocalLlm, SelectedModelId(mode, PostProcessingProvider.LocalLlm));
+        var model = LocalLlmModelInfo.GetByIdOrDefault(resolved?.Id);
+        return _localLlmModelService.IsModelDownloaded(model) ? _localLlmModelService.GetModelPath(model) : null;
+    }
+
+    /// <summary>The file of the local LLM in memory, else null.</summary>
+    internal string? LoadedLocalLlmPath
+    {
+        get
+        {
+            var llm = ExistingLocalLlm;
+            return llm?.IsModelLoaded == true ? llm.ActiveModelPath : null;
+        }
+    }
+
+    /// <summary>Loads dictation's local LLM before the first clean-up needs it.</summary>
+    internal Task PreloadLocalLlmAsync(string modelPath) =>
+        _disposed ? Task.CompletedTask : LocalLlm.LoadModelAsync(modelPath);
 
     /// <summary>The injected local LLM or dictation's, without creating one just to ask.</summary>
     private LocalLlmService? ExistingLocalLlm =>

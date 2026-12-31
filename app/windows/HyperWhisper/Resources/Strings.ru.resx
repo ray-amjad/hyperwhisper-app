@@ -2804,4 +2804,49 @@
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Ошибка повтора: аудиофайл не найден</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Проверка…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Недействительный ключ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Действителен</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Не проверен</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Недоступен</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Загрузить локальные модели?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>Восстановленных режимов, использующих локальные ИИ-модели, которые ещё не загружены: {0}.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Загрузить все</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забыли лицензионный ключ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Перейти на портал клиента</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>Для {0} требуется рабочий ключ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Управление в библиотеке →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Ваша транскрипция отправляется ТОЛЬКО на {0} для постобработки. Никогда никуда еще.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

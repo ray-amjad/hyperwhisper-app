@@ -66,6 +66,7 @@
     "app.title": "Product name: HyperWhisper",
     "mode.editor.source.hyperwhisperCloud": "Product name: HyperWhisper Cloud",
     "modes.cloudAccuracy.openaiWhisper.description": "Model ids only: OpenAI GPT-4o Transcribe / Whisper",
+    "modes.preset.hyper.name": "Preset name: Hyper",
     "onboarding.source.cloud.title": "Product name: HyperWhisper Cloud",
     "provider.anthropic": "Vendor name",
     "provider.assemblyai": "Vendor name",

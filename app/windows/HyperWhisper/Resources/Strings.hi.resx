@@ -2804,4 +2804,49 @@
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>पुनः प्रयास विफल: ऑडियो फ़ाइल नहीं मिली</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>जांच की जा रही है…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>अमान्य कुंजी</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>मान्य</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>जाँचा नहीं गया</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>पहुँच से बाहर</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>लोकल मॉडल डाउनलोड करें?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>आपके पुनर्स्थापित किए गए {0} मोड ऐसे ऑन-डिवाइस AI मॉडल का उपयोग करते हैं जो अभी डाउनलोड नहीं हुए हैं।</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>सभी डाउनलोड करें</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>खारिज करें</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>अपनी लाइसेंस कुंजी भूल गए?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>ग्राहक पोर्टल पर जाएं</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} को एक कार्यशील कुंजी चाहिए।</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>लाइब्रेरी में प्रबंधित करें →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>आपका ट्रांसक्रिप्शन केवल {0} को बाद में प्रोसेसिंग के लिए भेजा जाता है। कहीं नहीं।</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>हाइपर</value>
+  </data>
 </root>

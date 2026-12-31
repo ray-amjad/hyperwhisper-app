@@ -118,7 +118,9 @@ public class ApiKeyService
             // Registered on failure too, with what the vault holds now: the backend
             // deletes before it adds, so a failed add can already have removed the
             // previous key. The generation bump drops any in-flight verdict for it.
-            RegisterTranscriptionApiKeyChange(Health, provider, StoredValueAfterWrite(settingName, apiKey, result));
+            var stored = StoredValueAfterWrite(settingName, apiKey, result);
+            RegisterTranscriptionApiKeyChange(Health, provider, stored);
+            Health.RegisterApiKeyChange(provider, stored);
             // Raised on failure too, for the same reason. Listeners re-read.
             ApiKeysChanged?.Invoke(this, EventArgs.Empty);
             return result;
@@ -181,7 +183,11 @@ public class ApiKeyService
             var result = SaveToVault(settingName, apiKey);
             // See the PostProcessingProvider overload: a failed write still
             // invalidates health, against the value the vault really holds.
-            RegisterTranscriptionApiKeyChange(Health, type, StoredValueAfterWrite(settingName, apiKey, result));
+            var stored = StoredValueAfterWrite(settingName, apiKey, result);
+            RegisterTranscriptionApiKeyChange(Health, type, stored);
+            // Clean-up with Mistral or Grok reads this same slot.
+            Health.RegisterApiKeyChange(
+                PostProcessingProviderExtensions.GetApiKeyProviderSharing(settingName), stored);
             ApiKeysChanged?.Invoke(this, EventArgs.Empty);
             return result;
         }

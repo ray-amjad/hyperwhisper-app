@@ -2804,4 +2804,49 @@ Později jej můžete znovu stáhnout.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Opakovani selhalo: Zvukovy soubor nenalezen</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrola…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neplatny klic</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Platný</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Neotestováno</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nedostupné</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Stáhnout lokální modely?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} z vašich obnovených režimů používá lokální modely AI, které zatím nejsou stažené.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Stáhnout vše</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Zavřít</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zapomnneli jste licencni klic?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Prejit na zakaznicky portal</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} vyžaduje funkční klíč.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Spravovat v knihovně →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Vas prepis je POUZE odeslan na {0} pro nasledne zpracovani. Nikdy nikam jinam.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

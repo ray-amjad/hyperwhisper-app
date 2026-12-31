@@ -198,13 +198,13 @@ public partial class HyperWhisperCloudService
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) => RustRetry.PerformAsync(
+            Task<uniffi.hyperwhisper_core.HttpResponse> Send(TranscribeParams upload, string licenseKey) => RustRetry.PerformAsync(
                 // Resolved per attempt so the post-rebuild attempts actually run
                 // on the fresh pool (a plain HttpClient argument would pin the
                 // stale pre-rebuild client for the whole sequence).
                 () => Volatile.Read(ref _httpClient),
                 buildRequest: () => ClientInfoHeaders.Apply(
-                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams with { @licenseKey = licenseKey })),
+                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(upload with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot, and not only because of this mapper.
                 // This sequence resolves its client per attempt (above), passes
                 // an onTransportError hook (below), reads credit and diagnostic
@@ -229,9 +229,17 @@ public partial class HyperWhisperCloudService
                     return Task.CompletedTask;
                 });
 
-            response = _licenseRecovery is null
-                ? await Send(identifier)
-                : await _licenseRecovery.SendAsync(identifier, Send, cancellationToken);
+            var isMuse = string.Equals(tierStorageId, "metaMuse", StringComparison.OrdinalIgnoreCase);
+            response = await CloudAudioFormatRecoverySetup.Create("HyperWhisper Cloud", isMuse).SendAsync(
+                audioPath,
+                (path, mime) =>
+                {
+                    var upload = coreParams with { @audioPath = path, @audioMime = mime ?? contentType };
+                    return _licenseRecovery is null
+                        ? Send(upload, identifier)
+                        : _licenseRecovery.SendAsync(identifier, key => Send(upload, key), cancellationToken);
+                },
+                cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {

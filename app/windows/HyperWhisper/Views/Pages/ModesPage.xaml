@@ -219,8 +219,20 @@
                                     </Button>
                                 </Grid>
 
-                                <!-- Row 1: Language -->
+                                <!-- Row 1: Preset, language -->
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                                    <TextBlock Text="&#xE8A5;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PresetText"
+                                               Text="{Binding Preset, Converter={StaticResource ModePresetDisplayConverter}}"
+                                               FontSize="11"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Margin="4,0,12,0"
+                                               VerticalAlignment="Center"/>
                                     <TextBlock Text="&#xE774;"
                                                FontFamily="Segoe MDL2 Assets"
                                                FontSize="11"

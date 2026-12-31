@@ -169,6 +169,12 @@ public static class PostProcessingProviderExtensions
         _ => ""
     };
 
+    /// <summary>The clean-up provider that reads this key slot, else None.</summary>
+    internal static PostProcessingProvider GetApiKeyProviderSharing(string settingName) =>
+        settingName.Length == 0
+            ? PostProcessingProvider.None
+            : Enum.GetValues<PostProcessingProvider>().FirstOrDefault(p => p.GetApiKeySettingName() == settingName);
+
     /// <summary>
     /// Returns true if this provider requires an API key.
     /// HyperWhisperCloud and None do not require API keys.

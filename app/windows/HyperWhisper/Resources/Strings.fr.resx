@@ -2804,4 +2804,49 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Nouvelle tentative échouée : fichier audio introuvable</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Vérification…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Clé invalide</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Valide</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Non testée</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Injoignable</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Télécharger les modèles locaux ?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} de vos modes restaurés utilisent des modèles d'IA sur l'appareil qui ne sont pas encore téléchargés.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tout télécharger</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Vous avez oublié votre clé de licence ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Aller au portail client</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} nécessite une clé valide.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gérer dans la bibliothèque →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Votre transcription est envoyée UNIQUEMENT à {0} pour le post-traitement. Jamais ailleurs.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

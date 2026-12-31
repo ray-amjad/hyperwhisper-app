@@ -2804,4 +2804,49 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Försök igen misslyckades: Ljudfilen hittades inte</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Kontrollerar...</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Ogiltig nyckel</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Giltig</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Inte testad</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Går inte att nå</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Hämta lokala modeller?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} av dina återställda lägen använder lokala AI-modeller som inte har hämtats än.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Hämta alla</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorera</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Glömt din licensnyckel?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Gå till kundportal</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} behöver en fungerande nyckel.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Hantera i biblioteket →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Din transkription skickas ENDAST till {0} för efterbearbetning. Aldrig någonstans annars.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

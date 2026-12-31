@@ -2804,4 +2804,49 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Pakartojimas nepavyko: audio failas nerastas</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Patikrinama…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Neteisingas raktas</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Galioja</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Nepatikrinta</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Nepasiekiama</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Atsisiųsti vietinius modelius?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} iš jūsų atkurtų režimų naudoja įrenginyje veikiančius DI modelius, kurie dar neatsisiųsti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Atsisiųsti visus</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Atmesti</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Pamiršote licencijos raktą?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Eiti prie kliento portalo</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} reikalingas veikiantis raktas.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Valdyti bibliotekoje →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Jūsų transkripija siunčiama TIK {0} post apdorojimui. Niekur kitur.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

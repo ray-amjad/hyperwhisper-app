@@ -590,6 +590,17 @@ public class TranscriptionOrchestrator : IDisposable
     /// <summary>True while the shared post-processor's local LLM holds its weights.</summary>
     public bool IsLocalLlmLoaded => !_disposed && _postProcessingService.IsLocalLlmLoaded;
 
+    /// <summary><see cref="PostProcessingService.DownloadedLocalLlmPath"/>.</summary>
+    internal string? DownloadedLocalLlmPath(Mode mode) =>
+        _disposed ? null : _postProcessingService.DownloadedLocalLlmPath(mode);
+
+    /// <summary>The file of the local LLM in memory, else null.</summary>
+    internal string? LoadedLocalLlmPath => _disposed ? null : _postProcessingService.LoadedLocalLlmPath;
+
+    /// <summary>Loads a local LLM before a dictation needs it.</summary>
+    internal Task PreloadLocalLlmAsync(string modelPath) =>
+        _disposed ? Task.CompletedTask : _postProcessingService.PreloadLocalLlmAsync(modelPath);
+
     /// <summary>True while that local LLM is loading or generating.</summary>
     public bool IsLocalLlmBusy => !_disposed && _postProcessingService.IsLocalLlmBusy;
 

@@ -498,6 +498,23 @@
                                     Click="LocalLlmOpenModelsSettingsButton_Click"/>
                         </StackPanel>
 
+                        <!-- "Your provider": the key is missing or was refused -->
+                        <Border x:Name="CleanUpKeyWarning" Visibility="Collapsed"
+                                Background="{DynamicResource WarningBackgroundBrush}"
+                                BorderBrush="{DynamicResource WarningBorderBrush}" BorderThickness="1" CornerRadius="8"
+                                Padding="12" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock x:Name="CleanUpKeyWarningText" FontSize="12"
+                                           Foreground="{DynamicResource WarningForegroundBrush}" TextWrapping="Wrap"/>
+                                <Button x:Name="CleanUpManageKeysButton"
+                                        Content="{loc:Loc modes.provider.manageInLibrary}"
+                                        Style="{StaticResource MacButtonStyle}"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Left"
+                                        Click="ManageKeys_Click"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- English Spelling (shown for English language) -->
                         <StackPanel x:Name="EnglishSpellingPanel" Visibility="Collapsed" Margin="0,0,0,16">
                             <TextBlock Text="{loc:Loc mode.editor.postProcessing.englishSpelling}" FontSize="13"
@@ -566,6 +583,14 @@
                                            HorizontalAlignment="Right" Margin="0,4,0,0"/>
                             </StackPanel>
                         </StackPanel>
+
+                        <!-- "Your provider": where the text goes -->
+                        <DockPanel x:Name="CleanUpPrivacyNote" Visibility="Collapsed" Margin="0,16,0,0">
+                            <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Foreground="{DynamicResource SuccessBrush}" Margin="0,2,6,0"/>
+                            <TextBlock x:Name="CleanUpPrivacyText" FontSize="11"
+                                       Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap"/>
+                        </DockPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

@@ -205,6 +205,14 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.RecordingDelivery.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6i. Rules of modes and models
+      # ----------------------------------------------------------------
+      # What a new mode starts with, key tests, missing models, the audio resend.
+      # Compiles the files that hold only rules, so it needs nothing from the steps above.
+      - name: Run modes and models tests
+        run: dotnet run --project app/windows/HyperWhisper.ModesAndModels.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

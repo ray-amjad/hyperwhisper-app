@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:HyperWhisper.Localization"
         Title="Connect Provider"
-        Height="360"
+        SizeToContent="Height"
+        MinHeight="360"
         Width="460"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
@@ -13,8 +14,8 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <StackPanel Margin="0,0,0,18">
@@ -81,14 +82,32 @@
                        FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        Margin="0,0,0,12"/>
-            <PasswordBox x:Name="ApiKeyBox"/>
+            <PasswordBox x:Name="ApiKeyBox" PasswordChanged="ApiKeyBox_PasswordChanged"/>
             <TextBlock Text="{loc:Loc providerApiKey.secureStorage}"
                        FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
                        Margin="0,12,0,0"/>
+            <Grid x:Name="TestPanel" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TestButton"
+                        Content="{loc:Loc onboarding.configure.provider.testKey}"
+                        VerticalAlignment="Top"
+                        Click="Test_Click"/>
+                <TextBlock x:Name="TestResultText"
+                           Grid.Column="1"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </Grid>
         </StackPanel>
 
-        <Grid Grid.Row="3" Margin="0,18,0,0">
+        <Grid Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Bottom">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>

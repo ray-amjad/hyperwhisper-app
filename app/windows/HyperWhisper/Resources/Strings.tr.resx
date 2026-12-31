@@ -2804,4 +2804,49 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Yeniden deneme başarısız: Ses dosyası bulunamadı</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Denetleniyor…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Geçersiz anahtar</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Geçerli</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Test edilmedi</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Ulaşılamıyor</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Yerel modeller indirilsin mi?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>Geri yüklenen modlarınızdan {0} tanesi henüz indirilmemiş, cihaz üzerinde çalışan yapay zeka modellerini kullanıyor.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tümünü İndir</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Lisans anahtarınızı unuttunuz mu?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Müşteri portalına git</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} çalışan bir anahtar gerektiriyor.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Kütüphanede Yönet →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkripsiniz SON İŞLEME için YALNIZCA {0} için gönderilir. Başka hiçbir yere değil.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

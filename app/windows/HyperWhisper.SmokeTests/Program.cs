@@ -28597,6 +28597,7 @@ internal static class Program
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
             VideoAndLosslessImportChecks.RunAll(Run);
             CustomEndpointKeyImportChecks.RunAll(Run);
+            ModesAndModelsChecks.RunAll(Run, EnsureSmokeApplication);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal
             // seam), so the rules that ACT on a server reply run without the backend.

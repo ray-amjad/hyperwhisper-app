@@ -2803,4 +2803,49 @@
   <data name="recording.retry.failed.missing" xml:space="preserve">
     <value>Повторна спроба не вдалася: аудіо файл не знайдено</value>
   </data>
+  <data name="provider.status.checking" xml:space="preserve">
+    <value>Перевірка…</value>
+  </data>
+  <data name="provider.status.unauthorized" xml:space="preserve">
+    <value>Недійсний ключ</value>
+  </data>
+  <data name="provider.status.valid" xml:space="preserve">
+    <value>Дійсний</value>
+  </data>
+  <data name="provider.status.notTested" xml:space="preserve">
+    <value>Не перевірено</value>
+  </data>
+  <data name="provider.status.unreachable" xml:space="preserve">
+    <value>Недоступний</value>
+  </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Завантажити локальні моделі?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} з ваших відновлених режимів використовують локальні моделі ШІ, які ще не завантажено.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Завантажити всі</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забули ліцензійний ключ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Перейти на портал клієнта</value>
+  </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>Для {0} потрібен робочий ключ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Керувати в бібліотеці →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Ваша транскрипція надсилається ТІЛЬКИ на {0} для постобробки. Нікуди більше.</value>
+  </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

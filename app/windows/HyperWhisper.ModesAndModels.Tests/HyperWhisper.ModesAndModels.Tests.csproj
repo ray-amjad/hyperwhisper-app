@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console harness for the rules of modes and models: what a new mode starts with, when
+       Save is allowed, what a tested key says, which restored models are missing.
+       The app project is net10.0-windows WPF, so this compiles the files that hold only
+       rules instead of referencing it. Plain net10.0, so it runs on Linux too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\HyperWhisper\Models\LicenseStatus.cs" Link="App\LicenseStatus.cs" />
+    <Compile Include="..\HyperWhisper\Models\ProviderHealth.cs" Link="App\ProviderHealth.cs" />
+    <Compile Include="..\HyperWhisper\Models\PresetType.cs" Link="App\PresetType.cs" />
+    <Compile Include="..\HyperWhisper\Services\ModesAndModels\*.cs" Link="App\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
