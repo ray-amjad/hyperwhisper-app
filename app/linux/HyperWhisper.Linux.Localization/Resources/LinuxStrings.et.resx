@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Tuvastab ja eemaldab automaatselt algus- ja lõpuvaigistuse AI häältuvastuse abil. See võib parandada transkriptsiooni täpsust ja vähendada töötlemisaega.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Faili kopeerimine salvestuste kausta ebaõnnestus.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Fail „{0}“ on tühi. Selles pole heli, mida transkribeerida.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ei saa avada kausta, mis sisaldab faili „{0}“. Kontrolli selle kausta õigusi.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} failid ei ole {1} poolt toetatud. Toetatud vormingud: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Toetamata vorming</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Fail „{0}“ ei ole korrektne heli. See võib olla kahjustatud või vormingus, mida HyperWhisper ei suuda dekodeerida.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ei saa faili „{0}“ lugeda. Kontrolli faili õigusi.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Valitud faili ei saa lugeda.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Valitud fail ({0}) ületab {1} limiiti {2} jaoks.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fail liiga suur</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkriptsiooni viga</value>
+  </data>
 </root>

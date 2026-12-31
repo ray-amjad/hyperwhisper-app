@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Detectează și elimină automat tăcerea din față și din spate utilizând detectarea vocii AI. Aceasta poate îmbunătăți precizia transcrierii și reduce timpul de procesare.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nu s-a putut copia fișier în folderul înregistrări.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Fișierul „{0}” este gol. Nu conține audio de transcris.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper nu poate deschide un dosar care conține fișierul „{0}”. Verificați permisiunile acelui dosar.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Fișierele .{0} nu sunt acceptate de {1}. Formate acceptate: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format nesuportat</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Fișierul „{0}” nu este audio valid. Poate fi deteriorat sau într-un format pe care HyperWhisper nu îl poate decoda.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper nu poate citi fișierul „{0}”. Verificați permisiunile fișierului.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nu se poate citi fișierul selectat.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Fișierul selectat ({0}) depășește limita {1} pentru {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fișier prea mare</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Eroare de transcriere</value>
+  </data>
 </root>

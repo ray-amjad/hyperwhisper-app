@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Secara automatik mengesan dan mengeluarkan senyap di awal dan akhir menggunakan pengesanan suara AI. Ini boleh meningkatkan ketepatan transkripsi dan mengurangkan masa pemprosesan.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Gagal menyalin fail ke folder rakaman.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Fail “{0}” kosong. Tiada audio untuk ditranskripsikan.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper tidak dapat membuka folder yang mengandungi fail “{0}”. Semak kebenaran folder itu.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Fail .{0} tidak disokong oleh {1}. Format yang disokong: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format Tidak Disokong</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Fail “{0}” bukan audio yang sah. Fail mungkin rosak, atau dalam format yang tidak dapat dinyahkod oleh HyperWhisper.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper tidak dapat membaca fail “{0}”. Semak kebenaran fail itu.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Tidak dapat membaca fail yang dipilih.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Fail yang dipilih ({0}) melebihi had {1} untuk {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fail Terlalu Besar</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Ralat Transkripsi</value>
+  </data>
 </root>

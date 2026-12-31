@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Автоматически определяет и удаляет начальную и конечную тишину с помощью ИИ для определения голоса. Это может улучшить точность транскрипции и сократить время обработки.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Ошибка копирования файла в папку записей.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Файл «{0}» пуст. В нём нет аудио для расшифровки.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper не может открыть папку, в которой находится файл «{0}». Проверьте права доступа к этой папке.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Файлы .{0} не поддерживаются {1}. Поддерживаемые форматы: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Неподдерживаемый формат</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Файл «{0}» не является корректным аудио. Возможно, он повреждён или имеет формат, который HyperWhisper не умеет декодировать.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper не может прочитать файл «{0}». Проверьте права доступа к файлу.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Невозможно прочитать выбранный файл.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Выбранный файл ({0}) превышает лимит {1} для {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Файл слишком большой</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Ошибка транскрипции</value>
+  </data>
 </root>

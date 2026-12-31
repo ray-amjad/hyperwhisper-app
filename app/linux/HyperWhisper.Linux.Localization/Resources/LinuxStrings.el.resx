@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Αυτόματη ανίχνευση και αφαίρεση της κύριας και ουραίας σιγής χρησιμοποιώντας τεχνητή νοημοσύνη ανίχνευσης φωνής. Αυτό μπορεί να βελτιώσει την ακρίβεια της μεταγραφής και να μειώσει τον χρόνο επεξεργασίας.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Το αρχείο «{0}» είναι κενό. Δεν περιέχει ήχο για μεταγραφή.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>Το HyperWhisper δεν μπορεί να ανοίξει έναν φάκελο που περιέχει το αρχείο «{0}». Ελέγξτε τα δικαιώματα αυτού του φακέλου.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Τα αρχεία .{0} δεν υποστηρίζονται από {1}. Υποστηριζόμενες μορφές: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Μη Υποστηριζόμενη Μορφή</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Το αρχείο «{0}» δεν είναι έγκυρος ήχος. Μπορεί να είναι κατεστραμμένο ή σε μορφή που το HyperWhisper δεν μπορεί να αποκωδικοποιήσει.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>Το HyperWhisper δεν μπορεί να διαβάσει το αρχείο «{0}». Ελέγξτε τα δικαιώματα του αρχείου.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Δεν είναι δυνατή η ανάγνωση του επιλεγμένου αρχείου.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Το επιλεγμένο αρχείο ({0}) υπερβαίνει το όριο {1} για {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Αρχείο Πολύ Μεγάλο</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Σφάλμα Μεταγραφής</value>
+  </data>
 </root>

@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Greinir sjálfkrafa og fjarlægir fremsta og aftasta þögn með gervigreindar raddgreining. Þetta getur bætt afritunarárangur og minnkað vinnslutíma.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Mistókst að afrita skrá í upptökumöppu.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Skráin „{0}“ er tóm. Hún inniheldur ekkert hljóð til að umrita.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper getur ekki opnað möppu sem inniheldur skrána „{0}“. Athugaðu heimildir þeirrar möppu.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} skrár eru ekki studdar af {1}. Studd form: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Óstutt form</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Skráin „{0}“ er ekki gilt hljóð. Hún gæti verið skemmd eða á sniði sem HyperWhisper getur ekki afkóðað.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper getur ekki lesið skrána „{0}“. Athugaðu heimildir skrárinnar.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Get ekki lesið valda skrá.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Valin skrá ({0}) fer yfir {1} mörk fyrir {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Skrá of stór</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Afritunar villa</value>
+  </data>
 </root>

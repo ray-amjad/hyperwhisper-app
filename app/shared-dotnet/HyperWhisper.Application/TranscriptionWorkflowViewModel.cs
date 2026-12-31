@@ -15,12 +15,24 @@ public sealed class TranscriptionSavedEventArgs(Guid transcriptId) : EventArgs
     public Guid TranscriptId { get; } = transcriptId;
 }
 
+/// <summary>
+/// A file that could not be imported, for the host to word. <paramref name="Path"/> is the user's own
+/// file, not the app's copy. <paramref name="Converted"/> means the app's converted copy was rejected:
+/// the code and the default message are then about that copy, and no fact describes the user's file.
+/// </summary>
+public sealed record FileInputFailure(
+    string Code, string Path, Mode? Mode, FileTranscriptionFailureFacts? Facts, bool Converted = false);
+
+/// <summary>What the user reads for a <see cref="FileInputFailure"/>. A null message keeps the default one.</summary>
+public sealed record FileInputFailureText(string Title, string? Message);
+
 public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 {
     private readonly TranscriptionWorkflow _workflow;
     private readonly Func<TranscriptionWorkflowRequest> _requestFactory;
     private readonly DurableAudioImportService? _audioImport;
     private readonly PortableFileTranscriptionPreflight? _filePreflight;
+    private readonly Func<FileInputFailure, FileInputFailureText?>? _describeFileFailure;
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
     private AudioInputDevice? _selectedAudioDevice;
     private string _filePath = string.Empty;
@@ -45,12 +57,14 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         TranscriptionWorkflow workflow,
         Func<TranscriptionWorkflowRequest> requestFactory,
         DurableAudioImportService? audioImport = null,
-        PortableFileTranscriptionPreflight? filePreflight = null)
+        PortableFileTranscriptionPreflight? filePreflight = null,
+        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null)
     {
         _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
         _requestFactory = requestFactory ?? throw new ArgumentNullException(nameof(requestFactory));
         _audioImport = audioImport;
         _filePreflight = filePreflight;
+        _describeFileFailure = describeFileFailure;
         StartCommand = new AsyncCommand(_ => StartAsync(), _ => CanStartRecording);
         StopCommand = new AsyncCommand(_ => StopAsync(), _ => CanStop);
         CancelCommand = new AsyncCommand(_ => CancelAsync(), _ => CanCancel);
@@ -124,6 +138,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public string FilePath { get => _filePath; set => Set(ref _filePath, value); }
     public string State { get => _state; private set => Set(ref _state, value); }
     public string Message { get => _message; private set { if (Set(ref _message, value)) Notify(nameof(ShowErrorCode)); } }
+
+    /// <summary>A heading for <see cref="Message"/>, only on a file failure the host worded. It is set
+    /// before the code and the message, so a listener on either reads the matching one.</summary>
+    public string? ErrorTitle { get; private set; }
+
     public string? ErrorCode
     {
         get => _errorCode;
@@ -257,6 +276,8 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             BeginImport();
             PlatformResult<string>? imported = null;
             Task<PortableTranscriptionResult>? transcription = null;
+            FileTranscriptionFailureFacts? facts = null;
+            var convertedRejected = false;
             var cancelled = false;
             try
             {
@@ -281,15 +302,21 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                     {
                         preflight = await _filePreflight.ValidateAsync(path, target, import.Token);
                         if (!preflight.IsSuccess)
+                        {
                             imported = PlatformResult<string>.Failure(
                                 preflight.Failure!.Code, preflight.Failure.Message);
+                            facts = preflight.Failure.Facts;
+                        }
                     }
                 }
                 if (imported is null)
                 {
                     var cloud = string.Equals(
                         request.SelectedMode?.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase);
-                    imported = cloud && preflight?.RequiresNormalization != true
+                    var copiesOriginal = cloud && preflight?.RequiresNormalization != true;
+                    facts = new(MaximumBytes: copiesOriginal
+                        ? preflight?.Constraints?.MaximumBytes : _audioImport.MaximumBytes);
+                    imported = copiesOriginal
                         ? await _audioImport.ImportOriginalAsync(
                             path, preflight?.Constraints?.MaximumBytes ?? long.MaxValue, progress, import.Token)
                         : await _audioImport.ImportAsync(path, progress, import.Token);
@@ -307,7 +334,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                         DeleteImportedCopy();
                         imported = PlatformResult<string>.Failure(
                             normalized?.Failure?.Code ?? "audio_normalization.invalid_output",
-                            normalized?.Failure?.Message ?? "The normalized audio file was invalid.");
+                            ConvertedCopyMessage(normalized?.Failure));
+                        // Its size is the converted copy's: a 4 MB MP3 can become a 33 MB WAV. Conversion keeps
+                        // the length, so a duration over the limit is still true of the user's own file.
+                        convertedRejected = normalized?.Failure?.Error != FileTranscriptionPreflightError.DurationTooLong;
+                        facts = convertedRejected ? null : normalized!.Failure!.Facts;
                     }
                 }
                 // FilePath keeps the user's own file. The imported copy is the workflow's to delete
@@ -334,7 +365,8 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             }
             if (imported is { IsFailure: true })
             {
-                ReportInputFailure(imported.Error!.Code, imported.Error.Message);
+                ReportFileFailure(imported.Error!, new(
+                    imported.Error!.Code, path, request.SelectedMode, facts, convertedRejected));
                 return null;
             }
             // Every end from here on is the workflow's own state, which this view model shows.
@@ -378,6 +410,20 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         try { File.Delete(path); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
+
+    /// <summary>
+    /// The preflight's sentences are about "the selected audio file". When it rejects the converted copy,
+    /// the size and the state it saw are that copy's, so those say so. The others hold for both.
+    /// </summary>
+    private static string ConvertedCopyMessage(FileTranscriptionPreflightFailure? failure) => failure?.Error switch
+    {
+        FileTranscriptionPreflightError.FileTooLarge =>
+            "The converted audio exceeds the selected provider's upload limit.",
+        null or FileTranscriptionPreflightError.FileNotFound or FileTranscriptionPreflightError.FileUnreadable
+            or FileTranscriptionPreflightError.FileEmpty or FileTranscriptionPreflightError.FormatUnsupported
+            or FileTranscriptionPreflightError.DurationInvalid => "The normalized audio file was invalid.",
+        _ => failure.Message,
+    };
 
     private static FileTranscriptionTarget? CreateFileTarget(Mode? mode)
     {
@@ -426,8 +472,17 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             or "googlespeech" or "google-chirp" or "hyperwhisper" or "meta";
     }
 
-    public void ReportInputFailure(string code, string message)
+    private void ReportFileFailure(PlatformError error, FileInputFailure failure)
     {
+        var text = _describeFileFailure?.Invoke(failure);
+        ReportInputFailure(error.Code, text?.Message ?? error.Message, text?.Title);
+    }
+
+    public void ReportInputFailure(string code, string message) => ReportInputFailure(code, message, null);
+
+    private void ReportInputFailure(string code, string message, string? title)
+    {
+        ErrorTitle = title;
         ErrorCode = code;
         Message = message;
     }
@@ -523,6 +578,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         CanStop = snapshot.CanStop;
         if (!_isImporting)
         {
+            ErrorTitle = null;
             State = snapshot.State.ToString();
             Message = snapshot.Message;
             ErrorCode = snapshot.ErrorCode;
@@ -542,6 +598,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         IsImporting = true;
         ImportProgress = 0;
         State = "Importing";
+        ErrorTitle = null;
         Message = "Preparing audio…";
         ErrorCode = null;
         CanStartRecording = false;

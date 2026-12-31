@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Автоматично виявляє та видаляє першу та останню тишу за допомогою детектування голосу ШІ. Це може поліпшити точність транскрипції та зменшити час обробки.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Не вдалось скопіювати файл у папку записів.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Файл «{0}» порожній. У ньому немає аудіо для транскрибування.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper не може відкрити папку, у якій міститься файл «{0}». Перевірте права доступу до цієї папки.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Файли .{0} не підтримуються {1}. Підтримувані формати: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Непідтримуваний формат</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Файл «{0}» не є коректним аудіо. Можливо, його пошкоджено або він має формат, який HyperWhisper не вміє декодувати.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper не може прочитати файл «{0}». Перевірте права доступу до файлу.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Не вдалось прочитати вибраний файл.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Вибраний файл ({0}) перевищує ліміт {1} для {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Файл занадто великий</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Помилка транскрипції</value>
+  </data>
 </root>

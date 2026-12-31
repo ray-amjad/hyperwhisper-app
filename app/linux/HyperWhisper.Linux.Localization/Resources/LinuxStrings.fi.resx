@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Tunnistaa ja poistaa automaattisesti alku- ja loppuhiljaisuuden AI-puheentunnistuksella. Tämä voi parantaa transkription tarkkuutta ja vähentää käsittelyaikaa.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Tiedoston kopiointi nauhoituskansioon epäonnistui.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Tiedosto ”{0}” on tyhjä. Siinä ei ole ääntä litteroitavaksi.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ei voi avata kansiota, joka sisältää tiedoston ”{0}”. Tarkista kyseisen kansion käyttöoikeudet.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} tiedostoja ei tueta palvelussa {1}. Tuetut muodot: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Ei-tuettu muoto</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Tiedosto ”{0}” ei ole kelvollista ääntä. Se voi olla vioittunut tai muodossa, jota HyperWhisper ei osaa purkaa.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ei voi lukea tiedostoa ”{0}”. Tarkista tiedoston käyttöoikeudet.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Valittua tiedostoa ei voi lukea.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Valittu tiedosto ({0}) ylittää {1} rajan palvelulle {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Tiedosto liian suuri</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkriptiovirhe</value>
+  </data>
 </root>

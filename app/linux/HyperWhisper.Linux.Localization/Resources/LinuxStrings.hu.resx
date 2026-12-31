@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Automatikusan érzékeli és eltávolítja a kezdő és záró csendet AI hang érzékelés használatával. Ez javíthatja az átírás pontosságát és csökkentheti a feldolgozási időt.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nem sikerült a fájl másolása a felvételek mappába.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>A(z) „{0}” fájl üres. Nincs benne átírható hang.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>A HyperWhisper nem tud megnyitni egy mappát, amely a(z) „{0}” fájlt tartalmazza. Ellenőrizze a mappa jogosultságait.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} fájlok nem támogatottak {1} által. Támogatott formátumok: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nem támogatott formátum</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>A(z) „{0}” fájl nem érvényes hangfájl. Lehet, hogy sérült, vagy olyan formátumú, amelyet a HyperWhisper nem tud dekódolni.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>A HyperWhisper nem tudja olvasni a(z) „{0}” fájlt. Ellenőrizze a fájl jogosultságait.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nem lehet olvasni a kiválasztott fájlt.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>A kiválasztott fájl ({0}) meghaladja a(z) {1} limitet {2} esetén.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Túl nagy fájl</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Átírási hiba</value>
+  </data>
 </root>

@@ -193,7 +193,8 @@ public partial class MainWindow : Window
             () => _recordingSession?.IsRecordingOrFinishing == true,
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
-            () => new PulseStreamingAudioCapture());
+            () => new PulseStreamingAudioCapture(),
+            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization));
         _viewModel.Backup.Status.Localize = _localization.StatusMessage;
         _viewModel.Settings.Status.Localize = _localization.StatusMessage;
         _viewModel.Modes.Status.Localize = _localization.StatusMessage;
@@ -1423,7 +1424,7 @@ public partial class MainWindow : Window
     // =====================================================================================
 
     private LinuxErrorToastWindow? _errorToast;
-    private Func<(string? Code, string Message)>? _queuedErrorToast;
+    private (Func<(string? Code, string Message)> Read, Func<string?>? Title)? _queuedErrorToast;
     private bool _shuttingDown;
 
     /// <summary>
@@ -1431,26 +1432,26 @@ public partial class MainWindow : Window
     /// stale message. Coalescing both notifications into one dispatcher turn means the toast always
     /// reads the settled pair, and a single failure never raises two toasts.
     /// </summary>
-    private void QueueErrorToast(Func<(string? Code, string Message)> read)
+    private void QueueErrorToast(Func<(string? Code, string Message)> read, Func<string?>? title = null)
     {
         var queued = _queuedErrorToast is not null;
-        _queuedErrorToast = read; // the newest failure is the one shown
+        _queuedErrorToast = (read, title); // the newest failure is the one shown
         if (queued) return;
         Dispatcher.UIThread.Post(() =>
         {
-            var newest = _queuedErrorToast!;
+            var (newest, newestTitle) = _queuedErrorToast!.Value;
             _queuedErrorToast = null;
             try
             {
                 var (code, message) = newest();
                 if (code is null || string.IsNullOrWhiteSpace(message)) return;
-                ShowErrorToast(message, ClassifyErrorToastAction(code));
+                ShowErrorToast(message, ClassifyErrorToastAction(code), newestTitle?.Invoke());
             }
             catch { /* Error feedback must never become a second failure. */ }
         }, DispatcherPriority.Background);
     }
 
-    private void ShowErrorToast(string message, LinuxErrorToastAction action)
+    private void ShowErrorToast(string message, LinuxErrorToastAction action, string? title)
     {
         // The smoke test is a headless self-check that tears the app down as soon as it has walked
         // the tree; opening a second top-level window on the way out raced its shutdown and threw
@@ -1460,7 +1461,7 @@ public partial class MainWindow : Window
         // never stack into two overlapping pills.
         _errorToast ??= CreateErrorToast();
         _errorToast.DismissImmediately();
-        _errorToast.ShowError(message, action);
+        _errorToast.ShowError(message, action, title: title, actionLabel: L(ErrorToastActionLabelKey(action)));
     }
 
     private LinuxErrorToastWindow CreateErrorToast()
@@ -1496,10 +1497,16 @@ public partial class MainWindow : Window
             return LinuxErrorToastAction.CloudSettings;
         if (value.StartsWith("models.", StringComparison.Ordinal)
             || value.Contains("model_not_downloaded", StringComparison.Ordinal)
-            || value.Contains("model_missing", StringComparison.Ordinal))
+            || value.Contains("model_missing", StringComparison.Ordinal)
+            || value.Contains("model_not_installed", StringComparison.Ordinal))
             return LinuxErrorToastAction.ModelLibrary;
         return LinuxErrorToastAction.None;
     }
+
+    /// <summary>The button says where it goes when that is the Model Library, as on macOS (#2035).</summary>
+    internal static string ErrorToastActionLabelKey(LinuxErrorToastAction action) =>
+        action == LinuxErrorToastAction.ModelLibrary
+            ? "mode.editor.localLlm.openModelsSettings" : "common.open.settings";
 
     private void OnErrorToastSettingsRequested(object? sender, LinuxErrorToastAction action)
     {
@@ -3116,7 +3123,7 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not { } recording) return;
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
-            QueueErrorToast(() => (recording.ErrorCode, recording.Message));
+            QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
             or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();

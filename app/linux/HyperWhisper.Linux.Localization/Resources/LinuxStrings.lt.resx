@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Automatiškai aptinka ir pašalina pradinę ir galinę tylą naudodama AI balso aptikimą. Tai gali pagerinti transkriptsiniu tikslumą ir sumažinti apdorojimo laiką.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nepavyko kopijuoti failo į įrašų aplanką.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Failas „{0}“ tuščias. Jame nėra garso, kurį būtų galima transkribuoti.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper negali atidaryti aplanko, kuriame yra failas „{0}“. Patikrinkite to aplanko teises.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} failai nepalaikomi {1}. Palaikomi formatai: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nepalaikomas formatas</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Failas „{0}“ nėra tinkamas garso failas. Jis gali būti sugadintas arba tokio formato, kurio HyperWhisper negali iškoduoti.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper negali perskaityti failo „{0}“. Patikrinkite failo teises.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Negalima skaityti pasirinktą failą.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Pasirinktas failas ({0}) viršija {1} limitą {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Failas per didelis</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkriptsiniu klaida</value>
+  </data>
 </root>

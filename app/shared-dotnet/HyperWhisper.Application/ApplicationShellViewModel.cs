@@ -48,7 +48,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Func<string, string>? localize = null,
         Func<bool>? isRecordingActive = null,
         Func<IStreamingAudioCapture>? microphoneTestCapture = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Func<FileInputFailure, FileInputFailureText?>? describeFileFailure = null)
     {
         _database = database;
         _localize = localize;
@@ -105,7 +106,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         About = about;
         Recording = transcriptionWorkflow is null ? null : new TranscriptionWorkflowViewModel(
             transcriptionWorkflow,
-            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight);
+            () => CreateTranscriptionRequest(Modes.Selected), audioImport, filePreflight, describeFileFailure);
         // The ONE microphone choice: the Home "Audio input" box, Settings → Sound, onboarding
         // and the tray all read and write it through this view model.
         Microphone = Recording is null ? null : new MicrophonePickerViewModel(

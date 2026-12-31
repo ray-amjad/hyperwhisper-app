@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Detekterer og fjerner automatisk ledende og etterfølgende stillhet ved hjelp av AI-stemmedeteksjon. Dette kan forbedre transkripsjonsnøyaktighet og redusere behandlingstid.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Kunne ikke kopiere fil til opptaksmappe.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Filen «{0}» er tom. Den inneholder ingen lyd å transkribere.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper kan ikke åpne en mappe som inneholder filen «{0}». Sjekk tillatelsene for den mappen.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} filer støttes ikke av {1}. Støttede formater: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Ustøttet format</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Filen «{0}» er ikke gyldig lyd. Den kan være skadet eller i et format HyperWhisper ikke kan dekode.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper kan ikke lese filen «{0}». Sjekk filens tillatelser.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Kan ikke lese den valgte filen.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Den valgte filen ({0}) overskrider {1} grensen for {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fil for stor</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkirpsjonsfeil</value>
+  </data>
 </root>

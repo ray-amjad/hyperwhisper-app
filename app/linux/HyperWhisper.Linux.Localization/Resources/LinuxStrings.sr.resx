@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Аутоматски детектује и уклања водећу и пратећу тишину користећи AI детекцију гласа. Ово може да побољша тачност транскрипције и смањи време обраде.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Неуспешно копирање датотеке у фолдер снимања.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Датотека „{0}“ је празна. Не садржи звук за транскрипцију.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper не може да отвори фасциклу која садржи датотеку „{0}“. Проверите дозволе те фасцикле.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} датотеке нису подржане од {1}. Подржани формати: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Неподржан Формат</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Датотека „{0}“ није исправан звук. Можда је оштећена или у формату који HyperWhisper не може да декодира.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper не може да прочита датотеку „{0}“. Проверите дозволе датотеке.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Не могу прочитати изабрану датотеку.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Изабрана датотека ({0}) прелази {1} границу за {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Датотека је превелика</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Грешка Транскрипције</value>
+  </data>
 </root>

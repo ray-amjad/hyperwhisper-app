@@ -165,6 +165,10 @@ if (args is [ErrorToastPlacementTests.ProbeArgument])
 {
     Environment.Exit(ErrorToastPlacementTests.RunProbe());
 }
+if (args is [FileFailureTextTests.ProbeArgument])
+{
+    Environment.Exit(FileFailureTextTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -294,6 +298,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the Open With desktop entry declares only types that leave the default to a player (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
     ("the real window keeps opened files waiting, shows each failure and leaves the file box alone (#656)", OpenedFilesWindowTests.RunAsync),
     ("an error toast that opens together with the recording overlay sits above it, fully on screen (#656)", ErrorToastPlacementTests.RunAsync),
+    ("a file that cannot be imported names its cause, and a failure that is not the file's keeps its own message", FileFailureTextTests.EachCauseHasItsOwnText),
+    ("file failures keep size, limit and provider in the right place in other languages", FileFailureTextTests.OtherLanguagesKeepTheFactsInPlace),
+    ("a file refused for a missing local model offers Open Model Library", FileFailureTextTests.MissingModelOpensTheLibrary),
+    ("the real error toast shows a file failure's title and whole message in every language, and drops the title after", FileFailureTextTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
     ("the real main window's own title bar maximises, restores, minimises and resizes, its caption buttons are named tab stops, and a window-manager frame hides them (#3236)", WindowChromeRenderTests.RunAsync),
     ("HYPERWHISPER_LINUX_WINDOW_CHROME=native gives the real main window native chrome with no app caption buttons or grips (#3236)", WindowChromeRenderTests.RunNativeAsync),

@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>Detecta y elimina automáticamente el silencio inicial y final usando detección de voz por IA. Esto puede mejorar la precisión y reducir el tiempo de procesamiento.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>No se pudo copiar el archivo a la carpeta de grabaciones.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>El archivo «{0}» está vacío. No contiene audio que transcribir.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper no puede abrir una carpeta que contiene el archivo «{0}». Revisa los permisos de esa carpeta.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Los archivos .{0} no son compatibles con {1}. Formatos compatibles: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Formato no compatible</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>El archivo «{0}» no es un audio válido. Puede estar dañado o en un formato que HyperWhisper no puede descodificar.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper no puede leer el archivo «{0}». Revisa los permisos del archivo.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>No se puede leer el archivo seleccionado.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>El archivo seleccionado ({0}) supera el límite de {1} para {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Archivo demasiado grande</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Error de transcripción</value>
+  </data>
 </root>

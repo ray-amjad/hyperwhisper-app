@@ -381,4 +381,37 @@
   <data name="settings.sound.vad.info" xml:space="preserve">
     <value>מזהה ומסיר אוטומטית שקט מוביל ומסיים באמצעות זיהוי קול AI. זה יכול לשפר את דיוק התמלול ולהפחית את זמן העיבוד.</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>כשל בהעתקת קובץ לתיקיית הקלטות.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>הקובץ „{0}” ריק. אין בו שמע לתמלול.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>‏HyperWhisper לא יכול לפתוח תיקייה שמכילה את הקובץ „{0}”. בדקו את ההרשאות של התיקייה הזו.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>קבצי .{0} אינם נתמכים על ידי {1}. פורמטים נתמכים: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>פורמט לא נתמך</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>הקובץ „{0}” אינו שמע תקין. ייתכן שהוא פגום, או בפורמט ש-HyperWhisper לא יכול לפענח.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>‏HyperWhisper לא יכול לקרוא את הקובץ „{0}”. בדקו את ההרשאות של הקובץ.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>לא ניתן לקרוא את הקובץ שנבחר.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>הקובץ שנבחר ({0}) חורג ממגבלת {1} עבור {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>קובץ גדול מדי</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>שגיאת תמלול</value>
+  </data>
 </root>
