@@ -13,6 +13,7 @@ StoredKeyStatusTests.RunAll(Check);
 CloudAudioFormatRecoveryTests.RunAll(Check);
 RestoredModeModelsTests.RunAll(Check);
 CleanUpProviderNotesTests.RunAll(Check);
+MissingModelSaveRuleTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

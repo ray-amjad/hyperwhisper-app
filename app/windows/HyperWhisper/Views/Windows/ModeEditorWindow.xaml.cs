@@ -131,6 +131,7 @@ public partial class ModeEditorWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ReloadOtherModeNames();
+        RememberStoredModels();
 
         // Configure UI for ARM64 architecture before loading data
         ConfigureForArchitecture();
@@ -449,7 +450,8 @@ public partial class ModeEditorWindow : Window
                 if (model != null)
                 {
                     var modelService = new ParakeetModelService();
-                    if (!modelService.IsModelDownloaded(model))
+                    if (MissingModelSaveRule.BlocksSave(
+                        $"parakeet:{modelId}", modelService.IsModelDownloaded(model), _storedSpeechModel))
                     {
                         SaveModeButton.IsEnabled = false;
                         return;
@@ -462,7 +464,8 @@ public partial class ModeEditorWindow : Window
                 if (model != null)
                 {
                     var modelService = new WhisperModelService();
-                    if (!modelService.IsModelDownloaded(model))
+                    if (MissingModelSaveRule.BlocksSave(
+                        $"whisper:{modelId}", modelService.IsModelDownloaded(model), _storedSpeechModel))
                     {
                         SaveModeButton.IsEnabled = false;
                         return;
@@ -479,7 +482,8 @@ public partial class ModeEditorWindow : Window
             if (localModel != null)
             {
                 var modelService = new LocalLlmModelService();
-                if (!modelService.IsModelDownloaded(localModel))
+                if (MissingModelSaveRule.BlocksSave(
+                    localModel.Id, modelService.IsModelDownloaded(localModel), _storedCleanUpModel))
                 {
                     SaveModeButton.IsEnabled = false;
                     return;

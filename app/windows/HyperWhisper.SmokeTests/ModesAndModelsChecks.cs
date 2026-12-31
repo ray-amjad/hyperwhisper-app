@@ -103,6 +103,27 @@ internal static class ModesAndModelsChecks
             }
         });
 
+        run("mode editor: a mode whose own model is not here can still be saved, a switch to one cannot", () =>
+        {
+            ensureApplication();
+            var service = new WhisperModelService();
+            var missing = WhisperModelInfo.AllModels.Where(model => !service.IsModelDownloaded(model)).Take(2).ToList();
+            if (missing.Count < 2 || !HyperWhisper.Utilities.PlatformHelper.SupportsWhisperTranscription) return;
+
+            var window = new ModeEditorWindow(new Mode
+            {
+                Id = Guid.NewGuid(), Name = "Missing model check", ProviderType = "local", LocalEngine = "whisper",
+                ModelType = missing[0].Type, Language = missing[0].IsEnglishOnly ? "en" : "auto", PostProcessingMode = 0,
+            });
+            window.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.FrameworkElement.LoadedEvent));
+            Assert(window.SaveModeButton.IsEnabled, "the mode's own missing model blocks Save");
+            window.LocalModelCombo.SelectedItem = window.LocalModelCombo.Items
+                .Cast<System.Windows.Controls.ComboBoxItem>()
+                .Single(item => item.Tag as string == $"whisper:{missing[1].Type}");
+            Assert(!window.SaveModeButton.IsEnabled, "a switch to another missing model can be saved");
+            window.Close();
+        });
+
         run("clean-up key slots: Mistral and Grok are shared with speech, Deepgram is not", () =>
         {
             PostProcessingProvider Sharing(TranscriptionApiKeyType type) =>
