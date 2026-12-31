@@ -3212,18 +3212,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The page can show another row than the one that was clicked, such as the new row of Retry With. The
-    /// clicked row must not stay marked then.
+    /// The page can show another row than the one that was clicked, such as the new row of Retry With, and a
+    /// reload drops the mark of the list. The row that is shown is the one that is marked.
     /// </summary>
     private void OnHistoryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(HistoryViewModel.Selected)) return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_viewModel.History.Selected is { } row && FindNamed<ListBox>("HistoryList") is { SelectedItem: Transcript marked } list
-                && marked.Id != row.Id)
-                list.SelectedItem = row;
-        });
+        if (e.PropertyName == nameof(HistoryViewModel.Selected)) Dispatcher.UIThread.Post(MarkShownHistoryRow);
+    }
+
+    // The page is made anew each time it opens, after its row was chosen.
+    private void OnHistoryListLoaded(object? sender, RoutedEventArgs e) => MarkShownHistoryRow();
+
+    private void MarkShownHistoryRow()
+    {
+        if (_viewModel.History.Selected is { } row && FindNamed<ListBox>("HistoryList") is { } list
+            && (list.SelectedItem as Transcript)?.Id != row.Id)
+            list.SelectedItem = row;
     }
 
     /// <summary>

@@ -401,6 +401,7 @@
             <ListBox x:Name="HistoryList" IsVisible="{Binding Items.Count}" Classes="plain flush"
                      ItemsSource="{Binding GroupedItems}" SelectionMode="Multiple"
                      ContainerPrepared="OnHistoryContainerPrepared"
+                     Loaded="OnHistoryListLoaded"
                      SelectionChanged="OnHistorySelectionChanged">
               <!-- Windows reaches Retry With… from the row's context menu, not from a combo box
                    parked in the footer. Delete, Ctrl+C and Ctrl+R do the same three things from

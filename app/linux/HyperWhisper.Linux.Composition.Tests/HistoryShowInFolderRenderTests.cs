@@ -84,6 +84,9 @@ static class HistoryShowInFolderRenderTests
         // The start-up reload and the search box's debounce each reselect the newest row; let them pass.
         await Until(() => DateTime.UtcNow - lastLoad > TimeSpan.FromSeconds(1.5), "the History page kept reloading");
 
+        await Until(() => window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "HistoryList").SelectedItem is { } marked
+            && marked == history.Selected, "the shown row is not marked when the page opens");
+
         // Back and forth, so the button is seen to follow the selection both ways.
         foreach (var (text, shown, band, reason) in new[]
                  {
@@ -166,6 +169,9 @@ static class HistoryShowInFolderRenderTests
         var other = history.Items.Single(item => item.Text == "none");
         history.UpdateSelection([other]);
         await Until(() => list.SelectedItem == other && history.Selected == other, "the list still marks the row that was clicked");
+        // So does the end of a retry, which loads the rows again: the list drops its mark, the page shows the newest row.
+        await history.RefreshAsync();
+        await Until(() => history.Selected == history.Items[0] && list.SelectedItem == history.Selected, "the shown row is not marked after a reload");
 
         list.SelectedItem = history.Items.Single(item => item.AudioFilePath == selectAfter);
         await Until(() => history.Selected?.AudioFilePath == selectAfter, "the broken row was not selected again");
