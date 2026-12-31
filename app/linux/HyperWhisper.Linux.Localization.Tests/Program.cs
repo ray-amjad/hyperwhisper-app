@@ -595,7 +595,7 @@ static void TrayLabelsAreCatalogued()
         "LocalizationSurface", "status-notifier.py"));
     True(source.Contains("TRAY_CATALOG", StringComparison.Ordinal), "tray catalog missing");
     True(source.Contains("label(\"sidebar.history\")", StringComparison.Ordinal), "history label is literal");
-    True(source.Contains("CULTURE in RTL_CULTURES", StringComparison.Ordinal), "tray RTL metadata missing");
+    True(source.Contains("\"rtl\" if STATUS.rtl", StringComparison.Ordinal), "tray RTL metadata missing");
     True(!Regex.IsMatch(source, @"node\(\d+,\s*""[A-Za-z]"), "literal tray menu label");
 }
 

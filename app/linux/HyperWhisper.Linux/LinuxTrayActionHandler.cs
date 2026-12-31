@@ -8,7 +8,7 @@ internal sealed class LinuxTrayActionHandler : IDisposable
     private readonly Func<bool> _isRecording;
     private readonly Func<CancellationToken, Task> _start;
     private readonly Func<CancellationToken, Task> _stop;
-    private readonly Func<CancellationToken, Task> _transcribeFile;
+    private readonly Func<Guid, CancellationToken, Task> _transcribeFile;
     private readonly IReadOnlyDictionary<StatusNotifierAction, Action> _immediateActions;
     private readonly Func<Guid, bool> _selectMode;
     private readonly Func<TrayMicrophoneRow, bool> _selectMicrophone;
@@ -21,7 +21,7 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         Func<bool> isRecording,
         Func<CancellationToken, Task> start,
         Func<CancellationToken, Task> stop,
-        Func<CancellationToken, Task> transcribeFile,
+        Func<Guid, CancellationToken, Task> transcribeFile,
         Func<TrayMicrophoneRow, bool> selectMicrophone,
         Func<Guid, bool> selectMode,
         Func<bool> isOnboardingOpen,
@@ -67,7 +67,7 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         {
             StatusNotifierAction.SelectMode => Task.FromResult(SelectMode(request.ModeId)),
             StatusNotifierAction.SelectMicrophone => Task.FromResult(SelectMicrophone(request.Microphone)),
-            _ => HandleAsync(request.Action, cancellationToken),
+            _ => HandleAsync(request.Action, request.ModeId, cancellationToken),
         };
     }
 
@@ -117,9 +117,14 @@ internal sealed class LinuxTrayActionHandler : IDisposable
         }
     }
 
-    internal async Task<PlatformResult> HandleAsync(
+    internal Task<PlatformResult> HandleAsync(
         StatusNotifierAction action,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) => HandleAsync(action, null, cancellationToken);
+
+    private async Task<PlatformResult> HandleAsync(
+        StatusNotifierAction action,
+        Guid? modeId,
+        CancellationToken cancellationToken)
     {
         if (_disposed)
             return PlatformResult.Failure("tray.disposed", _text("linux.error.tray_disposed"));
@@ -159,8 +164,9 @@ internal sealed class LinuxTrayActionHandler : IDisposable
                     if (!_isRecording()) return UnsafeState();
                     await _stop(cancellationToken).ConfigureAwait(true);
                     break;
-                case StatusNotifierAction.TranscribeFile:
-                    await _transcribeFile(cancellationToken).ConfigureAwait(true);
+                case StatusNotifierAction.TranscribeFile when modeId is { } mode:
+                    if (_isOnboardingOpen()) return UnsafeState();
+                    await _transcribeFile(mode, cancellationToken).ConfigureAwait(true);
                     break;
                 default:
                     return PlatformResult.Failure("tray.action_unknown", _text("linux.error.tray_action_unknown"));

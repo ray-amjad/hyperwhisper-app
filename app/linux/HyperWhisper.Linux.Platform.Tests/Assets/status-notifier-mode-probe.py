@@ -6,7 +6,8 @@ the helper's bus name from RegisterStatusNotifierItem, listens for dbusmenu
 LayoutUpdated, and answers each command with one JSON line on stdout:
 
   layout              -> {"event":"layout","revision":r,"signals":[...],"menu":{...},"rows":[...],
-                          "microphone":{...},"microphone-rows":[...]}
+                          "microphone":{...},"microphone-rows":[...],"file-rows":[...],"items":{id:{...}}}
+  item                -> {"event":"item","title":t,"icon":name,"pixmap":[width,height,bytes],"direction":d,"changes":[...]}
   wait <revision>     -> the layout, once a LayoutUpdated with a revision above <revision> arrived
   wait <revision> nofetch -> {"event":"signal","signals":[...]} at the same moment, without a GetLayout
   click <id>          -> {"event":"clicked","id":id}   (EventGroup, as libdbusmenu-glib sends it)
@@ -27,10 +28,11 @@ WATCHER_XML = """<node><interface name='org.kde.StatusNotifierWatcher'>
 </interface></node>"""
 MICROPHONE_ID = 8
 SELECT_MODE_ID = 12
+TRANSCRIBE_FILE_ID = 14
 
 loop = GLib.MainLoop()
 bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-state = {"service": None, "signals": [], "waiting": None, "commands": [], "buffer": b""}
+state = {"service": None, "signals": [], "waiting": None, "commands": [], "buffer": b"", "changes": []}
 
 
 def say(value):
@@ -60,7 +62,21 @@ def layout(parent=0):
     return {"event": "layout", "revision": revision, "signals": list(state["signals"]),
             "root": item_id, "top": [child[0] for child in children],
             "menu": item(SELECT_MODE_ID), "rows": rows(SELECT_MODE_ID),
-            "microphone": item(MICROPHONE_ID), "microphone-rows": rows(MICROPHONE_ID)}
+            "microphone": item(MICROPHONE_ID), "microphone-rows": rows(MICROPHONE_ID),
+            "file-rows": rows(TRANSCRIBE_FILE_ID), "items": {str(child[0]): plain(child[1]) for child in children}}
+
+
+def prop(path, interface, name):
+    return bus.call_sync(state["service"], path, "org.freedesktop.DBus.Properties", "Get",
+                         GLib.Variant("(ss)", (interface, name)), None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+
+
+def tray_item():
+    pixmaps = prop("/StatusNotifierItem", "org.kde.StatusNotifierItem", "IconPixmap")
+    return {"event": "item", "title": prop("/StatusNotifierItem", "org.kde.StatusNotifierItem", "Title"),
+            "icon": prop("/StatusNotifierItem", "org.kde.StatusNotifierItem", "IconName"),
+            "pixmap": [pixmaps[0][0], pixmaps[0][1], len(pixmaps[0][2])] if pixmaps else [],
+            "direction": prop("/Menu", "com.canonical.dbusmenu", "TextDirection"), "changes": list(state["changes"])}
 
 
 def run(command):
@@ -68,6 +84,8 @@ def run(command):
     try:
         if parts[0] == "layout":
             say(layout())
+        elif parts[0] == "item":
+            say(tray_item())
         elif parts[0] == "layout-of":
             depth = int(parts[2]) if len(parts) > 2 else -1
             try:
@@ -157,6 +175,8 @@ def readable(fd, _condition):
 # private bus carries one helper, so the signal is matched on path and interface alone.
 bus.signal_subscribe(None, "com.canonical.dbusmenu", "LayoutUpdated", "/Menu", None,
                      Gio.DBusSignalFlags.NONE, layout_updated)
+bus.signal_subscribe(None, "org.kde.StatusNotifierItem", None, "/StatusNotifierItem", None, Gio.DBusSignalFlags.NONE,
+                     lambda _conn, _sender, _path, _iface, signal, _params: state["changes"].append(signal))
 info = Gio.DBusNodeInfo.new_for_xml(WATCHER_XML).interfaces[0]
 bus.register_object("/StatusNotifierWatcher", info, registered, None, None)
 Gio.bus_own_name_on_connection(bus, "org.kde.StatusNotifierWatcher", Gio.BusNameOwnerFlags.NONE,
