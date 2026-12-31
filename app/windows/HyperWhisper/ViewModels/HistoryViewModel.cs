@@ -745,10 +745,12 @@ public partial class HistoryViewModel : ViewModelBase
         }
 
         var ids = deleting.Select(t => t.Id).ToList();
+        ReleaseAudioForDelete(deleting);
 
         var deleteResult = await Task.Run(() => _historyService.DeleteTranscripts(ids));
         if (deleteResult.IsFailure)
         {
+            LoadSelectedAudio();
             ReportDeleteFailed(deleting, deleteResult.Error);
             return;
         }
@@ -770,10 +772,12 @@ public partial class HistoryViewModel : ViewModelBase
         if (result != MessageBoxResult.Yes) return;
 
         transcript.IsDeleting = true;
+        ReleaseAudioForDelete([transcript]);
 
         var deleteResult = await Task.Run(() => _historyService.DeleteTranscript(transcript.Id));
         if (deleteResult.IsFailure)
         {
+            LoadSelectedAudio();
             ReportDeleteFailed(new[] { transcript }, deleteResult.Error);
             return;
         }
@@ -782,6 +786,14 @@ public partial class HistoryViewModel : ViewModelBase
         {
             ClearSelection();
         }
+    }
+
+    /// <summary>The player keeps the selected recording open, and an open file cannot be deleted.</summary>
+    private void ReleaseAudioForDelete(IEnumerable<TranscriptViewModel> rows)
+    {
+        if (SelectedTranscript is not { } selected || !rows.Contains(selected)) return;
+        StopPlayback();
+        _playbackService.Unload();
     }
 
     /// <summary>

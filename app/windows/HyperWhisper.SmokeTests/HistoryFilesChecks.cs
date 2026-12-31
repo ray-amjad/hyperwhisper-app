@@ -132,6 +132,16 @@ internal static class HistoryFilesChecks
             ((AudioPlaybackService)history.GetType().GetField("_playbackService", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(history)!).Dispose();
             File.Delete(trimmed);
         }));
+
+        run("player: a file that was loaded can be deleted after Unload", () => WithRow(row =>
+        {
+            using var player = new AudioPlaybackService();
+            Assert(player.Load(row.AudioFilePath!), "the test file did not load");
+            player.Unload();
+            Assert(!player.IsLoaded, "the file is still loaded");
+            File.Delete(row.AudioFilePath!);
+            Assert(!File.Exists(row.AudioFilePath), "the file is still there");
+        }));
     }
 
     // =========================================================================
