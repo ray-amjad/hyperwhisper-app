@@ -21,7 +21,7 @@ internal static class ModeCycleTests
             Equal("local b", Next("local a", online: false), "after local a");
             Equal("local a", Next("local b", online: false), "after local b");
             Equal("local a", Next("cloud b", online: false), "after a cloud mode");
-            That(!ModeCycle.TryNext(["cloud a"], _ => false, _ => true, out _), "a mode was picked when none works");
+            That(!ModeCycle.TryNext<string>(["cloud a"], _ => false, _ => true, out _), "a mode was picked when none works");
         });
     }
 
