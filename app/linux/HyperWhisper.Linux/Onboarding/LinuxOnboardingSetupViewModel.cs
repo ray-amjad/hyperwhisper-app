@@ -82,6 +82,7 @@ internal sealed class LinuxOnboardingSetupViewModel : ViewModelBase
             if (!Set(ref _source, value)) return;
             Notify(nameof(IsCloud)); Notify(nameof(IsOnDevice)); Notify(nameof(IsOwnKey));
             Notify(nameof(Title)); Notify(nameof(Subtitle));
+            if (value == LinuxOnboardingSource.OwnKey) SelectedProvider ??= Providers.FirstOrDefault();
             RaiseChanged();
         }
     }

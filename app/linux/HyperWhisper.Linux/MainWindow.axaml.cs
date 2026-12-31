@@ -936,7 +936,13 @@ public partial class MainWindow : Window
                 if (_viewModel.Microphone is { } microphone) microphone.ChooseDevice(device);
                 else if (_viewModel.Recording is not null) _viewModel.Recording.SelectedAudioDevice = device;
             },
-            L);
+            L,
+            _viewModel.Microphone is { } meterMicrophone
+                ? new LinuxOnboardingMeter(meterMicrophone.LevelTest,
+                    () => IsVisible && WindowState != WindowState.Minimized
+                        && !_recordingSession.HasPreparedAudio && !_recordingSession.IsRecordingOrFinishing,
+                    action => Dispatcher.UIThread.Post(action))
+                : null);
         // The list above is a snapshot, and it is normally taken before the first enumeration
         // lands — the shell enumerates on a background thread and posts the result here. Track
         // every later refill, or the microphone step shows an empty picker for the whole flow

@@ -91,10 +91,11 @@ static class OnboardingSetupTests
     {
         var backend = new FakeOnboardingBackend();
         var setup = new LinuxOnboardingSetupViewModel(backend, Text) { IsOwnKey = true };
-        setup.ProviderKey = "early";
-        Check(!setup.CanTestKey, "a key could be tested with no company");
+        Check(setup.SelectedProvider == FakeOnboardingBackend.OpenAi && !setup.CanTestKey, "the card opens with no company");
+        setup.ProviderKey = "for OpenAI";
+        setup.SelectedProvider = FakeOnboardingBackend.Groq;
+        Check(setup.ProviderKey.Length == 0, "a key typed for one company stayed for another");
         setup.SelectedProvider = FakeOnboardingBackend.OpenAi;
-        Check(setup.ProviderKey.Length == 0, "a key typed for no company stayed for one");
 
         backend.KeyTest = () => Task.FromResult(ProviderHealthOutcome.Unauthorized);
         setup.ProviderKey = " secret-1 ";

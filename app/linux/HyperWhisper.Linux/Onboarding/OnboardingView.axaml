@@ -187,13 +187,23 @@
           </StackPanel>
 
           <StackPanel IsVisible="{Binding IsMicrophone}" Spacing="12">
-            <TextBlock Classes="onboardingTitle" Text="{ReflectionBinding [linux.onboarding.microphone.title], Source={StaticResource Localization}}"/>
-            <TextBlock Text="{ReflectionBinding [linux.onboarding.microphone.body], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
-            <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
+            <TextBlock Classes="onboardingTitle" Text="{Binding MicrophoneTitle}"/>
+            <TextBlock Text="{ReflectionBinding [onboarding.mic.subtitle], Source={StaticResource Localization}}" TextWrapping="Wrap"/>
+            <ComboBox x:Name="OnboardingMicrophone" HorizontalAlignment="Stretch" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
               <ComboBox.ItemTemplate><DataTemplate x:DataType="platform:AudioInputDevice"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock Text="{ReflectionBinding [linux.onboarding.microphone.unavailable], Source={StaticResource Localization}}"
+            <TextBlock Text="{ReflectionBinding [onboarding.mic.none], Source={StaticResource Localization}}"
                        IsVisible="{Binding HasNoMicrophone}" TextWrapping="Wrap" Foreground="{DynamicResource HwWarningBrush}"/>
+            <StackPanel IsVisible="{Binding !HasNoMicrophone}" Spacing="10">
+              <local:MicrophoneLevelBar x:Name="OnboardingLevel" HorizontalAlignment="Left" Level="{Binding Meter.Test.Level, FallbackValue=0}"
+                                        AutomationProperties.Name="{ReflectionBinding [onboarding.a11y.inputLevel], Source={StaticResource Localization}}"/>
+              <TextBlock Classes="errorText" TextWrapping="Wrap" IsVisible="{Binding Meter.Test.HasError, FallbackValue=False}" Text="{Binding Meter.Test.ErrorMessage}"/>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding Permissions.CanOpenSoundSettings}" Orientation="Horizontal" Spacing="12">
+              <TextBlock Classes="caption" VerticalAlignment="Center" Text="{ReflectionBinding [onboarding.mic.levelHint], Source={StaticResource Localization}}"/>
+              <Button Command="{Binding Permissions.OpenSoundSettingsCommand}"
+                      Content="{ReflectionBinding [onboarding.mic.soundSettings], Source={StaticResource Localization}}"/>
+            </StackPanel>
           </StackPanel>
 
           <StackPanel IsVisible="{Binding IsTest}" Spacing="12">

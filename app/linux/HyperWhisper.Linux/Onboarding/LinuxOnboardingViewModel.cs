@@ -29,8 +29,10 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         AudioInputDevice? selectedDevice,
         Func<bool, bool> persistDecision,
         Action<AudioInputDevice?> selectDevice,
-        Func<string, string> text)
+        Func<string, string> text,
+        LinuxOnboardingMeter? meter = null)
     {
+        Meter = meter;
         Permissions = permissions;
         _backend = backend;
         Setup = new(backend, text);
@@ -42,16 +44,17 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         _text = text;
         // The resting state of the status line, and the only place the not-started string is named.
         _testStatus = text("linux.onboarding.test.not_started");
-        Permissions.Changed += (_, _) => { Notify(nameof(HasNoMicrophone)); NotifyReadiness(); };
+        Permissions.Changed += (_, _) => { NotifyMicrophone(); NotifyReadiness(); };
         Setup.Changed += (_, _) => { SourceError = null; NotifyReadiness(); };
     }
 
     public LinuxOnboardingPermissionsViewModel Permissions { get; }
     private LinuxOnboardingCapabilities Capabilities => Permissions.Capabilities;
     public LinuxOnboardingSetupViewModel Setup { get; }
+    public LinuxOnboardingMeter? Meter { get; }
     public ObservableCollection<AudioInputDevice> Devices { get; }
-    public bool IsVisible { get => _isVisible; private set => Set(ref _isVisible, value); }
-    public LinuxOnboardingStep Step { get => _step; private set { if (Set(ref _step, value)) NotifyStep(); } }
+    public bool IsVisible { get => _isVisible; private set { if (Set(ref _isVisible, value)) UpdateMeter(); } }
+    public LinuxOnboardingStep Step { get => _step; private set { if (Set(ref _step, value)) { NotifyStep(); UpdateMeter(); } } }
     public bool IsWelcome => Step == LinuxOnboardingStep.Welcome;
     public bool IsPermissions => Step == LinuxOnboardingStep.Permissions;
     public bool IsSource => Step == LinuxOnboardingStep.Source;
@@ -98,6 +101,8 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     /// </summary>
     public bool HasNoMicrophone => !Capabilities.AudioCapture || Devices.Count == 0;
 
+    public string MicrophoneTitle => _text(HasNoMicrophone ? "onboarding.mic.title.unavailable" : "onboarding.mic.title");
+
     /// <summary>A cloud source needs a key and a local one needs a model, so each has its own line.</summary>
     public string UnavailableMessage => _text(
         Setup.Source == LinuxOnboardingSource.OnDevice
@@ -133,6 +138,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
         {
             if (!Set(ref _selectedDevice, value)) return;
             _selectDevice(value);
+            Meter?.Listen();
             NotifyReadiness();
         }
     }
@@ -176,6 +182,7 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     public void WindowActivated()
     {
         if (IsVisible && IsPermissions) Permissions.CheckAgain();
+        Meter?.Listen();
     }
 
     public void SetTestStatus(string status) => TestStatus = status;
@@ -210,7 +217,9 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
             && Devices.Any(item => string.Equals(item.Id, _selectedDevice.Id, StringComparison.Ordinal));
         if (!keep)
             Set(ref _selectedDevice, selectedDevice ?? MicrophoneSelection.AutomaticPick(Devices), nameof(SelectedDevice));
-        Notify(nameof(HasNoMicrophone));
+        NotifyMicrophone();
+        // The first microphone can arrive while the step is already open.
+        if (SelectedDevice is not null) Meter?.Listen();
         NotifyReadiness();
     }
 
@@ -236,6 +245,11 @@ internal sealed class LinuxOnboardingViewModel : ViewModelBase
     {
         if (_persistDecision(skipped)) IsVisible = false;
     }
+
+    // The microphone is open only while its step is on screen.
+    private void UpdateMeter() => Meter?.SetActive(IsVisible && IsMicrophone);
+
+    private void NotifyMicrophone() { Notify(nameof(HasNoMicrophone)); Notify(nameof(MicrophoneTitle)); }
 
     private void NotifyStep()
     {

@@ -4,6 +4,7 @@ using HyperWhisper.Linux;
 using HyperWhisper.Linux.Localization;
 using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.ViewModels;
 
 static class OnboardingFlowTests
 {
@@ -191,6 +192,94 @@ static class OnboardingFlowTests
         onboarding.SetDevices([], null);
         Check(onboarding.HasNoMicrophone && onboarding.SelectedDevice is null, "an unplugged microphone stayed selected");
         return Task.CompletedTask;
+    }
+
+    public static async Task MeterFollowsTheStep()
+    {
+        var time = new ManualTime();
+        var captures = new List<FakeCapture>();
+        var device = "mic-1";
+        var later = new Queue<Action>();
+        var free = true;
+        using var test = new MicrophoneLevelTestViewModel(
+            () => { captures.Add(new()); return captures[^1]; }, () => device, time);
+        var backend = new FakeOnboardingBackend();
+        backend.SetCloud(true, null);
+        var onboarding = new LinuxOnboardingViewModel(Permissions(new(true, true, true, true)), backend, [Microphone, Second],
+            Microphone, _ => true, value => device = value!.Id, key => key, new(test, () => free, later.Enqueue));
+        onboarding.Show();
+        onboarding.Setup.IsCloud = true;
+        await GoTo(onboarding, LinuxOnboardingStep.Setup);
+        Check(captures.Count == 0, "the microphone opened before its step");
+        await onboarding.NextAsync();
+        Check(captures is [{ Device: "mic-1", IsCapturing: true }] && test.IsTesting, "the microphone step does not listen");
+        captures[0].Raise(0.1f);
+        Check(onboarding.Meter!.Test.Level > 0.5, "speech does not move the level");
+
+        // The test ends itself after ten seconds; the step is still open, so it goes on.
+        time.Fire();
+        RunLater();
+        Check(captures.Count == 2 && captures[1].IsCapturing && !captures[0].IsCapturing, "the level stopped after ten seconds");
+        // Not beside a recording, and again once that has ended.
+        free = false;
+        time.Fire();
+        RunLater();
+        Check(captures.Count == 2 && !test.IsTesting, "the level opened the microphone beside a recording");
+        free = true;
+        onboarding.WindowActivated();
+        Check(captures.Count == 3, "the level did not come back");
+        // A microphone that went away says so and is not opened again and again.
+        captures[2].End();
+        RunLater();
+        Check(captures.Count == 3 && test.HasError, "a lost microphone was opened again, or was not named");
+        onboarding.SelectedDevice = Second;
+        Check(captures.Count == 4 && captures[3].Device == "mic-2" && !test.HasError, "another microphone is not listened to");
+
+        await onboarding.NextAsync();
+        RunLater();
+        Check(!captures[3].IsCapturing && captures.Count == 4, "the microphone stayed open after its step");
+        onboarding.Back();
+        await onboarding.SkipAsync();
+        RunLater();
+        Check(captures.Count == 5 && !captures[4].IsCapturing, "the microphone stayed open after setup closed");
+
+        void RunLater() { while (later.TryDequeue(out var action)) action(); }
+    }
+
+    private sealed class ManualTime : TimeProvider
+    {
+        private TimerCallback? _callback;
+        public void Fire() => _callback?.Invoke(null);
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            _callback = callback;
+            return new Timer();
+        }
+        private sealed class Timer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+            public void Dispose() { }
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FakeCapture : IStreamingAudioCapture
+    {
+        public event EventHandler<ReadOnlyMemory<byte>>? AudioChunkAvailable { add { } remove { } }
+        public event EventHandler<float>? AudioLevelChanged;
+        public event EventHandler<PlatformError?>? CaptureStopped;
+        public string? Device { get; private set; }
+        public bool IsCapturing { get; private set; }
+        public TimeSpan Duration => TimeSpan.Zero;
+        public PlatformResult Start(AudioRecordingOptions options)
+        {
+            (Device, IsCapturing) = (options.DeviceId, true);
+            return PlatformResult.Success();
+        }
+        public void Raise(float level) => AudioLevelChanged?.Invoke(this, level);
+        public void End() => CaptureStopped?.Invoke(this, null);
+        public void Stop() => IsCapturing = false;
+        public void Dispose() => IsCapturing = false;
     }
 
     internal static void Check(bool condition, string message)

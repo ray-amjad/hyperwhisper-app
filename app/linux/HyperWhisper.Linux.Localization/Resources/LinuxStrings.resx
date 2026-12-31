@@ -33,8 +33,6 @@
   <data name="linux.onboarding.welcome.body" xml:space="preserve"><value>This short setup checks your desktop's actual capabilities, then helps you choose a transcription mode and microphone.</value></data>
   <data name="linux.onboarding.provider.unavailable" xml:space="preserve"><value>The selected local engine is not ready. You can finish setup later from Models and Settings.</value></data>
   <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve"><value>The selected mode needs a HyperWhisper Cloud key, or an API key for its provider. You can finish setup later from Settings.</value></data>
-  <data name="linux.onboarding.microphone.title" xml:space="preserve"><value>Choose your microphone</value></data>
-  <data name="linux.onboarding.microphone.body" xml:space="preserve"><value>This list comes from the active PipeWire or PulseAudio input service.</value></data>
   <data name="linux.onboarding.microphone.unavailable" xml:space="preserve"><value>Microphone capture is unavailable. Check desktop microphone privacy and audio-service permissions.</value></data>
   <data name="linux.onboarding.test.title" xml:space="preserve"><value>Test dictation</value></data>
   <data name="linux.onboarding.test.body" xml:space="preserve"><value>Start a short recording, speak, then press the same button to stop and transcribe. Completing a test is optional.</value></data>
