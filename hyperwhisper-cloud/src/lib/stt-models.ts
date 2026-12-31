@@ -408,18 +408,18 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     fallbackChain: ['gemini'],
     async: false,
     // gemini-3-flash-preview left the pickers in 2026-10. A client still sending
-    // it is served the catalog default at the same 3.0 credits/min, never a 400.
+    // it is served the catalog default at its rate, never a 400.
     // The native aliases (hw-catalog GEMINI_ALIASES, macOS, Windows, shared-dotnet)
     // target the same id, so the Cloud and BYOK routes cannot diverge.
     //
     // Google deprecated gemini-2.5-pro on 2026-11-02 and auto-routes it to 3.8
     // Flash from 2026-12-01, billed at 3.8 Flash's rates (#3009). Its row is gone,
     // so a client still sending it is served AND billed as 3.8 Flash (reserved
-    // 0.0030/min, below 2.5 Pro's 0.0075), never a 400. PARITY: hw-catalog
+    // 0.0060/min, below 2.5 Pro's 0.0075), never a 400. PARITY: hw-catalog
     // GEMINI_ALIASES, macOS legacyGeminiAliases.
     // gemini-2.5-flash was deprecated the same day. Ray chose 3.8 Flash for it
-    // too (#3009, 2026-11-25), at 3.8 Flash's existing rate: a mode on 2.5 Flash
-    // now reserves 0.0030/min instead of 0.0024 — a decided increase, not drift.
+    // too (#3009, 2026-11-25), at 3.8 Flash's rate, whatever that is: 0.0060/min
+    // reserved since 2027-01-01, where 2.5 Flash reserved 0.0024.
     aliases: {
       'gemini-3-flash-preview': 'gemini-3.8-flash',
       'gemini-2.5-pro': 'gemini-3.8-flash',
@@ -444,17 +444,17 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
       // #1019: the clients' Gemini default (cloud-stt-catalog.json isDefault). A
       // HyperWhisper Cloud mode on the gemini tier with no model chosen sends it as
       // X-STT-Model, so it MUST be listed here or resolveModel 400s that mode.
-      // Rate: $0.75/1M input (audio included) + $3.75/1M output, introductory until
-      // 2026-12-31, then $1.50/$7.50. ~1,920 audio tok/min + ~200 out tok/min is
-      // ~$0.0022/min now and ~$0.0044/min in 2027; reserved at 0.0030, the same
-      // figure as the catalog's 3.0 credits/min.
+      // Rate: $1.50/1M input (audio included) + $7.50/1M output since 2027-01-01.
+      // ~1,920 audio tok/min + ~200 out tok/min is ~$0.0044/min; reserved at
+      // 0.0060, the same figure as the catalog's 6.0 credits/min. Price and
+      // reservation both doubled, so the headroom over the estimate is unchanged.
       // 3.8 Flash accepts low/medium/high only: no 'minimal', and thinking cannot be
       // turned off (https://ai.google.dev/gemini-api/docs/thinking, read 2026-10-07).
       // Sending the gemini-3 'minimal' would be refused, so pin its floor.
       {
         id: 'gemini-3.8-flash', supportsVocabulary: false,
         billing: { kind: 'tokens', ...GEMINI_3_8_FLASH_PRICE },
-        reserveUsdPerMinute: 0.0030, thinking: { thinkingLevel: 'low' },
+        reserveUsdPerMinute: 0.0060, thinking: { thinkingLevel: 'low' },
       },
       {
         id: 'gemini-2.5-flash-lite', supportsVocabulary: false,

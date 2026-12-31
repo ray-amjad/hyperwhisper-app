@@ -103,8 +103,8 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // unknown) X-LLM-Model resolves to 3.8 Flash, the catalog isDefault row.
   // gemini-2.5-flash is no longer a row (deprecated 2026-11-02; Ray, #3009): an
   // old client still sending it resolves to 3.8 Flash and bills at its rate,
-  // the gpt-5-mini precedent above. 2.5 Flash Lite is not deprecated and stays. 3.8 Flash is INTRODUCTORY
-  // pricing — $0.75/$3.75 per 1M runs to 2026-12-31. The prices are shared
+  // the gpt-5-mini precedent above. 2.5 Flash Lite is not deprecated and stays. 3.8 Flash is
+  // $1.50/$7.50 per 1M since 2027-01-01. The prices are shared
   // with the STT rows for the same ids (gemini-prices.ts, which says what else
   // changes with them). An unknown id bills at 3.8 Flash, the dearest row here,
   // so drift never under-bills.

@@ -785,7 +785,7 @@
         {
           "id": "gemini-3.8-flash",
           "displayName": "Gemini 3.8 Flash",
-          "creditsPerMinute": 3.0,
+          "creditsPerMinute": 6.0,
           "isDefault": true,
           "previewStatus": false,
           "supportsCustomVocabulary": true,
