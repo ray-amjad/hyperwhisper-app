@@ -145,12 +145,12 @@ internal static class ModesAndModelsChecks
         });
     }
 
-    /// <summary>An 8 kHz stereo WAV, which is not the 16 kHz mono one the retry sends.</summary>
+    /// <summary>A 48 kHz stereo WAV, which is not the 16 kHz mono one the retry sends.</summary>
     private static void WithStereoWav(Action<string> check)
     {
         var path = Path.Combine(Path.GetTempPath(), $"hw-415-{Guid.NewGuid():N}.wav");
-        using (var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(8000, 16, 2)))
-            writer.Write(new byte[8000], 0, 8000);
+        using (var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(48000, 16, 2)))
+            writer.Write(new byte[96000], 0, 96000);
         try { check(path); }
         finally { File.Delete(path); }
     }
