@@ -19,7 +19,7 @@ import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
-import { describeDbError } from "@/lib/shared/db-error";
+import { reportRouteFailure } from "@/src/server/http/route-failure";
 import { licenseCreditsRateLimiter } from "@/lib/rate-limit";
 import { rateLimitGate } from "@/lib/rate-limit-gate";
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
@@ -135,7 +135,7 @@ export async function GET(req: Request) {
       { headers: settlementHeaders(req, license) },
     );
   } catch (error) {
-    console.error("Credits balance error:", describeDbError(error));
+    reportRouteFailure(req, "credits", "Credits balance error:", error);
 
     return creditsError("Failed to get credit balance", 500);
   }
@@ -284,7 +284,12 @@ export async function POST(req: Request) {
         );
       }
     } catch (updateError) {
-      console.error("Credit deduction failed:", describeDbError(updateError));
+      reportRouteFailure(
+        req,
+        "credits",
+        "Credit deduction failed:",
+        updateError,
+      );
 
       return creditsError("Failed to deduct credits. Please retry.", 409);
     }
@@ -334,7 +339,7 @@ export async function POST(req: Request) {
       { headers },
     );
   } catch (error) {
-    console.error("Credits deduction error:", describeDbError(error));
+    reportRouteFailure(req, "credits", "Credits deduction error:", error);
 
     return creditsError("Failed to deduct credits", 500);
   }
