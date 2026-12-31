@@ -238,10 +238,12 @@ public class TranscriptionOrchestrator : IDisposable
         Func<string, string>? correctVocabulary = null;
         string transcriptionProvider;
         TranscriptionProviderDiagnostics? diagnostics = null;
+        string? detectedLanguage = null;
 
         if (mode.ProviderType == "cloud")
         {
-            (rawText, transcriptionProvider, diagnostics) = await TranscribeCloudAsync(audioPath, mode, language, vocabulary, cancellationToken, knownDurationSeconds, recordingId);
+            (rawText, transcriptionProvider, diagnostics) = await TranscribeCloudAsync(audioPath, mode, language, vocabulary, cancellationToken, knownDurationSeconds, recordingId,
+                detected => detectedLanguage = detected);
         }
         else
         {
@@ -333,9 +335,10 @@ public class TranscriptionOrchestrator : IDisposable
             // English only, and leaves every other language (and "auto") alone,
             // because "er" and "um" are real German words. The old local copy took
             // no language and stripped them from every transcript (issue #278).
+            // On "auto", the language the server heard decides, as on macOS.
             if (SettingsService.Instance.RemoveFillerWords)
             {
-                finalText = TranscriptionTextProcessing.RemoveFillerWords(finalText, mode.Language);
+                finalText = TranscriptionTextProcessing.RemoveFillerWords(finalText, detectedLanguage ?? mode.Language);
             }
             // Honor dictated break commands ("new line" / "new paragraph") in the
             // batch path too — they were streaming-only, so with AI post-processing
@@ -383,7 +386,8 @@ public class TranscriptionOrchestrator : IDisposable
         IReadOnlyList<string>? vocabulary,
         CancellationToken cancellationToken,
         double? knownDurationSeconds = null,
-        Guid? recordingId = null)
+        Guid? recordingId = null,
+        Action<string>? languageDetected = null)
     {
         var providerType = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
 
@@ -432,7 +436,7 @@ public class TranscriptionOrchestrator : IDisposable
             {
                 // HyperWhisper Cloud supports accuracy tier + per-provider model + domain selection
                 result = await hwCloud.TranscribeAsync(audioPath, language, effectiveVocabulary,
-                    mode.CloudAccuracyTier, mode.CloudTranscriptionModel, mode.CloudTranscriptionDomain, cancellationToken, recordingId);
+                    mode.CloudAccuracyTier, mode.CloudTranscriptionModel, mode.CloudTranscriptionDomain, cancellationToken, recordingId, languageDetected);
             }
             else if (providerType == CloudTranscriptionProvider.AssemblyAI && provider is AssemblyAIService assemblyAIService)
             {
