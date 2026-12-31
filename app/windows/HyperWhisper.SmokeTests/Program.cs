@@ -23584,6 +23584,40 @@ internal static class Program
                 Assert(runawayHeight >= longHeight,
                     $"the runaway message ({runawayHeight:F0}px) made a SHORTER toast than the " +
                     $"121-character one ({longHeight:F0}px), so the cap is cutting real messages");
+
+                // #2035. The action button takes its width from the message, so a long model
+                // name must still wrap in full next to the longest label a catalog has.
+                const string libraryKey = "mode.editor.localLlm.openModelsSettings";
+                var libraryLabels = ShippedSatelliteCultures()
+                    .Select(name => HyperWhisper.Resources.Strings.ResourceManager.GetString(
+                        libraryKey, new CultureInfo(name)) ?? "")
+                    .OrderByDescending(text => text.Length)
+                    .Take(1)
+                    .Append(HyperWhisper.Localization.Loc.S(libraryKey));
+                foreach (var label in libraryLabels)
+                {
+                    var missingModel = HyperWhisper.Localization.Loc.S(
+                        "errors.modelNotDownloaded", "parakeet-tdt-0.6b-v3-multilingual-int8");
+                    var toast = new ErrorToastWindow();
+                    toast.SetContent(missingModel, showSettingsButton: true, settingsButtonText: label);
+                    var root = (FrameworkElement)toast.Content;
+                    root.Measure(new Size(360, double.PositiveInfinity));
+                    root.Arrange(new Rect(0, 0, 360, root.DesiredSize.Height));
+                    root.UpdateLayout();
+
+                    var button = toast.SettingsButton;
+                    var shown = (System.Windows.Controls.TextBlock)button.Template.FindName("SettingsLabel", button);
+                    Assert(shown.Text == label, $"the button reads '{shown.Text}', not '{label}'");
+                    var right = button.TranslatePoint(new System.Windows.Point(button.ActualWidth, 0), root).X;
+                    Assert(button.ActualWidth > 0 && right <= 360,
+                        $"'{label}' ends at {right:F0}px, outside the 360px toast");
+
+                    var message = toast.ErrorMessage;
+                    var messageNeeds = WrappedHeightOf(message, message.ActualWidth);
+                    Assert(message.Text == missingModel && message.ActualHeight + 0.5 >= messageNeeds,
+                        $"next to '{label}' the message is {message.ActualHeight:F1}px tall and needs " +
+                        $"{messageNeeds:F1}px - its last lines are not on screen");
+                }
             });
 
             Run("recording overlay: 'No sound from {mic}' sits above the pill on one trimmed line — issue #2411", () =>
@@ -25764,6 +25798,82 @@ internal static class Program
                 Assert(!plainToast.ShowSettingsButton && !plainToast.OpenApiKeysManager
                         && plainToast.SettingsSection == null,
                     "a plain exception offers a Settings button");
+            });
+
+            Run("file toast: only a missing local model offers Open Model Library — issue #2035", () =>
+            {
+                // #2035, macOS parity. The real Transcribe File path over a bare view model.
+                // The model ids are in no catalog, so the machine's own models do not matter.
+                EnsureSmokeApplication();
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers
+                    .GetUninitializedObject(typeof(MainViewModel));
+                typeof(MainViewModel)
+                    .GetField("_parakeetTranscriptionService", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(vm, new ParakeetTranscriptionService());
+                var toasts = new List<HyperWhisper.Models.ErrorToastEventArgs>();
+                vm.ShowErrorToastRequested += (_, e) => toasts.Add(e);
+
+                var path = TempWav("MissingLocalModel");
+                vm.ShowFileDialogOverride = dialog =>
+                {
+                    dialog.FileName = path;
+                    return true;
+                };
+                HyperWhisper.Models.ErrorToastEventArgs Reject(Mode mode)
+                {
+                    toasts.Clear();
+                    vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
+                    Assert(toasts.Count == 1, $"{mode.Name}: {toasts.Count} toasts, not 1");
+                    Assert(vm.StatusText == HyperWhisper.Localization.Loc.S("status.failed", toasts[0].Message),
+                        $"{mode.Name}: the status bar reads '{vm.StatusText}'");
+                    return toasts[0];
+                }
+
+                const string libraryKey = "mode.editor.localLlm.openModelsSettings";
+                var library = HyperWhisper.Localization.Loc.S(libraryKey);
+                Assert(HyperWhisper.Resources.Strings.ResourceManager.GetString(libraryKey, CultureInfo.InvariantCulture)
+                        == "Open Model Library", $"{libraryKey} no longer says Open Model Library");
+                var whisper = new Mode { Name = "Whisper", ProviderType = "local", LocalEngine = "whisper", ModelType = "smoke-missing" };
+                var parakeet = new Mode { Name = "Parakeet", ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "smoke-missing" };
+                var modes = PlatformHelper.SupportsWhisperTranscription ? new[] { whisper, parakeet } : new[] { parakeet };
+                try
+                {
+                    File.WriteAllBytes(path, new byte[] { 1 });
+                    foreach (var mode in modes)
+                    {
+                        var missing = Reject(mode);
+                        Assert(missing.Message == HyperWhisper.Localization.Loc.S("errors.modelNotDownloaded", "smoke-missing"),
+                            $"{mode.Name}: the toast reads '{missing.Message}'");
+                        Assert(missing.ShowSettingsButton, $"{mode.Name}: the toast has no button");
+                        Assert(missing.SettingsButtonText == library,
+                            $"{mode.Name}: the button reads '{missing.SettingsButtonText}'");
+                        Assert(missing.SettingsSection == "Models" && !missing.OpenApiKeysManager && !missing.OpenMicrophonePrivacy,
+                            $"{mode.Name}: the button does not open the Model Library");
+                    }
+
+                    File.WriteAllBytes(path, Array.Empty<byte>());
+                    var empty = Reject(whisper);
+                    Assert(empty.Message == FileTranscriptionService.EmptyFileMessage
+                            && !empty.ShowSettingsButton && empty.SettingsButtonText == null && empty.SettingsSection == null,
+                        $"an empty file's toast '{empty.Message}' offers a button");
+                }
+                finally
+                {
+                    File.Delete(path);
+                }
+
+                // The label is also the button's automation name, and a toast that asks for
+                // none keeps "Open Settings".
+                var window = new ErrorToastWindow();
+                string AutomationName() => System.Windows.Automation.Peers.UIElementAutomationPeer
+                    .CreatePeerForElement(window.SettingsButton).GetName();
+                window.SetContent("x", showSettingsButton: true, settingsButtonText: "Open Model Library");
+                Assert(AutomationName() == "Open Model Library", $"the button's automation name is '{AutomationName()}'");
+                window.SetContent("x", showSettingsButton: true, settingsButtonText: null);
+                Assert(AutomationName() == HyperWhisper.Localization.Loc.S("common.open.settings"),
+                    $"a toast with no label of its own reads '{AutomationName()}'");
+                window.SetContent("x", showSettingsButton: false, settingsButtonText: null);
+                Assert(window.SettingsButton.Visibility == Visibility.Collapsed, "a toast without a button shows one");
             });
 
             Run("status bar: a job's busy line ends at Ready, and a result it wrote stays — issue #1519", () =>

@@ -424,6 +424,12 @@ public partial class MainWindow : Window
             }
 
             Show();
+            // Activate() leaves a minimized window in the taskbar. RestoreWindow, not
+            // WindowState = Normal, so one minimized from maximized comes back maximized.
+            if (WindowState == WindowState.Minimized)
+            {
+                SystemCommands.RestoreWindow(this);
+            }
             Activate();
 
             // Credential errors route to the Model Library with the API keys modal auto-opened
@@ -451,7 +457,7 @@ public partial class MainWindow : Window
             _errorToast = null;
         };
 
-        _errorToast.ShowError(args.Message, args.ShowSettingsButton, guidanceText: args.GuidanceText);
+        _errorToast.ShowError(args.Message, args.ShowSettingsButton, guidanceText: args.GuidanceText, settingsButtonText: args.SettingsButtonText);
     }
 
     /// <summary>
