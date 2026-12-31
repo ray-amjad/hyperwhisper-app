@@ -1916,7 +1916,9 @@
                           </Grid>
                           <!-- Provider and route on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
-                          <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
+                          <TextBlock Text="{Binding Notice}" FontSize="11" Margin="0,1,0,0" IsVisible="{Binding HasNotice}" ToolTip.Tip="{Binding Notice}"
+                                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwWarningForegroundBrush}"/>
+                          <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0" IsVisible="{Binding !HasNotice}"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                         </StackPanel>
                       </Grid>

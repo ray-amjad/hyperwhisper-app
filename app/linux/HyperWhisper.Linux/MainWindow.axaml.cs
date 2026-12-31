@@ -113,6 +113,9 @@ public partial class MainWindow : Window
         _database = LinuxApplicationDatabase.Open(_platformServices.Paths);
         _settings = new PortableSettingsService(_platformServices.PrivateFiles, _platformServices.Paths);
         _modelManager = new PortableModelManager(_platformServices.Paths, _modelHttp);
+        // Off the UI thread: a leftover can be several gigabytes.
+        var startedAt = DateTime.UtcNow;
+        _ = Task.Run(() => _modelManager.RemoveLeftovers(startedAt));
         _onboardingReadiness = new LinuxOnboardingModeReadiness(
             new SecureStoreProviderCredentialSource(_platformServices.CredentialStore),
             new PortableLocalModelReadinessSource(_modelManager));
@@ -744,7 +747,8 @@ public partial class MainWindow : Window
     private async void OnModelRowDelete(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender) is not { } row || _viewModel.Models is not { } models) return;
-        if (ModeUsingModel(row) is { } modeName)
+        // A damaged model works for no mode, so it may always go.
+        if (!row.IsDamaged && ModeUsingModel(row) is { } modeName)
         {
             await ConfirmWindow.ShowNoticeAsync(this,
                 L("linux.models.delete.inUse.title"),
@@ -3785,15 +3789,15 @@ public partial class MainWindow : Window
     private void OnModelRowPrimaryAction(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender) is not { } row || _viewModel.Models is not { } models) return;
-        if (row.CanDownload) { if (models.DownloadCommand.CanExecute(null)) models.DownloadCommand.Execute(null); return; }
+        if (row.CanDownload) { _ = models.DownloadAsync(row); return; }
+        if (row.IsDownloading) return;
         if (row.NeedsCredential) { OnModelCredentialAction(sender, e); return; }
         if (models.RefreshReadinessCommand.CanExecute(null)) models.RefreshReadinessCommand.Execute(null);
     }
 
     private void OnModelRowCancel(object? sender, RoutedEventArgs e)
     {
-        if (SelectModelRow(sender) is null || _viewModel.Models is not { } models) return;
-        if (models.CancelCommand.CanExecute(null)) models.CancelCommand.Execute(null);
+        if (SelectModelRow(sender) is { } row) _viewModel.Models?.CancelDownload(row);
     }
 
     /// <summary>

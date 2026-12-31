@@ -12,7 +12,7 @@ namespace HyperWhisper.Linux;
 // assembly-level SupportedOSPlatform("linux"); the type-level attribute keeps
 // CA1416 satisfied there for the Linux-only CUDA package checks (#1002).
 [SupportedOSPlatform("linux")]
-internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, IDisposable
+internal sealed partial class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, IDisposable
 {
     private readonly string _modelsDirectory;
     private readonly ILocalWhisperService _service;
@@ -100,32 +100,9 @@ internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, 
         await _loadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var loadOptions = new LocalWhisperLoadOptions(
-                modelPath,
-                preference.Backend,
-                preference.GpuDevice,
-                preference.AllowCpuFallback);
-            if (_loadedOptions != loadOptions)
-            {
-                var loaded = await _service.LoadAsync(
-                    loadOptions,
-                    cancellationToken).ConfigureAwait(false);
-                if (!loaded.IsSuccess)
-                    return MapFailure(loaded, preference.DisplayName);
-                // Once per load, like the head's other stderr notices; backend names only (#1002).
-                if (preference.Notice is not null)
-                    try { Console.Error.WriteLine($"HyperWhisper whisper: CUDA requested but hyperwhisper-cuda is not installed; using {preference.Backend}."); } catch { }
-                if (!preference.AllowCpuFallback
-                    && preference.Backend != LocalWhisperBackend.Cpu
-                    && !RuntimeMatches(preference.Backend, loaded.Runtime))
-                {
-                    return PortableTranscriptionResult.Failed(
-                        PortableTranscriptionErrorCode.BackendUnavailable,
-                        "The selected Whisper GPU runtime was not activated and CPU fallback is disabled.",
-                        preference.DisplayName);
-                }
-                _loadedOptions = loadOptions;
-            }
+            if (await EnsureLoadedAsync(modelPath, preference, cancellationToken).ConfigureAwait(false) is { } failure)
+                return failure;
+            _lastUsed = TimeProvider.System.GetTimestamp();
 
             var result = await _service.TranscribeAsync(
                 new LocalWhisperRequest(

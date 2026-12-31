@@ -8,7 +8,7 @@ using HyperWhisper.PortableApplication.Persistence;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
-public sealed class ManagedModelViewModel : ViewModelBase
+public sealed partial class ManagedModelViewModel : ViewModelBase
 {
     private bool _installed;
     private double _progress;
@@ -268,6 +268,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
     /// </summary>
     public string GaugeBrushKey => Readiness switch
     {
+        _ when IsDamaged => "HwWarningBrush",
         ReadinessState.Unauthorized or ReadinessState.Unreachable or ReadinessState.Malformed
             or ReadinessState.Unsupported or ReadinessState.RateLimited => "HwWarningBrush",
         ReadinessState.MissingCredential or ReadinessState.Downloadable => "HwTextSecondaryBrush",
@@ -286,7 +287,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
     /// row still needs, or how it stands. A key that is being checked counts as connected, as on
     /// macOS and Windows.
     /// </summary>
-    public string PrimaryActionText => IsLocal ? (Installed ? "Installed" : "Download") : Readiness switch
+    public string PrimaryActionText => IsLocal ? LocalActionText : Readiness switch
     {
         ReadinessState.Healthy or ReadinessState.Checking => "Connected",
         ReadinessState.Unauthorized => "Key invalid",
@@ -314,6 +315,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
     public string StatusGlyphKey => Readiness switch
     {
         // Checking: the key is there, and the row must not flash a padlock while it is asked about.
+        _ when IsDownloading => "HwIconDownload",
+        _ when IsDamaged => "HwIconWarning",
         ReadinessState.Installed or ReadinessState.Healthy or ReadinessState.Checking => "HwIconCheck",
         ReadinessState.MissingCredential => "HwIconLock",
         ReadinessState.Unauthorized or ReadinessState.Unreachable or ReadinessState.Unsupported
@@ -328,8 +331,6 @@ public sealed class ManagedModelViewModel : ViewModelBase
         _ => "HwIconInfo",
     };
 
-    public bool IsDownloading => _progress is > 0 and < 1;
-    public bool CanCancelRow => IsDownloading;
 
     public string? CredentialAccount => Capability.CredentialAccount;
     public string? CredentialNavigationActionId => Capability.CredentialAccount is null ? null
@@ -340,8 +341,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
     // A table row draws one action button, so the row needs to know which action applies without
     // first selecting the model. Local rows download or delete; cloud rows only need a credential.
     public bool IsLocal => Capability.Deployment == ModelDeployment.Local;
-    public bool CanDownload => IsLocal && Model is not null && !Installed;
-    public bool CanDelete => IsLocal && Model is not null && Installed;
+    public bool CanDownload => IsLocal && Model is not null && !Installed && !IsDownloading;
+    public bool CanDelete => IsLocal && Model is not null && !IsDownloading && (Installed || IsDamaged);
     // A custom endpoint's key is optional and is edited with the endpoint, never on the API keys page.
     public bool NeedsCredential => !IsLocal && !IsCustomEndpoint && Capability.CredentialAccount is not null;
 
@@ -363,8 +364,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
         set
         {
             if (!Set(ref _progress, value)) return;
-            Notify(nameof(IsDownloading));
-            Notify(nameof(CanCancelRow));
+            Notify(nameof(PrimaryActionText));
         }
     }
     public string Status { get => _status; set => Set(ref _status, value); }
@@ -420,7 +420,6 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
     private readonly ModelReadinessService? _readiness;
     private readonly List<ManagedModelViewModel> _allItems = [];
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
-    private CancellationTokenSource? _download;
     private CancellationTokenSource? _readinessRefresh;
     private ManagedModelViewModel? _selected;
     private string _searchText = string.Empty;
@@ -459,17 +458,20 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
                 managed.TryGetValue(capability.ModelId, out model);
             if (capability.Deployment == ModelDeployment.Local && model is null) continue;
             var row = new ManagedModelViewModel(capability, model, model is not null && manager.IsInstalled(model));
+            row.IsDamaged = model is not null && LocalModelHealth.IsBroken(manager.GetInstalledPath(model));
             // The subtitle counts installed rows, and Installed has several writers (download,
             // delete, readiness refresh), so the count follows the row rather than each writer.
             row.PropertyChanged += OnRowPropertyChanged;
             _allItems.Add(row);
         }
         ApplyView();
-        DownloadCommand = new AsyncCommand(_ => DownloadAsync(), _ => Selected is { Model: not null, Installed: false });
-        CancelCommand = new AsyncCommand(_ => { _download?.Cancel(); return Task.CompletedTask; }, _ => _download is not null);
-        DeleteCommand = new AsyncCommand(_ => DeleteAsync(), _ => Selected is { Model: not null, Installed: true });
+        // Started, not awaited: the command would stay disabled, and the next model could not start.
+        DownloadCommand = new AsyncCommand(_ => { _ = DownloadAsync(); return Task.CompletedTask; }, _ => Selected is { CanDownload: true });
+        CancelCommand = new AsyncCommand(_ => { CancelDownload(Selected); return Task.CompletedTask; }, _ => Selected is { IsDownloading: true });
+        DeleteCommand = new AsyncCommand(_ => DeleteAsync(), _ => Selected is { CanDelete: true });
         RefreshReadinessCommand = new AsyncCommand(_ => RefreshSelectedReadinessAsync(), _ => Selected is not null && _readiness is not null);
         RefreshVisibleReadinessCommand = new AsyncCommand(_ => RefreshVisibleReadinessAsync(), _ => Items.Count > 0 && _readiness is not null);
+        LocalModelHealth.Changed += OnModelHealthChanged;
         if (_readiness is not null)
         {
             _readiness.ReadinessChanged += OnReadinessChanged;
@@ -632,43 +634,6 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
     public ICommand DeleteCommand { get; }
     public ICommand RefreshReadinessCommand { get; }
     public ICommand RefreshVisibleReadinessCommand { get; }
-    public async Task DownloadAsync()
-    {
-        var target = Selected;
-        if (target?.Model is not { } model) return;
-        _download?.Dispose();
-        var download = new CancellationTokenSource();
-        _download = download;
-        RaiseCommands();
-        target.Status = "Downloading…";
-        var progress = new Progress<ModelDownloadProgress>(value =>
-        {
-            target.Progress = value.Fraction ?? 0;
-            target.Status = value.TotalBytes is { } total ? $"{value.BytesReceived / 1_000_000d:F0} / {total / 1_000_000d:F0} MB" : $"{value.BytesReceived / 1_000_000d:F0} MB";
-        });
-        try
-        {
-            var result = await _manager.DownloadAsync(model, progress, download.Token);
-            target.Installed = result.IsSuccess;
-            target.Status = result.IsSuccess ? "Installed" : result.Failure!.Message;
-            if (result.IsSuccess)
-            {
-                foreach (var row in RowsFor(model))
-                    row.ApplyReadiness(new(row.Id, ReadinessState.Installed));
-            }
-            if (result.IsSuccess) Status.Success("Model installed");
-            else Status.Failure($"models.{result.Failure!.Code.ToString().ToLowerInvariant()}", result.Failure.Message);
-        }
-        catch (OperationCanceledException) { target.Status = "Download cancelled"; Status.Failure("models.cancelled", "Model download cancelled."); }
-        catch (HttpRequestException) { target.Status = "Network download failed"; Status.Failure("models.network_failed", "The model download could not reach its source."); }
-        catch (Exception) { target.Status = "Download failed"; Status.Failure("models.download_failed", "The model download failed unexpectedly."); }
-        finally
-        {
-            download.Dispose();
-            if (ReferenceEquals(_download, download)) _download = null;
-            RaiseCommands();
-        }
-    }
     public Task DeleteAsync()
     {
         if (Selected?.Model is not { } model) return Task.CompletedTask;
@@ -679,6 +644,7 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
             {
                 row.Installed = false;
                 row.Progress = 0;
+                row.Notice = null;
                 row.ApplyReadiness(new(row.Id, ReadinessState.Downloadable));
             }
             Status.Success("Model deleted");
@@ -918,8 +884,8 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
         }
         _readinessRefresh?.Cancel();
         _readinessRefresh?.Dispose();
-        _download?.Cancel();
-        _download?.Dispose();
+        LocalModelHealth.Changed -= OnModelHealthChanged;
+        CancelDownloads();
     }
     private void RaiseCommands()
     {

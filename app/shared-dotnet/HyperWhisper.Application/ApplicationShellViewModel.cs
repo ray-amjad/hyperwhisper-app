@@ -93,7 +93,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         }, retryModes: Modes.Items, textInjection: historyTextInjection, workflow: transcriptionWorkflow)
         { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
-            modelManager, modelReadiness);
+            modelManager, modelReadiness)
+        { Localize = localize is null ? null : key => localize(key) ?? key };
         CustomEndpoints = credentials is null ? null : new CustomEndpointStore(settings, credentials);
         if (CustomEndpoints is not null) CustomEndpoints.Changed += OnCustomEndpointsChanged;
         Backup = new BackupViewModel(new ApplicationBackupService(
