@@ -29,6 +29,12 @@ public static class RecordingDurationLimit
     /// </summary>
     public const int Off = 0;
 
+    /// <summary>A recording shorter than this is a slip of the finger, as on macOS.</summary>
+    internal static readonly TimeSpan Shortest = TimeSpan.FromSeconds(1);
+
+    /// <summary>Whether a finished recording is dropped without a transcription or a History row.</summary>
+    internal static bool IsTooShort(TimeSpan recorded) => recorded < Shortest;
+
     /// <summary>What the picker offers, in macOS's order.</summary>
     public static IReadOnlyList<int> Presets { get; } = [DefaultSeconds, 60 * 60, CeilingSeconds, Off];
 

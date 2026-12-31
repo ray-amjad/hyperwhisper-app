@@ -56,6 +56,13 @@ internal static class RecordingDurationLimitChecks
                 "a 1-hour recording stopped at 20 minutes");
         });
 
+        run("recording limit: only a recording under one second is a slip", () =>
+        {
+            Assert(RecordingDurationLimit.IsTooShort(TimeSpan.Zero), "an empty recording was kept");
+            Assert(RecordingDurationLimit.IsTooShort(TimeSpan.FromMilliseconds(999)), "0.999 s was kept");
+            Assert(!RecordingDurationLimit.IsTooShort(TimeSpan.FromSeconds(1)), "1 s was dropped");
+        });
+
         run("recording limit: Off never stops a recording", () =>
         {
             var off = new RecordingDurationGuard(RecordingDurationLimit.Off);

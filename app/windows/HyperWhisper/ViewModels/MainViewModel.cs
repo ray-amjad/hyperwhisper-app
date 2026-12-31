@@ -2766,6 +2766,7 @@ public partial class MainViewModel : ViewModelBase
 
             // STEP 1: Stop recording and get the audio file path
             // Uses Result<T> pattern to handle both success and failure cases explicitly
+            var recordedFor = DictationRecorder.Duration;
             var stopResult = DictationRecorder.StopRecording();
             DictationRecorder.RestoreMicVolume();
             RestoreAudioEnvironment();
@@ -2790,6 +2791,16 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var tempAudioPath = stopResult.Value!;
+
+            // A tap under one second is a slip: no request, no History row and no message,
+            // as on macOS. The finally below ends the session.
+            if (RecordingDurationLimit.IsTooShort(recordedFor))
+            {
+                LoggingService.Info($"TranscriptionFlow: Recording too short ({recordedFor.TotalSeconds:F2}s); discarding it");
+                HideOverlayRequested?.Invoke(this, EventArgs.Empty);
+                DeleteDiscardedRecording(tempAudioPath);
+                return;
+            }
 
             // EMPTY CAPTURE GUARD (#750): the device sent no frames, so the file is a
             // bare WAV header. Uploading it spends a request and comes back as "No

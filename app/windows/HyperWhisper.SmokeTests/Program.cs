@@ -28465,6 +28465,7 @@ internal static class Program
             });
             SynchronizationContext.SetSynchronizationContext(assemblyAiPreviousContext);
             ScriptGuardPorts.RunAll(Run);
+            RecordingDeliveryChecks.RunAll(Run);
             MicrophoneRemovalChecks.RunAll(Run);
             OutputMuteOwnershipChecks.RunAll(Run);
             Run("Logging and diagnostics scrub accounts and paths, including pre-upgrade logs", () =>
