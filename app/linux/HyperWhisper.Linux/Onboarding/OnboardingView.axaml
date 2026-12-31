@@ -237,7 +237,7 @@
                 <TextBlock Classes="rowSubtitle" IsVisible="{Binding Trial.HasResult}" Text="{ReflectionBinding [onboarding.try.transcript.noPaste], Source={StaticResource Localization}}"/>
               </StackPanel>
             </Border>
-            <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !Permissions.IsPasteReady}" Text="{ReflectionBinding [onboarding.tryIt.note], Source={StaticResource Localization}}"/>
+            <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding Permissions.IsClipboardOnly}" Text="{ReflectionBinding [onboarding.tryIt.note], Source={StaticResource Localization}}"/>
             <TextBlock Classes="caption" TextWrapping="Wrap" Text="{ReflectionBinding [linux.onboarding.test.privacy], Source={StaticResource Localization}}"/>
           </StackPanel>
 

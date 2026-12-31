@@ -61,9 +61,11 @@ internal sealed class LinuxOnboardingPermissionsViewModel : ViewModelBase
     public string ShortcutState => _text(IsShortcutReady
         ? "onboarding.permissions.shortcut.registered" : "onboarding.permissions.shortcut.conflict");
 
-    public bool IsPasteReady => Capabilities.UInput;
-    public string DeliveryState => _text(IsPasteReady
-        ? "onboarding.done.textDelivery.cursor" : "onboarding.done.textDelivery.clipboard");
+    /// <summary>A paste goes through the clipboard, so without its helper the text cannot leave the app.</summary>
+    public bool IsPasteReady => Capabilities.Clipboard && Capabilities.UInput;
+    public bool IsClipboardOnly => Capabilities.Clipboard && !Capabilities.UInput;
+    public string DeliveryState => _text(IsPasteReady ? "onboarding.done.textDelivery.cursor"
+        : IsClipboardOnly ? "onboarding.done.textDelivery.clipboard" : "linux.uiStatus.clipboard.copy_failed");
 
     private string? FixKey => Capabilities.MissingInputStep is { } step ? LinuxShortcutStartMessages.MessageKey(step) : null;
     public bool HasFix => FixKey is not null;
@@ -100,7 +102,7 @@ internal sealed class LinuxOnboardingPermissionsViewModel : ViewModelBase
         Capabilities = now;
         IsCopied = false;
         foreach (var name in (string[])[nameof(IsMicrophoneReady), nameof(IsMicrophoneBlocked), nameof(ShowsSoundSettings),
-            nameof(IsShortcutReady), nameof(ShortcutState), nameof(IsPasteReady), nameof(DeliveryState),
+            nameof(IsShortcutReady), nameof(ShortcutState), nameof(IsPasteReady), nameof(IsClipboardOnly), nameof(DeliveryState),
             nameof(HasFix), nameof(FixText), nameof(FixCommand), nameof(HasFixCommand), nameof(AllReady)])
             Notify(name);
         Changed?.Invoke(this, EventArgs.Empty);

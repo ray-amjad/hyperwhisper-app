@@ -54,6 +54,11 @@ static class OnboardingFlowTests
         now = now with { MissingInputStep = EvdevErrorCodes.PermissionRelogin };
         onboarding.WindowActivated();
         Check(permissions.HasFix && !permissions.HasFixCommand && !permissions.IsCopied, "logging in again was given a command");
+        // A paste goes through the clipboard too, so the input group alone delivers nothing.
+        now = new(true, false, true, true);
+        onboarding.WindowActivated();
+        Check(permissions is { IsPasteReady: false, IsClipboardOnly: false, AllReady: false }
+            && permissions.DeliveryState == "Could not copy to the clipboard.", $"with no clipboard the text delivery reads {permissions.DeliveryState}");
         now = new(true, true, true, true);
         onboarding.WindowActivated();
         Check(permissions is { AllReady: true, HasFix: false, ShowsSoundSettings: false } && !onboarding.HasNoMicrophone,
