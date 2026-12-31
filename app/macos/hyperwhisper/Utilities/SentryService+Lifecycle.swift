@@ -296,6 +296,8 @@ enum SentryTargetProbe {
             options.dsn = "https://0123456789abcdef0123456789abcdef@127.0.0.1/1"
             options.enableCaptureFailedRequests = true
             options.enableAutoSessionTracking = false
+            options.enableCrashHandler = false
+            options.enableAppHangTracking = false
             options.failedRequestTargets = targets
             options.beforeSend = { event in
                 let kind = event.exceptions?.first?.type ?? "none"

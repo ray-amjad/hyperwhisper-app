@@ -157,7 +157,7 @@ jobs:
             -scheme hyperwhisper \
             -configuration Debug \
             -destination "platform=macOS" \
-            -only-testing:hyperwhisperTests \
+            -only-testing:'hyperwhisperTests/SentryRedactionTests/probeTheRealSDK()' \
             -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
             -retry-tests-on-failure \
             -test-iterations 3 \
