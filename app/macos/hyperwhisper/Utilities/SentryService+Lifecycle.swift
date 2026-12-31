@@ -298,7 +298,8 @@ enum SentryTargetProbe {
             options.enableAutoSessionTracking = false
             options.failedRequestTargets = targets
             options.beforeSend = { event in
-                lock.lock(); seen.add(event.request?.url ?? "no url"); lock.unlock()
+                let kind = event.exceptions?.first?.type ?? "none"
+                lock.lock(); if kind == "HTTPClientError" { seen.add(event.request?.url ?? "no url") }; lock.unlock()
                 return nil
             }
         }
