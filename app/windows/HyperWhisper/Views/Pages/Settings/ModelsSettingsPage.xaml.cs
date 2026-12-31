@@ -978,7 +978,11 @@ public partial class ModelsSettingsPage : Page
     }
 
     private void OnPostProcessingProviderHealthChanged(object? sender, PostProcessingProvider e)
-        => Dispatcher.Invoke(RebuildLibrary);
+    {
+        // Posted, not waited for: a key write raises this while it holds the key store.
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(RebuildLibrary));
+    }
 
     // A model that failed to load (#1598) turns from Installed into Download
     // while the page is open. Raised on the failing transcription's thread.
