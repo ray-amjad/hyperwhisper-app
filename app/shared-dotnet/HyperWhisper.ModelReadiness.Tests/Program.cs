@@ -497,7 +497,7 @@ static Task TestRequestSurfaceAsync()
         .Select(property => property.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
     foreach (var forbidden in new[] { "Audio", "Transcript", "Text", "Prompt", "Vocabulary", "Credentials", "SystemInfo" })
         True(!names.Contains(forbidden));
-    Equal(5, names.Count);
+    Equal(6, names.Count);
     return Task.CompletedTask;
 }
 

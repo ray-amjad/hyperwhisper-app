@@ -105,6 +105,11 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             modelReadiness?.NotifyCredentialChanged(account);
             _ = Models?.CheckKeysAsync(_lifetime.Token);
         };
+        if (Credentials is not null && Models is not null)
+        {
+            Models.KeyStateChanged += Credentials.ApplyKeyState;
+            if (modelReadiness is not null) Credentials.KeyTester = Models.TestKeyAsync;
+        }
         Account = cloudAccount is not null && deviceIdentity is not null && openAccountUri is not null
             ? new CloudAccountViewModel(cloudAccount, deviceIdentity, deviceName, openAccountUri)
             : null;

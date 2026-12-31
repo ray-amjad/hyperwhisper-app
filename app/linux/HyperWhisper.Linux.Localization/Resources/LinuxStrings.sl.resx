@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Napaka prepisa</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Neveljaven ključ</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Preverjam…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nedosegljivo</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ni preizkušeno</value></data>
 </root>

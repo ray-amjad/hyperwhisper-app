@@ -53,6 +53,22 @@ public sealed partial class ModelLibraryViewModel
         }, CancellationToken.None)));
     }
 
+    /// <summary>
+    /// Asks the provider behind <paramref name="account"/> about <paramref name="key"/>, which was
+    /// typed and not saved. Without one the saved key is asked about, and its rows and its line in
+    /// the key list show the answer.
+    /// </summary>
+    public async Task<ReadinessState> TestKeyAsync(string account, string? key, CancellationToken cancellationToken)
+    {
+        if (_readiness is not { } readiness) return ReadinessState.Unknown;
+        if (_allItems.Where(item => item is { IsLocal: false, IsCustomEndpoint: false } && item.CredentialAccount == account)
+            .OrderBy(item => item.IsVoiceModel ? 0 : 1).FirstOrDefault()?.Capability is not { } capability)
+            return ReadinessState.Unknown;
+        return await Task.Run(async () => !string.IsNullOrWhiteSpace(key)
+            ? await readiness.TestKeyAsync(capability, new ProviderCredential(key.Trim()), cancellationToken)
+            : (await readiness.CheckAsync(capability, cancellationToken)).State, cancellationToken);
+    }
+
     /// <summary>The next visit asks again, and the answer about a replaced key is not waited for.</summary>
     private void ForgetKeyCheck(string account, bool replaced = false)
     {

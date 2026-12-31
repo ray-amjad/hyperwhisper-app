@@ -3458,6 +3458,7 @@ public partial class MainWindow : Window
         if (_viewModel.Credentials is not { } credentials) return;
         // The manager edits one selected account, so it opens on the provider the notice named.
         credentials.SelectAccount(UnifiedModelCatalog.CredentialAccountFor(provider));
+        _ = _viewModel.Models?.CheckKeysAsync(_lifetime.Token);
         await new CredentialsWindow(credentials).ShowDialog(this);
     }
 

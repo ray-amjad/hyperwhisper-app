@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>轉錄錯誤</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>無效金鑰</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>檢查中…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>無法連線</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>未測試</value></data>
 </root>

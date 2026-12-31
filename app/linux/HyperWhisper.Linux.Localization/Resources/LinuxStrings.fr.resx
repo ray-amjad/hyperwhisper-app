@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Erreur de transcription</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Clé invalide</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Vérification…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Injoignable</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Non testée</value></data>
 </root>

@@ -24,7 +24,7 @@ internal sealed class LinuxMetadataOnlyHealthProbe : IProviderHealthProbe
         CancellationToken cancellationToken = default)
     {
         var result = await Probe.CheckAsync(request, cancellationToken).ConfigureAwait(false);
-        LinuxProviderReadinessSnapshot.Record(request.ProviderId, request.Surface, result);
+        if (request.KeyIsSaved) LinuxProviderReadinessSnapshot.Record(request.ProviderId, request.Surface, result);
         return result;
     }
 }

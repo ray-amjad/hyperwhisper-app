@@ -98,6 +98,10 @@ if (args is [ProviderApiKeyNonAizaGeminiRenderTests.ProbeArgument])
 {
     Environment.Exit(ProviderApiKeyNonAizaGeminiRenderTests.RunProbe());
 }
+if (args is [ApiKeyToolsRenderTests.ProbeArgument])
+{
+    Environment.Exit(ApiKeyToolsRenderTests.RunProbe());
+}
 if (args is [RadioButtonLightThemeRenderTests.ProbeArgument])
 {
     Environment.Exit(RadioButtonLightThemeRenderTests.RunProbe());
@@ -274,6 +278,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the History detail shows Show in Folder only while the recording is on disk, and a click reveals it or says why not", HistoryShowInFolderRenderTests.RunAsync),
     ("a failed provider-key save leaves no typed key in the shared credentials view model (#1388)", ProviderApiKeySaveFailureRenderTests.RunAsync),
     ("a Gemini key that does not start with AIza saves from the provider-key modal with no Invalid API Key notice", ProviderApiKeyNonAizaGeminiRenderTests.RunAsync),
+    ("an API key can be shown and tested before it is saved, and the key list says what is known about each key", ApiKeyToolsRenderTests.RunAsync),
     ("a dictation's transcription and hosted clean-up share one recording id; own-key and Local API clean-up send none", RecordingIdCleanUpTests.RunAsync),
     ("a RadioButton's disc reaches 3:1 on the light card and keeps Windows' #FFFFFF / #212121 in dark (#2514)", RadioButtonLightThemeRenderTests.RunAsync),
     ("the overlay's macOS-style waveform keeps its 25 2 px bars inside the pill, peaks in the middle, grows with the level and animates only while shown (#2711)", OverlayMeterRenderTests.RunAsync),

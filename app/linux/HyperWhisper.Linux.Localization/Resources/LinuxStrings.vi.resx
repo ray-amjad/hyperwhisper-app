@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Lỗi Chuyển đổi</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Khóa không hợp lệ</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Đang kiểm tra…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Không kết nối được</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Chưa kiểm tra</value></data>
 </root>

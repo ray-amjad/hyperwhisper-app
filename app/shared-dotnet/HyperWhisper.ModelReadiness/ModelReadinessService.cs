@@ -73,17 +73,43 @@ public sealed class ModelReadinessService
         // is configured, but only the first user-requested transcription can
         // validate it. Never upload hidden audio or call the inference route
         // from a readiness screen.
-        if (capability.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase))
+        if (!CanProbe(capability))
             return Publish(capability.Key, ReadinessState.Healthy,
                 "Key saved; validated on first transcription.");
 
         Publish(capability.Key, ReadinessState.Checking);
+        var (state, detail) = await ProbeAsync(capability, credential, cancellationToken).ConfigureAwait(false);
+        return Publish(capability.Key, state, detail);
+    }
+
+    /// <summary>False for a provider that can only judge a key by transcribing with it.</summary>
+    public static bool CanProbe(ModelCapability capability)
+        => !capability.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Asks the provider about a key the user typed and has not saved. Nothing is stored and no row
+    /// changes; <see cref="ReadinessState.Unknown"/> when the provider has no such check.
+    /// </summary>
+    public async ValueTask<ReadinessState> TestKeyAsync(
+        ModelCapability capability, ProviderCredential credential, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(capability);
+        ArgumentNullException.ThrowIfNull(credential);
+        if (!credential.IsPresent) return ReadinessState.MissingCredential;
+        if (!CanProbe(capability)) return ReadinessState.Unknown;
+        return (await ProbeAsync(capability, credential, cancellationToken, keyIsSaved: false).ConfigureAwait(false)).State;
+    }
+
+    private async ValueTask<(ReadinessState State, string? Detail)> ProbeAsync(
+        ModelCapability capability, ProviderCredential credential, CancellationToken cancellationToken,
+        bool keyIsSaved = true)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
         try
         {
             var response = await _probe.CheckAsync(new ProviderHealthRequest(
-                capability.ProviderId, capability.ModelId, capability.Surface, credential, capability.Endpoint),
+                capability.ProviderId, capability.ModelId, capability.Surface, credential, capability.Endpoint, keyIsSaved),
                 timeout.Token).ConfigureAwait(false);
             var detail = ReadinessText.BoundAndRedact(response.Detail, credential);
             var state = response.Outcome switch
@@ -97,15 +123,15 @@ public sealed class ModelReadinessService
                 _ => ReadinessState.Unknown,
             };
             RememberVerdict(capability, credential, state);
-            return Publish(capability.Key, state, detail);
+            return (state, detail);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Publish(capability.Key, ReadinessState.Unreachable, "Provider health check timed out.");
+            return (ReadinessState.Unreachable, "Provider health check timed out.");
         }
         catch (HttpRequestException)
         {
-            return Publish(capability.Key, ReadinessState.Unreachable, "Provider could not be reached.");
+            return (ReadinessState.Unreachable, "Provider could not be reached.");
         }
     }
 

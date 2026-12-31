@@ -2,13 +2,12 @@ using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Input;
+using HyperWhisper.ModelReadiness;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
-public sealed record CredentialAccount(string Account, string DisplayName, bool IsPresent);
-
-public sealed class CredentialManagementViewModel : ViewModelBase
+public sealed partial class CredentialManagementViewModel : ViewModelBase
 {
     private const string Resource = "HyperWhisper";
     private readonly ICredentialStore _store;
@@ -56,7 +55,8 @@ public sealed class CredentialManagementViewModel : ViewModelBase
             var read = _store.Read(Resource, pair.Account);
             var present = read.IsSuccess && read.Value is { Length: > 0 } bytes;
             if (read.Value is { } sensitive) CryptographicOperations.ZeroMemory(sensitive);
-            Items.Add(new(pair.Account, pair.Name, present));
+            if (!present) _states.TryRemove(pair.Account, out _);
+            Items.Add(new(pair.Account, pair.Name, present) { State = _states.GetValueOrDefault(pair.Account) });
         }
         Selected = Items.FirstOrDefault(item => string.Equals(item.Account, previous, StringComparison.Ordinal))
             ?? Items.FirstOrDefault();
@@ -78,6 +78,7 @@ public sealed class CredentialManagementViewModel : ViewModelBase
             else
             {
                 Secret = string.Empty;
+                _states.TryRemove(account, out _);
                 Refresh();
                 Status.Success("Credential saved securely", "credentials.saved");
                 KeyChanged?.Invoke(account);

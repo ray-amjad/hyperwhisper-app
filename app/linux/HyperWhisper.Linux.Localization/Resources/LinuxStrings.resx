@@ -1052,4 +1052,8 @@
   <data name="linux.file.error.duration" xml:space="preserve">
     <value>{0} supports audio up to {1} minutes.</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Invalid key</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Not tested</value></data>
 </root>

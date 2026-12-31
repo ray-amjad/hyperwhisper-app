@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Afritunar villa</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Ógildur lykill</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Athuga…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Næst ekki</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ekki prófað</value></data>
 </root>
