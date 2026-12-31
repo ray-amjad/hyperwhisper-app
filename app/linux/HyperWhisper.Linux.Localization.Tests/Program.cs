@@ -21,6 +21,7 @@ var tests = new (string Name, Action Run)[]
     ("UI status codes have translations and keep validation details", StatusTranslations),
     ("every Linux key falls back in every supported locale", LinuxCatalogFallbacks),
     ("every supported locale translates all Linux status and reusable keys", LinuxSatelliteCompleteness),
+    ("every Linux translation keeps the English placeholders", LinuxTranslationsKeepPlaceholders),
     ("Linux-specific copy remains an explicit invariant fallback", LinuxSpecificFallbackIsExplicit),
     ("production XAML contains no localizable literals", ProductionXamlHasNoLocalizableLiterals),
     ("production code uses catalogued user feedback", ProductionCodeUsesCataloguedFeedback),
@@ -245,6 +246,19 @@ static void LinuxSatelliteCompleteness()
     {
         using var bridge = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo(cultureName));
         NotEqual("Import", bridge.GetRequired("linux.ui.import"), $"{cultureName} exact reused translation");
+    }
+}
+
+static void LinuxTranslationsKeepPlaceholders()
+{
+    static string Placeholders(string value) =>
+        string.Join(",", Regex.Matches(value, @"\{\d+\}").Select(match => match.Value).Order(StringComparer.Ordinal));
+    using var english = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    foreach (var culture in PortableLocalizer.SupportedCultures)
+    {
+        using var bridge = new AvaloniaLocalizationBridge(culture);
+        foreach (var key in AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture))
+            Equal(Placeholders(english.GetRequired(key)), Placeholders(bridge.GetRequired(key)), $"{culture.Name} {key}");
     }
 }
 

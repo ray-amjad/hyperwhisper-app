@@ -60,6 +60,7 @@ public partial class MainWindow : Window
     private readonly PrivacySafeRotatingLogger _diagnosticLogger;
     private readonly LinuxLifecycleDiagnostics _lifecycleDiagnostics;
     private readonly LinuxPackageUpdateProbe _packageUpdateProbe = new();
+    private readonly LinuxFileRevealService _fileReveal = new();
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
@@ -192,7 +193,8 @@ public partial class MainWindow : Window
             () => _recordingSession?.IsRecordingOrFinishing == true,
             // Settings → Sound's Test opens the chosen microphone on the live-capture path (parec
             // or pw-record), and only while the test runs.
-            () => new PulseStreamingAudioCapture());
+            () => new PulseStreamingAudioCapture(),
+            describeFileFailure: failure => LinuxFileFailureText.Describe(failure, _localization));
         _viewModel.Backup.Status.Localize = _localization.StatusMessage;
         _viewModel.Settings.Status.Localize = _localization.StatusMessage;
         _viewModel.Modes.Status.Localize = _localization.StatusMessage;
@@ -220,10 +222,8 @@ public partial class MainWindow : Window
             () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
-            TranscribeFileFromTrayAsync,
-            SelectDefaultMicrophone,
-            () => SelectAdjacentMicrophone(-1),
-            () => SelectAdjacentMicrophone(1),
+            token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
+            row => _viewModel.Microphone is { } microphone && LinuxTrayMicrophones.TryPick(microphone, row),
             SelectModeFromTray,
             () => _onboarding?.IsVisible == true,
             () => NavigateFromTray("modes"),
@@ -284,6 +284,7 @@ public partial class MainWindow : Window
             else Dispatcher.UIThread.Post(UpdateShortcutHint);
         });
         _interaction.OperationFailed += OnInteractionFailed;
+        _interaction.DurationLimitReached += OnInteractionDurationLimitReached;
         _recordingSession.ActivityChanged += OnRecordingActivityChanged;
         _interaction.ChangeModeRequested += OnChangeModeRequested;
         _platformServices.Tray.ActionRequested += OnTrayActionRequested;
@@ -292,6 +293,8 @@ public partial class MainWindow : Window
         _viewModel.Modes.Items.CollectionChanged += OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged += OnModesChangedForTray;
         _viewModel.Modes.Items.CollectionChanged += OnModeItemsChangedForTray;
+        if (_viewModel.Microphone is { } trayMicrophone) trayMicrophone.PropertyChanged += OnMicrophoneChangedForTray;
+        if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged += OnDevicesEnumeratedForTray;
         if (_viewModel.Recording is not null)
         {
             _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
@@ -361,6 +364,7 @@ public partial class MainWindow : Window
     private async Task StartTrayAsync(bool launching)
     {
         PublishTrayModeMenu();
+        PublishTrayMicrophoneMenu();
         var tray = await _platformServices.Tray.StartAsync(_lifetime.Token);
         if (!launching)
         {
@@ -394,6 +398,7 @@ public partial class MainWindow : Window
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
         CommitPendingSettingsEdits();
+        StopOpenedFiles();
         _lifetime.Cancel();
         // Before the open session is cancelled below: an import waiting for it would start then.
         if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
@@ -442,6 +447,7 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged -= OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
         _interaction.OperationFailed -= OnInteractionFailed;
+        _interaction.DurationLimitReached -= OnInteractionDurationLimitReached;
         _recordingSession.ActivityChanged -= OnRecordingActivityChanged;
         if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged -= OnPlatformColorsChanged;
         _statusBarWatch?.Dispose();
@@ -452,6 +458,8 @@ public partial class MainWindow : Window
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged -= OnModesChangedForTray;
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForTray;
+        if (_viewModel.Microphone is { } trayMicrophone) trayMicrophone.PropertyChanged -= OnMicrophoneChangedForTray;
+        if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged -= OnDevicesEnumeratedForTray;
         if (_onboarding is not null) _onboarding.PropertyChanged -= OnOnboardingChangedForTray;
         if (_viewModel.Recording is not null)
         {
@@ -1245,6 +1253,9 @@ public partial class MainWindow : Window
     {
         UpdateShortcutHint();
         var settings = _viewModel.Settings;
+        // First, so a shortcut fault that returns early below can never leave a stale cap in force.
+        // The coordinator reads it when the next recording starts; one already running keeps its own.
+        _interaction.MaximumRecordingDuration = settings.MaxRecordingDuration;
         ApplyTheme();
         _overlay.ApplyPreference();
         var soundVolume = _platformServices.SoundEffects.ConfigureVolume(settings.SoundEffectsVolume);
@@ -1387,6 +1398,18 @@ public partial class MainWindow : Window
         _viewModel.Status.Failure(error.Code, error.Message);
     }
 
+    /// <summary>
+    /// macOS shows <c>recording.maxDuration.reachedToast</c> as a warning toast
+    /// and then stops and transcribes. The Linux toast is the same warning pill every interaction
+    /// failure uses, and the status line carries the same sentence, as it did for the fixed cap.
+    /// </summary>
+    private void OnInteractionDurationLimitReached(object? sender, InteractionDurationLimitReachedEventArgs args)
+    {
+        // The shell failure toasts by itself, each time (#1272).
+        _viewModel.Status.Failure("interaction.recording_duration_limit_reached",
+            LF("recording.maxDuration.reachedToast", args.LimitMinutes));
+    }
+
     // =====================================================================================
     // THE ERROR TOAST
     //
@@ -1401,7 +1424,7 @@ public partial class MainWindow : Window
     // =====================================================================================
 
     private LinuxErrorToastWindow? _errorToast;
-    private Func<(string? Code, string Message)>? _queuedErrorToast;
+    private (Func<(string? Code, string Message)> Read, Func<string?>? Title)? _queuedErrorToast;
     private bool _shuttingDown;
 
     /// <summary>
@@ -1409,26 +1432,26 @@ public partial class MainWindow : Window
     /// stale message. Coalescing both notifications into one dispatcher turn means the toast always
     /// reads the settled pair, and a single failure never raises two toasts.
     /// </summary>
-    private void QueueErrorToast(Func<(string? Code, string Message)> read)
+    private void QueueErrorToast(Func<(string? Code, string Message)> read, Func<string?>? title = null)
     {
         var queued = _queuedErrorToast is not null;
-        _queuedErrorToast = read; // the newest failure is the one shown
+        _queuedErrorToast = (read, title); // the newest failure is the one shown
         if (queued) return;
         Dispatcher.UIThread.Post(() =>
         {
-            var newest = _queuedErrorToast!;
+            var (newest, newestTitle) = _queuedErrorToast!.Value;
             _queuedErrorToast = null;
             try
             {
                 var (code, message) = newest();
                 if (code is null || string.IsNullOrWhiteSpace(message)) return;
-                ShowErrorToast(message, ClassifyErrorToastAction(code));
+                ShowErrorToast(message, ClassifyErrorToastAction(code), newestTitle?.Invoke());
             }
             catch { /* Error feedback must never become a second failure. */ }
         }, DispatcherPriority.Background);
     }
 
-    private void ShowErrorToast(string message, LinuxErrorToastAction action)
+    private void ShowErrorToast(string message, LinuxErrorToastAction action, string? title)
     {
         // The smoke test is a headless self-check that tears the app down as soon as it has walked
         // the tree; opening a second top-level window on the way out raced its shutdown and threw
@@ -1438,7 +1461,7 @@ public partial class MainWindow : Window
         // never stack into two overlapping pills.
         _errorToast ??= CreateErrorToast();
         _errorToast.DismissImmediately();
-        _errorToast.ShowError(message, action);
+        _errorToast.ShowError(message, action, title: title, actionLabel: L(ErrorToastActionLabelKey(action)));
     }
 
     private LinuxErrorToastWindow CreateErrorToast()
@@ -1474,10 +1497,16 @@ public partial class MainWindow : Window
             return LinuxErrorToastAction.CloudSettings;
         if (value.StartsWith("models.", StringComparison.Ordinal)
             || value.Contains("model_not_downloaded", StringComparison.Ordinal)
-            || value.Contains("model_missing", StringComparison.Ordinal))
+            || value.Contains("model_missing", StringComparison.Ordinal)
+            || value.Contains("model_not_installed", StringComparison.Ordinal))
             return LinuxErrorToastAction.ModelLibrary;
         return LinuxErrorToastAction.None;
     }
+
+    /// <summary>The button says where it goes when that is the Model Library, as on macOS (#2035).</summary>
+    internal static string ErrorToastActionLabelKey(LinuxErrorToastAction action) =>
+        action == LinuxErrorToastAction.ModelLibrary
+            ? "mode.editor.localLlm.openModelsSettings" : "common.open.settings";
 
     private void OnErrorToastSettingsRequested(object? sender, LinuxErrorToastAction action)
     {
@@ -1563,7 +1592,9 @@ public partial class MainWindow : Window
 
     private void OnOnboardingChangedForTray(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LinuxOnboardingViewModel.IsVisible)) ScheduleTrayModeMenu();
+        if (e.PropertyName != nameof(LinuxOnboardingViewModel.IsVisible)) return;
+        ScheduleTrayModeMenu();
+        ScheduleTrayMicrophoneMenu();
     }
 
     /// <summary>A mode list reload raises one change per row; publish once, after the burst.</summary>
@@ -1594,6 +1625,49 @@ public partial class MainWindow : Window
                 modes.Items.Select(mode => new TrayModeEntry(mode.Id, TrayModeName(mode))).ToList(),
                 modes.Selected?.Id,
                 enabled: _onboarding?.IsVisible != true));
+        }
+        catch { /* The tray mirrors state; it must never break the window. */ }
+    }
+
+    private bool _trayMicrophoneMenuQueued;
+    private bool _trayDevicesEnumerated;
+
+    // The picker notifies SelectedChoice whenever a row, a label or the check changed: a pick in
+    // Home, Settings or onboarding, a plug or unplug, a new OS default, a settings reload.
+    private void OnMicrophoneChangedForTray(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MicrophonePickerViewModel.SelectedChoice)) ScheduleTrayMicrophoneMenu();
+    }
+
+    private void OnDevicesEnumeratedForTray(object? sender, EventArgs e)
+    {
+        if (_trayDevicesEnumerated) return;
+        _trayDevicesEnumerated = true;
+        ScheduleTrayMicrophoneMenu();
+    }
+
+    private void ScheduleTrayMicrophoneMenu()
+    {
+        if (_shuttingDown || _trayMicrophoneMenuQueued) return;
+        _trayMicrophoneMenuQueued = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _trayMicrophoneMenuQueued = false;
+            PublishTrayMicrophoneMenu();
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>The picker's rows, disabled while onboarding's own microphone step owns the choice.</summary>
+    private void PublishTrayMicrophoneMenu()
+    {
+        if (_shuttingDown || _viewModel.Microphone is not { } microphone) return;
+        // Before the first enumeration the picker has no devices, so a saved one would read
+        // "(not connected)". The helper hides the submenu until the first list.
+        if (!_trayDevicesEnumerated && _viewModel.Recording?.HasAudioDevices != true) return;
+        try
+        {
+            if (LinuxTrayMicrophones.CreateMenu(microphone, enabled: _onboarding?.IsVisible != true) is { } menu)
+                _platformServices.Tray.PublishMicrophoneMenu(menu);
         }
         catch { /* The tray mirrors state; it must never break the window. */ }
     }
@@ -1709,27 +1783,6 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         GoTo(page);
-    }
-
-    private void SelectDefaultMicrophone()
-    {
-        var recording = _viewModel.Recording;
-        if (recording is null) return;
-        recording.RefreshDevices();
-        // The ONE saved choice (spec: mic picker in Settings): the tray's Default follows the OS.
-        if (_viewModel.Microphone is { } microphone) microphone.ChooseSystemDefault();
-        else recording.SelectedAudioDevice = LinuxTrayMicrophoneSelector.SelectDefault(recording.AudioDevices);
-    }
-
-    private void SelectAdjacentMicrophone(int direction)
-    {
-        var recording = _viewModel.Recording;
-        if (recording is null) return;
-        recording.RefreshDevices();
-        var next = LinuxTrayMicrophoneSelector.SelectAdjacent(
-            recording.AudioDevices, recording.SelectedAudioDevice?.Id, direction);
-        if (_viewModel.Microphone is { } microphone) { if (next is not null) microphone.ChooseDevice(next); }
-        else recording.SelectedAudioDevice = next;
     }
 
     private static readonly Uri TrayHelpUri = new("https://hyperwhisper.com/docs");
@@ -3070,7 +3123,7 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not { } recording) return;
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
-            QueueErrorToast(() => (recording.ErrorCode, recording.Message));
+            QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
             or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();
@@ -3229,6 +3282,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The Mac's Show in Finder. Off the UI thread, because the call may first start a file manager.
+    /// </summary>
+    private async void OnHistoryShowInFolder(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel.History.Selected?.AudioFilePath is not { } path) return;
+        try
+        {
+            var token = _lifetime.Token;
+            var result = await Task.Run(() => _fileReveal.RevealAsync(path, token), token);
+            if (result.IsSuccess) return;
+            var code = result.Error!.Code;
+            var message = code == LinuxFileRevealService.MissingFileCode
+                ? L("history.audio.notAvailable")
+                : LF("settings.storage.error.openFolder", Path.GetDirectoryName(path) ?? path);
+            QueueErrorToast(() => (code, message));
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+    }
+
+    /// <summary>
     /// The delete confirmation. Windows deletes straight from the footer button; Linux keeps a
     /// confirmation because the same button also decides whether the audio file goes with it.
     /// </summary>
@@ -3314,7 +3387,7 @@ public partial class MainWindow : Window
 
     private async void OnBrowseAudioFile(object? sender, RoutedEventArgs e)
     {
-        await ChooseAudioFileAsync();
+        await WhilePickingAudioFileAsync(ChooseAudioFileAsync);
     }
 
     private async Task TranscribeFileFromTrayAsync(CancellationToken cancellationToken)
@@ -3339,8 +3412,8 @@ public partial class MainWindow : Window
                 [
                     new FilePickerFileType(L("linux.picker.supported_audio"))
                     {
-                        Patterns = ["*.wav", "*.mp3", "*.m4a", "*.flac", "*.ogg", "*.webm"],
-                        MimeTypes = ["audio/wav", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/flac", "audio/ogg", "audio/webm"]
+                        Patterns = AudioNormalization.SupportedAudioFiles.Patterns,
+                        MimeTypes = AudioNormalization.SupportedAudioFiles.MimeTypes
                     },
                     FilePickerFileTypes.All,
                 ],

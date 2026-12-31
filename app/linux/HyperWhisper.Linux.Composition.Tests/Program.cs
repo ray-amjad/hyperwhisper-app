@@ -66,6 +66,10 @@ if (args is [ShortcutRefusalRenderTests.ProbeArgument])
 {
     Environment.Exit(ShortcutRefusalRenderTests.RunProbe());
 }
+if (args is [VoiceActivityTrimToggleRenderTests.ProbeArgument])
+{
+    Environment.Exit(VoiceActivityTrimToggleRenderTests.RunProbe());
+}
 if (args is [StorageLastCleanupRenderTests.ProbeArgument])
 {
     Environment.Exit(StorageLastCleanupRenderTests.RunProbe());
@@ -81,6 +85,10 @@ if (args is [HistoryRevisitRenderTests.ProbeArgument])
 if (args is [EndpointWindowTests.ProbeArgument])
 {
     Environment.Exit(EndpointWindowTests.RunProbe());
+}
+if (args is [HistoryShowInFolderRenderTests.ProbeArgument])
+{
+    Environment.Exit(HistoryShowInFolderRenderTests.RunProbe());
 }
 if (args is [ProviderApiKeySaveFailureRenderTests.ProbeArgument])
 {
@@ -113,6 +121,10 @@ if (args is [WindowChromeRenderTests.FramedProbeArgument])
 if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
     Environment.Exit(OverlayMeterRenderTests.RunProbe());
+}
+if (args is [OpenedFilesWindowTests.ProbeArgument])
+{
+    Environment.Exit(OpenedFilesWindowTests.RunProbe());
 }
 if (args is [OverlayMapHintsTests.ProbeArgument])
 {
@@ -150,10 +162,19 @@ if (args is [ShortcutRecorderPauseRenderTests.MissedActivationArgument])
 {
     Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe(missedActivation: true));
 }
+if (args is [ErrorToastPlacementTests.ProbeArgument])
+{
+    Environment.Exit(ErrorToastPlacementTests.RunProbe());
+}
+if (args is [FileFailureTextTests.ProbeArgument])
+{
+    Environment.Exit(FileFailureTextTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("toggle owns safe injection lifecycle", ToggleOwnsSafeInjectionLifecycle),
+    ("max recording duration picker labels and toasts read the macOS copy", MaxRecordingDurationCopy),
     ("transcript database is owner-only under umask 022", TranscriptDatabaseIsOwnerOnly),
     ("failed start restores clipboard immediately", FailedStartRestoresImmediately),
     ("stop exception unwinds injection session", StopExceptionUnwindsInjection),
@@ -193,7 +214,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the Local API preferred port clamps, refuses and reads like the control", LocalApiPortEntryRules),
     ("typed tray actions route without unsafe overlap", TypedTrayActionsRouteSafely),
     ("tray mode selection is validated before it reaches the window", TrayModeSelectionIsValidated),
-    ("tray microphone selection is deterministic", TrayMicrophoneSelectionIsDeterministic),
+    ("tray microphone selection is validated, and allowed during a recording or import", TrayMicrophoneSelectionIsValidated),
+    ("the tray microphone list mirrors the shell's picker and picks through it", LinuxTrayMicrophonesTests.RunAsync),
     ("the storage maintenance loop starts once and survives a failed tick", StorageMaintenanceLoopStartsOnce),
     ("a later window Opened retries only what has not yet succeeded", WindowStartupGateRetriesOnlyWhatFailed),
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
@@ -216,6 +238,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("first-run onboarding persists decisions and gates real readiness", OnboardingStateMachine),
     ("onboarding checks secure credentials and installed local models", OnboardingModeReadiness),
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
+    ("a second launch with files hands over full paths and exits 0, or says so and exits 1 (#656)", SecondLaunchHandsOverFiles),
+    ("the real app keeps files opened cold and handed over, and names them when it quits first (#656)", RunningAppKeepsOpenedFiles),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a charged silent dictation sends its cost to the overlay", RecordingStatusAfterStopTests.ChargedSilenceReachesOverlay),
@@ -242,10 +266,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Settings → Sound shows the saved microphone (not connected) with the fallback line, an idle level bar, and Default clears it for Home too", MicrophonePickerRenderTests.RunAsync),
     ("the Storage auto-delete days box applies nothing until it loses focus (#2199)", AutoDeleteDaysCommitRenderTests.RunAsync),
     ("a refused shortcut set holds back only the shortcuts, not autostart or keep-warm (#2934)", ShortcutRefusalRenderTests.RunAsync),
+    ("the Sound page's silence-trim switch decides whether the next transcription is trimmed, and defaults on as macOS does", VoiceActivityTrimToggleRenderTests.RunAsync),
     ("Storage shows the start-up cleanup's Last cleanup line on the first visit and after a revisit (#1371)", StorageLastCleanupRenderTests.RunAsync),
     ("the Backup page shows an inspect failure and clears it on a good file (#2124)", BackupErrorRenderTests.RunAsync),
     ("the History detail shows the whole provider text after a cloud fallback", HistoryFallbackProviderRenderTests.RunAsync),
     ("a History revisit with nothing changed does not reload the list; a period change or a write still does (#2099)", HistoryRevisitRenderTests.RunAsync),
+    ("the History detail shows Show in Folder only while the recording is on disk, and a click reveals it or says why not", HistoryShowInFolderRenderTests.RunAsync),
     ("a failed provider-key save leaves no typed key in the shared credentials view model (#1388)", ProviderApiKeySaveFailureRenderTests.RunAsync),
     ("a Gemini key that does not start with AIza saves from the provider-key modal with no Invalid API Key notice", ProviderApiKeyNonAizaGeminiRenderTests.RunAsync),
     ("a dictation's transcription and hosted clean-up share one recording id; own-key and Local API clean-up send none", RecordingIdCleanUpTests.RunAsync),
@@ -263,6 +289,20 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
     ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
     ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
+    ("command-line arguments become full paths; options and unsupported items do not (#656)", OpenedFilesTests.ArgumentsBecomeFullPaths),
+    ("opened files run one at a time in order, once the app is ready (#656)", OpenedFilesTests.OneAtATimeInOrder),
+    ("opened files wait while the app is busy (#656)", OpenedFilesTests.WaitsWhileBusy),
+    ("an opened file another job kept out keeps its place (#656)", OpenedFilesTests.AFileThatWasNotTakenKeepsItsPlace),
+    ("an opened file that throws does not stop the rest (#656)", OpenedFilesTests.ABadFileDoesNotStopTheRest),
+    ("closing returns the opened file it cuts off, then those that never started, and takes no more (#656)", OpenedFilesTests.StopReturnsWhatTheQuitCutsOff),
+    ("closing does not name an opened file that is already finished (#656)", OpenedFilesTests.StopDoesNotNameAFinishedFile),
+    ("the Open With desktop entry declares only types that leave the default to a player (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
+    ("the real window keeps opened files waiting, shows each failure and leaves the file box alone (#656)", OpenedFilesWindowTests.RunAsync),
+    ("an error toast that opens together with the recording overlay sits above it, fully on screen (#656)", ErrorToastPlacementTests.RunAsync),
+    ("a file that cannot be imported names its cause, and a failure that is not the file's keeps its own message", FileFailureTextTests.EachCauseHasItsOwnText),
+    ("file failures keep size, limit and provider in the right place in other languages", FileFailureTextTests.OtherLanguagesKeepTheFactsInPlace),
+    ("a file refused for a missing local model offers Open Model Library", FileFailureTextTests.MissingModelOpensTheLibrary),
+    ("the real error toast shows a file failure's title and whole message in every language, and drops the title after", FileFailureTextTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
     ("the real main window's own title bar maximises, restores, minimises and resizes, its caption buttons are named tab stops, and a window-manager frame hides them (#3236)", WindowChromeRenderTests.RunAsync),
     ("HYPERWHISPER_LINUX_WINDOW_CHROME=native gives the real main window native chrome with no app caption buttons or grips (#3236)", WindowChromeRenderTests.RunNativeAsync),
@@ -858,8 +898,6 @@ static async Task TypedTrayActionsRouteSafely()
     Assert(target.Events.SequenceEqual(["start"]), "start action routed incorrectly");
     Assert((await handler.HandleAsync(StatusNotifierAction.StartRecording)).Error?.Code == "tray.unsafe_state",
         "duplicate start was not refused");
-    Assert((await handler.HandleAsync(StatusNotifierAction.SelectNextMicrophone)).Error?.Code == "tray.unsafe_state",
-        "microphone changed during recording");
     Assert((await handler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.unsafe_state",
         "file import started during recording");
     Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMode, FakeTrayTarget.KnownMode))).IsSuccess,
@@ -869,9 +907,6 @@ static async Task TypedTrayActionsRouteSafely()
 
     var immediate = new[]
     {
-        StatusNotifierAction.SelectDefaultMicrophone,
-        StatusNotifierAction.SelectPreviousMicrophone,
-        StatusNotifierAction.SelectNextMicrophone,
         StatusNotifierAction.TranscribeFile,
         StatusNotifierAction.OpenModes,
         StatusNotifierAction.OpenHistory,
@@ -887,7 +922,7 @@ static async Task TypedTrayActionsRouteSafely()
         Assert((await handler.HandleAsync(action)).IsSuccess, $"{action} did not route");
 
     Assert(target.Events.SequenceEqual([
-        "start", "mode:" + FakeTrayTarget.KnownMode, "stop", "mic-default", "mic-previous", "mic-next", "file", "modes", "history",
+        "start", "mode:" + FakeTrayTarget.KnownMode, "stop", "file", "modes", "history",
         "settings", "help", "support", "feedback", "show", "hide", "quit"]),
         "typed tray action mapping changed");
 
@@ -899,7 +934,7 @@ static async Task TypedTrayActionsRouteSafely()
     var blockedTarget = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
     using var blockedHandler = blockedTarget.CreateHandler();
     var pendingStart = blockedHandler.HandleAsync(StatusNotifierAction.StartRecording);
-    Assert((await blockedHandler.HandleAsync(StatusNotifierAction.SelectDefaultMicrophone)).Error?.Code == "tray.busy",
+    Assert((await blockedHandler.HandleAsync(StatusNotifierAction.TranscribeFile)).Error?.Code == "tray.busy",
         "overlapping state mutation was not refused");
     Assert((await blockedHandler.HandleAsync(StatusNotifierAction.Show)).IsSuccess,
         "window recovery was blocked by a long-running action");
@@ -953,38 +988,43 @@ static async Task TrayModeSelectionIsValidated()
         == "tray.disposed", "a disposed handler selected a mode");
 }
 
-static Task TrayMicrophoneSelectionIsDeterministic()
+// A Microphone click, like a mode click, carries a row from the service's own snapshot. It is
+// allowed while recording, importing and starting, as on macOS and in Home and Settings: the
+// choice is for the next recording. Onboarding refuses it, and so does a device that is gone.
+static async Task TrayMicrophoneSelectionIsValidated()
 {
-    var devices = new[]
-    {
-        new AudioInputDevice("z-id", "Private microphone name"),
-        new AudioInputDevice("a-id", "Another private name"),
-        new AudioInputDevice("m-id", "Default private name", true),
-    };
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault(devices)?.Id == "m-id",
-        "default microphone was not selected by stable identity");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "m-id", 1)?.Id == "z-id",
-        "next microphone order was not deterministic");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "m-id", -1)?.Id == "a-id",
-        "previous microphone order was not deterministic");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(devices, "missing", 1)?.Id == "z-id",
-        "unknown selection did not recover from the default microphone");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent([], null, 1) is null,
-        "empty microphone list produced a selection");
-    // #2408: a virtual OS default gives way to the first non-virtual input, in enumeration order.
-    var virtualDefault = new[]
-    {
-        new AudioInputDevice("a-cable", "VB-Cable Virtual Source", true),
-        new AudioInputDevice("z-mic", "Built-in Audio Analog Stereo"),
-        new AudioInputDevice("m-mic", "HD Pro Webcam C920"),
-    };
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault(virtualDefault)?.Id == "z-mic",
-        "the tray's Default picked a virtual OS default over a physical input");
-    Assert(LinuxTrayMicrophoneSelector.SelectAdjacent(virtualDefault, null, 1)?.Id == "a-cable",
-        "unknown selection did not step on from the automatic pick (z-mic, then wraps to a-cable)");
-    Assert(LinuxTrayMicrophoneSelector.SelectDefault([new AudioInputDevice("a-cable", "VB-Cable Virtual Source", true)])?.Id == "a-cable",
-        "an all-virtual machine did not keep the OS default");
-    return Task.CompletedTask;
+    static StatusNotifierActionEventArgs Click(string? id) => new(StatusNotifierAction.SelectMicrophone, microphone:
+        new TrayMicrophoneRow(id is null ? TrayMicrophoneRowKind.Default : TrayMicrophoneRowKind.Device, id, id, id ?? "Default"));
+    var target = new FakeTrayTarget();
+    using var handler = target.CreateHandler();
+    Assert((await handler.HandleAsync(new StatusNotifierActionEventArgs(StatusNotifierAction.SelectMicrophone))).Error?.Code
+        == "tray.action_unknown", "a microphone click without a row was accepted");
+    Assert((await handler.HandleAsync(StatusNotifierAction.SelectMicrophone)).Error?.Code == "tray.action_unknown",
+        "the bare SelectMicrophone action routed without a row");
+    Assert((await handler.HandleAsync(Click("gone"))).Error?.Code == "tray.unsafe_state", "an unplugged device was reported as picked");
+    target.OnboardingOpen = true;
+    Assert((await handler.HandleAsync(Click("usb"))).Error?.Code == "tray.unsafe_state", "a microphone was picked during onboarding");
+    target.OnboardingOpen = false;
+    Assert(target.Events.Count == 0, "a refused microphone click reached the window");
+
+    await handler.HandleAsync(StatusNotifierAction.StartRecording);
+    Assert((await handler.HandleAsync(Click("usb"))).IsSuccess, "a microphone could not be picked during a recording");
+    target.Importing = true;
+    Assert((await handler.HandleAsync(Click(null))).IsSuccess, "Default could not be picked during an import");
+    Assert(target.Events.SequenceEqual(["start", "mic:usb", "mic:default"]), "microphone clicks routed incorrectly");
+
+    var blocked = new FakeTrayTarget { StartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+    using var blockedHandler = blocked.CreateHandler();
+    var pendingStart = blockedHandler.HandleAsync(StatusNotifierAction.StartRecording);
+    Assert((await blockedHandler.HandleAsync(Click("usb"))).IsSuccess, "a microphone pick waited on a recording start");
+    blocked.StartGate.SetResult();
+    await pendingStart;
+
+    var throwing = new FakeTrayTarget { ThrowOnSelect = true };
+    using var throwingHandler = throwing.CreateHandler();
+    Assert((await throwingHandler.HandleAsync(Click("usb"))).Error?.Code == "tray.action_failed", "a throwing pick escaped the handler");
+    handler.Dispose();
+    Assert((await handler.HandleAsync(Click("usb"))).Error?.Code == "tray.disposed", "a disposed handler picked a microphone");
 }
 
 static Task ShortcutRecorderRulesJudgeTheKey()
@@ -1623,6 +1663,38 @@ static Task BlankCloudProviderReadsAsHyperWhisperCloud()
     return Task.CompletedTask;
 }
 
+// macOS StorageSettingsSection.maxDurationLabel and recording.maxDuration.reachedToast,
+// in English and through a translated satellite (the macOS translation with %d as {0}).
+static Task MaxRecordingDurationCopy()
+{
+    using var english = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var labels = new MaxRecordingDurationLabelConverter(english);
+    var expected = new Dictionary<int, string>
+    {
+        [1200] = "20 minutes", [3600] = "1 hour", [7200] = "2 hours", [0] = "Off",
+        [900] = "15 minutes", [10800] = "3 hours", [30] = "1 minutes",
+    };
+    foreach (var (seconds, label) in expected)
+        Assert(labels.Convert(seconds, typeof(string), null, CultureInfo.InvariantCulture) as string == label,
+            $"{seconds} s read '{labels.Label(seconds)}', not '{label}'");
+    Assert(SettingsViewModel.MaxRecordingDurationPresets.Select(labels.Label)
+        .SequenceEqual(["20 minutes", "1 hour", "2 hours", "Off"]), "the presets are not macOS' four");
+    Assert(english.GetRequired("settings.storage.maxRecordingDuration.title") == "Max recording duration",
+        "the row title is not the macOS one");
+    Assert(english.GetRequired("settings.storage.maxRecordingDuration.subtitle")
+        == "Automatically stop and transcribe recordings that run longer than this.", "the row subtitle is not the macOS one");
+    Assert(english.Format("recording.maxDuration.reachedToast", 60) == "Recording stopped — 60-minute limit reached",
+        "the recording toast is not the macOS one");
+
+    using var german = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("de"));
+    var germanLabels = new MaxRecordingDurationLabelConverter(german);
+    Assert(germanLabels.Label(7200) == "2 Stunden" && germanLabels.Label(0) == "Aus",
+        $"the German picker read '{germanLabels.Label(7200)}' / '{germanLabels.Label(0)}'");
+    Assert(german.Format("recording.maxDuration.reachedToast", 60) == "Aufnahme gestoppt — 60-Minuten-Limit erreicht",
+        "the German toast is not the macOS translation");
+    return Task.CompletedTask;
+}
+
 static async Task AudioRestorationIsNonCancelable()
 {
     var environment = new FakeAudioEnvironmentSession();
@@ -2224,6 +2296,77 @@ static async Task SecondLaunchHandsOff()
     finally { DeleteLaunchRoot(root); }
 }
 
+// #656: the running instance is a raw socket here, so the test sees the bytes a released build would.
+static async Task SecondLaunchHandsOverFiles()
+{
+    foreach (var takesFiles in (bool[])[true, false])
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-opened-launch-{Guid.NewGuid():N}");
+        var socketPath = Path.Combine(root, "run", "hyperwhisper", "instance.sock");
+        Directory.CreateDirectory(Path.GetDirectoryName(socketPath)!);
+        using var holder = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+        holder.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(socketPath));
+        holder.Listen(4);
+        var received = new List<string>();
+        var serving = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var client = await holder.AcceptAsync();
+                var buffer = new byte[takesFiles ? 4096 : 1];
+                var read = await client.ReceiveAsync(buffer);
+                if (read == 0) continue;
+                lock (received) received.Add(takesFiles ? System.Text.Encoding.UTF8.GetString(buffer, 5, read - 5) : $"{buffer[0]}");
+                if (takesFiles) await client.SendAsync(new byte[] { 1 });
+            }
+        });
+        try
+        {
+            var launch = await LaunchLinuxHead(root, "a b.mp3", "notes.txt", "file:///m/%C3%BC.wav");
+            string[] messages;
+            lock (received) messages = [.. received];
+            Assert(launch.Output.Contains("ignored notes.txt", StringComparison.Ordinal), $"no line for the ignored file: {launch.Output}");
+            if (takesFiles)
+            {
+                Assert(launch.Code == 0, $"the hand-off exited {launch.Code}: {launch.Output}");
+                Assert(messages is [var files] && files == Path.Combine(Environment.CurrentDirectory, "a b.mp3") + "\0/m/ü.wav",
+                    $"handed over: {string.Join('|', messages)}");
+            }
+            else
+            {
+                Assert(launch.Code == 1, $"files nobody took exited {launch.Code}: {launch.Output}");
+                Assert(messages.Length == 1, $"the older build was activated {messages.Length} times");
+                Assert(launch.Output.Contains("did not transcribe 2 opened file(s): a b.mp3, ü.wav", StringComparison.Ordinal)
+                    && !launch.Output.Contains(Environment.CurrentDirectory + "/a b", StringComparison.Ordinal), $"output: {launch.Output}");
+            }
+        }
+        finally { DeleteLaunchRoot(root); }
+    }
+}
+
+// #656: two real processes. On a new profile the setup screen is open, so the files wait; the quit then
+// names them, which it can only do if the cold start and the hand-off both reached the window's queue.
+static async Task RunningAppKeepsOpenedFiles()
+{
+    var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-opened-app-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(Path.Combine(root, "run"));
+    try
+    {
+        var app = LaunchLinuxHead(root, Path.Combine(root, "cold.wav"));
+        // The database is made once the window is open, after the signal handler is in place.
+        using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+            while (!app.IsCompleted && !Directory.EnumerateFiles(root, "hyperwhisper.db", SearchOption.AllDirectories).Any())
+                await Task.Delay(50, deadline.Token);
+        var second = await LaunchLinuxHead(root, Path.Combine(root, "warm.mp3"));
+        Assert(second.Code == 0, $"the hand-off exited {second.Code}: {second.Output}");
+        using (var quit = Process.Start("pkill", ["-TERM", "-f", $"^{AppContext.BaseDirectory}HyperWhisper {root}/cold.wav"])!)
+            await quit.WaitForExitAsync();
+        var (_, output) = await app;
+        Assert(output.Contains("did not transcribe 2 opened file(s): cold.wav, warm.mp3", StringComparison.Ordinal), $"the app quit with: {output}");
+    }
+    finally { DeleteLaunchRoot(root); }
+}
+
 // #956: a regular file where the instance directory must go makes TryAcquire fail; that early exit
 // must also reach the loop (exit 1 with its stderr line), not abort with 134.
 static async Task AcquireFailureExitsOne()
@@ -2771,9 +2914,13 @@ sealed class FakeTrayTarget
         },
         _ => { Events.Add("stop"); Active = false; return Task.CompletedTask; },
         _ => { Events.Add("file"); return Task.CompletedTask; },
-        () => Events.Add("mic-default"),
-        () => Events.Add("mic-previous"),
-        () => Events.Add("mic-next"),
+        row =>
+        {
+            if (ThrowOnSelect) throw new InvalidOperationException("select");
+            if (row.DeviceId == "gone") return false;
+            Events.Add("mic:" + (row.DeviceId ?? "default"));
+            return true;
+        },
         id =>
         {
             if (ThrowOnSelect) throw new InvalidOperationException("select");

@@ -11,6 +11,9 @@ public sealed class DurableAudioImportService
     private readonly string _recordingsDirectory;
     private readonly IAudioNormalizationService _normalizer;
 
+    /// <summary>The largest source <see cref="ImportAsync(string, CancellationToken)"/> converts.</summary>
+    public long MaximumBytes { get; }
+
     public DurableAudioImportService(
         IPrivateFileService privateFiles,
         IAppPaths paths,
@@ -20,6 +23,7 @@ public sealed class DurableAudioImportService
         _privateFiles = privateFiles ?? throw new ArgumentNullException(nameof(privateFiles));
         _recordingsDirectory = Path.GetFullPath(
             (paths ?? throw new ArgumentNullException(nameof(paths))).RecordingsDirectory);
+        MaximumBytes = maximumBytes;
         _normalizer = normalizer ?? new FfmpegAudioNormalizationService(new FfmpegAudioNormalizationOptions
         {
             MaximumInputBytes = maximumBytes,

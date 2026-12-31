@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Не удалось скопировать в буфер обмена.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Показать в папке</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его и повторите попытку.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Выключено</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} часов</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Запись остановлена — достигнут лимит {0} минут</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Удалить тишину перед транскрипцией</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Автоматически определяет и удаляет начальную и конечную тишину с помощью ИИ для определения голоса. Это может улучшить точность транскрипции и сократить время обработки.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Ошибка копирования файла в папку записей.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Файл «{0}» пуст. В нём нет аудио для расшифровки.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper не может открыть папку, в которой находится файл «{0}». Проверьте права доступа к этой папке.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Файлы .{0} не поддерживаются {1}. Поддерживаемые форматы: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Неподдерживаемый формат</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Файл «{0}» не является корректным аудио. Возможно, он повреждён или имеет формат, который HyperWhisper не умеет декодировать.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper не может прочитать файл «{0}». Проверьте права доступа к файлу.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Невозможно прочитать выбранный файл.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Выбранный файл ({0}) превышает лимит {1} для {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Файл слишком большой</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Ошибка транскрипции</value>
+  </data>
 </root>

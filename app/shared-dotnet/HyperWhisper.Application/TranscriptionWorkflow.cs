@@ -1394,6 +1394,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             WorkflowErrorCode = code,
         };
 
+    /// <summary>Another job kept this one out: nothing was started and no error is shown.</summary>
+    internal static bool IsBusyRefusal(PortableTranscriptionResult? result) => result?.WorkflowErrorCode == BusyErrorCode;
+
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
         if (state != TranscriptionWorkflowState.Transcribing) _transcribingFile = false;

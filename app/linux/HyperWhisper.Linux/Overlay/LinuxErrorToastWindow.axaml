@@ -33,6 +33,10 @@
           BoxShadow="0 0 20 0 #4D000000"
           Opacity="0">
     <StackPanel Margin="12,8">
+      <!-- The macOS alert's title, for the file failures that have one. It sits above the message's
+           row, so the message keeps the whole width and the height bound it has without a title. -->
+      <TextBlock x:Name="ToastTitle" Foreground="#E6FFFFFF" FontSize="12" FontWeight="Bold"
+                 TextWrapping="Wrap" Margin="26,0,0,4" IsVisible="False"/>
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
         <Grid Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center">
           <Path Data="M9,2 L17,16 L1,16 Z" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform"/>

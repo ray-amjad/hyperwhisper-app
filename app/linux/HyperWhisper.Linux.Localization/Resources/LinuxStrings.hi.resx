@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>क्लिपबोर्ड पर कॉपी किया नहीं जा सका।</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>फ़ोल्डर में दिखाएं</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे शुरू करें और एक बार फिर कोशिश करें।</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} घंटे</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन से पहले मौन हटाएं</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>AI वॉयस डिटेक्शन का उपयोग करके स्वचालित रूप से अग्रणी और अनुगामी मौन का पता लगाता और हटाता है। यह ट्रांसक्रिप्शन सटीकता में सुधार और प्रोसेसिंग समय को कम कर सकता है।</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>फ़ाइल “{0}” ख़ाली है। इसमें ट्रांसक्राइब करने के लिए कोई ऑडियो नहीं है।</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper उस फ़ोल्डर को नहीं खोल सकता जिसमें फ़ाइल “{0}” है। उस फ़ोल्डर की अनुमतियाँ जाँचें।</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} फ़ाइलें {1} द्वारा समर्थित नहीं हैं। समर्थित प्रारूप: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>असमर्थित प्रारूप</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>फ़ाइल “{0}” मान्य ऑडियो नहीं है। फ़ाइल ख़राब हो सकती है, या ऐसे फ़ॉर्मेट में हो सकती है जिसे HyperWhisper डिकोड नहीं कर सकता।</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper फ़ाइल “{0}” को नहीं पढ़ सकता। फ़ाइल की अनुमतियाँ जाँचें।</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>चयनित फ़ाइल को पढ़ा नहीं जा सकता।</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>चयनित फ़ाइल ({0}) {2} के लिए {1} सीमा से अधिक है।</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>फ़ाइल बहुत बड़ी है</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन त्रुटि</value>
+  </data>
 </root>

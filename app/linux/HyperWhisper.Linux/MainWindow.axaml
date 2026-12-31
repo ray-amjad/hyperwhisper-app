@@ -571,43 +571,57 @@
                      FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
                      Foreground="{DynamicResource HwTextPrimaryBrush}"/>
           </ScrollViewer>
-          <!-- Playback band. Windows hides the whole band when the audio cannot play and shows a
-               one-line warning in its place, instead of a permanently dead transport. -->
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding IsPlaybackAvailable}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
-                <Panel>
-                  <Path Data="{StaticResource HwIconPlay}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding !IsPlaying}"/>
-                  <Path Data="{StaticResource HwIconPause}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding IsPlaying}"/>
-                </Panel>
+          <!-- Playback band. Windows hides the transport when the audio cannot play and shows a
+               one-line warning in its place, instead of a permanently dead transport. A failed row that
+               never had audio shows why it failed, or no band when its text already says so. -->
+          <Border x:Name="HistoryPlaybackBand" Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0">
+            <Border.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="IsPlaybackAvailable"/>
+                <Binding Path="ShowAudioUnavailableMessage"/>
+                <Binding Path="ShowFailureReason"/>
+              </MultiBinding>
+            </Border.IsVisible>
+            <StackPanel>
+              <!-- The Mac's Show in Finder. It follows the file on disk, not IsPlaybackAvailable, so
+                   a recording that will not play can still be found. -->
+              <Button x:Name="HistoryShowInFolderButton" Classes="outline" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Right"
+                      Click="OnHistoryShowInFolder"
+                      IsVisible="{Binding Selected, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource HwIconFolder}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
+                  <TextBlock Text="{ReflectionBinding [linux.history.audio.show_in_folder], Source={StaticResource Localization}}"
+                             FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
               </Button>
-              <Slider x:Name="HistoryPlaybackSlider" Grid.Column="1" Margin="16,0" Minimum="0" VerticalAlignment="Center"
-                      Maximum="{Binding PlaybackDurationSeconds}" Value="{Binding PlaybackPositionSeconds, Mode=TwoWay}"/>
-              <TextBlock Grid.Column="2" Text="{Binding FormattedPlayback}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
-            </Grid>
-          </Border>
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding ShowAudioUnavailableMessage}">
-            <StackPanel Orientation="Horizontal">
-              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
-              <!-- Windows picks between two catalog strings here: the load failed, or the file was
-                   never there. Both keys already ship in the shared catalog. -->
-              <Panel Margin="8,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{ReflectionBinding [history.audio.notAvailable], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding !PlaybackLoadFailed}"/>
-                <TextBlock Text="{ReflectionBinding [history.audio.loadFailed], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding PlaybackLoadFailed}"/>
-              </Panel>
+              <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsPlaybackAvailable}">
+                <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
+                  <Panel>
+                    <Path Data="{StaticResource HwIconPlay}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding !IsPlaying}"/>
+                    <Path Data="{StaticResource HwIconPause}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding IsPlaying}"/>
+                  </Panel>
+                </Button>
+                <Slider x:Name="HistoryPlaybackSlider" Grid.Column="1" Margin="16,0" Minimum="0" VerticalAlignment="Center"
+                        Maximum="{Binding PlaybackDurationSeconds}" Value="{Binding PlaybackPositionSeconds, Mode=TwoWay}"/>
+                <TextBlock Grid.Column="2" Text="{Binding FormattedPlayback}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+              </Grid>
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding ShowAudioUnavailableMessage}">
+                <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+                <!-- Windows picks between two catalog strings here: the load failed, or the file was
+                     never there. Both keys already ship in the shared catalog. -->
+                <Panel Margin="8,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{ReflectionBinding [history.audio.notAvailable], Source={StaticResource Localization}}"
+                             FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding !PlaybackLoadFailed}"/>
+                  <TextBlock Text="{ReflectionBinding [history.audio.loadFailed], Source={StaticResource Localization}}"
+                             FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding PlaybackLoadFailed}"/>
+                </Panel>
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowFailureReason}">
+                <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+                <TextBlock x:Name="HistoryFailureReason" Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedFailureReason}" FontSize="13"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+              </Grid>
             </StackPanel>
-          </Border>
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding ShowFailureReason}">
-            <Grid ColumnDefinitions="Auto,*">
-              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
-              <TextBlock x:Name="HistoryFailureReason" Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedFailureReason}" FontSize="13"
-                         TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-            </Grid>
           </Border>
           <!-- Actions band. Windows paints it on the sidebar surface and puts Delete hard right. -->
           <Border Grid.Row="3" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
@@ -1009,7 +1023,8 @@
 
     <!-- Sound. Windows is THREE cards at Margin 0,0,0,20 — Sound Effects, Media Control and
          Microphone — not one card of hairline-separated rows. The two rows inside the microphone
-         card carry no divider at all; the second one only takes Margin 0,12,0,0. -->
+         card carry no divider at all; the second one only takes Margin 0,12,0,0. A fourth card,
+         macOS's silence-trim switch, follows them. -->
     <DataTemplate DataType="vm:SoundSettingsViewModel">
       <ScrollViewer Classes="page"><StackPanel x:Name="SoundScreen" MaxWidth="560">
         <TextBlock Text="{ReflectionBinding [settings.sound.title], Source={StaticResource Localization}}" Classes="pageTitle"/>
@@ -1084,10 +1099,21 @@
             <CheckBox Grid.Column="1" x:Name="SettingsKeepMicrophoneWarm" IsChecked="{Binding Settings.KeepMicrophoneWarm}" VerticalAlignment="Center"/>
           </Grid>
         </StackPanel></Border>
-        <!-- Windows ends the page at the Microphone card. The sound-effect volume slider and the
-             silence-trim switch that used to follow it are gone: both defaults already match what
-             Windows does (volume 1.0, which is the only level Windows ever plays at), and the
-             per-application level is a desktop mixer concern on this platform. -->
+        <!-- macOS's voiceActivityDetectionCard (SoundSettingsSection.swift): its own card after the
+             Microphone card, with the macOS title and the macOS info text as the caption, the way
+             the rows above carry theirs. It writes audio.enableVoiceActivityTrimming through the
+             500 ms auto-save, and LinuxDesktopServices.ShareVoiceActivityTrimming reads the saved
+             file for every batch transcription, so the next one follows the switch. Default on,
+             as macOS registers enableVAD. The sound-effect volume slider stays gone: volume 1.0
+             is the only level Windows plays at, and the per-application level is a desktop
+             mixer concern on this platform. -->
+        <Border Classes="card" Margin="0,0,0,20"><Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="{ReflectionBinding [settings.sound.vad.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+            <TextBlock Text="{ReflectionBinding [settings.sound.vad.info], Source={StaticResource Localization}}" Classes="caption" TextWrapping="Wrap"/>
+          </StackPanel>
+          <CheckBox Grid.Column="1" x:Name="SettingsVoiceActivityTrimming" IsChecked="{Binding Settings.EnableVoiceActivityTrimming}" VerticalAlignment="Center"/>
+        </Grid></Border>
       </StackPanel></ScrollViewer>
     </DataTemplate>
 
@@ -1138,6 +1164,24 @@
             <TextBlock Text="{ReflectionBinding [linux.settings.storage.storeAsM4A.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
           </StackPanel>
           <CheckBox Grid.Column="1" x:Name="SettingsStoreAsM4A" IsChecked="{Binding Settings.StoreAsM4A}" VerticalAlignment="Center"/>
+        </Grid></Border>
+
+        <!-- macOS StorageSettingsSection.maxRecordingDurationRow, between compression and auto-delete
+             as there: a safety cap that stops AND transcribes a runaway recording. Presets 20 min,
+             1 hour, 2 hours, Off; a stored value that is not a preset (imported from another
+             platform) is listed first so the picker still shows it. The selection binds through
+             MaxRecordingDurationChoice, which refuses the null a ComboBox writes while its items are
+             swapped, so that write can never read as Off. -->
+        <Border Classes="card" Margin="0,0,0,12"><Grid ColumnDefinitions="*,Auto">
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock Text="{ReflectionBinding [settings.storage.maxRecordingDuration.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+            <TextBlock Text="{ReflectionBinding [settings.storage.maxRecordingDuration.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+          </StackPanel>
+          <ComboBox Grid.Column="1" x:Name="SettingsMaxRecordingDuration" Width="140" VerticalAlignment="Center"
+                    ItemsSource="{Binding Settings.MaxRecordingDurationOptions}"
+                    SelectedItem="{Binding Settings.MaxRecordingDurationChoice, Mode=TwoWay}">
+            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource MaxRecordingDurationLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
         </Grid></Border>
 
         <Border Classes="card" Margin="0,0,0,12"><StackPanel>

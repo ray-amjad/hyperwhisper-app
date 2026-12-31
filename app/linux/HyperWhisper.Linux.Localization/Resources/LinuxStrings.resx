@@ -1001,4 +1001,55 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Could not copy to the clipboard.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Show in Folder</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve"><value>HyperWhisper did not transcribe the files below. Open them again. If that does not work, quit HyperWhisper, start it, and try once more.</value></data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Recording stopped — {0}-minute limit reached</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve"><value>Remove silence before transcription</value></data>
+  <data name="settings.sound.vad.info" xml:space="preserve"><value>Automatically detects and removes leading and trailing silence using AI voice detection. This can improve transcription accuracy and reduce processing time.</value></data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transcription Error</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>File Too Large</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>The selected file ({0}) exceeds the {1} limit for {2}.</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Unsupported Format</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} files are not supported by {1}. Supported formats: {2}</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Cannot read the selected file.</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>The file “{0}” is not valid audio. It may be damaged, or in a format HyperWhisper cannot decode.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>The file “{0}” is empty. It has no audio to transcribe.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper can't read the file “{0}”. Check the file's permissions.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper can't open a folder that holds the file “{0}”. Check that folder's permissions.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Failed to copy file to recordings folder.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} supports audio up to {1} minutes.</value>
+  </data>
 </root>

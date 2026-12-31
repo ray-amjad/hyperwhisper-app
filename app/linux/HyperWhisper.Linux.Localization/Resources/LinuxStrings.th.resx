@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>แสดงในโฟลเดอร์</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่ แล้วลองอีกครั้ง</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>ปิด</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ชั่วโมง</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>ลบความเงียบก่อนการสัญลักษณ์</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>โดยอัตโนมัติตรวจสอบและลบความเงียบด้านหน้าและด้านหลังโดยใช้การตรวจจับเสียงพูด AI สิ่งนี้สามารถปรับปรุงความแม่นยำของการสัญลักษณ์และลดเวลาการประมวลผล</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>ไฟล์ “{0}” ว่างเปล่า ไม่มีเสียงให้ถอดความ</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper เปิดโฟลเดอร์ที่มีไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของโฟลเดอร์นั้น</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>ไฟล์ .{0} ไม่ได้รับการสนับสนุนโดย {1} รูปแบบที่รองรับ: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>รูปแบบไม่รองรับ</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>ไฟล์ “{0}” ไม่ใช่เสียงที่ถูกต้อง ไฟล์อาจเสียหาย หรืออยู่ในรูปแบบที่ HyperWhisper ถอดรหัสไม่ได้</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper อ่านไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของไฟล์</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>ไม่สามารถอ่านไฟล์ที่เลือก</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>ไฟล์ที่เลือก ({0}) เกินขีดจำกัด {1} สำหรับ {2}</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>ไฟล์ใหญ่เกินไป</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>ข้อผิดพลาดการสัญลักษณ์</value>
+  </data>
 </root>

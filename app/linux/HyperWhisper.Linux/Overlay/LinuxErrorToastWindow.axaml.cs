@@ -62,6 +62,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
     private readonly SelectableTextBlock? _message;
     private readonly TextBlock? _countdownText;
     private readonly TextBlock? _guidance;
+    private readonly TextBlock? _title;
     private readonly Button? _settingsButton;
 
     private readonly DispatcherTimer _countdown;
@@ -127,6 +128,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
         _message = this.FindControl<SelectableTextBlock>("ToastMessage");
         _countdownText = this.FindControl<TextBlock>("ToastCountdown");
         _guidance = this.FindControl<TextBlock>("ToastGuidance");
+        _title = this.FindControl<TextBlock>("ToastTitle");
         _settingsButton = this.FindControl<Button>("ToastSettingsButton");
 
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -157,7 +159,8 @@ internal sealed partial class LinuxErrorToastWindow : Window
     /// guidanceText)</c>, including the rule that guidance text lengthens the countdown.
     /// </summary>
     public void ShowError(string message, LinuxErrorToastAction action = LinuxErrorToastAction.None,
-        string? guidanceText = null, int countdownSeconds = DefaultCountdownSeconds)
+        string? guidanceText = null, int countdownSeconds = DefaultCountdownSeconds,
+        string? title = null, string? actionLabel = null)
     {
         try
         {
@@ -168,6 +171,12 @@ internal sealed partial class LinuxErrorToastWindow : Window
                 _message.ClearSelection();
                 _message.Text = message;
             }
+            if (_title is not null)
+            {
+                _title.Text = title;
+                _title.IsVisible = !string.IsNullOrEmpty(title);
+            }
+            if (_settingsButton is not null && actionLabel is not null) _settingsButton.Content = actionLabel;
             if (_settingsButton is not null) _settingsButton.IsVisible = action != LinuxErrorToastAction.None;
 
             if (!string.IsNullOrEmpty(guidanceText))
@@ -276,7 +285,9 @@ internal sealed partial class LinuxErrorToastWindow : Window
             {
                 var overlayWidth = (int)Math.Round(overlay.Bounds.Width * scale);
                 if (overlayWidth <= 0) overlayWidth = (int)Math.Round(overlay.Width * scale);
-                var top = overlay.Position.Y - height - (int)Math.Round(OverlayGapDip * scale);
+                // Not Position, which is still 0,0 when the overlay opened a moment ago.
+                var anchor = overlay.AnchorPosition;
+                var top = anchor.Y - height - (int)Math.Round(OverlayGapDip * scale);
                 // Windows' guard, and its caveat. A tall toast above an overlay near the top of
                 // the screen would otherwise start off the top edge and hide its own first lines
                 // -- and the overlay IS draggable to the very top: its placement is persisted as a
@@ -294,8 +305,8 @@ internal sealed partial class LinuxErrorToastWindow : Window
                 // there is no floor to enforce: this screen's top is not a bound on a toast that
                 // belongs above it. Clamping in both places would be neither -- the unconditional
                 // half would simply overrule the conditional half one frame later.
-                _minY = overlay.Position.Y >= work.Y ? work.Y : int.MinValue;
-                _target = new PixelPoint(overlay.Position.X + (overlayWidth - width) / 2, top);
+                _minY = anchor.Y >= work.Y ? work.Y : int.MinValue;
+                _target = new PixelPoint(anchor.X + (overlayWidth - width) / 2, top);
             }
             else
             {
@@ -346,12 +357,12 @@ internal sealed partial class LinuxErrorToastWindow : Window
     /// The anchor is the recording overlay, and only while it is actually on screen -- Windows
     /// checks IsVisible for the same reason: a hidden overlay still has a stale position.
     /// </summary>
-    private static Window? FindRecordingOverlay()
+    private static LinuxRecordingOverlayWindow? FindRecordingOverlay()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime
             is not IClassicDesktopStyleApplicationLifetime lifetime) return null;
         foreach (var window in lifetime.Windows)
-            if (window is LinuxRecordingOverlayWindow && window.IsVisible) return window;
+            if (window is LinuxRecordingOverlayWindow { IsVisible: true } overlay) return overlay;
         return null;
     }
 

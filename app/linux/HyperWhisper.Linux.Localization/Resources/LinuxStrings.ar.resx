@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>تعذّر النسخ إلى الحافظة.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>عرض في المجلد</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} ساعات</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>إزالة الصمت قبل النسخ</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>يكتشف تلقائياً ويزيل الصمت البادئ واللاحق باستخدام كشف الصوت بـ AI. هذا يمكن أن يحسن دقة النسخ ويقلل وقت المعالجة.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>فشل في نسخ الملف إلى مجلد التسجيلات.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>الملف «{0}» فارغ. لا يحتوي على صوت لتحويله إلى نص.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>لا يستطيع HyperWhisper فتح مجلد يحتوي على الملف «{0}». تحقّق من أذونات ذلك المجلد.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>لا يتم دعم ملفات .{0} بواسطة {1}. التنسيقات المدعومة: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>تنسيق غير مدعوم</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>الملف «{0}» ليس ملفًا صوتيًا صالحًا. قد يكون تالفًا، أو بتنسيق لا يستطيع HyperWhisper فك ترميزه.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>لا يستطيع HyperWhisper قراءة الملف «{0}». تحقّق من أذونات الملف.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>لا يمكن قراءة الملف المحدد.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>يتجاوز الملف المحدد ({0}) حد {1} لـ {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>الملف كبير جداً</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>خطأ في النسخ</value>
+  </data>
 </root>

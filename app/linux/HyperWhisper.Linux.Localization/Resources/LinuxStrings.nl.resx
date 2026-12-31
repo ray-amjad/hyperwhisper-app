@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kopiëren naar het klembord is mislukt.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Toon in map</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het en probeer het nog een keer.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Uit</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} uur</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Opname gestopt — limiet van {0} minuten bereikt</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Stilte voor transcriptie verwijderen</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detecteert en verwijdert automatisch vooraan- en achterliggende stilte met behulp van AI-stemdetectie. Dit kan de nauwkeurigheid van transcriptie verbeteren en verwerkingstijd verkorten.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Kan bestand niet naar opnamemap kopiëren.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Het bestand ‘{0}’ is leeg. Er staat geen audio in om te transcriberen.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper kan een map met het bestand ‘{0}’ niet openen. Controleer de rechten van die map.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} bestanden worden niet ondersteund door {1}. Ondersteunde formaten: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Niet-ondersteund formaat</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Het bestand ‘{0}’ is geen geldige audio. Het is mogelijk beschadigd of heeft een indeling die HyperWhisper niet kan decoderen.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper kan het bestand ‘{0}’ niet lezen. Controleer de rechten van het bestand.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Kan het geselecteerde bestand niet lezen.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Het geselecteerde bestand ({0}) overschrijdt de limiet van {1} voor {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Bestand te groot</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transcriptiefout</value>
+  </data>
 </root>

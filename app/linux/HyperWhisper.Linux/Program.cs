@@ -7,12 +7,24 @@ internal static class Program
 {
     public static bool IsSmokeTest { get; private set; }
 
+    /// <summary>Audio files this process was started with: Open With, or typed.</summary>
+    public static IReadOnlyList<string> OpenedFiles { get; private set; } = [];
+
     [STAThread]
     public static int Main(string[] args)
     {
         CapMallocArenas();
         IsSmokeTest = args.Contains("--smoke-test", StringComparer.Ordinal);
+        if (!IsSmokeTest)
+            OpenedFiles = LinuxOpenedFileArguments.Resolve(args, WorkingDirectory(), Console.Error.WriteLine);
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    // Throws when the folder is gone. Absolute paths still work then.
+    private static string WorkingDirectory()
+    {
+        try { return Environment.CurrentDirectory; }
+        catch (IOException) { return "/"; }
     }
 
     // Freed Whisper buffers stay in per-thread glibc arenas: https://github.com/ray-amjad/hyperwhisper-app/issues/1088

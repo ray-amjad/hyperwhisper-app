@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>לא ניתן להעתיק ללוח.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>הצג בתיקייה</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ונסו פעם נוספת.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>כבוי</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} שעות</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>ההקלטה נעצרה — הגעת למגבלת {0} דקות</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>הסר שקט לפני תמלול</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>מזהה ומסיר אוטומטית שקט מוביל ומסיים באמצעות זיהוי קול AI. זה יכול לשפר את דיוק התמלול ולהפחית את זמן העיבוד.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>כשל בהעתקת קובץ לתיקיית הקלטות.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>הקובץ „{0}” ריק. אין בו שמע לתמלול.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>‏HyperWhisper לא יכול לפתוח תיקייה שמכילה את הקובץ „{0}”. בדקו את ההרשאות של התיקייה הזו.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>קבצי .{0} אינם נתמכים על ידי {1}. פורמטים נתמכים: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>פורמט לא נתמך</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>הקובץ „{0}” אינו שמע תקין. ייתכן שהוא פגום, או בפורמט ש-HyperWhisper לא יכול לפענח.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>‏HyperWhisper לא יכול לקרוא את הקובץ „{0}”. בדקו את ההרשאות של הקובץ.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>לא ניתן לקרוא את הקובץ שנבחר.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>הקובץ שנבחר ({0}) חורג ממגבלת {1} עבור {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>קובץ גדול מדי</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>שגיאת תמלול</value>
+  </data>
 </root>

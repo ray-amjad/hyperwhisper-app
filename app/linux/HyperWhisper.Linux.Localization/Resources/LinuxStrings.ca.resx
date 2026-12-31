@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>No s’ha pogut copiar al porta-retalls.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Mostra a la carpeta</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Desactivat</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hores</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Gravació aturada — s'ha arribat al límit de {0} minuts</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eliminar silenci abans de la transcripció</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detecta i elimina automàticament el silenci inicial i final mitjançant la detecció de veu per IA. Això pot millorar la precisió de la transcripció i reduir el temps de processament.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>No s'ha pogut copiar el fitxer a la carpeta de gravacions.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>El fitxer «{0}» és buit. No conté àudio per transcriure.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper no pot obrir una carpeta que conté el fitxer «{0}». Comprova els permisos d'aquesta carpeta.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Els fitxers .{0} no són compatibles amb {1}. Formats admesos: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format no compatible</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>El fitxer «{0}» no és un àudio vàlid. Pot estar malmès o en un format que HyperWhisper no pot descodificar.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper no pot llegir el fitxer «{0}». Comprova els permisos del fitxer.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>No es pot llegir el fitxer seleccionat.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>El fitxer seleccionat ({0}) supera el límit de {1} per a {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fitxer massa gran</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Error de transcripció</value>
+  </data>
 </root>

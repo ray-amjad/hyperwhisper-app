@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nie udało się skopiować do schowka.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Pokaż w folderze</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go i spróbuj jeszcze raz.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Wyłączone</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} godzin</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Nagrywanie zatrzymane — osiągnięto limit {0} minut</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Usuń ciszę przed transkrypcją</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatycznie wykrywa i usuwa wiodącą i końcową ciszę przy użyciu sztucznej inteligencji wykrywania głosu. Może to poprawić dokładność transkrypcji i zmniejszyć czas przetwarzania.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nie udało się skopiować pliku do folderu nagrań.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Plik „{0}” jest pusty. Nie zawiera dźwięku do transkrypcji.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper nie może otworzyć folderu, który zawiera plik „{0}”. Sprawdź uprawnienia tego folderu.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Pliki .{0} nie są obsługiwane przez {1}. Obsługiwane formaty: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nieobsługiwany format</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Plik „{0}” nie jest prawidłowym dźwiękiem. Może być uszkodzony lub w formacie, którego HyperWhisper nie potrafi zdekodować.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper nie może odczytać pliku „{0}”. Sprawdź uprawnienia pliku.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nie można przeczytać wybranego pliku.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Wybrany plik ({0}) przekracza limit {1} dla {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Plik zbyt duży</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Błąd transkrypcji</value>
+  </data>
 </root>

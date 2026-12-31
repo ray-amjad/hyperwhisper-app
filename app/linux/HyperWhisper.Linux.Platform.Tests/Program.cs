@@ -71,6 +71,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("StatusNotifierItem helper serves Select Mode over a private bus", StatusNotifierHelperServesSelectMode),
     ("StatusNotifierItem service resolves a real Select Mode click", StatusNotifierServiceResolvesModeClick),
     ("StatusNotifierItem helper refreshes Select Mode for a KDE-style host", StatusNotifierHelperRefreshesSubmenuForKde),
+    ("tray microphone menu orders and bounds its rows", TrayMicrophoneMenuOrdersRows),
+    ("tray microphone snapshot is one ASCII line", TrayMicrophoneSnapshotIsOneAsciiLine),
+    ("tray microphone clicks resolve only against the published snapshot", TrayMicrophoneClicksResolveAgainstSnapshot),
+    ("StatusNotifierItem helper serves the Microphone list over a private bus", StatusNotifierHelperServesMicrophones),
+    ("StatusNotifierItem helper refreshes Microphone for a KDE-style host", StatusNotifierHelperRefreshesMicrophoneForKde),
+    ("StatusNotifierItem service delivers both lists of a burst and resolves a microphone click", StatusNotifierServiceDeliversBothMenus),
     ("StatusNotifierItem helper outlives a stdin that is not the app's pipe", StatusNotifierHelperIgnoresNonPipeStdinEnd),
     ("event dispatch isolates failing subscribers", IsolatesSubscribers),
     ("Pulse recorder writes private canonical WAV", PulseRecorderWritesWave),
@@ -196,6 +202,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wayland companion falls back explicitly to AT-SPI", WaylandCompanionFallback),
     ("Wayland context reports unsupported without AT-SPI", WaylandContextUnsupported),
     ("active application timeout is explicit", ApplicationContextTimeout),
+    ("file reveal percent-encodes the file URI", FileRevealTests.EncodesTheUri),
+    ("file reveal selects the file through FileManager1", FileRevealTests.SelectsTheFileThroughFileManager1),
+    ("file reveal falls back to opening the folder", FileRevealTests.FallsBackToTheFolder),
+    ("file reveal reports when nothing opens", FileRevealTests.ReportsWhenNothingOpens),
+    ("file reveal reports a missing file and runs nothing", FileRevealTests.ReportsAMissingFile),
+    ("file reveal leaves a foreground file manager running", FileRevealTests.LeavesAForegroundFileManagerRunning),
     ("OCR uses private files, truncates, and cleans up", OcrPrivateCleanup),
     ("OCR capture failure cleans up", OcrCaptureFailureCleanup),
     ("OCR cancellation propagates and cleans up", OcrCancellationCleanup),
@@ -236,6 +248,16 @@ var tests = new (string Name, Func<Task> Run)[]
     ("single-instance guard admits exactly one of two launches racing a stale socket", SingleInstanceStaleSocketRace),
     ("single-instance guard excludes launches with different runtime dirs on one database", SingleInstanceKeyedByDatabaseDirectory),
     ("single-instance guard defers to a running pre-lock build", SingleInstanceDefersToPreLockBuild),
+    ("opened files reach the running instance, whole and in order, without raising its window", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.FilesReachTheInstance)),
+    ("a one-byte launch from an older build still raises the window and hands over no files", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.OldClientStillActivates)),
+    ("a running older build gets one plain activation and the files are reported as not taken", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.OldServerTakesNothing)),
+    ("a running pre-lock build gets one plain activation and the files are reported as not taken", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.PreLockServerTakesNothing)),
+    ("malformed and oversized hand-offs are refused and the instance keeps serving", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.MalformedMessagesAreRefused)),
+    ("a slow sender holds up nobody and is cut off", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.SlowSenderHoldsUpNobody)),
+    ("files of a sender that gave up are not taken", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.SenderThatGaveUpIsIgnored)),
+    ("many launches at once each hand over all their files", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.ManySendersAtOnce)),
+    ("a launch with files takes over from an instance that is quitting", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.TakesOverFromAQuittingInstance)),
+    ("a launch with files takes over from an instance that died before it answered", () => WithTemporaryDirectoryAsync(OpenedFileHandoffTests.TakesOverFromACrashedInstance)),
     ("XDG autostart is atomic and owner-only", XdgAutostart),
     ("push-to-talk emits only configured logical action", PushToTalkPrivacy),
     ("push-to-talk double-press latches and unlatches", PushToTalkDoubleLock),
@@ -271,6 +293,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction duration limit stops UI and shortcut recordings once", InteractionDurationLimitStopsOnce),
     ("manual completion disarms interaction duration limit", InteractionDurationLimitManualCompletion),
     ("disposing interaction disarms duration limit callback", InteractionDurationLimitDisposal),
+    ("max recording duration defaults to one hour and Off arms nothing", InteractionDurationLimitDefaultAndOff),
+    ("max recording duration stops and transcribes once with the armed limit", InteractionDurationLimitStopsAndTranscribes),
+    ("a stale duration-limit callback never stops a newer recording", InteractionDurationLimitStaleAttemptIgnored),
+    ("a max duration change applies to the next recording, not the current one", InteractionDurationLimitSnapshotAtStart),
     ("device identity hashes machine id internally", DeviceIdentityHashesMachineId),
     ("device identity persists owner-only fallback", DeviceIdentityFallback),
     ("host device identity is privacy-preserving", HostDeviceIdentity),
@@ -1005,9 +1031,6 @@ static Task StatusNotifierAllowlist()
     {
         ["record-start"] = StatusNotifierMessage.StartRecording,
         ["record-stop"] = StatusNotifierMessage.StopRecording,
-        ["microphone-default"] = StatusNotifierMessage.SelectDefaultMicrophone,
-        ["microphone-previous"] = StatusNotifierMessage.SelectPreviousMicrophone,
-        ["microphone-next"] = StatusNotifierMessage.SelectNextMicrophone,
         ["modes"] = StatusNotifierMessage.OpenModes,
         ["transcribe-file"] = StatusNotifierMessage.TranscribeFile,
         ["history"] = StatusNotifierMessage.OpenHistory,
@@ -1021,8 +1044,10 @@ static Task StatusNotifierAllowlist()
     };
     foreach (var item in cases)
         Assert.Equal(item.Value, LinuxStatusNotifierItemService.ParseMessage("ACTION|" + item.Key));
-    // SelectMode is the one parametric token: ACTION|mode-select|<generation>|<index>.
-    Assert.Equal(Enum.GetValues<StatusNotifierAction>().Length - 1, cases.Count);
+    // The two list clicks are the only parametric tokens: ACTION|<list>-select|<generation>|<index>.
+    Assert.Equal(Enum.GetValues<StatusNotifierAction>().Length - 2, cases.Count);
+    Assert.Equal(StatusNotifierMessage.SelectMicrophone, LinuxStatusNotifierItemService.ParseMessage("ACTION|microphone-select|0|0"));
+    Assert.Equal(StatusNotifierMessage.SelectMicrophone, LinuxStatusNotifierItemService.ParseMessage("ACTION|microphone-select|2147483647|99"));
     Assert.Equal(StatusNotifierMessage.SelectMode, LinuxStatusNotifierItemService.ParseMessage("ACTION|mode-select|0|0"));
     Assert.Equal(StatusNotifierMessage.SelectMode, LinuxStatusNotifierItemService.ParseMessage("ACTION|mode-select|2147483647|99"));
     return Task.CompletedTask;
@@ -1033,7 +1058,9 @@ static Task StatusNotifierRejectsPayloads()
     string?[] rejected =
     [
         null, "", " ", "ACTION|", "action|show", "ACTION|SHOW", "ACTION|show ", " ACTION|show",
-        "ACTION|show|extra", "ACTION|microphone-next:device", "ACTION|history/path", "ACTION|settings?key=value",
+        "ACTION|show|extra", "ACTION|microphone-default", "ACTION|microphone-previous", "ACTION|microphone-next",
+        "ACTION|microphone-select", "ACTION|microphone-select|1", "ACTION|microphone-select|1|100", "ACTION|microphone-select|01|1",
+        "ACTION|microphone-select|1|-1", "ACTION|microphone-select|1|USB Mic", "ACTION|microphone-select|1|1|0", "ACTION|history/path", "ACTION|settings?key=value",
         "ACTION|record-start\0", "ACTION|quit\t", "ACTION|help\r", "ACTION|support\n",
         "ACTION|transcript", "ACTION|credential", "ACTION|keystroke:secret", "EVENT|show",
         "ACTION|mode-cycle", "ACTION|mode-select", "ACTION|mode-select|", "ACTION|mode-select|1",
@@ -1068,9 +1095,10 @@ static Task StatusNotifierDispatch()
     service.ActionRequested += (_, _) => throw new InvalidOperationException("subscriber");
     service.ActionRequested += (_, args) => actions.Add(args.Action);
     foreach (var message in Enum.GetValues<StatusNotifierMessage>()) service.Dispatch(message);
-    // SelectMode never dispatches without an id resolved from the published snapshot,
+    // A list click never dispatches without a row resolved from the published snapshot,
     // and no other action ever carries one.
-    var expected = Enum.GetValues<StatusNotifierAction>().Where(action => action != StatusNotifierAction.SelectMode).ToArray();
+    var expected = Enum.GetValues<StatusNotifierAction>()
+        .Where(action => action is not (StatusNotifierAction.SelectMode or StatusNotifierAction.SelectMicrophone)).ToArray();
     Assert.Equal(string.Join(',', expected), string.Join(',', actions));
     var id = Guid.NewGuid();
     service.Dispatch(StatusNotifierMessage.Show, id);
@@ -1080,6 +1108,16 @@ static Task StatusNotifierDispatch()
     service.Dispatch(StatusNotifierMessage.SelectMode, id);
     Assert.Equal(StatusNotifierAction.SelectMode, actions[^1]);
     Assert.Equal<Guid?>(id, received);
+    var row = new TrayMicrophoneRow(TrayMicrophoneRowKind.Device, "id", "name", "name");
+    TrayMicrophoneRow? microphone = null;
+    service.ActionRequested += (_, args) => microphone = args.Microphone;
+    var before = actions.Count;
+    service.Dispatch(StatusNotifierMessage.Show, microphone: row);
+    service.Dispatch(StatusNotifierMessage.SelectMicrophone, id);
+    Assert.Equal(before, actions.Count);
+    service.Dispatch(StatusNotifierMessage.SelectMicrophone, microphone: row);
+    Assert.Equal(StatusNotifierAction.SelectMicrophone, actions[^1]);
+    Assert.Equal<TrayMicrophoneRow?>(row, microphone);
     return Task.CompletedTask;
 }
 
@@ -1105,12 +1143,15 @@ static Task StatusNotifierHelperManifest()
     var source = File.ReadAllText(sourcePath);
     string[] actions =
     [
-        "record-start", "record-stop", "microphone-default", "microphone-previous", "microphone-next",
-        "modes", "transcribe-file", "history", "settings", "help", "support", "feedback", "show", "hide", "quit"
+        "record-start", "record-stop", "modes", "transcribe-file", "history", "settings", "help", "support", "feedback", "show", "hide", "quit"
     ];
     foreach (var action in actions) Assert.True(source.Contains("\"" + action + "\"", StringComparison.Ordinal));
     // The cycle item is gone: the Select Mode submenu replaces it, as on Windows and macOS.
     Assert.True(!source.Contains("\"mode-cycle\"", StringComparison.Ordinal));
+    // So is stepping through microphones: the Microphone submenu lists them, as on macOS.
+    foreach (var gone in new[] { "microphone-default", "microphone-previous", "microphone-next", "linux.tray.microphone" })
+        Assert.True(!source.Contains(gone, StringComparison.Ordinal), gone + " is still in the helper");
+    Assert.True(source.Contains("\"microphone-select|%d|%d\" % (self.generation, index)", StringComparison.Ordinal));
     // The only parametric output is two integers formatted by the helper itself.
     Assert.True(source.Contains("\"mode-select|%d|%d\" % (self.generation, index)", StringComparison.Ordinal));
     Assert.True(source.Contains("if action in ACTIONS.values()", StringComparison.Ordinal));
@@ -1594,6 +1635,288 @@ static async Task StatusNotifierHelperRefreshesSubmenuForKde()
         if (!helper.HasExited)
             try { helper.Kill(entireProcessTree: true); await helper.WaitForExitAsync(); } catch { }
     }
+}
+
+static TrayMicrophoneRow MicDefault(string label = "Default \u00b7 Built-in Audio") =>
+    new(TrayMicrophoneRowKind.Default, null, null, label);
+static TrayMicrophoneRow MicDevice(string id, string name) => new(TrayMicrophoneRowKind.Device, id, name, name);
+static TrayMicrophoneRow MicMissing(string name) =>
+    new(TrayMicrophoneRowKind.NotConnected, null, name, name + " (not connected)");
+static TrayMicrophoneMenu MicMenu(TrayMicrophoneRow? selected, bool enabled, params TrayMicrophoneRow[] choices) =>
+    TrayMicrophoneMenu.Create(choices, selected, enabled) ?? throw new InvalidOperationException("no microphone menu");
+
+static Task TrayMicrophoneMenuOrdersRows()
+{
+    // The picker lists the unplugged device last; the menu shows it right under Default, as macOS does.
+    var missing = MicMissing("Scarlett Solo");
+    var menu = MicMenu(missing, true, MicDefault(), MicDevice("b", "Built-in Audio"), MicDevice("w", "Webcam"), missing);
+    Assert.Equal("Default \u00b7 Built-in Audio|Scarlett Solo (not connected)|Built-in Audio|Webcam",
+        string.Join("|", menu.Rows.Select(row => row.Label)));
+    Assert.Equal(1, menu.ActiveIndex);
+    Assert.True(menu.HasMissingDevice);
+    Assert.Equal("0,2,3", string.Join(",", Enumerable.Range(-1, 6).Where(menu.IsSelectable)));
+    var plain = MicMenu(MicDefault(), false, MicDefault(), MicDevice("b", "Built-in Audio"));
+    Assert.True(!plain.HasMissingDevice && plain.ActiveIndex == 0 && !plain.IsSelectable(0), "a disabled menu is selectable");
+    Assert.True(TrayMicrophoneMenu.Create([], null, true) is null, "an empty picker made a menu");
+
+    // A long name is cut, but the row still says it is not connected; hostile text is one bounded line.
+    var longMissing = MicMissing(new string('x', 200));
+    var label = MicMenu(longMissing, true, MicDefault(), longMissing).Rows[1].Label;
+    Assert.True(label.EndsWith("x\u2026 (not connected)", StringComparison.Ordinal), label);
+    Assert.Equal(TrayModeMenu.MaximumLabelLength, label.Length);
+    var hostile = MicMenu(null, true, MicDefault(), MicDevice("h", "USB\nACTION|quit\u202E" + new string('y', 500))).Rows[1].Label;
+    Assert.True(hostile.StartsWith("USB ACTION|quity", StringComparison.Ordinal) && !hostile.Any(char.IsControl));
+    Assert.Equal(TrayModeMenu.MaximumLabelLength + 1, hostile.Length);
+
+    // Two identical devices stay two rows, and the check is on the exact one.
+    var twins = MicMenu(MicDevice("usb-2", "USB Mic"), true, MicDefault(), MicDevice("usb-1", "USB Mic"), MicDevice("usb-2", "USB Mic"));
+    Assert.Equal(3, twins.Rows.Count); Assert.Equal(2, twins.ActiveIndex);
+
+    var many = Enumerable.Range(0, 60).Select(index => MicDevice("d" + index, "Mic " + index)).ToArray();
+    var capped = MicMenu(many[57], true, [MicDefault(), .. many]);
+    Assert.Equal(TrayMicrophoneMenu.MaximumDevices + 2, capped.Rows.Count);
+    Assert.Equal("d57", capped.Rows[capped.ActiveIndex].DeviceId);
+    return Task.CompletedTask;
+}
+
+static Task TrayMicrophoneSnapshotIsOneAsciiLine()
+{
+    var device = MicDevice("alsa_input.secret-id", "M\u00edc\nACTION|quit\u2028");
+    var line = LinuxStatusNotifierItemService.SerializeMicrophoneMenu(MicMenu(device, true, MicDefault(), device), 42);
+    Assert.True(line.All(character => character is >= ' ' and <= '~'), "the stdin line is not printable ASCII");
+    Assert.True(!line.Contains("secret-id", StringComparison.Ordinal), "a device id left the process");
+    using var document = System.Text.Json.JsonDocument.Parse(line);
+    var root = document.RootElement;
+    Assert.Equal("microphones", root.GetProperty("menu").GetString());
+    Assert.Equal(42, root.GetProperty("generation").GetInt32());
+    Assert.Equal(1, root.GetProperty("active").GetInt32());
+    Assert.True(root.GetProperty("enabled").GetBoolean() && !root.GetProperty("missing").GetBoolean());
+    Assert.Equal("Default \u00b7 Built-in Audio|M\u00edc ACTION|quit",
+        string.Join("|", root.GetProperty("rows").EnumerateArray().Select(row => row.GetString())));
+    return Task.CompletedTask;
+}
+
+static Task TrayMicrophoneClicksResolveAgainstSnapshot()
+{
+    using var service = new LinuxStatusNotifierItemService(null, null);
+    bool Resolve(int generation, int index, out TrayMicrophoneRow? row) =>
+        service.TryResolveMicrophoneSelection($"ACTION|microphone-select|{generation}|{index}", out row);
+    Assert.True(!Resolve(0, 0, out _), "resolved with nothing published");
+    var missing = MicMissing("Scarlett");
+    TrayMicrophoneRow first = MicDevice("usb-1", "USB Mic"), second = MicDevice("usb-2", "USB Mic");
+    service.PublishMicrophoneMenu(MicMenu(missing, true, MicDefault(), first, second, missing));
+    Assert.Equal(1, service.MicrophoneGeneration);
+    Assert.True(Resolve(1, 0, out var row) && row!.Kind == TrayMicrophoneRowKind.Default);
+    Assert.True(!Resolve(1, 1, out row) && row is null, "the not-connected row resolved");
+    Assert.True(Resolve(1, 2, out row) && row == first && Resolve(1, 3, out row) && row == second, "same-named devices were confused");
+    Assert.True(!Resolve(1, 4, out _) && !Resolve(2, 0, out _), "an index past the list or a future generation resolved");
+    Assert.True(!service.TryResolveMicrophoneSelection("ACTION|mode-select|1|0", out _), "a mode token resolved to a microphone");
+    Assert.True(!service.TryResolveModeSelection("ACTION|microphone-select|1|0", out _), "a microphone token resolved to a mode");
+
+    // An equal list keeps the generation; an unplug is a new one, and the old click is stale.
+    service.PublishMicrophoneMenu(MicMenu(missing, true, MicDefault(), first, second, missing));
+    Assert.Equal(1, service.MicrophoneGeneration);
+    service.PublishMicrophoneMenu(MicMenu(missing, true, MicDefault(), second, missing));
+    Assert.True(!Resolve(1, 2, out _), "a stale generation resolved");
+    Assert.True(Resolve(2, 2, out row) && row == second);
+    // The lists have separate generations: a mode change does not void a microphone click.
+    service.PublishModeMenu(TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "m")], null, true));
+    Assert.True(Resolve(2, 2, out _), "a mode publish voided a microphone click");
+    service.PublishMicrophoneMenu(MicMenu(missing, false, MicDefault(), second, missing));
+    Assert.True(!Resolve(3, 0, out _), "a disabled menu resolved");
+    return Task.CompletedTask;
+}
+
+static (string[] Labels, int[] States, int[] Ids, bool[] Enabled) MicrophoneRows(System.Text.Json.JsonElement layout)
+{
+    using var renamed = System.Text.Json.JsonDocument.Parse("{\"rows\":" + layout.GetProperty("microphone-rows").GetRawText() + "}");
+    return ModeRows(renamed.RootElement.Clone());
+}
+
+static async Task StatusNotifierHelperServesMicrophones()
+{
+    await using var probe = await ModeProbe.StartAsync();
+    if (probe is null)
+    {
+        Console.WriteLine("SKIP StatusNotifierItem helper serves the Microphone list: needs python3-gi and dbus-daemon");
+        return;
+    }
+    using var helper = Process.Start(new ProcessStartInfo(ModeProbe.Python, ModeProbe.Helper)
+    { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true })
+        ?? throw new InvalidOperationException("helper failed to start");
+    try
+    {
+        async Task<string?> HelperLine() => await helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        async Task Send(string line) { await helper.StandardInput.WriteAsync(line + "\n"); await helper.StandardInput.FlushAsync(); }
+        Assert.Equal("CAPABILITY|available", await HelperLine());
+        Assert.Equal("registered", (await probe.NextAsync()).GetProperty("event").GetString());
+
+        // Nothing published: the submenu is there for hosts that build it once, but hidden and empty.
+        var initial = await probe.SendAsync("layout");
+        Assert.True(!initial.GetProperty("microphone").GetProperty("visible").GetBoolean(), "Microphone shows before a list");
+        Assert.Equal("submenu", initial.GetProperty("microphone").GetProperty("children-display").GetString());
+        Assert.Equal(0, initial.GetProperty("microphone-rows").GetArrayLength());
+
+        // The saved device is unplugged: checked, disabled, under Default, then a separator and the devices.
+        var missing = MicMissing("Scarlett_Solo");
+        await Send(LinuxStatusNotifierItemService.SerializeMicrophoneMenu(
+            MicMenu(missing, true, MicDefault(), MicDevice("b", "Built-in Audio"), MicDevice("w", "Webcam"), missing), 7));
+        var first = await probe.SendAsync("wait 1");
+        Assert.Equal("Microphone", first.GetProperty("microphone").GetProperty("label").GetString());
+        Assert.True(first.GetProperty("microphone").GetProperty("visible").GetBoolean(), "Microphone stayed hidden");
+        var rows = MicrophoneRows(first);
+        Assert.Equal("Default \u00b7 Built-in Audio|Scarlett__Solo (not connected)|---|Built-in Audio|Webcam", string.Join("|", rows.Labels));
+        Assert.Equal("0,1,-1,0,0", string.Join(",", rows.States));
+        Assert.Equal("True,False,True,True,True", string.Join(",", rows.Enabled));
+        Assert.Equal("No modes available", string.Join("|", ModeRows(first).Labels));
+
+        // The disabled row and the separator emit nothing; the others emit generation and index only.
+        await probe.SendAsync($"click {rows.Ids[1]}");
+        await probe.SendAsync($"click {rows.Ids[2]}");
+        await probe.SendAsync($"click {rows.Ids[0]}");
+        Assert.Equal("ACTION|microphone-select|7|0", await HelperLine());
+        await probe.SendAsync($"click {rows.Ids[4]}");
+        Assert.Equal("ACTION|microphone-select|7|3", await HelperLine());
+
+        // The user picked the webcam: no missing row, the check moves, and old row ids are dead.
+        var webcam = MicDevice("w", "Webcam");
+        await Send(LinuxStatusNotifierItemService.SerializeMicrophoneMenu(
+            MicMenu(webcam, true, MicDefault(), MicDevice("b", "Built-in Audio"), webcam), 8));
+        var moved = await probe.SendAsync("wait 2");
+        var picked = MicrophoneRows(moved);
+        Assert.Equal("0,-1,0,1", string.Join(",", picked.States));
+        Assert.True(picked.Enabled.All(value => value));
+        await probe.SendAsync($"click {rows.Ids[4]}");
+        await probe.SendAsync($"click {picked.Ids[2]}");
+        Assert.Equal("ACTION|microphone-select|8|1", await HelperLine());
+
+        // A mode list neither re-ids nor drops the microphone rows, and the other way round.
+        await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
+            TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "Dictation")], null, true), 3));
+        var modes = await probe.SendAsync("wait 3");
+        Assert.Equal(string.Join(",", picked.Ids), string.Join(",", MicrophoneRows(modes).Ids));
+
+        // Malformed lines change nothing: no Default, a missing flag without its row, too many rows, an unknown list.
+        const string head = "{\"v\":1,\"menu\":\"microphones\",\"generation\":9,\"enabled\":true,";
+        await Send(head + "\"active\":-1,\"missing\":false,\"rows\":[]}");
+        await Send(head + "\"active\":0,\"missing\":true,\"rows\":[\"a\"]}");
+        await Send(head + "\"active\":0,\"missing\":0,\"rows\":[\"a\"]}");
+        await Send(head + "\"active\":1,\"missing\":false,\"rows\":[\"a\"]}");
+        await Send(head + "\"active\":0,\"missing\":false,\"rows\":[" + string.Join(",", Enumerable.Repeat("\"a\"", 54)) + "]}");
+        await Send("{\"v\":1,\"menu\":\"speakers\",\"generation\":9,\"active\":0,\"enabled\":true,\"more\":false,\"modes\":[\"x\"]}");
+        // No device connected: Default alone, with no separator under it. Onboarding: disabled, still checked.
+        await Send(LinuxStatusNotifierItemService.SerializeMicrophoneMenu(MicMenu(MicDefault("Default"), false, MicDefault("Default")), 10));
+        var alone = await probe.SendAsync("wait 4");
+        Assert.Equal(5, alone.GetProperty("revision").GetInt32());
+        var only = MicrophoneRows(alone);
+        Assert.Equal("Default", string.Join("|", only.Labels));
+        Assert.True(only.States.Single() == 1 && !only.Enabled.Single());
+        Assert.Equal(ModeRows(modes).Ids.Single(), ModeRows(alone).Ids.Single());
+        await probe.SendAsync($"click {only.Ids[0]}");
+        await probe.SendAsync($"click {ModeRows(modes).Ids[0]}");
+        Assert.Equal("ACTION|mode-select|3|0", await HelperLine());
+    }
+    finally
+    {
+        if (!helper.HasExited)
+            try { helper.Kill(entireProcessTree: true); await helper.WaitForExitAsync(); } catch { }
+    }
+}
+
+// See StatusNotifierHelperRefreshesSubmenuForKde for how libdbusmenu-qt refreshes.
+static async Task StatusNotifierHelperRefreshesMicrophoneForKde()
+{
+    await using var probe = await ModeProbe.StartAsync();
+    if (probe is null)
+    {
+        Console.WriteLine("SKIP StatusNotifierItem helper refreshes Microphone for a KDE-style host: needs python3-gi and dbus-daemon");
+        return;
+    }
+    using var helper = Process.Start(new ProcessStartInfo(ModeProbe.Python, ModeProbe.Helper)
+    { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true })
+        ?? throw new InvalidOperationException("helper failed to start");
+    try
+    {
+        async Task Send(string line) { await helper.StandardInput.WriteAsync(line + "\n"); await helper.StandardInput.FlushAsync(); }
+        async Task<bool> Needs(int id) => (await probe.SendAsync($"about {id}")).GetProperty("need").GetBoolean();
+        static string LastSignal(System.Text.Json.JsonElement signal) => signal.GetProperty("signals").EnumerateArray().Last().GetRawText();
+        Assert.Equal("CAPABILITY|available", await helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("registered", (await probe.NextAsync()).GetProperty("event").GetString());
+        await probe.SendAsync("layout-of 0 1");
+        await probe.SendAsync("layout-of 12 1");
+        Assert.True(!await Needs(8), "a hidden, empty Microphone asked for a refresh");
+
+        // The first list makes the item visible, which is a property of a child of the ROOT.
+        var webcam = MicDevice("w", "Webcam");
+        await Send(LinuxStatusNotifierItemService.SerializeMicrophoneMenu(MicMenu(MicDefault(), true, MicDefault(), webcam), 1));
+        Assert.Equal("[2, 0]", LastSignal(await probe.SendAsync("wait 1 nofetch")).Replace(",", ", ").Replace("  ", " "));
+        Assert.True(await Needs(0) && await Needs(8), "the first list left the root or Microphone current");
+        await probe.SendAsync("layout-of 0 1");
+        await probe.SendAsync("layout-of 8 1");
+        Assert.True(!await Needs(0) && !await Needs(8), "a just-fetched menu asked again");
+
+        // Later lists name the Microphone submenu alone; Select Mode stays current, and vice versa.
+        await Send(LinuxStatusNotifierItemService.SerializeMicrophoneMenu(MicMenu(webcam, true, MicDefault(), webcam), 2));
+        Assert.Equal("[3, 8]", LastSignal(await probe.SendAsync("wait 2 nofetch")).Replace(",", ", ").Replace("  ", " "));
+        Assert.True(await Needs(8), "a changed Microphone answered no update");
+        Assert.True(!await Needs(12) && !await Needs(0), "a microphone change dirtied another menu");
+        await probe.SendAsync("layout-of 8 1");
+        Assert.True(!await Needs(8));
+        await Send(LinuxStatusNotifierItemService.SerializeModeMenu(
+            TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "m")], null, true), 1));
+        Assert.Equal("[4, 12]", LastSignal(await probe.SendAsync("wait 3 nofetch")).Replace(",", ", ").Replace("  ", " "));
+        Assert.True(await Needs(12) && !await Needs(8), "a mode change dirtied Microphone");
+    }
+    finally
+    {
+        if (!helper.HasExited)
+            try { helper.Kill(entireProcessTree: true); await helper.WaitForExitAsync(); } catch { }
+    }
+}
+
+// Both lists change at once, many times: the last of each must arrive. Then a click comes
+// back carrying the exact device row, here the second of two devices with one name.
+static async Task StatusNotifierServiceDeliversBothMenus()
+{
+    await using var probe = await ModeProbe.StartAsync();
+    if (probe is null)
+    {
+        Console.WriteLine("SKIP StatusNotifierItem service delivers both lists: needs python3-gi and dbus-daemon");
+        return;
+    }
+    using var service = new LinuxStatusNotifierItemService(ModeProbe.Python, ModeProbe.Helper);
+    var clicked = new TaskCompletionSource<TrayMicrophoneRow?>(TaskCreationOptions.RunContinuationsAsynchronously);
+    service.ActionRequested += (_, args) =>
+    {
+        if (args.Action == StatusNotifierAction.SelectMicrophone) clicked.TrySetResult(args.Microphone);
+    };
+    TrayMicrophoneRow first = MicDevice("usb-1", "USB Mic"), second = MicDevice("usb-2", "USB Mic");
+    void Publish(int round)
+    {
+        service.PublishModeMenu(TrayModeMenu.Create([new TrayModeEntry(Guid.NewGuid(), "Mode " + round)], null, true));
+        service.PublishMicrophoneMenu(MicMenu(first, true, MicDefault("Default " + round), first, second));
+    }
+    async Task<System.Text.Json.JsonElement> Settled(int round)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var layout = await probe.SendAsync("layout");
+            if (ModeRows(layout).Labels[0] == "Mode " + round
+                && MicrophoneRows(layout).Labels.FirstOrDefault() == "Default " + round) return layout;
+            Assert.True(attempt < 100, "a list of round " + round + " was lost");
+            await Task.Delay(50);
+        }
+    }
+    Publish(0); // before the start: the start hands over both
+    Assert.Success(await service.StartAsync());
+    Assert.Equal("registered", (await probe.NextAsync()).GetProperty("event").GetString());
+    await Settled(0);
+    for (var round = 1; round <= 200; round++) Publish(round);
+    var rows = MicrophoneRows(await Settled(200));
+    Assert.Equal("Default 200|---|USB Mic|USB Mic", string.Join("|", rows.Labels));
+    Assert.Equal("0,-1,1,0", string.Join(",", rows.States));
+    await probe.SendAsync($"click {rows.Ids[3]}");
+    Assert.Equal<TrayMicrophoneRow?>(second, await clicked.Task.WaitAsync(TimeSpan.FromSeconds(5)));
 }
 
 // Run by hand (stdin a TTY, /dev/null or a file), the helper's stdin ending means nothing:
@@ -5086,13 +5409,167 @@ static async Task InteractionDurationLimitStopsOnce()
     Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration()));
     var errors = new List<PlatformError>();
     coordinator.OperationFailed += (_, error) => errors.Add(error);
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    coordinator.DurationLimitReached += (_, args) => limits.Add(args);
 
     await coordinator.StartRecordingAsync();
     scheduler.Advance(TimeSpan.FromMilliseconds(25));
     Assert.Equal(1, recording.StopCalls);
-    Assert.Equal("interaction.recording_duration_limit_reached", errors.Single().Code);
+    Assert.Equal(1, limits.Count);
+    Assert.Equal(0, errors.Count);
     scheduler.Advance(TimeSpan.FromMinutes(1));
     Assert.Equal(1, recording.StopCalls);
+}
+
+// macOS SettingsManager.maxRecordingDurationSeconds: 3600 by default; 0 is Off and arms no timer.
+static async Task InteractionDurationLimitDefaultAndOff()
+{
+    Assert.Equal(TimeSpan.FromHours(1), LinuxInteractionCoordinator.DefaultMaximumRecordingDuration);
+    using (var production = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), new FakeInteractionRecordingSession(), new ImmediateUiDispatcher()))
+        Assert.Equal<TimeSpan?>(TimeSpan.FromHours(1), production.MaximumRecordingDuration);
+
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher(), scheduler,
+        LinuxInteractionCoordinator.DefaultMaximumRecordingDuration);
+    var limits = 0;
+    coordinator.DurationLimitReached += (_, _) => limits++;
+
+    await coordinator.StartRecordingAsync();
+    Assert.Equal(1, scheduler.ScheduledCount);
+    Assert.Equal<TimeSpan?>(TimeSpan.FromHours(1), scheduler.LastDelay);
+    scheduler.Advance(TimeSpan.FromMinutes(59));
+    Assert.Equal(0, recording.StopCalls);
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(1, recording.StopCalls);
+
+    foreach (var off in new TimeSpan?[] { null, TimeSpan.Zero, TimeSpan.FromSeconds(-5) })
+    {
+        coordinator.MaximumRecordingDuration = off;
+        Assert.Equal<TimeSpan?>(null, coordinator.MaximumRecordingDuration);
+        var scheduledBefore = scheduler.ScheduledCount;
+        await coordinator.StartRecordingAsync();
+        Assert.Equal(scheduledBefore, scheduler.ScheduledCount);
+        scheduler.Advance(TimeSpan.FromDays(1));
+        Assert.True(recording.IsActive);
+        await coordinator.StopRecordingAsync();
+    }
+    Assert.Equal(0, limits);
+    Assert.Equal(0, recording.CancelCalls);
+
+    // An "Off" picked while a recording from an armed cap is running leaves that cap alone; the next
+    // recording is the one that runs unbounded.
+    coordinator.MaximumRecordingDuration = TimeSpan.FromMinutes(20);
+    await coordinator.StartRecordingAsync();
+    Assert.Equal<TimeSpan?>(TimeSpan.FromMinutes(20), scheduler.LastDelay);
+}
+
+// The cap ends the recording through Stop (which transcribes), never Cancel, and says so once.
+static async Task InteractionDurationLimitStopsAndTranscribes()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
+        new ImmediateUiDispatcher(), scheduler, TimeSpan.FromMinutes(20));
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    var stopCallsWhenRaised = -1;
+    coordinator.DurationLimitReached += (_, args) => { limits.Add(args); stopCallsWhenRaised = recording.StopCalls; };
+    // The shared core also emits RecordingDurationLimit ("20-minute safety limit"); the
+    // limit-aware warning replaces it, so no second failure toast may appear.
+    var failures = new List<PlatformError>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error);
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMinutes(20));
+    Assert.Equal(0, failures.Count);
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(0, recording.CancelCalls);
+    Assert.Equal(0, recording.CancelRequestCalls);
+    Assert.True(!recording.IsActive);
+    var reached = limits.Single();
+    Assert.Equal(TimeSpan.FromMinutes(20), reached.Limit);
+    Assert.Equal(20, reached.LimitMinutes);
+    // The toast goes up before the stop, as macOS shows its warning and then stops.
+    Assert.Equal(0, stopCallsWhenRaised);
+    scheduler.Advance(TimeSpan.FromHours(3));
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(1, limits.Count);
+
+    Assert.Equal(1, new InteractionDurationLimitReachedEventArgs(TimeSpan.FromSeconds(30)).LimitMinutes);
+    Assert.Equal(120, new InteractionDurationLimitReachedEventArgs(TimeSpan.FromHours(2)).LimitMinutes);
+}
+
+// macOS guards its timer with currentRecordingAttemptId; Linux with the duration generation. A
+// callback of recording A that is already queued on the UI thread when A is stopped and B starts
+// must leave B running and must not raise a toast.
+static async Task InteractionDurationLimitStaleAttemptIgnored()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    var dispatcher = new QueuedInteractionUiDispatcher();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, dispatcher, scheduler,
+        TimeSpan.FromMilliseconds(25));
+    var limits = 0;
+    coordinator.DurationLimitReached += (_, _) => limits++;
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));   // A's callback is queued, not yet run
+    await coordinator.StopRecordingAsync();
+    await coordinator.StartRecordingAsync();            // B
+    dispatcher.RunAll();
+    Assert.Equal(1, recording.StopCalls);
+    Assert.True(recording.IsActive);
+    Assert.Equal(0, limits);
+
+    // B's own cap still fires.
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));
+    dispatcher.RunAll();
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(1, limits);
+
+    // A stop already in progress when the cap fires: the stop disarms first, so the queued callback
+    // finds nothing to stop and raises nothing.
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));
+    await coordinator.CancelRecordingAsync();
+    dispatcher.RunAll();
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(1, recording.CancelCalls);
+    Assert.Equal(1, limits);
+}
+
+// macOS reads the setting when it arms the timer at start.
+static async Task InteractionDurationLimitSnapshotAtStart()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher(), scheduler,
+        TimeSpan.FromMinutes(20));
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    coordinator.DurationLimitReached += (_, args) => limits.Add(args);
+
+    await coordinator.StartRecordingAsync();
+    coordinator.MaximumRecordingDuration = TimeSpan.FromHours(2);
+    scheduler.Advance(TimeSpan.FromMinutes(20));
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(20, limits.Single().LimitMinutes);
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMinutes(119));
+    Assert.Equal(1, recording.StopCalls);
+    scheduler.Advance(TimeSpan.FromMinutes(1));
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(120, limits[1].LimitMinutes);
 }
 
 static async Task InteractionDurationLimitManualCompletion()
@@ -6092,10 +6569,14 @@ sealed class FakeInteractionDurationScheduler : IInteractionDurationScheduler
     private readonly List<ScheduledInteractionDuration> _scheduled = [];
     private TimeSpan _now;
 
+    public int ScheduledCount => _scheduled.Count;
+    public TimeSpan? LastDelay { get; private set; }
+
     public IDisposable Schedule(TimeSpan delay, Action callback)
     {
         var scheduled = new ScheduledInteractionDuration(_now + delay, callback);
         _scheduled.Add(scheduled);
+        LastDelay = delay;
         return scheduled;
     }
 

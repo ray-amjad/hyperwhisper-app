@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kunne ikke kopiere til udklipsholderen.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Vis i mappe</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det og prøve igen.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Fra</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} timer</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Optagelse stoppet — {0}-minutters grænse nået</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjern stilhed før transskription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Registrerer og fjerner automatisk indledende og afsluttende stilhed ved hjælp af AI-stemmegenkendelse. Dette kan forbedre transskriptionsnøjagtigheden og reducere behandlingstiden.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Kunne ikke kopiere fil til optagelsesmappe.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Filen “{0}” er tom. Den indeholder ingen lyd at transskribere.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper kan ikke åbne en mappe, der indeholder filen “{0}”. Kontrollér mappens tilladelser.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} filer understøttes ikke af {1}. Understøttede formater: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Ikke-understøttet format</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Filen “{0}” er ikke gyldig lyd. Den kan være beskadiget eller i et format, som HyperWhisper ikke kan afkode.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper kan ikke læse filen “{0}”. Kontrollér filens tilladelser.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Kan ikke læse den valgte fil.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Den valgte fil ({0}) overskrider {1} grænsen for {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fil for stor</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transskriptionsfejl</value>
+  </data>
 </root>

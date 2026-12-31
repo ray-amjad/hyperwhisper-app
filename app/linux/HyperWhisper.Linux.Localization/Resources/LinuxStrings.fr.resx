@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Impossible de copier dans le presse-papiers.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Afficher dans le dossier</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le et réessayez.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} heures</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Enregistrement arrêté — limite de {0} minutes atteinte</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Supprimer les silences avant transcription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Détecte et supprime automatiquement les silences au début et à la fin grâce à la détection vocale par IA. Cela peut améliorer la précision et réduire le temps de traitement.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Échec de la copie du fichier dans le dossier des enregistrements.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Le fichier « {0} » est vide. Il ne contient aucun audio à transcrire.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ne peut pas ouvrir un dossier qui contient le fichier « {0} ». Vérifiez les autorisations de ce dossier.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Les fichiers .{0} ne sont pas pris en charge par {1}. Formats pris en charge : {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format non pris en charge</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Le fichier « {0} » n'est pas un audio valide. Il est peut-être endommagé ou dans un format que HyperWhisper ne sait pas décoder.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ne peut pas lire le fichier « {0} ». Vérifiez les autorisations du fichier.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Impossible de lire le fichier sélectionné.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Le fichier sélectionné ({0}) dépasse la limite de {1} pour {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fichier trop volumineux</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Erreur de transcription</value>
+  </data>
 </root>

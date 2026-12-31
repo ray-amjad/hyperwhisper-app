@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nije moguće kopirati u međuspremnik.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Prikaži u mapi</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga i pokušajte još jednom.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Isključeno</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} sati</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Ukloni tišinu prije transkripcije</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatski otkriva i uklanja početnu i završnu tišinu korištenjem AI detekcije glasa. To može poboljšati točnost transkripcije i smanjiti vrijeme obrade.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nije uspjelo kopiranje datoteke u mapu snimki.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Datoteka „{0}” je prazna. Ne sadrži zvuk za transkripciju.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ne može otvoriti mapu koja sadrži datoteku „{0}”. Provjerite dopuštenja te mape.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} datoteke nisu podržane od strane {1}. Podržani formati: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nepodržani format</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Datoteka „{0}” nije valjan zvuk. Možda je oštećena ili u formatu koji HyperWhisper ne može dekodirati.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ne može pročitati datoteku „{0}”. Provjerite dopuštenja datoteke.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nije moguće pročitati odabranu datoteku.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Odabrana datoteka ({0}) premašuje ograničenje od {1} za {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Datoteka prevelika</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Greška transkripcije</value>
+  </data>
 </root>

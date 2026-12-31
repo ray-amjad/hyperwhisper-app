@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>無法複製到剪貼簿。</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>在資料夾中顯示</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，重新啟動，然後再試一次。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} 小時</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>錄音已停止 — 已達到 {0} 分鐘上限</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>在轉錄前移除靜音</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>使用 AI 語音偵測自動偵測並移除前導和尾隨靜音。這可以提高轉錄準確性並減少處理時間。</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>無法將檔案複製到錄音資料夾。</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>檔案「{0}」是空的，沒有可轉錄的音訊。</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper 無法打開包含檔案「{0}」的檔案夾。請檢查該檔案夾的權限。</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} 檔案不被 {1} 支援。支援的格式：{2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>不支援的格式</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>檔案「{0}」不是有效的音訊。檔案可能已損毀，或是 HyperWhisper 無法解碼的格式。</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper 無法讀取檔案「{0}」。請檢查該檔案的權限。</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>無法讀取選定的檔案。</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>選定的檔案 ({0}) 超過 {1} 對 {2} 的限制。</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>檔案過大</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>轉錄錯誤</value>
+  </data>
 </root>

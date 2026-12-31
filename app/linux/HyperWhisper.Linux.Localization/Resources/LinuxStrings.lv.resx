@@ -360,4 +360,58 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Neizdevās kopēt starpliktuvē.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Rādīt mapē</value>
+  </data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Izslēgts</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} stundas</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums</value>
+  </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Noņemt klusumu pirms transkripciijas</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automātiski noteic un noņem vadošo un beigošo klusumu, izmantojot AI balss noteikšanu. Tas var uzlabot transkripciijas precizitāti un samazināt apstrādes laiku.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Neizdevās kopēt failu ierakstu mapē.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Fails “{0}” ir tukšs. Tajā nav audio, ko transkribēt.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper nevar atvērt mapi, kurā ir fails “{0}”. Pārbaudiet šīs mapes atļaujas.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} faili netiek atbalstīti {1}. Atbalstītie formāti: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Neatbalstīts formāts</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Fails “{0}” nav derīgs audio. Tas var būt bojāts vai formātā, ko HyperWhisper nevar dekodēt.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper nevar nolasīt failu “{0}”. Pārbaudiet faila atļaujas.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nevar nolasīt atlasīto failu.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Atlasītais fails ({0}) pārsniedz {1} limitu {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fails pārāk liels</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkripciijas kļūda</value>
+  </data>
 </root>

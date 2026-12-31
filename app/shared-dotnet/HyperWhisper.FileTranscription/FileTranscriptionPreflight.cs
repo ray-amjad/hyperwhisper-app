@@ -88,10 +88,21 @@ public enum FileTranscriptionPreflightError
     Cancelled,
 }
 
+/// <summary>
+/// The numbers behind a rejection, so a host can word it in the user's language. Never a file name or
+/// a path: the host already has the path it asked about.
+/// </summary>
+public sealed record FileTranscriptionFailureFacts(
+    long? LengthBytes = null,
+    long? MaximumBytes = null,
+    TimeSpan? MaximumDuration = null,
+    IReadOnlyCollection<string>? SupportedExtensions = null);
+
 public sealed record FileTranscriptionPreflightFailure(
     FileTranscriptionPreflightError Error,
     string Code,
-    string Message);
+    string Message,
+    FileTranscriptionFailureFacts? Facts = null);
 
 public sealed record FileTranscriptionPreflightResult(
     FileAudioMetadata? Metadata,
@@ -109,8 +120,9 @@ public sealed record FileTranscriptionPreflightResult(
         bool requiresNormalization) =>
         new(metadata, constraints, model, requiresNormalization, null);
     public static FileTranscriptionPreflightResult Failed(
-        FileTranscriptionPreflightError error, string code, string message) =>
-        new(null, null, null, false, new(error, code, message));
+        FileTranscriptionPreflightError error, string code, string message,
+        FileTranscriptionFailureFacts? facts = null) =>
+        new(null, null, null, false, new(error, code, message, facts));
 }
 
 public interface IFileAudioMetadataSource
@@ -171,7 +183,8 @@ public sealed class PortableFileTranscriptionPreflight
             var extension = Path.GetExtension(path).TrimStart('.');
             if (!resolved.Constraints!.SupportedExtensions.Contains(extension)) return Failure(
                 FileTranscriptionPreflightError.FormatUnsupported, "file_preflight.format_unsupported",
-                "The selected transcription provider does not accept this audio format.");
+                "The selected transcription provider does not accept this audio format.",
+                new(SupportedExtensions: resolved.Constraints.SupportedExtensions.ToArray()));
 
             FileAudioMetadata? metadata;
             try { metadata = await _metadata.ReadAsync(path, cancellationToken).ConfigureAwait(false); }
@@ -200,10 +213,12 @@ public sealed class PortableFileTranscriptionPreflight
                 && resolved.Constraints.MaximumSourceBytes is long sourceBytes
                 && metadata.LengthBytes > sourceBytes) return Failure(
                     FileTranscriptionPreflightError.FileTooLarge, "file_preflight.file_too_large",
-                    "The audio file exceeds the selected provider's source limit.");
+                    "The audio file exceeds the selected provider's source limit.",
+                    new(metadata.LengthBytes, sourceBytes));
             if (!requiresNormalization && resolved.Constraints.MaximumBytes is long bytes && metadata.LengthBytes > bytes) return Failure(
                 FileTranscriptionPreflightError.FileTooLarge, "file_preflight.file_too_large",
-                "The audio file exceeds the selected provider's upload limit.");
+                "The audio file exceeds the selected provider's upload limit.",
+                new(metadata.LengthBytes, bytes));
             if (metadata.Duration is { } duration &&
                 (duration <= TimeSpan.Zero || double.IsNaN(duration.TotalSeconds) || double.IsInfinity(duration.TotalSeconds)))
                 return Failure(FileTranscriptionPreflightError.DurationInvalid, "file_preflight.duration_invalid",
@@ -217,7 +232,8 @@ public sealed class PortableFileTranscriptionPreflight
                     "The audio duration could not be established for this provider.");
                 if (metadata.Duration is { } knownDuration && knownDuration > maximumDuration) return Failure(
                     FileTranscriptionPreflightError.DurationTooLong, "file_preflight.duration_too_long",
-                    "The audio exceeds the selected provider's duration limit.");
+                    "The audio exceeds the selected provider's duration limit.",
+                    new(MaximumDuration: maximumDuration));
             }
             return FileTranscriptionPreflightResult.Success(
                 metadata, resolved.Constraints, resolved.Model!, requiresNormalization);
@@ -335,8 +351,9 @@ public sealed class PortableFileTranscriptionPreflight
         new(null, null, PortableImportExtensions);
 
     private static FileTranscriptionPreflightResult Failure(
-        FileTranscriptionPreflightError error, string code, string message) =>
-        FileTranscriptionPreflightResult.Failed(error, code, message);
+        FileTranscriptionPreflightError error, string code, string message,
+        FileTranscriptionFailureFacts? facts = null) =>
+        FileTranscriptionPreflightResult.Failed(error, code, message, facts);
 
     private static TargetResolution TargetFailure(
         FileTranscriptionPreflightError error, string code, string message) =>
