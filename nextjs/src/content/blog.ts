@@ -25,6 +25,7 @@ import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-ac
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
 import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
+import { hyperwhisperVsAquaVoice } from "@/src/content/code-posts/hyperwhisper-vs-aqua-voice";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -45,6 +46,7 @@ import { depositionTranscription } from "@/src/content/code-posts/deposition-tra
 import { codingByVoice } from "@/src/content/code-posts/coding-by-voice";
 import { videoTranscriptionSoftware } from "@/src/content/code-posts/video-transcription-software";
 import { videoAudioTranscription } from "@/src/content/code-posts/video-audio-transcription";
+import { applySeoYear } from "@/src/content/seo-year";
 
 const BLOG_LOCALE = "en";
 
@@ -165,6 +167,7 @@ const CODE_POSTS: BlogPost[] = [
   speechToTextInSpanish,
   voicemailToText,
   whisperTextToSpeech,
+  hyperwhisperVsAquaVoice,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,
@@ -212,9 +215,11 @@ function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {
       slug,
       frontMatter,
     })),
-  ].sort(
-    (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
-  );
+  ]
+    .sort(
+      (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
+    )
+    .map((post) => applySeoYear(post));
 }
 
 export async function getBlogPosts(): Promise<BlogPostSummary[]> {
@@ -247,10 +252,14 @@ export async function getBlogPost(slug: string): Promise<BlogPost | null> {
     (await readStoredPost(normalizedSlug));
 
   if (!stored) return null;
+  // Fill {{YEAR}} (and leftover 20xx title stamps) at request time so SERP
+  // titles do not go stale on 1 January. HTML only substitutes the token, so
+  // "Updated 9 December 2026" stays a dated fact.
+  const dated = applySeoYear(stored);
   // Sanitise again on read, so a row stored before the webhook sanitised its
   // HTML is covered too (#2009). It runs first, so the lazy-load attributes
   // added below are never stripped.
-  const post = { ...stored, html: sanitizeBlogHtml(stored.html) };
+  const post = { ...dated, html: sanitizeBlogHtml(dated.html) };
 
   // Only the post being shown needs its stored body rewritten (#919, #2112).
   return { ...post, html: scrollableBodyTables(lazyLoadBodyImages(post.html)) };

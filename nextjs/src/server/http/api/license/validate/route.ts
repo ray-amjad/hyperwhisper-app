@@ -1,3 +1,4 @@
+import { settlementHeaders } from "../credits/settlement";
 import { validation } from "../input";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
@@ -242,7 +243,7 @@ export async function POST(req: Request) {
         // Found only in upper case (#2938): the cloud goes on with that spelling.
         ...(license.key !== license_key ? { matched_upper_case: true } : {}),
         ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
-      });
+      }, { headers: settlementHeaders(req, license) });
     }
 
     // Basic response for macOS app compatibility

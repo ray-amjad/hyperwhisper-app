@@ -42,12 +42,24 @@ describe('hosted LLM output-limit policy', () => {
     expect(v25.temperature).toBe(0);
   });
 
-  test('keeps the Groq cap under the free-tier TPM ceiling', () => {
+  test.each([40_000, 100_000])('Groq leaves room for reasoning on a %i-character correction', (length) => {
+    const payload = buildCorrectionRequest('fix grammar', 'a'.repeat(length));
+    const body = buildOpenAICompatBody('groq', payload, 'openai/gpt-oss-120b');
+    expect(body.max_completion_tokens as number).toBeGreaterThanOrEqual(Math.ceil(length / 4) + 8_000);
+  });
+
+  test('Groq leaves room for reasoning on a 20,000-character CJK correction', () => {
+    const payload = buildCorrectionRequest('fix grammar', '日本語文'.repeat(5000));
+    const body = buildOpenAICompatBody('groq', payload, 'openai/gpt-oss-120b');
+    expect(body.max_completion_tokens as number).toBeGreaterThanOrEqual(20_000 + 8_000);
+  });
+
+  test('keeps the short-request Groq cap under the free-tier TPM ceiling', () => {
     expect(GROQ_MAX_COMPLETION_TOKENS).toBe(4096);
     expect(GROQ_MAX_COMPLETION_TOKENS).toBeLessThan(8000);
   });
 
-  test('keeps Anthropic required max_tokens at 8192', () => {
+  test('keeps short-request Anthropic max_tokens at 8192', () => {
     expect(ANTHROPIC_MAX_TOKENS).toBe(8192);
   });
 

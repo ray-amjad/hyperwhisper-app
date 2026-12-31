@@ -138,6 +138,7 @@ export class KeyAdmission {
       }
       : undefined;
     try {
+      const reservedAtMs = Date.now();
       const reply = await store.admitKey({
         licenseKey: this.licenseKey,
         identifier: this.identifier,
@@ -150,7 +151,7 @@ export class KeyAdmission {
         return null;
       }
       this.verdict = reply.verdict;
-      if (hold && reply.hold) this.reservation = { ...hold, result: reply.hold };
+      if (hold && reply.hold) this.reservation = { ...hold, reservedAtMs, result: reply.hold };
       return reply;
     } catch (error) {
       this.unavailable = true;

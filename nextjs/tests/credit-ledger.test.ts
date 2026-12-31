@@ -289,9 +289,9 @@ describe("spendCreditGrantsByProvenance", () => {
     await seedGrant({ userId: "u1", sourceId: "a", amount: 100 });
     await setCachedBalance("u1", 9999);
 
-    const balance = await L.deductCreditBalance("u1", 25);
+    const result = await L.deductCreditBalance("u1", 25);
 
-    assert.equal(balance, 75);
+    assert.deepEqual(result, { status: "applied", balance: 75, deductedAmount: 25 });
     assert.equal(await cachedBalance("u1"), 75);
   });
 });
@@ -303,14 +303,14 @@ describe("deductCreditBalance shortfall log (#2008)", () => {
     await seedUser("u1");
     await seedGrant({ userId: "u1", sourceId: "a", amount: 12.5 });
     const warn = captureWarn();
-    let balance: number;
     try {
-      balance = await L.deductCreditBalance("u1", 40);
+      assert.deepEqual(await L.deductCreditBalance("u1", 40), {
+        status: "applied", balance: 0, deductedAmount: 12.5,
+      });
     } finally {
       warn.restore();
     }
 
-    assert.equal(balance, 0);
     const shortfalls = warn.lines.filter((line) => line.includes("credits_shortfall"));
     assert.equal(shortfalls.length, 1);
     assert.deepEqual(JSON.parse(shortfalls[0]!), {
@@ -328,7 +328,9 @@ describe("deductCreditBalance shortfall log (#2008)", () => {
     await seedGrant({ userId: "u1", sourceId: "a", amount: 10 });
     const warn = captureWarn();
     try {
-      assert.equal(await L.deductCreditBalance("u1", 10), 0);
+      assert.deepEqual(await L.deductCreditBalance("u1", 10), {
+        status: "applied", balance: 0, deductedAmount: 10,
+      });
     } finally {
       warn.restore();
     }

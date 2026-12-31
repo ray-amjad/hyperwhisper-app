@@ -3,7 +3,7 @@
 
 import { isRecord } from '../lib/utils';
 import { isGroqUsage, type GroqUsage } from '../lib/cost-calculator';
-import { computeLLMChatCost, llmModelRow, type LLMProvider } from '../lib/llm-models';
+import { computeLLMChatCost, correctionOutputLimit, type LLMProvider } from '../lib/llm-models';
 import { GEMINI_API_KEY_ENV, XAI_API_KEY_ENV } from './vendor-api-keys';
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
@@ -132,8 +132,11 @@ export function buildOpenAICompatBody(
     ? adapter.omitTemperature(model)
     : adapter.omitTemperature === true;
   const shared = omit ? withoutTemperature : payload;
-  const { maxOutputTokens } = llmModelRow(provider, model);
-  const cap = maxOutputTokens === undefined ? {} : { max_completion_tokens: maxOutputTokens };
+  const transcript = payload.messages.filter((message) => message.role === 'user').map((message) => message.content).join('');
+  const maxOutputTokens = correctionOutputLimit(provider, model, transcript);
+  const cap = maxOutputTokens === undefined ? {}
+    : provider === 'gemini' ? { max_tokens: maxOutputTokens }
+    : { max_completion_tokens: maxOutputTokens };
   const extra = adapter.extraBody?.(model);
   return adapter.extraBodyFirst
     ? { model, ...extra, ...shared, ...cap, stream: false }
@@ -164,6 +167,7 @@ export async function requestOpenAICompatibleChat(
   payload: CorrectionRequestPayload,
   requestId: string,
   model: string,
+  signal?: AbortSignal,
 ): Promise<OpenAICompatChatResult> {
   const config = OPENAI_COMPAT_ADAPTERS[provider];
   const apiKey = requireLLMApiKey(provider, ...config.apiKeyEnv);
@@ -172,6 +176,7 @@ export async function requestOpenAICompatibleChat(
     `${config.baseUrl}/chat/completions`,
     {
       method: 'POST',
+      signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'content-type': 'application/json',

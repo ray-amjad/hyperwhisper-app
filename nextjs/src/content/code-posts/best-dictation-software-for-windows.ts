@@ -139,7 +139,7 @@ const html = `
   <li><strong>Scriptable voice control</strong> (for example Talon-style setups) is for developers and accessibility users who will invest in a command language. It is not a one-click dictation app.</li>
 </ul>
 
-<p>If you also want a free speech-to-text app on Mac or your phone, see <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>. Desktop programs only: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. For the cross-platform roundup, see <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. For Apple Dictation vs third-party apps, see <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. For speech recognition as a category, see <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>. For how HyperWhisper compares with other desktop dictation apps, see <a href="/en/blog/hyperwhisper-vs-spokenly">HyperWhisper vs Spokenly</a>, <a href="/en/blog/hyperwhisper-vs-handy-vs-fluidvoice">HyperWhisper vs Handy vs FluidVoice</a>, <a href="/en/blog/hyperwhisper-vs-superwhisper">Superwhisper alternative</a>, and <a href="/en/blog/hyperwhisper-vs-voiceink">VoiceInk alternative</a>.</p>
+<p>If you also want a free speech-to-text app on Mac or your phone, see <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>. Desktop programs only: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. For the cross-platform roundup, see <a href="/en/blog/best-dictation-software">best dictation software ({{YEAR}})</a>. For Apple Dictation vs third-party apps, see <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. For speech recognition as a category, see <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>. For how HyperWhisper compares with other desktop dictation apps, see <a href="/en/blog/hyperwhisper-vs-spokenly">HyperWhisper vs Spokenly</a>, <a href="/en/blog/hyperwhisper-vs-handy-vs-fluidvoice">HyperWhisper vs Handy vs FluidVoice</a>, <a href="/en/blog/hyperwhisper-vs-superwhisper">Superwhisper alternative</a>, and <a href="/en/blog/hyperwhisper-vs-voiceink">VoiceInk alternative</a>.</p>
 
 <h2>Windows Voice Access / Speech Recognition vs Dragon vs HyperWhisper</h2>
 
@@ -248,7 +248,7 @@ export const bestDictationSoftwareForWindows: BlogPost = {
   locale: "en",
   slug: "best-dictation-software-for-windows",
   frontMatter: {
-    title: "Best Dictation Software for Windows 11 & 10 (2026)",
+    title: "Best Dictation Software for Windows 11 & 10 ({{YEAR}})",
     description:
       "Best dictation software for Windows 11 and 10. Compare Win+H, Dragon, and HyperWhisper. On-device offline speech-to-text with DirectML.",
     date: "2026-12-09T18:00:00.000Z",

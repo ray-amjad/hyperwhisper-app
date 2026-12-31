@@ -149,7 +149,7 @@ export const howToUseDictationOnAMac: BlogPost = {
   locale: "en",
   slug: "how-to-use-dictation-on-a-mac",
   frontMatter: {
-    title: "How to Use Dictation on a Mac (2026)",
+    title: "How to Use Dictation on a Mac ({{YEAR}})",
     description:
       "How to use dictation on a Mac: turn it on, set the shortcut, voice type with punctuation. Apple Dictation limits vs HyperWhisper.",
     date: "2026-12-19T16:00:00.000Z",

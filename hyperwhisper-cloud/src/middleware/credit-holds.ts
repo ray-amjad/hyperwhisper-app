@@ -37,8 +37,8 @@ import { toRedactedLogLine } from '../lib/log-redaction';
 import { backgroundWork } from '../lib/background-work';
 import { roundToTenth } from '../lib/utils';
 
-/** Backstop for a one-shot request's hold: past the slowest request (Chirp batch, ~5 min). */
-export const REQUEST_HOLD_TTL_MS = 15 * 60_000;
+/** Covers a 128 MB provider upload (~22 min) plus polling. Renewed for longer requests. */
+export const REQUEST_HOLD_TTL_MS = 30 * 60_000;
 /** Backstop for a live session's hold. Renewed on every top-up and by the session's ping. */
 export const SESSION_HOLD_TTL_MS = 10 * 60_000;
 
@@ -125,6 +125,7 @@ const holdsByAuth = new WeakMap<AuthContext, CreditHold>();
 
 /** A hold the key admission script already asked for (`middleware/key-admission.ts`). */
 export interface AdmissionReservation {
+  reservedAtMs: number;
   account: string;
   holdId: string;
   milli: number;
@@ -149,6 +150,8 @@ export class CreditHold {
    * reservation replaces it.
    */
   provisional = false;
+  private expiresAtMs = 0;
+  private renewal?: ReturnType<typeof setTimeout>;
   private state: 'active' | 'settling' | 'released' = 'active';
   /**
    * Redis may have an entry under this id: a reservation was granted, or one
@@ -209,55 +212,65 @@ export class CreditHold {
    * `provisional` takes it as a provisional hold (see `ReserveHoldRequest`).
    */
   reserve(minCredits: number, maxCredits: number, options: { provisional?: boolean } = {}): Promise<HoldOutcome> {
-    const provisional = options.provisional === true;
-    return this.enqueue(async (): Promise<HoldOutcome> => {
-      if (this.state === 'released') return { kind: 'refused', availableCredits: 0 };
-      if (this.degraded) return { kind: 'unavailable' };
-      const minMilli = toMilliCredits(minCredits);
-      const maxMilli = toMilliCredits(Math.max(minCredits, maxCredits));
-      // The admission script's answer is for the request's first reservation
-      // only, and only if that is the one it was asked for.
-      const { admitted } = this;
-      this.admitted = undefined;
-      const answered = admitted
-        && admitted.milli === minMilli && admitted.milli === maxMilli && admitted.provisional === provisional
-        ? admitted.result
-        : undefined;
-      try {
-        const result = answered ?? await currentStore().reserve({
-          account: this.account,
-          licenseKey: this.auth.identifier,
-          holdId: this.id,
-          minMilli,
-          maxMilli,
-          // The same rounded balance `validateCredits` compares.
-          balanceMilli: toMilliCredits(roundToTenth(this.auth.credits)),
-          nowMs: Date.now(),
-          ttlMs: this.ttlMs,
-          provisional,
-        });
-        this.heldCredits = fromMilliCredits(result.holdMilli);
-        if (result.granted) {
-          this.mayBeInStore = true;
-          this.provisional = provisional;
-          return { kind: 'granted' };
-        }
-        return { kind: 'refused', availableCredits: fromMilliCredits(result.availableMilli) };
-      } catch (error) {
-        // A lost reply is not a lost write: the script may have run. An
-        // unconfigured store never sent the script.
-        if (!(error instanceof RedisNotConfiguredError)) this.mayBeInStore = true;
-        this.degraded = true;
-        logHoldUnavailable('reserve', error, this.auth.identifier);
-        return { kind: 'unavailable' };
-      }
-    });
+    return this.enqueue(() => this.reserveNow(minCredits, maxCredits, options.provisional === true));
   }
 
-  /** Renew the TTL at the current total (a live session's keep-alive). */
+  private async reserveNow(minCredits: number, maxCredits: number, provisional: boolean): Promise<HoldOutcome> {
+    if (this.state === 'released') return { kind: 'refused', availableCredits: 0 };
+    if (this.degraded) return { kind: 'unavailable' };
+    const minMilli = toMilliCredits(minCredits);
+    const maxMilli = toMilliCredits(Math.max(minCredits, maxCredits));
+    // The admission script's answer is for the request's first reservation
+    // only, and only if that is the one it was asked for.
+    const { admitted } = this;
+    this.admitted = undefined;
+    const answered = admitted
+      && admitted.milli === minMilli && admitted.milli === maxMilli && admitted.provisional === provisional
+      ? admitted.result
+      : undefined;
+    const nowMs = Date.now();
+    try {
+      const result = answered ?? await currentStore().reserve({
+        account: this.account,
+        licenseKey: this.auth.identifier,
+        holdId: this.id,
+        minMilli,
+        maxMilli,
+        // The same rounded balance `validateCredits` compares.
+        balanceMilli: toMilliCredits(roundToTenth(this.auth.credits)),
+        nowMs,
+        ttlMs: this.ttlMs,
+        provisional,
+      });
+      this.heldCredits = fromMilliCredits(result.holdMilli);
+      if (result.granted) {
+        this.mayBeInStore = true;
+        this.provisional = provisional;
+        this.expiresAtMs = (answered && admitted ? admitted.reservedAtMs : nowMs) + this.ttlMs;
+        if (this.ttlMs === REQUEST_HOLD_TTL_MS && !this.released) {
+          clearTimeout(this.renewal);
+          this.renewal = setTimeout(() => void this.renew(), this.ttlMs / 3);
+          this.renewal.unref();
+        }
+        return { kind: 'granted' };
+      }
+      return { kind: 'refused', availableCredits: fromMilliCredits(result.availableMilli) };
+    } catch (error) {
+      // A lost reply is not a lost write: the script may have run. An
+      // unconfigured store never sent the script.
+      if (!(error instanceof RedisNotConfiguredError)) this.mayBeInStore = true;
+      this.degraded = true;
+      logHoldUnavailable('reserve', error, this.auth.identifier);
+      return { kind: 'unavailable' };
+    }
+  }
+
+  /** Read the amount and kind inside the queue so a resize always wins. */
   renew(): Promise<HoldOutcome> {
-    if (this.heldCredits <= 0) return Promise.resolve({ kind: 'unavailable' });
-    return this.reserve(this.heldCredits, this.heldCredits);
+    return this.enqueue(async (): Promise<HoldOutcome> => {
+      if (this.heldCredits <= 0) return { kind: 'unavailable' };
+      return this.reserveNow(this.heldCredits, this.heldCredits, this.provisional);
+    });
   }
 
   /**
@@ -266,10 +279,11 @@ export class CreditHold {
    * it holds. A degraded hold covers everything (fail open).
    */
   async cover(credits: number): Promise<number> {
-    if (this.degraded || (!this.provisional && credits <= this.heldCredits)) return credits;
-    // A provisional hold is not counted by others, so it guarantees nothing:
-    // the minimum to keep is then whatever a firm hold can get.
-    const outcome = await this.reserve(this.provisional ? Math.min(credits, 0.1) : this.heldCredits, credits);
+    const guaranteed = !this.provisional && Date.now() < this.expiresAtMs;
+    if (this.degraded || (guaranteed && credits <= this.heldCredits)) return credits;
+    // A provisional or expired hold guarantees nothing. Reacquire only
+    // what remains available after the store counts every other firm hold.
+    const outcome = await this.reserve(guaranteed ? this.heldCredits : Math.min(credits, 0.1), credits);
     if (outcome.kind === 'unavailable') return credits;
     if (this.provisional) return 0;
     return Math.min(credits, this.heldCredits);
@@ -286,6 +300,7 @@ export class CreditHold {
   release(): Promise<void> {
     if (this.state === 'released') return this.settled();
     this.state = 'released';
+    clearTimeout(this.renewal);
     if (holdsByAuth.get(this.auth) === this) holdsByAuth.delete(this.auth);
     const releasing = this.enqueue(async () => {
       if (!this.mayBeInStore) return;
