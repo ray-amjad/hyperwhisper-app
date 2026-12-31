@@ -264,6 +264,8 @@ struct SentryRedactionTests {
     @Test func probeTheRealSDK() async throws {
         let old = try await SentryTargetProbe.hostsReported(targets: [#"^(?!https?://(127\.0\.0\.1|localhost|\[?::1\]?)(:|/|$)).*"#])
         let new = try await SentryTargetProbe.hostsReported(targets: SentryRedaction.failedRequestTargets)
+        let control = try await SentryTargetProbe.hostsReported(targets: [try NSRegularExpression(pattern: ".*")])
+        #expect(control.isEmpty, "PROBE control, fails on purpose, shows what a match-all pattern reports: \(control)")
         print("PROBE old=\(old) new=\(new)")
         #expect(old.isEmpty, "PROBE old=\(old)")
         #expect(new == ["https://transcribe-prod-v2.hyperwhisper.com/probe", "https://www.hyperwhisper.com/probe"], "PROBE new=\(new)")
