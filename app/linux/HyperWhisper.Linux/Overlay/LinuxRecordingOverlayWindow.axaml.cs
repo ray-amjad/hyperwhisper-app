@@ -109,7 +109,7 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     private void SavePosition()
     {
         if (_restoring || !IsVisible) return;
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var screen = LinuxActiveScreen.Of(this) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen is null) return;
         var scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
         var placement = LinuxOverlayPlacementCalculator.Capture(new(Position.X, Position.Y),
