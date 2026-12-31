@@ -28147,10 +28147,11 @@ internal static class Program
                 };
                 vm.GettingStartedItems = items;
                 vm.ShowGettingStarted = true;
-                // GetUninitializedObject skips field initialisers: give the refused
-                // start the empty device list a machine with no microphone has.
-                typeof(MainViewModel).GetField("_audioDevices", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(vm, new List<AudioDeviceService.AudioDevice>());
+                // GetUninitializedObject skips field initialisers: give the refused start the
+                // empty mode list it reports. The mode is checked first; the microphone gets
+                // up to three seconds to come back after that.
+                typeof(MainViewModel).GetField("_modes", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(vm, new System.Collections.ObjectModel.ObservableCollection<Mode>());
                 var toasts = 0;
                 vm.ShowErrorToastRequested += (_, _) => toasts++;
 
@@ -28170,11 +28171,11 @@ internal static class Program
                     $"each click opens Settings > Shortcuts - got {navigations.Count} navigation(s)");
 
                 // Start Recording with no saved transcript: the start is attempted
-                // (and refused here, with no microphone), and the row stays unticked.
+                // (and refused here, with no mode), and the row stays unticked.
                 vm.OpenGettingStartedStepCommand.ExecuteAsync("recording").GetAwaiter().GetResult();
                 Assert(!items[0].IsCompleted, "Start Recording must not tick itself on a click");
-                Assert(!vm.IsRecording, "with no microphone the refused start leaves no recording behind");
-                Assert(toasts == 1, $"the click reaches the real start, which refuses with the no-microphone toast - got {toasts} toast(s)");
+                Assert(!vm.IsRecording, "the refused start leaves no recording behind");
+                Assert(toasts == 1, $"the click reaches the real start, which refuses with a toast - got {toasts} toast(s)");
 
                 // The other two rows navigate on every click and tick nothing.
                 navigations.Clear();
