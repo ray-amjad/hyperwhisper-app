@@ -14,6 +14,7 @@ import type {
   DeleteAccountKeyResult,
   GrantToGrantedKeyResult,
   IssueAccountKeyResult,
+  RevokeAccountKeyResult,
   RotateAccountKeyResult,
 } from "../db-layer";
 import type { CreditGrantInsert } from "../credit-ledger";
@@ -214,7 +215,7 @@ export async function revokeAccountKey(
   id: string,
   userId: string,
   options: { actingUserId?: string },
-): Promise<{ revoked: boolean }> {
+): Promise<RevokeAccountKeyResult> {
   const revocable = sql`EXISTS (SELECT 1 FROM account_keys
     WHERE id = ${id} AND status <> ${ACCOUNT_KEY_DELETED_STATUS})`;
   const results = await runBatch([
@@ -223,10 +224,13 @@ export async function revokeAccountKey(
       : [sweepSessions(userId, undefined, revocable)]),
     sql`UPDATE account_keys SET status = 'revoked'
       WHERE id = ${id} AND status <> ${ACCOUNT_KEY_DELETED_STATUS}
-      RETURNING id`,
+      RETURNING "key"`,
   ]);
+  const [updated] = results[results.length - 1];
 
-  return { revoked: results[results.length - 1].length > 0 };
+  return updated
+    ? { revoked: true, revokedKey: String(updated.key) }
+    : { revoked: false };
 }
 
 export async function grantCreditLotToGrantedKey(
