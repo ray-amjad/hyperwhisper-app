@@ -808,6 +808,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>文字起こし中...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>モデルを読み込み中…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>貼り付けました!</value>
   </data>

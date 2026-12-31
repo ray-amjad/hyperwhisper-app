@@ -808,6 +808,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>正在转写...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>正在加载模型…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>已粘贴！</value>
   </data>
