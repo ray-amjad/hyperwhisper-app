@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Descartar</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} ha rebutjat la teva clau API — s'ha conservat la transcripció original.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>No s'ha pogut connectar amb {0} — s'ha conservat la transcripció original.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} no està instal·lat — s'ha conservat la transcripció original.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} no està disponible — s'ha conservat la transcripció original.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>La IA local no ha pogut acabar — s'ha conservat la transcripció original.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Enrere</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Les dreceres amb un sol modificador com Ctrl, Alt, Shift o Win no s'admeten. Fes servir una tecla amb modificadors o una drecera amb diversos modificadors, com ara Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Una drecera sense modificador ha de ser una tecla de funció o Esc. Qualsevol altra tecla s'activaria mentre escriviu.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Aquesta drecera ja s'utilitza per a {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Precisió</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transcriure fitxer</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Preparat</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Biblioteca de models</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Personalitzat</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Connectat</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Fallat</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Provant…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>No es pot eliminar</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>El mode "{1}" utilitza {0}. Canvia aquest mode a un altre model abans d'eliminar-lo.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Núvol</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Fora de línia</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>vocabulari personalitzat</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Conflicte de dreceres</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Obre la configuració de dreceres</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} gravacions seleccionades</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versió {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Benvingut a HyperWhisper per a Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Aquesta configuració breu comprova les capacitats reals de l’escriptori i t’ajuda a triar un mode de transcripció i un micròfon.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>El motor local seleccionat no està preparat. Pots acabar la configuració més tard des de Models i Configuració.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>El mode seleccionat necessita una clau de HyperWhisper Cloud o una clau API del proveïdor. Pots acabar la configuració més tard des de Configuració.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>La captura del micròfon no està disponible. Comprova la privadesa del micròfon i els permisos del servei d’àudio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>La prova no es pot executar perquè la captura del micròfon no està disponible. Comprova la privadesa del micròfon i els permisos del servei d’àudio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>La prova no es pot executar fins que triïs un micròfon. Connecta’n un o torna enrere per triar-lo.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>S’està transcrivint la gravació de prova…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>No s’ha pogut completar la prova. Revisa el mode, les credencials, el model i el micròfon seleccionats a Configuració.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>La prova segueix el procés local o al núvol habitual del mode seleccionat i la configuració d’emmagatzematge actual.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Ometre la configuració</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Acabar</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>No s’ha pogut desar la configuració de manera segura.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Entrada d’àudio</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Navega…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Cancel·lar importació</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Compte del núvol</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Credencials del proveïdor del núvol</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Punt final personalitzat compatible amb OpenAI</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Eliminar credencial desada</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Les credencials del punt final es guarden a Secret Service o en un espai només accessible pel propietari, i mai no s’exporten.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Nom del punt final</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Introdueix una credencial nova del proveïdor</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Torna a CPU si falla la càrrega del model GPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Torna a CPU si no es pot iniciar l’entorn Whisper GPU seleccionat</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>He revisat aquesta previsualització i confirmo els canvis</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Motor LLM local</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Motor Whisper local</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Editor de modes</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Vocabulari del mode (separat per comes o línies)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Nom del model</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Clau API nova (opcional per als punts finals locals)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Obrir registres privats</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Port preferit</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Previsualitzar la importació seleccionada</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Les claus API del proveïdor es desen a Secret Service quan està disponible; si no, en fitxers privats només accessibles pel propietari. Els valors existents mai no es mostren; l’exportació de còpia de seguretat és en text pla i requereix acceptació explícita. Les claus de compte de HyperWhisper s’han de validar a la pàgina del compte del núvol.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Nom del model</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper no pot llegir el teclat, així que les dreceres globals i l’enganxat no funcionaran. Executa sudo usermod -aG hyperwhisper-input $USER en un terminal i torna a iniciar la sessió.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Formes part del grup hyperwhisper-input, però aquesta sessió s’ha iniciat abans que t’hi afegissis. Tanca la sessió i torna-hi a entrar perquè les dreceres globals i l’enganxat puguin accedir al teclat.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper ja és al grup hyperwhisper-input, però encara no es poden llegir els dispositius del teclat; és probable que no s’hagi aplicat la regla udev. Torna a instal·lar el paquet HyperWhisper o executa sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput en un terminal i reinicia HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mesura els temps dels proveïdors del núvol per fer una comparació pública de velocitat. No envia mai àudio, text ni claus.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Només envia informes d’errors. Les transcripcions no s’envien mai.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Amplifica un micròfon fluix fins al 90% mentre graves i després restaura el nivell.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Manté el micròfon obert entre gravacions per reduir el retard d’inici.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>La carpeta nova només afecta les gravacions noves.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Converteix les gravacions en fitxers més petits després de transcriure-les.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Desa la configuració, els modes i el vocabulari en un fitxer que podràs restaurar més endavant.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>La clau del compte conté els crèdits del núvol. Introdueix-la per començar.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Et queden pocs crèdits. Afegeix-ne per continuar fent servir el núvol.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Has esgotat els crèdits. Afegeix-ne per continuar fent servir el núvol.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Enganxa-ho al bloc mcpServers del client MCP. Sense secrets a la configuració del client.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Velocitat / precisió</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Punt final personalitzat</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Velocitat</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Núvol / fora de línia</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Entenc que aquesta còpia de seguretat contindrà claus API en text pla</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Credencials del proveïdor</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Gravar i transcriure</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Actualitzar dispositius</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Substituir tots els modes (desmarca-ho per combinar només els modes seleccionats)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Desar de manera segura</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Aturar i transcriure</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transcriure un fitxer d’àudio existent</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Plataforma Linux connectada · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Safata no disponible; finestra alternativa activa ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Avís d’integració de Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Safata desconnectada; finestra principal restaurada</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>No s’ha pogut iniciar la integració de l’escriptori Linux.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>No s’ha pogut cancel·lar correctament la gravació activa.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Tria una còpia de seguretat de HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Còpia de seguretat universal de HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Arxiu ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Àudio compatible</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Aquesta pàgina de configuració no està disponible en aquesta versió.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>No s’ha pogut obrir la carpeta dels registres privats.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>No s’ha pogut aplicar la configuració de l’API local.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>No s’ha pogut aplicar la configuració de l’escriptori.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>No s’ha pogut completar el manteniment de l’emmagatzematge.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>No s’ha executat cap neteja activada.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Darrera neteja: {0:g}; s’han eliminat {1} i {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transcripció</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transcripcions</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} fitxer d’àudio</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} fitxers d’àudio</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>La neteja de l’emmagatzematge ha fallat; no s’ha tocat l’àudio extern.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>No s’ha pogut obrir la carpeta fixa de gravacions XDG.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Evita que les transcripcions apareguin a l’historial del porta-retalls</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Enganxa quan no es pugui comprovar el camp actiu</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: si l’accessibilitat no pot veure el camp actiu, enganxa el text a la finestra que tingui el focus quan acabi la transcripció. El text podria aparèixer en un xat, terminal o camp de contrasenya incorrecte.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>S’han enviat indicacions; l’aplicació depèn de l’escriptori.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Aquest sistema de porta-retalls no pot enviar la indicació.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Les indicacions estan desactivades.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Context de l’aplicació: {0} El complement GNOME opcional millora la detecció dels títols; AT-SPI continua sent l’alternativa local.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Context de l’aplicació: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Els modificadors de les dreceres han de ser Control, Alt, Shift o Meta, separats per comes.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Una drecera formada només per modificadors necessita almenys dos modificadors.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>No s’ha pogut obrir la pàgina de HyperWhisper sol·licitada.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>No s’ha pogut iniciar l’API local.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>No s’ha pogut obrir el selector de fitxers de l’escriptori.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>No s’ha reconegut l’enllaç del compte.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>No s’ha pogut obrir la pàgina del compte al navegador.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>El gestor d’accions de la safata no està disponible.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>No s’ha pogut completar l’acció de la safata.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Ja s’està executant una altra acció de la safata.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>S’ha cancel·lat l’acció de la safata.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>No s’ha reconegut l’acció de la safata.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Aquesta acció de la safata no està disponible durant l’operació de transcripció actual.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Micròfon no disponible</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>La gravació ha fallat</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>La transcripció ha fallat</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>No s’ha detectat parla · {0} crèdits</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>No s’ha detectat parla</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Proveïdor de veu no disponible</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Cal autorització</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>No s’ha pogut copiar</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>S’ha produït un error</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Mode canviat</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Copiat — camp segur protegit</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Modes afegits: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Modes eliminats: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Modes substituïts: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Estat: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Paraules afegides: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Paraules substituïdes: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Paraules omeses: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Reinicia HyperWhisper per fer servir aquesta carpeta en les gravacions noves.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Prem {0} per gravar</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Canvia entre el tema clar i el fosc segons el tema de l’escriptori.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Encara no hi ha modes</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Crea un mode per triar un proveïdor, una llengua i el postprocessament.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Activat</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Bloquejat</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Clau no vàlida</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Punts finals compatibles amb OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL base</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL base del servidor local</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Identificador del model que espera el punt final</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Clau API (opcional)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>Deixa-ho en blanc per conservar la clau desada</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Editar punt final</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Provar la connexió</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Validació</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Cal indicar el nom.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Cal indicar l’URL del punt final.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Cal indicar el nom del model.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>No s’ha pogut desar el punt final. Comprova que es pugui escriure al fitxer de configuració i al magatzem de credencials.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>No s’ha pogut desar el punt final i potser la clau API encara és al magatzem de credencials. Comprova que es pugui escriure al fitxer de configuració i al magatzem.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>No s’han desat els canvis, però potser s’ha substituït o perdut la clau API desada. Comprova que es pugui escriure als fitxers i al magatzem, introdueix la clau API i torna a desar.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Afegir punt final</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Editar punt final</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duplicar punt final</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Eliminar punt final</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Eliminar punt final</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Vols eliminar «{0}»? Aquesta acció no es pot desfer.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>No s’ha pogut eliminar el punt final. Comprova que es pugui escriure al fitxer de configuració i al magatzem de credencials.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>S’ha eliminat el punt final, però no s’ha pogut eliminar la clau API i pot continuar al magatzem de credencials.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtre</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tipus</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Models de veu</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Models de llengua</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Ubicació</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funcions</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Admet vocabulari personalitzat</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Disponible a HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Esborrar filtre</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Mostra-ho tot</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Qualsevol llengua</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>A HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Mostra a Fitxers</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>API HTTP només local per a clients MCP i scripts. Desactivada per defecte. En activar-la, s’enllaça a 127.0.0.1 i desa el port i el bearer token a ~/.local/share/hyperwhisper/local-api.json, que només tu pots llegir.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} admet àudio de fins a {1} minuts.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>S’estan obtenint els models...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>No s’han pogut obtenir els models. Comprova que {0} estigui en execució.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>No s’ha trobat cap model. Introdueix-ne el nom.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Actualitzar models</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Error desconegut</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>El punt final no ha respost amb el format compatible amb OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>El punt final no ha respost a temps.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Darrera prova {0}</value>
+  </data>
 </root>

@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Elvetés</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0}: az API-kulcs elutasítva — a nyers átirat megmaradt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0}: nincs kapcsolat — a nyers átirat megmaradt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} nincs telepítve — a nyers átirat megmaradt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} nem érhető el — a nyers átirat megmaradt.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>A helyi MI nem tudta befejezni — a nyers átirat megmaradt.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Vissza</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Folytatás</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Az egyetlen módosítóbillentyűből álló gyorsbillentyűk, például a Ctrl, az Alt, a Shift vagy a Win, nem támogatottak. Használjon módosítókkal ellátott billentyűt vagy több módosítós gyorsbillentyűt, például Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Módosítóbillentyű nélküli billentyűparancs csak funkcióbillentyű vagy Esc lehet. Bármely más billentyű gépelés közben is aktiválódna.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Ez a gyorsbillentyű már foglalt: {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Pontosság</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Fájl átírása</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Kész</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Modellkönyvtár</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Egyéni</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Név</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Modell</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Csatlakozva</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Sikertelen</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Tesztelés…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nem törölhető</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>A(z) {0} modellt a(z) „{1}” mód használja. Törlés előtt állítsa át ezt a módot egy másik modellre.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Felhő</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>egyéni szókincs</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Gyorsbillentyű-ütközés</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Gyorsbillentyűk beállításainak megnyitása</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} felvétel kiválasztva</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Verzió {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Üdvözlünk a HyperWhisper Linux-verziójában</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Ez a rövid beállítás ellenőrzi az asztali környezet képességeit, majd segít kiválasztani az átírási módot és a mikrofont.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>A kiválasztott helyi motor nem áll készen. A beállítást később a Modellek és Beállítások résznél fejezheted be.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>A kiválasztott módhoz HyperWhisper Cloud-kulcs vagy a szolgáltató API-kulcsa szükséges. A beállítást később a Beállításokban fejezheted be.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>A mikrofonrögzítés nem érhető el. Ellenőrizd az asztali mikrofon adatvédelmét és az audioszolgáltatás engedélyeit.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>A teszt nem futtatható, mert a mikrofonrögzítés nem érhető el. Ellenőrizd az asztali mikrofon adatvédelmét és az audioszolgáltatás engedélyeit.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>A teszt mikrofon választása nélkül nem futtatható. Csatlakoztass egyet, vagy lépj vissza a választáshoz.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>A tesztfelvétel átírása…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>A teszt nem fejeződött be. Ellenőrizd a kiválasztott módot, hitelesítő adatot, modellt és mikrofont a Beállításokban.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>A teszt a kiválasztott mód szokásos helyi vagy felhős feldolgozását és meglévő tárolási beállításaidat követi.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Beállítás kihagyása</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Befejezés</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>A beállítást nem sikerült biztonságosan menteni.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Hangbemenet</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Tallózás…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Importálás megszakítása</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloud-fiók</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloud-szolgáltatói hitelesítő adatok</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Egyéni OpenAI-kompatibilis végpont</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Mentett hitelesítő adat törlése</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>A végpont hitelesítő adatai a Secret Service-ben vagy csak a tulajdonos által elérhető tárhelyen maradnak, exportálásukra nem kerül sor.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Végpont neve</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Új szolgáltatói hitelesítő adat megadása</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>GPU-modell betöltési hibája esetén váltás CPU-ra</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Ha a kiválasztott Whisper GPU-futtatókörnyezet nem indul, váltás CPU-ra</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Átnéztem ezt az előnézetet, és jóváhagyom a módosításokat</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Helyi LLM-háttérrendszer</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Helyi Whisper-háttérrendszer</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Módszerkesztő</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Mód szókészlete (vesszővel vagy soronként elválasztva)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Modell neve</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Új API-kulcs (helyi végpontokhoz nem kötelező)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Privát naplók megnyitása</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Előnyben részesített port</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Kijelölt import előnézete</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>A szolgáltatói API-kulcsok elérhető Secret Service esetén ott, máskülönben csak a tulajdonos által elérhető privát fájlokban tárolódnak. A meglévő értékek sosem jelennek meg; a biztonsági mentés exportja egyszerű szöveg, és külön engedélyezni kell. A HyperWhisper Account Keys kulcsokat a Cloud-fiók oldalán kell ellenőrizni.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Modell neve</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Típus</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>A HyperWhisper nem tudja olvasni a billentyűzetet, ezért a globális gyorsbillentyűk és beillesztés nem működnek. Futtasd terminálban a sudo usermod -aG hyperwhisper-input $USER parancsot, majd jelentkezz ki és vissza.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>A hyperwhisper-input csoport tagja vagy, de ez a bejelentkezési munkamenet a csatlakozás előtt indult. Jelentkezz ki, majd vissza, hogy a globális gyorsbillentyűk és a beillesztés elérjék a billentyűzetet.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>A HyperWhisper már a hyperwhisper-input csoportban van, de a billentyűzet eszközei továbbra sem olvashatók, ezért valószínűleg nem alkalmazódott az udev-szabály. Telepítsd újra a HyperWhisper csomagot, vagy futtasd terminálban a sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput parancsot, majd indítsd újra a HyperWhispert.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>A felhőszolgáltatók sebességét méri nyilvános összehasonlításhoz. Hangot, szöveget vagy kulcsokat sosem küld.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Csak összeomlási jelentéseket küld. Az átírásaidat sosem küldi el.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Felvétel közben 90%-ra erősíti a halk mikrofont, majd visszaállítja.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>A gyorsabb indításért nyitva tartja a mikrofont a felvételek között.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Az új mappa csak az új felvételekre vonatkozik.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Átírás után kisebb fájlokká alakítja a felvételeket.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Mentsd a beállításokat, módokat és szókészletet később visszaállítható fájlba.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>A fiókkulcsod Cloud-krediteket tartalmaz. A kezdéshez add meg.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Fogyóban vannak a kreditjeid. Adj hozzá többet a Cloud használatához.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Elfogytak a kreditjeid. Adj hozzá többet a Cloud használatához.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Illeszd be az MCP-kliensed mcpServers blokkjába. Nincs titok a kliens konfigurációjában.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Sebesség / pontosság</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Egyéni végpont</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Sebesség</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / offline</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Tudomásul veszem, hogy ez a biztonsági mentés API-kulcsokat tartalmaz egyszerű szövegként</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Szolgáltatói hitelesítő adatok</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Rögzítés és átírás</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Eszközök frissítése</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Minden mód cseréje (a kijelölteken kívüli módok összevonásához vedd ki a jelölést)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Biztonságos mentés</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Leállítás és átírás</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Meglévő hangfájl átírása</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux-platform csatlakoztatva · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · A tálca nem érhető el; az ablakos tartalék aktív ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux-integrációs figyelmeztetés · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · A tálca megszakadt; a főablak visszaállt</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Nem sikerült elindítani a Linux asztali integrációt.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Az aktív felvételt nem sikerült szabályosan megszakítani.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>HyperWhisper biztonsági mentés kiválasztása</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper univerzális biztonsági mentés</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP-archívum</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Támogatott hang</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Ez a beállítási oldal nem érhető el ebben a buildben.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni a privát naplók mappáját.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Nem sikerült alkalmazni a helyi API-beállításokat.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Nem sikerült alkalmazni az asztali beállításokat.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Nem sikerült befejezni a tárhely karbantartását.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Nem futott engedélyezett tisztítás.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Utolsó tisztítás: {0:g}; eltávolítva: {1} és {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} átirat</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} átirat</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} hangfájl</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} hangfájl</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>A tárhely tisztítása nem sikerült; a külső hangfájlokat nem érintette.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni a rögzített XDG felvételmappát.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Az átírások ne jelenjenek meg a vágólap előzményeiben</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Beillesztés, ha nem ellenőrizhető a fókuszban lévő mező</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: ha a kisegítő lehetőségek nem látják a fókuszban lévő mezőt, az átírás végén az éppen fókuszban lévő ablakba illeszt. A szöveg rossz csevegésbe, terminálba vagy jelszómezőbe kerülhet.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Jelzések elküldve; érvényesítésük az asztali környezettől függ.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Ez a vágólap-háttérrendszer nem tud jelzést küldeni.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>A jelzések ki vannak kapcsolva.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Alkalmazáskörnyezet: {0} Az opcionális GNOME-kiegészítő javítja a címek felismerését; helyi tartalékként megmarad az AT-SPI.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Alkalmazáskörnyezet: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>A gyorsbillentyű módosítói vesszővel elválasztva Control, Alt, Shift vagy Meta legyenek.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>A csak módosítókból álló gyorsbillentyű legalább két módosítót igényel.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni a kért HyperWhisper-oldalt.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Nem sikerült elindítani a helyi API-t.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni az asztali fájlválasztót.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>A fiókhivatkozás nem volt felismerhető.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Nem sikerült megnyitni a fiókoldalt a böngészőben.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>A tálcaművelet-kezelő nem érhető el.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Nem sikerült befejezni a tálcaműveletet.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Már fut egy másik tálcaművelet.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>A tálcaművelet megszakítva.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>A tálcaművelet nem volt felismerhető.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Ez a tálcaművelet az aktuális átírás közben nem érhető el.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon nem érhető el</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Sikertelen felvétel</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Sikertelen átírás</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Nem észlelhető beszéd · {0} kredit</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Nem észlelhető beszéd</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Beszédszolgáltató nem érhető el</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Engedély szükséges</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Sikertelen másolás</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Hiba történt</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Módosult a mód</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Másolva — a biztonságos mező védett</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Hozzáadott módok: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Eltávolított módok: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Lecserélt módok: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Állapot: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Hozzáadott szavak: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Lecserélt szavak: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Kihagyott szavak: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>A mappa új felvételekhez való használatához indítsd újra a HyperWhispert.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Felvételhez nyomd meg: {0}</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Az asztali téma szerint vált világos és sötét között.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Még nincs mód</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Hozz létre egy módot a szolgáltató, a nyelv és az utófeldolgozás kiválasztásához.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Engedélyezve</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Zárolva</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Érvénytelen kulcs</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-kompatibilis végpontok</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Alap URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>A helyi szerver alap URL-je</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>A végpont által várt modellazonosító</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-kulcs (nem kötelező)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Hagyd üresen a mentett kulcs megtartásához</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Végpont szerkesztése</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Kapcsolat tesztelése</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Ellenőrzés</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>A név megadása kötelező.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>A végpont URL-jének megadása kötelező.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>A modell nevének megadása kötelező.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Nem sikerült menteni a végpontot. Ellenőrizd, hogy a beállításfájl és a hitelesítőadat-tároló írható-e.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Nem sikerült menteni a végpontot, és az API-kulcsa még a hitelesítőadat-tárolóban lehet. Ellenőrizd, hogy a beállításfájl és a hitelesítőadat-tároló írható-e.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>A módosítások nem mentődtek, de a mentett API-kulcs megváltozhatott vagy elveszhetett. Ellenőrizd, hogy a beállításfájl és a hitelesítőadat-tároló írható-e, majd add meg az API-kulcsot és ments újra.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Végpont hozzáadása</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Végpont szerkesztése</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Végpont másolása</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Végpont törlése</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Végpont törlése</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Törlöd ezt: „{0}”? Ez nem vonható vissza.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Nem sikerült törölni a végpontot. Ellenőrizd, hogy a beállításfájl és a hitelesítőadat-tároló írható-e.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>A végpont törölve, de az API-kulcsát nem sikerült eltávolítani, ezért még a hitelesítőadat-tárolóban lehet.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Szűrő</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Típus</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Hangmodellek</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Nyelvi modellek</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Hely</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funkciók</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Egyéni szókészlet támogatása</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Elérhető a HyperWhisper Cloudon</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Szűrő törlése</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Összes megjelenítése</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Bármely nyelv</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>A HyperWhisper Cloudon</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Megjelenítés a Fájlokban</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>Csak localhost HTTP API MCP-kliensekhez és szkriptekhez. Alapértelmezés szerint kikapcsolva. Bekapcsolva a 127.0.0.1 címen figyel, és a portot, valamint a bearer tokent ide írja: ~/.local/share/hyperwhisper/local-api.json; csak te olvashatod.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} mp</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>A(z) {0} legfeljebb {1} percnyi hangot támogat.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Modellek lekérése...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Nem sikerült lekérni a modelleket. Ellenőrizd, hogy fut-e: {0}.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Nem található modell. Írd be a nevét.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Modellek frissítése</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Ismeretlen hiba</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>A végpont nem válaszolt OpenAI-kompatibilis formátumban.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>A végpont nem válaszolt időben.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Utoljára tesztelve: {0}</value>
+  </data>
 </root>

@@ -673,6 +673,22 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         CancellationToken cancellationToken) =>
         TryEndDictationAsync(stop, cancellationToken);
 
+    /// <summary>
+    /// Runs another try of a recording that failed. Its text goes to the window that is in front now.
+    /// </summary>
+    public Task RetryRecordingAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> retry,
+        CancellationToken cancellationToken = default) => RunGuardedAsync(async token =>
+        {
+            if (_recording.HasOpenSession) return;
+            _textInjection.CaptureTarget();
+            _textInjection.StartSession();
+            InteractionStopOutcome outcome;
+            try { outcome = await retry(token); }
+            finally { _textInjection.EndSession(); }
+            if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
+            if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
+        }, cancellationToken);
+
     public Task? TryCancelDictationAsync(CancellationToken cancellationToken) =>
         TryEndDictationAsync(null, cancellationToken);
 

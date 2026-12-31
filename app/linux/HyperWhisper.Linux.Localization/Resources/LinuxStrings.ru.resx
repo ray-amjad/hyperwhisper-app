@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Закрыть</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} отклонил ваш API-ключ — исходная расшифровка сохранена.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Не удалось подключиться к {0} — исходная расшифровка сохранена.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} не установлен — исходная расшифровка сохранена.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} недоступен — исходная расшифровка сохранена.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Локальный ИИ не смог завершить обработку — исходная расшифровка сохранена.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Продолжить</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Сочетания из одной клавиши-модификатора, таких как Ctrl, Alt, Shift или Win, не поддерживаются. Используйте клавишу с модификаторами или сочетание из нескольких модификаторов, например Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Сочетание клавиш без модификатора должно быть функциональной клавишей или Esc. Любая другая клавиша срабатывала бы во время набора текста.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Это сочетание уже используется для действия «{0}» ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Точность</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Транскрибировать файл</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Библиотека моделей</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Пользовательский</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Подключено</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Проверка…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Удаление невозможно</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} используется режимом «{1}». Переключите этот режим на другую модель, прежде чем удалять её.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Облако</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Автономно</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>свой словарь</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Конфликт сочетаний клавиш</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Открыть настройки сочетаний клавиш</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>Выбрано {0} записей</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Добро пожаловать в HyperWhisper для Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Эта краткая настройка проверит возможности вашего рабочего стола и поможет выбрать режим транскрипции и микрофон.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Выбранный локальный движок не готов. Завершить настройку можно позже в разделах «Модели» и «Настройки».</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Для выбранного режима нужен ключ HyperWhisper Cloud или API-ключ провайдера. Завершить настройку можно позже в «Настройках».</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Запись с микрофона недоступна. Проверьте конфиденциальность микрофона на рабочем столе и разрешения аудиослужбы.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Тест не запустится: запись с микрофона недоступна. Проверьте конфиденциальность микрофона и разрешения аудиослужбы.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Чтобы запустить тест, выберите микрофон. Подключите его или вернитесь к выбору.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Транскрибирование тестовой записи…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Не удалось завершить тест. Проверьте выбранные режим, учетные данные, модель и микрофон в «Настройках».</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Тест использует обычный локальный или облачный путь обработки выбранного режима и текущие настройки хранения.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Пропустить настройку</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Не удалось безопасно сохранить настройку.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Аудиовход</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Обзор…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Отменить импорт</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Облачная учетная запись</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Учетные данные облачного провайдера</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Пользовательская совместимая с OpenAI конечная точка</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Удалить сохраненные учетные данные</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Учетные данные конечной точки хранятся в Secret Service или в закрытом хранилище владельца и не экспортируются.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Имя конечной точки</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Введите новые учетные данные провайдера</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Переключиться на CPU, если не удалось загрузить модель GPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Переключиться на CPU, если не запускается выбранная среда Whisper GPU</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Я проверил предварительный просмотр и подтверждаю изменения</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Локальный движок LLM</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Локальный движок Whisper</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Редактор режимов</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Словарь режима (через запятую или с новой строки)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Имя модели</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Новый API-ключ (необязательно для локальных конечных точек)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Открыть закрытые журналы</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Предпочитаемый порт</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Предпросмотр выбранного импорта</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API-ключи провайдеров хранятся в Secret Service, если он доступен, иначе в закрытых файлах владельца. Существующие значения не показываются; экспорт резервной копии содержит открытый текст и требует явного согласия. Ключи учетной записи HyperWhisper нужно проверить на странице учетной записи Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Имя модели</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper не может читать клавиатуру, поэтому глобальные сочетания клавиш и вставка работать не будут. Выполните sudo usermod -aG hyperwhisper-input $USER в терминале, затем выйдите из системы и войдите снова.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Вы состоите в группе hyperwhisper-input, но текущий сеанс начался до присоединения к ней. Выйдите из системы и войдите снова, чтобы глобальные сочетания клавиш и вставка получили доступ к клавиатуре.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper уже состоит в группе hyperwhisper-input, но устройства клавиатуры не читаются — вероятно, правило udev не применено. Переустановите пакет HyperWhisper или выполните sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput в терминале, затем перезапустите HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Замеряет скорость облачных провайдеров для публичного сравнения. Аудио, текст и ключи не отправляются.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Отправляет только отчеты о сбоях. Ваши транскрипции не отправляются.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Усиливает тихий микрофон до 90% во время записи, затем восстанавливает уровень.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Оставляет микрофон включенным между записями, чтобы сократить задержку запуска.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Новая папка влияет только на новые записи.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Преобразует записи в файлы меньшего размера после транскрипции.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Сохраните настройки, режимы и словарь в файле, который можно восстановить позже.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Ваша учетная запись содержит кредиты Cloud. Введите ключ, чтобы начать.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Кредиты заканчиваются. Пополните их, чтобы продолжить пользоваться Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Кредиты закончились. Пополните их, чтобы продолжить пользоваться Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Добавьте в блок mcpServers клиента MCP. В конфигурации клиента нет секретов.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Скорость / точность</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Пользовательская конечная точка</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Скорость</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / офлайн</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Я понимаю, что резервная копия будет содержать API-ключи в открытом виде</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Учетные данные провайдера</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Записать и транскрибировать</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Обновить устройства</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Заменить все режимы (снимите флажок, чтобы объединить только выбранные режимы)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Сохранить безопасно</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Остановить и транскрибировать</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Транскрибировать существующий аудиофайл</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Платформа Linux подключена · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Область уведомлений недоступна; активно резервное окно ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Предупреждение интеграции Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Область уведомлений отключена; главное окно восстановлено</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Не удалось запустить интеграцию рабочего стола Linux.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Не удалось корректно отменить текущую запись.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Выберите резервную копию HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Универсальная резервная копия HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Архив ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Поддерживаемое аудио</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Эта страница настройки недоступна в данной сборке.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Не удалось открыть папку закрытых журналов.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Не удалось применить настройки локального API.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Не удалось применить настройки рабочего стола.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Не удалось выполнить обслуживание хранилища.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Очистка не запускалась.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Последняя очистка: {0:g}; удалено: {1} и {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>Транскрипция: {0}</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>Транскрипций: {0}</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>Аудиофайл: {0}</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>Аудиофайлов: {0}</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Не удалось очистить хранилище; внешние аудиофайлы не затронуты.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Не удалось открыть фиксированную папку записей XDG.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Не показывать транскрипции в истории буфера обмена</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Вставлять, если активное поле нельзя проверить</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: если специальные возможности не видят активное поле, вставить в окно, активное в момент завершения транскрипции. Текст может попасть не в тот чат, терминал или поле пароля.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Подсказки отправлены; применение зависит от рабочего стола.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Этот модуль буфера обмена не может отправить подсказку.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Подсказки отключены.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Контекст приложения: {0} Дополнительный пакет GNOME улучшает определение заголовка; AT-SPI остается локальным резервным вариантом.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Контекст приложения: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Модификаторы сочетания клавиш: Control, Alt, Shift или Meta, разделенные запятыми.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Сочетание только из модификаторов должно содержать хотя бы два.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Не удалось открыть запрошенную страницу HyperWhisper.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Не удалось запустить локальный API.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Не удалось открыть системный выбор файлов.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Ссылка учетной записи не распознана.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Не удалось открыть страницу учетной записи в браузере.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Обработчик действий области уведомлений недоступен.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Не удалось выполнить действие области уведомлений.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Другое действие области уведомлений уже выполняется.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Действие области уведомлений отменено.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Действие области уведомлений не распознано.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Это действие области уведомлений недоступно во время текущей транскрипции.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Микрофон недоступен</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Ошибка записи</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Ошибка транскрипции</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Речь не обнаружена · {0} кредитов</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Речь не обнаружена</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Провайдер распознавания речи недоступен</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Требуется разрешение</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Не удалось скопировать</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Что-то пошло не так</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Режим изменен</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Скопировано — защищено поле пароля</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Добавлено режимов: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Удалено режимов: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Заменено режимов: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Состояние: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Добавлено слов: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Заменено слов: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Пропущено слов: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Перезапустите HyperWhisper, чтобы использовать эту папку для новых записей.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Нажмите {0}, чтобы начать запись</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Переключается между светлой и темной темой рабочего стола.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Режимов пока нет</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Создайте режим, чтобы выбрать провайдера, язык и постобработку.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Заблокировано</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Недействительный ключ</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Совместимые с OpenAI конечные точки</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Базовый URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Базовый URL локального сервера</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Идентификатор модели, ожидаемый конечной точкой</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-ключ (необязательно)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Оставьте пустым, чтобы сохранить ключ</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Изменить конечную точку</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Укажите имя.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Укажите URL конечной точки.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Укажите имя модели.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Не удалось сохранить конечную точку. Проверьте, доступны ли для записи файл настроек и хранилище учетных данных.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Не удалось сохранить конечную точку; ее API-ключ может оставаться в хранилище учетных данных. Проверьте, доступны ли для записи файл настроек и хранилище.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Изменения не сохранены, но сохраненный API-ключ мог быть заменен или утерян. Проверьте доступность для записи файла настроек и хранилища, затем введите API-ключ и сохраните снова.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Добавить конечную точку</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Изменить конечную точку</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Дублировать конечную точку</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Удалить конечную точку</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Удалить конечную точку</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Удалить «{0}»? Это действие нельзя отменить.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Не удалось удалить конечную точку. Проверьте, доступны ли для записи файл настроек и хранилище учетных данных.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Конечная точка удалена, но API-ключ не удалось удалить; он может оставаться в хранилище учетных данных.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Фильтр</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Голосовые модели</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Языковые модели</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Расположение</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Возможности</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Поддерживает пользовательский словарь</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Доступно в HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Сбросить фильтр</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Показать все</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Любой язык</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>В HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> слов/мин</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Показать в файлах</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API только для localhost для клиентов MCP и скриптов. По умолчанию выключен. При включении привязывается к 127.0.0.1 и записывает порт и bearer-токен в ~/.local/share/hyperwhisper/local-api.json; файл доступен только вам.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} сек.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} поддерживает аудио длительностью до {1} мин.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Загрузка моделей...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Не удалось загрузить модели. Убедитесь, что {0} запущен.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Модели не найдены. Введите имя вручную.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Обновить модели</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Неизвестная ошибка</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Конечная точка ответила в несовместимом с OpenAI формате.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Конечная точка не ответила вовремя.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Последняя проверка: {0}</value>
+  </data>
 </root>

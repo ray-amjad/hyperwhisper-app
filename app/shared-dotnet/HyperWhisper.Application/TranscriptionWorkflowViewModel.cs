@@ -293,13 +293,14 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         return taken;
     }
-    public async Task TranscribeFileAsync(CancellationToken cancellationToken = default)
+    /// <param name="request">The mode to use, when it is not the one in use.</param>
+    public async Task TranscribeFileAsync(CancellationToken cancellationToken = default, TranscriptionWorkflowRequest? request = null)
     {
         // The box can name another file while the user is asked.
         var path = FilePath;
         var ticket = _fileJobs is null ? null : await _fileJobs.BeginAsync();
         if (_fileJobs is not null && ticket is null) return;
-        var result = await RunFileJobAsync(ticket, path, cancellationToken);
+        var result = await RunFileJobAsync(ticket, path, cancellationToken, request);
         // Busy is the one refusal the workflow's state does not carry.
         if (TranscriptionWorkflow.IsBusyRefusal(result))
             ReportInputFailure(TranscriptionWorkflow.BusyErrorCode, result!.Failure!.Message);
@@ -307,15 +308,15 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     }
 
     private async Task<PortableTranscriptionResult?> RunFileJobAsync(
-        FileJobTicket? ticket, string path, CancellationToken cancellationToken)
+        FileJobTicket? ticket, string path, CancellationToken cancellationToken, TranscriptionWorkflowRequest? request = null)
     {
         LastFileTranscribed = false;
         PortableTranscriptionResult? result;
-        if (ticket is null) result = await ImportAndTranscribeAsync(path, cancellationToken);
+        if (ticket is null) result = await ImportAndTranscribeAsync(path, request, cancellationToken);
         else
         {
             using var job = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, ticket.Token);
-            try { result = await ImportAndTranscribeAsync(path, job.Token); }
+            try { result = await ImportAndTranscribeAsync(path, request, job.Token); }
             finally { _fileJobs!.End(ticket); }
         }
         // A row that could not be saved is not in History, and the state says so.
@@ -324,14 +325,15 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     }
 
     /// <returns>Null when the import ended before the workflow got the file.</returns>
-    private async Task<PortableTranscriptionResult?> ImportAndTranscribeAsync(string path, CancellationToken cancellationToken)
+    private async Task<PortableTranscriptionResult?> ImportAndTranscribeAsync(
+        string path, TranscriptionWorkflowRequest? chosen, CancellationToken cancellationToken)
     {
         if (_importCancellation is not null)
         {
             ReportInputFailure("audio_import.in_progress", "Another audio import is already running.");
             return null;
         }
-        var request = _requestFactory().Snapshot();
+        var request = (chosen ?? _requestFactory()).Snapshot();
         if (_audioImport is not null)
         {
             using var import = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

@@ -14,7 +14,7 @@ public sealed record DesktopShellCapability(DesktopShellCapabilityState State, s
 /// Values are deliberately closed: tray input can never carry transcript text,
 /// credentials, paths, device names, or other user-controlled payloads.
 /// <see cref="SelectMode"/> and <see cref="SelectMicrophone"/> are raised only with a row
-/// taken from the snapshot this process published
+/// taken from the snapshot this process published, and <see cref="TranscribeFile"/> with its mode, too
 /// (<see cref="LinuxStatusNotifierItemService.PublishModeMenu"/>,
 /// <see cref="LinuxStatusNotifierItemService.PublishMicrophoneMenu"/>):
 /// the helper sends back two bounded integers, never a name or an id.
@@ -42,7 +42,8 @@ public sealed class StatusNotifierActionEventArgs(
 {
     public StatusNotifierAction Action { get; } = action;
 
-    /// <summary>The mode a <see cref="StatusNotifierAction.SelectMode"/> click resolved to; null otherwise.</summary>
+    /// <summary>The mode a <see cref="StatusNotifierAction.SelectMode"/> or <see cref="StatusNotifierAction.TranscribeFile"/>
+    /// click resolved to; null otherwise.</summary>
     public Guid? ModeId { get; } = modeId;
 
     /// <summary>The row a <see cref="StatusNotifierAction.SelectMicrophone"/> click resolved to; null otherwise.</summary>
@@ -79,10 +80,10 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
 {
     internal const int MaximumProtocolLineLength = 64;
 
-    // ACTION|mode-select|<generation>|<index>: canonical decimal only, so there is
+    // ACTION|mode-select|<generation>|<index>, and file-mode-select for Transcribe File: canonical decimal only, so there is
     // exactly one spelling of each click and nothing else fits in the token.
     private static readonly Regex ModeSelectToken = new(
-        @"\AACTION\|mode-select\|(0|[1-9][0-9]{0,9})\|(0|[1-9][0-9]?)\z",
+        @"\AACTION\|(?:file-)?mode-select\|(0|[1-9][0-9]{0,9})\|(0|[1-9][0-9]?)\z",
         RegexOptions.CultureInvariant);
 
     // ACTION|microphone-select|<generation>|<index>, spelled the same closed way.
@@ -101,6 +102,8 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     private TrayMicrophoneMenu? _microphoneMenu;
     private int _microphoneGeneration;
     private string? _pendingMicrophoneLine;
+    private string? _statusLine;
+    private string? _pendingStatusLine;
     private bool _menuWriterRunning;
     private bool _disposed;
 
@@ -151,6 +154,8 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             if (_process is null) return PlatformResult.Failure("tray_unavailable", "The StatusNotifierItem helper could not start.");
             // A restarted helper starts with no lists: hand it the current ones.
             // The pipe buffers them until the helper's main loop starts reading.
+            // The status comes first: it has the language the lists are shown in.
+            QueueStatus();
             QueueModeMenu(advanceGeneration: false);
             QueueMicrophoneMenu(advanceGeneration: false);
             // The caller's token bounds startup only; a disposed startup token
@@ -188,7 +193,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
                 {
                     ready.TrySetResult(PlatformResult.Failure("tray_unsupported", "No StatusNotifierItem watcher is available."));
                 }
-                else if (message == StatusNotifierMessage.SelectMode)
+                else if (message is StatusNotifierMessage.SelectMode or StatusNotifierMessage.TranscribeFile)
                 {
                     if (TryResolveModeSelection(line, out var modeId)) Dispatch(message, modeId);
                 }
@@ -215,7 +220,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     {
         if (!TryGetAction(message, out var action)) return;
         // A row click is only ever raised with a row resolved from our own snapshot.
-        if ((action == StatusNotifierAction.SelectMode) != modeId.HasValue) return;
+        if ((action is StatusNotifierAction.SelectMode or StatusNotifierAction.TranscribeFile) != modeId.HasValue) return;
         if ((action == StatusNotifierAction.SelectMicrophone) != microphone is not null) return;
         Raise(ActionRequested, new StatusNotifierActionEventArgs(action, modeId, microphone));
         switch (action)
@@ -239,9 +244,9 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             "ACTION|record-start" => StatusNotifierMessage.StartRecording,
             "ACTION|record-stop" => StatusNotifierMessage.StopRecording,
             "ACTION|modes" => StatusNotifierMessage.OpenModes,
-            _ when ModeSelectToken.IsMatch(line) => StatusNotifierMessage.SelectMode,
+            _ when ModeSelectToken.IsMatch(line) => line.StartsWith("ACTION|file-", StringComparison.Ordinal)
+                ? StatusNotifierMessage.TranscribeFile : StatusNotifierMessage.SelectMode,
             _ when MicrophoneSelectToken.IsMatch(line) => StatusNotifierMessage.SelectMicrophone,
-            "ACTION|transcribe-file" => StatusNotifierMessage.TranscribeFile,
             "ACTION|history" => StatusNotifierMessage.OpenHistory,
             "ACTION|settings" => StatusNotifierMessage.OpenSettings,
             "ACTION|help" => StatusNotifierMessage.OpenHelp,
@@ -326,6 +331,29 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             _modeMenu = menu;
             // Under the same lock, so an old generation never resolves against the new rows.
             QueueModeMenu(advanceGeneration: true);
+        }
+    }
+
+    /// <summary>Publishes what the app is doing and the tray's language. The same status is not sent twice.</summary>
+    public void PublishStatus(TrayStatus status)
+    {
+        ArgumentNullException.ThrowIfNull(status);
+        var line = status.Serialize();
+        lock (_menuGate)
+        {
+            if (_disposed || line == _statusLine) return;
+            _statusLine = line;
+            QueueStatus();
+        }
+    }
+
+    private void QueueStatus()
+    {
+        lock (_menuGate)
+        {
+            if (_disposed || _statusLine is null) return;
+            _pendingStatusLine = _statusLine;
+            StartWriterLocked();
         }
     }
 
@@ -470,15 +498,17 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     {
         while (true)
         {
+            string? status;
             string? modes;
             string? microphones;
             StreamWriter? input;
             lock (_menuGate)
             {
+                (status, _pendingStatusLine) = (_pendingStatusLine, null);
                 (modes, _pendingModeLine) = (_pendingModeLine, null);
                 (microphones, _pendingMicrophoneLine) = (_pendingMicrophoneLine, null);
                 input = _process is { } process ? TryGetInput(process) : null;
-                if (modes is null && microphones is null || input is null)
+                if (status is null && modes is null && microphones is null || input is null)
                 {
                     _menuWriterRunning = false;
                     return;
@@ -486,6 +516,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
             }
             try
             {
+                if (status is not null) await input.WriteAsync(status + "\n").ConfigureAwait(false);
                 if (modes is not null) await input.WriteAsync(modes + "\n").ConfigureAwait(false);
                 if (microphones is not null) await input.WriteAsync(microphones + "\n").ConfigureAwait(false);
                 await input.FlushAsync().ConfigureAwait(false);
@@ -513,7 +544,7 @@ public sealed class LinuxStatusNotifierItemService : IDisposable
     private void StopHelper()
     {
         _readerCancellation?.Cancel();
-        lock (_menuGate) { _pendingModeLine = null; _pendingMicrophoneLine = null; }
+        lock (_menuGate) { _pendingStatusLine = _pendingModeLine = _pendingMicrophoneLine = null; }
         if (_process is { HasExited: false })
             try { _process.Kill(entireProcessTree: true); _process.WaitForExit(2000); } catch { }
         lock (_menuGate)

@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Minimal StatusNotifierItem bridge with a closed, content-free action protocol."""
 
+import base64
 import json
 import os
 import stat
@@ -21,7 +22,9 @@ ITEM_XML = """<node><interface name='org.kde.StatusNotifierItem'>
 <property name='Category' type='s' access='read'/><property name='Id' type='s' access='read'/>
 <property name='Title' type='s' access='read'/><property name='Status' type='s' access='read'/>
 <property name='IconName' type='s' access='read'/><property name='Menu' type='o' access='read'/>
-<property name='ItemIsMenu' type='b' access='read'/></interface></node>"""
+<property name='ItemIsMenu' type='b' access='read'/>
+<property name='IconPixmap' type='a(iiay)' access='read'/><property name='ToolTip' type='(sa(iiay)ss)' access='read'/>
+<signal name='NewTitle'/><signal name='NewIcon'/><signal name='NewToolTip'/></interface></node>"""
 MENU_XML = """<node><interface name='com.canonical.dbusmenu'>
 <method name='GetLayout'><arg type='i' direction='in'/><arg type='i' direction='in'/><arg type='as' direction='in'/><arg type='u' direction='out'/><arg type='(ia{sv}av)' direction='out'/></method>
 <method name='Event'><arg type='i' direction='in'/><arg type='s' direction='in'/><arg type='v' direction='in'/><arg type='u' direction='in'/></method>
@@ -39,7 +42,6 @@ ACTIONS = {
     2: "record-stop",
     5: "history",
     6: "settings",
-    14: "transcribe-file",
     17: "help",
     18: "support",
     19: "feedback",
@@ -49,61 +51,73 @@ ACTIONS = {
     25: "quit",
 }
 
-# The helper cannot load .NET satellite assemblies, so it mirrors the small,
-# closed tray subset by catalog key. Missing translations deliberately fall
-# back to English, matching the application ResourceManager behavior.
+# English, by catalog key, until the application sends its own language in its first
+# status line. Every key here is one the application translates and sends.
 TRAY_CATALOG = {
-    "en": {
-        "menu.microphone": "Microphone",
-        "linux.tray.record.start": "Start recording", "menu.recording.stop": "Stop Recording",
-        "sidebar.history": "History", "sidebar.settings": "Settings", "menu.select.mode": "Select Mode",
-        "menu.mode.none": "No modes available", "menu.mode.unnamed": "Unnamed", "menu.mode.more": "More...",
-        "menu.transcribe.file": "Transcribe File", "settings.resources.help.center": "Help Center",
-        "settings.resources.contact.support": "Contact Support", "settings.resources.feedback": "Send Feedback",
-        "settings.api.show": "Show", "settings.api.hide": "Hide", "common.quit": "Quit",
-    },
-    "de": {
-        "sidebar.history": "Geschichte", "sidebar.settings": "Einstellungen",
-        "menu.select.mode": "Modus auswählen", "menu.mode.none": "Keine Modi verfügbar",
-        "menu.mode.unnamed": "Unbenannt", "menu.mode.more": "Mehr...",
-    },
-    "ar": {
-        "sidebar.history": "السجل", "sidebar.settings": "الإعدادات",
-        "menu.select.mode": "تحديد الوضع", "menu.mode.unnamed": "بدون اسم", "menu.mode.more": "المزيد...",
-    },
-    "zh-Hans": {
-        "menu.microphone": "麦克风",
-        "linux.tray.record.start": "开始录音", "menu.recording.stop": "停止录音",
-        "sidebar.history": "历史记录", "sidebar.settings": "设置", "menu.select.mode": "选择模式",
-        "menu.mode.none": "没有可用模式", "menu.mode.unnamed": "未命名", "menu.mode.more": "更多...",
-        "menu.transcribe.file": "转写文件", "settings.resources.help.center": "帮助中心",
-        "settings.resources.contact.support": "联系支持", "settings.resources.feedback": "发送反馈",
-        "settings.api.show": "显示", "settings.api.hide": "隐藏", "common.quit": "退出",
-    },
+    "menu.microphone": "Microphone",
+    "home.gettingStarted.recording.title": "Start Recording", "menu.recording.stop": "Stop Recording",
+    "sidebar.history": "History", "sidebar.settings": "Settings", "menu.select.mode": "Select Mode",
+    "menu.mode.none": "No modes available", "menu.mode.unnamed": "Unnamed", "menu.mode.more": "More...",
+    "menu.transcribe.file": "Transcribe File", "settings.resources.help.center": "Help Center",
+    "settings.resources.contact.support": "Contact Support", "settings.resources.feedback": "Send Feedback",
+    "settings.api.show": "Show", "settings.api.hide": "Hide", "common.quit": "Quit",
+    "menu.bar.state.recording": "Recording", "menu.bar.state.processing": "Processing",
 }
 
 
-def culture_name():
-    raw = next((os.environ.get(name) for name in ("LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG")
-                if os.environ.get(name)), "en")
-    normalized = raw.split(":", 1)[0].split(".", 1)[0].replace("_", "-")
-    if normalized.lower().startswith("zh"):
-        return "zh-Hans"
-    if normalized.lower().startswith("ar"):
-        return "ar"
-    if normalized.lower().startswith("he"):
-        return "he"
-    if normalized.lower().startswith("de"):
-        return "de"
-    return "en"
+class Status:
+    """What the application last said about itself: its language, what it is doing, the
+    record shortcut and its version."""
+
+    def __init__(self):
+        self.labels = TRAY_CATALOG
+        self.rtl = False
+        self.activity = None
+        self.shortcut = ""
+        self.version = ""
+        self.icon = None
+
+    def apply(self, message):
+        labels, activity = message.get("labels"), message.get("activity")
+        shortcut, version, icon = message.get("shortcut"), message.get("version"), message.get("icon")
+        if type(labels) is not dict or activity not in ("idle", "recording", "processing"):
+            return False
+        if type(message.get("rtl")) is not bool or type(shortcut) is not str or type(version) is not str:
+            return False
+        if icon is not None:
+            icon = decode_icon(icon)
+            if icon is None:
+                return False
+        self.labels = {key: clean(labels[key]) if type(labels.get(key)) is str and labels[key].strip() else text
+                       for key, text in TRAY_CATALOG.items()}
+        self.rtl, self.activity, self.icon = message["rtl"], activity, icon
+        self.shortcut, self.version = clean(shortcut), clean(version)
+        return True
+
+    @property
+    def title(self):
+        if self.activity not in ("recording", "processing"):
+            return "HyperWhisper"
+        return "HyperWhisper - " + self.labels["menu.bar.state." + self.activity]
 
 
-CULTURE = culture_name()
-RTL_CULTURES = {"ar", "he"}
+def decode_icon(icon):
+    """{"size":<int>,"argb":<base64>}, 32-bit ARGB rows in network order, or None."""
+    if type(icon) is not dict or type(icon.get("argb")) is not str:
+        return None
+    size = icon.get("size")
+    try:
+        pixels = base64.b64decode(icon["argb"], validate=True)
+    except ValueError:
+        return None
+    if type(size) is not int or not 1 <= size <= 64 or len(pixels) != size * size * 4:
+        return None
+    return (size, size, pixels)
 
 
 def label(key):
-    return TRAY_CATALOG.get(CULTURE, {}).get(key, TRAY_CATALOG["en"][key])
+    # dbusmenu reads a single underscore as a mnemonic marker.
+    return STATUS.labels[key].replace("_", "__")
 
 
 def emit(action):
@@ -120,16 +134,22 @@ def item_call(_conn, _sender, _path, _iface, method, _params, invocation):
 
 
 def item_property(_conn, _sender, _path, _iface, prop):
+    # An icon name wins over a pixmap on every host, so it is empty while the red icon shows.
+    pixmap = [STATUS.icon] if STATUS.icon is not None else []
+    name = "" if pixmap else "hyperwhisper"
     values = {
         "Category": "ApplicationStatus",
         "Id": "hyperwhisper",
-        "Title": "HyperWhisper",
+        "Title": STATUS.title,
         "Status": "Active",
-        "IconName": "hyperwhisper",
+        "IconName": name,
+        "IconPixmap": pixmap,
+        "ToolTip": (name, pixmap, STATUS.title, ""),
         "Menu": "/Menu",
         "ItemIsMenu": False,
     }
-    return GLib.Variant({"Menu": "o", "ItemIsMenu": "b"}.get(prop, "s"), values[prop])
+    signature = {"Menu": "o", "ItemIsMenu": "b", "IconPixmap": "a(iiay)", "ToolTip": "(sa(iiay)ss)"}.get(prop, "s")
+    return GLib.Variant(signature, values[prop])
 
 
 def properties(label=None, separator=False, children=False, enabled=True, toggle=None, visible=None):
@@ -147,8 +167,8 @@ def properties(label=None, separator=False, children=False, enabled=True, toggle
     return result
 
 
-def node(item_id, label=None, children=None, separator=False, enabled=True, toggle=None):
-    return (item_id, properties(label, separator, bool(children), enabled, toggle), children or [])
+def node(item_id, label=None, children=None, separator=False, enabled=True, toggle=None, visible=None):
+    return (item_id, properties(label, separator, bool(children), enabled, toggle, visible), children or [])
 
 
 def layout_value(item, depth=-1):
@@ -196,11 +216,15 @@ def find_item(item, item_id):
 # and the microphones, whose first row is "Default", whose second is the saved but
 # unplugged device when "missing" is true, and whose other rows are the connected devices:
 #   {"v":1,"menu":"microphones","generation":<int>,"active":<int>,"enabled":<bool>,"missing":<bool>,"rows":[<str>,...]}
+# The status names what the application is doing, in its own language; "labels" has a text
+# for each key of TRAY_CATALOG, and "icon" is the red icon, only while recording:
+#   {"v":1,"menu":"status","activity":"idle"|"recording"|"processing","rtl":<bool>,"shortcut":<str>,
+#    "version":<str>,"labels":{<key>:<str>,...},"icon":{"size":<int>,"argb":<base64>}|null}
 # This is the ONLY input the helper reads, and it is output-only from the user's
 # point of view: names become dbusmenu labels on the user's own desktop. Nothing
 # from here, and nothing from D-Bus, is ever echoed back to the application. A
-# click on a row emits the closed token "mode-select|<generation>|<index>" or
-# "microphone-select|<generation>|<index>", two bounded integers the application
+# click on a row emits the closed token "mode-select|<generation>|<index>",
+# "file-mode-select|<generation>|<index>" or "microphone-select|<generation>|<index>", two bounded integers the application
 # resolves against the list it sent.
 MAXIMUM_INPUT_LINE = 65536
 MAXIMUM_MODES = 51            # the app's 50-row cap plus the active mode past it
@@ -215,15 +239,16 @@ INVISIBLE_CHARACTERS = (KEPT_FORMAT_CHARACTERS | {" ", "\u034f"} | {chr(c) for c
                         | {chr(c) for c in range(0xE0000, 0xE0080)} | {chr(c) for c in range(0xE0100, 0xE01F0)})
 MICROPHONE_ID = 8
 SELECT_MODE_ID = 12
+TRANSCRIBE_FILE_ID = 14
 # Disjoint, so a row id of one list is never a live row of the other.
-MODE_ROW_IDS = (1000, 2 ** 30 - 1)
+MODE_ROW_IDS = (1000, 2 ** 29 - 1)
+FILE_ROW_IDS = (2 ** 29, 2 ** 30 - 1)
 MICROPHONE_ROW_IDS = (2 ** 30, 2 ** 31 - 1)
 
 
-def row_label(name):
-    """One bounded, single-line label. Control, separator, bidi-override and other
-    format characters go; whitespace runs collapse; '_' is doubled because dbusmenu
-    reads a single underscore as a mnemonic marker."""
+def clean(name):
+    """One bounded line. Control, separator, bidi-override and other format characters
+    go, and whitespace runs collapse. A text that draws nothing is empty."""
     kept = []
     for character in name:
         category = unicodedata.category(character)
@@ -237,10 +262,16 @@ def row_label(name):
     text = " ".join("".join(kept).split())
     # Joiners and variation selectors alone draw nothing: an empty row is "Unnamed".
     if all(character in INVISIBLE_CHARACTERS for character in text):
-        return label("menu.mode.unnamed")
+        return ""
     if len(text) > MAXIMUM_LABEL_LENGTH:
         text = text[:MAXIMUM_LABEL_LENGTH].rstrip() + ELLIPSIS
-    return text.replace("_", "__")
+    return text
+
+
+def row_label(name):
+    """A row's label; '_' is doubled because dbusmenu reads a single underscore as a
+    mnemonic marker."""
+    return clean(name).replace("_", "__") or label("menu.mode.unnamed")
 
 
 def parse_message(line):
@@ -332,6 +363,28 @@ class ModeMenu(RowMenu):
         return None if index is None else "mode-select|%d|%d" % (self.generation, index)
 
 
+class FileMenu(RowMenu):
+    """Transcribe File: the same modes, each asking for a file to transcribe with it."""
+
+    def __init__(self):
+        super().__init__(FILE_ROW_IDS)
+        self.nodes = [node(27, label("menu.mode.none"), enabled=False)]
+
+    def apply(self, message):
+        parsed = parse_rows(message, "modes", MAXIMUM_MODES)
+        if parsed is None:
+            return False
+        self.generation, _active, self.enabled, self.labels = parsed
+        self.nodes = ([node(item_id, text, enabled=self.enabled)
+                       for item_id, text in zip(self.allocate_row_ids(), self.labels)]
+                      or [node(27, label("menu.mode.none"), enabled=False)])
+        return True
+
+    def token(self, item_id):
+        index = self.clicked_index(item_id)
+        return None if index is None else "file-mode-select|%d|%d" % (self.generation, index)
+
+
 class MicrophoneMenu(RowMenu):
     def __init__(self):
         super().__init__(MICROPHONE_ROW_IDS)
@@ -362,7 +415,9 @@ class MicrophoneMenu(RowMenu):
         return None if index is None else "microphone-select|%d|%d" % (self.generation, index)
 
 
+STATUS = Status()
 MODES = ModeMenu()
+FILES = FileMenu()
 MICROPHONES = MicrophoneMenu()
 
 
@@ -376,17 +431,30 @@ def microphone_item():
     return (MICROPHONE_ID, props, MICROPHONES.nodes)
 
 
+def record_items():
+    """Start or Stop, whichever applies, with the shortcut that does the same. Both show
+    until the application has said what it is doing."""
+    def text(key):
+        shortcut = " (%s)" % STATUS.shortcut.replace("_", "__") if STATUS.shortcut else ""
+        return label(key) + shortcut
+
+    recording = STATUS.activity == "recording"
+    return [
+        node(1, text("home.gettingStarted.recording.title"), enabled=STATUS.activity != "processing", visible=not recording),
+        node(2, text("menu.recording.stop"), visible=recording or STATUS.activity is None),
+    ]
+
+
 def menu_layout():
     children = [
-        node(1, label("linux.tray.record.start")),
-        node(2, label("menu.recording.stop")),
+        *record_items(),
         node(3, separator=True),
         node(5, label("sidebar.history")),
         node(6, label("sidebar.settings")),
         node(7, separator=True),
         microphone_item(),
         node(SELECT_MODE_ID, label("menu.select.mode"), MODES.nodes),
-        node(14, label("menu.transcribe.file")),
+        node(TRANSCRIBE_FILE_ID, label("menu.transcribe.file"), FILES.nodes),
         node(15, separator=True),
         node(17, label("settings.resources.help.center")),
         node(18, label("settings.resources.contact.support")),
@@ -395,14 +463,15 @@ def menu_layout():
         node(22, label("settings.api.show")),
         node(23, label("settings.api.hide")),
         node(24, separator=True),
+        # Hidden until the application says which version it is.
+        node(26, STATUS.version.replace("_", "__"), enabled=False, visible=bool(STATUS.version)),
         node(25, label("common.quit")),
     ]
     return node(0, children=children)
 
 
 class Menu:
-    """The whole layout is rebuilt only when a pushed list changes; every other
-    label depends on the module constant CULTURE alone."""
+    """The whole layout is rebuilt only when the application pushes a change."""
 
     def __init__(self):
         self.revision = 0
@@ -410,13 +479,14 @@ class Menu:
         self.changed = {}  # submenu id -> the revision its children last changed (default 1)
         self.rebuild(SELECT_MODE_ID)
 
-    def rebuild(self, changed_id):
-        """changed_id is the one item whose children (or, for the root, whose children's
+    def rebuild(self, *changed_ids):
+        """changed_ids are the items whose children (or, for the root, whose children's
         properties) differ from the last revision."""
         self.revision += 1
         self.root = menu_layout()
         self.items = item_properties(self.root)
-        self.changed[changed_id] = self.revision
+        for changed_id in changed_ids:
+            self.changed[changed_id] = self.revision
 
     def mark_served(self, item, depth):
         for item_id in served_submenus(item, depth):
@@ -442,25 +512,58 @@ def update_menu(line):
     if message is None:
         return False
     kind = message.get("menu", "modes")
+    if kind == "status":
+        return update_status(message)
     if kind == "modes":
-        changed_id = SELECT_MODE_ID
-        applied = MODES.apply(message)
+        changed_ids = (SELECT_MODE_ID, TRANSCRIBE_FILE_ID)
+        applied = MODES.apply(message) and FILES.apply(message)
     elif kind == "microphones":
         # The first list also makes the hidden submenu visible, which is a change to the root.
-        changed_id = MICROPHONE_ID if MICROPHONES.published else 0
+        changed_ids = (MICROPHONE_ID if MICROPHONES.published else 0,)
         applied = MICROPHONES.apply(message)
     else:
         return False
     if not applied:
         return False
-    MENU.rebuild(changed_id)
+    LISTS[kind] = message
+    MENU.rebuild(*changed_ids)
+    announce(*changed_ids)
+    return True
+
+
+# The lists as they were pushed: a new language names "Unnamed" and the empty list again.
+LISTS = {}
+
+
+def update_status(message):
+    changed_ids = (0,)
+    before = (STATUS.labels, STATUS.title, STATUS.icon)
+    if not STATUS.apply(message):
+        return False
+    if STATUS.labels != before[0]:
+        for kind, menus in (("modes", (MODES, FILES)), ("microphones", (MICROPHONES,))):
+            for menu in menus if kind in LISTS else ():
+                menu.apply(LISTS[kind])
+        if "modes" not in LISTS:
+            MODES.nodes = MODES.build(False)
+            FILES.nodes = [node(27, label("menu.mode.none"), enabled=False)]
+        changed_ids = (0, SELECT_MODE_ID, TRANSCRIBE_FILE_ID, MICROPHONE_ID)
+    MENU.rebuild(*changed_ids)
+    announce(*changed_ids)
     if BUS is not None:
+        changed = (["NewTitle"] if STATUS.title != before[1] else []) + (["NewIcon"] if STATUS.icon != before[2] else [])
+        for signal in changed + (["NewToolTip"] if changed else []):
+            BUS.emit_signal(None, "/StatusNotifierItem", "org.kde.StatusNotifierItem", signal, None)
+    return True
+
+
+def announce(*changed_ids):
+    for changed_id in changed_ids if BUS is not None else ():
         # KDE refreshes exactly the subtree the signal names (parent 0 would leave a built
         # submenu stale); libdbusmenu-glib and the GNOME extension ignore the parent and
         # re-fetch all.
         BUS.emit_signal(None, "/Menu", "com.canonical.dbusmenu", "LayoutUpdated",
                         GLib.Variant("(ui)", (MENU.revision, changed_id)))
-    return True
 
 
 class InputReader:
@@ -539,7 +642,7 @@ def menu_event(item_id, event_id):
     if item_id in ACTIONS:
         emit(ACTIONS[item_id])
         return
-    token = MODES.token(item_id) or MICROPHONES.token(item_id)
+    token = MODES.token(item_id) or FILES.token(item_id) or MICROPHONES.token(item_id)
     if token is not None:
         print("ACTION|" + token, flush=True)
 
@@ -589,7 +692,7 @@ def menu_call(_conn, _sender, _path, _iface, method, params, invocation):
 def menu_property(_conn, _sender, _path, _iface, prop):
     values = {
         "Version": GLib.Variant("u", 4),
-        "TextDirection": GLib.Variant("s", "rtl" if CULTURE in RTL_CULTURES else "ltr"),
+        "TextDirection": GLib.Variant("s", "rtl" if STATUS.rtl else "ltr"),
         "Status": GLib.Variant("s", "normal"),
     }
     return values[prop]

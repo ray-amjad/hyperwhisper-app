@@ -31,6 +31,9 @@ public sealed record TranscriptionWorkflowRequest(
     /// </summary>
     public Func<CancellationToken, ValueTask<string?>>? ReadScreenText { get; init; }
 
+    /// <summary>The words are there and the mode's clean-up begins. Called on any thread.</summary>
+    public Action? CleanUpStarting { get; init; }
+
     /// <summary>Freezes mutable mode and list state for one transcription operation.</summary>
     public TranscriptionWorkflowRequest Snapshot() => this with
     {

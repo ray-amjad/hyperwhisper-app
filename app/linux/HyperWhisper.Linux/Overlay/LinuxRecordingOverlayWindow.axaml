@@ -14,6 +14,37 @@
         CanResize="False"
         Focusable="False"
         FlowDirection="{ReflectionBinding FlowDirection, Source={StaticResource Localization}}">
+  <Window.Resources>
+    <ControlTheme x:Key="PillButton" TargetType="Button">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="ClickMode" Value="Press" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Padding" Value="9,5" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Opacity" Value="0.85" />
+      </Style>
+    </ControlTheme>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBlock.pill">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="9" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="MaxWidth" Value="78" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
   <!-- The pill follows macOS's RecordingDialog: 40 px tall and fully rounded, black at 0.85 with a 1 px
        white 0.1 stroke. The recording face is the stop button, the mode badge, the waveform and the timer. -->
   <Border CornerRadius="20"
@@ -23,11 +54,11 @@
           Padding="8,0">
     <Grid>
       <Grid IsVisible="{Binding IsRecording}" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="5">
-        <Border x:Name="StopTarget" Width="24" Height="24" CornerRadius="12" Background="#E6FF3B30"
-                VerticalAlignment="Center">
-          <Border Width="8" Height="8" CornerRadius="1.5" Background="White"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
+        <Button x:Name="StopTarget" Theme="{StaticResource PillButton}" Width="24" Height="24" Padding="0"
+                CornerRadius="12" Background="#E6FF3B30"
+                AutomationProperties.Name="{ReflectionBinding [menu.recording.stop], Source={StaticResource Localization}}">
+          <Border Width="8" Height="8" CornerRadius="1.5" Background="White" />
+        </Button>
         <!-- #2411: while the recording hears nothing, the badge turns into an amber "No sound from {mic}"
              (wrapping to two lines); the stop button, waveform and timer stay. -->
         <Border Grid.Column="1" Background="#26FFFFFF" CornerRadius="8" Padding="6,2"
@@ -90,32 +121,55 @@
         <TextBlock Text="{Binding StatusText}" Foreground="#F2FFFFFF" FontSize="12" FontWeight="SemiBold"/>
       </StackPanel>
 
-      <StackPanel IsVisible="{Binding IsCopied}" Orientation="Horizontal"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-        <TextBlock Text="{ReflectionBinding [linux.overlay.copy_glyph], Source={StaticResource Localization}}" Foreground="#FF5AC8FA" FontSize="18"/>
-        <TextBlock Text="{Binding StatusText}" Foreground="#F2FFFFFF" FontSize="12" FontWeight="SemiBold"/>
+      <!-- The text was not pasted. The bar stays with Copy and Close. -->
+      <StackPanel IsVisible="{Binding IsNotPasted}" Orientation="Horizontal" ToolTip.Tip="{Binding StatusText}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+        <TextBlock Text="{ReflectionBinding [linux.overlay.copy_glyph], Source={StaticResource Localization}}"
+                   IsVisible="{Binding IsCopied}" Foreground="#FF5AC8FA" FontSize="18" VerticalAlignment="Center" />
+        <TextBlock Text="{ReflectionBinding [linux.overlay.secure_glyph], Source={StaticResource Localization}}"
+                   IsVisible="{Binding IsSecureField}" FontSize="14" VerticalAlignment="Center"
+                   AutomationProperties.Name="{Binding StatusText}" />
+        <Button x:Name="CopyTarget" Theme="{StaticResource PillButton}" Background="#CC0A84FF"
+                AutomationProperties.Name="{Binding CopyText}">
+          <TextBlock Text="{Binding CopyText}" Classes="pill" />
+        </Button>
+        <Button x:Name="CloseTarget" Theme="{StaticResource PillButton}" Background="#33FFFFFF"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
+          <TextBlock Text="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}" Classes="pill" />
+        </Button>
       </StackPanel>
 
-      <StackPanel IsVisible="{Binding IsSecureField}" Orientation="Horizontal"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-        <TextBlock Text="{ReflectionBinding [linux.overlay.secure_glyph], Source={StaticResource Localization}}" FontSize="14"/>
-        <TextBlock Text="{Binding StatusText}" Foreground="#F2FFFFFF" FontSize="11" FontWeight="SemiBold"/>
+      <!-- The recording could not be read. It is kept, and the bar stays with Retry and Close. -->
+      <StackPanel IsVisible="{Binding IsRetry}" Orientation="Horizontal" ToolTip.Tip="{Binding StatusText}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+        <Border Width="18" Height="18" CornerRadius="9" Background="#FFFF9500">
+          <TextBlock Text="!" Foreground="Black" FontWeight="Bold" AutomationProperties.Name="{Binding StatusText}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <Button x:Name="RetryTarget" Theme="{StaticResource PillButton}" Background="#CC0A84FF"
+                AutomationProperties.Name="{ReflectionBinding [common.retry], Source={StaticResource Localization}}">
+          <TextBlock Text="{ReflectionBinding [common.retry], Source={StaticResource Localization}}" Classes="pill" />
+        </Button>
+        <Button x:Name="CloseRetryTarget" Theme="{StaticResource PillButton}" Background="#33FFFFFF"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
+          <TextBlock Text="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}" Classes="pill" />
+        </Button>
       </StackPanel>
 
       <Grid IsVisible="{Binding IsCancelConfirmation}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="7">
         <TextBlock Text="{Binding StatusText}" Foreground="#F2FFFFFF" FontSize="11"
                    FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <Border x:Name="DismissCancelTarget" Grid.Column="1" Background="#33FFFFFF" CornerRadius="11" Padding="9,5"
-                VerticalAlignment="Center">
+        <Button x:Name="DismissCancelTarget" Grid.Column="1" Theme="{StaticResource PillButton}" Background="#33FFFFFF"
+                AutomationProperties.Name="{ReflectionBinding [common.no], Source={StaticResource Localization}}">
           <StackPanel Orientation="Horizontal" Spacing="3">
             <TextBlock Text="{ReflectionBinding [linux.overlay.escape_hint], Source={StaticResource Localization}}" Foreground="#B3FFFFFF" FontSize="9"/>
             <TextBlock Text="{ReflectionBinding [common.no], Source={StaticResource Localization}}" Foreground="White" FontSize="9"/>
           </StackPanel>
-        </Border>
-        <Border x:Name="ConfirmCancelTarget" Grid.Column="2" Background="#E6FF3B30" CornerRadius="11" Padding="9,5"
-                VerticalAlignment="Center">
+        </Button>
+        <Button x:Name="ConfirmCancelTarget" Grid.Column="2" Theme="{StaticResource PillButton}" Background="#E6FF3B30"
+                AutomationProperties.Name="{ReflectionBinding [common.yes], Source={StaticResource Localization}}">
           <TextBlock Text="{ReflectionBinding [common.yes], Source={StaticResource Localization}}" Foreground="White" FontSize="9" FontWeight="SemiBold"/>
-        </Border>
+        </Button>
       </Grid>
     </Grid>
   </Border>

@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ketepikan</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} menolak kunci API anda — transkrip mentah anda telah disimpan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Tidak dapat menghubungi {0} — transkrip mentah anda telah disimpan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} tidak dipasang — transkrip mentah anda telah disimpan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} tidak tersedia — transkrip mentah anda telah disimpan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>AI tempatan tidak dapat menyelesaikannya — transkrip mentah anda telah disimpan.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Kembali</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Teruskan</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Pintasan dengan satu kekunci pengubah suai seperti Ctrl, Alt, Shift atau Win tidak disokong. Gunakan kekunci dengan pengubah suai atau pintasan berbilang pengubah suai seperti Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Pintasan tanpa kekunci pengubah suai mestilah kekunci fungsi atau Esc. Mana-mana kekunci lain akan tercetus semasa anda menaip.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Pintasan ini sudah digunakan untuk {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Ketepatan</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkrip Fail</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Bersedia</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Pustaka Model</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Tersuai</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nama</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Disambungkan</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Gagal</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Menyemak…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Tidak Boleh Dipadam</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} digunakan oleh mod "{1}". Tukar mod itu kepada model lain sebelum memadamkannya.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Awan</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Luar Talian</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>perbendaharaan kata tersuai</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Konflik Pintasan</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Buka Tetapan Pintasan</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} rakaman dipilih</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versi {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Selamat datang ke HyperWhisper di Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Persediaan ringkas ini menyemak keupayaan sebenar desktop anda, kemudian membantu anda memilih mod transkripsi dan mikrofon.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Enjin setempat yang dipilih belum sedia. Anda boleh melengkapkan persediaan kemudian dalam Model dan Tetapan.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Mod yang dipilih memerlukan kunci HyperWhisper Cloud atau kunci API penyedianya. Anda boleh melengkapkan persediaan kemudian dalam Tetapan.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Rakaman mikrofon tidak tersedia. Semak privasi mikrofon desktop dan kebenaran perkhidmatan audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Ujian tidak dapat dijalankan kerana rakaman mikrofon tidak tersedia. Semak privasi mikrofon desktop dan kebenaran perkhidmatan audio.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Ujian tidak dapat dijalankan sebelum anda memilih mikrofon. Sambungkan mikrofon atau kembali untuk memilihnya.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Ment transkripsi rakaman ujian…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Ujian tidak dapat diselesaikan. Semak mod, kelayakan, model dan mikrofon yang dipilih dalam Tetapan.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Ujian mengikut laluan pemprosesan setempat atau awan biasa bagi mod terpilih serta tetapan storan sedia ada anda.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Langkau persediaan</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Persediaan tidak dapat disimpan dengan selamat.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Input audio</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Semak imbas…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Batalkan import</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Akaun Cloud</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Kelayakan penyedia Cloud</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Titik akhir serasi OpenAI tersuai</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Padam kelayakan tersimpan</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Kelayakan titik akhir disimpan dalam Secret Service atau storan pemilik sahaja dan tidak dieksport.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Nama titik akhir</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Masukkan kelayakan penyedia baharu</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Gunakan CPU jika pemuatan model GPU gagal</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Gunakan CPU jika masa jalan GPU Whisper yang dipilih tidak dapat dimulakan</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Saya telah menyemak pratonton ini dan mengesahkan perubahan ini</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Backend LLM setempat</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Backend Whisper setempat</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Editor mod</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Perbendaharaan kata mod (dipisahkan koma atau baris)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Nama model</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Kunci API baharu (pilihan untuk titik akhir setempat)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Buka log peribadi</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Port pilihan</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Pratonton import terpilih</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Kunci API penyedia menggunakan Secret Service jika tersedia, jika tidak fail peribadi untuk pemilik sahaja. Nilai sedia ada tidak dipaparkan; eksport sandaran ialah teks biasa dan memerlukan pilihan nyata. Kunci Akaun HyperWhisper mesti disahkan pada halaman akaun Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Nama model</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Jenis</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper tidak dapat membaca papan kekunci anda, jadi pintasan global dan tampal tidak akan berfungsi. Jalankan sudo usermod -aG hyperwhisper-input $USER dalam terminal, kemudian log keluar dan masuk semula.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Anda berada dalam kumpulan hyperwhisper-input, tetapi sesi log masuk ini bermula sebelum anda menyertainya. Log keluar dan masuk semula supaya pintasan global dan tampal boleh mencapai papan kekunci anda.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper sudah berada dalam kumpulan hyperwhisper-input, tetapi peranti papan kekunci anda masih tidak boleh dibaca, jadi peraturan udev mungkin belum digunakan. Pasang semula pakej HyperWhisper, atau jalankan sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput dalam terminal, kemudian mulakan semula HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mengukur penyedia awan untuk perbandingan kelajuan awam. Audio, teks dan kunci tidak dihantar.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Menghantar laporan ranap sahaja. Transkripsi anda tidak dihantar.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Meningkatkan mikrofon perlahan kepada 90% semasa merakam, kemudian memulihkannya.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Memastikan mikrofon terbuka antara rakaman untuk mengurangkan kelewatan permulaan.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Folder baharu hanya mempengaruhi rakaman baharu.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Menukar rakaman kepada fail lebih kecil selepas transkripsi.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Simpan tetapan, mod dan perbendaharaan kata dalam fail untuk dipulihkan kemudian.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Kunci akaun anda menyimpan kredit Cloud anda. Masukkannya untuk bermula.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Kredit anda semakin sedikit. Tambah lagi untuk terus menggunakan Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kredit anda habis. Tambah lagi untuk terus menggunakan Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Letakkan dalam blok mcpServers klien MCP anda. Tiada rahsia dalam konfigurasi klien.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Kelajuan / Ketepatan</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Titik akhir tersuai</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Kelajuan</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / Luar talian</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Saya faham sandaran ini mengandungi kunci API dalam teks biasa</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Kelayakan penyedia</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Rakam dan transkripsikan</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Segar semula peranti</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Gantikan semua mod (nyahpilih untuk gabungkan mod terpilih sahaja)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Simpan dengan selamat</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Henti dan transkripsikan</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkripsikan fail audio sedia ada</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Platform Linux disambungkan · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Dulang sistem tidak tersedia; tetingkap sandaran aktif ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Amaran integrasi Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Dulang sistem terputus; tetingkap utama dipulihkan</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Integrasi desktop Linux tidak dapat dimulakan.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Rakaman aktif tidak dapat dibatalkan dengan sempurna.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Pilih sandaran HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Sandaran universal HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Arkib ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Audio yang disokong</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Halaman persediaan itu tidak tersedia dalam binaan ini.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Folder log peribadi tidak dapat dibuka.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Tetapan Local API tidak dapat digunakan.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Tetapan desktop tidak dapat digunakan.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Penyelenggaraan storan tidak dapat diselesaikan.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Tiada pembersihan yang didayakan telah dijalankan.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Pembersihan terakhir: {0:g}; {1} dan {2} dialih keluar.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripsi</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripsi</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} fail audio</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} fail audio</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Pembersihan storan gagal; audio luaran tidak disentuh.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Folder rakaman XDG tetap tidak dapat dibuka.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Halang transkripsi daripada muncul dalam sejarah papan keratan</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Tampal apabila medan berfokus tidak dapat diperiksa</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: jika kebolehcapaian tidak dapat melihat medan berfokus, tampal ke tetingkap yang berfokus apabila transkripsi tamat. Teks mungkin masuk ke sembang yang salah, terminal atau medan kata laluan.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Petunjuk dihantar; penguatkuasaan bergantung pada desktop.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Backend papan keratan ini tidak dapat menghantar petunjuk.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Petunjuk dimatikan.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Konteks aplikasi: {0} Rakan GNOME pilihan yang dipakejkan meningkatkan pengesanan tajuk; AT-SPI kekal sebagai sandaran setempat.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Konteks aplikasi: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Pengubah suai pintasan mesti menggunakan Control, Alt, Shift atau Meta dan dipisahkan dengan koma.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Pintasan yang hanya mengandungi pengubah suai memerlukan sekurang-kurangnya dua pengubah suai.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Halaman HyperWhisper yang diminta tidak dapat dibuka.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Local API tidak dapat dimulakan.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Pemilih fail desktop tidak dapat dibuka.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Pautan akaun tidak dikenali.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Halaman akaun tidak dapat dibuka dalam pelayar.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Pengendali tindakan dulang sistem tidak tersedia.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Tindakan dulang sistem tidak dapat diselesaikan.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Tindakan dulang sistem lain sedang berjalan.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Tindakan dulang sistem dibatalkan.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Tindakan dulang sistem tidak dikenali.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Tindakan dulang sistem itu tidak tersedia semasa operasi transkripsi semasa.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon tidak tersedia</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Rakaman gagal</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkripsi gagal</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Ucapan tidak dikesan · {0} kredit</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Ucapan tidak dikesan</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Penyedia pertuturan tidak tersedia</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Kebenaran diperlukan</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Penyalinan gagal</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Sesuatu tidak kena</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Mod ditukar</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Disalin — medan selamat dilindungi</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Mod ditambah: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Mod dialih keluar: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Mod diganti: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Keadaan: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Perkataan ditambah: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Perkataan diganti: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Perkataan dilangkau: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Mulakan semula HyperWhisper untuk menggunakan folder ini bagi rakaman baharu.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Tekan {0} untuk merakam</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Bertukar antara cerah dan gelap mengikut tema desktop anda.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Belum ada mod</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Cipta mod untuk memilih penyedia, bahasa dan pascapemprosesan.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Didayakan</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Dikunci</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Kunci tidak sah</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Titik akhir serasi OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL asas</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL asas pelayan setempat anda</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Pengecam model yang diperlukan oleh titik akhir anda</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>Kunci API (Pilihan)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Biarkan kosong untuk mengekalkan kunci tersimpan</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Edit Titik Akhir</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Uji Sambungan</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Pengesahan</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Nama diperlukan.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>URL titik akhir diperlukan.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Nama model diperlukan.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Titik akhir tidak dapat disimpan. Semak sama ada fail tetapan dan stor kelayakan boleh ditulis.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Titik akhir tidak dapat disimpan dan kunci APInya mungkin masih berada dalam stor kelayakan. Semak sama ada fail tetapan dan stor itu boleh ditulis.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Perubahan anda tidak disimpan, tetapi kunci API tersimpan mungkin telah diganti atau hilang. Semak sama ada fail tetapan dan stor kelayakan boleh ditulis, kemudian masukkan kunci API dan simpan semula.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Tambah Titik Akhir</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Edit titik akhir</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duakan titik akhir</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Padam titik akhir</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Padam Titik Akhir</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Padam “{0}”? Tindakan ini tidak boleh dibuat asal.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Titik akhir tidak dapat dipadam. Semak sama ada fail tetapan dan stor kelayakan boleh ditulis.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Titik akhir dipadam, tetapi kunci APInya tidak dapat dibuang dan mungkin masih dalam stor kelayakan.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Tapis</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Jenis</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Model suara</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Model bahasa</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Lokasi</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Ciri</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Menyokong perbendaharaan kata tersuai</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Tersedia di HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Kosongkan penapis</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Tunjukkan semua</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Mana-mana bahasa</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Di HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Tunjukkan dalam Fail</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API setempat sahaja untuk klien dan skrip MCP. Dimatikan secara lalai. Apabila dihidupkan, ia mengikat 127.0.0.1 dan menulis port serta token pembawa ke ~/.local/share/hyperwhisper/local-api.json, yang hanya boleh dibaca oleh anda.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} saat</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} menyokong audio sehingga {1} minit.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Mengambil model...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Model tidak dapat diambil. Pastikan {0} sedang berjalan.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Tiada model ditemui. Masukkan namanya sendiri.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Segar semula model</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Ralat tidak diketahui</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Titik akhir tidak membalas dalam format serasi OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Titik akhir tidak membalas tepat pada masanya.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Terakhir diuji {0}</value>
+  </data>
 </root>

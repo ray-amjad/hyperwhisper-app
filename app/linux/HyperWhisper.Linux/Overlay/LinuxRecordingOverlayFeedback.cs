@@ -5,6 +5,12 @@ internal interface ILinuxRecordingOverlayFeedback : IDisposable
     void RecordingStarted(LinuxOverlayModeLabel mode);
     void AudioLevelChanged(float level);
     void Transcribing();
+    /// <summary>The words are there and the mode's clean-up runs.</summary>
+    void CleaningUp();
+    /// <summary>The recording could not be read: the bar stays with Retry and Close.</summary>
+    void RetryOffered();
+    /// <summary>The bar's Copy worked.</summary>
+    void CopyConfirmed();
     void Completed(LinuxRecordingOverlayCompletion completion);
     void CancelConfirmationRequested();
     void CancelConfirmationDismissed();
@@ -17,6 +23,9 @@ internal interface ILinuxRecordingOverlayFeedback : IDisposable
     void MicSilenceChanged(LinuxOverlayMicrophoneLabel? microphone);
 }
 
+/// <summary>The buttons of a bar that stays after a dictation. Close also hides the bar.</summary>
+internal sealed record LinuxRecordingOverlayActions(Action Copy, Action Retry, Action Close);
+
 /// <summary>Creates and owns the Avalonia surface lazily on the UI dispatcher.</summary>
 internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlayFeedback
 {
@@ -26,6 +35,7 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
     private readonly Action? _stop;
     private readonly Action? _confirmCancel;
     private readonly Action? _dismissCancel;
+    private readonly LinuxRecordingOverlayActions? _stayActions;
     private LinuxRecordingOverlayController? _controller;
     private bool _disposed;
 
@@ -35,7 +45,8 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         Func<string, string> text,
         Action? stop = null,
         Action? confirmCancel = null,
-        Action? dismissCancel = null)
+        Action? dismissCancel = null,
+        LinuxRecordingOverlayActions? stayActions = null)
     {
         _dispatcher = dispatcher;
         _isEnabled = isEnabled ?? (() => true);
@@ -43,11 +54,15 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         _stop = stop;
         _confirmCancel = confirmCancel;
         _dismissCancel = dismissCancel;
+        _stayActions = stayActions;
     }
 
     public void RecordingStarted(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowRecording(mode));
     public void AudioLevelChanged(float level) => Post(controller => controller.UpdateAudioLevel(level));
     public void Transcribing() => Post(controller => controller.ShowTranscribing());
+    public void CleaningUp() => Post(controller => controller.ShowCleaningUp());
+    public void RetryOffered() => Post(controller => controller.ShowRetry());
+    public void CopyConfirmed() => Post(controller => controller.ConfirmCopied());
     public void Completed(LinuxRecordingOverlayCompletion completion) =>
         Post(controller => controller.ShowCompletion(completion));
     public void CancelConfirmationRequested() => Post(controller => controller.ShowCancelConfirmation());
@@ -81,6 +96,9 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         catch { released.TrySetResult(false); }
         return new(released.Task);
     }
+    /// <summary>UI thread only.</summary>
+    internal void PickMode(IReadOnlyList<HyperWhisper.Data.Entities.Mode> modes, string header,
+        Action<HyperWhisper.Data.Entities.Mode> picked) => (_controller?.Surface as LinuxRecordingOverlayWindow)?.PickMode(modes, header, picked);
     internal LinuxRecordingOverlaySnapshot? Snapshot => _controller?.ViewModel.Snapshot;
 
     private void Post(Action<LinuxRecordingOverlayController> action)
@@ -94,7 +112,7 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
                 {
                     if (_disposed) return;
                     _controller ??= LinuxRecordingOverlayFactory.Create(
-                        _text, _stop, _confirmCancel, _dismissCancel);
+                        _text, _stop, _confirmCancel, _dismissCancel, _stayActions);
                     action(_controller);
                 }
                 catch { /* Overlay creation/rendering cannot block speech. */ }

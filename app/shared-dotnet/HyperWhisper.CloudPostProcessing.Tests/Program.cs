@@ -516,7 +516,7 @@ static async Task TestHttpFailureRedaction()
         "{\"error\":\"credential secret-that-must-never-escape rejected\"}")));
     using var service = Service(handler, ApiKey(CloudPostProcessingProvider.OpenAi, secret));
     var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi));
-    Assert(result.Failure?.Code == CloudPostProcessingFailureCode.RequestFailed, "HTTP failure code mismatch");
+    Assert(result.Failure?.Code == CloudPostProcessingFailureCode.Unauthorized, "HTTP failure code mismatch");
     Assert(!JsonSerializer.Serialize(result).Contains(secret, StringComparison.Ordinal), "failure leaked credential");
 }
 

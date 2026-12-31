@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Kapat</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} API anahtarınızı reddetti — ham metniniz korundu.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0} ile bağlantı kurulamadı — ham metniniz korundu.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} yüklü değil — ham metniniz korundu.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} kullanılamıyor — ham metniniz korundu.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Yerel yapay zeka işlemi tamamlayamadı — ham metniniz korundu.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Devam Et</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Ctrl, Alt, Shift veya Win gibi tek değiştirici tuştan oluşan kısayollar desteklenmez. Değiştiricilerle birlikte bir tuş ya da Ctrl+Win gibi çok değiştiricili bir kısayol kullanın.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Değiştirici tuşu olmayan bir kısayol, bir işlev tuşu veya Esc olmalıdır. Başka herhangi bir tuş, siz yazarken tetiklenir.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Bu kısayol zaten {0} için kullanılıyor ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Doğruluk</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Dosya Transkribe Et</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Hazır</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Model Kütüphanesi</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Özel</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Ad</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Bağlandı</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Başarısız</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Test ediliyor…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Silinemiyor</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0}, "{1}" modu tarafından kullanılıyor. Silmeden önce bu modu başka bir modele geçirin.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Bulut</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Çevrimdışı</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>özel kelime hazinesi</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Kısayol Çakışması</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Kısayol Ayarlarını Aç</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} kayıt seçildi</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Sürüm {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Linux'ta HyperWhisper'a hoş geldiniz</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Bu kısa kurulum masaüstünüzün gerçek özelliklerini denetler, ardından bir transkripsiyon modu ve mikrofon seçmenize yardımcı olur.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Seçilen yerel motor hazır değil. Kurulumu daha sonra Modeller ve Ayarlar'dan tamamlayabilirsiniz.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Seçilen mod için HyperWhisper Cloud anahtarı veya sağlayıcısının API anahtarı gerekir. Kurulumu daha sonra Ayarlar'dan tamamlayabilirsiniz.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofon kaydı kullanılamıyor. Masaüstü mikrofon gizliliğini ve ses hizmeti izinlerini denetleyin.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Mikrofon kaydı kullanılamadığı için test çalıştırılamıyor. Masaüstü mikrofon gizliliğini ve ses hizmeti izinlerini denetleyin.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Mikrofon seçmeden test çalıştırılamaz. Bir mikrofon bağlayın veya geri dönüp seçin.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Test kaydı yazıya dökülüyor…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Test tamamlanamadı. Ayarlar'da seçilen modu, kimlik bilgisini, modeli ve mikrofonu inceleyin.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Test, seçilen modun normal yerel veya bulut işleme yolunu ve mevcut depolama ayarlarınızı kullanır.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Kurulumu atla</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Bitir</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Kurulum güvenli şekilde kaydedilemedi.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Ses girişi</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Göz at…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>İçe aktarmayı iptal et</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloud hesabı</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloud sağlayıcı kimlik bilgileri</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Özel OpenAI uyumlu uç nokta</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Kayıtlı kimlik bilgisini sil</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Uç nokta kimlik bilgileri Secret Service'te veya yalnızca sahibinin erişebildiği depolamada tutulur ve dışa aktarılmaz.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Uç nokta adı</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Yeni sağlayıcı kimlik bilgisi girin</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>GPU modeli yüklenemezse CPU'ya geç</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Seçilen Whisper GPU çalışma zamanı başlatılamazsa CPU'ya geç</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Bu önizlemeyi inceledim ve değişiklikleri onaylıyorum</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Yerel LLM arka ucu</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Yerel Whisper arka ucu</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Mod düzenleyici</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Mod sözlüğü (virgül veya satırla ayrılmış)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Model adı</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Yeni API key (yerel uç noktalar için isteğe bağlı)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Özel günlükleri aç</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Tercih edilen bağlantı noktası</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Seçili içe aktarmayı önizle</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Sağlayıcı API key'leri varsa Secret Service'i, yoksa yalnızca sahibinin erişebildiği özel dosyaları kullanır. Mevcut değerler gösterilmez; yedek dışa aktarımı düz metindir ve açıkça etkinleştirilmelidir. HyperWhisper Account Keys, Cloud hesabı sayfasında doğrulanmalıdır.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Model adı</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper klavyenizi okuyamıyor; bu nedenle genel kısayollar ve yapıştırma çalışmaz. Bir terminalde sudo usermod -aG hyperwhisper-input $USER komutunu çalıştırın, ardından oturumu kapatıp yeniden açın.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>hyperwhisper-input grubundasınız ancak bu oturum gruba katılmadan önce başladı. Genel kısayolların ve yapıştırmanın klavyenize erişmesi için oturumu kapatıp yeniden açın.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper hyperwhisper-input grubunda ancak klavye aygıtlarınız hâlâ okunamıyor; udev kuralı uygulanmamış olabilir. HyperWhisper paketini yeniden yükleyin veya terminalde sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput komutunu çalıştırıp HyperWhisper'ı yeniden başlatın.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Herkese açık hız karşılaştırması için bulut sağlayıcılarının süresini ölçer. Ses, metin veya anahtar göndermez.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Yalnızca çökme raporları gönderilir. Transkripsiyonlarınız asla gönderilmez.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Kayıt sırasında sessiz mikrofonu %90'a yükseltir, sonra eski düzeyine getirir.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Başlangıç gecikmesini azaltmak için kayıtlar arasında mikrofonu açık tutar.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Yeni klasör yalnızca yeni kayıtları etkiler.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Kayıtları transkripsiyondan sonra daha küçük dosyalara dönüştürür.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Ayarları, modları ve sözlüğü daha sonra geri yükleyebileceğiniz bir dosyaya kaydedin.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Hesap anahtarınız Cloud kredilerinizi tutar. Başlamak için girin.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Kredileriniz azalıyor. Cloud'u kullanmaya devam etmek için kredi ekleyin.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kredileriniz tükendi. Cloud'u kullanmaya devam etmek için kredi ekleyin.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>MCP istemcinizin mcpServers bloğuna ekleyin. İstemci yapılandırmasında sır yok.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Hız / Doğruluk</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Özel uç nokta</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Hız</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / Çevrimdışı</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Bu yedeğin düz metin API key'leri içereceğini anlıyorum</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Sağlayıcı kimlik bilgileri</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Kaydet ve yazıya dök</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Aygıtları yenile</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Tüm modları değiştir (yalnızca seçilenleri birleştirmek için işareti kaldırın)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Güvenli kaydet</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Durdur ve yazıya dök</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Mevcut bir ses dosyasını yazıya dök</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux platformu bağlandı · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Tray kullanılamıyor; pencere yedeği etkin ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux tümleştirme uyarısı · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Tray bağlantısı kesildi; ana pencere geri yüklendi</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linux masaüstü tümleştirmesi başlatılamadı.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Etkin kayıt düzgün biçimde iptal edilemedi.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>HyperWhisper yedeği seçin</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper evrensel yedeği</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP arşivi</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Desteklenen ses</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Bu derlemede bu kurulum sayfası kullanılamıyor.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Özel günlükler klasörü açılamadı.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Yerel API ayarları uygulanamadı.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Masaüstü ayarları uygulanamadı.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Depolama bakımı tamamlanamadı.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Etkin bir temizlik çalışmadı.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Son temizlik: {0:g}; {1} ve {2} kaldırıldı.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripsiyon</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripsiyon</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} ses dosyası</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} ses dosyası</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Depolama temizliği başarısız; harici sese dokunulmadı.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Sabit XDG kayıt klasörü açılamadı.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Transkripsiyonların pano geçmişinde görünmesini engelle</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Odaktaki alan denetlenemiyorsa yapıştır</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: erişilebilirlik odaktaki alanı göremiyorsa transkripsiyon bittiğinde odakta olan pencereye yapıştırılır. Metin yanlış sohbete, terminale veya parola alanına gidebilir.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>İpuçları gönderildi; uygulanması masaüstüne bağlıdır.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Bu pano arka ucu ipucunu gönderemiyor.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>İpuçları kapalı.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Uygulama bağlamı: {0} İsteğe bağlı paketli GNOME yardımcısı başlık bulmayı geliştirir; yerel yedek AT-SPI'dir.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Uygulama bağlamı: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Kısayol değiştiricileri Control, Alt, Shift veya Meta olmalı ve virgülle ayrılmalıdır.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Yalnızca değiştiricilerden oluşan kısayolda en az iki değiştirici gerekir.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>İstenen HyperWhisper sayfası açılamadı.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Yerel API başlatılamadı.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Masaüstü dosya seçicisi açılamadı.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Hesap bağlantısı tanınmadı.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Hesap sayfası tarayıcıda açılamadı.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Tray eylem işleyicisi kullanılamıyor.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Tray eylemi tamamlanamadı.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Başka bir Tray eylemi zaten çalışıyor.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Tray eylemi iptal edildi.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Tray eylemi tanınmadı.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Geçerli transkripsiyon işlemi sırasında bu Tray eylemi kullanılamaz.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon kullanılamıyor</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Kayıt başarısız</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkripsiyon başarısız</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Konuşma algılanmadı · {0} kredi</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Konuşma algılanmadı</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Konuşma sağlayıcısı kullanılamıyor</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>İzin gerekiyor</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopyalama başarısız</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Bir şeyler ters gitti</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Mod değiştirildi</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Kopyalandı — güvenli alan korundu</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Eklenen modlar: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Kaldırılan modlar: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Değiştirilen modlar: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Durum: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Eklenen kelimeler: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Değiştirilen kelimeler: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Atlanan kelimeler: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Bu klasörü yeni kayıtlar için kullanmak üzere HyperWhisper'ı yeniden başlatın.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Kaydetmek için {0} tuşuna basın</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Masaüstü temanızla açık ve koyu arasında geçiş yapar.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Henüz mod yok</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Sağlayıcı, dil ve son işleme seçmek için bir mod oluşturun.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Etkin</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Kilitli</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Anahtar geçersiz</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI uyumlu uç noktalar</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Temel URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Yerel sunucunuzun temel URL'si</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Uç noktanın beklediği model tanımlayıcısı</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API Key (İsteğe bağlı)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Kayıtlı anahtarı korumak için boş bırakın</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Uç noktayı düzenle</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Bağlantıyı test et</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Doğrulama</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Ad gerekli.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Uç nokta URL'si gerekli.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Model adı gerekli.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Uç nokta kaydedilemedi. Ayar dosyasının ve kimlik bilgisi deposunun yazılabilir olduğunu denetleyin.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Uç nokta kaydedilemedi ve API key'i kimlik bilgisi deposunda kalmış olabilir. Ayar dosyasının ve deponun yazılabilir olduğunu denetleyin.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Değişiklikleriniz kaydedilmedi ancak kayıtlı API key değiştirilmiş veya kaybolmuş olabilir. Ayar dosyasını ve kimlik bilgisi deposunu denetleyin, sonra API key'i girip yeniden kaydedin.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Uç nokta ekle</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Uç noktayı düzenle</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Uç noktayı çoğalt</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Uç noktayı sil</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Uç noktayı sil</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>“{0}” silinsin mi? Bu işlem geri alınamaz.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Uç nokta silinemedi. Ayar dosyasının ve kimlik bilgisi deposunun yazılabilir olduğunu denetleyin.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Uç nokta silindi ancak API key kaldırılamadı ve depoda kalmış olabilir.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtre</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tür</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Ses modelleri</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Dil modelleri</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Konum</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Özellikler</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Özel sözlüğü destekler</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud'da kullanılabilir</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Filtreyi temizle</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Tümünü göster</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Herhangi bir dil</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud'da</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Dosyalarda göster</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>MCP istemcileri ve betikler için yalnızca yerel HTTP API. Varsayılan olarak kapalıdır. Açıldığında 127.0.0.1'e bağlanır ve bağlantı noktası ile bearer token'ı yalnızca sizin okuyabileceğiniz ~/.local/share/hyperwhisper/local-api.json dosyasına yazar.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sn</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0}, {1} dakikaya kadar sesi destekler.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Modeller alınıyor...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Modeller alınamadı. {0} çalışıyor olmalı.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Model bulunamadı. Adı kendiniz girin.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Modelleri yenile</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Bilinmeyen hata</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Uç nokta OpenAI uyumlu biçimde yanıt vermedi.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Uç nokta zamanında yanıt vermedi.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Son test: {0}</value>
+  </data>
 </root>

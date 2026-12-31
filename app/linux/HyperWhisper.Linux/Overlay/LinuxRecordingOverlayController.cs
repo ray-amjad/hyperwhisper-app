@@ -14,6 +14,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     private static readonly TimeSpan ErrorDuration = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan CancelledDuration = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CompletionDuration = TimeSpan.FromMilliseconds(900);
+    private static readonly TimeSpan CopiedLabelDuration = TimeSpan.FromMilliseconds(1500);
     private readonly object _gate = new();
     private readonly ILinuxOverlayDispatcher _dispatcher;
     private readonly ILinuxRecordingOverlaySurface _surface;
@@ -31,6 +32,10 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     private LinuxOverlayMicrophoneLabel? _micSilence;
     // What an active recording is showing, owned here under _gate (#1245). Ticks repaint only Live.
     private RecordingFace _face;
+    private bool _cleaningUp;
+    // A face that stays until the user closes it or records again: Copy and Close, or Retry and Close.
+    // A mode toast covers it for a moment, then it comes back.
+    private LinuxRecordingOverlaySnapshot? _stays;
     private long _generation;
     private bool _disposed;
 
@@ -67,6 +72,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     }
 
     public LinuxRecordingOverlayViewModel ViewModel { get; }
+    internal ILinuxRecordingOverlaySurface Surface => _surface;
 
     public void ShowRecording(LinuxOverlayModeLabel mode)
     {
@@ -74,6 +80,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         {
             if (_disposed) return;
             CancelTransientLocked();
+            _stays = null;
             _recordingMode = mode;
             _recordingStarted = _clock();
             _micSilence = null;
@@ -144,7 +151,49 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _micSilence = null;
             // A dictation may wait on a local model cold load: "Loading model…" (macOS #3151).
             _face = RecordingFace.Transcribing;
+            _cleaningUp = false;
+            _stays = null;
             ApplyLocked(TranscribingSnapshotLocked());
+        }
+    }
+
+    /// <summary>"Enhancing…": the words are there and the mode's clean-up runs.</summary>
+    public void ShowCleaningUp()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _face != RecordingFace.Transcribing || _cleaningUp) return;
+            _cleaningUp = true;
+            ApplyLocked(TranscribingSnapshotLocked());
+        }
+    }
+
+    /// <summary>The recording could not be read. It is kept, and the bar stays with Retry and Close.</summary>
+    public void ShowRetry() => ShowStaying(LinuxRecordingOverlayState.Retry, _text("recording.retry.pending"), string.Empty);
+
+    /// <summary>"Copied!" on the Copy button for 1.5 s, as on macOS.</summary>
+    public void ConfirmCopied()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _face != RecordingFace.Staying || _stays is not { State: not LinuxRecordingOverlayState.Retry } stays) return;
+            ApplyLocked(stays with { CopyText = _text("recording.copy.copied") });
+            StartTransientLocked(CopiedLabelDuration, () => ApplyLocked(stays));
+        }
+    }
+
+    private void ShowStaying(LinuxRecordingOverlayState state, string status, string copyText)
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            CancelTransientLocked();
+            _recordingStarted = null;
+            _micSilence = null;
+            _audioLevel = 0;
+            _face = RecordingFace.Staying;
+            _stays = new(state, true, status, string.Empty, ViewModel.DurationText, CopyText: copyText);
+            ApplyLocked(_stays);
         }
     }
 
@@ -167,7 +216,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     private LinuxRecordingOverlaySnapshot TranscribingSnapshotLocked()
     {
         var key = LinuxTranscribingStatus.LocalizationKey(
-            _face == RecordingFace.Transcribing && _modelLoads.IsLoading);
+            _face == RecordingFace.Transcribing && _modelLoads.IsLoading, _cleaningUp);
         return new(LinuxRecordingOverlayState.Transcribing, true, _text(key), string.Empty, ViewModel.DurationText);
     }
 
@@ -192,6 +241,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _recordingStarted = null;
             _micSilence = null;
             _face = RecordingFace.None;
+            _stays = null;
             ApplyLocked(new(LinuxRecordingOverlayState.Error, true, message, string.Empty, ViewModel.DurationText));
             StartTransientLocked(ErrorDuration, HideLocked);
         }
@@ -227,6 +277,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _recordingStarted = null;
             _micSilence = null;
             _face = RecordingFace.None;
+            _stays = null;
             ApplyLocked(new(LinuxRecordingOverlayState.Cancelled, true,
                 _text(fileTranscription ? "status.fileTranscriptionCancelled" : "status.recordingCancelled"),
                 string.Empty, ViewModel.DurationText));
@@ -265,20 +316,19 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             Hide();
             return;
         }
-        var state = completion switch
+        // The text is on the clipboard and nowhere else. The bar says so on its Copy button, then
+        // stays with Copy and Close (macOS transcriptionPasteFailed).
+        if (completion is LinuxRecordingOverlayCompletion.Copied or LinuxRecordingOverlayCompletion.SecureField)
         {
-            LinuxRecordingOverlayCompletion.Pasted => LinuxRecordingOverlayState.Pasted,
-            LinuxRecordingOverlayCompletion.Copied => LinuxRecordingOverlayState.Copied,
-            LinuxRecordingOverlayCompletion.CopyFailed => LinuxRecordingOverlayState.Error,
-            _ => LinuxRecordingOverlayState.SecureField,
-        };
-        var text = completion switch
-        {
-            LinuxRecordingOverlayCompletion.Pasted => _text("recording.success.pasted"),
-            LinuxRecordingOverlayCompletion.Copied => _text("recording.copy.copied"),
-            LinuxRecordingOverlayCompletion.CopyFailed => _text("linux.overlay.error.copy"),
-            _ => _text("linux.overlay.secure_field"),
-        };
+            var secure = completion == LinuxRecordingOverlayCompletion.SecureField;
+            ShowStaying(secure ? LinuxRecordingOverlayState.SecureField : LinuxRecordingOverlayState.Copied,
+                _text(secure ? "linux.overlay.secure_field" : "recording.copy.copied"), _text("common.copy"));
+            ConfirmCopied();
+            return;
+        }
+        var (state, text) = completion == LinuxRecordingOverlayCompletion.Pasted
+            ? (LinuxRecordingOverlayState.Pasted, _text("recording.success.pasted"))
+            : (LinuxRecordingOverlayState.Error, _text("linux.overlay.error.copy"));
         // A failed delivery stays up as long as any other error, so it is not missed (#1703).
         var duration = completion == LinuxRecordingOverlayCompletion.CopyFailed ? ErrorDuration : CompletionDuration;
         lock (_gate)
@@ -288,6 +338,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _recordingStarted = null;
             _micSilence = null;
             _face = RecordingFace.None;
+            _stays = null;
             _audioLevel = 0;
             ApplyLocked(new(state, true, text, string.Empty, ViewModel.DurationText));
             StartTransientLocked(duration, HideLocked);
@@ -325,6 +376,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         _recordingStarted = null;
         _micSilence = null;
         _face = RecordingFace.None;
+        _stays = null;
         ApplyLocked(LinuxRecordingOverlayViewModel.HiddenSnapshot);
     }
 
@@ -333,7 +385,12 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     {
         if (_recordingStarted is null)
         {
-            HideLocked();
+            if (_stays is { } stays)
+            {
+                _face = RecordingFace.Staying;
+                ApplyLocked(stays);
+            }
+            else HideLocked();
             return;
         }
         if (_face != RecordingFace.ModeToast) return;
@@ -438,5 +495,5 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     }
 
     // Transcribing is the batch "Transcribing…"/"Loading model…" face: the only one a model load repaints.
-    private enum RecordingFace { None, Live, CancelConfirmation, ModeToast, Transcribing }
+    private enum RecordingFace { None, Live, CancelConfirmation, ModeToast, Transcribing, Staying }
 }

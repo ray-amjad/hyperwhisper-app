@@ -8,6 +8,7 @@ public enum LinuxRecordingOverlayState
     Pasted,
     Copied,
     SecureField,
+    Retry,
     CancelConfirmation,
     Error,
     ModeChanged,
@@ -81,7 +82,8 @@ public sealed record LinuxRecordingOverlaySnapshot(
     string ModeText,
     string DurationText,
     double AudioLevel = 0,
-    bool MicSilent = false);
+    bool MicSilent = false,
+    string CopyText = "");
 
 internal interface ILinuxRecordingOverlaySurface : IDisposable
 {
@@ -109,16 +111,17 @@ internal sealed class SystemLinuxOverlayDelay : ILinuxOverlayDelay
 
 /// <summary>
 /// What the batch transcribing face says (macOS RecordingDialogLoadingStatus, #3151): "Loading
-/// model…" while a local model cold load is in flight, then "Transcribing…". On macOS retrying and
-/// post-processing outrank a load; the Linux overlay has no face for either (it reads
-/// "Transcribing…" through both), so the rule here is structural: the controller only ever rewrites
-/// its batch transcribing face, never a status of another kind.
+/// model…" while a local model cold load is in flight, then "Transcribing…", then "Enhancing…" while
+/// the mode's clean-up runs, which outranks a load as on macOS. The controller only ever rewrites its
+/// batch transcribing face, never a status of another kind.
 /// </summary>
 internal static class LinuxTranscribingStatus
 {
     internal const string TranscribingKey = "recording.state.transcribing";
     internal const string LoadingModelKey = "recording.state.loadingModel";
 
-    internal static string LocalizationKey(bool isModelLoading) =>
-        isModelLoading ? LoadingModelKey : TranscribingKey;
+    internal const string CleaningUpKey = "recording.state.enhancing";
+
+    internal static string LocalizationKey(bool isModelLoading, bool isCleaningUp = false) =>
+        isCleaningUp ? CleaningUpKey : isModelLoading ? LoadingModelKey : TranscribingKey;
 }

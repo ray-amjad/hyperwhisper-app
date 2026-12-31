@@ -74,6 +74,8 @@
   <ItemGroup>
     <AvaloniaResource Include="../../windows/HyperWhisper/Assets/Providers/*.png"
                       Link="Assets/Providers/%(Filename)%(Extension)" />
+    <!-- The app icon the package installs. The tray draws its red recording icon from it. -->
+    <AvaloniaResource Include="../../../icon-200px-round.png" Link="Assets/app-icon.png" />
   </ItemGroup>
 
   <ItemGroup>

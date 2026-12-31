@@ -402,6 +402,11 @@ static class RecordingStatusAfterStopTests
         Action? onCaptureStarted = null, PortableTranscriptionResult? transcription = null) =>
         RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted, transcription: transcription);
 
+    internal static Task RunWithStoreAsync(ITextInjectionService textInjection, Func<string, CancellationToken, Task<bool>> readable,
+        Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay, ApplicationDb, TranscriptionWorkflow, Task> body) =>
+        RunCoreAsync(textInjection, (shell, session, overlay, database, workflow, _) => body(shell, session, overlay, database, workflow),
+            readable: readable);
+
     internal static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
         ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null,
         IApplicationContextProvider? contextProvider = null, LinuxLifecycleDiagnostics? diagnostics = null,
@@ -435,7 +440,7 @@ static class RecordingStatusAfterStopTests
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
         Action? onCaptureStarted = null, IApplicationContextProvider? contextProvider = null,
         LinuxLifecycleDiagnostics? diagnostics = null, TaskCompletionSource? transcribing = null, StatusTestOverlay? overlay = null,
-        PortableTranscriptionResult? transcription = null)
+        PortableTranscriptionResult? transcription = null, Func<string, CancellationToken, Task<bool>>? readable = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-958-status-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -454,7 +459,8 @@ static class RecordingStatusAfterStopTests
             using var recorder = new StatusTestRecorder(root, onCaptureStarted);
             using var devices = new StatusTestDevices();
             using var workflow = new TranscriptionWorkflow(
-                recorder, devices, new StatusTestTranscriber(transcription, transcribing), history, textInjection: textInjection);
+                recorder, devices, new StatusTestTranscriber(transcription, transcribing), history, textInjection: textInjection)
+            { RecordingReadable = readable };
             var settings = new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json"));
             using var shell = new ApplicationShellViewModel(database, settings, workflow, paths: paths);
             await shell.InitializeAsync();
@@ -549,6 +555,12 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     public void AudioLevelChanged(float level) { }
     public Action? TranscribingHook { get; set; }
     public void Transcribing() => TranscribingHook?.Invoke();
+    public int CleanUps { get; private set; }
+    public int RetryOffers { get; private set; }
+    public int CopyConfirmations { get; private set; }
+    public void CleaningUp() => CleanUps++;
+    public void RetryOffered() => RetryOffers++;
+    public void CopyConfirmed() => CopyConfirmations++;
     void ILinuxRecordingOverlayFeedback.Completed(LinuxRecordingOverlayCompletion completion) => Completion = completion;
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }

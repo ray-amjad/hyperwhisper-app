@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Zavrieť</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} odmietol váš kľúč API — váš pôvodný prepis sa zachoval.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Nedá sa pripojiť k {0} — váš pôvodný prepis sa zachoval.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} nie je nainštalovaný — váš pôvodný prepis sa zachoval.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} nie je k dispozícii — váš pôvodný prepis sa zachoval.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Lokálna AI nedokázala dokončiť spracovanie — váš pôvodný prepis sa zachoval.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Späť</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Pokračovať</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Skratky s jediným modifikátorom, ako sú Ctrl, Alt, Shift alebo Win, nie sú podporované. Použite kláves s modifikátormi alebo skratku s viacerými modifikátormi, napríklad Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Skratka bez modifikátora musí byť funkčný kláves alebo Esc. Akýkoľvek iný kláves by sa spúšťal počas písania.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Táto skratka sa už používa pre {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Presnosť</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Prepísať súbor</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Pripravené</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Knižnica modelov</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Vlastný</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Meno</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Prepojené</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Zlyhalo</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Kontrolujem…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nemožno vymazať</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} používa režim „{1}“. Pred odstránením prepnite tento režim na iný model.</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>vlastná slovná zásoba</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Konflikt skratiek</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Otvoriť nastavenia skratiek</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} nahrávok vybraných</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Verzia {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Vitajte v HyperWhisper pre Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Toto krátke nastavenie overí skutočné možnosti pracovnej plochy a pomôže vám vybrať režim prepisu a mikrofón.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Vybraný lokálny nástroj nie je pripravený. Nastavenie môžete dokončiť neskôr v sekcii Modely a Nastavenia.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Vybraný režim vyžaduje kľúč HyperWhisper Cloud alebo API kľúč poskytovateľa. Nastavenie môžete dokončiť neskôr v Nastaveniach.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Nahrávanie z mikrofónu nie je dostupné. Skontrolujte súkromie mikrofónu na pracovnej ploche a povolenia zvukovej služby.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Test nemožno spustiť, pretože nahrávanie z mikrofónu nie je dostupné. Skontrolujte súkromie mikrofónu a povolenia zvukovej služby.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Test nemožno spustiť, kým nevyberiete mikrofón. Pripojte ho alebo sa vráťte a vyberte ho.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Prepisuje sa testovacia nahrávka…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Test sa nepodarilo dokončiť. V Nastaveniach skontrolujte vybraný režim, prihlasovacie údaje, model a mikrofón.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Test používa bežný lokálny alebo cloudový postup spracovania vybraného režimu a vaše existujúce nastavenia ukladania.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Preskočiť nastavenie</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Dokončiť</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Nastavenie sa nepodarilo bezpečne uložiť.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Zvukový vstup</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Prehľadávať…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Zrušiť import</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloudový účet</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Prihlasovacie údaje cloudového poskytovateľa</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Vlastný endpoint kompatibilný s OpenAI</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Odstrániť uložené prihlasovacie údaje</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Prihlasovacie údaje endpointu sa uchovávajú v Secret Service alebo v súkromnom úložisku vlastníka a nikdy sa neexportujú.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Názov endpointu</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Zadajte nové prihlasovacie údaje poskytovateľa</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Pri zlyhaní načítania modelu GPU prejsť na CPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Ak sa vybraté prostredie Whisper GPU nespustí, prejsť na CPU</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Skontroloval som náhľad a potvrdzujem tieto zmeny</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Lokálny backend LLM</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Lokálny backend Whisper</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Editor režimov</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Slovník režimu (oddelený čiarkami alebo riadkami)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Názov modelu</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Nový API kľúč (voliteľný pre lokálne endpointy)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Otvoriť súkromné protokoly</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Uprednostňovaný port</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Náhľad vybraného importu</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API kľúče poskytovateľov sa ukladajú v Secret Service, ak je dostupná, inak do súkromných súborov vlastníka. Existujúce hodnoty sa nikdy nezobrazujú; export zálohy obsahuje otvorený text a vyžaduje výslovný súhlas. Kľúče účtu HyperWhisper treba overiť na stránke účtu Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Názov modelu</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper nemôže čítať klávesnicu, takže globálne skratky a vkladanie nebudú fungovať. V termináli spustite sudo usermod -aG hyperwhisper-input $USER a potom sa odhláste a znova prihláste.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Ste v skupine hyperwhisper-input, no táto relácia sa začala pred pridaním do skupiny. Odhláste sa a znova prihláste, aby globálne skratky a vkladanie mali prístup ku klávesnici.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper už patrí do skupiny hyperwhisper-input, no zariadenia klávesnice sa stále nedajú čítať, takže pravidlo udev sa pravdepodobne nepoužilo. Znova nainštalujte balík HyperWhisper alebo v termináli spustite sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput a potom reštartujte HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Meria rýchlosť cloudových poskytovateľov na verejné porovnanie. Zvuk, text ani kľúče sa nikdy neposielajú.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Odosiela iba hlásenia o zlyhaní. Vaše prepisy sa nikdy neposielajú.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Počas nahrávania zosilní tichý mikrofón na 90 % a potom obnoví pôvodnú úroveň.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Ponechá mikrofón zapnutý medzi nahrávkami, aby sa skrátilo oneskorenie spustenia.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Nový priečinok ovplyvní iba nové nahrávky.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Po prepise skonvertuje nahrávky na menšie súbory.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Uložte nastavenia, režimy a slovník do súboru, ktorý môžete neskôr obnoviť.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Kľúč účtu obsahuje vaše kredity Cloud. Zadajte ho a začnite.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Kredity sa míňajú. Doplňte ich, aby ste mohli ďalej používať Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kredity sa minuli. Doplňte ich, aby ste mohli ďalej používať Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Vložte do bloku mcpServers klienta MCP. Konfigurácia klienta neobsahuje tajné údaje.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Rýchlosť / presnosť</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Vlastný endpoint</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Rýchlosť</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / offline</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Rozumiem, že táto záloha bude obsahovať API kľúče v otvorenom texte</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Prihlasovacie údaje poskytovateľa</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Nahrávať a prepísať</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Obnoviť zariadenia</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Nahradiť všetky režimy (zrušením výberu zlúčite iba vybrané režimy)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Bezpečne uložiť</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Zastaviť a prepísať</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Prepísať existujúci zvukový súbor</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Platforma Linux je pripojená · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Systémová lišta nie je dostupná; používa sa náhradné okno ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Upozornenie integrácie Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Systémová lišta je odpojená; hlavné okno bolo obnovené</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Integráciu pracovnej plochy Linux sa nepodarilo spustiť.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Aktívnu nahrávku sa nepodarilo správne zrušiť.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Vybrať zálohu HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Univerzálna záloha HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Archív ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Podporovaný zvuk</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Táto stránka nastavenia nie je v tejto zostave dostupná.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Súkromný priečinok protokolov sa nepodarilo otvoriť.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Nastavenia lokálneho API sa nepodarilo použiť.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Nastavenia pracovnej plochy sa nepodarilo použiť.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Údržbu úložiska sa nepodarilo dokončiť.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Nespustilo sa žiadne povolené čistenie.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Posledné čistenie: {0:g}; odstránené: {1} a {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} prepis</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} prepisy</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} zvukový súbor</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} zvukové súbory</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Čistenie úložiska zlyhalo; externé zvukové súbory zostali nedotknuté.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Pevný priečinok nahrávok XDG sa nepodarilo otvoriť.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Zabrániť zobrazovaniu prepisov v histórii schránky</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Vložiť, keď sa aktívne pole nedá skontrolovať</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: ak funkcia prístupnosti nevidí aktívne pole, po skončení prepisu vloží text do okna, ktoré je práve aktívne. Text sa môže dostať do nesprávneho chatu, terminálu alebo poľa hesla.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Tipy boli odoslané; ich uplatnenie závisí od pracovnej plochy.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Tento backend schránky nedokáže odoslať tip.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Tipy sú vypnuté.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Kontext aplikácie: {0} Voliteľný pribalený doplnok GNOME zlepšuje zisťovanie názvov; AT-SPI zostáva lokálnou náhradou.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Kontext aplikácie: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Modifikátory skratky musia byť Control, Alt, Shift alebo Meta, oddelené čiarkami.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Skratka obsahujúca iba modifikátory potrebuje aspoň dva.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Požadovanú stránku HyperWhisper sa nepodarilo otvoriť.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Lokálne API sa nepodarilo spustiť.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Výber súborov pracovnej plochy sa nepodarilo otvoriť.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Odkaz na účet sa nepodarilo rozpoznať.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Stránku účtu sa nepodarilo otvoriť v prehliadači.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Spracovanie akcií systémovej lišty nie je dostupné.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Akciu systémovej lišty sa nepodarilo dokončiť.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Už prebieha iná akcia systémovej lišty.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Akcia systémovej lišty bola zrušená.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Akcia systémovej lišty nebola rozpoznaná.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Táto akcia systémovej lišty nie je dostupná počas aktuálnej operácie prepisu.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofón nie je dostupný</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Nahrávanie zlyhalo</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Prepis zlyhal</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Nerozpoznala sa reč · {0} kreditov</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Nerozpoznala sa reč</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Poskytovateľ rozpoznávania reči nie je dostupný</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Vyžaduje sa povolenie</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopírovanie zlyhalo</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Niečo sa pokazilo</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Režim sa zmenil</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Skopírované — zabezpečené pole je chránené</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Pridané režimy: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Odstránené režimy: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Nahradené režimy: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Stav: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Pridané slová: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Nahradené slová: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Preskočené slová: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Reštartujte HyperWhisper, aby sa tento priečinok používal pre nové nahrávky.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Stlačením {0} spustíte nahrávanie</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Prepína medzi svetlou a tmavou témou podľa témy pracovnej plochy.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Zatiaľ žiadne režimy</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Vytvorte režim a vyberte poskytovateľa, jazyk a následné spracovanie.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Zapnuté</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Zamknuté</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Neplatný kľúč</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Endpointy kompatibilné s OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Základná URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Základná URL lokálneho servera</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Identifikátor modelu, ktorý endpoint očakáva</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API kľúč (voliteľný)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Ak chcete ponechať uložený kľúč, nechajte prázdne</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Upraviť endpoint</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Testovať pripojenie</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Overenie</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Názov je povinný.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>URL endpointu je povinná.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Názov modelu je povinný.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Endpoint sa nepodarilo uložiť. Skontrolujte, či možno zapisovať do súboru nastavení a úložiska prihlasovacích údajov.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Endpoint sa nepodarilo uložiť a jeho API kľúč môže byť stále v úložisku prihlasovacích údajov. Skontrolujte, či možno zapisovať do súboru nastavení a úložiska.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Zmeny sa neuložili, ale uložený API kľúč mohol byť nahradený alebo stratený. Skontrolujte zapisovateľnosť súboru nastavení a úložiska, potom zadajte API kľúč a znova uložte.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Pridať endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Upraviť endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duplikovať endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Odstrániť endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Odstrániť endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Odstrániť „{0}“? Túto akciu nemožno vrátiť späť.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Endpoint sa nepodarilo odstrániť. Skontrolujte, či možno zapisovať do súboru nastavení a úložiska prihlasovacích údajov.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Endpoint sa odstránil, ale jeho API kľúč sa nepodarilo odstrániť a môže byť stále v úložisku prihlasovacích údajov.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Hlasové modely</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Jazykové modely</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Umiestnenie</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Cloud</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funkcie</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Podporuje vlastný slovník</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Dostupné v HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Vymazať filter</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Zobraziť všetko</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Ľubovoľný jazyk</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>V HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> slov/min</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Zobraziť v Súboroch</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API dostupné iba lokálne pre klientov MCP a skripty. Predvolene vypnuté. Po zapnutí sa naviaže na 127.0.0.1 a zapíše port a bearer token do ~/.local/share/hyperwhisper/local-api.json; súbor je čitateľný iba pre vás.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} podporuje zvuk do {1} minút.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Načítavajú sa modely...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Modely sa nepodarilo načítať. Skontrolujte, či {0} beží.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Nenašli sa žiadne modely. Zadajte názov ručne.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Obnoviť modely</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Neznáma chyba</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endpoint neodpovedal vo formáte kompatibilnom s OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endpoint neodpovedal včas.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Naposledy testované {0}</value>
+  </data>
 </root>

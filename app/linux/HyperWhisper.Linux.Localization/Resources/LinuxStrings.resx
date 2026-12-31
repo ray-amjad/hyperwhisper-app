@@ -1173,4 +1173,19 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} rejected your API key — your raw transcript was kept.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Couldn't reach {0} — your raw transcript was kept.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} isn't installed — your raw transcript was kept.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} is unavailable — your raw transcript was kept.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Local AI couldn't finish — your raw transcript was kept.</value>
+  </data>
 </root>

@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Sulje</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} hylkäsi API-avaimesi — käsittelemätön litterointi säilytettiin.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0}: yhteyttä ei saatu — käsittelemätön litterointi säilytettiin.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} ei ole asennettu — käsittelemätön litterointi säilytettiin.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} ei ole käytettävissä — käsittelemätön litterointi säilytettiin.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Paikallinen tekoäly ei saanut käsittelyä valmiiksi — käsittelemätön litterointi säilytettiin.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Takaisin</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Jatka</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Yhden muokkausnäppäimen pikanäppäimiä, kuten Ctrl, Alt, Shift tai Win, ei tueta. Käytä näppäintä muokkausnäppäinten kanssa tai usean muokkausnäppäimen yhdistelmää, kuten Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Ilman muokkausnäppäintä olevan pikanäppäimen on oltava toimintonäppäin tai Esc. Mikä tahansa muu näppäin laukeaisi kirjoittaessasi.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Tämä pikanäppäin on jo käytössä toiminnolle {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Tarkkuus</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkriboi tiedosto</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Mallikirjasto</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Mukautettu</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nimi</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Malli</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Yhdistetty</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Epäonnistui</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Testataan…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Poisto ei onnistu</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} on tilan ”{1}” käytössä. Vaihda tilalle toinen malli ennen kuin poistat sen.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Pilvi</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>mukautettu sanasto</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Pikanäppäinristiriita</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Avaa pikanäppäinasetukset</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} nauhoitusta valittu</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versio {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Tervetuloa käyttämään HyperWhisperiä Linuxissa</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Tämä lyhyt määritys tarkistaa työpöytäsi todelliset ominaisuudet ja auttaa sitten valitsemaan transkriptiotilan ja mikrofonin.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Valittu paikallinen moottori ei ole valmis. Voit viimeistellä määrityksen myöhemmin kohdissa Mallit ja Asetukset.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Valittu tila tarvitsee HyperWhisper Cloud -avaimen tai palveluntarjoajansa API-avaimen. Voit viimeistellä määrityksen myöhemmin kohdassa Asetukset.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofonin tallennus ei ole käytettävissä. Tarkista työpöydän mikrofonin tietosuoja ja äänipalvelun käyttöoikeudet.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testiä ei voi suorittaa, koska mikrofonin tallennus ei ole käytettävissä. Tarkista työpöydän mikrofonin tietosuoja ja äänipalvelun käyttöoikeudet.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testiä ei voi suorittaa ennen mikrofonin valintaa. Liitä mikrofoni tai palaa valitsemaan sellainen.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Transkriboidaan testitallennetta…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Testiä ei voitu suorittaa loppuun. Tarkista valittu tila, tunnistetieto, malli ja mikrofoni kohdassa Asetukset.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Testi käyttää valitun tilan tavallista paikallista tai pilviprosessointia ja nykyisiä tallennusasetuksiasi.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Ohita määritys</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Määritystä ei voitu tallentaa turvallisesti.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Äänitulo</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Selaa…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Peruuta tuonti</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Pilvitili</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Pilvipalvelun tunnistetiedot</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Mukautettu OpenAI-yhteensopiva päätepiste</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Poista tallennettu tunnistetieto</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Päätepisteen tunnistetiedot säilytetään Secret Servicessä tai vain omistajan käytettävissä olevassa tallennustilassa, eikä niitä koskaan viedä.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Päätepisteen nimi</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Anna uusi palveluntarjoajan tunnistetieto</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Siirry CPU-käsittelyyn, jos GPU-mallin lataus epäonnistuu</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Siirry CPU-käsittelyyn, jos valitun Whisper-GPU-ajoympäristön käynnistys epäonnistuu</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Olen tarkistanut esikatselun ja vahvistan nämä muutokset</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Paikallinen LLM-taustajärjestelmä</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Paikallinen Whisper-taustajärjestelmä</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Tilan muokkain</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Tilan sanasto (pilkuilla tai riveittäin eroteltuna)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Mallin nimi</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Uusi API-avain (valinnainen paikallisille päätepisteille)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Avaa yksityiset lokit</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Ensisijainen portti</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Esikatsele valittua tuontia</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Palveluntarjoajien API-avaimet tallennetaan Secret Serviceen, jos se on käytettävissä, muussa tapauksessa vain omistajan käytettävissä oleviin yksityisiin tiedostoihin. Nykyisiä arvoja ei näytetä koskaan; varmuuskopion vienti on selväkielinen ja vaatii nimenomaisen suostumuksen. HyperWhisper-tiliavaimet on vahvistettava Cloud-tilisivulla.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Mallin nimi</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tyyppi</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper ei voi lukea näppäimistöäsi, joten yleiset pikanäppäimet ja liittäminen eivät toimi. Suorita sudo usermod -aG hyperwhisper-input $USER päätteessä ja kirjaudu sitten ulos ja takaisin sisään.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Kuulut hyperwhisper-input-ryhmään, mutta tämä istunto käynnistyi ennen ryhmään liittymistäsi. Kirjaudu ulos ja takaisin sisään, jotta yleiset pikanäppäimet ja liittäminen toimivat.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper kuuluu jo hyperwhisper-input-ryhmään, mutta näppäimistölaitteita ei voi lukea, joten udev-sääntöä ei luultavasti ole otettu käyttöön. Asenna HyperWhisper-paketti uudelleen tai suorita sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput päätteessä ja käynnistä HyperWhisper uudelleen.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mittaa pilvipalveluntarjoajien nopeuden julkista vertailua varten. Ääntä, tekstiä tai avaimia ei koskaan lähetetä.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Lähettää vain kaatumisraportteja. Transkriptioitasi ei koskaan lähetetä.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Vahvistaa hiljaisen mikrofonin äänenvoimakkuuden 90 prosenttiin tallennuksen ajaksi ja palauttaa sen sitten.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Pitää mikrofonin avoinna tallenteiden välillä käynnistysviiveen lyhentämiseksi.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Uusi kansio vaikuttaa vain uusiin tallenteisiin.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Muuntaa tallenteet pienemmiksi tiedostoiksi transkription jälkeen.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Tallenna asetukset, tilat ja sanasto tiedostoon, jonka voit palauttaa myöhemmin.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Tilisi avaimella saat Cloud-krediittejä. Aloita syöttämällä se.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Krediittisi ovat vähissä. Lisää niitä, jotta voit jatkaa Cloudin käyttöä.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Krediittisi ovat loppuneet. Lisää niitä, jotta voit jatkaa Cloudin käyttöä.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Lisää MCP-asiakasohjelman mcpServers-lohkoon. Asiakasasetuksiin ei tule salaisuuksia.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Nopeus / tarkkuus</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Mukautettu päätepiste</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Nopeus</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Pilvi / offline</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Ymmärrän, että tämä varmuuskopio sisältää API-avaimet selväkielisinä</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Palveluntarjoajan tunnistetiedot</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Tallenna ja transkriboi</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Päivitä laitteet</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Korvaa kaikki tilat (poista valinta, jos haluat yhdistää vain valitut tilat)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Tallenna turvallisesti</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Lopeta ja transkriboi</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkriboi olemassa oleva äänitiedosto</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux-alusta yhdistetty · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Ilmaisin ei käytettävissä; ikkuna käytössä vararatkaisuna ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux-integraation varoitus · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Ilmaisin yhteys katkesi; pääikkuna palautettu</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linux-työpöytäintegraatiota ei voitu käynnistää.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Aktiivista tallennusta ei voitu peruuttaa siististi.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Valitse HyperWhisper-varmuuskopio</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisperin yleisvarmuuskopio</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP-arkisto</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Tuettu ääni</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Tämä määrityssivu ei ole käytettävissä tässä versiossa.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Yksityisten lokien kansiota ei voitu avata.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Paikallisen API:n asetuksia ei voitu ottaa käyttöön.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Työpöytäasetuksia ei voitu ottaa käyttöön.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Tallennustilan ylläpitoa ei voitu suorittaa.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Yhtään käytössä olevaa siivousta ei ole suoritettu.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Viimeisin siivous: {0:g}; poistettu {1} ja {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkriptio</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkriptiota</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} äänitiedosto</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} äänitiedostoa</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Tallennustilan siivous epäonnistui; ulkoiseen ääneen ei koskettu.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Kiinteää XDG-tallennuskansiota ei voitu avata.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Estä transkriptioiden näkyminen leikepöydän historiassa</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Liitä, vaikka aktiivista kenttää ei voi tarkistaa</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: jos esteettömyystoiminto ei näe aktiivista kenttää, teksti liitetään siihen ikkunaan, joka on aktiivinen transkription päättyessä. Teksti voi päätyä väärään keskusteluun, päätteeseen tai salasanakenttään.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Vihjeet lähetetty; toiminta riippuu työpöydästä.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Tämä leikepöydän taustajärjestelmä ei voi lähettää vihjettä.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Vihjeet eivät ole käytössä.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Sovelluksen konteksti: {0} Valinnainen GNOME-apuohjelma parantaa otsikoiden tunnistusta; AT-SPI on edelleen paikallinen vararatkaisu.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Sovelluksen konteksti: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Pikanäppäimen muokkainten on oltava Control, Alt, Shift tai Meta pilkuilla eroteltuina.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Pelkkä muunnosnäppäin ei riitä pikanäppäimeksi; tarvitaan vähintään kaksi muunnosnäppäintä.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Pyydettyä HyperWhisper-sivua ei voitu avata.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Paikallista API:a ei voitu käynnistää.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Työpöydän tiedostovalitsinta ei voitu avata.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Tililinkkiä ei tunnistettu.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Tilisivua ei voitu avata selaimessa.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Ilmaisintoiminnon käsittelijä ei ole käytettävissä.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Ilmaisintoimintoa ei voitu suorittaa.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Toinen ilmaisin-toiminto on jo käynnissä.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Ilmaisintoiminto peruutettiin.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Ilmaisintoimintoa ei tunnistettu.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Tämä ilmaisin-toiminto ei ole käytettävissä nykyisen transkription aikana.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofoni ei käytettävissä</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Tallennus epäonnistui</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkriptio epäonnistui</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Puhetta ei havaittu · {0} krediittiä</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Puhetta ei havaittu</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Puhepalvelu ei käytettävissä</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Käyttöoikeus vaaditaan</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopiointi epäonnistui</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Jokin meni pieleen</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Tila vaihdettu</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Kopioitu — suojattu kenttä suojattu</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Tilat lisätty: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Tilat poistettu: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Tilat korvattu: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Tila: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Sanat lisätty: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Sanat korvattu: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Sanat ohitettu: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Käynnistä HyperWhisper uudelleen, jotta kansio otetaan käyttöön uusille tallenteille.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Aloita tallennus painamalla {0}</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Vaihtaa vaalean ja tumman tilan työpöydän teeman mukaan.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Ei vielä tiloja</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Luo tila, jossa valitset palveluntarjoajan, kielen ja jälkikäsittelyn.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Käytössä</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Lukittu</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Avain ei kelpaa</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-yhteensopivat päätepisteet</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Perus-URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Paikallisen palvelimesi perus-URL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Päätepisteen odottama mallin tunniste</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-avain (valinnainen)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Jätä tyhjäksi, jos haluat säilyttää tallennetun avaimen</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Muokkaa päätepistettä</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Testaa yhteys</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Vahvistus</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Nimi vaaditaan.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Päätepisteen URL vaaditaan.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Mallin nimi vaaditaan.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Päätepistettä ei voitu tallentaa. Tarkista, että asetustiedostoon ja tunnistetietovarastoon voi kirjoittaa.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Päätepistettä ei voitu tallentaa, ja sen API-avain voi yhä olla tunnistetietovarastossa. Tarkista, että asetustiedostoon ja tunnistetietovarastoon voi kirjoittaa.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Muutoksia ei tallennettu, mutta tallennettu API-avain on voitu korvata tai kadottaa. Tarkista kirjoitusoikeudet ja anna API-avain uudelleen ennen tallennusta.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Lisää päätepiste</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Muokkaa päätepistettä</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Monista päätepiste</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Poista päätepiste</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Poista päätepiste</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Poistetaanko ”{0}”? Tätä ei voi kumota.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Päätepistettä ei voitu poistaa. Tarkista asetustiedoston ja tunnistetietovaraston kirjoitusoikeudet.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Päätepiste poistettiin, mutta sen API-avainta ei voitu poistaa; se saattaa olla yhä tunnistetietovarastossa.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Suodatin</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tyyppi</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Puhemallit</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Kielimallit</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Sijainti</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Ominaisuudet</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Tukee mukautettua sanastoa</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Saatavilla HyperWhisper Cloudissa</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Tyhjennä suodatin</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Näytä kaikki</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Mikä tahansa kieli</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloudissa</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Näytä tiedostoissa</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>Vain localhostissa toimiva HTTP API MCP-asiakkaille ja skripteille. Oletusarvoisesti pois käytöstä. Käytössä ollessaan se kuuntelee osoitteessa 127.0.0.1 ja kirjoittaa portin sekä bearer-tokenin tiedostoon ~/.local/share/hyperwhisper/local-api.json, johon vain sinulla on lukuoikeus.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} tukee enintään {1} minuutin äänitiedostoja.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Haetaan malleja...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Malleja ei voitu hakea. Varmista, että {0} on käynnissä.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Malleja ei löytynyt. Anna nimi itse.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Päivitä mallit</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Tuntematon virhe</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Päätepiste ei vastannut OpenAI-yhteensopivassa muodossa.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Päätepiste ei vastannut ajoissa.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Testattu viimeksi {0}</value>
+  </data>
 </root>

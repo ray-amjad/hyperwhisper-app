@@ -22,6 +22,12 @@ public enum CloudPostProcessingFailureCode
     RequestFailed,
     TimedOut,
     Cancelled,
+    /// <summary>The provider refused the key (HTTP 401 or 403).</summary>
+    Unauthorized,
+    /// <summary>No credits are left (HTTP 402).</summary>
+    QuotaExceeded,
+    /// <summary>No answer came at all: offline, or the server is down.</summary>
+    Unreachable,
 }
 
 public sealed record CustomPostProcessingEndpoint(
