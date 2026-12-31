@@ -21504,6 +21504,9 @@ internal static class Program
                     "zero ratios should restore to the work area's top left");
                 Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(0, 0, 1920, 1040), 200, 40, .25, .75)
                        == new Point(480, 780), "a bottom taskbar must preserve existing saved positions");
+                // On a second screen the same saved position is the same place on it.
+                Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(1920, 100, 1920, 1040), 200, 40, .25, .75, new Point(1920, 100))
+                       == new Point(2400, 880), "a saved position did not move to the screen in use");
             });
 
             Run("per-monitor DPI: work areas convert per monitor, and the overlay lands on screen at 150% (#1501)", () =>

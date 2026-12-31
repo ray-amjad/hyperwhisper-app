@@ -273,44 +273,32 @@ public partial class RecordingOverlayWindow : Window
         var xRatio = SettingsService.Instance.RecordingOverlayXRatio;
         var yRatio = SettingsService.Instance.RecordingOverlayYRatio;
 
-        // The primary monitor's work area in its own DIP, not
-        // SystemParameters.WorkArea, which keeps the DPI the app started at and
-        // misplaces the overlay after a live scale change (issue #1501).
-        MonitorWorkArea.Place(this, MonitorWorkArea.Primary,
-            screen => OverlayTopLeft(screen, Width, Height, xRatio, yRatio));
+        // The screen the user works on, in its own DIP, not SystemParameters.WorkArea,
+        // which keeps the DPI the app started at and misplaces the overlay after a live
+        // scale change (issue #1501).
+        var monitor = MonitorWorkArea.Active();
+        var origin = monitor is { } area ? MonitorWorkArea.Rebase(area.OriginPixels, MonitorWorkArea.Scale.Identity, area.Scale) : default;
+        MonitorWorkArea.Place(this, () => monitor,
+            screen => OverlayTopLeft(screen, Width, Height, xRatio, yRatio, origin));
     }
 
     /// <summary>
-    /// Where the overlay goes in a work area, in the work area's DIP: the saved
-    /// position when one is saved and its centre is still on screen, else bottom
-    /// centre with a 20 DIP margin. Pure, so the smoke suite can pin it.
+    /// <see cref="OverlayPlacement.TopLeft"/> for WPF types. <paramref name="screenOrigin"/>
+    /// is the top left of the whole screen, (0,0) on the primary one.
     /// </summary>
-    internal static System.Windows.Point OverlayTopLeft(Rect screen, double width, double height, double xRatio, double yRatio)
+    internal static System.Windows.Point OverlayTopLeft(
+        Rect screen, double width, double height, double xRatio, double yRatio, System.Windows.Point screenOrigin = default)
     {
-        if (xRatio >= 0 && yRatio >= 0)
-        {
-            // Saved ratios already include the taskbar offset. If the taskbar
-            // now covers the saved position, move it to the work area's edge.
-            double x = Math.Max(screen.Left, xRatio * screen.Width);
-            double y = Math.Max(screen.Top, yRatio * screen.Height);
-
-            // Validate: ensure center point is on-screen
-            double centerX = x + width / 2;
-            double centerY = y + height / 2;
-
-            if (centerX >= screen.Left && centerX <= screen.Right &&
-                centerY >= screen.Top && centerY <= screen.Bottom)
-            {
-                return new System.Windows.Point(x, y);
-            }
-        }
-
-        // Default: bottom center with a 20 DIP margin
-        return new System.Windows.Point(screen.Left + (screen.Width - width) / 2, screen.Bottom - height - 20);
+        var (x, y) = OverlayPlacement.TopLeft(
+            new ScreenArea(screen.Left, screen.Top, screen.Width, screen.Height),
+            screenOrigin.X, screenOrigin.Y, width, height, xRatio, yRatio);
+        return new System.Windows.Point(x, y);
     }
 
-    internal static (double X, double Y) OverlayRatios(Rect screen, System.Windows.Point at) =>
-        (at.X / screen.Width, at.Y / screen.Height);
+    internal static (double X, double Y) OverlayRatios(Rect screen, System.Windows.Point at, System.Windows.Point screenOrigin = default) =>
+        OverlayPlacement.Ratios(
+            new ScreenArea(screen.Left, screen.Top, screen.Width, screen.Height),
+            screenOrigin.X, screenOrigin.Y, at.X, at.Y);
 
     private void SetupSpinnerAnimation()
     {
@@ -694,14 +682,13 @@ public partial class RecordingOverlayWindow : Window
             {
                 _positionSaveTimer.Stop();
 
-                // Keep the original format: absolute pixels divided by work area size.
-                // PositionOverlay restores the same ratios in monitor DIP.
-                var primary = MonitorWorkArea.Primary();
-                if (primary is not { } wa) return;
+                // Keep the original format: pixels from the screen's top left divided by
+                // the work area size. PositionOverlay restores the same ratios in monitor DIP.
+                if (MonitorWorkArea.OfWindow(this) is not { } wa) return;
                 var at = MonitorWorkArea.Rebase(new System.Windows.Point(Left, Top),
                     MonitorWorkArea.WindowScale(this), MonitorWorkArea.Scale.Identity);
 
-                var ratios = OverlayRatios(wa.WorkAreaPixels, at);
+                var ratios = OverlayRatios(wa.WorkAreaPixels, at, wa.OriginPixels);
                 SettingsService.Instance.RecordingOverlayXRatio = ratios.X;
                 SettingsService.Instance.RecordingOverlayYRatio = ratios.Y;
             };

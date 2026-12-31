@@ -39,8 +39,11 @@ internal static class MonitorWorkArea
         private static double Sanitize(double s) => s > 0 && !double.IsInfinity(s) ? s : 1.0;
     }
 
-    /// <summary>A monitor: its work area in physical pixels, and its DPI scale.</summary>
-    internal readonly record struct MonitorArea(Rect WorkAreaPixels, Scale Scale)
+    /// <summary>
+    /// A monitor: its work area in physical pixels, its DPI scale, and the top left of the
+    /// whole monitor in physical pixels, which is (0,0) on the primary one.
+    /// </summary>
+    internal readonly record struct MonitorArea(Rect WorkAreaPixels, Scale Scale, Point OriginPixels = default)
     {
         /// <summary>The work area in this monitor's own DIP.</summary>
         internal Rect WorkAreaDip => ToDip(WorkAreaPixels, Scale);
@@ -116,6 +119,31 @@ internal static class MonitorWorkArea
     /// <summary>The primary monitor, or null if Windows would not say.</summary>
     internal static MonitorArea? Primary() =>
         FromMonitor(MonitorFromPoint(new POINT { X = 0, Y = 0 }, MONITOR_DEFAULTTOPRIMARY));
+
+    /// <summary>
+    /// The monitor the user works on: the one with the window in front, as on macOS
+    /// (NSScreen.main). With no window in front, the one with the mouse pointer.
+    /// </summary>
+    internal static MonitorArea? Active()
+    {
+        var front = GetForegroundWindow();
+        if (front != IntPtr.Zero && !IsIconic(front) && !IsDesktop(front)
+            && FromMonitor(MonitorFromWindow(front, MONITOR_DEFAULTTONEAREST)) is { } inUse)
+        {
+            return inUse;
+        }
+
+        return GetCursorPos(out var pointer) && FromMonitor(MonitorFromPoint(pointer, MONITOR_DEFAULTTONEAREST)) is { } pointed
+            ? pointed
+            : Primary();
+    }
+
+    /// <summary>The desktop is one window across every monitor, so it names none.</summary>
+    private static bool IsDesktop(IntPtr hwnd)
+    {
+        var name = new System.Text.StringBuilder(64);
+        return GetClassName(hwnd, name, name.Capacity) > 0 && name.ToString() is "Progman" or "WorkerW";
+    }
 
     /// <summary>The monitor <paramref name="window"/> is on (nearest), or null before it has a handle.</summary>
     internal static MonitorArea? OfWindow(Window window)
@@ -239,7 +267,7 @@ internal static class MonitorWorkArea
         var scale = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out var dpiX, out var dpiY) == 0
             ? Scale.FromDpi(dpiX, dpiY)
             : Scale.Identity;
-        return new MonitorArea(work, scale);
+        return new MonitorArea(work, scale, new Point(info.rcMonitor.Left, info.rcMonitor.Top));
     }
 
     private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
@@ -276,6 +304,20 @@ internal static class MonitorWorkArea
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int maxCount);
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
