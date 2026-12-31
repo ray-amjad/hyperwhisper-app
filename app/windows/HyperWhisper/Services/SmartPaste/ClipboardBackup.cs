@@ -230,6 +230,12 @@ internal sealed class ClipboardBackup : IDisposable
                     }
                 }
 
+                foreach (var (format, bytes) in ReadExtraFormats(dataDict.Keys))
+                {
+                    dataDict[format] = bytes;
+                    capturedFormats.Add(format);
+                }
+
                 if (dataDict.Count > 0)
                 {
                     _savedClipboardData = dataDict;
@@ -247,6 +253,45 @@ internal sealed class ClipboardBackup : IDisposable
             }
 
             _isInRecordingSession = true;
+        }
+    }
+
+    /// <summary>
+    /// The formats beyond the standard ones, as raw bytes, so a copy from Excel or another
+    /// app comes back as it was. Only plain memory is kept: an app's own objects and
+    /// handles do not outlive its clipboard.
+    /// </summary>
+    private static Dictionary<string, byte[]> ReadExtraFormats(IReadOnlyCollection<string> alreadySaved)
+    {
+        try
+        {
+            if (Clipboard.GetDataObject() is not { } data) return [];
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            return ClipboardExtraFormats.Read(
+                ClipboardExtraFormats.Plan(data.GetFormats(autoConvert: false), alreadySaved),
+                (format, bytesLeft) => ReadRawBytes(data, format, bytesLeft),
+                () => clock.Elapsed);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Debug($"SmartPasteService: Failed to capture the app's own formats: {ex.Message}");
+            return [];
+        }
+    }
+
+    private static byte[]? ReadRawBytes(System.Windows.IDataObject data, string format, long bytesLeft)
+    {
+        try
+        {
+            return data.GetData(format, autoConvert: false) is MemoryStream stream && stream.Length <= bytesLeft
+                ? stream.ToArray()
+                : null;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Debug($"SmartPasteService: Failed to capture format {format}: {ex.Message}");
+            return null;
         }
     }
 
@@ -427,7 +472,7 @@ internal sealed class ClipboardBackup : IDisposable
         {
             if (_restoreWithheld)
             {
-                LoggingService.Info("SmartPasteService: Paste was refused; leaving the transcript on the clipboard");
+                LoggingService.Info("SmartPasteService: Leaving the transcript on the clipboard; no restore");
                 return;
             }
 

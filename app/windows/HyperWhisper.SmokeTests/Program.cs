@@ -27002,6 +27002,44 @@ internal static class Program
                 }
             });
 
+            Run("clipboard restore: a copy in an app's own format comes back, with the note that hides it from the history", () =>
+            {
+                var operatorClipboard = SnapshotWholeClipboard();
+                var previousGate = TextDeliveryGate.IsSuppressed;
+                var previousRestore = SettingsService.Instance.RestoreClipboardAfterPaste;
+                const string own = "HyperWhisper.SmokeTests.OwnFormat";
+                const string note = "ExcludeClipboardContentFromMonitorProcessing";
+                try
+                {
+                    TextDeliveryGate.SetSuppressed(false);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = true;
+                    var copied = new DataObject();
+                    copied.SetData(DataFormats.UnicodeText, "cell");
+                    copied.SetData(own, new MemoryStream(new byte[] { 9, 8, 7 }));
+                    copied.SetData(note, new MemoryStream(new byte[] { 1 }));
+                    Clipboard.SetDataObject(copied, true);
+
+                    using var paste = new SmartPasteService();
+                    paste.StartRecordingSession();
+                    Assert(paste.SmartPaste("a dictation ") == SmartPasteResult.CopiedToClipboard, "precondition: the transcript must reach the clipboard");
+                    Assert(!Clipboard.ContainsData(own), "precondition: the transcript replaced the copy");
+                    ((PlatformContracts.ITextInjectionService)paste).ScheduleClipboardRestore(TimeSpan.FromHours(1));
+                    paste.EndRecordingSession();
+                    paste.RestoreClipboardImmediately();
+
+                    Assert(ReadClipboardText() == "cell", $"the text did not come back, got '{ReadClipboardText()}'");
+                    Assert(Clipboard.GetData(own) is MemoryStream back && back.ToArray().Take(3).SequenceEqual(new byte[] { 9, 8, 7 }),
+                        "the app's own format did not come back");
+                    Assert(Clipboard.ContainsData(note), "the note that hides the copy from the history did not come back");
+                }
+                finally
+                {
+                    TextDeliveryGate.SetSuppressed(previousGate);
+                    SettingsService.Instance.RestoreClipboardAfterPaste = previousRestore;
+                    PutBackWholeClipboard(operatorClipboard);
+                }
+            });
+
             // #1584: a transcript pasted over an EMPTY clipboard has nothing to
             // restore, so #1496's keep-the-snapshot mark was never armed, and a
             // second dictation inside the restore window snapshotted transcript A

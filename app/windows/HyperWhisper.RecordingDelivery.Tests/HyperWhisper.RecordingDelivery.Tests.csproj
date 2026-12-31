@@ -21,6 +21,7 @@
     <Compile Include="..\HyperWhisper\Services\ModeCycle.cs" Link="App\ModeCycle.cs" />
     <Compile Include="..\HyperWhisper\Services\Transcription\DetectedLanguage.cs" Link="App\DetectedLanguage.cs" />
     <Compile Include="..\HyperWhisper\Services\SmartPaste\PasteTargetRules.cs" Link="App\PasteTargetRules.cs" />
+    <Compile Include="..\HyperWhisper\Services\SmartPaste\ClipboardExtraFormats.cs" Link="App\ClipboardExtraFormats.cs" />
     <Compile Include="..\HyperWhisper.SmokeTests\RecordingDurationLimitChecks.cs" Link="Shared\RecordingDurationLimitChecks.cs" />
   </ItemGroup>
 
