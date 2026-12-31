@@ -142,8 +142,7 @@ public sealed partial class ModesViewModel
     /// <summary>The local GGUF filename, which is Windows' model row under the on-device source.</summary>
     public bool ShowLocalPostProcessingModel => PostProcessingEnabled && IsPpOnDeviceSource;
     /// <summary>Linux-only: the inline custom OpenAI-compatible endpoint fields.</summary>
-    public bool ShowCustomEndpointPanel => ShowPostProcessingProviderPanel
-        && string.Equals(_postProcessingProvider, "custom", StringComparison.OrdinalIgnoreCase);
+    public bool ShowCustomEndpointPanel => ShowPostProcessingProviderPanel && UsesCustomEndpoint;
     /// <summary>Windows shows the spelling variant for English or auto-detect only (:1708).</summary>
     public bool ShowEnglishSpelling => PostProcessingEnabled
         && (_language.Length == 0
@@ -205,6 +204,7 @@ public sealed partial class ModesViewModel
         Notify(nameof(PostProcessingEnabled));
         Notify(nameof(IsPpOnDeviceSource)); Notify(nameof(IsPpHwCloudSource)); Notify(nameof(IsPpYourProviderSource));
         Notify(nameof(ShowPostProcessingProviderPanel)); Notify(nameof(ShowCloudPostProcessingPanel));
+        Notify(nameof(PostProcessingProviderRow));
         Notify(nameof(PostProcessingModels)); Notify(nameof(SelectedPostProcessingModel));
         Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel)); Notify(nameof(LocalPostProcessingModels));
         Notify(nameof(SelectedLocalPostProcessingModel)); Notify(nameof(ShowLocalLlmMissing)); Notify(nameof(ShowLocalModelMissing));

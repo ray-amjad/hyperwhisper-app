@@ -15,6 +15,7 @@ public partial class ModeEditorWindow
     private static readonly (string List, string Combo, Func<ModesViewModel, string?> Selected)[] ListPickers =
     [
         (nameof(ModesViewModel.Languages), "ModeLanguageInput", modes => modes.SelectedLanguage),
+        (nameof(ModesViewModel.PostProcessingProviders), "ModePostProcessingProvider", modes => modes.PostProcessingProviderRow),
         (nameof(ModesViewModel.PostProcessingModels), "ModePostProcessingModel", modes => modes.SelectedPostProcessingModel),
         (nameof(ModesViewModel.LocalPostProcessingModels), "ModeLocalPostProcessingModel", modes => modes.SelectedLocalPostProcessingModel),
     ];
@@ -43,6 +44,14 @@ public partial class ModeEditorWindow
             });
         }
 
+        // A saved endpoint shows its own name; the last row adds a new one.
+        if (this.FindControl<ComboBox>("ModePostProcessingProvider") is { } providers)
+            providers.ItemTemplate = new FuncDataTemplate<string>((id, _) => new TextBlock
+            {
+                Text = modes.CustomEndpointLabel(id)
+                    ?? (id == "custom" ? L("linux.models.endpoints.add") : ProviderName(id)),
+            });
+
         Apply();
         if (modes.Environment is not { } environment) return;
         // A download can finish while the dialog is open.
@@ -50,6 +59,9 @@ public partial class ModeEditorWindow
         environment.InstalledModelsChanged += Changed;
         Closed += (_, _) => environment.InstalledModelsChanged -= Changed;
     }
+
+    private static string ProviderName(string? id) =>
+        id is not null && L("provider." + id) is var name && name != "provider." + id ? name : id ?? string.Empty;
 
     /// <summary>The "Open Model Library" link closed the dialog. MainWindow opens the page.</summary>
     public bool OpenModelLibrary { get; private set; }

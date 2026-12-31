@@ -56,6 +56,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             EnglishSpelling = PortableModeDefaults.EnglishSpellingForCurrentRegion();
             Preset = "hyper"; UserPromptEnabled = false;
             ClearCustomEndpointEditor();
+            RefreshPostProcessingProviders();
             // Without a working account key HyperWhisper Cloud would refuse the new mode, so it runs
             // on this computer as soon as a model is here (macOS ModeEditorDefaults.initialProvider).
             if (Environment is { HasCloudAccount: false } environment
@@ -225,7 +226,7 @@ public sealed partial class ModesViewModel : ViewModelBase
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
         if (!ValidateEditor()) return;
-        var customEndpointId = PostProcessingMode == "cloud" && PostProcessingProvider == "custom"
+        var customEndpointId = PostProcessingMode == "cloud" && UsesCustomEndpoint
             ? _customEndpointId ?? Guid.NewGuid()
             : (Guid?)null;
         // A create dialog must insert even though Selected still points at the mode the user had
@@ -315,7 +316,7 @@ public sealed partial class ModesViewModel : ViewModelBase
         { Status.Failure("modes.instructions_too_long", "Custom instructions cannot exceed 4000 characters."); return false; }
         if (PostProcessingMode == "cloud" && !PostProcessingProviders.Contains(PostProcessingProvider, StringComparer.Ordinal))
         { Status.Failure("modes.postprocessing_provider_invalid", "Select a supported post-processing provider."); return false; }
-        if (PostProcessingMode == "cloud" && PostProcessingProvider == "custom" && !ValidateCustomEndpoint()) return false;
+        if (PostProcessingMode == "cloud" && UsesCustomEndpoint && !ValidateCustomEndpoint()) return false;
         if (GeminiPrompt.Length > 2000) { Status.Failure("modes.gemini_prompt_too_long", "The Gemini prompt cannot exceed 2000 characters."); return false; }
         // Issue #601: run the provider through the shared storage fold BEFORE the allow-list check,
         // as #598 does for the Local API's ApplyModeDocument. A legacy alias set on this view
@@ -420,6 +421,14 @@ public sealed partial class ModesViewModel : ViewModelBase
         {
             _customEndpointId = savedId;
             CustomEndpointApiKey = string.Empty;
+            // A new endpoint is now a saved one, so the picker names it.
+            _loadingEditor = true;
+            try
+            {
+                RefreshPostProcessingProviders();
+                PostProcessingProvider = EndpointProvider(savedId);
+            }
+            finally { _loadingEditor = false; }
         }
         // Saving the same instance skips a reload. Re-ticking must not restore the old prompt.
         if (!UserPromptEnabled) UserSystemPrompt = string.Empty;

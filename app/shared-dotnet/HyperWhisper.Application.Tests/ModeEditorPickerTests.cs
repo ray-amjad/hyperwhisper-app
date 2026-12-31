@@ -19,6 +19,7 @@ static class ModeEditorPickerTests
         await ShellKnowsTheInstalledModelsAsync(root, pathsFor);
         NewModeRunsWhereItCan(repository);
         CardBadgeFollowsTheMode();
+        await SavedEndpointsAreRowsAsync(repository, root);
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -294,6 +295,74 @@ static class ModeEditorPickerTests
         shell.Modes.BeginEditorSession();
         shell.Modes.StopKeyNotices();
         Check(!shell.Modes.IsLocalLlmMissing("mine.gguf"), "a GGUF file in the models folder is not found");
+    }
+
+    // ---- saved custom endpoints --------------------------------------------------------------
+
+    private static async Task SavedEndpointsAreRowsAsync(ModeRepository repository, string root)
+    {
+        const string url = "http://127.0.0.1:11434/v1/chat/completions";
+        var settings = new PortableSettingsService(new MicrophonePickerTests.DiskPrivateFiles(), Path.Combine(root, "endpoints.json"));
+        var keys = new Keys();
+        var store = new CustomEndpointStore(settings, keys);
+        var first = store.Add("Home server", url, "llama", "first-key").Value!;
+        var second = store.Add("Work server", url, "qwen", null).Value!;
+        string Row(PortableCustomPostProcessingEndpoint endpoint) => $"custom:{endpoint.Id:D}";
+
+        var modes = new ModesViewModel(repository, settings, keys);
+        modes.NewCommand.Execute(null);
+        modes.Name = "Endpoint " + Guid.NewGuid();
+        Check(modes.PostProcessingProviders.TakeLast(3).SequenceEqual([Row(first), Row(second), "custom"])
+            && modes.CustomEndpointLabel(Row(second)) == "Work server" && modes.CustomEndpointLabel("openai") is null,
+            "the saved endpoints are not in the provider picker");
+        modes.IsPpYourProviderSource = true;
+        modes.PostProcessingProviderRow = Row(second);
+        modes.PostProcessingProviderRow = null;
+        Check(modes is { ShowCustomEndpointPanel: true, ShowPostProcessingModelPanel: false, CustomEndpointName: "Work server", CustomEndpointModel: "qwen" },
+            "picking an endpoint does not show it");
+        modes.PostProcessingProviderRow = Row(first);
+        Check(modes.CustomEndpointName == "Home server", "the fields still show the other endpoint");
+        await modes.SaveAsync();
+        var saved = (await repository.ListAsync()).Single(item => item.Name == modes.Name);
+        Check(!modes.Status.HasError && saved.PostProcessingProvider == Row(first) && saved.PostProcessingMode == 1
+            && store.List().SequenceEqual([first, second]) && store.ReadApiKey(first.Id).Value == "first-key",
+            $"the mode does not use the picked endpoint, or saving changed it ({modes.Status.Message})");
+
+        // The last row still adds one, and the picker then names it.
+        modes.PostProcessingProviderRow = "custom";
+        Check(modes is { CustomEndpointName: "", CustomEndpointUrl: "" }, "a new endpoint starts with another one's address");
+        (modes.CustomEndpointName, modes.CustomEndpointUrl, modes.CustomEndpointModel) = ("Third", url, "gemma");
+        await modes.SaveAsync();
+        var third = store.List().Single(item => item.Name == "Third");
+        Check(store.List().Count == 3 && modes.PostProcessingProviderRow == Row(third) && modes.PostProcessingProviders[^2] == Row(third),
+            "the new endpoint is not a row of the picker");
+
+        // Another spelling of the stored id, then an endpoint the user deleted.
+        modes.Selected = new Mode { Name = "Upper", PostProcessingMode = 1, PostProcessingProvider = Row(second).ToUpperInvariant() };
+        Check(modes.PostProcessingProviderRow == Row(second), "the stored id's spelling hides the endpoint");
+        store.Delete(second.Id);
+        modes.ReloadCustomEndpoint();
+        Check(modes is { PostProcessingProviderRow: "custom", CustomEndpointName: "" } && !modes.PostProcessingProviders.Contains(Row(second)),
+            "a deleted endpoint stays in the picker");
+        modes.Selected = modes.Items.Single(item => item.Id == saved.Id);
+        await modes.DeleteAsync();
+    }
+
+    private sealed class Keys : ICredentialStore
+    {
+        private readonly Dictionary<string, byte[]> _values = [];
+        public PlatformResult Write(string resource, string account, ReadOnlySpan<byte> secret)
+        {
+            _values[account] = secret.ToArray();
+            return PlatformResult.Success();
+        }
+        public PlatformResult<byte[]?> Read(string resource, string account) =>
+            PlatformResult<byte[]?>.Success(_values.TryGetValue(account, out var value) ? value.ToArray() : null);
+        public PlatformResult Delete(string resource, string account)
+        {
+            _values.Remove(account);
+            return PlatformResult.Success();
+        }
     }
 
     private static void Check(bool condition, string message)

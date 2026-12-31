@@ -101,8 +101,8 @@ public sealed partial class ModesViewModel
             CustomVocabulary = string.Join(", ", value.CustomVocabulary ?? []);
             EnableScreenOcr = value.EnableScreenOCR;
             PostProcessingMode = value.PostProcessingMode switch { 1 => "cloud", 2 => "local", _ => "off" };
-            PostProcessingProvider = value.PostProcessingProvider?.StartsWith("custom:", StringComparison.OrdinalIgnoreCase) == true
-                ? "custom" : value.PostProcessingProvider ?? "openai";
+            RefreshPostProcessingProviders();
+            PostProcessingProvider = PickerProvider(value.PostProcessingProvider);
             PostProcessingModel = value.LanguageModel ?? string.Empty;
             NormalizePostProcessingModel();
             // Canonicalise on load: a mode saved before 2026-10 stores
@@ -249,7 +249,12 @@ public sealed partial class ModesViewModel
                 ? "hyperwhispercloud" : value ?? "openai";
             if (!Set(ref _postProcessingProvider, provider)) return;
             // A load assigns the stored model after the provider, and settles it itself.
-            if (!_loadingEditor) NormalizePostProcessingModel();
+            if (!_loadingEditor)
+            {
+                NormalizePostProcessingModel();
+                // The fields below the picker show the picked endpoint, or start empty for a new one.
+                if (UsesCustomEndpoint) LoadCustomEndpoint(provider);
+            }
             NotifyEditorReveals();
         }
     }
@@ -266,7 +271,6 @@ public sealed partial class ModesViewModel
     public bool RemoveTrailingPeriod { get => _removeTrailingPeriod; set => Set(ref _removeTrailingPeriod, value); }
     public string EnglishSpelling { get => _englishSpelling; set => Set(ref _englishSpelling, value ?? string.Empty); }
 
-    public IReadOnlyList<string> PostProcessingProviders { get; } = ["hyperwhispercloud", "openai", "anthropic", "groq", "grok", "gemini", "cerebras", "mistral", "custom"];
     // Lowercase ids, matched ordinally on save. `geminitranscribe` is the BYOK
     // Gemini 3.5 Transcribe provider, distinct from `gemini` (the multimodal
     // model) and from the `geminiTranscribe` HyperWhisper Cloud accuracy TIER.
