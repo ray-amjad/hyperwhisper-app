@@ -103,6 +103,7 @@ public sealed partial class ModesViewModel
             PostProcessingProvider = value.PostProcessingProvider?.StartsWith("custom:", StringComparison.OrdinalIgnoreCase) == true
                 ? "custom" : value.PostProcessingProvider ?? "openai";
             PostProcessingModel = value.LanguageModel ?? string.Empty;
+            NormalizePostProcessingModel();
             // Canonicalise on load: a mode saved before 2026-10 stores
             // "anthropic:claude-haiku-4-5", which the picker no longer lists. Map it to the
             // provider's default (Haiku 5.5), as Windows FromString does, so the picker opens
@@ -242,7 +243,10 @@ public sealed partial class ModesViewModel
             // Use the picker's id for all the HyperWhisper Cloud spellings the router accepts.
             var provider = value?.Trim().ToLowerInvariant() is "hyperwhisper" or "hyperwhisper_cloud" or "hyperwhispercloud"
                 ? "hyperwhispercloud" : value ?? "openai";
-            if (Set(ref _postProcessingProvider, provider)) NotifyEditorReveals();
+            if (!Set(ref _postProcessingProvider, provider)) return;
+            // A load assigns the stored model after the provider, and settles it itself.
+            if (!_loadingEditor) NormalizePostProcessingModel();
+            NotifyEditorReveals();
         }
     }
     public string PostProcessingModel { get => _postProcessingModel; set => Set(ref _postProcessingModel, value ?? string.Empty); }

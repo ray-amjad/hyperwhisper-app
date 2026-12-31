@@ -132,7 +132,8 @@ public sealed partial class ModesViewModel
     /// <summary>HyperWhisper Cloud engine + model pair. Windows: CloudPostProcessingModelPanel (:1381).</summary>
     public bool ShowCloudPostProcessingPanel => PostProcessingEnabled && IsPpHwCloudSource;
     /// <summary>The BYOK model box; Windows hides its model row for HW Cloud (:1380/:1390).</summary>
-    public bool ShowPostProcessingModelPanel => PostProcessingEnabled && IsPpYourProviderSource;
+    public bool ShowPostProcessingModelPanel => PostProcessingEnabled && IsPpYourProviderSource
+        && !ShowCustomEndpointPanel;
     /// <summary>The local GGUF filename, which is Windows' model row under the on-device source.</summary>
     public bool ShowLocalPostProcessingModel => PostProcessingEnabled && IsPpOnDeviceSource;
     /// <summary>Linux-only: the inline custom OpenAI-compatible endpoint fields.</summary>
@@ -199,6 +200,7 @@ public sealed partial class ModesViewModel
         Notify(nameof(PostProcessingEnabled));
         Notify(nameof(IsPpOnDeviceSource)); Notify(nameof(IsPpHwCloudSource)); Notify(nameof(IsPpYourProviderSource));
         Notify(nameof(ShowPostProcessingProviderPanel)); Notify(nameof(ShowCloudPostProcessingPanel));
+        Notify(nameof(PostProcessingModels)); Notify(nameof(SelectedPostProcessingModel));
         Notify(nameof(ShowPostProcessingModelPanel)); Notify(nameof(ShowLocalPostProcessingModel));
         Notify(nameof(ShowCustomEndpointPanel)); Notify(nameof(ShowEnglishSpelling));
         Notify(nameof(ShowCustomInstructions)); Notify(nameof(ShowUserPrompt));

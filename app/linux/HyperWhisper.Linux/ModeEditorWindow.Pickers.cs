@@ -12,6 +12,7 @@ public partial class ModeEditorWindow
     private static readonly (string List, string Combo, Func<ModesViewModel, string?> Selected)[] ListPickers =
     [
         (nameof(ModesViewModel.Languages), "ModeLanguageInput", modes => modes.SelectedLanguage),
+        (nameof(ModesViewModel.PostProcessingModels), "ModePostProcessingModel", modes => modes.SelectedPostProcessingModel),
     ];
 
     /// <summary>

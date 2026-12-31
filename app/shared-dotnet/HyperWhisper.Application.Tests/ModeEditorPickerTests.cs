@@ -12,6 +12,7 @@ static class ModeEditorPickerTests
         EveryVendorHasALanguageList(repository);
         LanguageFollowsTheModel(repository);
         await SavedLanguageIsKeptAsync(repository);
+        await CleanUpModelFollowsTheProviderAsync(repository);
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -108,6 +109,52 @@ static class ModeEditorPickerTests
         await modes.SaveAsync();
         var saved = (await repository.ListAsync()).Single(item => item.Id == old.Id);
         Check(!modes.Status.HasError && saved.Language == "en", $"an English-only mode was saved as {saved.Language} ({modes.Status.Message})");
+        await modes.DeleteAsync();
+    }
+
+    // ---- clean-up models --------------------------------------------------------------------
+
+    private static async Task CleanUpModelFollowsTheProviderAsync(ModeRepository repository)
+    {
+        var modes = new ModesViewModel(repository) { PostProcessingMode = "cloud" };
+        foreach (var provider in modes.PostProcessingProviders.Where(id => id is not ("hyperwhispercloud" or "custom")))
+        {
+            modes.PostProcessingProvider = provider;
+            Check(modes.PostProcessingModels.Count > 0 && modes.PostProcessingModel == modes.PostProcessingModels[0]
+                && modes.SelectedPostProcessingModel == modes.PostProcessingModel,
+                $"{provider} opened on {modes.PostProcessingModel}, which it does not offer first");
+            Check(ReferenceEquals(modes.PostProcessingModels, modes.PostProcessingModels), $"{provider}: the list is rebuilt on every read");
+            foreach (var id in modes.PostProcessingModels)
+                Check(ModesViewModel.PostProcessingModelLabel(id) is { Length: > 0 } name && name != id, $"{provider}: {id} has no name");
+        }
+        modes.PostProcessingProvider = "openai";
+        modes.SelectedPostProcessingModel = "gpt-5.4";
+        modes.SelectedPostProcessingModel = null;
+        Check(modes.PostProcessingModel == "gpt-5.4", "a picker whose list was replaced wiped the model");
+        modes.PostProcessingProvider = "custom";
+        Check(modes is { ShowPostProcessingModelPanel: false, SelectedPostProcessingModel: null }, "a custom endpoint still shows the API key models");
+        modes.PostProcessingProvider = "openai";
+        modes.SelectedPostProcessingModel = "gpt-5.4";
+        modes.IsPpHwCloudSource = true;
+        modes.IsPpYourProviderSource = true;
+        Check(modes.PostProcessingModel == "gpt-5.4", "a detour through HyperWhisper Cloud lost the model");
+
+        // A retired id, another spelling, and nothing at all.
+        foreach (var (stored, expected) in new[] { ("claude-haiku-4-5", "claude-haiku-5-5"), ("CLAUDE-HAIKU-5-5", "claude-haiku-5-5"), (null, "claude-haiku-5-5") })
+        {
+            modes.Selected = new Mode { Name = "Clean-up", PostProcessingMode = 1, PostProcessingProvider = "anthropic", LanguageModel = stored };
+            Check(modes.SelectedPostProcessingModel == expected, $"a mode saved with {stored ?? "no model"} opened on {modes.PostProcessingModel}");
+        }
+
+        modes.NewCommand.Execute(null);
+        modes.Name = "Clean-up model " + Guid.NewGuid();
+        modes.IsPpYourProviderSource = true;
+        modes.PostProcessingProvider = "groq";
+        modes.SelectedPostProcessingModel = modes.PostProcessingModels[^1];
+        await modes.SaveAsync();
+        var saved = (await repository.ListAsync()).Single(item => item.Name == modes.Name);
+        Check(!modes.Status.HasError && saved is { PostProcessingProvider: "groq" } && saved.LanguageModel == modes.PostProcessingModels[^1],
+            $"the picked model was not saved ({modes.Status.Message})");
         await modes.DeleteAsync();
     }
 

@@ -28,6 +28,7 @@ public partial class App : Application
         Resources["LanguageDisplayNameConverter"] = new LanguageDisplayNameConverter(Localization);
         Resources["OptionLabelConverter"] = new OptionLabelConverter(Localization);
         Resources["CloudPostProcessingLabelConverter"] = new CloudPostProcessingLabelConverter();
+        Resources["PostProcessingModelLabelConverter"] = new PostProcessingModelLabelConverter();
         Resources["LocalModelLabelConverter"] = new LocalModelLabelConverter();
         Resources["CloudSttModelLabelConverter"] = new CloudSttModelLabelConverter();
         Resources["CloudVendorLabelConverter"] = new CloudVendorLabelConverter();
