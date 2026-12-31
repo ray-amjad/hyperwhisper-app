@@ -81,6 +81,8 @@ public interface IInteractionRecordingSession
         return true;
     }
     void DismissCancelConfirmation() { }
+    /// <summary>The capture ended by itself, with the reason. Raised on any thread.</summary>
+    event EventHandler<PlatformError>? CaptureLost { add { } remove { } }
 }
 
 internal interface IInteractionDurationScheduler
@@ -199,6 +201,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed += OnPushToTalkPressed;
         _pushToTalk.Released += OnPushToTalkReleased;
         _pushToTalk.Interfered += OnPushToTalkInterfered;
+        _recording.CaptureLost += OnCaptureLost;
     }
 
     /// <summary>macOS <c>maxRecordingDurationSeconds</c>' default: one hour.</summary>
@@ -982,6 +985,25 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         finally { _operation.Release(); }
     }
 
+    private void OnCaptureLost(object? sender, PlatformError error)
+    {
+        try { _dispatcher.Post(() => _ = StopAfterCaptureLossAsync(error)); }
+        catch { /* As for the duration limit. */ }
+    }
+
+    /// <summary>Says why, and transcribes what was recorded: waiting for the user to press Stop would
+    /// lose every word said meanwhile.</summary>
+    private async Task StopAfterCaptureLossAsync(PlatformError error)
+    {
+        // The start may still be finishing; it holds the operation.
+        await RunGuardedAsync(async token =>
+        {
+            if (_session is null || !_recording.IsActive || _recording.IsProcessing) return;
+            RaiseFailure(error);
+            await StopCoreAsync(token);
+        }, CancellationToken.None);
+    }
+
     private void DisarmDurationLimit()
     {
         IDisposable? durationLimit;
@@ -1006,6 +1028,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _pushToTalk.Pressed -= OnPushToTalkPressed;
         _pushToTalk.Released -= OnPushToTalkReleased;
         _pushToTalk.Interfered -= OnPushToTalkInterfered;
+        _recording.CaptureLost -= OnCaptureLost;
         _shortcuts.Clear();
         _pushToTalk.Reset();
         _textInjection.EndSession();

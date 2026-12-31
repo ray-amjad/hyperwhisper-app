@@ -1396,7 +1396,8 @@ public partial class MainWindow : Window
 
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
-        _viewModel.Status.Failure(error.Code, error.Message);
+        _viewModel.Status.Failure(error.Code,
+            LinuxRecordingFailureText.KeyFor(error.Code) is { } key ? L(key) : error.Message);
     }
 
     /// <summary>

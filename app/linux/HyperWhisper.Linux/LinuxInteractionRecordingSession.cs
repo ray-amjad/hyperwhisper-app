@@ -64,6 +64,11 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _micSilence.WarningChanged += OnMicSilenceChanged;
         if (_services.AudioRecorder is IAudioBlockPeakSource recorderPeaks)
             recorderPeaks.BlockPeakDbfs += OnBlockPeakDbfs;
+        if (_services.AudioRecorder is ICaptureContinuity continuity)
+        {
+            continuity.MicrophoneReplaced += (_, microphone) => ActiveMicrophoneName = microphone.Name;
+            continuity.CaptureLost += (_, error) => CaptureLost?.Invoke(this, error);
+        }
     }
 
     /// <summary>The name of the device the current recording opened, for its "No sound from {mic}"
@@ -84,6 +89,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     /// cancel or an error never leaves this true (#1190).</summary>
     public bool IsRecordingOrFinishing => IsActive || Volatile.Read(ref _finishing);
     private bool _finishing;
+
+    /// <inheritdoc/>
+    public event EventHandler<PlatformError>? CaptureLost;
 
     /// <summary>Something <see cref="IsRecordingOrFinishing"/> reads changed: a stop finished. Raised on
     /// any thread; a UI subscriber marshals (#2599).</summary>
