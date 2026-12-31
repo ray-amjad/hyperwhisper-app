@@ -1,5 +1,6 @@
 /**
- * Mutation proof for the #1049 redaction in tests/license-routes.test.ts.
+ * Mutation proof for the #1049 redaction in tests/license-routes.test.ts, and
+ * for the cloud-only credits charge (#2021) in tests/credit-routes.test.ts.
  *
  * Each entry below does ONE exact string replace in one route, runs that
  * route's test file (`test`, else license-routes.test.ts), then puts the
@@ -75,6 +76,27 @@ const MUTANTS = [
     name: "log the raw deduction error",
     from: 'console.error("Credits deduction error:", describeDbError(error));',
     to: 'console.error("Credits deduction error:", error);',
+  },
+  {
+    file: CREDITS,
+    test: CREDIT_TEST,
+    name: "charge for any caller (#2021)",
+    from: 'if (checkCaller(req) !== "right") {',
+    to: 'if (checkCaller(req) === null) {',
+  },
+  {
+    file: CREDITS,
+    test: CREDIT_TEST,
+    name: "charge when the site has no secret (#2021)",
+    from: 'if (checkCaller(req) !== "right") {',
+    to: 'if (!["right", "not_configured"].includes(checkCaller(req))) {',
+  },
+  {
+    file: CREDITS,
+    test: CREDIT_TEST,
+    name: "charge when the check failed (#2021)",
+    from: 'if (checkCaller(req) !== "right") {',
+    to: 'if (!["right", "check_failed"].includes(checkCaller(req))) {',
   },
 ];
 

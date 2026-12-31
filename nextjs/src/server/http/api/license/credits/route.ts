@@ -1,6 +1,6 @@
 import { key } from "../input";
 
-import { logCallerCheck } from "./caller-check";
+import { checkCaller } from "./caller-check";
 import { validateCreditDeductionAmount } from "./validation";
 
 import {
@@ -27,15 +27,15 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  *
  * ENDPOINTS:
  * - GET: Get credit balance for a license key
- * - POST: Deduct credits (record usage)
+ * - POST: Deduct credits (record usage), for HyperWhisper Cloud only
  *
  * SECURITY:
- * - The license key itself acts as authentication
+ * - The license key itself acts as authentication; POST also needs the right
+ *   `x-internal-secret` and answers 401 without it (#2021)
  * - Only valid license keys can query/deduct credits
  * - GET answers "is this key real, and what is it worth" to anyone, so it is
  *   rate limited per IP before any DB lookup (`licenseCreditsRateLimiter`,
- *   300/min on its own budget, #2010). POST is not limited here;
- *   making it cloud-only is #2021.
+ *   300/min on its own budget, #2010). POST is not rate limited.
  */
 
 /** The key in `Authorization: Bearer <key>`; any other scheme, or none, is no key. */
@@ -137,11 +137,13 @@ const MAX_BODY_BYTES = 16 * 1024;
 /**
  * POST /api/license/credits
  *
- * Deduct credits from a license (record usage).
+ * Deduct credits from a license (record usage). HyperWhisper Cloud only: any
+ * other call is refused before its body is read.
  */
 export async function POST(req: Request) {
-  // Logs only; every call goes on to the same answer.
-  logCallerCheck(req);
+  if (checkCaller(req) !== "right") {
+    return creditsError("Only HyperWhisper Cloud can charge credits", 401);
+  }
 
   let body: unknown;
 

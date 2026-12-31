@@ -286,6 +286,15 @@ export function postRequest(
   });
 }
 
+/** A credits charge as HyperWhisper Cloud sends it: a POST with the right secret. */
+export function chargeRequest(
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Request {
+  return postRequest(path, body, { "x-internal-secret": INTERNAL_SECRET, ...headers });
+}
+
 /** Builds a GET request with the given query string. */
 export function getRequest(
   path: string,

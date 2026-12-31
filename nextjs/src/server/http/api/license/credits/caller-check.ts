@@ -40,11 +40,11 @@ function compareSecret(req: Request): CallerCheckResult {
 }
 
 /**
- * Logs whether a deduction call identified itself as HyperWhisper Cloud (#2021).
- * It only logs: it returns nothing and never throws, so the charge and its
- * answer are the same whatever it finds. The line holds fixed words only.
+ * Says whether a deduction call comes from HyperWhisper Cloud (#2021), and logs
+ * the answer. Only `right` may charge. It never throws, and the line holds
+ * fixed words only.
  */
-export function logCallerCheck(req: Request): void {
+export function checkCaller(req: Request): CallerCheckResult {
   let result: CallerCheckResult = "check_failed";
   let caller: CallerKind = "none";
   let path = "unknown";
@@ -58,5 +58,11 @@ export function logCallerCheck(req: Request): void {
     result = "check_failed";
   }
 
-  console.log(JSON.stringify({ event: CALLER_CHECK_EVENT, result, caller, path }));
+  const line = JSON.stringify({ event: CALLER_CHECK_EVENT, result, caller, path });
+
+  // These two are the site's own fault, not the caller's.
+  if (result === "not_configured" || result === "check_failed") console.error(line);
+  else console.log(line);
+
+  return result;
 }

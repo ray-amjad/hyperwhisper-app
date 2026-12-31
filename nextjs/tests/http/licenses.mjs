@@ -54,7 +54,8 @@ export default async function licenses({
     const credits = path + "credits";
     const before = await devices();
     for (const action of ["validate", "activate", "deactivate", "credits"]) {
-      const send = (body) => request(path + action, body);
+      const send = (body) =>
+        request(path + action, body, action === "credits" ? internal : {});
       (await send("x".repeat(16385))).check(413, tooLarge);
       for (const [body, problem] of [
         ["{", badJson],
@@ -173,7 +174,14 @@ export default async function licenses({
         400,
         error(...problem),
       );
-    const deduct = (amount) => request(credits, { ...key, amount });
+    // Refused whatever the body holds; the balances below prove no charge.
+    for (const headers of [{}, { "x-internal-secret": "wrong" }])
+      for (const body of [{ ...key, amount: 1 }, "{", "x".repeat(16385)])
+        (await request(credits, body, headers)).check(
+          401,
+          error("Only HyperWhisper Cloud can charge credits", "cloud_only"),
+        );
+    const deduct = (amount) => request(credits, { ...key, amount }, internal);
     for (const [amount, message] of [
       [0, "be a finite positive number"],
       [-1, "be a finite positive number"],

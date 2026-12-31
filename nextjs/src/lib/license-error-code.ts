@@ -14,6 +14,7 @@ const LICENSE_ERROR_CODES: Record<string, string> = {
   "Failed to get credit balance": "balance_check_failed",
   "Failed to deduct credits. Please retry.": "charge_failed",
   "Failed to deduct credits": "charge_failed",
+  "Only HyperWhisper Cloud can charge credits": "cloud_only",
 };
 
 /** Where a program can look the code up. */

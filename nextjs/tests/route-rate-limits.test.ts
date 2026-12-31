@@ -4,8 +4,9 @@
  *
  * - `GET /api/license/credits` answers "is this key real, and what is it
  *   worth" to anyone, so it gets validate's per-IP ceiling on its own budget
- *   (`licenseCreditsRateLimiter`). The POST (the deduction) is NOT limited
- *   here: making it cloud-only is #2021.
+ *   (`licenseCreditsRateLimiter`). The POST (the deduction) is NOT limited:
+ *   it needs the right `x-internal-secret` and is answered 401 without it
+ *   (#2021).
  * - `POST /api/checkout/credits` creates a Stripe Checkout Session per call,
  *   and `GET /api/checkout` redirects into it; both use `checkoutRateLimiter`.
  *
@@ -25,6 +26,7 @@ import {
   accountKeyRow,
   behaviour,
   calls,
+  chargeRequest,
   getRequest,
   loadAccountCreditsRoute,
   loadCheckoutCreditsRoute,
@@ -189,20 +191,20 @@ describe("GET /api/license/credits and its alias are one route", () => {
   });
 });
 
-describe("POST /api/license/credits is not rate limited here (#2021)", () => {
+describe("POST /api/license/credits, for HyperWhisper Cloud only, is not rate limited (#2021)", () => {
   test("the deduction never consults a limiter, even with the budget at 0", async () => {
     behaviour.rateLimitMax = 0;
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(
+      chargeRequest(
         "/api/license/credits",
         { license_key: GRANTED_KEY, amount: 1 },
         fromIp(CALLER_IP),
       ),
     );
 
-    assert.notEqual(response.status, 429);
+    assert.equal(response.status, 200);
     assert.deepEqual(calls.rateLimit, []);
   });
 });
