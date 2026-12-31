@@ -22,7 +22,8 @@ var tests = new (string Name, Action Run)[]
     ("every Linux key falls back in every supported locale", LinuxCatalogFallbacks),
     ("every supported locale translates all Linux status and reusable keys", LinuxSatelliteCompleteness),
     ("every Linux translation keeps the English placeholders", LinuxTranslationsKeepPlaceholders),
-    ("Linux-specific copy remains an explicit invariant fallback", LinuxSpecificFallbackIsExplicit),
+    ("a Linux text without a translation falls back to English", LinuxSpecificFallbackIsExplicit),
+    ("every Linux-only text a window or the tray shows is translated", VisibleLinuxTextsAreTranslated),
     ("production XAML contains no localizable literals", ProductionXamlHasNoLocalizableLiterals),
     ("production code uses catalogued user feedback", ProductionCodeUsesCataloguedFeedback),
     ("settings pages carry no Windows-only control or copy", SettingsPagesMatchWindowsSurface),
@@ -268,14 +269,35 @@ static void LinuxSpecificFallbackIsExplicit()
     {
         var culture = CultureInfo.GetCultureInfo(cultureName);
         using var bridge = new AvaloniaLocalizationBridge(culture);
-        True(!AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture).Contains("linux.empty.modes.title"),
-            $"{cultureName} unreviewed Linux-only key was marked translated");
-        Equal("No modes yet",
-            bridge.GetRequired("linux.empty.modes.title"), $"{cultureName} invariant fallback");
+        True(!AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture).Contains("linux.endpoint.tab.ollama"),
+            $"{cultureName} a product name was marked translated");
+        Equal("Ollama",
+            bridge.GetRequired("linux.endpoint.tab.ollama"), $"{cultureName} invariant fallback");
     }
 
     using var arabic = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("ar"));
     Equal(FlowDirection.RightToLeft, arabic.FlowDirection, "Arabic satellite RTL flow");
+}
+
+static void VisibleLinuxTextsAreTranslated()
+{
+    // Signs and product names read the same in every language.
+    var same = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "linux.overlay.success_glyph", "linux.overlay.copy_glyph", "linux.overlay.secure_glyph",
+        "linux.ui.linux.1.0", "linux.endpoint.tab.lmstudio", "linux.endpoint.tab.ollama", "linux.endpoint.test.httpError",
+    };
+    var catalog = AvaloniaLocalizationBridge.LinuxCatalogKeys.ToHashSet(StringComparer.Ordinal);
+    var used = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "LocalizationSurface"))
+        .SelectMany(path => Regex.Matches(File.ReadAllText(path), @"[\[""](?<key>linux\.[A-Za-z0-9_.]+)[\]""]"))
+        .Select(match => match.Groups["key"].Value).Where(key => catalog.Contains(key) && !same.Contains(key)).ToHashSet(StringComparer.Ordinal);
+    True(used.Count > 150, $"only {used.Count} Linux texts were found in the windows and the tray");
+    foreach (var culture in PortableLocalizer.SupportedCultures)
+    {
+        var translated = AvaloniaLocalizationBridge.LinuxTranslatedKeys(culture);
+        var missing = used.Where(key => !translated.Contains(key)).Order(StringComparer.Ordinal).ToArray();
+        True(missing.Length == 0, $"{culture.Name} shows English for {string.Join(", ", missing.Take(5))}");
+    }
 }
 
 static void ProductionXamlHasNoLocalizableLiterals()

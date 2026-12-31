@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Odbaci</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} je odbio vaš API ključ — vaš izvorni prijepis je sačuvan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Nije moguće povezati se s {0} — vaš izvorni prijepis je sačuvan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} nije instaliran — vaš izvorni prijepis je sačuvan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} nije dostupan — vaš izvorni prijepis je sačuvan.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Lokalni AI nije uspio dovršiti obradu — vaš izvorni prijepis je sačuvan.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Natrag</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Nastavi</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Prečaci s jednim modifikatorom kao što su Ctrl, Alt, Shift ili Win nisu podržani. Upotrijebite tipku s modifikatorima ili prečac s više modifikatora, primjerice Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Prečac bez modifikatora mora biti funkcijska tipka ili Esc. Bilo koja druga tipka aktivirala bi se dok tipkate.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Ovaj se prečac već koristi za {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Preciznost</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkribiraj datoteku</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Spremno</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Knjižnica modela</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Prilagođeno</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Ime</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Povezano</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Neuspjelo</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Testiranje…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nije moguće izbrisati</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} koristi način „{1}”. Prije brisanja prebacite taj način na drugi model.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Oblak</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>prilagođeni rječnik</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Sukob prečaca</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Otvori postavke prečaca</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} odabranih snimanja</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Verzija {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Dobro došli u HyperWhisper na Linuxu</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Ova kratka postava provjerava mogućnosti vašeg računala i pomaže vam odabrati način transkripcije i mikrofon.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Odabrani lokalni mehanizam nije spreman. Postavu možete dovršiti poslije u Modelima i Postavkama.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Odabrani način treba ključ za HyperWhisper Cloud ili API ključ pružatelja. Postavu možete dovršiti poslije u Postavkama.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Snimanje mikrofonom nije dostupno. Provjerite privatnost mikrofona i dozvole audi usluge na računalu.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Test se ne može pokrenuti jer snimanje mikrofonom nije dostupno. Provjerite privatnost mikrofona i dozvole audio usluge.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Test se ne može pokrenuti dok ne odaberete mikrofon. Spojite ga ili se vratite na odabir.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Transkripcija probne snimke…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Test nije dovršen. Provjerite odabrani način, vjerodajnicu, model i mikrofon u Postavkama.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Test koristi uobičajenu lokalnu ili Cloud obradu odabranog načina i postojeće postavke pohrane.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Preskoči postavu</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Završi</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Postavu nije moguće sigurno spremiti.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Audio ulaz</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Pregledaj…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Odustani od uvoza</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloud račun</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Vjerodajnice Cloud pružatelja</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Prilagođena OpenAI kompatibilna krajnja točka</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Izbriši spremljenu vjerodajnicu</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Vjerodajnice krajnje točke čuvaju se u Secret Serviceu ili pohrani dostupnoj samo vlasniku i nikad se ne izvoze.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Naziv krajnje točke</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Unesite novu vjerodajnicu pružatelja</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Prebaci na CPU ako se GPU model ne učita</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Prebaci na CPU ako se odabrano Whisper GPU okruženje ne može pokrenuti</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Pregledao/la sam ovaj prikaz i potvrđujem promjene</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Lokalna LLM pozadina</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Lokalna Whisper pozadina</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Uređivač načina</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Rječnik načina (odvojen zarezima ili redovima)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Naziv modela</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Novi API ključ (neobavezno za lokalne krajnje točke)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Otvori privatne zapisnike</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Željeni port</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Pregled odabranog uvoza</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API ključevi pružatelja koriste Secret Service kad je dostupan, inače privatne datoteke dostupne samo vlasniku. Postojeće vrijednosti nikad se ne prikazuju; izvoz sigurnosne kopije je običan tekst i zahtijeva izričitu potvrdu. HyperWhisper Account Keys treba potvrditi na stranici Cloud računa.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Naziv modela</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Vrsta</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper ne može čitati tipkovnicu pa globalni prečaci i lijepljenje neće raditi. U terminalu pokrenite sudo usermod -aG hyperwhisper-input $USER, zatim se odjavite i ponovno prijavite.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>U grupi ste hyperwhisper-input, ali ova prijava počela je prije pridruživanja grupi. Odjavite se i ponovno prijavite kako bi globalni prečaci i lijepljenje mogli pristupiti tipkovnici.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper je već u grupi hyperwhisper-input, ali uređaji tipkovnice i dalje nisu čitljivi pa pravilo udev vjerojatno nije primijenjeno. Ponovno instalirajte paket HyperWhisper ili u terminalu pokrenite sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput, zatim ponovno pokrenite HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mjeri Cloud pružatelje za javnu usporedbu brzine. Nikad ne šalje zvuk, tekst ni ključeve.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Šalje samo izvješća o rušenju. Vaše se transkripcije nikad ne šalju.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Pojačava tihi mikrofon na 90 % tijekom snimanja, a zatim vraća razinu.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Drži mikrofon otvorenim između snimanja kako bi smanjio kašnjenje pokretanja.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Nova mapa utječe samo na nova snimanja.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Nakon transkripcije pretvara snimke u manje datoteke.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Spremite postavke, načine i rječnik u datoteku koju poslije možete vratiti.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Vaš ključ računa sadrži Cloud kredite. Unesite ga za početak.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Ponestaje vam kredita. Dodajte ih za nastavak korištenja Clouda.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Potrošili ste sve kredite. Dodajte ih za nastavak korištenja Clouda.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Umetnite u blok mcpServers vašeg MCP klijenta. U konfiguraciji klijenta nema tajni.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Brzina / točnost</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Prilagođena krajnja točka</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Brzina</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / izvanmrežno</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Razumijem da će ova sigurnosna kopija sadržavati API ključeve u običnom tekstu</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Vjerodajnice pružatelja</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Snimi i transkribiraj</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Osvježi uređaje</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Zamijeni sve načine (isključite za spajanje samo odabranih)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Sigurno spremi</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Zaustavi i transkribiraj</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkribiraj postojeću audio datoteku</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux platforma povezana · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Traka nije dostupna; aktivan zamjenski prozor ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Upozorenje Linux integracije · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Traka prekinuta; glavni prozor vraćen</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linux integraciju radne površine nije moguće pokrenuti.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Aktivno snimanje nije moguće uredno otkazati.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Odaberite sigurnosnu kopiju HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Univerzalna sigurnosna kopija HyperWhisper</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP arhiva</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Podržani zvuk</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Ta stranica postave nije dostupna u ovoj verziji.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Nije moguće otvoriti mapu privatnih zapisnika.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Nije moguće primijeniti postavke lokalnog API-ja.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Nije moguće primijeniti postavke radne površine.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Održavanje pohrane nije dovršeno.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Nije pokrenuto nijedno omogućeno čišćenje.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Zadnje čišćenje: {0:g}; uklonjeno: {1} i {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripcija</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripcija</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} audio datoteka</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} audio datoteka</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Čišćenje pohrane nije uspjelo; vanjski zvuk nije diran.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Nije moguće otvoriti fiksnu XDG mapu snimaka.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Spriječi pojavljivanje transkripcija u povijesti međuspremnika</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Zalijepi kad se fokusirano polje ne može provjeriti</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: ako pristupačnost ne vidi fokusirano polje, zalijepi u bilo koji prozor koji je fokusiran kad transkripcija završi. Tekst može završiti u pogrešnom razgovoru, terminalu ili polju za lozinku.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Napomene poslane; provedba ovisi o radnoj površini.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Ova pozadina međuspremnika ne može poslati napomenu.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Napomene su isključene.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Kontekst aplikacije: {0} Neobavezni GNOME dodatak poboljšava pronalaženje naslova; AT-SPI ostaje lokalna zamjena.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Kontekst aplikacije: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Modifikatori prečaca moraju biti Control, Alt, Shift ili Meta, odvojeni zarezima.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Prečac samo s modifikatorima treba barem dva modifikatora.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Nije moguće otvoriti traženu stranicu HyperWhisper.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Lokalni API nije moguće pokrenuti.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Nije moguće otvoriti birač datoteka radne površine.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Veza računa nije prepoznata.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Nije moguće otvoriti stranicu računa u pregledniku.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Rukovatelj radnje trake nije dostupan.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Nije moguće dovršiti radnju trake.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Druga radnja trake već je pokrenuta.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Radnja trake je otkazana.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Radnja trake nije prepoznata.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Ta radnja trake nije dostupna tijekom trenutačne transkripcije.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon nije dostupan</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Snimanje nije uspjelo</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkripcija nije uspjela</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Govor nije prepoznat · {0} kredita</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Govor nije prepoznat</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Pružatelj govora nije dostupan</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Potrebna je dozvola</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopiranje nije uspjelo</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Došlo je do pogreške</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Način promijenjen</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Kopirano — sigurno polje zaštićeno</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Dodani načini: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Uklonjeni načini: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Zamijenjeni načini: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Stanje: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Dodane riječi: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Zamijenjene riječi: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Preskočene riječi: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Ponovno pokrenite HyperWhisper da biste ovu mapu koristili za nova snimanja.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Pritisnite {0} za snimanje</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Mijenja svijetlu i tamnu temu prema temi radne površine.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Još nema načina</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Izradite način za odabir pružatelja, jezika i naknadne obrade.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Omogućeno</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Zaključano</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Nevažeći ključ</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI kompatibilne krajnje točke</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Osnovni URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Osnovni URL lokalnog poslužitelja</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Identifikator modela koji očekuje krajnja točka</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API ključ (neobavezno)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Ostavite prazno da zadržite spremljeni ključ</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Uredi krajnju točku</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Testiraj vezu</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Provjera</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Naziv je obavezan.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>URL krajnje točke je obavezan.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Naziv modela je obavezan.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Nije moguće spremiti krajnju točku. Provjerite mogu li se datoteka postavki i spremište vjerodajnica zapisivati.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Nije moguće spremiti krajnju točku, a njezin API ključ možda je još u spremištu vjerodajnica. Provjerite mogu li se datoteka postavki i spremište vjerodajnica zapisivati.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Promjene nisu spremljene, ali spremljeni API ključ možda je zamijenjen ili izgubljen. Provjerite mogu li se datoteka postavki i spremište vjerodajnica zapisivati, unesite API ključ i ponovno spremite.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Dodaj krajnju točku</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Uredi krajnju točku</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Dupliciraj krajnju točku</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Izbriši krajnju točku</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Izbriši krajnju točku</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Izbrisati „{0}”? To se ne može poništiti.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Nije moguće izbrisati krajnju točku. Provjerite mogu li se datoteka postavki i spremište vjerodajnica zapisivati.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Krajnja točka je izbrisana, ali njezin API ključ nije uklonjen i možda je još u spremištu vjerodajnica.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtar</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Vrsta</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Glasovni modeli</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Jezični modeli</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Lokacija</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Izvanmrežno</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Značajke</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Podržava prilagođeni rječnik</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Dostupno na HyperWhisper Cloudu</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Očisti filtar</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Prikaži sve</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Bilo koji jezik</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Na HyperWhisper Cloudu</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Prikaži u Datotekama</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API samo za lokalno računalo, za MCP klijente i skripte. Zadano je isključen. Kad je uključen, povezuje se na 127.0.0.1 i zapisuje port i bearer token u ~/.local/share/hyperwhisper/local-api.json, čitljiv samo vama.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} podržava zvuk do {1} minuta.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Dohvaćanje modela...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Nije moguće dohvatiti modele. Provjerite radi li {0}.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Nisu pronađeni modeli. Unesite naziv ručno.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Osvježi modele</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Nepoznata pogreška</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Krajnja točka nije odgovorila u OpenAI kompatibilnom formatu.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Krajnja točka nije odgovorila na vrijeme.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Zadnja provjera {0}</value>
+  </data>
 </root>

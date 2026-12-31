@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Bỏ qua</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} đã từ chối khóa API của bạn — bản chép lời gốc của bạn đã được giữ lại.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>Không thể kết nối với {0} — bản chép lời gốc của bạn đã được giữ lại.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} chưa được cài đặt — bản chép lời gốc của bạn đã được giữ lại.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} không khả dụng — bản chép lời gốc của bạn đã được giữ lại.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>AI cục bộ không thể hoàn tất — bản chép lời gốc của bạn đã được giữ lại.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Quay lại</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Tiếp tục</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Không hỗ trợ phím tắt chỉ gồm một phím bổ trợ như Ctrl, Alt, Shift hoặc Win. Hãy dùng một phím kèm phím bổ trợ hoặc phím tắt nhiều phím bổ trợ như Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Phím tắt không có phím bổ trợ phải là phím chức năng hoặc Esc. Bất kỳ phím nào khác sẽ bị kích hoạt khi bạn gõ.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Phím tắt này đã được dùng cho {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Độ chính xác</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Tệp Chuyển đổi</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Sẵn sàng</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Thư viện mô hình</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Tùy chỉnh</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Mô hình</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Đã kết nối</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Thất bại</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Đang kiểm tra…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Không thể xóa</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>Chế độ "{1}" đang dùng {0}. Hãy chuyển chế độ đó sang mô hình khác trước khi xóa.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Đám mây</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Ngoại tuyến</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>từ vựng tùy chỉnh</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Xung đột phím tắt</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Mở cài đặt phím tắt</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} bản ghi âm được chọn</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Phiên bản {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Chào mừng bạn đến với HyperWhisper trên Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Thiết lập nhanh này kiểm tra khả năng thực tế của máy tính, rồi giúp bạn chọn chế độ phiên âm và micrô.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Bộ máy cục bộ đã chọn chưa sẵn sàng. Bạn có thể hoàn tất thiết lập sau trong Mô hình và Cài đặt.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Chế độ đã chọn cần khóa HyperWhisper Cloud hoặc API key của nhà cung cấp. Bạn có thể hoàn tất thiết lập sau trong Cài đặt.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Không thể thu âm từ micrô. Kiểm tra quyền riêng tư micrô trên máy tính và quyền của dịch vụ âm thanh.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Không thể chạy thử vì không thể thu âm từ micrô. Kiểm tra quyền riêng tư micrô trên máy tính và quyền của dịch vụ âm thanh.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Chưa thể chạy thử cho đến khi bạn chọn micrô. Kết nối micrô hoặc quay lại để chọn.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Đang phiên âm bản ghi thử…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Không thể hoàn tất kiểm tra. Hãy xem lại chế độ, thông tin xác thực, mô hình và micrô trong Cài đặt.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Bài kiểm tra dùng quy trình xử lý cục bộ hoặc đám mây thông thường của chế độ đã chọn cùng cài đặt lưu trữ hiện tại.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Bỏ qua thiết lập</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Hoàn tất</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Không thể lưu thiết lập an toàn.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Đầu vào âm thanh</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Duyệt…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Hủy nhập</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Tài khoản đám mây</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Thông tin xác thực nhà cung cấp đám mây</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Endpoint OpenAI tương thích tùy chỉnh</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Xóa thông tin xác thực đã lưu</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Thông tin xác thực endpoint được giữ trong Secret Service hoặc bộ nhớ chỉ chủ sở hữu truy cập và không bao giờ được xuất.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Tên endpoint</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Nhập thông tin xác thực nhà cung cấp mới</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Dùng CPU nếu tải mô hình GPU thất bại</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Dùng CPU nếu môi trường GPU Whisper đã chọn không khởi động được</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Tôi đã xem bản xem trước và xác nhận các thay đổi này</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Backend LLM cục bộ</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Backend Whisper cục bộ</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Trình chỉnh sửa chế độ</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Từ vựng chế độ (phân cách bằng dấu phẩy hoặc dòng)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Tên mô hình</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>API key mới (không bắt buộc với endpoint cục bộ)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Mở nhật ký riêng tư</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Cổng ưu tiên</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Xem trước mục nhập đã chọn</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>API key của nhà cung cấp được lưu bằng Secret Service khi khả dụng, nếu không thì trong tệp riêng tư chỉ chủ sở hữu truy cập. Giá trị hiện có không bao giờ hiển thị; bản sao lưu xuất ra dạng văn bản thuần và cần bạn chủ động cho phép. Account Key HyperWhisper phải được xác thực trên trang tài khoản Cloud.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Tên mô hình</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper không thể đọc bàn phím nên phím tắt toàn cục và thao tác dán sẽ không hoạt động. Chạy sudo usermod -aG hyperwhisper-input $USER trong terminal, sau đó đăng xuất rồi đăng nhập lại.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Bạn đã thuộc nhóm hyperwhisper-input, nhưng phiên đăng nhập này bắt đầu trước khi bạn tham gia nhóm. Đăng xuất rồi đăng nhập lại để phím tắt toàn cục và thao tác dán truy cập được bàn phím.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper đã thuộc nhóm hyperwhisper-input nhưng thiết bị bàn phím vẫn chưa đọc được, có thể quy tắc udev chưa được áp dụng. Cài lại gói HyperWhisper hoặc chạy sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput trong terminal, rồi khởi động lại HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Đo thời gian phản hồi của nhà cung cấp đám mây để so sánh tốc độ công khai. Không gửi âm thanh, văn bản hay khóa.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Chỉ gửi báo cáo sự cố. Không gửi bản phiên âm của bạn.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Tăng âm lượng micrô yếu lên 90% khi ghi âm, rồi khôi phục mức cũ.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Giữ micrô mở giữa các lần ghi để giảm độ trễ khởi động.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Thư mục mới chỉ áp dụng cho bản ghi mới.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Chuyển bản ghi thành tệp nhỏ hơn sau khi phiên âm.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Lưu cài đặt, chế độ và từ vựng vào tệp để khôi phục sau.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Account key chứa tín dụng Cloud của bạn. Nhập key để bắt đầu.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Tín dụng sắp hết. Nạp thêm để tiếp tục dùng Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Bạn đã hết tín dụng. Nạp thêm để tiếp tục dùng Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Dán vào khối mcpServers của MCP client. Không có bí mật trong cấu hình client.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Tốc độ / Độ chính xác</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Endpoint tùy chỉnh</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Tốc độ</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Đám mây / Ngoại tuyến</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Tôi hiểu bản sao lưu này sẽ chứa API key dạng văn bản thuần</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Thông tin xác thực nhà cung cấp</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Ghi âm và phiên âm</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Làm mới thiết bị</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Thay thế mọi chế độ (bỏ chọn để chỉ gộp các chế độ đã chọn)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Lưu an toàn</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Dừng và phiên âm</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Phiên âm tệp âm thanh có sẵn</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Đã kết nối nền tảng Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Khay hệ thống không khả dụng; đang dùng cửa sổ thay thế ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Cảnh báo tích hợp Linux · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Khay hệ thống mất kết nối; đã khôi phục cửa sổ chính</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Không thể khởi động tích hợp máy tính Linux.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Không thể hủy gọn gàng bản ghi đang hoạt động.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Chọn bản sao lưu HyperWhisper</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>Bản sao lưu HyperWhisper đa nền tảng</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>Tệp ZIP</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Âm thanh được hỗ trợ</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Trang thiết lập đó không khả dụng trong bản dựng này.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Không thể mở thư mục nhật ký riêng tư.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Không thể áp dụng cài đặt Local API.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Không thể áp dụng cài đặt máy tính.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Không thể hoàn tất bảo trì bộ nhớ.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Chưa chạy tác vụ dọn dẹp nào được bật.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Dọn dẹp lần cuối: {0:g}; đã xóa {1} và {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} bản phiên âm</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} bản phiên âm</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} tệp âm thanh</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} tệp âm thanh</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Dọn dẹp bộ nhớ thất bại; không đụng đến âm thanh bên ngoài.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Không thể mở thư mục bản ghi XDG cố định.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Ngăn bản phiên âm xuất hiện trong lịch sử clipboard</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Dán khi không thể kiểm tra trường đang được focus</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: nếu trợ năng không thấy trường đang được focus, văn bản sẽ được dán vào cửa sổ đang focus khi phiên âm kết thúc. Văn bản có thể vào nhầm cuộc trò chuyện, terminal hoặc trường mật khẩu.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Đã gửi gợi ý; việc thực thi tùy thuộc máy tính.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Backend clipboard này không thể gửi gợi ý.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Đã tắt gợi ý.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Ngữ cảnh ứng dụng: {0} GNOME companion đóng gói tùy chọn giúp nhận diện tiêu đề tốt hơn; AT-SPI vẫn là phương án dự phòng cục bộ.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Ngữ cảnh ứng dụng: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Phím bổ trợ phải là Control, Alt, Shift hoặc Meta, phân cách bằng dấu phẩy.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Phím tắt chỉ gồm phím bổ trợ cần ít nhất hai phím.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Không thể mở trang HyperWhisper được yêu cầu.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Không thể khởi động Local API.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Không thể mở bộ chọn tệp trên máy tính.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Không nhận diện được liên kết tài khoản.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Không thể mở trang tài khoản trong trình duyệt.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Bộ xử lý thao tác khay hệ thống không khả dụng.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Không thể hoàn tất thao tác khay hệ thống.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Một thao tác khay hệ thống khác đang chạy.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Đã hủy thao tác khay hệ thống.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Không nhận diện được thao tác khay hệ thống.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Thao tác khay hệ thống này không khả dụng trong khi đang phiên âm.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Micrô không khả dụng</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Ghi âm thất bại</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Phiên âm thất bại</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Không phát hiện lời nói · {0} tín dụng</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Không phát hiện lời nói</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Nhà cung cấp giọng nói không khả dụng</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Cần cấp quyền</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Sao chép thất bại</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Đã xảy ra lỗi</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Đã đổi chế độ</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Đã sao chép — trường bảo mật được bảo vệ</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Đã thêm chế độ: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Đã xóa chế độ: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Đã thay thế chế độ: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Trạng thái: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Đã thêm từ: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Đã thay thế từ: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Đã bỏ qua từ: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Khởi động lại HyperWhisper để dùng thư mục này cho bản ghi mới.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Nhấn {0} để ghi âm</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Chuyển giữa giao diện sáng và tối theo chủ đề máy tính.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Chưa có chế độ</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Tạo chế độ để chọn nhà cung cấp, ngôn ngữ và hậu xử lý.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Đã bật</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Đã khóa</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Key không hợp lệ</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Endpoint tương thích OpenAI</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>URL cơ sở</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>URL cơ sở của máy chủ cục bộ</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Mã định danh mô hình mà endpoint yêu cầu</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API key (tùy chọn)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Để trống để giữ key đã lưu</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Sửa endpoint</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Kiểm tra kết nối</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Xác thực</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Cần có tên.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Cần có URL endpoint.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Cần có tên mô hình.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Không thể lưu endpoint. Kiểm tra quyền ghi của tệp cài đặt và kho thông tin xác thực.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Không thể lưu endpoint; API key có thể vẫn còn trong kho thông tin xác thực. Kiểm tra quyền ghi của tệp cài đặt và kho thông tin xác thực.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Không lưu được thay đổi; API key đã lưu có thể bị thay thế hoặc mất. Kiểm tra quyền ghi của tệp cài đặt và kho thông tin xác thực, rồi nhập API key và lưu lại.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Thêm endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Sửa endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Nhân bản endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Xóa endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Xóa endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Xóa “{0}”? Không thể hoàn tác.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Không thể xóa endpoint. Kiểm tra quyền ghi của tệp cài đặt và kho thông tin xác thực.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Đã xóa endpoint nhưng không thể xóa API key; key có thể vẫn còn trong kho thông tin xác thực.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Lọc</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Loại</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Mô hình giọng nói</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Mô hình ngôn ngữ</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Vị trí</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Tính năng</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Hỗ trợ từ vựng tùy chỉnh</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Có trên HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Xóa bộ lọc</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Hiện tất cả</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Mọi ngôn ngữ</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>Trên HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Hiện trong Tệp</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>HTTP API chỉ hoạt động trên localhost dành cho MCP client và tập lệnh. Mặc định tắt. Khi bật, API gắn với 127.0.0.1 và ghi cổng cùng bearer token vào ~/.local/share/hyperwhisper/local-api.json, chỉ bạn đọc được.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} giây</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} hỗ trợ âm thanh dài tối đa {1} phút.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Đang lấy mô hình...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Không lấy được mô hình. Đảm bảo {0} đang chạy.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Không tìm thấy mô hình. Hãy tự nhập tên.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Làm mới mô hình</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Lỗi không xác định</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Endpoint không phản hồi theo định dạng tương thích OpenAI.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Endpoint không phản hồi kịp thời.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Kiểm tra lần cuối {0}</value>
+  </data>
 </root>

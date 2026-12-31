@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Atmesti</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0}: API raktas atmestas — jūsų neapdorotas nuorašas išsaugotas.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0}: nepavyko prisijungti — jūsų neapdorotas nuorašas išsaugotas.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0}: neįdiegta — jūsų neapdorotas nuorašas išsaugotas.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0}: paslauga nepasiekiama — jūsų neapdorotas nuorašas išsaugotas.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Vietiniam DI nepavyko baigti apdorojimo — jūsų neapdorotas nuorašas išsaugotas.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Atgal</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Tęsti</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Spartieji klavišai su vienu modifikavimo klavišu, pvz., Ctrl, Alt, Shift ar Win, nepalaikomi. Naudokite klavišą su modifikavimo klavišais arba kelių modifikatorių derinį, pvz., Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Spartusis klavišas be modifikatoriaus turi būti funkcinis klavišas arba Esc. Bet kuris kitas klavišas suveiktų jums rašant.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>Šis spartusis klavišas jau naudojamas: {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Tikslumas</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkribuoti failą</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Paruošta</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Modelių biblioteka</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Pasirinktinis</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Vardas</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Modelis</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Prijungta</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Nepavyko</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Patikrinama…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Negalima ištrinti</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} naudoja režimas „{1}“. Prieš ištrindami perjunkite tą režimą į kitą modelį.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Debesys</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Neprisijungęs</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>pasirinktinis žodynas</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Sparčiųjų klavišų konfliktas</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Atverti sparčiųjų klavišų nuostatas</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} įrašymų pasirinkti</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versija {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Sveiki atvykę į „HyperWhisper“, skirtą Linux</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>Ši trumpa sąranka patikrins tikrąsias darbalaukio galimybes, tada padės pasirinkti transkripcijos režimą ir mikrofoną.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Pasirinktas vietinis variklis neparuoštas. Sąranką galėsite užbaigti vėliau skiltyse Modeliai ir Nustatymai.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Pasirinktam režimui reikia „HyperWhisper Cloud“ rakto arba teikėjo API rakto. Sąranką galėsite užbaigti vėliau nustatymuose.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofono naudoti negalima. Patikrinkite darbalaukio mikrofono privatumo nustatymus ir garso paslaugos teises.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testo negalima atlikti, nes mikrofono naudoti negalima. Patikrinkite darbalaukio mikrofono privatumo nustatymus ir garso paslaugos teises.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testo negalima atlikti, kol nepasirinksite mikrofono. Prijunkite jį arba grįžkite ir pasirinkite.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Transkribuojamas bandomasis įrašas…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Nepavyko atlikti testo. Nustatymuose patikrinkite pasirinktą režimą, kredencialą, modelį ir mikrofoną.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Testas vykdomas įprastu pasirinkto režimo vietinio arba debesies apdorojimo būdu ir pagal esamus saugojimo nustatymus.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Praleisti sąranką</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Baigti</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Nepavyko saugiai išsaugoti sąrankos.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Garso įvestis</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Naršyti…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Atšaukti importavimą</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloud paskyra</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloud teikėjo kredencialai</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Pasirinktinis su OpenAI suderinamas galinis taškas</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Ištrinti išsaugotą kredencialą</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Galinių taškų kredencialai saugomi Secret Service arba tik savininkui prieinamoje saugykloje ir neeksportuojami.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Galinio taško pavadinimas</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Įveskite naują teikėjo kredencialą</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Jei nepavyksta įkelti GPU modelio, naudoti CPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Jei nepavyksta paleisti pasirinktos Whisper GPU vykdymo aplinkos, naudoti CPU</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Peržiūrėjau šią peržiūrą ir patvirtinu pakeitimus</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Vietinė LLM posistemė</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Vietinė Whisper posistemė</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Režimo rengyklė</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Režimo žodynas (atskirta kableliais arba eilutėmis)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Modelio pavadinimas</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Naujas API raktas (vietiniams galiniams taškams nebūtinas)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Atverti privačius žurnalus</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Pageidaujamas prievadas</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Peržiūrėti pasirinktą importą</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Teikėjų API raktai saugomi Secret Service, jei jis pasiekiamas, o kitu atveju – tik savininkui prieinamuose privačiuose failuose. Esamos reikšmės nerodomos; atsarginė kopija eksportuojama paprastu tekstu ir tam reikia aiškaus pasirinkimo. „HyperWhisper“ paskyros raktus reikia patvirtinti Cloud paskyros puslapyje.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Modelio pavadinimas</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tipas</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>„HyperWhisper“ negali skaityti klaviatūros, todėl neveiks globalieji spartieji klavišai ir įklijavimas. Terminale vykdykite sudo usermod -aG hyperwhisper-input $USER, tada atsijunkite ir vėl prisijunkite.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Esate hyperwhisper-input grupėje, bet ši prisijungimo sesija pradėta prieš jums prisijungiant prie grupės. Atsijunkite ir vėl prisijunkite, kad globalieji spartieji klavišai ir įklijavimas galėtų pasiekti klaviatūrą.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>„HyperWhisper“ jau priklauso hyperwhisper-input grupei, bet klaviatūros įrenginiai vis dar neįskaitomi, tad udev taisyklė tikriausiai nepritaikyta. Iš naujo įdiekite „HyperWhisper“ paketą arba terminale vykdykite sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput, tada paleiskite „HyperWhisper“ iš naujo.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Matuoja Cloud teikėjų spartą viešam palyginimui. Garso, teksto ir raktų nesiunčia.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Siunčiamos tik strigčių ataskaitos. Jūsų transkripcijos nesiunčiamos.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Įrašant tylų mikrofoną sustiprina iki 90 %, tada grąžina ankstesnį lygį.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Tarp įrašų mikrofonas lieka įjungtas, kad sutrumpėtų paleidimo delsa.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Naujas aplankas taikomas tik naujiems įrašams.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Po transkripcijos įrašai konvertuojami į mažesnius failus.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Išsaugokite nustatymus, režimus ir žodyną faile, kad vėliau galėtumėte juos atkurti.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Paskyros rakte saugomi Cloud kreditai. Įveskite jį ir pradėkite.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Kreditai baigiasi. Papildykite juos, kad galėtumėte toliau naudoti Cloud.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Kreditai išnaudoti. Papildykite juos, kad galėtumėte toliau naudoti Cloud.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Įklijuokite į MCP kliento mcpServers bloką. Kliento konfigūracijoje nėra slaptų duomenų.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Sparta / tikslumas</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Pasirinktinis galinis taškas</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Sparta</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / neprisijungus</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Suprantu, kad šioje atsarginėje kopijoje bus paprasto teksto API raktų</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Teikėjo kredencialai</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Įrašyti ir transkribuoti</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Atnaujinti įrenginius</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Pakeisti visus režimus (atžymėkite, jei norite sulieti tik pasirinktus režimus)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Saugiai išsaugoti</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Sustabdyti ir transkribuoti</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkribuoti esamą garso failą</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux platforma prijungta · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Dėklo nėra; naudojamas lango pakaitalas ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux integracijos įspėjimas · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Dėklas atjungtas; pagrindinis langas atkurtas</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Nepavyko paleisti Linux darbalaukio integracijos.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Nepavyko tvarkingai atšaukti aktyvaus įrašo.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Pasirinkite „HyperWhisper“ atsarginę kopiją</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>„HyperWhisper“ universali atsarginė kopija</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP archyvas</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Palaikomas garsas</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>Šis sąrankos puslapis šioje versijoje nepasiekiamas.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Nepavyko atverti privačių žurnalų aplanko.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Nepavyko pritaikyti Local API nustatymų.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Nepavyko pritaikyti darbalaukio nustatymų.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Nepavyko atlikti saugyklos priežiūros.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Neįjungtas valymas dar nebuvo vykdytas.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Paskutinis valymas: {0:g}; pašalinta {1} ir {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkripcija</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkripcijos</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} garso failas</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} garso failai</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Nepavyko išvalyti saugyklos; išorinio garso failai nepaliesti.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Nepavyko atverti fiksuoto XDG įrašų aplanko.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Neleisti transkripcijoms rodyti iškarpinės istorijoje</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Įklijuoti, kai negalima patikrinti aktyvaus lauko</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: jei pritaikymo neįgaliesiems funkcija nemato aktyvaus lauko, pasibaigus transkripcijai tekstas įklijuojamas į tuo metu aktyvų langą. Jis gali atsidurti netinkamame pokalbyje, terminale ar slaptažodžio lauke.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Užuominos išsiųstos; jų veikimas priklauso nuo darbalaukio.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>Ši iškarpinės posistemė negali siųsti užuominos.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Užuominos išjungtos.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Programos kontekstas: {0} Pasirenkamas supakuotas GNOME pagalbinis komponentas pagerina pavadinimų aptikimą; AT-SPI lieka vietine atsargine priemone.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Programos kontekstas: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Sparčiųjų klavišų modifikatoriai turi būti Control, Alt, Shift arba Meta, atskirti kableliais.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Nuorodai vien iš modifikatorių reikia bent dviejų modifikatorių.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Nepavyko atverti prašomo „HyperWhisper“ puslapio.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Nepavyko paleisti Local API.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Nepavyko atverti darbalaukio failų pasirinkimo lango.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Paskyros nuoroda neatpažinta.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Nepavyko atverti paskyros puslapio naršyklėje.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Dėklo veiksmo apdorojimo priemonė nepasiekiama.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Nepavyko atlikti dėklo veiksmo.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Jau vykdomas kitas dėklo veiksmas.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Dėklo veiksmas atšauktas.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Dėklo veiksmas neatpažintas.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>Šis dėklo veiksmas negalimas vykstant dabartinei transkripcijai.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofonas nepasiekiamas</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Įrašyti nepavyko</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkribuoti nepavyko</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Kalba neaptikta · {0} kreditų</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Kalba neaptikta</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Kalbos teikėjas nepasiekiamas</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Reikia leidimo</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Nepavyko kopijuoti</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Įvyko klaida</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Režimas pakeistas</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Nukopijuota — apsaugotas saugus laukas</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Pridėta režimų: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Pašalinta režimų: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Pakeista režimų: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Būsena: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Pridėta žodžių: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Pakeista žodžių: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Praleista žodžių: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Paleiskite „HyperWhisper“ iš naujo, kad šis aplankas būtų naudojamas naujiems įrašams.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Norėdami įrašyti, paspauskite {0}</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Šviesus ir tamsus režimas perjungiami pagal darbalaukio temą.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Režimų dar nėra</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Sukurkite režimą ir pasirinkite teikėją, kalbą bei papildomą apdorojimą.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Įjungta</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Užrakinta</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Raktas netinkamas</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>Su OpenAI suderinami galiniai taškai</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Bazinis URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Vietinio serverio bazinis URL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Modelio identifikatorius, kurio tikisi galinis taškas</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API raktas (nebūtina)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Palikite tuščią, jei norite išsaugoti esamą raktą</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Redaguoti galinį tašką</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Tikrinti ryšį</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Tvirtinimas</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Būtina nurodyti pavadinimą.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Būtinas galinio taško URL.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Būtina nurodyti modelio pavadinimą.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Nepavyko išsaugoti galinio taško. Patikrinkite, ar galima rašyti į nustatymų failą ir kredencialų saugyklą.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Nepavyko išsaugoti galinio taško; jo API raktas vis dar gali būti kredencialų saugykloje. Patikrinkite, ar galima rašyti į nustatymų failą ir kredencialų saugyklą.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Pakeitimai neišsaugoti, tačiau išsaugotas API raktas galėjo būti pakeistas arba prarastas. Patikrinkite, ar galima rašyti į nustatymų failą ir kredencialų saugyklą, tada įveskite API raktą ir išsaugokite dar kartą.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Pridėti galinį tašką</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Redaguoti galinį tašką</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Dubliuoti galinį tašką</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Ištrinti galinį tašką</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Ištrinti galinį tašką</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Ištrinti „{0}“? Šio veiksmo atšaukti negalima.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Nepavyko ištrinti galinio taško. Patikrinkite, ar galima rašyti į nustatymų failą ir kredencialų saugyklą.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Galinys taškas ištrintas, bet nepavyko pašalinti jo API rakto; jis vis dar gali būti kredencialų saugykloje.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filtras</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tipas</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Balso modeliai</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Kalbos modeliai</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Vieta</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Funkcijos</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Palaiko pasirinktinį žodyną</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Pasiekiama „HyperWhisper Cloud“</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Išvalyti filtrą</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Rodyti viską</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Bet kuri kalba</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>„HyperWhisper Cloud“</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> ŽPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Rodyti failuose</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>Tik vietiniams MCP klientams ir scenarijams skirtas HTTP API. Pagal numatytuosius nustatymus išjungta. Įjungus susiejama su 127.0.0.1, o prievadas ir bearer token įrašomi į ~/.local/share/hyperwhisper/local-api.json; failą gali skaityti tik jūs.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sek.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} palaiko iki {1} min. trukmės garsą.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Gaunami modeliai...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Nepavyko gauti modelių. Įsitikinkite, kad veikia {0}.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Modelių nerasta. Įveskite pavadinimą patys.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Atnaujinti modelius</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Nežinoma klaida</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Galinys taškas neatsakė OpenAI suderinamu formatu.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Galinys taškas neatsakė laiku.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Paskutinį kartą tikrinta {0}</value>
+  </data>
 </root>

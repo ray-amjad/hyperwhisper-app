@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} が API キーを拒否しました — 未処理の文字起こしは保持されています。</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0} に接続できません — 未処理の文字起こしは保持されています。</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} がインストールされていません — 未処理の文字起こしは保持されています。</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} を利用できません — 未処理の文字起こしは保持されています。</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>ローカル AI が処理を完了できませんでした — 未処理の文字起こしは保持されています。</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>戻る</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>続行</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Ctrl、Alt、Shift、Win などの修飾キー単体のショートカットはサポートされていません。修飾キーと組み合わせたキー、または Ctrl+Win のような複数修飾キーのショートカットを使用してください。</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>修飾キーのないショートカットには、ファンクションキーまたは Esc のみ使用できます。それ以外のキーは入力中にも反応してしまいます。</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>このショートカットは既に{0}に割り当てられています（{1}）</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>精度</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>ファイルを文字起こし</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>利用可能</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>モデルライブラリ</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>モデル</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>接続済み</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>テスト中…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>削除できません</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} はモード「{1}」で使用されています。削除する前に、そのモードを別のモデルに切り替えてください。</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>クラウド</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>オフライン</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>カスタム語彙</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>ショートカットの競合</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>ショートカット設定を開く</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0}件の録音を選択中</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>バージョン {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Linux版HyperWhisperへようこそ</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>この短いセットアップではデスクトップの機能を確認し、文字起こしモードとマイクを選べます。</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>選択したローカルエンジンを利用できません。モデルと設定から後でセットアップできます。</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>選択したモードにはHyperWhisper CloudキーまたはプロバイダーのAPIキーが必要です。設定から後でセットアップできます。</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>マイクを使用できません。デスクトップのマイクプライバシー設定と音声サービスの権限を確認してください。</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>マイクを使用できないためテストを実行できません。デスクトップのマイクプライバシー設定と音声サービスの権限を確認してください。</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>マイクを選ぶまでテストを実行できません。接続するか、戻って選んでください。</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>テスト録音を文字起こし中…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>テストを完了できませんでした。設定で選択中のモード、認証情報、モデル、マイクを確認してください。</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>テストには選択したモードの通常のローカルまたはクラウド処理経路と、既存の保存設定が使われます。</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>セットアップをスキップ</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>セットアップを安全に保存できませんでした。</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>音声入力</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>参照…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>インポートをキャンセル</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloudアカウント</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloudプロバイダーの認証情報</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>カスタムOpenAI互換エンドポイント</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>保存済み認証情報を削除</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>エンドポイントの認証情報はSecret Serviceまたは所有者のみがアクセスできる保存領域に保管され、エクスポートされません。</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>エンドポイント名</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>新しいプロバイダー認証情報を入力</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>GPUモデルの読み込みに失敗した場合はCPUに切り替える</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>選択したWhisper GPUランタイムを起動できない場合はCPUに切り替える</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>このプレビューを確認し、変更を承認します</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>ローカルLLMバックエンド</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>ローカルWhisperバックエンド</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>モードエディター</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>モードのボキャブラリー（カンマまたは改行区切り）</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>モデル名</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>新しいAPIキー（ローカルエンドポイントでは任意）</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>プライベートログを開く</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>優先ポート</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>選択したインポートをプレビュー</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>プロバイダーのAPIキーは利用可能な場合Secret Serviceに、それ以外は所有者専用のプライベートファイルに保存されます。既存の値は表示されません。バックアップのエクスポートは平文で、明示的な許可が必要です。HyperWhisperアカウントキーはCloudアカウントページで検証してください。</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>モデル名</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisperはキーボードを読み取れないため、グローバルショートカットと貼り付けは使えません。端末で sudo usermod -aG hyperwhisper-input $USER を実行し、ログアウトしてから再ログインしてください。</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>hyperwhisper-inputグループに属していますが、このログインセッションは追加前に開始されています。グローバルショートカットと貼り付けでキーボードを使うには、ログアウトして再ログインしてください。</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisperはhyperwhisper-inputグループに属していますが、キーボードデバイスをまだ読み取れません。udevルールが適用されていない可能性があります。HyperWhisperパッケージを再インストールするか、端末で sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput を実行してからHyperWhisperを再起動してください。</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>公開速度比較のためCloudプロバイダーの応答時間を測定します。音声、テキスト、キーは送信されません。</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>クラッシュレポートのみ送信します。文字起こし結果は送信されません。</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>録音中に小さいマイク音量を90%まで上げ、録音後に元に戻します。</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>起動時の遅延を減らすため、録音の合間もマイクを開いたままにします。</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>新しいフォルダーは新規録音にのみ適用されます。</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>文字起こし後に録音を小さいファイルに変換します。</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>後で復元できるよう、設定、モード、ボキャブラリーをファイルに保存します。</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>アカウントキーにCloudクレジットが保存されています。入力して始めましょう。</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>クレジットが少なくなっています。Cloudを使い続けるには追加してください。</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>クレジットを使い切りました。Cloudを使い続けるには追加してください。</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>MCPクライアントのmcpServersブロックに貼り付けます。クライアント設定にシークレットは含まれません。</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>速度 / 精度</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>カスタムエンドポイント</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / オフライン</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>このバックアップに平文のAPIキーが含まれることを理解しました</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>プロバイダーの認証情報</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>録音して文字起こし</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>デバイスを更新</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>すべてのモードを置換（選択したモードだけを統合するにはチェックを外す）</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>安全に保存</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>停止して文字起こし</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>既存の音声ファイルを文字起こし</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linuxプラットフォームに接続 · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · トレイを利用できません。ウィンドウに切り替えています（{0}）</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux連携の警告 · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · トレイの接続が切れました。メインウィンドウを復元しました</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linuxデスクトップ連携を起動できませんでした。</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>録音を正常にキャンセルできませんでした。</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>HyperWhisperバックアップを選択</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper汎用バックアップ</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIPアーカイブ</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>対応音声</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>このビルドではそのセットアップページを利用できません。</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>プライベートログフォルダーを開けませんでした。</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Local API設定を適用できませんでした。</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>デスクトップ設定を適用できませんでした。</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>ストレージのメンテナンスを完了できませんでした。</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>有効なクリーンアップはまだ実行されていません。</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>最終クリーンアップ: {0:g}。{1}と{2}を削除しました。</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0}件の文字起こし</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0}件の文字起こし</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0}個の音声ファイル</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0}個の音声ファイル</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>ストレージのクリーンアップに失敗しました。外部の音声には手を加えていません。</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>固定のXDG録音フォルダーを開けませんでした。</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>文字起こしをクリップボード履歴に表示しない</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>フォーカス中の入力欄を確認できない場合に貼り付ける</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: アクセシビリティでフォーカス中の入力欄を確認できない場合、文字起こし終了時にフォーカスがあるウィンドウへ貼り付けます。誤ったチャット、端末、パスワード欄に入力されることがあります。</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>ヒントを送信しました。適用はデスクトップに依存します。</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>このクリップボードバックエンドはヒントを送信できません。</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>ヒントはオフです。</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>アプリケーションのコンテキスト: {0} パッケージ版GNOMEコンパニオンを使うとタイトル検出が向上します。ローカルの代替手段としてAT-SPIを引き続き使用します。</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>アプリケーションのコンテキスト: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>ショートカットの修飾キーはControl、Alt、Shift、Metaをカンマで区切って指定してください。</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>修飾キーだけのショートカットには2つ以上の修飾キーが必要です。</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>指定されたHyperWhisperページを開けませんでした。</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Local APIを起動できませんでした。</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>デスクトップのファイル選択画面を開けませんでした。</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>アカウントリンクを認識できませんでした。</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>ブラウザーでアカウントページを開けませんでした。</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>トレイ操作の処理は利用できません。</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>トレイ操作を完了できませんでした。</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>別のトレイ操作を実行中です。</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>トレイ操作をキャンセルしました。</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>トレイ操作を認識できませんでした。</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>現在の文字起こし処理中はそのトレイ操作を利用できません。</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>マイクを利用できません</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>録音に失敗</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>文字起こしに失敗</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>音声を検出できませんでした · {0}クレジット</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>音声を検出できませんでした</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>音声プロバイダーを利用できません</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>権限が必要です</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>コピーに失敗</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>問題が発生しました</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>モードを変更しました</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>コピーしました — セキュア入力欄を保護しました</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>モードを追加: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>モードを削除: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>モードを置換: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>状態: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>単語を追加: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>単語を置換: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>単語をスキップ: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>新しい録音にこのフォルダーを使うにはHyperWhisperを再起動してください。</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>{0}を押して録音</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>デスクトップのテーマに合わせてライトとダークを切り替えます。</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>モードはまだありません</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>モードを作成して、プロバイダー、言語、後処理を選択します。</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>ロック済み</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>キーが無効</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI互換エンドポイント</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>ベースURL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>ローカルサーバーのベースURL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>エンドポイントが要求するモデル識別子</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>APIキー（任意）</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>保存済みのキーを使うには空欄のままにする</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>エンドポイントを編集</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>接続をテスト</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>検証</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>名前は必須です。</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>エンドポイントURLは必須です。</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>モデル名は必須です。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>エンドポイントを保存できませんでした。設定ファイルと認証情報ストアに書き込めるか確認してください。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>エンドポイントを保存できませんでした。APIキーが認証情報ストアに残っている可能性があります。設定ファイルと認証情報ストアに書き込めるか確認してください。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>変更は保存されませんでした。保存済みAPIキーが置き換わったか失われた可能性があります。設定ファイルと認証情報ストアに書き込めるか確認し、APIキーを入力して再保存してください。</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>エンドポイントを追加</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>エンドポイントを編集</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>エンドポイントを複製</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>エンドポイントを削除</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>エンドポイントを削除</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>「{0}」を削除しますか？元に戻せません。</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>エンドポイントを削除できませんでした。設定ファイルと認証情報ストアに書き込めるか確認してください。</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>エンドポイントは削除されましたが、APIキーを削除できず認証情報ストアに残っている可能性があります。</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>絞り込み</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>音声モデル</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>言語モデル</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>場所</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>機能</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>カスタムボキャブラリーに対応</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloudで利用可能</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>絞り込みを解除</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>すべて表示</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>すべての言語</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> 語/分</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>ファイルで表示</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>MCPクライアントとスクリプト向けのローカル専用HTTP APIです。初期状態ではオフです。有効にすると127.0.0.1にバインドし、ポートとベアラートークンを~/.local/share/hyperwhisper/local-api.jsonに書き込みます。このファイルは本人のみ読み取れます。</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0}秒</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0}は最大{1}分の音声に対応しています。</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>モデルを取得中...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>モデルを取得できませんでした。{0}が実行中か確認してください。</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>モデルが見つかりません。名前を入力してください。</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>モデルを更新</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>不明なエラー</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>エンドポイントがOpenAI互換形式で応答しませんでした。</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>エンドポイントから時間内に応答がありませんでした。</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>最終テスト: {0}</value>
+  </data>
 </root>

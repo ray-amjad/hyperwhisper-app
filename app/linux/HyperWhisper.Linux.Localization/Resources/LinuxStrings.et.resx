@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>Sulge</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0}: API-võti lükati tagasi — töötlemata transkriptsioon säilitati.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0}: ühendust ei saadud — töötlemata transkriptsioon säilitati.</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} pole installitud — töötlemata transkriptsioon säilitati.</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} pole saadaval — töötlemata transkriptsioon säilitati.</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>Kohalik tehisintellekt ei saanud tööd lõpetada — töötlemata transkriptsioon säilitati.</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>Tagasi</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>Jätka</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Ühe muuteklahviga kiirklahve, nagu Ctrl, Alt, Shift või Win, ei toetata. Kasuta muuteklahvidega klahvi või mitme muuteklahviga kiirklahvi, näiteks Ctrl+Win.</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>Muuteklahvita otsetee peab olema funktsiooniklahv või Esc. Iga muu klahv käivituks trükkimise ajal.</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>See kiirklahv on juba kasutusel: {0} ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>Täpsus</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>Transkribeeri fail</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>Mudelikogu</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>Kohandatud</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>Nimi</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>Mudel</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>Ühendatud</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>Ebaõnnestus</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>Testimine…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Ei saa kustutada</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} on kasutusel režiimis „{1}“. Enne kustutamist vahetage selle režiimi mudel teise vastu.</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>Pilv</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>Võrguühenduseta</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>kohandatud sõnavara</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>Kiirklahvide konflikt</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>Ava kiirklahvide seaded</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} salvestust valitud</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>Versioon {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Tere tulemast HyperWhisperi Linuxi versiooni</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>See lühike seadistus kontrollib töölaua tegelikke võimalusi ja aitab valida transkriptsioonirežiimi ning mikrofoni.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>Valitud kohalik mootor pole valmis. Seadistamise saad hiljem lõpetada jaotistes Mudelid ja Seaded.</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>Valitud režiim vajab HyperWhisper Cloudi võtit või teenusepakkuja API-võtit. Seadistamise saad hiljem Seadetes lõpetada.</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>Mikrofoni sisend pole saadaval. Kontrolli töölaua mikrofoni privaatsusseadeid ja heliteenuse õigusi.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>Testi ei saa käivitada, sest mikrofoni sisend pole saadaval. Kontrolli töölaua mikrofoni privaatsusseadeid ja heliteenuse õigusi.</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>Testi ei saa käivitada enne mikrofoni valimist. Ühenda mikrofon või mine tagasi ja vali see.</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>Testsalvestise transkribeerimine…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>Testi ei saanud lõpule viia. Kontrolli Seadetes valitud režiimi, mandaati, mudelit ja mikrofoni.</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>Test kasutab valitud režiimi tavalist kohalikku või pilvetöötlust ning sinu praeguseid salvestusseadeid.</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>Jäta seadistus vahele</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>Valmis</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>Seadistust ei saanud turvaliselt salvestada.</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>Helisisend</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>Sirvi…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>Tühista import</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloudi konto</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloudi teenusepakkuja mandaadid</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>Kohandatud OpenAI-ühilduv lõpp-punkt</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>Kustuta salvestatud mandaat</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>Lõpp-punkti mandaate hoitakse Secret Service'is või ainult omanikule ligipääsetavas salvestis ning neid ei ekspordita.</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>Lõpp-punkti nimi</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>Sisesta uus teenusepakkuja mandaat</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>Kui GPU-mudeli laadimine nurjub, kasuta CPU-d</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>Kui valitud Whisperi GPU-käivituskeskkond ei käivitu, kasuta CPU-d</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>Olen selle eelvaate üle vaadanud ja kinnitan muudatused</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>Kohalik LLM-taustsüsteem</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>Kohalik Whisperi taustsüsteem</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>Režiimi redaktor</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>Režiimi sõnavara (komaga või reavahetusega eraldatud)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>Mudeli nimi</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>Uus API-võti (kohalike lõpp-punktide puhul valikuline)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>Ava privaatsed logid</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>Eelistatud port</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>Valitud impordi eelvaade</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>Teenusepakkujate API-võtmeid hoitakse võimalusel Secret Service'is, muul juhul ainult omanikule ligipääsetavates privaatsetes failides. Olemasolevaid väärtusi ei näidata kunagi; varukoopia eksport on lihttekst ja vajab selgesõnalist nõusolekut. HyperWhisper Account Keys tuleb valideerida Cloudi konto lehel.</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>Mudeli nimi</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>Tüüp</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper ei saa klaviatuuri lugeda, seega globaalsed kiirklahvid ja kleepimine ei tööta. Käivita terminalis sudo usermod -aG hyperwhisper-input $USER ning logi välja ja uuesti sisse.</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>Oled grupis hyperwhisper-input, kuid see sisselogimisseanss algas enne grupiga liitumist. Logi välja ja uuesti sisse, et globaalsed kiirklahvid ja kleepimine saaksid klaviatuuri kasutada.</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper kuulub juba gruppi hyperwhisper-input, kuid klaviatuuriseadmeid ei saa endiselt lugeda, seega pole udev-reeglit ilmselt rakendatud. Installi HyperWhisperi pakett uuesti või käivita terminalis sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput ning taaskäivita HyperWhisper.</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>Mõõdab pilveteenusepakkujate kiirust avalikuks võrdluseks. Heli, teksti ega võtmeid ei saadeta.</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>Saadab ainult krahhiaruandeid. Sinu transkriptsioone ei saadeta kunagi.</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>Võimendab vaikse mikrofoni salvestamise ajal 90%-ni ja taastab seejärel algse taseme.</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>Hoiab mikrofoni salvestuste vahel avatuna, et vähendada käivitamise viivitust.</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>Uus kaust mõjutab ainult uusi salvestisi.</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>Teisendab salvestised pärast transkribeerimist väiksemateks failideks.</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>Salvesta seaded, režiimid ja sõnavara faili, mida saad hiljem taastada.</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>Sinu kontovõti sisaldab Cloudi krediiti. Alustamiseks sisesta see.</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>Krediit hakkab otsa saama. Cloudi kasutamise jätkamiseks lisa krediiti.</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>Krediit on otsas. Cloudi kasutamise jätkamiseks lisa krediiti.</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>Lisa see MCP-kliendi mcpServers-plokki. Kliendi seadistusse saladusi ei lisata.</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>Kiirus / täpsus</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>Kohandatud lõpp-punkt</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>Kiirus</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / Võrguühenduseta</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>Mõistan, et varukoopia sisaldab lihttekstina API-võtmeid</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>Teenusepakkuja mandaadid</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>Salvesta ja transkribeeri</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>Värskenda seadmeid</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>Asenda kõik režiimid (tühista valik, et ühendada ainult valitud režiimid)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>Salvesta turvaliselt</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>Peata ja transkribeeri</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>Transkribeeri olemasolev helifail</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linuxi platvorm ühendatud · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · Süsteemisalv pole saadaval; kasutatakse varuakent ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linuxi integratsiooni hoiatus · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · Süsteemisalv katkestatud; peaaken taastatud</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linuxi töölaua integratsiooni ei saanud käivitada.</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>Aktiivset salvestust ei saanud korralikult tühistada.</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>Vali HyperWhisperi varukoopia</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisperi universaalne varukoopia</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP-arhiiv</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>Toetatud heli</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>See seadistusleht pole selles järgus saadaval.</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>Privaatsete logide kausta ei saanud avada.</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>Local API seadeid ei saanud rakendada.</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>Töölaua seadeid ei saanud rakendada.</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>Salvestusruumi hooldust ei saanud lõpetada.</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>Ühtegi lubatud puhastust pole käivitatud.</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>Viimane puhastus: {0:g}; eemaldati {1} ja {2}.</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} transkriptsioon</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} transkriptsiooni</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} helifail</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} helifaili</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>Salvestusruumi puhastamine nurjus; väliseid helifaile ei muudetud.</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>Fikseeritud XDG salvestuskausta ei saanud avada.</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>Väldi transkriptsioonide kuvamist lõikepuhvri ajaloos</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>Kleebi, kui fookuses olevat välja ei saa kontrollida</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: kui hõlbustusfunktsioonid ei näe fookuses olevat välja, kleebitakse tekst transkriptsiooni lõppedes aktiivsesse aknasse. Tekst võib sattuda valesse vestlusse, terminali või parooliväljale.</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>Vihjed saadetud; rakendamine sõltub töölauast.</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>See lõikepuhvri taustsüsteem ei saa vihjet saata.</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>Vihjed on välja lülitatud.</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>Rakenduse kontekst: {0} Valikuline GNOME'i lisakomponent aitab akna pealkirju tuvastada; AT-SPI jääb kohalikuks varuvariandiks.</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>Rakenduse kontekst: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Kiirklahvi muutjateks sobivad Control, Alt, Shift või Meta, eralda need komadega.</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>Ainult muutjatest koosnevas kiirklahvis peab olema vähemalt kaks muutjat.</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>Soovitud HyperWhisperi lehte ei saanud avada.</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>Local API-d ei saanud käivitada.</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>Töölaua failivalijat ei saanud avada.</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>Konto linki ei tuvastatud.</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>Kontolehte ei saanud brauseris avada.</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>Süsteemisalve toimingute haldur pole saadaval.</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>Süsteemisalve toimingut ei saanud lõpetada.</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>Teine süsteemisalve toiming juba töötab.</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>Süsteemisalve toiming tühistati.</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>Süsteemisalve toimingut ei tuvastatud.</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>See süsteemisalve toiming pole praeguse transkribeerimise ajal saadaval.</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>Mikrofon pole saadaval</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>Salvestamine nurjus</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>Transkribeerimine nurjus</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>Kõnet ei tuvastatud · {0} krediiti</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>Kõnet ei tuvastatud</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>Kõneteenusepakkuja pole saadaval</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>Vajalik on luba</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>Kopeerimine nurjus</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>Midagi läks valesti</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>Režiim muudetud</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>Kopeeritud — turvaline väli kaitstud</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>Režiime lisatud: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>Režiime eemaldatud: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>Režiime asendatud: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>Olek: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>Sõnu lisatud: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>Sõnu asendatud: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>Sõnu vahele jäetud: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>Uute salvestiste jaoks selle kausta kasutamiseks taaskäivita HyperWhisper.</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>Salvestamiseks vajuta {0}</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>Lülitab heleda ja tumeda teema vahel vastavalt töölaua teemale.</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>Režiime pole veel</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>Loo režiim teenusepakkuja, keele ja järeltöötluse valimiseks.</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>Lubatud</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>Lukustatud</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>Vigane võti</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-ühilduvad lõpp-punktid</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>Põhiaadress</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>Kohaliku serveri põhiaadress</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>Lõpp-punkti oodatav mudeli identifikaator</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API-võti (valikuline)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Salvestatud võtme säilitamiseks jäta tühjaks</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Muuda lõpp-punkti</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>Testi ühendust</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>Valideerimine</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>Nimi on kohustuslik.</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>Lõpp-punkti URL on kohustuslik.</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>Mudeli nimi on kohustuslik.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>Lõpp-punkti ei saanud salvestada. Kontrolli, kas seadete fail ja mandaatide hoidla on kirjutatavad.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>Lõpp-punkti ei saanud salvestada ja selle API-võti võib endiselt mandaatide hoidlas olla. Kontrolli, kas seadete fail ja mandaatide hoidla on kirjutatavad.</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>Muudatusi ei salvestatud, kuid salvestatud API-võti võidi asendada või kaotada. Kontrolli seadete faili ja mandaatide hoidla kirjutusõigusi, sisesta API-võti uuesti ning salvesta.</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>Lisa lõpp-punkt</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Muuda lõpp-punkti</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duplikeeri lõpp-punkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Kustuta lõpp-punkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Kustuta lõpp-punkt</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Kas kustutada „{0}”? Seda ei saa tagasi võtta.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>Lõpp-punkti ei saanud kustutada. Kontrolli seadete faili ja mandaatide hoidla kirjutusõigusi.</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>Lõpp-punkt kustutati, kuid selle API-võtit ei saanud eemaldada ja see võib endiselt mandaatide hoidlas olla.</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>Tüüp</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>Häälemudelid</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>Keelemudelid</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>Asukoht</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>Võimalused</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>Toetab kohandatud sõnavara</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>Saadaval HyperWhisper Cloudis</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>Tühjenda filter</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>Kuva kõik</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>Iga keel</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloudis</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>Näita failihalduris</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>Ainult localhosti jaoks mõeldud HTTP API MCP-klientidele ja skriptidele. Vaikimisi väljas. Sisselülitamisel seotakse aadressiga 127.0.0.1 ning port ja bearer token kirjutatakse faili ~/.local/share/hyperwhisper/local-api.json, mida saad lugeda ainult sina.</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} sek</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} toetab kuni {1} minuti pikkust heli.</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>Mudeleid laaditakse...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>Mudeleid ei saanud laadida. Veendu, et {0} töötab.</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>Mudeleid ei leitud. Sisesta nimi ise.</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>Värskenda mudeleid</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Tundmatu viga</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>Lõpp-punkt ei vastanud OpenAI-ga ühilduvas vormingus.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>Lõpp-punkt ei vastanud õigel ajal.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Viimati testitud {0}</value>
+  </data>
 </root>

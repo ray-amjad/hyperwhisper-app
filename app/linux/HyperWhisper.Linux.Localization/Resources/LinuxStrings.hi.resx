@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>खारिज करें</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} ने आपकी API कुंजी अस्वीकार कर दी — आपका मूल ट्रांसक्रिप्ट सहेज लिया गया है।</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>{0} से कनेक्ट नहीं हो सका — आपका मूल ट्रांसक्रिप्ट सहेज लिया गया है।</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} इंस्टॉल नहीं है — आपका मूल ट्रांसक्रिप्ट सहेज लिया गया है।</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} उपलब्ध नहीं है — आपका मूल ट्रांसक्रिप्ट सहेज लिया गया है।</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>लोकल AI पूरा नहीं कर सका — आपका मूल ट्रांसक्रिप्ट सहेज लिया गया है।</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>वापस</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>जारी रखें</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>Ctrl, Alt, Shift या Win जैसे एकल मॉडिफ़ायर शॉर्टकट समर्थित नहीं हैं। मॉडिफ़ायर के साथ कोई कुंजी या Ctrl+Win जैसा बहु-मॉडिफ़ायर शॉर्टकट इस्तेमाल करें।</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>बिना मॉडिफ़ायर वाला शॉर्टकट कोई फ़ंक्शन कुंजी या Esc होना चाहिए। कोई भी अन्य कुंजी टाइप करते समय सक्रिय हो जाएगी।</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>यह शॉर्टकट पहले से {0} के लिए इस्तेमाल हो रहा है ({1})</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>सटीकता</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>फ़ाइल ट्रांसक्राइब करें</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>तैयार</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>मॉडल लाइब्रेरी</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>कस्टम</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>नाम</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>मॉडल</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>कनेक्ट हो गया</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>विफल</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>टेस्ट हो रहा है…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>हटाया नहीं जा सकता</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>{0} का उपयोग "{1}" मोड कर रहा है। इसे हटाने से पहले उस मोड को किसी दूसरे मॉडल पर बदलें।</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>क्लाउड</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>ऑफ़लाइन</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>कस्टम शब्दावली</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>शॉर्टकट टकराव</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>शॉर्टकट सेटिंग्स खोलें</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} रिकॉर्डिंग चुनी गई</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>संस्करण {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>Linux पर HyperWhisper में आपका स्वागत है</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>यह छोटी सेटअप प्रक्रिया आपके डेस्कटॉप की क्षमताएं जांचती है, फिर ट्रांसक्रिप्शन मोड और माइक्रोफ़ोन चुनने में मदद करती है।</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>चुना गया स्थानीय इंजन तैयार नहीं है। आप बाद में मॉडल और सेटिंग्स से सेटअप पूरा कर सकते हैं।</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>चुने गए मोड के लिए HyperWhisper Cloud कुंजी या उसके प्रदाता की API कुंजी चाहिए। आप बाद में सेटिंग्स से सेटअप पूरा कर सकते हैं।</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>माइक्रोफ़ोन से रिकॉर्डिंग उपलब्ध नहीं है। डेस्कटॉप की माइक्रोफ़ोन गोपनीयता और ऑडियो सेवा अनुमतियां जांचें।</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>माइक्रोफ़ोन रिकॉर्डिंग उपलब्ध न होने के कारण जांच नहीं चल सकती। डेस्कटॉप की माइक्रोफ़ोन गोपनीयता और ऑडियो सेवा अनुमतियां जांचें।</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>माइक्रोफ़ोन चुने बिना जांच नहीं चल सकती। एक कनेक्ट करें या चुनने के लिए वापस जाएं।</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>जांच की रिकॉर्डिंग ट्रांसक्राइब हो रही है…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>जांच पूरी नहीं हो सकी। सेटिंग्स में चुना गया मोड, क्रेडेंशियल, मॉडल और माइक्रोफ़ोन जांचें।</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>जांच चुने गए मोड के सामान्य स्थानीय या क्लाउड प्रोसेसिंग तरीके और आपकी मौजूदा संग्रहण सेटिंग्स का पालन करती है।</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>सेटअप छोड़ें</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>पूरा करें</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>सेटअप सुरक्षित रूप से सहेजा नहीं जा सका।</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>ऑडियो इनपुट</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>ब्राउज़ करें…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>इंपोर्ट रद्द करें</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>Cloud खाता</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>Cloud प्रदाता क्रेडेंशियल</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>कस्टम OpenAI-संगत एंडपॉइंट</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>सहेजा गया क्रेडेंशियल हटाएं</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>एंडपॉइंट क्रेडेंशियल Secret Service या केवल-मालिक संग्रहण में रखे जाते हैं और कभी निर्यात नहीं होते।</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>एंडपॉइंट का नाम</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>नया प्रदाता क्रेडेंशियल दर्ज करें</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>GPU मॉडल लोड न हो तो CPU पर जाएं</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>चुना गया Whisper GPU रनटाइम शुरू न हो तो CPU पर जाएं</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>मैंने यह पूर्वावलोकन देखा है और इन बदलावों की पुष्टि करता/करती हूं</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>स्थानीय LLM बैकएंड</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>स्थानीय Whisper बैकएंड</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>मोड संपादक</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>मोड शब्दावली (कॉमा या पंक्ति से अलग)</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>मॉडल का नाम</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>नई API कुंजी (स्थानीय एंडपॉइंट के लिए वैकल्पिक)</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>निजी लॉग खोलें</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>पसंदीदा पोर्ट</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>चुना गया इंपोर्ट पूर्वावलोकन देखें</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>उपलब्ध होने पर प्रदाता की API कुंजियां Secret Service में, अन्यथा केवल-मालिक निजी फ़ाइलों में रखी जाती हैं। मौजूदा मान कभी नहीं दिखाए जाते; बैकअप निर्यात सादा-पाठ होता है और स्पष्ट सहमति मांगता है। HyperWhisper Account Keys को Cloud खाते के पेज पर सत्यापित करना होगा।</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>मॉडल का नाम</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>प्रकार</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper आपका कीबोर्ड नहीं पढ़ सकता, इसलिए वैश्विक शॉर्टकट और पेस्ट काम नहीं करेंगे। टर्मिनल में sudo usermod -aG hyperwhisper-input $USER चलाएं, फिर लॉग आउट करके वापस लॉग इन करें।</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>आप hyperwhisper-input समूह में हैं, लेकिन यह लॉगिन सत्र समूह में जुड़ने से पहले शुरू हुआ था। लॉग आउट करके वापस लॉग इन करें, ताकि वैश्विक शॉर्टकट और पेस्ट कीबोर्ड तक पहुंच सकें।</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper में hyperwhisper-input समूह पहले से है, लेकिन कीबोर्ड डिवाइस पढ़े नहीं जा सकते, इसलिए udev नियम शायद लागू नहीं हुआ। HyperWhisper पैकेज फिर इंस्टॉल करें या टर्मिनल में sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput चलाएं, फिर HyperWhisper रीस्टार्ट करें।</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>सार्वजनिक गति तुलना के लिए क्लाउड प्रदाताओं की गति मापता है। ऑडियो, टेक्स्ट या कुंजियां कभी नहीं भेजता।</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>केवल क्रैश रिपोर्ट भेजता है। आपके ट्रांसक्रिप्शन कभी नहीं भेजे जाते।</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>रिकॉर्डिंग के दौरान धीमे माइक्रोफ़ोन को 90% तक बढ़ाता है, फिर पहले जैसा करता है।</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>शुरू होने की देरी घटाने के लिए रिकॉर्डिंग के बीच माइक्रोफ़ोन खुला रखता है।</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>नया फ़ोल्डर केवल नई रिकॉर्डिंग पर लागू होता है।</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन के बाद रिकॉर्डिंग को छोटी फ़ाइलों में बदलता है।</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>सेटिंग्स, मोड और शब्दावली को ऐसी फ़ाइल में सहेजें जिसे बाद में बहाल कर सकें।</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>आपकी खाता कुंजी में Cloud क्रेडिट होते हैं। शुरू करने के लिए इसे दर्ज करें।</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>आपके क्रेडिट कम हो रहे हैं। Cloud का उपयोग जारी रखने के लिए और जोड़ें।</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>आपके क्रेडिट खत्म हो गए हैं। Cloud का उपयोग जारी रखने के लिए और जोड़ें।</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>इसे अपने MCP क्लाइंट के mcpServers ब्लॉक में डालें। क्लाइंट कॉन्फ़िगरेशन में कोई सीक्रेट नहीं।</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>गति / सटीकता</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>कस्टम एंडपॉइंट</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>गति</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>Cloud / ऑफ़लाइन</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>मैं समझता/समझती हूं कि इस बैकअप में API कुंजियां सादा-पाठ में होंगी</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>प्रदाता क्रेडेंशियल</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>रिकॉर्ड करें और ट्रांसक्राइब करें</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>डिवाइस रीफ़्रेश करें</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>सभी मोड बदलें (केवल चुने हुए मोड मिलाने के लिए चेक हटाएं)</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>सुरक्षित रूप से सहेजें</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>रोकें और ट्रांसक्राइब करें</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>मौजूदा ऑडियो फ़ाइल ट्रांसक्राइब करें</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux प्लेटफ़ॉर्म जुड़ा · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · ट्रे उपलब्ध नहीं; विंडो फ़ॉलबैक सक्रिय ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux इंटीग्रेशन चेतावनी · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · ट्रे डिस्कनेक्ट; मुख्य विंडो बहाल</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>Linux डेस्कटॉप इंटीग्रेशन शुरू नहीं हो सका।</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>सक्रिय रिकॉर्डिंग साफ़ तौर पर रद्द नहीं हो सकी।</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>HyperWhisper बैकअप चुनें</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper यूनिवर्सल बैकअप</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP संग्रह</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>समर्थित ऑडियो</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>यह सेटअप पेज इस बिल्ड में उपलब्ध नहीं है।</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>निजी लॉग फ़ोल्डर नहीं खुल सका।</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>स्थानीय API सेटिंग्स लागू नहीं हो सकीं।</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>डेस्कटॉप सेटिंग्स लागू नहीं हो सकीं।</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>संग्रहण रखरखाव पूरा नहीं हो सका।</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>कोई सक्षम सफ़ाई नहीं चली।</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>आखिरी सफ़ाई: {0:g}; {1} और {2} हटाए गए।</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} ट्रांसक्रिप्शन</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} ट्रांसक्रिप्शन</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} ऑडियो फ़ाइल</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} ऑडियो फ़ाइलें</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>संग्रहण सफ़ाई विफल; बाहरी ऑडियो को नहीं छुआ गया।</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>तय XDG रिकॉर्डिंग फ़ोल्डर नहीं खुल सका।</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन को क्लिपबोर्ड इतिहास में दिखने से रोकें</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>फ़ोकस किए गए फ़ील्ड की जांच न हो सके तो पेस्ट करें</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland: अगर पहुंच सुविधा फ़ोकस किए गए फ़ील्ड को नहीं देख सकती, तो ट्रांसक्रिप्शन खत्म होने पर फ़ोकस वाली किसी भी विंडो में पेस्ट करें। टेक्स्ट गलत चैट, टर्मिनल या पासवर्ड फ़ील्ड में जा सकता है।</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>संकेत भेजे गए; लागू होना डेस्कटॉप पर निर्भर है।</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>यह क्लिपबोर्ड बैकएंड संकेत नहीं भेज सकता।</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>संकेत बंद हैं।</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>ऐप संदर्भ: {0} वैकल्पिक पैकेज्ड GNOME सहयोगी शीर्षक खोज बेहतर करता है; AT-SPI स्थानीय फ़ॉलबैक बना रहता है।</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>ऐप संदर्भ: {0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>शॉर्टकट मॉडिफ़ायर कॉमा से अलग Control, Alt, Shift या Meta होने चाहिए।</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>केवल मॉडिफ़ायर वाला शॉर्टकट कम से कम दो मॉडिफ़ायर मांगता है।</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>मांगा गया HyperWhisper पेज नहीं खुल सका।</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>स्थानीय API शुरू नहीं हो सका।</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>डेस्कटॉप फ़ाइल पिकर नहीं खुल सका।</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>खाता लिंक पहचाना नहीं गया।</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>ब्राउज़र में खाता पेज नहीं खुल सका।</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>ट्रे कार्रवाई हैंडलर उपलब्ध नहीं है।</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>ट्रे कार्रवाई पूरी नहीं हो सकी।</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>एक और ट्रे कार्रवाई पहले से चल रही है।</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>ट्रे कार्रवाई रद्द की गई।</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>ट्रे कार्रवाई पहचानी नहीं गई।</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>मौजूदा ट्रांसक्रिप्शन के दौरान यह ट्रे कार्रवाई उपलब्ध नहीं है।</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>माइक्रोफ़ोन उपलब्ध नहीं</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>रिकॉर्डिंग विफल</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>ट्रांसक्रिप्शन विफल</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>बोली नहीं मिली · {0} क्रेडिट</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>बोली नहीं मिली</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>वाक् प्रदाता उपलब्ध नहीं</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>अनुमति आवश्यक</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>कॉपी विफल</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>कुछ गड़बड़ हुई</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>मोड बदला</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>कॉपी किया — सुरक्षित फ़ील्ड संरक्षित</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>मोड जोड़े गए: {0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>मोड हटाए गए: {0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>मोड बदले गए: {0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>स्थिति: {0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>शब्द जोड़े गए: {0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>शब्द बदले गए: {0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>शब्द छोड़े गए: {0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>नई रिकॉर्डिंग के लिए इस फ़ोल्डर का उपयोग करने हेतु HyperWhisper रीस्टार्ट करें।</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>रिकॉर्ड करने के लिए {0} दबाएं</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>आपकी डेस्कटॉप थीम के साथ हल्के और गहरे रूप में बदलता है।</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>अभी कोई मोड नहीं</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>प्रदाता, भाषा और पोस्ट-प्रोसेसिंग चुनने के लिए मोड बनाएं।</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>सक्षम</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>लॉक किया गया</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>कुंजी अमान्य</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI-संगत एंडपॉइंट</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>बेस URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>आपके स्थानीय सर्वर का बेस URL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>आपके एंडपॉइंट द्वारा अपेक्षित मॉडल पहचानकर्ता</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API कुंजी (वैकल्पिक)</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>सहेजी गई कुंजी रखने के लिए खाली छोड़ें</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>एंडपॉइंट संपादित करें</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>कनेक्शन जांचें</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>सत्यापन</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>नाम आवश्यक है।</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>एंडपॉइंट URL आवश्यक है।</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>मॉडल का नाम आवश्यक है।</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>एंडपॉइंट सहेजा नहीं जा सका। जांचें कि सेटिंग्स फ़ाइल और क्रेडेंशियल स्टोर में लिख सकते हैं।</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>एंडपॉइंट सहेजा नहीं जा सका और उसकी API कुंजी क्रेडेंशियल स्टोर में हो सकती है। जांचें कि सेटिंग्स फ़ाइल और क्रेडेंशियल स्टोर में लिख सकते हैं।</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>बदलाव सहेजे नहीं गए, लेकिन सहेजी गई API कुंजी बदली या खोई हो सकती है। जांचें कि सेटिंग्स फ़ाइल और क्रेडेंशियल स्टोर में लिख सकते हैं, फिर API कुंजी दर्ज करके दोबारा सहेजें।</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>एंडपॉइंट जोड़ें</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>एंडपॉइंट संपादित करें</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>एंडपॉइंट की प्रतिलिपि बनाएं</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>एंडपॉइंट हटाएं</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>एंडपॉइंट हटाएं</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>"{0}" हटाएं? इसे वापस नहीं किया जा सकता।</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>एंडपॉइंट हटाया नहीं जा सका। जांचें कि सेटिंग्स फ़ाइल और क्रेडेंशियल स्टोर में लिख सकते हैं।</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>एंडपॉइंट हटाया गया, लेकिन उसकी API कुंजी हटाई नहीं जा सकी और वह क्रेडेंशियल स्टोर में हो सकती है।</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>फ़िल्टर</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>प्रकार</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>वॉइस मॉडल</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>भाषा मॉडल</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>स्थान</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>विशेषताएं</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>कस्टम शब्दावली समर्थित</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud पर उपलब्ध</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>फ़िल्टर हटाएं</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>सभी दिखाएं</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>कोई भी भाषा</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>HyperWhisper Cloud पर</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>फ़ाइलों में दिखाएं</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>MCP क्लाइंट और स्क्रिप्ट के लिए केवल लोकलहोस्ट HTTP API। डिफ़ॉल्ट रूप से बंद। चालू होने पर यह 127.0.0.1 से जुड़ता है और पोर्ट तथा bearer token को ~/.local/share/hyperwhisper/local-api.json में लिखता है, जिसे केवल आप पढ़ सकते हैं।</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} सेकंड</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} अधिकतम {1} मिनट तक का ऑडियो समर्थित करता है।</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>मॉडल प्राप्त हो रहे हैं...</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>मॉडल प्राप्त नहीं हो सके। सुनिश्चित करें कि {0} चल रहा है।</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>कोई मॉडल नहीं मिला। नाम खुद दर्ज करें।</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>मॉडल रीफ़्रेश करें</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>अज्ञात त्रुटि</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>एंडपॉइंट ने OpenAI-संगत प्रारूप में जवाब नहीं दिया।</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>एंडपॉइंट ने समय पर जवाब नहीं दिया।</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>आखिरी जांच {0}</value>
+  </data>
 </root>

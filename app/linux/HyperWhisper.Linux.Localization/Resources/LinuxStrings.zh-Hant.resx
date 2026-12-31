@@ -541,4 +541,640 @@
   <data name="linux.backup.localDownload.dismiss" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="linux.postProcessing.failed.unauthorized" xml:space="preserve">
+    <value>{0} 拒絕了你的 API 金鑰 — 已保留你的原始逐字稿。</value>
+  </data>
+  <data name="linux.postProcessing.failed.unreachable" xml:space="preserve">
+    <value>無法連線至 {0} — 已保留你的原始逐字稿。</value>
+  </data>
+  <data name="linux.postProcessing.failed.notInstalled" xml:space="preserve">
+    <value>{0} 未安裝 — 已保留你的原始逐字稿。</value>
+  </data>
+  <data name="linux.postProcessing.failed.unavailable" xml:space="preserve">
+    <value>{0} 無法使用 — 已保留你的原始逐字稿。</value>
+  </data>
+  <data name="linux.postProcessing.failed.local" xml:space="preserve">
+    <value>本機 AI 無法完成處理 — 已保留你的原始逐字稿。</value>
+  </data>
+  <data name="linux.onboarding.back" xml:space="preserve">
+    <value>返回</value>
+  </data>
+  <data name="linux.onboarding.continue" xml:space="preserve">
+    <value>繼續</value>
+  </data>
+  <data name="linux.shortcuts.error.singleModifier" xml:space="preserve">
+    <value>不支援僅使用 Ctrl、Alt、Shift 或 Win 等單一修飾鍵的快速鍵。請使用搭配修飾鍵的按鍵，或 Ctrl+Win 這類多修飾鍵的快速鍵。</value>
+  </data>
+  <data name="linux.shortcuts.error.typingKey" xml:space="preserve">
+    <value>不含輔助鍵的快速鍵只能是功能鍵或 Esc。其他任何按鍵都會在您打字時觸發。</value>
+  </data>
+  <data name="linux.shortcuts.error.duplicate" xml:space="preserve">
+    <value>此快速鍵已用於{0}（{1}）</value>
+  </data>
+  <data name="linux.ui.gauge.accuracy" xml:space="preserve">
+    <value>精確度</value>
+  </data>
+  <data name="linux.ui.transcribe.file" xml:space="preserve">
+    <value>轉錄檔案</value>
+  </data>
+  <data name="linux.status.ready" xml:space="preserve">
+    <value>準備就緒</value>
+  </data>
+  <data name="linux.models.library.title" xml:space="preserve">
+    <value>模型庫</value>
+  </data>
+  <data name="linux.endpoint.tab.custom" xml:space="preserve">
+    <value>自訂</value>
+  </data>
+  <data name="linux.endpoint.field.name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="linux.endpoint.field.model" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="linux.endpoint.test.connected" xml:space="preserve">
+    <value>已連接</value>
+  </data>
+  <data name="linux.endpoint.test.failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="linux.endpoint.test.testing" xml:space="preserve">
+    <value>正在測試…</value>
+  </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>無法刪除</value>
+  </data>
+  <data name="linux.models.delete.inUse.message" xml:space="preserve">
+    <value>「{1}」模式正在使用 {0}。請先將該模式切換至其他模型，再刪除它。</value>
+  </data>
+  <data name="linux.models.filter.location.cloud" xml:space="preserve">
+    <value>雲端</value>
+  </data>
+  <data name="linux.models.filter.location.offline" xml:space="preserve">
+    <value>離線</value>
+  </data>
+  <data name="linux.models.chip.vocabulary" xml:space="preserve">
+    <value>自訂詞彙</value>
+  </data>
+  <data name="linux.home.conflict.title" xml:space="preserve">
+    <value>快速鍵衝突</value>
+  </data>
+  <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
+    <value>開啟快速鍵設定</value>
+  </data>
+  <data name="linux.history.selected.count" xml:space="preserve">
+    <value>{0} 個錄音已選擇</value>
+  </data>
+  <data name="linux.format.version" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="linux.onboarding.welcome.title" xml:space="preserve">
+    <value>歡迎在 Linux 上使用 HyperWhisper</value>
+  </data>
+  <data name="linux.onboarding.welcome.body" xml:space="preserve">
+    <value>此快速設定會檢查桌面的實際功能，接著協助你選擇轉錄模式和麥克風。</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable" xml:space="preserve">
+    <value>所選本機引擎尚未就緒。你可以稍後在「模型」和「設定」中完成設定。</value>
+  </data>
+  <data name="linux.onboarding.provider.unavailable.cloud" xml:space="preserve">
+    <value>所選模式需要 HyperWhisper Cloud 金鑰或其服務商的 API 金鑰。你可以稍後在「設定」中完成設定。</value>
+  </data>
+  <data name="linux.onboarding.microphone.unavailable" xml:space="preserve">
+    <value>無法錄製麥克風。請檢查桌面麥克風隱私設定和音訊服務權限。</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.capture" xml:space="preserve">
+    <value>由於無法錄製麥克風，無法執行測試。請檢查桌面麥克風隱私設定和音訊服務權限。</value>
+  </data>
+  <data name="linux.onboarding.test.blocked.device" xml:space="preserve">
+    <value>請先選擇麥克風才能執行測試。連接麥克風，或返回選擇麥克風。</value>
+  </data>
+  <data name="linux.onboarding.test.transcribing" xml:space="preserve">
+    <value>正在轉錄測試錄音…</value>
+  </data>
+  <data name="linux.onboarding.test.failed" xml:space="preserve">
+    <value>測試未能完成。請在「設定」中檢查所選模式、憑證、模型和麥克風。</value>
+  </data>
+  <data name="linux.onboarding.test.privacy" xml:space="preserve">
+    <value>測試會遵循所選模式的常規本機或雲端處理流程，以及現有儲存設定。</value>
+  </data>
+  <data name="linux.onboarding.skip" xml:space="preserve">
+    <value>略過設定</value>
+  </data>
+  <data name="linux.onboarding.finish" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="linux.onboarding.save_failed" xml:space="preserve">
+    <value>無法安全儲存設定。</value>
+  </data>
+  <data name="linux.ui.audio.input" xml:space="preserve">
+    <value>音訊輸入</value>
+  </data>
+  <data name="linux.ui.browse" xml:space="preserve">
+    <value>瀏覽…</value>
+  </data>
+  <data name="linux.ui.cancel.import" xml:space="preserve">
+    <value>取消匯入</value>
+  </data>
+  <data name="linux.ui.cloud.account" xml:space="preserve">
+    <value>雲端帳戶</value>
+  </data>
+  <data name="linux.ui.cloud.provider.credentials" xml:space="preserve">
+    <value>雲端服務商憑證</value>
+  </data>
+  <data name="linux.ui.custom.openai.compatible.endpoint" xml:space="preserve">
+    <value>自訂 OpenAI 相容端點</value>
+  </data>
+  <data name="linux.ui.delete.stored.credential" xml:space="preserve">
+    <value>刪除已儲存的憑證</value>
+  </data>
+  <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve">
+    <value>端點憑證儲存在 Secret Service 或僅限擁有者存取的儲存空間中，絕不匯出。</value>
+  </data>
+  <data name="linux.ui.endpoint.name" xml:space="preserve">
+    <value>端點名稱</value>
+  </data>
+  <data name="linux.ui.enter.a.new.provider.credential" xml:space="preserve">
+    <value>輸入新的服務商憑證</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.gpu.model.loading.fails" xml:space="preserve">
+    <value>GPU 模型載入失敗時改用 CPU</value>
+  </data>
+  <data name="linux.ui.fall.back.to.cpu.if.the.selected.whisper.gpu.runtime.cannot.start" xml:space="preserve">
+    <value>所選 Whisper GPU 執行環境無法啟動時改用 CPU</value>
+  </data>
+  <data name="linux.ui.i.reviewed.this.preview.and.confirm.these.changes" xml:space="preserve">
+    <value>我已檢視此預覽並確認這些變更</value>
+  </data>
+  <data name="linux.ui.local.llm.backend" xml:space="preserve">
+    <value>本機 LLM 後端</value>
+  </data>
+  <data name="linux.ui.local.whisper.backend" xml:space="preserve">
+    <value>本機 Whisper 後端</value>
+  </data>
+  <data name="linux.ui.mode.editor" xml:space="preserve">
+    <value>模式編輯器</value>
+  </data>
+  <data name="linux.ui.mode.vocabulary.comma.or.line.separated" xml:space="preserve">
+    <value>模式詞彙（以逗號或換行分隔）</value>
+  </data>
+  <data name="linux.ui.model.name" xml:space="preserve">
+    <value>模型名稱</value>
+  </data>
+  <data name="linux.ui.new.api.key.optional.for.local.endpoints" xml:space="preserve">
+    <value>新 API 金鑰（本機端點可選）</value>
+  </data>
+  <data name="linux.ui.open.private.logs" xml:space="preserve">
+    <value>開啟私密記錄</value>
+  </data>
+  <data name="linux.ui.preferred.port.falls.back.to.an.available.loopback.port" xml:space="preserve">
+    <value>偏好連接埠</value>
+  </data>
+  <data name="linux.ui.preview.selected.import" xml:space="preserve">
+    <value>預覽所選匯入內容</value>
+  </data>
+  <data name="linux.ui.provider.api.keys.use.secret.service.when.available.otherwis.62849a81" xml:space="preserve">
+    <value>服務商 API 金鑰可用時使用 Secret Service，否則儲存在僅限擁有者存取的私密檔案中。現有值不會顯示；備份匯出為純文字，且需明確選擇。HyperWhisper 帳戶金鑰必須在 Cloud 帳戶頁面驗證。</value>
+  </data>
+  <data name="linux.ui.column.model.name" xml:space="preserve">
+    <value>模型名稱</value>
+  </data>
+  <data name="linux.ui.column.type" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve">
+    <value>HyperWhisper 無法讀取鍵盤，因此全域快速鍵和貼上將無法使用。在終端機執行 sudo usermod -aG hyperwhisper-input $USER，接著登出並重新登入。</value>
+  </data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve">
+    <value>你已加入 hyperwhisper-input 群組，但目前登入工作階段是在加入前啟動的。請登出並重新登入，讓全域快速鍵和貼上能存取鍵盤。</value>
+  </data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve">
+    <value>HyperWhisper 已加入 hyperwhisper-input 群組，但仍無法讀取鍵盤裝置，可能是 udev 規則尚未套用。請重新安裝 HyperWhisper 套件，或在終端機執行 sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput，接著重新啟動 HyperWhisper。</value>
+  </data>
+  <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve">
+    <value>為雲端服務商計時以進行公開速度比較。絕不傳送音訊、文字或金鑰。</value>
+  </data>
+  <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve">
+    <value>僅傳送當機報告。絕不傳送你的轉錄文字。</value>
+  </data>
+  <data name="linux.settings.sound.autoIncreaseMicVolume.subtitle" xml:space="preserve">
+    <value>錄音時將較低的麥克風音量提高到 90%，接著還原原音量。</value>
+  </data>
+  <data name="linux.settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
+    <value>錄音間隔保持麥克風開啟，以縮短啟動延遲。</value>
+  </data>
+  <data name="linux.settings.storage.notice" xml:space="preserve">
+    <value>新資料夾僅影響新錄音。</value>
+  </data>
+  <data name="linux.settings.storage.storeAsM4A.subtitle" xml:space="preserve">
+    <value>轉錄後將錄音轉換為較小的檔案。</value>
+  </data>
+  <data name="linux.settings.backup.export.subtitle" xml:space="preserve">
+    <value>將設定、模式和詞彙儲存至檔案，以便稍後還原。</value>
+  </data>
+  <data name="linux.settings.cloud.activate.subtitle" xml:space="preserve">
+    <value>你的帳戶金鑰存有 Cloud 點數。輸入金鑰即可開始。</value>
+  </data>
+  <data name="linux.settings.credits.lowWarning" xml:space="preserve">
+    <value>點數即將用完。新增點數以繼續使用 Cloud。</value>
+  </data>
+  <data name="linux.settings.credits.exhaustedWarning" xml:space="preserve">
+    <value>點數已用完。新增點數以繼續使用 Cloud。</value>
+  </data>
+  <data name="linux.settings.localApi.mcp.caption" xml:space="preserve">
+    <value>貼入 MCP 用戶端的 mcpServers 區塊。用戶端設定不含機密資訊。</value>
+  </data>
+  <data name="linux.ui.column.rating" xml:space="preserve">
+    <value>速度 / 準確度</value>
+  </data>
+  <data name="provider.custom" xml:space="preserve">
+    <value>自訂端點</value>
+  </data>
+  <data name="linux.ui.gauge.speed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="linux.ui.column.location" xml:space="preserve">
+    <value>雲端 / 離線</value>
+  </data>
+  <data name="linux.ui.i.understand.this.backup.will.contain.plaintext.api.keys" xml:space="preserve">
+    <value>我了解此備份將包含純文字 API 金鑰</value>
+  </data>
+  <data name="linux.ui.provider.credentials" xml:space="preserve">
+    <value>服務商憑證</value>
+  </data>
+  <data name="linux.ui.record.and.transcribe" xml:space="preserve">
+    <value>錄音並轉錄</value>
+  </data>
+  <data name="linux.ui.refresh.devices" xml:space="preserve">
+    <value>重新整理裝置</value>
+  </data>
+  <data name="linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes" xml:space="preserve">
+    <value>取代所有模式（取消勾選則僅合併所選模式）</value>
+  </data>
+  <data name="linux.ui.save.securely" xml:space="preserve">
+    <value>安全儲存</value>
+  </data>
+  <data name="linux.ui.stop.and.transcribe" xml:space="preserve">
+    <value>停止並轉錄</value>
+  </data>
+  <data name="linux.ui.transcribe.an.existing.audio.file" xml:space="preserve">
+    <value>轉錄現有音訊檔案</value>
+  </data>
+  <data name="linux.platform.connected" xml:space="preserve">
+    <value>Linux 平台已連線 · {0}</value>
+  </data>
+  <data name="linux.platform.tray_unavailable" xml:space="preserve">
+    <value> · 系統匣無法使用；正在使用視窗替代 ({0})</value>
+  </data>
+  <data name="linux.platform.warning" xml:space="preserve">
+    <value>Linux 整合警告 · {0}</value>
+  </data>
+  <data name="linux.platform.tray_disconnected" xml:space="preserve">
+    <value> · 系統匣已中斷；主視窗已還原</value>
+  </data>
+  <data name="linux.error.desktop_start_failed" xml:space="preserve">
+    <value>無法啟動 Linux 桌面整合。</value>
+  </data>
+  <data name="linux.error.close_cancel_failed" xml:space="preserve">
+    <value>無法正常取消目前錄音。</value>
+  </data>
+  <data name="linux.picker.backup.open" xml:space="preserve">
+    <value>選擇 HyperWhisper 備份</value>
+  </data>
+  <data name="linux.picker.universal_backup" xml:space="preserve">
+    <value>HyperWhisper 通用備份</value>
+  </data>
+  <data name="linux.picker.zip_archive" xml:space="preserve">
+    <value>ZIP 壓縮檔</value>
+  </data>
+  <data name="linux.picker.supported_audio" xml:space="preserve">
+    <value>支援的音訊</value>
+  </data>
+  <data name="linux.error.navigation_unavailable" xml:space="preserve">
+    <value>此版本中無法使用該設定頁面。</value>
+  </data>
+  <data name="linux.error.open_logs_failed" xml:space="preserve">
+    <value>無法開啟私密記錄資料夾。</value>
+  </data>
+  <data name="linux.error.local_api_apply_failed" xml:space="preserve">
+    <value>無法套用 Local API 設定。</value>
+  </data>
+  <data name="linux.error.desktop_settings_apply_failed" xml:space="preserve">
+    <value>無法套用桌面設定。</value>
+  </data>
+  <data name="linux.storage.maintenance_failed" xml:space="preserve">
+    <value>無法完成儲存空間維護。</value>
+  </data>
+  <data name="linux.storage.no_cleanup" xml:space="preserve">
+    <value>尚未執行任何已啟用的清理工作。</value>
+  </data>
+  <data name="linux.storage.last_cleanup" xml:space="preserve">
+    <value>上次清理：{0:g}；已移除 {1} 和 {2}。</value>
+  </data>
+  <data name="linux.storage.transcript.one" xml:space="preserve">
+    <value>{0} 份轉錄</value>
+  </data>
+  <data name="linux.storage.transcript.other" xml:space="preserve">
+    <value>{0} 份轉錄</value>
+  </data>
+  <data name="linux.storage.audio_file.one" xml:space="preserve">
+    <value>{0} 個音訊檔案</value>
+  </data>
+  <data name="linux.storage.audio_file.other" xml:space="preserve">
+    <value>{0} 個音訊檔案</value>
+  </data>
+  <data name="linux.storage.cleanup_failed" xml:space="preserve">
+    <value>儲存空間清理失敗；未觸及外部音訊。</value>
+  </data>
+  <data name="linux.storage.open_failed" xml:space="preserve">
+    <value>無法開啟固定的 XDG 錄音資料夾。</value>
+  </data>
+  <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
+    <value>避免轉錄文字出現在剪貼簿歷史記錄中</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve">
+    <value>無法檢查目前焦點欄位時仍貼上</value>
+  </data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve">
+    <value>Wayland：如果輔助使用功能無法看到目前焦點欄位，轉錄結束時會貼上到當時取得焦點的視窗。文字可能會進入錯誤的聊天、終端機或密碼欄位。</value>
+  </data>
+  <data name="linux.clipboard.privacy_enabled" xml:space="preserve">
+    <value>已傳送提示；是否執行取決於桌面環境。</value>
+  </data>
+  <data name="linux.clipboard.privacy_unavailable" xml:space="preserve">
+    <value>此剪貼簿後端無法傳送提示。</value>
+  </data>
+  <data name="linux.clipboard.privacy_disabled" xml:space="preserve">
+    <value>提示已關閉。</value>
+  </data>
+  <data name="linux.desktop.context_gnome" xml:space="preserve">
+    <value>應用程式脈絡：{0} 可選的 GNOME 配套元件可改善標題辨識；AT-SPI 仍是本機備援方案。</value>
+  </data>
+  <data name="linux.desktop.context" xml:space="preserve">
+    <value>應用程式脈絡：{0}</value>
+  </data>
+  <data name="linux.error.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>快速鍵修飾鍵必須使用 Control、Alt、Shift 或 Meta，並以逗號分隔。</value>
+  </data>
+  <data name="linux.error.shortcut_bare_modifier" xml:space="preserve">
+    <value>僅包含修飾鍵的快速鍵至少需要兩個修飾鍵。</value>
+  </data>
+  <data name="linux.error.tray_link_failed" xml:space="preserve">
+    <value>無法開啟要求的 HyperWhisper 頁面。</value>
+  </data>
+  <data name="linux.error.local_api_start_failed" xml:space="preserve">
+    <value>無法啟動 Local API。</value>
+  </data>
+  <data name="linux.error.file_picker_failed" xml:space="preserve">
+    <value>無法開啟桌面檔案選擇器。</value>
+  </data>
+  <data name="linux.error.account_link_rejected" xml:space="preserve">
+    <value>無法辨識帳戶連結。</value>
+  </data>
+  <data name="linux.error.account_link_failed" xml:space="preserve">
+    <value>無法在瀏覽器中開啟帳戶頁面。</value>
+  </data>
+  <data name="linux.error.tray_disposed" xml:space="preserve">
+    <value>系統匣操作處理常式無法使用。</value>
+  </data>
+  <data name="linux.error.tray_action_failed" xml:space="preserve">
+    <value>無法完成系統匣操作。</value>
+  </data>
+  <data name="linux.error.tray_busy" xml:space="preserve">
+    <value>另一個系統匣操作正在執行。</value>
+  </data>
+  <data name="linux.error.tray_cancelled" xml:space="preserve">
+    <value>系統匣操作已取消。</value>
+  </data>
+  <data name="linux.error.tray_action_unknown" xml:space="preserve">
+    <value>無法辨識系統匣操作。</value>
+  </data>
+  <data name="linux.error.tray_unsafe_state" xml:space="preserve">
+    <value>目前轉錄作業期間無法使用此系統匣操作。</value>
+  </data>
+  <data name="linux.overlay.error.microphone" xml:space="preserve">
+    <value>麥克風無法使用</value>
+  </data>
+  <data name="linux.overlay.error.recording" xml:space="preserve">
+    <value>錄音失敗</value>
+  </data>
+  <data name="linux.overlay.error.transcription" xml:space="preserve">
+    <value>轉錄失敗</value>
+  </data>
+  <data name="linux.overlay.error.no_speech_charged" xml:space="preserve">
+    <value>未偵測到語音 · {0} 點數</value>
+  </data>
+  <data name="linux.overlay.error.no_speech" xml:space="preserve">
+    <value>未偵測到語音</value>
+  </data>
+  <data name="linux.overlay.error.provider" xml:space="preserve">
+    <value>語音服務商無法使用</value>
+  </data>
+  <data name="linux.overlay.error.permission" xml:space="preserve">
+    <value>需要權限</value>
+  </data>
+  <data name="linux.overlay.error.copy" xml:space="preserve">
+    <value>複製失敗</value>
+  </data>
+  <data name="linux.overlay.error.unknown" xml:space="preserve">
+    <value>發生錯誤</value>
+  </data>
+  <data name="linux.overlay.mode_changed" xml:space="preserve">
+    <value>模式已變更</value>
+  </data>
+  <data name="linux.overlay.secure_field" xml:space="preserve">
+    <value>已複製 — 安全欄位受到保護</value>
+  </data>
+  <data name="linux.format.modes.added.value" xml:space="preserve">
+    <value>已新增模式：{0}</value>
+  </data>
+  <data name="linux.format.modes.removed.value" xml:space="preserve">
+    <value>已移除模式：{0}</value>
+  </data>
+  <data name="linux.format.modes.replaced.value" xml:space="preserve">
+    <value>已取代模式：{0}</value>
+  </data>
+  <data name="linux.format.state.value" xml:space="preserve">
+    <value>狀態：{0}</value>
+  </data>
+  <data name="linux.format.words.added.value" xml:space="preserve">
+    <value>已新增詞語：{0}</value>
+  </data>
+  <data name="linux.format.words.replaced.value" xml:space="preserve">
+    <value>已取代詞語：{0}</value>
+  </data>
+  <data name="linux.format.words.skipped.value" xml:space="preserve">
+    <value>已略過詞語：{0}</value>
+  </data>
+  <data name="linux.overlay.escape_hint" xml:space="preserve">
+    <value>Esc ·</value>
+  </data>
+  <data name="linux.storage.restart_required" xml:space="preserve">
+    <value>重新啟動 HyperWhisper 後，新錄音才會使用此資料夾。</value>
+  </data>
+  <data name="linux.status.record_hint" xml:space="preserve">
+    <value>按 {0} 錄音</value>
+  </data>
+  <data name="linux.appearance.theme.system.subtitle" xml:space="preserve">
+    <value>隨桌面佈景主題切換淺色和深色外觀。</value>
+  </data>
+  <data name="linux.empty.modes.title" xml:space="preserve">
+    <value>尚無模式</value>
+  </data>
+  <data name="linux.empty.modes.body" xml:space="preserve">
+    <value>建立模式以選擇服務商、語言和後處理。</value>
+  </data>
+  <data name="linux.models.legend.enabled" xml:space="preserve">
+    <value>已啟用</value>
+  </data>
+  <data name="linux.models.legend.locked" xml:space="preserve">
+    <value>已鎖定</value>
+  </data>
+  <data name="linux.models.legend.keyInvalid" xml:space="preserve">
+    <value>金鑰無效</value>
+  </data>
+  <data name="linux.models.endpoints.title" xml:space="preserve">
+    <value>OpenAI 相容端點</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl" xml:space="preserve">
+    <value>基礎 URL</value>
+  </data>
+  <data name="linux.endpoint.field.baseUrl.hint" xml:space="preserve">
+    <value>本機伺服器的基礎 URL</value>
+  </data>
+  <data name="linux.endpoint.field.model.hint" xml:space="preserve">
+    <value>端點要求的模型識別碼</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey" xml:space="preserve">
+    <value>API 金鑰（可選）</value>
+  </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>留白以保留已儲存的金鑰</value>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>編輯端點</value>
+  </data>
+  <data name="linux.endpoint.test" xml:space="preserve">
+    <value>測試連線</value>
+  </data>
+  <data name="linux.endpoint.validation.title" xml:space="preserve">
+    <value>驗證</value>
+  </data>
+  <data name="linux.endpoint.validation.name" xml:space="preserve">
+    <value>必須填寫名稱。</value>
+  </data>
+  <data name="linux.endpoint.validation.url" xml:space="preserve">
+    <value>必須填寫端點 URL。</value>
+  </data>
+  <data name="linux.endpoint.validation.model" xml:space="preserve">
+    <value>必須填寫模型名稱。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed" xml:space="preserve">
+    <value>無法儲存端點。請檢查設定檔和憑證儲存區是否可寫入。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyLeft" xml:space="preserve">
+    <value>無法儲存端點，API 金鑰可能仍在憑證儲存區中。請檢查設定檔和憑證儲存區是否可寫入。</value>
+  </data>
+  <data name="linux.endpoint.validation.saveFailed.keyChanged" xml:space="preserve">
+    <value>變更未儲存，已儲存的 API 金鑰可能已遭取代或遺失。請檢查設定檔和憑證儲存區是否可寫入，接著重新輸入 API 金鑰並儲存。</value>
+  </data>
+  <data name="linux.models.endpoints.add" xml:space="preserve">
+    <value>新增端點</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>編輯端點</value>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>複製端點</value>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>刪除端點</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>刪除端點</value>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>刪除「{0}」？此操作無法復原。</value>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>無法刪除端點。請檢查設定檔和憑證儲存區是否可寫入。</value>
+  </data>
+  <data name="linux.models.endpoints.delete.keyLeft" xml:space="preserve">
+    <value>端點已刪除，但無法移除其 API 金鑰；該金鑰可能仍留在憑證儲存區中。</value>
+  </data>
+  <data name="linux.models.filter.title" xml:space="preserve">
+    <value>篩選</value>
+  </data>
+  <data name="linux.models.filter.type" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="linux.models.filter.type.voice" xml:space="preserve">
+    <value>語音模型</value>
+  </data>
+  <data name="linux.models.filter.type.language" xml:space="preserve">
+    <value>語言模型</value>
+  </data>
+  <data name="linux.models.filter.location" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="linux.models.filter.features" xml:space="preserve">
+    <value>功能</value>
+  </data>
+  <data name="linux.models.filter.features.vocabulary" xml:space="preserve">
+    <value>支援自訂詞彙</value>
+  </data>
+  <data name="linux.models.filter.features.cloud" xml:space="preserve">
+    <value>可在 HyperWhisper Cloud 使用</value>
+  </data>
+  <data name="linux.models.filter.clear" xml:space="preserve">
+    <value>清除篩選</value>
+  </data>
+  <data name="linux.models.language.showAll" xml:space="preserve">
+    <value>顯示全部</value>
+  </data>
+  <data name="linux.models.language.any" xml:space="preserve">
+    <value>任何語言</value>
+  </data>
+  <data name="linux.models.chip.cloud" xml:space="preserve">
+    <value>在 HyperWhisper Cloud 上</value>
+  </data>
+  <data name="linux.home.stats.wpm" xml:space="preserve">
+    <value> WPM</value>
+  </data>
+  <data name="linux.storage.showFolder.button" xml:space="preserve">
+    <value>在檔案中顯示</value>
+  </data>
+  <data name="linux.localApi.blurb" xml:space="preserve">
+    <value>僅限本機的 HTTP API，供 MCP 用戶端和指令碼使用。預設關閉。開啟後會繫結至 127.0.0.1，並將連接埠和 bearer token 寫入 ~/.local/share/hyperwhisper/local-api.json，只有你能讀取。</value>
+  </data>
+  <data name="linux.format.restoreDelay.seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} 最多支援 {1} 分鐘的音訊。</value>
+  </data>
+  <data name="linux.endpoint.models.fetching" xml:space="preserve">
+    <value>正在取得模型…</value>
+  </data>
+  <data name="linux.endpoint.models.unavailable" xml:space="preserve">
+    <value>無法取得模型。請確認 {0} 正在執行。</value>
+  </data>
+  <data name="linux.endpoint.models.none" xml:space="preserve">
+    <value>找不到模型。請自行輸入名稱。</value>
+  </data>
+  <data name="linux.endpoint.models.refresh" xml:space="preserve">
+    <value>重新整理模型</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>未知錯誤</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>端點未以 OpenAI 相容格式回應。</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>端點未及時回應。</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>上次測試時間：{0}</value>
+  </data>
 </root>
