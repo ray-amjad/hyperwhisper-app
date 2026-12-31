@@ -152,6 +152,7 @@ public partial class ModeEditorWindow : Window
 
         // Update save button state based on name
         UpdateSaveButtonState();
+        StartCleanUpProviderNotes();
     }
 
     /// <summary>
@@ -1577,6 +1578,7 @@ public partial class ModeEditorWindow : Window
         // Update English spelling visibility when post-processing toggle changes
         UpdateEnglishSpellingVisibility();
         UpdateSaveButtonState();
+        UpdateCleanUpProviderNotes();
     }
 
     /// <summary>
@@ -1590,6 +1592,7 @@ public partial class ModeEditorWindow : Window
         if (_isLoading) return;
         ApplyPostProcessingSourcePanels();
         UpdateSaveButtonState();
+        UpdateCleanUpProviderNotes();
     }
 
     private void ApplyPostProcessingSourcePanels()
@@ -1633,6 +1636,7 @@ public partial class ModeEditorWindow : Window
             ApplySelectedPostProcessingProviderPanels();
         }
         UpdateSaveButtonState();
+        UpdateCleanUpProviderNotes();
     }
 
     /// <summary>

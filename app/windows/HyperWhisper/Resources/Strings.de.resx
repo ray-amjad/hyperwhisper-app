@@ -2816,4 +2816,13 @@ Sie können es später erneut herunterladen.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Gehen Sie zum Kundenportal</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} benötigt einen funktionierenden Schlüssel.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>In der Bibliothek verwalten →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Ihre Transkription wird NUR zur Nachbearbeitung an {0} gesendet. Nie irgendwo anders.</value>
+  </data>
 </root>

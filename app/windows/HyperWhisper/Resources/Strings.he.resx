@@ -2816,4 +2816,13 @@
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>עבור לפורטל לקוחות</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>ל-{0} דרוש מפתח פעיל.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>נהל בספרייה →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.</value>
+  </data>
 </root>

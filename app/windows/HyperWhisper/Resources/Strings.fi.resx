@@ -2816,4 +2816,13 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Siirry asiakasportaaliin</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} tarvitsee toimivan avaimen.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Hallitse kirjastossa →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkriptiosi lähetetään VAIN {0}:lle jälkikäsittelyä varten. Ei koskaan muualle.</value>
+  </data>
 </root>

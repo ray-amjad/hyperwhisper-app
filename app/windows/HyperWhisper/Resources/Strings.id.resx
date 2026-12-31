@@ -2816,4 +2816,13 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Buka portal pelanggan</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} memerlukan kunci yang berfungsi.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Kelola di Perpustakaan →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transkripsi Anda HANYA dikirim ke {0} untuk pascapemrosesan. Tidak pernah ke tempat lain.</value>
+  </data>
 </root>

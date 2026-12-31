@@ -2816,4 +2816,13 @@
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Отидете в клиентския портал</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} изисква работещ ключ.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Управление в библиотеката →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Вашата транскрипция се изпраща САМО до {0} за последваща обработка. Никога другаде.</value>
+  </data>
 </root>

@@ -2820,4 +2820,13 @@
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>前往客户门户</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} 需要一个有效的密钥。</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>在库中管理 →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>你的转写文本仅会发送至 {0} 进行后处理，绝不会发送到其他地方。</value>
+  </data>
 </root>

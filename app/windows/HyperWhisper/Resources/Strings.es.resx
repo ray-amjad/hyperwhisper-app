@@ -2820,4 +2820,13 @@ Puede volver a descargarlo más tarde.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Ir al portal de clientes</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} necesita una clave válida.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gestionar en la biblioteca →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Tu transcripción SOLO se envía a {0} para el posprocesamiento. A ningún otro lugar.</value>
+  </data>
 </root>

@@ -2816,4 +2816,13 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Accesați portalul clienților</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} necesită o cheie funcțională.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gestionați în Bibliotecă →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Transcriere dvs. este DOAR trimisă la {0} pentru post-procesare. Niciodată altundeva.</value>
+  </data>
 </root>

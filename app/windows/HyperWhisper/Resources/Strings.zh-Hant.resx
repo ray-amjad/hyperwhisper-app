@@ -2815,4 +2815,13 @@
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>前往客戶入口</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} 需要一個有效的金鑰。</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>在庫中管理 →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>您的轉錄僅傳送至 {0} 以進行後處理。不會傳送到其他地方。</value>
+  </data>
 </root>

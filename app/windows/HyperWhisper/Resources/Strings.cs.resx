@@ -2816,4 +2816,13 @@ Později jej můžete znovu stáhnout.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Prejit na zakaznicky portal</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} vyžaduje funkční klíč.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Spravovat v knihovně →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Vas prepis je POUZE odeslan na {0} pro nasledne zpracovani. Nikdy nikam jinam.</value>
+  </data>
 </root>

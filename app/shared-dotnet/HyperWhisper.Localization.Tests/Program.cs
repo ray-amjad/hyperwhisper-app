@@ -216,7 +216,10 @@ static void AllCatalogsLoad()
     // new (after a restore Windows offers the missing on-device models, macOS's keys and translations).
     // 875 -> 877: `settings.license.recovery.prompt` and `.button` are new (the signed-out Windows
     // account page links to the portal for a lost key, macOS's keys and translations).
-    Equal(877, PortableLocalizer.BaseKeyCount, "base key count");
+    // 877 -> 880: `modes.provider.needsKey`, `modes.provider.manageInLibrary` and
+    // `modes.postProcessing.privacyNotice` are new (the Windows mode editor's notes on the
+    // clean-up provider, macOS's keys and translations).
+    Equal(880, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

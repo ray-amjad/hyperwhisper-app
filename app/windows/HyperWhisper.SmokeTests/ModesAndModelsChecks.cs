@@ -85,6 +85,24 @@ internal static class ModesAndModelsChecks
             Assert(RestoredModeDownloads.LibraryIds(mode).Count == 0, "a cloud mode with no clean-up names a local model");
         });
 
+        run("mode editor: clean-up on the user's own provider says where the text goes, Cloud does not", () =>
+        {
+            ensureApplication();
+            foreach (var (provider, own) in new[] { ("anthropic", true), ("hyperwhispercloud", false) })
+            {
+                var window = new ModeEditorWindow(new Mode
+                {
+                    Name = "Check", ProviderType = "cloud", CloudProvider = "hyperwhisper",
+                    PostProcessingMode = 1, PostProcessingProvider = provider,
+                });
+                window.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.FrameworkElement.LoadedEvent));
+                Assert(window.CleanUpPrivacyNote.Visibility
+                       == (own ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed), provider);
+                Assert(!own || window.CleanUpPrivacyText.Text.Contains("Anthropic"), window.CleanUpPrivacyText.Text);
+                window.Close();
+            }
+        });
+
         run("clean-up key slots: Mistral and Grok are shared with speech, Deepgram is not", () =>
         {
             PostProcessingProvider Sharing(TranscriptionApiKeyType type) =>

@@ -2816,4 +2816,13 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Ga naar klantportaal</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} heeft een werkende sleutel nodig.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Beheren in bibliotheek →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Je transcriptie wordt ALLEEN naar {0} gestuurd voor nabewerking. Nooit ergens anders naartoe.</value>
+  </data>
 </root>

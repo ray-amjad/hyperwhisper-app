@@ -2816,4 +2816,13 @@
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>انتقل إلى بوابة العملاء</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>يحتاج {0} إلى مفتاح صالح.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>إدارة في المكتبة ←</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>يتم إرسال نسختك فقط إلى {0} للمعالجة اللاحقة. لا تذهب في أي مكان آخر.</value>
+  </data>
 </root>

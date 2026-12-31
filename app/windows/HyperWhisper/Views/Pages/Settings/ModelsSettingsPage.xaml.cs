@@ -902,24 +902,7 @@ public partial class ModelsSettingsPage : Page
 
     private void OpenApiKeyManager()
     {
-        var window = new Window
-        {
-            Title = Loc.S("settings.nav.apiKeys"),
-            Width = 760,
-            Height = 760,
-            Owner = Window.GetWindow(this),
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        // A resource reference, not FindResource: the theme brushes are frozen,
-        // so a copied brush would keep this theme after a switch (issue #2386).
-        window.SetResourceReference(Window.BackgroundProperty, "ContentBackgroundBrush");
-        var apiKeysPage = new ApiKeysSettingsPage();
-        apiKeysPage.SetResourceReference(System.Windows.Controls.Page.BackgroundProperty, "ContentBackgroundBrush");
-        window.Content = apiKeysPage;
-
-        // 760 DIP is taller than a 1080p work area at 175% (issue #1500).
-        WindowWorkAreaFit.Attach(window);
-        window.ShowDialog();
+        ApiKeyManagerDialog.Show(Window.GetWindow(this));
         RebuildLibrary();
         _ = RefreshProviderHealthAsync();
     }

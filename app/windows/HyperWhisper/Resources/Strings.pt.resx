@@ -2816,4 +2816,13 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="settings.license.recovery.button" xml:space="preserve">
     <value>Ir para portal do cliente</value>
   </data>
+  <data name="modes.provider.needsKey" xml:space="preserve">
+    <value>{0} precisa de uma chave válida.</value>
+  </data>
+  <data name="modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Gerenciar na Biblioteca →</value>
+  </data>
+  <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
+    <value>Sua transcrição é APENAS enviada para {0} para pós-processamento. Nunca para qualquer outro lugar.</value>
+  </data>
 </root>
