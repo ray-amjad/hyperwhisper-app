@@ -74,7 +74,7 @@ internal static class AudioFileDecoder
             return new DecodedAudioFile(aiff, aiff.ToSampleProvider());
         }
 
-        if (string.Equals(Path.GetExtension(path), ".ogg", StringComparison.OrdinalIgnoreCase))
+        if (Path.GetExtension(path).ToLowerInvariant() is ".ogg" or ".opus")
         {
             var ogg = new OggWaveStream(path);
             return new DecodedAudioFile(ogg, ogg.ToSampleProvider());

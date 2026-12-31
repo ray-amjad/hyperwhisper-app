@@ -41,10 +41,13 @@ internal static class VideoAndLosslessImportChecks
                 AssertConverts(Fixture(folder, name), FixtureSeconds, FixturePeak);
             }
 
-            // Extensions are matched in any case, and .m4v is an MP4 by another name.
+            // Extensions are matched in any case. .m4v is an MP4 and .opus an Ogg by another name.
             var renamed = Path.Combine(folder, "RENAMED.M4V");
             File.Copy(Fixture(folder, "import-tone.mp4"), renamed);
             AssertConverts(renamed, FixtureSeconds, FixturePeak);
+            var opus = Path.Combine(folder, "RENAMED.OPUS");
+            File.Copy(Fixture(folder, "import-tone-opus.ogg"), opus);
+            AssertConverts(opus, FixtureSeconds, FixturePeak);
         }));
 
         run("import: AIFF at 8, 16 and 24 bit converts whole, an odd sound chunk with its pad byte included", () => InFolder(folder =>
@@ -63,7 +66,7 @@ internal static class VideoAndLosslessImportChecks
             Assert(FileTranscriptionService.VideoNoAudioMessage != "errors.videoNoAudio", "errors.videoNoAudio is missing from Strings.resx");
             AssertFails(Fixture(folder, "import-silent.mp4"), FileTranscriptionService.VideoNoAudioMessage);
 
-            foreach (var extension in new[] { ".mp4", ".mov", ".m4v", ".flac", ".aiff", ".ogg" })
+            foreach (var extension in new[] { ".mp4", ".mov", ".m4v", ".flac", ".aiff", ".ogg", ".opus" })
             {
                 var text = Path.Combine(folder, "notes" + extension);
                 File.WriteAllText(text, string.Concat(Enumerable.Repeat("These are notes, not media. ", 200)));
@@ -101,7 +104,7 @@ internal static class VideoAndLosslessImportChecks
         run("import: a converted type is measured after the conversion, the others before it", () => InFolder(folder =>
         {
             const long limit = 25L * 1024 * 1024;
-            foreach (var name in new[] { "a.mp4", "a.mov", "a.m4v", "a.flac", "a.aiff", "a.AIF", "a.ogg" })
+            foreach (var name in new[] { "a.mp4", "a.mov", "a.m4v", "a.flac", "a.aiff", "a.AIF", "a.ogg", "a.opus" })
                 Assert(FileTranscriptionService.MaxSourceBytes(name, limit) == long.MaxValue, $"{name} is refused for its own size");
             foreach (var name in new[] { "a.wav", "a.mp3", "a.M4A" })
                 Assert(FileTranscriptionService.MaxSourceBytes(name, limit) == limit, $"{name} lost the provider's limit");

@@ -7,7 +7,7 @@ using NVorbis;
 namespace HyperWhisper.Services;
 
 /// <summary>
-/// The samples of an .ogg file, Vorbis or Opus, as 32-bit float. Media Foundation decodes
+/// The samples of an .ogg or .opus file, Vorbis or Opus, as 32-bit float. Media Foundation decodes
 /// neither in an unpackaged app. An Ogg file that holds anything else (FLAC, Speex, video)
 /// throws <see cref="InvalidDataException"/>, which the user sees as an unreadable file.
 /// </summary>

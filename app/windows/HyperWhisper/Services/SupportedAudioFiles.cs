@@ -17,7 +17,7 @@ public static class SupportedAudioFiles
     private static readonly string[] VideoExtensions = { ".mp4", ".mov", ".m4v" };
 
     public static readonly string[] Extensions =
-        [.. UploadedAsIs, ".flac", ".aiff", ".aif", ".ogg", .. VideoExtensions];
+        [.. UploadedAsIs, ".flac", ".aiff", ".aif", ".ogg", ".opus", .. VideoExtensions];
 
     /// <summary>Filter string for OpenFileDialog.</summary>
     public static string DialogFilter
