@@ -207,6 +207,13 @@ public sealed partial class ApplicationBackupService
                 CopySetting<string>(linuxSettings, "audioEnvironmentPolicy");
                 CopySetting<bool>(linuxSettings, "autoDeleteEnabled");
                 CopyIntegerSetting(linuxSettings, "autoDeleteDaysOld");
+                if (linuxSettings["autoDeleteTimeUnit"] is not null && linuxSettings["autoDeleteValue"] is not null)
+                {
+                    CopySetting<string>(linuxSettings, "autoDeleteTimeUnit");
+                    CopyIntegerSetting(linuxSettings, "autoDeleteValue");
+                }
+                // An older backup has days only. They must not be read in the unit that is set here.
+                else if (linuxSettings["autoDeleteDaysOld"] is not null) _settings.Set("autoDeleteTimeUnit", "days");
                 if (linuxSettings["enableVoiceActivityTrimming"] is { } vad)
                     _settings.Set("audio.enableVoiceActivityTrimming", vad.GetValue<bool>());
                 CopySetting<string>(linuxSettings, "themeMode");

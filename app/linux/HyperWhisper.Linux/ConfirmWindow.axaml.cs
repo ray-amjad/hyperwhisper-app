@@ -14,6 +14,7 @@ namespace HyperWhisper.Linux;
 public partial class ConfirmWindow : Window
 {
     private bool _result;
+    private bool _enterConfirms = true;
 
     public ConfirmWindow()
     {
@@ -31,6 +32,25 @@ public partial class ConfirmWindow : Window
     /// <summary>An OK-only notice, the Windows MessageBoxButton.OK + Information shape.</summary>
     public static async Task ShowNoticeAsync(Window owner, string title, string message)
         => await ShowAsync(owner, title, message, notice: true);
+
+    /// <summary>
+    /// Asks whether a new file replaces the one that is transcribed. As on macOS and Windows, Enter,
+    /// Escape and closing the window all keep the running one: only the other button cancels it.
+    /// </summary>
+    internal static async Task<bool> ShowReplaceFileJobAsync(Window owner, Localization.AvaloniaLocalizationBridge text)
+    {
+        var window = new ConfirmWindow { Title = text.GetRequired("transcribe.file.busy.title"), _enterConfirms = false };
+        window.FindControl<TextBlock>("ConfirmMessage")!.Text = text.GetRequired("transcribe.file.busy.message");
+        var replace = window.FindControl<Button>("ConfirmYesButton")!;
+        var keep = window.FindControl<Button>("ConfirmNoButton")!;
+        replace.Content = text.GetRequired("transcribe.file.busy.cancelAndStart");
+        keep.Content = text.GetRequired("transcribe.file.busy.keepRunning");
+        replace.Classes.Remove("accent");
+        keep.Classes.Add("accent");
+        window.Opened += (_, _) => keep.Focus();
+        await window.ShowDialog(owner);
+        return window._result;
+    }
 
     private static async Task<bool> ShowAsync(Window owner, string title, string message, bool notice)
     {
@@ -60,6 +80,6 @@ public partial class ConfirmWindow : Window
     {
         // Esc is No and Enter is Yes, the MessageBox defaults.
         if (e.Key == Key.Escape) { e.Handled = true; Close(); }
-        else if (e.Key == Key.Enter) { e.Handled = true; _result = true; Close(); }
+        else if (e.Key == Key.Enter && _enterConfirms) { e.Handled = true; _result = true; Close(); }
     }
 }

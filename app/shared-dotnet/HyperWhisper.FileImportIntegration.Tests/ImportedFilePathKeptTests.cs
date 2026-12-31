@@ -43,7 +43,7 @@ static class ImportedFilePathKeptTests
         Check(!string.Equals(owned, source, StringComparison.Ordinal)
             && owned.StartsWith(paths.RecordingsDirectory, StringComparison.Ordinal),
             $"the workflow did not receive the imported copy (got '{owned}')");
-        Check(!File.Exists(owned), "the failed owned import copy was not deleted");
+        Check(File.Exists(owned), "the failed import has no copy to retry from");
         Check(File.Exists(source), "the failure deleted the user's picked file");
 
         // The retry the user makes after fixing the cause must import the picked file again.

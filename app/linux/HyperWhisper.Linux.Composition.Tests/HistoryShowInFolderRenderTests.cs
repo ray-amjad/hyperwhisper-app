@@ -84,6 +84,9 @@ static class HistoryShowInFolderRenderTests
         // The start-up reload and the search box's debounce each reselect the newest row; let them pass.
         await Until(() => DateTime.UtcNow - lastLoad > TimeSpan.FromSeconds(1.5), "the History page kept reloading");
 
+        await Until(() => window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "HistoryList").SelectedItem is { } marked
+            && marked == history.Selected, "the shown row is not marked when the page opens");
+
         // Back and forth, so the button is seen to follow the selection both ways.
         foreach (var (text, shown, band, reason) in new[]
                  {
@@ -115,6 +118,8 @@ static class HistoryShowInFolderRenderTests
         }
         Check(Button(window)!.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == "Show in Folder"), "the label is not Show in Folder");
 
+        await CheckTrimmedAndEditAsync(window, history, folder, broken);
+
         var log = Path.Combine(tools, "gdbus.log");
         Click(window);
         await Until(() => File.Exists(log) && File.ReadAllText(log).EndsWith("''\n", StringComparison.Ordinal), "the click did not call gdbus");
@@ -131,6 +136,45 @@ static class HistoryShowInFolderRenderTests
         File.Delete(broken);
         Click(window);
         await Until(() => ToastText(window) == "Audio file not available", "no toast for a file deleted while selected");
+    }
+
+    /// <summary>The switch between the original and the trimmed sound, and Edit, through the real controls.</summary>
+    private static async Task CheckTrimmedAndEditAsync(MainWindow window, HistoryViewModel history, string folder, string selectAfter)
+    {
+        var list = window.GetVisualDescendants().OfType<ListBox>().Single(item => item.Name == "HistoryList");
+        Check(!Visible(window, "HistoryTrimmedAudio"), "the switch shows for a recording without a trimmed copy");
+        var row = history.Items.Single(item => item.Text == "good");
+        row.TrimmedAudioFilePath = Path.Combine(folder, "trimmed.wav");
+        WriteWav(row.TrimmedAudioFilePath);
+        list.SelectedItem = row;
+        await Until(() => Visible(window, "HistoryTrimmedAudio") && history.IsPlaybackAvailable, "the switch did not show for a trimmed copy");
+        var trimmed = window.GetVisualDescendants().OfType<CheckBox>().Single(item => item.Name == "HistoryPlayTrimmed");
+        Check(trimmed.IsChecked == true && history.PlaybackPath == row.TrimmedAudioFilePath, "the trimmed sound is not first");
+        trimmed.IsChecked = false;
+        Check(history.PlaybackPath == row.AudioFilePath && history.IsPlaybackAvailable, "the switch did not load the original");
+
+        var edit = window.GetVisualDescendants().OfType<Button>().Single(item => item.Name == "HistoryEditButton");
+        var editor = window.GetVisualDescendants().OfType<TextBox>().Single(item => item.Name == "HistoryEditText");
+        Check(edit.IsEffectivelyVisible && !editor.IsEffectivelyVisible, "Edit is hidden, or the editor is open before it");
+        edit.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        await Until(() => editor is { IsEffectivelyVisible: true, Text: "good" } && !Visible(window, "HistoryDetailText"), "Edit did not open the text");
+        Check(edit.GetVisualDescendants().OfType<TextBlock>().Any(block => block is { Text: "Done", IsEffectivelyVisible: true }), "the button does not read Done");
+        editor.Text = "good, corrected";
+        edit.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        await Until(() => !history.IsEditing, "Done did not save");
+        await Until(() => list.SelectedItem is Transcript { Text: "good, corrected" } && history.Selected?.Text == "good, corrected",
+            "the corrected row is not the selected one");
+
+        // The page moves to another row by itself, as Retry With does: the mark in the list goes with it.
+        var other = history.Items.Single(item => item.Text == "none");
+        history.UpdateSelection([other]);
+        await Until(() => list.SelectedItem == other && history.Selected == other, "the list still marks the row that was clicked");
+        // So does the end of a retry, which loads the rows again: the list drops its mark, the page shows the newest row.
+        await history.RefreshAsync();
+        await Until(() => history.Selected == history.Items[0] && list.SelectedItem == history.Selected, "the shown row is not marked after a reload");
+
+        list.SelectedItem = history.Items.Single(item => item.AudioFilePath == selectAfter);
+        await Until(() => history.Selected?.AudioFilePath == selectAfter, "the broken row was not selected again");
     }
 
     private static Button? Button(Window window) =>

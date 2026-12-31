@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using HyperWhisper.AudioNormalization;
 using HyperWhisper.ModelManagement;
 using HyperWhisper.SharedCore;
 
@@ -111,6 +112,8 @@ public sealed record FileTranscriptionPreflightResult(
     bool RequiresNormalization,
     FileTranscriptionPreflightFailure? Failure)
 {
+    /// <summary>The provider gets a small MP3 made from this file. That copy is checked again.</summary>
+    public bool RequiresUploadConversion { get; init; }
     public bool IsSuccess => Failure is null && Metadata is not null;
     public static FileTranscriptionPreflightResult Success(
         FileAudioMetadata metadata, FileTranscriptionConstraints constraints, string model) =>
@@ -146,9 +149,11 @@ public interface ILocalFileTranscriptionReadiness
 public sealed class PortableFileTranscriptionPreflight
 {
     // Exact Linux import set. Local routes normalize these containers to WAV;
-    // cloud routes retain the selected container for provider-native upload.
+    // cloud routes retain the selected container for provider-native upload,
+    // except the types SupportedAudioFiles.IsConvertedForUpload names.
     private static readonly IReadOnlySet<string> PortableImportExtensions =
-        new HashSet<string>(["wav", "mp3", "m4a", "flac", "ogg", "webm"], StringComparer.OrdinalIgnoreCase);
+        new HashSet<string>(SupportedAudioFiles.Extensions.Select(extension => extension[1..]),
+            StringComparer.OrdinalIgnoreCase);
 
     private readonly IFileAudioMetadataSource _metadata;
     private readonly ILocalFileTranscriptionReadiness _localReadiness;
@@ -181,7 +186,9 @@ public sealed class PortableFileTranscriptionPreflight
             if (resolved.Failure is not null) return resolved.Failure;
 
             var extension = Path.GetExtension(path).TrimStart('.');
-            if (!resolved.Constraints!.SupportedExtensions.Contains(extension)) return Failure(
+            // Converted first, so the provider's format and size rules are for the copy, not for this file.
+            var converts = target.Route == FileTranscriptionRoute.Cloud && SupportedAudioFiles.IsConvertedForUpload(path);
+            if (!converts && !resolved.Constraints!.SupportedExtensions.Contains(extension)) return Failure(
                 FileTranscriptionPreflightError.FormatUnsupported, "file_preflight.format_unsupported",
                 "The selected transcription provider does not accept this audio format.",
                 new(SupportedExtensions: resolved.Constraints.SupportedExtensions.ToArray()));
@@ -201,7 +208,17 @@ public sealed class PortableFileTranscriptionPreflight
             if (metadata.LengthBytes <= 0) return Failure(
                 FileTranscriptionPreflightError.FileEmpty, "file_preflight.file_empty",
                 "The selected audio file is empty.");
-            if (resolved.Constraints.RequiresPcm16Wave
+            // A WebM is uploaded as it is while it fits. A video over the limit can still have small sound.
+            converts |= target.Route == FileTranscriptionRoute.Cloud && SupportedAudioFiles.IsVideo(path)
+                && resolved.Constraints!.MaximumBytes is long limit && metadata.LengthBytes > limit;
+            if (converts)
+            {
+                var needsWave = resolved.Constraints!.RequiresMuseWave || resolved.Constraints.RequiresPcm16Wave;
+                return FileTranscriptionPreflightResult.Success(
+                    metadata, resolved.Constraints, resolved.Model!, requiresNormalization: needsWave)
+                    with { RequiresUploadConversion = !needsWave };
+            }
+            if (resolved.Constraints!.RequiresPcm16Wave
                 && (metadata.WaveEncoding != 1 || metadata.BitsPerSample != 16
                     || metadata.Channels is not > 0 || metadata.SampleRate is not > 0))
                 return Failure(FileTranscriptionPreflightError.FormatUnsupported,

@@ -414,4 +414,28 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Помилка транскрипції</value>
   </data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>Не вдалося повторити: аудіо файл не знайдено</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>Хвилин</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>Годин</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>Днів</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>Наступна перевірка: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>Наступна перевірка: зараз</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>Обрізаний</value>
+  </data>
 </root>

@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status. History detail Show in Folder button (linux.history.audio.show_in_folder) added 2026-12-30, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.off/.hours, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}. File failure texts (linux.file.error.*) added 2026-12-28 from the macOS translations of transcribe.file.error.*, with the placeholder order corrected in hi, ja, ko and tr, and the cs and sr titles repaired.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status. History detail Show in Folder button (linux.history.audio.show_in_folder) added 2026-12-30, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.off/.hours, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}. File failure texts (linux.file.error.*) added 2026-12-28 from the macOS translations of transcribe.file.error.*, with the placeholder order corrected in hi, ja, ko and tr, and the cs and sr titles repaired. History and cleanup texts (linux.history.edit.done, linux.history.retry.audio_missing, linux.storage.autoDelete.*) added 2026-12-31: copied from the macOS catalogs, %@ rewritten to {0}. linux.history.audio.trimmed added the same day by hand, same review status.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -128,7 +128,15 @@
       "linux.file.error.empty": "الملف «{0}» فارغ. لا يحتوي على صوت لتحويله إلى نص.",
       "linux.file.error.permission": "لا يستطيع HyperWhisper قراءة الملف «{0}». تحقّق من أذونات الملف.",
       "linux.file.error.folderPermission": "لا يستطيع HyperWhisper فتح مجلد يحتوي على الملف «{0}». تحقّق من أذونات ذلك المجلد.",
-      "linux.file.error.copy": "فشل في نسخ الملف إلى مجلد التسجيلات."
+      "linux.file.error.copy": "فشل في نسخ الملف إلى مجلد التسجيلات.",
+      "linux.history.edit.done": "تم",
+      "linux.history.retry.audio_missing": "لا يمكن إعادة المحاولة: لم يتم العثور على ملف الصوت",
+      "linux.storage.autoDelete.unit.minutes": "دقائق",
+      "linux.storage.autoDelete.unit.hours": "ساعات",
+      "linux.storage.autoDelete.unit.days": "أيام",
+      "linux.storage.autoDelete.nextCheck": "الفحص التالي: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "الفحص التالي: الآن",
+      "linux.history.audio.trimmed": "مقصوص"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -257,7 +265,15 @@
       "linux.file.error.empty": "Файлът „{0}“ е празен. В него няма аудио за транскрибиране.",
       "linux.file.error.permission": "HyperWhisper не може да прочете файла „{0}“. Проверете правата за достъп до файла.",
       "linux.file.error.folderPermission": "HyperWhisper не може да отвори папка, която съдържа файла „{0}“. Проверете правата за достъп до тази папка.",
-      "linux.file.error.copy": "Неуспешно копиране на файла в папката за записи."
+      "linux.file.error.copy": "Неуспешно копиране на файла в папката за записи.",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не може да се повтори: Аудио файлът не е намерен",
+      "linux.storage.autoDelete.unit.minutes": "Минути",
+      "linux.storage.autoDelete.unit.hours": "Часове",
+      "linux.storage.autoDelete.unit.days": "Дни",
+      "linux.storage.autoDelete.nextCheck": "Следваща проверка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следваща проверка: сега",
+      "linux.history.audio.trimmed": "Изрязан"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -386,7 +402,15 @@
       "linux.file.error.empty": "El fitxer «{0}» és buit. No conté àudio per transcriure.",
       "linux.file.error.permission": "HyperWhisper no pot llegir el fitxer «{0}». Comprova els permisos del fitxer.",
       "linux.file.error.folderPermission": "HyperWhisper no pot obrir una carpeta que conté el fitxer «{0}». Comprova els permisos d'aquesta carpeta.",
-      "linux.file.error.copy": "No s'ha pogut copiar el fitxer a la carpeta de gravacions."
+      "linux.file.error.copy": "No s'ha pogut copiar el fitxer a la carpeta de gravacions.",
+      "linux.history.edit.done": "Fet",
+      "linux.history.retry.audio_missing": "No es pot reintentar: Fitxer d'àudio no trobat",
+      "linux.storage.autoDelete.unit.minutes": "Minuts",
+      "linux.storage.autoDelete.unit.hours": "Hores",
+      "linux.storage.autoDelete.unit.days": "Dies",
+      "linux.storage.autoDelete.nextCheck": "Propera comprovació: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Propera comprovació: ara",
+      "linux.history.audio.trimmed": "Retallat"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -515,7 +539,15 @@
       "linux.file.error.empty": "Soubor „{0}“ je prázdný. Neobsahuje žádný zvuk k přepisu.",
       "linux.file.error.permission": "HyperWhisper nemůže přečíst soubor „{0}“. Zkontrolujte oprávnění souboru.",
       "linux.file.error.folderPermission": "HyperWhisper nemůže otevřít složku, která obsahuje soubor „{0}“. Zkontrolujte oprávnění této složky.",
-      "linux.file.error.copy": "Nepodarilo se zkopirovat soubor do slozky nahravek."
+      "linux.file.error.copy": "Nepodarilo se zkopirovat soubor do slozky nahravek.",
+      "linux.history.edit.done": "Hotovo",
+      "linux.history.retry.audio_missing": "Nelze opakovat: Zvukovy soubor nenalezen",
+      "linux.storage.autoDelete.unit.minutes": "Minuty",
+      "linux.storage.autoDelete.unit.hours": "Hodiny",
+      "linux.storage.autoDelete.unit.days": "Dny",
+      "linux.storage.autoDelete.nextCheck": "Další kontrola: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Další kontrola: nyní",
+      "linux.history.audio.trimmed": "Zkrácený"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -644,7 +676,15 @@
       "linux.file.error.empty": "Filen “{0}” er tom. Den indeholder ingen lyd at transskribere.",
       "linux.file.error.permission": "HyperWhisper kan ikke læse filen “{0}”. Kontrollér filens tilladelser.",
       "linux.file.error.folderPermission": "HyperWhisper kan ikke åbne en mappe, der indeholder filen “{0}”. Kontrollér mappens tilladelser.",
-      "linux.file.error.copy": "Kunne ikke kopiere fil til optagelsesmappe."
+      "linux.file.error.copy": "Kunne ikke kopiere fil til optagelsesmappe.",
+      "linux.history.edit.done": "Færdig",
+      "linux.history.retry.audio_missing": "Kan ikke prøve igen: Lydfil ikke fundet",
+      "linux.storage.autoDelete.unit.minutes": "Minutter",
+      "linux.storage.autoDelete.unit.hours": "Timer",
+      "linux.storage.autoDelete.unit.days": "Dage",
+      "linux.storage.autoDelete.nextCheck": "Næste kontrol: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Næste kontrol: nu",
+      "linux.history.audio.trimmed": "Trimmet"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -773,7 +813,15 @@
       "linux.file.error.empty": "Die Datei „{0}“ ist leer. Sie enthält kein Audio zum Transkribieren.",
       "linux.file.error.permission": "HyperWhisper kann die Datei „{0}“ nicht lesen. Prüfe die Zugriffsrechte der Datei.",
       "linux.file.error.folderPermission": "HyperWhisper kann einen Ordner, der die Datei „{0}“ enthält, nicht öffnen. Prüfe die Zugriffsrechte dieses Ordners.",
-      "linux.file.error.copy": "Die Datei konnte nicht in den Aufnahmeordner kopiert werden."
+      "linux.file.error.copy": "Die Datei konnte nicht in den Aufnahmeordner kopiert werden.",
+      "linux.history.edit.done": "Erledigt",
+      "linux.history.retry.audio_missing": "Wiederholen nicht möglich: Audiodatei nicht gefunden",
+      "linux.storage.autoDelete.unit.minutes": "Minuten",
+      "linux.storage.autoDelete.unit.hours": "Std",
+      "linux.storage.autoDelete.unit.days": "Tage",
+      "linux.storage.autoDelete.nextCheck": "Nächste Prüfung: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nächste Prüfung: jetzt",
+      "linux.history.audio.trimmed": "Gekürzt"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -902,7 +950,15 @@
       "linux.file.error.empty": "Το αρχείο «{0}» είναι κενό. Δεν περιέχει ήχο για μεταγραφή.",
       "linux.file.error.permission": "Το HyperWhisper δεν μπορεί να διαβάσει το αρχείο «{0}». Ελέγξτε τα δικαιώματα του αρχείου.",
       "linux.file.error.folderPermission": "Το HyperWhisper δεν μπορεί να ανοίξει έναν φάκελο που περιέχει το αρχείο «{0}». Ελέγξτε τα δικαιώματα αυτού του φακέλου.",
-      "linux.file.error.copy": "Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών."
+      "linux.file.error.copy": "Αποτυχία αντιγραφής αρχείου στο φάκελο εγγραφών.",
+      "linux.history.edit.done": "Έγινε",
+      "linux.history.retry.audio_missing": "Δεν μπορώ να δοκιμάσω ξανά: Το αρχείο ήχου δεν βρέθηκε",
+      "linux.storage.autoDelete.unit.minutes": "Λεπτά",
+      "linux.storage.autoDelete.unit.hours": "Ώρες",
+      "linux.storage.autoDelete.unit.days": "Ημέρες",
+      "linux.storage.autoDelete.nextCheck": "Επόμενος έλεγχος: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Επόμενος έλεγχος: τώρα",
+      "linux.history.audio.trimmed": "Περικομμένο"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -1031,7 +1087,15 @@
       "linux.file.error.empty": "El archivo «{0}» está vacío. No contiene audio que transcribir.",
       "linux.file.error.permission": "HyperWhisper no puede leer el archivo «{0}». Revisa los permisos del archivo.",
       "linux.file.error.folderPermission": "HyperWhisper no puede abrir una carpeta que contiene el archivo «{0}». Revisa los permisos de esa carpeta.",
-      "linux.file.error.copy": "No se pudo copiar el archivo a la carpeta de grabaciones."
+      "linux.file.error.copy": "No se pudo copiar el archivo a la carpeta de grabaciones.",
+      "linux.history.edit.done": "Listo",
+      "linux.history.retry.audio_missing": "No se puede reintentar: archivo de audio no encontrado",
+      "linux.storage.autoDelete.unit.minutes": "Minutos",
+      "linux.storage.autoDelete.unit.hours": "Horas",
+      "linux.storage.autoDelete.unit.days": "Días",
+      "linux.storage.autoDelete.nextCheck": "Próxima comprobación: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Próxima comprobación: ahora",
+      "linux.history.audio.trimmed": "Recortado"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1160,7 +1224,15 @@
       "linux.file.error.empty": "Fail „{0}“ on tühi. Selles pole heli, mida transkribeerida.",
       "linux.file.error.permission": "HyperWhisper ei saa faili „{0}“ lugeda. Kontrolli faili õigusi.",
       "linux.file.error.folderPermission": "HyperWhisper ei saa avada kausta, mis sisaldab faili „{0}“. Kontrolli selle kausta õigusi.",
-      "linux.file.error.copy": "Faili kopeerimine salvestuste kausta ebaõnnestus."
+      "linux.file.error.copy": "Faili kopeerimine salvestuste kausta ebaõnnestus.",
+      "linux.history.edit.done": "Valmis",
+      "linux.history.retry.audio_missing": "Ei saa uuesti proovida: helifail ei leitud",
+      "linux.storage.autoDelete.unit.minutes": "Minutit",
+      "linux.storage.autoDelete.unit.hours": "Tundi",
+      "linux.storage.autoDelete.unit.days": "Päeva",
+      "linux.storage.autoDelete.nextCheck": "Järgmine kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Järgmine kontroll: kohe",
+      "linux.history.audio.trimmed": "Kärbitud"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1289,7 +1361,15 @@
       "linux.file.error.empty": "Tiedosto ”{0}” on tyhjä. Siinä ei ole ääntä litteroitavaksi.",
       "linux.file.error.permission": "HyperWhisper ei voi lukea tiedostoa ”{0}”. Tarkista tiedoston käyttöoikeudet.",
       "linux.file.error.folderPermission": "HyperWhisper ei voi avata kansiota, joka sisältää tiedoston ”{0}”. Tarkista kyseisen kansion käyttöoikeudet.",
-      "linux.file.error.copy": "Tiedoston kopiointi nauhoituskansioon epäonnistui."
+      "linux.file.error.copy": "Tiedoston kopiointi nauhoituskansioon epäonnistui.",
+      "linux.history.edit.done": "Valmis",
+      "linux.history.retry.audio_missing": "Ei voi yrittää uudelleen: Äänitiedostoa ei löydy",
+      "linux.storage.autoDelete.unit.minutes": "Minuutit",
+      "linux.storage.autoDelete.unit.hours": "Tunnit",
+      "linux.storage.autoDelete.unit.days": "Päivät",
+      "linux.storage.autoDelete.nextCheck": "Seuraava tarkistus: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Seuraava tarkistus: nyt",
+      "linux.history.audio.trimmed": "Leikattu"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1418,7 +1498,15 @@
       "linux.file.error.empty": "Le fichier « {0} » est vide. Il ne contient aucun audio à transcrire.",
       "linux.file.error.permission": "HyperWhisper ne peut pas lire le fichier « {0} ». Vérifiez les autorisations du fichier.",
       "linux.file.error.folderPermission": "HyperWhisper ne peut pas ouvrir un dossier qui contient le fichier « {0} ». Vérifiez les autorisations de ce dossier.",
-      "linux.file.error.copy": "Échec de la copie du fichier dans le dossier des enregistrements."
+      "linux.file.error.copy": "Échec de la copie du fichier dans le dossier des enregistrements.",
+      "linux.history.edit.done": "Terminé",
+      "linux.history.retry.audio_missing": "Impossible de relancer : fichier audio introuvable",
+      "linux.storage.autoDelete.unit.minutes": "Minutes",
+      "linux.storage.autoDelete.unit.hours": "Heures",
+      "linux.storage.autoDelete.unit.days": "Jours",
+      "linux.storage.autoDelete.nextCheck": "Prochaine vérification : {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Prochaine vérification : maintenant",
+      "linux.history.audio.trimmed": "Raccourci"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1547,7 +1635,15 @@
       "linux.file.error.empty": "הקובץ „{0}” ריק. אין בו שמע לתמלול.",
       "linux.file.error.permission": "‏HyperWhisper לא יכול לקרוא את הקובץ „{0}”. בדקו את ההרשאות של הקובץ.",
       "linux.file.error.folderPermission": "‏HyperWhisper לא יכול לפתוח תיקייה שמכילה את הקובץ „{0}”. בדקו את ההרשאות של התיקייה הזו.",
-      "linux.file.error.copy": "כשל בהעתקת קובץ לתיקיית הקלטות."
+      "linux.file.error.copy": "כשל בהעתקת קובץ לתיקיית הקלטות.",
+      "linux.history.edit.done": "סיום",
+      "linux.history.retry.audio_missing": "לא ניתן לנסות שוב: קובץ אודיו לא נמצא",
+      "linux.storage.autoDelete.unit.minutes": "דקות",
+      "linux.storage.autoDelete.unit.hours": "שעות",
+      "linux.storage.autoDelete.unit.days": "ימים",
+      "linux.storage.autoDelete.nextCheck": "הבדיקה הבאה: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "הבדיקה הבאה: עכשיו",
+      "linux.history.audio.trimmed": "חתוך"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1676,7 +1772,15 @@
       "linux.file.error.empty": "फ़ाइल “{0}” ख़ाली है। इसमें ट्रांसक्राइब करने के लिए कोई ऑडियो नहीं है।",
       "linux.file.error.permission": "HyperWhisper फ़ाइल “{0}” को नहीं पढ़ सकता। फ़ाइल की अनुमतियाँ जाँचें।",
       "linux.file.error.folderPermission": "HyperWhisper उस फ़ोल्डर को नहीं खोल सकता जिसमें फ़ाइल “{0}” है। उस फ़ोल्डर की अनुमतियाँ जाँचें।",
-      "linux.file.error.copy": "फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।"
+      "linux.file.error.copy": "फ़ाइल को रिकॉर्डिंग फ़ोल्डर में कॉपी करने में विफल।",
+      "linux.history.edit.done": "पूर्ण",
+      "linux.history.retry.audio_missing": "पुनः प्रयास नहीं कर सकते: ऑडियो फ़ाइल नहीं मिली",
+      "linux.storage.autoDelete.unit.minutes": "मिनट",
+      "linux.storage.autoDelete.unit.hours": "घंटे",
+      "linux.storage.autoDelete.unit.days": "दिन",
+      "linux.storage.autoDelete.nextCheck": "अगली जाँच: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "अगली जाँच: अभी",
+      "linux.history.audio.trimmed": "ट्रिम किया गया"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1805,7 +1909,15 @@
       "linux.file.error.empty": "Datoteka „{0}” je prazna. Ne sadrži zvuk za transkripciju.",
       "linux.file.error.permission": "HyperWhisper ne može pročitati datoteku „{0}”. Provjerite dopuštenja datoteke.",
       "linux.file.error.folderPermission": "HyperWhisper ne može otvoriti mapu koja sadrži datoteku „{0}”. Provjerite dopuštenja te mape.",
-      "linux.file.error.copy": "Nije uspjelo kopiranje datoteke u mapu snimki."
+      "linux.file.error.copy": "Nije uspjelo kopiranje datoteke u mapu snimki.",
+      "linux.history.edit.done": "Gotovo",
+      "linux.history.retry.audio_missing": "Nije moguće pokušati ponovno: audio datoteka nije pronađena",
+      "linux.storage.autoDelete.unit.minutes": "Minuta",
+      "linux.storage.autoDelete.unit.hours": "Sati",
+      "linux.storage.autoDelete.unit.days": "Dana",
+      "linux.storage.autoDelete.nextCheck": "Sljedeća provjera: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Sljedeća provjera: sada",
+      "linux.history.audio.trimmed": "Skraćeno"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1934,7 +2046,15 @@
       "linux.file.error.empty": "A(z) „{0}” fájl üres. Nincs benne átírható hang.",
       "linux.file.error.permission": "A HyperWhisper nem tudja olvasni a(z) „{0}” fájlt. Ellenőrizze a fájl jogosultságait.",
       "linux.file.error.folderPermission": "A HyperWhisper nem tud megnyitni egy mappát, amely a(z) „{0}” fájlt tartalmazza. Ellenőrizze a mappa jogosultságait.",
-      "linux.file.error.copy": "Nem sikerült a fájl másolása a felvételek mappába."
+      "linux.file.error.copy": "Nem sikerült a fájl másolása a felvételek mappába.",
+      "linux.history.edit.done": "Kész",
+      "linux.history.retry.audio_missing": "Nem lehet újrapróbálni: Audio fájl nem található",
+      "linux.storage.autoDelete.unit.minutes": "Perc",
+      "linux.storage.autoDelete.unit.hours": "Óra",
+      "linux.storage.autoDelete.unit.days": "Nap",
+      "linux.storage.autoDelete.nextCheck": "Következő ellenőrzés: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Következő ellenőrzés: most",
+      "linux.history.audio.trimmed": "Vágott"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -2063,7 +2183,15 @@
       "linux.file.error.empty": "File “{0}” kosong. Tidak ada audio untuk ditranskripsi.",
       "linux.file.error.permission": "HyperWhisper tidak dapat membaca file “{0}”. Periksa izin file tersebut.",
       "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang berisi file “{0}”. Periksa izin folder tersebut.",
-      "linux.file.error.copy": "Gagal menyalin file ke folder rekaman."
+      "linux.file.error.copy": "Gagal menyalin file ke folder rekaman.",
+      "linux.history.edit.done": "Selesai",
+      "linux.history.retry.audio_missing": "Tidak dapat mencoba lagi: File audio tidak ditemukan",
+      "linux.storage.autoDelete.unit.minutes": "Menit",
+      "linux.storage.autoDelete.unit.hours": "Jam",
+      "linux.storage.autoDelete.unit.days": "Hari",
+      "linux.storage.autoDelete.nextCheck": "Pemeriksaan berikutnya: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Pemeriksaan berikutnya: sekarang",
+      "linux.history.audio.trimmed": "Dipangkas"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -2192,7 +2320,15 @@
       "linux.file.error.empty": "Skráin „{0}“ er tóm. Hún inniheldur ekkert hljóð til að umrita.",
       "linux.file.error.permission": "HyperWhisper getur ekki lesið skrána „{0}“. Athugaðu heimildir skrárinnar.",
       "linux.file.error.folderPermission": "HyperWhisper getur ekki opnað möppu sem inniheldur skrána „{0}“. Athugaðu heimildir þeirrar möppu.",
-      "linux.file.error.copy": "Mistókst að afrita skrá í upptökumöppu."
+      "linux.file.error.copy": "Mistókst að afrita skrá í upptökumöppu.",
+      "linux.history.edit.done": "Lokið",
+      "linux.history.retry.audio_missing": "Get ekki reynt aftur: Hljóðskrá fannst ekki",
+      "linux.storage.autoDelete.unit.minutes": "Mínútur",
+      "linux.storage.autoDelete.unit.hours": "Klukkustundir",
+      "linux.storage.autoDelete.unit.days": "Dagar",
+      "linux.storage.autoDelete.nextCheck": "Næsta athugun: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Næsta athugun: núna",
+      "linux.history.audio.trimmed": "Klippt"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2321,7 +2457,15 @@
       "linux.file.error.empty": "Il file “{0}” è vuoto. Non contiene audio da trascrivere.",
       "linux.file.error.permission": "HyperWhisper non può leggere il file “{0}”. Controlla i permessi del file.",
       "linux.file.error.folderPermission": "HyperWhisper non può aprire una cartella che contiene il file “{0}”. Controlla i permessi di quella cartella.",
-      "linux.file.error.copy": "Impossibile copiare il file nella cartella delle registrazioni."
+      "linux.file.error.copy": "Impossibile copiare il file nella cartella delle registrazioni.",
+      "linux.history.edit.done": "Fatto",
+      "linux.history.retry.audio_missing": "Impossibile riprovare: File audio non trovato",
+      "linux.storage.autoDelete.unit.minutes": "Minuti",
+      "linux.storage.autoDelete.unit.hours": "Ore",
+      "linux.storage.autoDelete.unit.days": "Giorni",
+      "linux.storage.autoDelete.nextCheck": "Prossimo controllo: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Prossimo controllo: ora",
+      "linux.history.audio.trimmed": "Ritagliato"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2450,7 +2594,15 @@
       "linux.file.error.empty": "「{0}」は空のファイルです。文字起こしする音声が含まれていません。",
       "linux.file.error.permission": "HyperWhisper はファイル「{0}」を読み込めません。ファイルのアクセス権を確認してください。",
       "linux.file.error.folderPermission": "HyperWhisper はファイル「{0}」を含むフォルダを開けません。そのフォルダのアクセス権を確認してください。",
-      "linux.file.error.copy": "録音フォルダへのファイルコピーに失敗しました。"
+      "linux.file.error.copy": "録音フォルダへのファイルコピーに失敗しました。",
+      "linux.history.edit.done": "完了",
+      "linux.history.retry.audio_missing": "再試行できません: 音声ファイルが見つかりません",
+      "linux.storage.autoDelete.unit.minutes": "分",
+      "linux.storage.autoDelete.unit.hours": "時間",
+      "linux.storage.autoDelete.unit.days": "日",
+      "linux.storage.autoDelete.nextCheck": "次回のチェック: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "次回のチェック: 今すぐ",
+      "linux.history.audio.trimmed": "トリミング済み"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2579,7 +2731,15 @@
       "linux.file.error.empty": "“{0}” 파일이 비어 있습니다. 받아쓸 오디오가 없습니다.",
       "linux.file.error.permission": "HyperWhisper가 파일 “{0}”을(를) 읽을 수 없습니다. 파일 권한을 확인하세요.",
       "linux.file.error.folderPermission": "HyperWhisper가 파일 “{0}”이(가) 들어 있는 폴더를 열 수 없습니다. 해당 폴더의 권한을 확인하세요.",
-      "linux.file.error.copy": "파일을 녹음 폴더로 복사하지 못했습니다."
+      "linux.file.error.copy": "파일을 녹음 폴더로 복사하지 못했습니다.",
+      "linux.history.edit.done": "완료",
+      "linux.history.retry.audio_missing": "재시도할 수 없음: 오디오 파일을 찾을 수 없음",
+      "linux.storage.autoDelete.unit.minutes": "분",
+      "linux.storage.autoDelete.unit.hours": "시간",
+      "linux.storage.autoDelete.unit.days": "일",
+      "linux.storage.autoDelete.nextCheck": "다음 확인: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "다음 확인: 지금",
+      "linux.history.audio.trimmed": "트리밍됨"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2708,7 +2868,15 @@
       "linux.file.error.empty": "Failas „{0}“ tuščias. Jame nėra garso, kurį būtų galima transkribuoti.",
       "linux.file.error.permission": "HyperWhisper negali perskaityti failo „{0}“. Patikrinkite failo teises.",
       "linux.file.error.folderPermission": "HyperWhisper negali atidaryti aplanko, kuriame yra failas „{0}“. Patikrinkite to aplanko teises.",
-      "linux.file.error.copy": "Nepavyko kopijuoti failo į įrašų aplanką."
+      "linux.file.error.copy": "Nepavyko kopijuoti failo į įrašų aplanką.",
+      "linux.history.edit.done": "Atlikta",
+      "linux.history.retry.audio_missing": "Negalima bandyti iš naujo: audio failas nerastas",
+      "linux.storage.autoDelete.unit.minutes": "Minutės",
+      "linux.storage.autoDelete.unit.hours": "Valandos",
+      "linux.storage.autoDelete.unit.days": "Dienos",
+      "linux.storage.autoDelete.nextCheck": "Kitas patikrinimas: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Kitas patikrinimas: dabar",
+      "linux.history.audio.trimmed": "Apkarpyta"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2837,7 +3005,15 @@
       "linux.file.error.empty": "Fails “{0}” ir tukšs. Tajā nav audio, ko transkribēt.",
       "linux.file.error.permission": "HyperWhisper nevar nolasīt failu “{0}”. Pārbaudiet faila atļaujas.",
       "linux.file.error.folderPermission": "HyperWhisper nevar atvērt mapi, kurā ir fails “{0}”. Pārbaudiet šīs mapes atļaujas.",
-      "linux.file.error.copy": "Neizdevās kopēt failu ierakstu mapē."
+      "linux.file.error.copy": "Neizdevās kopēt failu ierakstu mapē.",
+      "linux.history.edit.done": "Pabeigts",
+      "linux.history.retry.audio_missing": "Nevar atkārtot: Audio fails nav atrasts",
+      "linux.storage.autoDelete.unit.minutes": "Minūtes",
+      "linux.storage.autoDelete.unit.hours": "Stundas",
+      "linux.storage.autoDelete.unit.days": "Dienas",
+      "linux.storage.autoDelete.nextCheck": "Nākamā pārbaude: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nākamā pārbaude: tagad",
+      "linux.history.audio.trimmed": "Apgriezts"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -2966,7 +3142,15 @@
       "linux.file.error.empty": "Fail “{0}” kosong. Tiada audio untuk ditranskripsikan.",
       "linux.file.error.permission": "HyperWhisper tidak dapat membaca fail “{0}”. Semak kebenaran fail itu.",
       "linux.file.error.folderPermission": "HyperWhisper tidak dapat membuka folder yang mengandungi fail “{0}”. Semak kebenaran folder itu.",
-      "linux.file.error.copy": "Gagal menyalin fail ke folder rakaman."
+      "linux.file.error.copy": "Gagal menyalin fail ke folder rakaman.",
+      "linux.history.edit.done": "Selesai",
+      "linux.history.retry.audio_missing": "Tidak dapat cuba semula: Fail audio tidak dijumpai",
+      "linux.storage.autoDelete.unit.minutes": "Minit",
+      "linux.storage.autoDelete.unit.hours": "Jam",
+      "linux.storage.autoDelete.unit.days": "Hari",
+      "linux.storage.autoDelete.nextCheck": "Semakan seterusnya: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Semakan seterusnya: sekarang",
+      "linux.history.audio.trimmed": "Dipangkas"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -3095,7 +3279,15 @@
       "linux.file.error.empty": "Filen «{0}» er tom. Den inneholder ingen lyd å transkribere.",
       "linux.file.error.permission": "HyperWhisper kan ikke lese filen «{0}». Sjekk filens tillatelser.",
       "linux.file.error.folderPermission": "HyperWhisper kan ikke åpne en mappe som inneholder filen «{0}». Sjekk tillatelsene for den mappen.",
-      "linux.file.error.copy": "Kunne ikke kopiere fil til opptaksmappe."
+      "linux.file.error.copy": "Kunne ikke kopiere fil til opptaksmappe.",
+      "linux.history.edit.done": "Ferdig",
+      "linux.history.retry.audio_missing": "Kan ikke prøve på nytt: Lydfil ikke funnet",
+      "linux.storage.autoDelete.unit.minutes": "Minutter",
+      "linux.storage.autoDelete.unit.hours": "Timer",
+      "linux.storage.autoDelete.unit.days": "Dager",
+      "linux.storage.autoDelete.nextCheck": "Neste kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Neste kontroll: nå",
+      "linux.history.audio.trimmed": "Trimmet"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -3224,7 +3416,15 @@
       "linux.file.error.empty": "Het bestand ‘{0}’ is leeg. Er staat geen audio in om te transcriberen.",
       "linux.file.error.permission": "HyperWhisper kan het bestand ‘{0}’ niet lezen. Controleer de rechten van het bestand.",
       "linux.file.error.folderPermission": "HyperWhisper kan een map met het bestand ‘{0}’ niet openen. Controleer de rechten van die map.",
-      "linux.file.error.copy": "Kan bestand niet naar opnamemap kopiëren."
+      "linux.file.error.copy": "Kan bestand niet naar opnamemap kopiëren.",
+      "linux.history.edit.done": "Klaar",
+      "linux.history.retry.audio_missing": "Kan niet opnieuw proberen: Audiobestand niet gevonden",
+      "linux.storage.autoDelete.unit.minutes": "Minuten",
+      "linux.storage.autoDelete.unit.hours": "Uren",
+      "linux.storage.autoDelete.unit.days": "Dagen",
+      "linux.storage.autoDelete.nextCheck": "Volgende controle: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Volgende controle: nu",
+      "linux.history.audio.trimmed": "Ingekort"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -3353,7 +3553,15 @@
       "linux.file.error.empty": "Plik „{0}” jest pusty. Nie zawiera dźwięku do transkrypcji.",
       "linux.file.error.permission": "HyperWhisper nie może odczytać pliku „{0}”. Sprawdź uprawnienia pliku.",
       "linux.file.error.folderPermission": "HyperWhisper nie może otworzyć folderu, który zawiera plik „{0}”. Sprawdź uprawnienia tego folderu.",
-      "linux.file.error.copy": "Nie udało się skopiować pliku do folderu nagrań."
+      "linux.file.error.copy": "Nie udało się skopiować pliku do folderu nagrań.",
+      "linux.history.edit.done": "Gotowe",
+      "linux.history.retry.audio_missing": "Nie można powtórzyć: Plik audio nie znaleziony",
+      "linux.storage.autoDelete.unit.minutes": "Minuty",
+      "linux.storage.autoDelete.unit.hours": "Godziny",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Następne sprawdzenie: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Następne sprawdzenie: teraz",
+      "linux.history.audio.trimmed": "Przycięte"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3482,7 +3690,15 @@
       "linux.file.error.empty": "O arquivo “{0}” está vazio. Não há áudio para transcrever.",
       "linux.file.error.permission": "O HyperWhisper não consegue ler o arquivo “{0}”. Verifique as permissões do arquivo.",
       "linux.file.error.folderPermission": "O HyperWhisper não consegue abrir uma pasta que contém o arquivo “{0}”. Verifique as permissões dessa pasta.",
-      "linux.file.error.copy": "Falha ao copiar arquivo para pasta de gravações."
+      "linux.file.error.copy": "Falha ao copiar arquivo para pasta de gravações.",
+      "linux.history.edit.done": "Pronto",
+      "linux.history.retry.audio_missing": "Não é possível tentar novamente: Arquivo de áudio não encontrado",
+      "linux.storage.autoDelete.unit.minutes": "Minutos",
+      "linux.storage.autoDelete.unit.hours": "Horas",
+      "linux.storage.autoDelete.unit.days": "Dias",
+      "linux.storage.autoDelete.nextCheck": "Próxima verificação: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Próxima verificação: agora",
+      "linux.history.audio.trimmed": "Cortado"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3611,7 +3827,15 @@
       "linux.file.error.empty": "Fișierul „{0}” este gol. Nu conține audio de transcris.",
       "linux.file.error.permission": "HyperWhisper nu poate citi fișierul „{0}”. Verificați permisiunile fișierului.",
       "linux.file.error.folderPermission": "HyperWhisper nu poate deschide un dosar care conține fișierul „{0}”. Verificați permisiunile acelui dosar.",
-      "linux.file.error.copy": "Nu s-a putut copia fișier în folderul înregistrări."
+      "linux.file.error.copy": "Nu s-a putut copia fișier în folderul înregistrări.",
+      "linux.history.edit.done": "Gata",
+      "linux.history.retry.audio_missing": "Nu se poate reîncerca: Fișier audio nu a fost găsit",
+      "linux.storage.autoDelete.unit.minutes": "Minute",
+      "linux.storage.autoDelete.unit.hours": "Ore",
+      "linux.storage.autoDelete.unit.days": "Zile",
+      "linux.storage.autoDelete.nextCheck": "Următoarea verificare: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Următoarea verificare: acum",
+      "linux.history.audio.trimmed": "Scurtat"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3740,7 +3964,15 @@
       "linux.file.error.empty": "Файл «{0}» пуст. В нём нет аудио для расшифровки.",
       "linux.file.error.permission": "HyperWhisper не может прочитать файл «{0}». Проверьте права доступа к файлу.",
       "linux.file.error.folderPermission": "HyperWhisper не может открыть папку, в которой находится файл «{0}». Проверьте права доступа к этой папке.",
-      "linux.file.error.copy": "Ошибка копирования файла в папку записей."
+      "linux.file.error.copy": "Ошибка копирования файла в папку записей.",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Невозможно повторить: аудиофайл не найден",
+      "linux.storage.autoDelete.unit.minutes": "Минуты",
+      "linux.storage.autoDelete.unit.hours": "Часы",
+      "linux.storage.autoDelete.unit.days": "Дни",
+      "linux.storage.autoDelete.nextCheck": "Следующая проверка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следующая проверка: сейчас",
+      "linux.history.audio.trimmed": "Обрезанный"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3869,7 +4101,15 @@
       "linux.file.error.empty": "Súbor „{0}“ je prázdny. Neobsahuje žiadny zvuk na prepis.",
       "linux.file.error.permission": "HyperWhisper nemôže prečítať súbor „{0}“. Skontrolujte povolenia súboru.",
       "linux.file.error.folderPermission": "HyperWhisper nemôže otvoriť priečinok, ktorý obsahuje súbor „{0}“. Skontrolujte povolenia tohto priečinka.",
-      "linux.file.error.copy": "Nepodarilo sa skopírovať súbor do zložky nahrávok."
+      "linux.file.error.copy": "Nepodarilo sa skopírovať súbor do zložky nahrávok.",
+      "linux.history.edit.done": "Hotovo",
+      "linux.history.retry.audio_missing": "Nie je možné skúsiť znova: Zvukový súbor sa nenašiel",
+      "linux.storage.autoDelete.unit.minutes": "Minúty",
+      "linux.storage.autoDelete.unit.hours": "Hodiny",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Ďalšia kontrola: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Ďalšia kontrola: teraz",
+      "linux.history.audio.trimmed": "Skrátený"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -3998,7 +4238,15 @@
       "linux.file.error.empty": "Datoteka »{0}« je prazna. V njej ni zvoka za prepis.",
       "linux.file.error.permission": "HyperWhisper ne more prebrati datoteke »{0}«. Preverite dovoljenja datoteke.",
       "linux.file.error.folderPermission": "HyperWhisper ne more odpreti mape, ki vsebuje datoteko »{0}«. Preverite dovoljenja te mape.",
-      "linux.file.error.copy": "Napaka pri kopiranju datoteke v mapo posnetkov."
+      "linux.file.error.copy": "Napaka pri kopiranju datoteke v mapo posnetkov.",
+      "linux.history.edit.done": "Končano",
+      "linux.history.retry.audio_missing": "Ni mogoče ponovno: Zvočna datoteka ne obstaja",
+      "linux.storage.autoDelete.unit.minutes": "Minut",
+      "linux.storage.autoDelete.unit.hours": "Ur",
+      "linux.storage.autoDelete.unit.days": "Dni",
+      "linux.storage.autoDelete.nextCheck": "Naslednje preverjanje: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Naslednje preverjanje: zdaj",
+      "linux.history.audio.trimmed": "Skrajšano"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -4127,7 +4375,15 @@
       "linux.file.error.empty": "Датотека „{0}“ је празна. Не садржи звук за транскрипцију.",
       "linux.file.error.permission": "HyperWhisper не може да прочита датотеку „{0}“. Проверите дозволе датотеке.",
       "linux.file.error.folderPermission": "HyperWhisper не може да отвори фасциклу која садржи датотеку „{0}“. Проверите дозволе те фасцикле.",
-      "linux.file.error.copy": "Неуспешно копирање датотеке у фолдер снимања."
+      "linux.file.error.copy": "Неуспешно копирање датотеке у фолдер снимања.",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не могу поново: Звучна датотека није пронађена",
+      "linux.storage.autoDelete.unit.minutes": "Минута",
+      "linux.storage.autoDelete.unit.hours": "Сати",
+      "linux.storage.autoDelete.unit.days": "Дана",
+      "linux.storage.autoDelete.nextCheck": "Следећа провера: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Следећа провера: сада",
+      "linux.history.audio.trimmed": "Скраћено"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -4256,7 +4512,15 @@
       "linux.file.error.empty": "Filen ”{0}” är tom. Den innehåller inget ljud att transkribera.",
       "linux.file.error.permission": "HyperWhisper kan inte läsa filen ”{0}”. Kontrollera filens behörigheter.",
       "linux.file.error.folderPermission": "HyperWhisper kan inte öppna en mapp som innehåller filen ”{0}”. Kontrollera behörigheterna för den mappen.",
-      "linux.file.error.copy": "Det gick inte att kopiera filen till inspelningsmappen."
+      "linux.file.error.copy": "Det gick inte att kopiera filen till inspelningsmappen.",
+      "linux.history.edit.done": "Klar",
+      "linux.history.retry.audio_missing": "Kan inte försöka igen: Ljudfilen hittades inte",
+      "linux.storage.autoDelete.unit.minutes": "Minuter",
+      "linux.storage.autoDelete.unit.hours": "Timmar",
+      "linux.storage.autoDelete.unit.days": "Dagar",
+      "linux.storage.autoDelete.nextCheck": "Nästa kontroll: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Nästa kontroll: nu",
+      "linux.history.audio.trimmed": "Trimmad"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -4385,7 +4649,15 @@
       "linux.file.error.empty": "ไฟล์ “{0}” ว่างเปล่า ไม่มีเสียงให้ถอดความ",
       "linux.file.error.permission": "HyperWhisper อ่านไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของไฟล์",
       "linux.file.error.folderPermission": "HyperWhisper เปิดโฟลเดอร์ที่มีไฟล์ “{0}” ไม่ได้ โปรดตรวจสอบสิทธิ์ของโฟลเดอร์นั้น",
-      "linux.file.error.copy": "ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก"
+      "linux.file.error.copy": "ไม่สามารถคัดลอกไฟล์ไปยังโฟลเดอร์การบันทึก",
+      "linux.history.edit.done": "เสร็จ",
+      "linux.history.retry.audio_missing": "ไม่สามารถลองใหม่: ไม่พบไฟล์เสียง",
+      "linux.storage.autoDelete.unit.minutes": "นาที",
+      "linux.storage.autoDelete.unit.hours": "ชั่วโมง",
+      "linux.storage.autoDelete.unit.days": "วัน",
+      "linux.storage.autoDelete.nextCheck": "ตรวจสอบครั้งถัดไป: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "ตรวจสอบครั้งถัดไป: ตอนนี้",
+      "linux.history.audio.trimmed": "ตัดแล้ว"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -4514,7 +4786,15 @@
       "linux.file.error.empty": "“{0}” dosyası boş. Yazıya dökülecek ses içermiyor.",
       "linux.file.error.permission": "HyperWhisper “{0}” dosyasını okuyamıyor. Dosyanın izinlerini kontrol edin.",
       "linux.file.error.folderPermission": "HyperWhisper, “{0}” dosyasını içeren bir klasörü açamıyor. O klasörün izinlerini kontrol edin.",
-      "linux.file.error.copy": "Dosya kayıtlar klasörüne kopyalanamadı."
+      "linux.file.error.copy": "Dosya kayıtlar klasörüne kopyalanamadı.",
+      "linux.history.edit.done": "Bitti",
+      "linux.history.retry.audio_missing": "Yeniden denenemez: Ses dosyası bulunamadı",
+      "linux.storage.autoDelete.unit.minutes": "Dakikalar",
+      "linux.storage.autoDelete.unit.hours": "Saatler",
+      "linux.storage.autoDelete.unit.days": "Günler",
+      "linux.storage.autoDelete.nextCheck": "Sonraki kontrol: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Sonraki kontrol: şimdi",
+      "linux.history.audio.trimmed": "Kırpılmış"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4643,7 +4923,15 @@
       "linux.file.error.empty": "Файл «{0}» порожній. У ньому немає аудіо для транскрибування.",
       "linux.file.error.permission": "HyperWhisper не може прочитати файл «{0}». Перевірте права доступу до файлу.",
       "linux.file.error.folderPermission": "HyperWhisper не може відкрити папку, у якій міститься файл «{0}». Перевірте права доступу до цієї папки.",
-      "linux.file.error.copy": "Не вдалось скопіювати файл у папку записів."
+      "linux.file.error.copy": "Не вдалось скопіювати файл у папку записів.",
+      "linux.history.edit.done": "Готово",
+      "linux.history.retry.audio_missing": "Не вдалося повторити: аудіо файл не знайдено",
+      "linux.storage.autoDelete.unit.minutes": "Хвилин",
+      "linux.storage.autoDelete.unit.hours": "Годин",
+      "linux.storage.autoDelete.unit.days": "Днів",
+      "linux.storage.autoDelete.nextCheck": "Наступна перевірка: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Наступна перевірка: зараз",
+      "linux.history.audio.trimmed": "Обрізаний"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4772,7 +5060,15 @@
       "linux.file.error.empty": "Tệp “{0}” trống. Không có âm thanh để chép lời.",
       "linux.file.error.permission": "HyperWhisper không thể đọc tệp “{0}”. Hãy kiểm tra quyền của tệp.",
       "linux.file.error.folderPermission": "HyperWhisper không thể mở một thư mục chứa tệp “{0}”. Hãy kiểm tra quyền của thư mục đó.",
-      "linux.file.error.copy": "Không thể sao chép tệp vào thư mục bản ghi âm."
+      "linux.file.error.copy": "Không thể sao chép tệp vào thư mục bản ghi âm.",
+      "linux.history.edit.done": "Xong",
+      "linux.history.retry.audio_missing": "Không thể thử lại: Tệp âm thanh không tìm thấy",
+      "linux.storage.autoDelete.unit.minutes": "Phút",
+      "linux.storage.autoDelete.unit.hours": "Giờ",
+      "linux.storage.autoDelete.unit.days": "Ngày",
+      "linux.storage.autoDelete.nextCheck": "Lần kiểm tra tiếp theo: {0}",
+      "linux.storage.autoDelete.nextCheck.now": "Lần kiểm tra tiếp theo: ngay bây giờ",
+      "linux.history.audio.trimmed": "Đã cắt"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -4901,7 +5197,15 @@
       "linux.file.error.empty": "文件“{0}”是空的，没有可转写的音频。",
       "linux.file.error.permission": "HyperWhisper 无法读取文件“{0}”。请检查该文件的权限。",
       "linux.file.error.folderPermission": "HyperWhisper 无法打开包含文件“{0}”的文件夹。请检查该文件夹的权限。",
-      "linux.file.error.copy": "无法将文件复制到录音文件夹。"
+      "linux.file.error.copy": "无法将文件复制到录音文件夹。",
+      "linux.history.edit.done": "完成",
+      "linux.history.retry.audio_missing": "无法重试：找不到音频文件",
+      "linux.storage.autoDelete.unit.minutes": "分钟",
+      "linux.storage.autoDelete.unit.hours": "小时",
+      "linux.storage.autoDelete.unit.days": "天",
+      "linux.storage.autoDelete.nextCheck": "下次检查：{0}",
+      "linux.storage.autoDelete.nextCheck.now": "下次检查：现在",
+      "linux.history.audio.trimmed": "已修剪"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -5030,7 +5334,15 @@
       "linux.file.error.empty": "檔案「{0}」是空的，沒有可轉錄的音訊。",
       "linux.file.error.permission": "HyperWhisper 無法讀取檔案「{0}」。請檢查該檔案的權限。",
       "linux.file.error.folderPermission": "HyperWhisper 無法打開包含檔案「{0}」的檔案夾。請檢查該檔案夾的權限。",
-      "linux.file.error.copy": "無法將檔案複製到錄音資料夾。"
+      "linux.file.error.copy": "無法將檔案複製到錄音資料夾。",
+      "linux.history.edit.done": "完成",
+      "linux.history.retry.audio_missing": "無法重試：找不到音頻檔案",
+      "linux.storage.autoDelete.unit.minutes": "分鐘",
+      "linux.storage.autoDelete.unit.hours": "小時",
+      "linux.storage.autoDelete.unit.days": "天",
+      "linux.storage.autoDelete.nextCheck": "下次檢查：{0}",
+      "linux.storage.autoDelete.nextCheck.now": "下次檢查：現在",
+      "linux.history.audio.trimmed": "已修剪"
     }
   }
 }

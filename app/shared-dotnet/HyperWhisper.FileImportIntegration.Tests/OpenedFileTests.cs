@@ -15,19 +15,23 @@ static class OpenedFileTests
         {
             viewModel.FilePath = "/typed/by the user.wav";
             string? nameWhenShown = null;
+            viewModel.FileTranscribed += (_, _) => throw new InvalidOperationException("an opened file must wait for the ones after it");
             viewModel.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(viewModel.IsImporting) && viewModel.IsImporting) nameWhenShown = viewModel.FilePath;
+                if (e.PropertyName == nameof(viewModel.IsImporting) && viewModel.IsImporting) nameWhenShown = viewModel.ImportFileName;
             };
             var opened = Source(root);
             var import = viewModel.TranscribeOpenedFileAsync(opened);
             await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Check(viewModel.FilePath == "/typed/by the user.wav", "the opened file replaced the typed path");
-            Check(nameWhenShown == opened, $"the progress window would name '{nameWhenShown}'");
+            Check(nameWhenShown == Path.GetFileName(opened), $"the progress window would name '{nameWhenShown}'");
             metadata.Release.SetResult();
             Check(await import, "a transcribed file was reported as not taken");
             Check(transcriber.Path is not null && history.Count == 1 && viewModel.State == "Completed",
                 $"the opened file was not transcribed ({viewModel.ErrorCode}: {viewModel.Message})");
+            Check(viewModel.LastFileTranscribed, "a transcribed file does not count as one");
+            await viewModel.TranscribeOpenedFileAsync(Path.Combine(root, "gone.wav"));
+            Check(!viewModel.LastFileTranscribed, "a file that failed counts as transcribed");
         }
     }
 

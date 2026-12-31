@@ -310,6 +310,8 @@ public sealed class PortableWaveVoiceActivityTrimmer(
     private const int SamplesPerMillisecond = 16;
     private readonly IVoiceActivityDetector _detector = detector ?? throw new ArgumentNullException(nameof(detector));
     private readonly Func<bool> _enabled = enabled ?? (() => true);
+    // The detector remembers the audio before each window, so two files must not take turns in it.
+    private readonly SemaphoreSlim _detecting = new(1, 1);
     private readonly int _paddingWindows = speechPaddingMilliseconds >= 0
         ? (int)Math.Ceiling(speechPaddingMilliseconds * SamplesPerMillisecond / (double)WindowSamples)
         : throw new ArgumentOutOfRangeException(nameof(speechPaddingMilliseconds));
@@ -364,18 +366,23 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             // sees the stream exactly as before.
             var speechWindows = new List<bool>();
             input.Position = dataOffset;
-            await _detector.ResetAsync(cancellationToken);
-            while (input.Position < dataEnd)
+            await _detecting.WaitAsync(cancellationToken);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
-                if (count <= 0) break;
-                for (var index = 0; index < count / 2; index++)
-                    samples[index] = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(index * 2, 2)) / 32768f;
-                var speech = await _detector.ContainsSpeechAsync(samples.AsMemory(0, count / 2), cancellationToken);
-                if (speech.IsFailure) return Fallback(speech.Error!.Code);
-                speechWindows.Add(speech.Value == true);
+                await _detector.ResetAsync(cancellationToken);
+                while (input.Position < dataEnd)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
+                    if (count <= 0) break;
+                    for (var index = 0; index < count / 2; index++)
+                        samples[index] = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(index * 2, 2)) / 32768f;
+                    var speech = await _detector.ContainsSpeechAsync(samples.AsMemory(0, count / 2), cancellationToken);
+                    if (speech.IsFailure) return Fallback(speech.Error!.Code);
+                    speechWindows.Add(speech.Value == true);
+                }
             }
+            finally { _detecting.Release(); }
             if (!speechWindows.Contains(true)) return Fallback("vad.no_speech");
             var keep = KeptWindows(speechWindows, _paddingWindows, _mergeGapWindows);
 

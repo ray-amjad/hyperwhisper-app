@@ -20,7 +20,7 @@ static class OpenedFilesTests
         Equal(["/work dir/-a.wav", "/work dir/--b.wav"], Resolve("--", "-a.wav", "--b.wav"), "after --");
         Check(log.Count == 0, "an option was logged as a file");
 
-        Equal(["/s/ok.wav"], Resolve("/secret/notes.txt", "/s/ok.wav", "/secret/movie.mp4", "/secret/folder",
+        Equal(["/s/ok.wav"], Resolve("/secret/notes.txt", "/s/ok.wav", "/secret/movie.mkv", "/secret/folder",
             "https://host/a.mp3?token=1", "file://server/share/a.mp3", "file:///m/a%00.wav"), "unsupported items");
         Check(log.Count == 6, $"6 ignored items gave {log.Count} log lines");
         Check(log.Any(line => line.Contains("notes.txt")), "the log does not name the ignored file");
@@ -129,7 +129,8 @@ static class OpenedFilesTests
         Equal(SupportedAudioFiles.OpenWithTypes, entry["MimeType"].TrimEnd(';').Split(';'), "MimeType");
         // Spelled out: one more alias (audio/vnd.wave, audio/flac, audio/ogg) takes the default from an
         // installed player, see SupportedAudioFiles. Measure with `gio mime` before changing this line.
-        Equal(["audio/x-wav", "audio/mpeg", "audio/x-m4a", "audio/x-flac", "application/x-ogg", "video/webm"],
+        Equal(["audio/x-wav", "audio/mpeg", "audio/x-m4a", "audio/x-flac", "application/x-ogg", "video/webm",
+                "audio/x-aiff", "audio/x-aac", "audio/x-caf", "video/x-m4v", "video/quicktime"],
             SupportedAudioFiles.OpenWithTypes, "types that never take the default from a player");
         Check(entry["Exec"] == "/usr/bin/hyperwhisper %F", $"Exec={entry["Exec"]}");
         Check(entry["NoDisplay"] == "true", "the app menu would show HyperWhisper twice");
@@ -140,9 +141,12 @@ static class OpenedFilesTests
         Check(!main.ContainsKey("MimeType"), "hyperwhisper.desktop would make HyperWhisper the default player");
         Check(main["Name"] == entry["Name"] && main["Icon"] == entry["Icon"], "the two entries show different apps");
 
-        Equal([".wav", ".mp3", ".m4a", ".flac", ".ogg", ".webm"], SupportedAudioFiles.Extensions, "extensions");
-        Equal(["*.wav", "*.mp3", "*.m4a", "*.flac", "*.ogg", "*.webm"], SupportedAudioFiles.Patterns, "picker patterns");
-        Check(SupportedAudioFiles.IsSupported("/a/B.WebM") && !SupportedAudioFiles.IsSupported("/a/b.mp4")
+        Equal([".wav", ".mp3", ".m4a", ".flac", ".ogg", ".webm",
+            ".aiff", ".aif", ".aac", ".caf", ".mp4", ".m4v", ".mov"], SupportedAudioFiles.Extensions, "extensions");
+        Equal(["*.wav", "*.mp3", "*.m4a", "*.flac", "*.ogg", "*.webm",
+            "*.aiff", "*.aif", "*.aac", "*.caf", "*.mp4", "*.m4v", "*.mov"], SupportedAudioFiles.Patterns, "picker patterns");
+        Check(SupportedAudioFiles.IsSupported("/a/B.WebM") && SupportedAudioFiles.IsSupported("/a/B.MP4")
+            && !SupportedAudioFiles.IsSupported("/a/b.mkv")
             && !SupportedAudioFiles.IsSupported("/a.wav/b"), "the extension filter is wrong");
         return Task.CompletedTask;
     }

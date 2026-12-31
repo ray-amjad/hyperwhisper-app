@@ -24,6 +24,8 @@ internal sealed partial class LinuxFileTranscriptionProgressWindow : Window
     private readonly TextBlock? _percent;
     private readonly Border? _track;
     private readonly Border? _fill;
+    private IDisposable? _sweep;
+    private double _swept;
 
     /// <summary>Raised when the pill Cancel is pressed. The caller runs the actual cancellation.</summary>
     public event EventHandler? CancelRequested;
@@ -64,11 +66,43 @@ internal sealed partial class LinuxFileTranscriptionProgressWindow : Window
         catch { }
     }
 
+    /// <summary>The file is being transcribed. No provider says how far it is, so the bar moves without a number.</summary>
+    public void ShowTranscribing(string fileName)
+    {
+        if (IsTranscribing) return;
+        if (_fileName is not null) _fileName.Text = fileName;
+        SetProgress(0);
+        if (_percent is not null) _percent.Text = string.Empty;
+        _sweep = DispatcherTimer.Run(Sweep, TimeSpan.FromMilliseconds(40));
+    }
+
+    internal bool IsTranscribing => _sweep is not null;
+
+    private bool Sweep()
+    {
+        if (_track is null || _fill is null) return false;
+        var available = _track.Bounds.Width;
+        var width = available * 0.3;
+        _swept = (_swept + 0.02) % 1;
+        _fill.Width = width;
+        _fill.Margin = new Thickness((available - width) * (1 - Math.Cos(_swept * 2 * Math.PI)) / 2, 0, 0, 0);
+        return true;
+    }
+
+    private void StopSweep()
+    {
+        _sweep?.Dispose();
+        _sweep = null;
+        _swept = 0;
+        if (_fill is not null) _fill.Margin = default;
+    }
+
     /// <summary>Set progress as a 0..1 fraction, the shape Recording.ImportProgress already has.</summary>
     public void SetProgress(double fraction)
     {
         try
         {
+            StopSweep();
             var clamped = double.IsFinite(fraction) ? Math.Clamp(fraction, 0, 1) : 0;
             if (_percent is not null)
                 _percent.Text = ((int)Math.Round(clamped * 100))
@@ -87,6 +121,7 @@ internal sealed partial class LinuxFileTranscriptionProgressWindow : Window
 
     public void HideProgress()
     {
+        StopSweep();
         try { if (IsVisible) Hide(); }
         catch { }
     }

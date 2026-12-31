@@ -197,6 +197,24 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         return true;
     }
 
+    /// <summary>
+    /// Saves text the user corrected, and nothing else of the row. The unprocessed transcription stays as it
+    /// was. False when the row is gone or is being transcribed again, which will replace its text.
+    /// </summary>
+    public async Task<bool> UpdateTextAsync(Guid id, string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        await using var context = _database.CreateContext();
+        var affected = await context.Transcripts
+            .Where(item => item.Id == id && item.Status != TranscriptStatus.Processing)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Text, text)
+                // Only a row with processed text shows that field.
+                .SetProperty(item => item.PostProcessedText, item => item.PostProcessedText == null ? null : text), cancellationToken);
+        if (affected == 1) NoteWrite(id);
+        return affected == 1;
+    }
+
     public async Task<HistoryRetryStartResult> TryBeginRetryAsync(
         Guid id,
         DateTime retryDateUtc,

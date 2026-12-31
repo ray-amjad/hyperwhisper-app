@@ -22,6 +22,15 @@ public interface IAudioNormalizationService
         string destinationDirectory,
         IProgress<AudioNormalizationProgress>? progress = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Makes the small MP3 a cloud mode uploads for <see cref="SupportedAudioFiles.IsConvertedForUpload"/>.</summary>
+    Task<PlatformResult<string>> ConvertForUploadAsync(
+        string sourcePath,
+        string destinationDirectory,
+        IProgress<AudioNormalizationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(PlatformResult<string>.Failure(
+            "audio_normalization.unsupported_format", "This audio file cannot be converted for upload."));
 }
 
 /// <summary>
@@ -32,6 +41,10 @@ public interface IAudioNormalizationService
 /// </summary>
 public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
 {
+    private static readonly string[] WaveOutput = ["-c:a", "pcm_s16le"];
+    // Windows uploads a 16 kHz mono MP3 too: every provider takes one.
+    private static readonly string[] UploadOutput = ["-c:a", "libmp3lame", "-b:a", "64k"];
+
     private readonly FfmpegAudioNormalizationOptions _options;
 
     public FfmpegAudioNormalizationService(FfmpegAudioNormalizationOptions? options = null)
@@ -43,11 +56,27 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
         if (string.IsNullOrWhiteSpace(_options.FfprobeExecutable)) throw new ArgumentException("An FFprobe executable is required.", nameof(options));
     }
 
-    public async Task<PlatformResult<string>> NormalizeAsync(
+    public Task<PlatformResult<string>> NormalizeAsync(
         string sourcePath,
         string destinationDirectory,
         IProgress<AudioNormalizationProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ConvertAsync(sourcePath, destinationDirectory, ".wav", WaveOutput, progress, cancellationToken);
+
+    public Task<PlatformResult<string>> ConvertForUploadAsync(
+        string sourcePath,
+        string destinationDirectory,
+        IProgress<AudioNormalizationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        ConvertAsync(sourcePath, destinationDirectory, ".mp3", UploadOutput, progress, cancellationToken);
+
+    private async Task<PlatformResult<string>> ConvertAsync(
+        string sourcePath,
+        string destinationDirectory,
+        string outputExtension,
+        string[] outputArguments,
+        IProgress<AudioNormalizationProgress>? progress,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(sourcePath) || !Path.IsPathFullyQualified(sourcePath))
             return Failure("audio_normalization.invalid_path", "Choose a local audio file.");
@@ -55,7 +84,7 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
             return Failure("audio_normalization.invalid_destination", "The audio destination is invalid.");
         var extension = Path.GetExtension(sourcePath);
         if (!SupportedAudioFiles.IsSupported(sourcePath))
-            return Failure("audio_normalization.unsupported_format", "Use a WAV, MP3, M4A, FLAC, OGG, or WebM audio file.");
+            return Failure("audio_normalization.unsupported_format", "Use a WAV, MP3, M4A, FLAC, OGG, AIFF, AAC, or CAF audio file, or an MP4, MOV, or WebM video.");
 
         string? stagedPath = null;
         string? outputPath = null;
@@ -70,18 +99,23 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
 
             var operationId = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
             stagedPath = Path.Combine(destinationDirectory, $".normalize-{operationId}{extension.ToLowerInvariant()}.partial");
-            outputPath = Path.Combine(destinationDirectory, $"import-{operationId}.wav");
+            outputPath = Path.Combine(destinationDirectory, $"import-{operationId}{outputExtension}");
             await CopyToPrivateStagingAsync(sourceInfo.FullName, stagedPath, sourceInfo.Length, progress, cancellationToken);
 
             var durationSeconds = await ProbeDurationAsync(stagedPath, cancellationToken);
             CreatePrivateFile(outputPath);
-            var transcode = await TranscodeAsync(stagedPath, outputPath, sourceInfo.Length, durationSeconds, progress, cancellationToken);
-            if (transcode.IsFailure) return transcode;
+            var transcode = await TranscodeAsync(
+                stagedPath, outputPath, outputArguments, sourceInfo.Length, durationSeconds, progress, cancellationToken);
+            if (transcode.IsFailure)
+                return transcode.Error!.Code == "audio_normalization.ffmpeg_failed"
+                    && SupportedAudioFiles.IsVideo(sourcePath) && await HasNoAudioAsync(stagedPath, cancellationToken)
+                    ? Failure("audio_normalization.no_audio_track", "The video has no audio track.")
+                    : transcode;
 
             var outputInfo = new FileInfo(outputPath);
             if (!outputInfo.Exists || outputInfo.Length <= 44 || outputInfo.Length >= _options.MaximumOutputBytes)
                 return Failure("audio_normalization.invalid_output", "FFmpeg produced an invalid or oversized audio file.");
-            if (!await IsCanonicalWaveAsync(outputPath, cancellationToken))
+            if (outputExtension == ".wav" && !await IsCanonicalWaveAsync(outputPath, cancellationToken))
                 return Failure("audio_normalization.invalid_output", "FFmpeg did not produce 16 kHz mono PCM audio.");
 
             RestrictFile(outputPath);
@@ -132,10 +166,19 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
         destination.Flush(flushToDisk: true);
     }
 
-    private async Task<double?> ProbeDurationAsync(string stagedPath, CancellationToken cancellationToken)
+    private async Task<double?> ProbeDurationAsync(string stagedPath, CancellationToken cancellationToken) =>
+        double.TryParse(await ProbeAsync(stagedPath, cancellationToken, "-show_entries", "format=duration"),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var duration)
+        && duration > 0 && double.IsFinite(duration) ? duration : null;
+
+    /// <summary>True only when the file can be read and lists no sound at all.</summary>
+    private async Task<bool> HasNoAudioAsync(string stagedPath, CancellationToken cancellationToken) =>
+        await ProbeAsync(stagedPath, cancellationToken, "-select_streams", "a", "-show_entries", "stream=index") is { Length: 0 };
+
+    private async Task<string?> ProbeAsync(string stagedPath, CancellationToken cancellationToken, params string[] query)
     {
         var startInfo = CreateStartInfo(_options.FfprobeExecutable);
-        AddArguments(startInfo, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", stagedPath);
+        AddArguments(startInfo, ["-v", "error", .. query, "-of", "default=noprint_wrappers=1:nokey=1", stagedPath]);
         try
         {
             using var process = Process.Start(startInfo);
@@ -145,11 +188,7 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
             await WaitForExitAsync(process, cancellationToken);
             var value = (await stdout).Trim();
             _ = await stderr;
-            return process.ExitCode == 0
-                && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var duration)
-                && duration > 0 && double.IsFinite(duration)
-                    ? duration
-                    : null;
+            return process.ExitCode == 0 ? value : null;
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -160,19 +199,20 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
     private async Task<PlatformResult<string>> TranscodeAsync(
         string stagedPath,
         string outputPath,
+        string[] outputArguments,
         long totalInputBytes,
         double? durationSeconds,
         IProgress<AudioNormalizationProgress>? progress,
         CancellationToken cancellationToken)
     {
         var startInfo = CreateStartInfo(_options.FfmpegExecutable);
-        AddArguments(startInfo,
+        AddArguments(startInfo, [
             "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-i", stagedPath,
             "-map_metadata", "-1", "-vn", "-sn", "-dn",
-            "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le",
+            "-ac", "1", "-ar", "16000", .. outputArguments,
             "-fs", _options.MaximumOutputBytes.ToString(CultureInfo.InvariantCulture),
-            "-progress", "pipe:1", outputPath);
+            "-progress", "pipe:1", outputPath]);
         try
         {
             using var process = Process.Start(startInfo);

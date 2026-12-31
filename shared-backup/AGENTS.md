@@ -226,7 +226,9 @@ Linux-only settings go into `platformExtensions.linux.settings` (including `them
 | `keepMicrophoneWarm` | Linux microphone keep-warm preference | Bool. |
 | `audioEnvironmentPolicy` | Linux other-audio behavior | `unchanged`, `duck`, `mute`, or `muffle`. |
 | `autoDeleteEnabled` | Linux recording-history retention preference | Bool; enables startup/hourly transcript and app-owned audio cleanup. |
-| `autoDeleteDaysOld` | Linux recording-history retention age | Integer clamped to 1–365 days. |
+| `autoDeleteDaysOld` | Linux recording-history retention age in days | Integer clamped to 1–365 days. A backup with this key and no unit is read as days. |
+| `autoDeleteTimeUnit` | Linux recording-history retention unit | `minutes`, `hours`, or `days`. Read only together with `autoDeleteValue`. |
+| `autoDeleteValue` | Linux recording-history retention age in that unit | Integer clamped to 1 to one year in the unit. Ignored for `days`. |
 | `customEndpoints` | Linux custom post-processing endpoints | Windows-compatible array of `id`, `name`, `endpointURL`, and `modelName`; credentials remain in secure storage and are never exported; see the stored-key rule below. |
 | `soundEffectsVolume` | Linux recording cue volume | Number clamped to 0–1; Linux also accepts the equivalent macOS audio-extension value when importing a macOS backup. |
 

@@ -17,6 +17,7 @@ try
     var tests = new (string Name, Func<Task> Run)[]
     {
         ("cloud import preserves private provider-native bytes", CloudPreservesOriginal),
+        ("a cloud mode uploads a small MP3 of a video", CloudConvertsVideo),
         ("Meta Muse converts MP3 and M4A to canonical WAV", MetaMuseNormalizesPortableSources),
         ("Meta Muse preserves a compatible WAV", MetaMusePreservesCompatibleWave),
         ("Meta Muse rejects and cleans an oversized normalized WAV", MetaMuseRejectsNormalizedOverflow),
@@ -35,7 +36,7 @@ try
         ("a failed or cancelled opened file is not started again (#656)", () => OpenedFileTests.FailedAndCancelledFilesAreTaken(root)),
         ("an opened file is unfinished until it is transcribed, fails or is cancelled (#656)", () => OpenedFileTests.UnfinishedUntilItsOwnEnd(root)),
         ("the host words a file failure from its facts", HostWordsFileFailures),
-        ("terminal failure deletes owned copy only", OwnedFailureCleanup),
+        ("a failed transcription keeps the copy for a retry", FailureKeepsCopy),
         ("shared core rechecks actual upload artifact", SharedCoreArtifactCap),
         ("failed file transcription keeps the picked path for a retry (#2911)",
             () => ImportedFilePathKeptTests.FailedTranscriptionKeepsPickedPath(root)),
@@ -59,6 +60,16 @@ try
             () => ImportDuringOtherJobTests.LateStopLeavesTheRunningImport(root)),
         ("a busy refusal without an import copy is shown",
             () => ImportDuringOtherJobTests.DirectFileBusyRefusalIsShown(root)),
+        ("a dictation runs beside a file", () => ImportDuringOtherJobTests.DictationBesideAFile(root)),
+        ("a file runs beside a dictation", () => ImportDuringOtherJobTests.FileStartsDuringADictation(root)),
+        ("a file can be cancelled until its text is there", () => ImportDuringOtherJobTests.CancelStaysUntilTheTextIsThere(root)),
+        ("cancelling a dictation keeps the file beside it", () => ImportDuringOtherJobTests.CancellingTheDictationKeepsTheFile(root)),
+        ("a file that fails during a dictation says so after it", () => ImportDuringOtherJobTests.FileFailureIsShownAfterTheDictation(root)),
+        ("a second file asks before it replaces the first", () => ImportDuringOtherJobTests.SecondFileAsksFirst(root)),
+        ("the gate runs one file job at a time", ImportDuringOtherJobTests.GateStartsOneJobAtATime),
+        ("Retry With makes a new row and keeps the first", () => ImportDuringOtherJobTests.RetryWithMakesANewRow(root)),
+        ("Retry With converts for a mode that reads WAV only", () => ImportDuringOtherJobTests.RetryWithConvertsForAWaveOnlyMode(root)),
+        ("Retry With says why it cannot start", () => ImportDuringOtherJobTests.RetryWithSaysWhyItCannotStart(root)),
         ("with Keep audio off a completed import leaves no app-owned audio",
             () => ImportedAudioRetentionTests.CompletedImportLeavesNoAudio(root)),
     };
@@ -88,6 +99,25 @@ async Task CloudPreservesOriginal()
         "cloud import changed provider-native bytes");
     Assert(IsOwnerOnly(transcriber.Path!), "cloud owned artifact was not private");
     Assert(File.Exists(source), "cloud import deleted the user's original");
+}
+
+async Task CloudConvertsVideo()
+{
+    var source = Source("holiday.MOV", [1, 2, 3, 4]);
+    var normalizer = new FakeNormalizer();
+    var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Success("hello world", "OpenAI"));
+    using var fixture = Fixture(source, CloudMode(), transcriber, normalizer);
+    await fixture.ViewModel.TranscribeFileAsync();
+    Assert(normalizer is { Calls: 0, UploadCalls: 1 } && Path.GetExtension(transcriber.Path) == ".mp3",
+        $"the provider was given {Path.GetExtension(transcriber.Path)} ({fixture.ViewModel.ErrorCode}: {fixture.ViewModel.Message})");
+    Assert(File.Exists(source), "the import deleted the user's video");
+
+    // The limit is for the MP3: this one is over it, and nothing says the user's file is too large.
+    var large = new FakeNormalizer { OutputDataBytes = 26L * 1024 * 1024 };
+    FileInputFailure? seen = null;
+    using var refused = Fixture(source, CloudMode(), transcriber, large, describe: failure => { seen = failure; return null; });
+    await refused.ViewModel.TranscribeFileAsync();
+    Assert(seen is { Converted: true, Code: "file_preflight.file_too_large" }, $"the large MP3 ended as {seen}");
 }
 
 async Task MetaMuseNormalizesPortableSources()
@@ -270,22 +300,22 @@ async Task HostWordsFileFailures()
     // No message from the host keeps the default one.
     fixture.ViewModel.FilePath = Source("worded.txt", [1]);
     await fixture.ViewModel.TranscribeFileAsync();
-    Assert(seen is { Code: "file_preflight.format_unsupported", Facts.SupportedExtensions.Count: 6 }
+    Assert(seen is { Code: "file_preflight.format_unsupported", Facts.SupportedExtensions.Count: 13 }
         && fixture.ViewModel is { ErrorTitle: "Title", Message: "The selected transcription provider does not accept this audio format." },
         "a null message replaced the default one");
     fixture.ViewModel.ReportInputFailure("workflow.file_picker_failed", "Other");
     Assert(fixture.ViewModel.ErrorTitle is null, "the title outlived its failure");
 }
 
-async Task OwnedFailureCleanup()
+async Task FailureKeepsCopy()
 {
     var source = Source("failure.ogg", [9, 8, 7, 6]);
     var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Failed(
         PortableTranscriptionErrorCode.TranscriptionFailed, "expected"));
     using var fixture = Fixture(source, CloudMode(), transcriber, new FakeNormalizer());
     await fixture.ViewModel.TranscribeFileAsync();
-    Assert(transcriber.Path is not null && !File.Exists(transcriber.Path),
-        "terminal failure retained the app-owned cloud artifact");
+    Assert(transcriber.Path is not null && File.Exists(transcriber.Path),
+        "a failed transcription deleted the copy History retries from");
     Assert(File.Exists(source), "terminal failure deleted the user's original");
 }
 
@@ -405,6 +435,19 @@ sealed class FakeNormalizer : IAudioNormalizationService
     public int Calls { get; private set; }
     public long OutputDataBytes { get; init; } = 4;
     public bool Fail { get; init; }
+    public int UploadCalls { get; private set; }
+    public async Task<PlatformResult<string>> ConvertForUploadAsync(
+        string sourcePath, string destinationDirectory,
+        IProgress<AudioNormalizationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        UploadCalls++;
+        var path = Path.Combine(destinationDirectory, $"upload-{Guid.NewGuid():N}.mp3");
+        await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            stream.SetLength(OutputDataBytes);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        return PlatformResult<string>.Success(path);
+    }
     public async Task<PlatformResult<string>> NormalizeAsync(
         string sourcePath, string destinationDirectory,
         IProgress<AudioNormalizationProgress>? progress = null,

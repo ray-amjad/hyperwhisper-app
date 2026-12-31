@@ -414,4 +414,28 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>文字起こしエラー</value>
   </data>
+  <data name="linux.history.edit.done" xml:space="preserve">
+    <value>完了</value>
+  </data>
+  <data name="linux.history.retry.audio_missing" xml:space="preserve">
+    <value>再試行できません: 音声ファイルが見つかりません</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.minutes" xml:space="preserve">
+    <value>分</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.hours" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="linux.storage.autoDelete.unit.days" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck" xml:space="preserve">
+    <value>次回のチェック: {0}</value>
+  </data>
+  <data name="linux.storage.autoDelete.nextCheck.now" xml:space="preserve">
+    <value>次回のチェック: 今すぐ</value>
+  </data>
+  <data name="linux.history.audio.trimmed" xml:space="preserve">
+    <value>トリミング済み</value>
+  </data>
 </root>

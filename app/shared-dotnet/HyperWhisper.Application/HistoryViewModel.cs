@@ -22,6 +22,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private readonly IAudioPlaybackService? _playback;
     private readonly Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? _retry;
     private readonly Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? _retryWithMode;
+    private readonly Func<Transcript, Mode, Action<Guid>, CancellationToken, Task<PortableTranscriptionResult>>? _retryInNewRow;
     private readonly ITextInjectionService? _textInjection;
     private readonly TranscriptionWorkflow? _workflow;
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
@@ -38,6 +39,12 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private double _playbackDurationSeconds;
     private bool _isCopiedRecently;
     private CancellationTokenSource? _copyFeedback;
+    private bool _isEditing;
+    private bool _reloadingRows;
+    private Guid? _retryingRow;
+    private string _editText = string.Empty;
+    private bool _playTrimmed = true;
+    private bool _hasTrimmedAudio;
     private bool _disposed;
     private bool _lastQueryWasFiltered;
     private string _hotkeyInstruction = string.Empty;
@@ -57,8 +64,10 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? retryWithMode = null,
         IEnumerable<Mode>? retryModes = null,
         ITextInjectionService? textInjection = null,
-        TranscriptionWorkflow? workflow = null)
+        TranscriptionWorkflow? workflow = null,
+        Func<Transcript, Mode, Action<Guid>, CancellationToken, Task<PortableTranscriptionResult>>? retryInNewRow = null)
     {
+        _retryInNewRow = retryInNewRow;
         _repository = repository;
         _workflow = workflow;
         _playback = playback;
@@ -75,6 +84,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         StopPlaybackCommand = new AsyncCommand(_ => { StopPlayback(); return Task.CompletedTask; }, _ => _playback?.IsLoaded == true);
         CopyCommand = new AsyncCommand(_ => CopyAsync(), _ => Selected is not null && _textInjection is not null);
         RetryCommand = new AsyncCommand(_ => RetryAsync(), _ => CanRetry);
+        RetryWithCommand = new AsyncCommand(mode => RetryWithAsync((Mode)mode!), mode => mode is Mode && CanRetryWith);
         if (_playback is not null)
         {
             _playback.PlaybackEnded += OnPlaybackEnded;
@@ -100,10 +110,15 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         get => _selected;
         set
         {
+            var sameRow = _selected is not null && _selected.Id == value?.Id;
             if (!Set(ref _selected, value)) return;
+            // As on macOS, moving to another row drops a text that was not saved.
+            if (!sameRow || !CanEdit) IsEditing = false;
             // The error line is about the last action; it goes when the user moves to another row (#3064).
             if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
+            // As on macOS, each row starts with the sound without its silences.
+            if (!sameRow) { _playTrimmed = true; Notify(nameof(PlayTrimmed)); }
             LoadSelectedPlayback();
             if (!HasRawTranscript) _showRawTranscript = false;
             Notify(nameof(ShowRawTranscript));
@@ -128,11 +143,28 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         get => _showRawTranscript;
         set
         {
-            var next = value && HasRawTranscript;
+            var next = value && HasRawTranscript && !IsEditing;
             if (Set(ref _showRawTranscript, next)) NotifyDetail();
         }
     }
     public bool HasRawTranscript => !string.IsNullOrWhiteSpace(Selected?.TranscribedText);
+    /// <summary>
+    /// The user can correct the text, but not the original transcription, nor a text a running
+    /// transcription is about to replace.
+    /// </summary>
+    public bool CanEdit => Selected is { Status: not TranscriptStatus.Processing } selected && selected.Id != _retryingRow && !ShowRawTranscript;
+    public bool IsEditing
+    {
+        get => _isEditing;
+        private set
+        {
+            if (!Set(ref _isEditing, value)) return;
+            Notify(nameof(CanShowRawTranscript));
+        }
+    }
+    public string EditText { get => _editText; set => Set(ref _editText, value); }
+    /// <summary>The toggle for the original transcription, which waits while the text is edited.</summary>
+    public bool CanShowRawTranscript => HasRawTranscript && !IsEditing;
     public string DetailText => ShowRawTranscript && HasRawTranscript
         ? Selected!.TranscribedText!
         : !string.IsNullOrWhiteSpace(Selected?.PostProcessedText)
@@ -145,6 +177,16 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             : "Final transcript";
     public bool DeleteAudio { get => _deleteAudio; set => Set(ref _deleteAudio, value); }
     public bool IsPlaying { get => _isPlaying; private set { if (Set(ref _isPlaying, value)) Notify(nameof(PlayPauseLabel)); } }
+    /// <summary>A copy without the silences was made for this recording, and both files are on disk.</summary>
+    public bool HasTrimmedAudio { get => _hasTrimmedAudio; private set => Set(ref _hasTrimmedAudio, value); }
+    /// <summary>Plays the copy without the silences, not the original recording. Only while there is one.</summary>
+    public bool PlayTrimmed
+    {
+        get => _playTrimmed;
+        set { if (Set(ref _playTrimmed, value)) LoadSelectedPlayback(); }
+    }
+    /// <summary>The file the transport plays and Show in Folder shows.</summary>
+    public string? PlaybackPath => PlayTrimmed && HasTrimmedAudio ? Selected?.TrimmedAudioFilePath : Selected?.AudioFilePath;
     public string PlayPauseLabel => IsPlaying ? "Pause" : "Play";
     public bool PlaybackLoadFailed { get => _playbackLoadFailed; private set { if (Set(ref _playbackLoadFailed, value)) Notify(nameof(IsPlaybackAvailable)); } }
     public bool IsPlaybackAvailable => Selected?.AudioFilePath is not null && _playback?.IsLoaded == true && !PlaybackLoadFailed;
@@ -223,6 +265,9 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     }
     public bool CanRetry => !IsRetrying && (_retry is not null || _retryWithMode is not null) && Selected is
         { Status: TranscriptStatus.Failed, AudioFilePath: not null };
+    /// <summary>Any finished recording with audio can be transcribed again in another mode, into a new row.</summary>
+    public bool CanRetryWith => !IsRetrying && _retryInNewRow is not null && Selected is
+        { Status: not TranscriptStatus.Processing, AudioFilePath: not null };
     public UiStatus Status { get; } = new();
     public ICommand RefreshCommand { get; }
     public ICommand DeleteCommand { get; }
@@ -232,6 +277,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     public ICommand StopPlaybackCommand { get; }
     public ICommand CopyCommand { get; }
     public ICommand RetryCommand { get; }
+    /// <summary>Its parameter is the <see cref="Mode"/>.</summary>
+    public ICommand RetryWithCommand { get; }
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -245,7 +292,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ReplaceItems(await _repository.ListAsync(cancellationToken));
             // A refresh ignores the filter fields, so its rows are the unfiltered list.
             _loadedFor = (string.Empty, null, null, generation);
-            UpdateSelection(Items.Take(1));
+            SelectAfterLoad();
             Status.Success(Items.Count == 0 ? "No transcripts yet" : Plural.Count(Items.Count, "transcript", "transcripts"));
         }
         catch (OperationCanceledException)
@@ -319,8 +366,61 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         Notify(nameof(IsEmpty));
         Notify(nameof(IsFilteredEmpty));
-        UpdateSelection(Items.Take(1));
+        SelectAfterLoad();
         Status.Success(Plural.Count(Items.Count, "transcript", "transcripts"));
+    }
+
+    /// <summary>The newest row, unless the user is correcting another one, which a finished job must not take away.</summary>
+    private void SelectAfterLoad()
+    {
+        if (IsEditing && Items.FirstOrDefault(item => item.Id == Selected?.Id) is { } edited) UpdateSelection([edited]);
+        else UpdateSelection(Items.Take(1));
+    }
+
+    public void BeginEdit()
+    {
+        if (!CanEdit) return;
+        EditText = DetailText;
+        IsEditing = true;
+    }
+
+    public async Task SaveEditAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsEditing || Selected is not { } edited) return;
+        var text = EditText;
+        // Nothing to save. A failed row keeps its text apart from what the user wrote.
+        if (string.Equals(text, DetailText, StringComparison.Ordinal)) { IsEditing = false; return; }
+        try
+        {
+            if (!await _repository.UpdateTextAsync(edited.Id, text, cancellationToken))
+            {
+                Status.Failure("history.edit_failed", "The transcript could not be saved.");
+                return;
+            }
+            var saved = await _repository.GetAsync(edited.Id, cancellationToken);
+            // Another row was selected while it was saved.
+            if (saved is null || Selected?.Id != edited.Id) { MarkStale(); return; }
+            IsEditing = false;
+            ReplaceRow(saved);
+            Status.Success("Transcript saved");
+        }
+        // The text stays in the box, so nothing the user wrote is lost.
+        catch (Exception) { Status.Failure("history.edit_failed", "The transcript could not be saved."); }
+    }
+
+    /// <summary>Shows a row that was changed here, in its place and still selected.</summary>
+    private void ReplaceRow(Transcript row)
+    {
+        var index = Items.ToList().FindIndex(item => item.Id == row.Id);
+        var grouped = GroupedItems.ToList().FindIndex(item => item is Transcript shown && shown.Id == row.Id);
+        _suspendGroupRebuild = true;
+        try
+        {
+            if (index >= 0) Items[index] = row;
+            if (grouped >= 0) GroupedItems[grouped] = row;
+        }
+        finally { _suspendGroupRebuild = false; }
+        UpdateSelection([row]);
     }
 
     private void RefreshRelativeHeaders(DateTime today)
@@ -355,7 +455,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ReplaceItems(await _repository.SearchAsync(
                 SearchText, fromUtc, toUtcExclusive, cancellationToken));
             _loadedFor = loading;
-            UpdateSelection(Items.Take(1));
+            SelectAfterLoad();
             Status.Success(Plural.Count(Items.Count, "matching transcript", "matching transcripts"));
         }
         catch (Exception)
@@ -408,7 +508,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             || !string.Equals(loaded.SearchText, SearchText ?? string.Empty, StringComparison.Ordinal)
             || loaded.StartDate != StartDate || loaded.EndDate != EndDate)
             return false;
-        UpdateSelection(Items.Take(1));
+        SelectAfterLoad();
         Status.Success(Plural.Count(Items.Count, "matching transcript", "matching transcripts"));
         return true;
     }
@@ -440,8 +540,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     public void UpdateSelection(IEnumerable<Transcript> transcripts)
     {
+        var rows = transcripts.DistinctBy(item => item.Id).ToArray();
+        // The list drops its selection while its rows are replaced. That is not the user leaving the row.
+        if (rows.Length == 0 && _reloadingRows && IsEditing) return;
         SelectedItems.Clear();
-        foreach (var transcript in transcripts.DistinctBy(item => item.Id)) SelectedItems.Add(transcript);
+        foreach (var transcript in rows) SelectedItems.Add(transcript);
         Selected = SelectedItems.Count == 1 ? SelectedItems[0] : null;
         Notify(nameof(HasSelection));
         Notify(nameof(HasMultipleSelection));
@@ -459,7 +562,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         // The caller records what the new rows were loaded for once they are all in (#2099).
         _loadedFor = null;
-        _suspendGroupRebuild = true;
+        _suspendGroupRebuild = _reloadingRows = true;
         try
         {
             Items.Clear();
@@ -469,6 +572,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         {
             _suspendGroupRebuild = false;
             RebuildGroups();
+            _reloadingRows = false;
         }
     }
 
@@ -620,7 +724,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         if (_textInjection is null || Selected is null)
         { Status.Failure("history.copy_unavailable", "Select a transcript to copy."); return; }
-        var copied = await _textInjection.CopyToClipboardAsync(DetailText, cancellationToken);
+        var copied = await _textInjection.CopyToClipboardAsync(IsEditing ? EditText : DetailText, cancellationToken);
         if (copied.IsFailure) { Status.Failure(copied.Error!.Code, copied.Error.Message); return; }
         ResetCopyFeedback();
         IsCopiedRecently = true;
@@ -639,12 +743,18 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
 
         var selectedId = selected.Id;
+        IsEditing = false;
+        // The list still shows the row as failed while it runs.
+        _retryingRow = selectedId;
+        Notify(nameof(CanEdit));
         IsRetrying = true;
         try
         {
             var result = _retryWithMode is not null
                 ? await _retryWithMode(selected, SelectedRetryMode, cancellationToken)
                 : await _retry!(selected, cancellationToken);
+            // The user kept the file job that runs: nothing was started, so nothing is said.
+            if (TranscriptionWorkflow.IsBusyRefusal(result) && string.IsNullOrEmpty(result.Failure?.Message)) return;
             await RefreshAsync(CancellationToken.None);
             var refreshedSelection = Items.FirstOrDefault(item => item.Id == selectedId) ?? Items.FirstOrDefault();
             UpdateSelection(refreshedSelection is null ? [] : [refreshedSelection]);
@@ -667,12 +777,53 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
                 Localize, "history.audio.notAvailable", "Audio file not available"));
         }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
+        finally
+        {
+            _retryingRow = null;
+            Notify(nameof(CanEdit));
+            IsRetrying = false;
+        }
+    }
+
+    public async Task RetryWithAsync(Mode mode, CancellationToken cancellationToken = default)
+    {
+        if (!CanRetryWith || Selected is not { } source) return;
+        if (!File.Exists(source.AudioFilePath))
+        {
+            Status.Failure("history.retry_failed", LocalizedText.Format(
+                Localize, "linux.history.retry.audio_missing", "Cannot retry: Audio file not found"));
+            return;
+        }
+        IsRetrying = true;
+        try
+        {
+            // The new row is the newest, so it comes first and is selected while it is transcribed.
+            var result = await _retryInNewRow!(source, mode, id => Dispatch(() => _ = ShowNewRowAsync(id)), cancellationToken);
+            if (TranscriptionWorkflow.IsBusyRefusal(result) && string.IsNullOrEmpty(result.Failure?.Message)) return;
+            var shown = Selected?.Id;
+            await SearchAsync(CancellationToken.None);
+            if (Items.FirstOrDefault(item => item.Id == shown) is { } row) UpdateSelection([row]);
+            if (result.IsSuccess) Status.Success("Transcription retry completed");
+            else if (result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+                Status.Failure("history.retry_cancelled", "Transcription retry cancelled");
+            else Status.Failure("history.retry_failed", result.Failure?.Message ?? "The transcription retry failed.");
+        }
+        catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
         finally { IsRetrying = false; }
+    }
+
+    private async Task ShowNewRowAsync(Guid id)
+    {
+        // Without it the row shows at the end.
+        try { await ApplySavedAsync(id, CancellationToken.None); }
+        catch (Exception) { MarkStale(); }
     }
 
     private void NotifyDetail()
     {
         Notify(nameof(HasRawTranscript));
+        Notify(nameof(CanShowRawTranscript));
+        Notify(nameof(CanEdit));
         Notify(nameof(DetailText));
         Notify(nameof(DetailLabel));
         Notify(nameof(ShowFailureReason));
@@ -686,7 +837,10 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         PlaybackDurationSeconds = 0;
         Notify(nameof(FormattedPlaybackDuration));
         Notify(nameof(FormattedPlayback));
-        if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
+        HasTrimmedAudio = Selected is { AudioFilePath: { } original, TrimmedAudioFilePath: { } trimmed }
+            && File.Exists(original) && File.Exists(trimmed);
+        Notify(nameof(PlaybackPath));
+        if (_playback is null || PlaybackPath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
         // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
         if (loaded.IsFailure) PlaybackLoadFailed = File.Exists(path);

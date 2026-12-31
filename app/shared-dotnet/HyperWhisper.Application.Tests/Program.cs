@@ -41,6 +41,8 @@ try
     ModelRatingsTests.Run();
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
+    await HistoryEditTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "history-edit"));
+    TrimmedPlaybackTests.Run(new HistoryRepository(database), new FakeHistoryPlayback(), Path.Combine(root, "trimmed-playback"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
@@ -456,6 +458,7 @@ try
         Assert((await backupService.ImportAsync(wholeFloatSlice.ToJsonString())).Error?.Code == "backup.invalid_settings",
             $"a fractional Linux {key} 14.5 was accepted");
     }
+    await AutoDeleteUnitTests.RunAsync(reloadedSettings, backupService);
     var fractionalSortOrder = JsonNode.Parse(exported)!.AsObject();
     fractionalSortOrder["vocabulary"]!.AsArray()[0]!["sortOrder"] = JsonNode.Parse("1.5");
     Assert(backupService.Inspect(fractionalSortOrder.ToJsonString()).IsFailure, "a fractional vocabulary sortOrder 1.5 was accepted");
@@ -5142,8 +5145,9 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         var result = await workflow.TranscribeOwnedFileAsync(
             ownedFailureAudio, new TranscriptionWorkflowRequest());
         var failed = (await ownedFailureStore.History.ListAsync()).Single();
-        Assert(!result.IsSuccess && !File.Exists(ownedFailureAudio) && failed.AudioFilePath is null,
-            "terminal app-owned import failure orphaned audio or left a dangling history path");
+        Assert(!result.IsSuccess && File.Exists(ownedFailureAudio) && failed.AudioFilePath == ownedFailureAudio
+            && failed.Status == TranscriptStatus.Failed,
+            "a failed import cannot be retried from History");
     }
 
     var ownedCancellationStore = await CreateStoreAsync(root, "workflow-owned-import-cancel");
@@ -5170,9 +5174,11 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         await workflow.CancelAsync();
         var result = await task;
         Assert(result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled
-            && !File.Exists(ownedCancellationAudio)
-            && (await ownedCancellationStore.History.ListAsync()).Count == 0,
-            "cancelled app-owned import orphaned normalized audio or history");
+            && File.Exists(ownedCancellationAudio)
+            && (await ownedCancellationStore.History.ListAsync()).Single() is
+                { Status: TranscriptStatus.Failed, FailedReason: "Transcription cancelled" } cancelledRow
+            && cancelledRow.AudioFilePath == ownedCancellationAudio,
+            "a cancelled import cannot be retried from History");
     }
 
     var cleanupStore = await CreateStoreAsync(root, "workflow-cancel-cleanup-failure");

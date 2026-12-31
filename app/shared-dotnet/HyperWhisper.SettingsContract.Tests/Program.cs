@@ -132,6 +132,8 @@ var linuxOnlyOutsideContract = new Dictionary<string, string>(StringComparer.Ord
     ["linux.waylandPasteWithoutFocusCheck"] = "Wayland-only opt-out of the AT-SPI focus check; device-local, never in a backup",
     ["pushToTalkShortcutModifiers"] = "the custom push-to-talk shortcut has a different shape per platform",
     ["pushToTalkShortcutKey"] = "as above",
+    ["autoDeleteTimeUnit"] = "minutes, hours or days; the registry has storage.autoDeleteDaysOld only, and says why",
+    ["autoDeleteValue"] = "as above",
 };
 
 var store = new PortableSettingsService(new MemoryPrivateFiles(), Path.Combine(Path.GetTempPath(), "hw-settings-contract", "settings.json"));

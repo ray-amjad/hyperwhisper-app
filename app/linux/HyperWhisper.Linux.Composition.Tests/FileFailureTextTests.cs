@@ -56,6 +56,8 @@ static class FileFailureTextTests
             foreach (var code in (string[])["audio_normalization.ffmpeg_failed", "file_preflight.duration_invalid"])
                 Expect(code, good, Whisper, null, generic,
                     "The file “good.wav” is not valid audio. It may be damaged, or in a format HyperWhisper cannot decode.");
+            Expect("audio_normalization.no_audio_track", "/x/clip.mp4", Whisper, null, generic,
+                "This video file doesn't contain an audio track. Please select a video with audio or an audio file.");
             Expect("file_preflight.duration_too_long", good, OpenAi, new(MaximumDuration: TimeSpan.FromMinutes(10)), generic,
                 "OpenAI supports audio up to 10 minutes.");
             Expect("file_preflight.model_not_installed", good, Whisper, null, generic,
