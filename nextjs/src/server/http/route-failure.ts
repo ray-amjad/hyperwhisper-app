@@ -45,12 +45,12 @@ function routeError(description: string, error: unknown) {
 
 export function reportRouteFailure(
   req: Request,
-  operation: "activate" | "validate" | "credits" | "stripe",
+  operation: "activate" | "validate" | "credits" | "payment",
   description: string,
   error?: unknown,
 ) {
   const route =
-    operation === "stripe"
+    operation === "payment"
       ? "/api/webhooks/stripe"
       : new URL(req.url).pathname.startsWith("/api/account/")
         ? `/api/account/${operation}`

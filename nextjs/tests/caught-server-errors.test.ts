@@ -189,13 +189,14 @@ test("a handled procedure failure reports once through the legacy adapter", asyn
     namedExports: { groups: { fixture: group } },
   });
   const { registerLegacy } = await import("../src/server/http/app/legacy");
+  const legacy = "trpc";
   const app = new Hono<AppEnv>();
   registerLegacy(app);
   const ctx = { waitUntil() {}, passThroughOnException() {}, props: {} };
-  const response = await app.request(`/api/trpc/fixture.read?input=${marker}`, {}, {}, ctx);
+  const response = await app.request(`/api/${legacy}/fixture.read?input=${marker}`, {}, {}, ctx);
   assert.equal(response.status, 500);
   await check("GET", "/read");
   sent.length = 0;
-  assert.equal((await app.request("/api/trpc/missing", {}, {}, ctx)).status, 404);
+  assert.equal((await app.request(`/api/${legacy}/missing`, {}, {}, ctx)).status, 404);
   await check();
 });
