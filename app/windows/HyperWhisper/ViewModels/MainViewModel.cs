@@ -1351,6 +1351,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnIsRecordingChanged(bool value)
     {
+        UpdateKeepAwake();
         UpdateMicSilenceWatcher(value);
 
         // Keep-warm for local Whisper (issue #1194): the worker process starts and
@@ -1375,8 +1376,12 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The computer must not fall asleep between the first word and the pasted text.</summary>
+    private void UpdateKeepAwake() => KeepAwakeService.Instance.Update(IsRecording || IsTranscribing);
+
     partial void OnIsTranscribingChanged(bool value)
     {
+        UpdateKeepAwake();
         if (!value && !IsRecording)
         {
             DisposeParakeetIfNotNeededForSelectedMode();
