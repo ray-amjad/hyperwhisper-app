@@ -51,10 +51,14 @@ public sealed partial class ModesViewModel
                 && !item.StartsWith("custom", StringComparison.Ordinal))
             : null;
         if (notice.Provider == id) return;
-        notice.Provider = id;
-        notice.Generation++;
-        // Hidden until the read says otherwise, so a provider that has a key never flashes it.
-        Show(notice, null);
+        // One step for a read that lands now: without a UI thread it runs beside this one.
+        lock (notice)
+        {
+            notice.Provider = id;
+            notice.Generation++;
+            // Hidden until the read says otherwise, so a provider that has a key never flashes it.
+            Show(notice, null);
+        }
         notice.Check = id is null ? Task.CompletedTask : CheckKeyAsync(notice, id);
     }
 
@@ -73,8 +77,11 @@ public sealed partial class ModesViewModel
         {
             return; // A store that threw says nothing about the key.
         }
-        if (generation != notice.Generation) return; // The user has moved on, or the editor closed.
-        if (state is ReadinessState.MissingCredential or ReadinessState.Unauthorized) Show(notice, provider);
+        lock (notice)
+        {
+            if (generation != notice.Generation) return; // The user has moved on, or the editor closed.
+            if (state is ReadinessState.MissingCredential or ReadinessState.Unauthorized) Show(notice, provider);
+        }
     }
 
     private void Show(KeyNotice notice, string? provider)
