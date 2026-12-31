@@ -537,6 +537,25 @@ try
         new AcceptPrivateFileService(), paths, normalizer: fakeNormalizer).ImportAsync(sourceAudio);
     Assert(importedAudio.IsSuccess && Path.GetExtension(importedAudio.Value!) == ".wav" && fakeNormalizer.Calls == 1,
         "durable audio importer did not delegate to canonical audio normalization");
+    var movingPaths = new MovingPaths(Path.Combine(root, "moving"));
+    var importDuringChange = await new DurableAudioImportService(new AcceptPrivateFileService(), movingPaths,
+        normalizer: new FakeAudioNormalizer(() => movingPaths.RecordingsDirectory = Path.Combine(root, "folder-two"))).ImportAsync(sourceAudio);
+    Assert(importDuringChange.IsSuccess && File.Exists(importDuringChange.Value!),
+        "choosing another recordings folder during an import lost the import");
+    var movingHistory = new HistoryRepository(database, movingPaths);
+    var recorder = new HistoryRepository(database, movingPaths);
+    var folderThree = Path.Combine(root, "folder-three");
+    foreach (var (recorded, next) in new[] { (movingPaths.RecordingsDirectory, folderThree), (folderThree, Path.Combine(root, "folder-four")) })
+    {
+        Directory.CreateDirectory(recorded);
+        var ownAudio = Path.Combine(recorded, "own.wav");
+        await File.WriteAllBytesAsync(ownAudio, [1]);
+        var ownRow = new Transcript { Text = "own", Status = TranscriptStatus.Completed, AudioFilePath = ownAudio };
+        await recorder.AddAsync(ownRow);
+        movingPaths.RecordingsDirectory = next;
+        Assert((await movingHistory.DeleteAsync(ownRow.Id, deleteAudio: true)).AudioDeleted && !File.Exists(ownAudio),
+            "deleting a recording left its audio in the folder chosen before");
+    }
     var externalNormalized = Path.Combine(Path.GetDirectoryName(root)!, $"external-normalized-{Guid.NewGuid():N}.wav");
     await File.WriteAllBytesAsync(externalNormalized, new byte[48]);
     var escapedImport = await new DurableAudioImportService(
@@ -5918,7 +5937,20 @@ file sealed class AcceptPrivateFileService : IPrivateFileService
     public PlatformResult<bool> IsRestrictedToCurrentUser(string path) => PlatformResult<bool>.Success(File.Exists(path));
 }
 
-file sealed class FakeAudioNormalizer : IAudioNormalizationService
+file sealed class MovingPaths(string root) : IAppPaths
+{
+    public string DataDirectory => root;
+    public string ConfigDirectory => root;
+    public string CacheDirectory => root;
+    public string StateDirectory => root;
+    public string LogsDirectory => root;
+    public string ModelsDirectory => root;
+    public string RecordingsDirectory { get; set; } = Path.Combine(root, "recordings");
+    public string RuntimeDirectory => root;
+    public string TemporaryDirectory => root;
+}
+
+file sealed class FakeAudioNormalizer(Action? during = null) : IAudioNormalizationService
 {
     public int Calls { get; private set; }
 
@@ -5929,6 +5961,7 @@ file sealed class FakeAudioNormalizer : IAudioNormalizationService
         CancellationToken cancellationToken = default)
     {
         Calls++;
+        during?.Invoke();
         Directory.CreateDirectory(destinationDirectory);
         var destination = Path.Combine(destinationDirectory, $"import-{Guid.NewGuid():N}.wav");
         await File.WriteAllBytesAsync(destination, new byte[48], cancellationToken);

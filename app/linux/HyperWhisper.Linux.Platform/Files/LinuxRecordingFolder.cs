@@ -15,16 +15,18 @@ public sealed class LinuxRecordingFolder(LinuxAppPaths paths)
     }
 
     /// <summary>
-    /// Before a recording: when the folder cannot be written, as with a drive that is not connected, the
-    /// app's own folder takes its place. Returns that folder, or null when nothing changed.
+    /// Before a recording: when the folder is gone or cannot be written, as with a drive that is not
+    /// connected, the app's own folder takes its place. Returns that folder, or null when nothing changed.
     /// </summary>
     public string? FallBackWhenUnavailable()
     {
-        if (paths.RecordingsDirectory == paths.DefaultRecordingsDirectory || !IsUnavailable(paths.RecordingsDirectory)
-            || IsUnavailable(paths.DefaultRecordingsDirectory)) return null;
+        if (paths.RecordingsDirectory == paths.DefaultRecordingsDirectory) return null;
+        // Made again, the folder of an absent drive would be an ordinary folder on this disk.
+        if (Directory.Exists(paths.RecordingsDirectory) && !IsUnwritable(paths.RecordingsDirectory)
+            || IsUnwritable(paths.DefaultRecordingsDirectory)) return null;
         return paths.RecordingsDirectory = paths.DefaultRecordingsDirectory;
     }
 
-    private static bool IsUnavailable(string path) =>
+    private static bool IsUnwritable(string path) =>
         LinuxRecordingDirectoryValidator.ValidateAndPrepare(path).Error?.Code == LinuxRecordingDirectoryValidator.UnwritableCode;
 }

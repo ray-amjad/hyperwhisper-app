@@ -158,7 +158,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         if (CheckMode is { } check && await check(_mode) is { IsFailure: true } refused)
         {
             await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Failed);
-            _overlay.Failed(LinuxRecordingOverlayError.ProviderUnavailable);
+            // The message above the overlay says why, and has the button that helps.
+            _overlay.Dismissed();
             return refused;
         }
         RecordingStarting?.Invoke(_mode);

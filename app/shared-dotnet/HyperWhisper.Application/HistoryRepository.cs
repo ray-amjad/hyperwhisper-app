@@ -37,9 +37,9 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
 {
     private readonly ApplicationDb _database;
     private readonly IAppPaths? _paths;
-    // Read at each use: the user can choose another folder while the app runs.
-    private string? _recordingsRoot => _paths is null ? null
-        : Path.GetFullPath(_paths.RecordingsDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+    // The user can choose another folder while the app runs, and the recordings of the one before stay the
+    // app's. Kept per paths object, because the recorder and the History page each have their own repository.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IAppPaths, HashSet<string>> RecordingsRoots = new();
     private static readonly Lock WriteLock = new();
     private static long s_writeGeneration;
     private static Guid? s_lastWrittenId;
@@ -79,6 +79,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _paths = paths;
+        RememberRecordingsRoot();
     }
 
     public async Task<IReadOnlyList<Transcript>> ListAsync(CancellationToken cancellationToken = default)
@@ -182,6 +183,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
     public async Task AddAsync(Transcript transcript, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(transcript);
+        RememberRecordingsRoot();
         await using var context = _database.CreateContext();
         context.Transcripts.Add(transcript);
         await context.SaveChangesAsync(cancellationToken);
@@ -304,6 +306,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ids);
+        RememberRecordingsRoot();
         var distinctIds = ids.Distinct().ToArray();
         if (distinctIds.Length == 0) return new(0, 0, 0, []);
 
@@ -330,7 +333,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         var warnings = new List<string>();
         foreach (var path in paths)
         {
-            if (!IsContainedRecording(path) || HasSymbolicLinkComponent(path))
+            if (HasSymbolicLinkComponent(path))
             {
                 retained++;
                 continue;
@@ -353,21 +356,33 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
         return new(transcripts.Count, audioDeleted, retained, warnings);
     }
 
-    private bool IsContainedRecording(string path)
+    private void RememberRecordingsRoot()
     {
-        try { return Path.GetFullPath(path).StartsWith(_recordingsRoot!, StringComparison.Ordinal); }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException) { return false; }
+        if (_paths is null) return;
+        var roots = RecordingsRoots.GetOrCreateValue(_paths);
+        lock (roots)
+            roots.Add(Path.GetFullPath(_paths.RecordingsDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar);
+    }
+
+    private string? RootOf(string path)
+    {
+        if (_paths is null) return null;
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var roots = RecordingsRoots.GetOrCreateValue(_paths);
+            lock (roots) return roots.FirstOrDefault(root => full.StartsWith(root, StringComparison.Ordinal));
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException) { return null; }
     }
 
     private bool HasSymbolicLinkComponent(string path)
     {
-        if (_recordingsRoot is null) return true;
+        if (RootOf(path) is not { } recordingsRoot) return true;
         try
         {
-            var root = _recordingsRoot.TrimEnd(Path.DirectorySeparatorChar);
-            var fullPath = Path.GetFullPath(path);
-            if (!fullPath.StartsWith(_recordingsRoot, StringComparison.Ordinal)) return true;
-            var relative = Path.GetRelativePath(root, fullPath);
+            var root = recordingsRoot.TrimEnd(Path.DirectorySeparatorChar);
+            var relative = Path.GetRelativePath(root, Path.GetFullPath(path));
             var current = root;
             foreach (var component in relative.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
             {

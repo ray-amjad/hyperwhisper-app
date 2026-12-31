@@ -509,6 +509,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             ChangeModeActionName => DictationEvent.ChangeModePressed,
             _ => null,
         };
+        if (input == DictationEvent.ToggleDown && _startQueued)
+        {
+            // Pressed again before the microphone was open: the user wants it to end.
+            AfterStart(DictationEvent.ToggleDown, toggleHeld: false);
+            return;
+        }
         // The toggle key was just added to the held set; the press itself sees it as not held yet.
         if (input is { } pressed)
             Perform(
@@ -619,16 +625,18 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     /// recording as soon as it began; nothing else would.</summary>
     private void EndPushToTalk(DictationEvent input)
     {
-        if (_startQueued) _dispatcher.Post(() => _ = AfterStartAsync());
-        else Perform(Decide(input, _heldActions.Contains(ToggleActionName)));
-
-        async Task AfterStartAsync()
-        {
-            await _operation.WaitAsync();
-            _operation.Release();
-            if (!_disposed) Perform(Decide(input, _heldActions.Contains(ToggleActionName)));
-        }
+        var toggleHeld = _heldActions.Contains(ToggleActionName);
+        if (_startQueued) AfterStart(input, toggleHeld);
+        else Perform(Decide(input, toggleHeld));
     }
+
+    /// <summary>Decides when the start is over. A start that failed leaves nothing to end.</summary>
+    private void AfterStart(DictationEvent input, bool toggleHeld) => _dispatcher.Post(async () =>
+    {
+        await _operation.WaitAsync();
+        _operation.Release();
+        if (!_disposed && _recording.HasOpenSession) Perform(Decide(input, toggleHeld));
+    });
 
     private void Dispatch(Func<CancellationToken, ValueTask> operation)
     {

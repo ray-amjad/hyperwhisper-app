@@ -1,7 +1,7 @@
+using HyperWhisper.Linux.Overlay;
 using Avalonia.Controls;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux;
-using HyperWhisper.Linux.Overlay;
 using HyperWhisper.ModelReadiness;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
@@ -48,7 +48,7 @@ static class RecordingStartTests
             await interaction.StartRecordingAsync();
             Check(!session.IsActive && StatusTestRecorder.LastPath == before, "the microphone opened for a mode that cannot work");
             Check(codes.SequenceEqual([LinuxCloudStartGate.OfflineCode])
-                && overlay.Failure?.Error == LinuxRecordingOverlayError.ProviderUnavailable, "the refusal was not shown once");
+                && !overlay.ShowedError, "the refusal was not shown once");
             session.CheckMode = _ => Task.FromResult(PlatformResult.Success());
             await interaction.StartRecordingAsync();
             await interaction.StopRecordingAsync();

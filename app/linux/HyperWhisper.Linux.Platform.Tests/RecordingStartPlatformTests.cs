@@ -55,6 +55,10 @@ static class RecordingStartPlatformTests
             var chosen = Path.Combine(directory, "voice");
             folder.Use(chosen);
             Assert.Equal(chosen, paths.RecordingsDirectory);
+            Assert.True(!Directory.Exists(chosen) && folder.FallBackWhenUnavailable() == own && !Directory.Exists(chosen),
+                "the folder of an absent drive was made on this disk");
+            Directory.CreateDirectory(chosen);
+            folder.Use(chosen);
             Assert.True(folder.FallBackWhenUnavailable() is null);
             var kept = Path.Combine(chosen, "kept.wav");
             File.WriteAllText(kept, "audio");
@@ -132,6 +136,18 @@ static class RecordingStartPlatformTests
         Assert.True(!recording.IsActive && recording.Stops == 0);
         recording.StartGate.SetResult();
         await WaitAsync(() => recording.Stops == 1, "the recording ran on with nobody holding the key");
+
+        // The same for a second press of the shortcut.
+        var again = new ConfirmingSession { StartGate = new TaskCompletionSource() };
+        var shortcuts = new GrabbingShortcuts();
+        using var second = new LinuxInteractionCoordinator(shortcuts, new FakeInteractionPushToTalk(),
+            new FakeInteractionTextInjection(), again, new ImmediateUiDispatcher());
+        Assert.Success(second.ConfigureAndStart(LinuxInteractionConfiguration.Default));
+        shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName);
+        shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName);
+        again.StartGate.SetResult();
+        await WaitAsync(() => again.Stops == 1, "the second press was lost");
+        Assert.True(!again.IsActive);
     }
 
     private static async Task WaitAsync(Func<bool> condition, string failure)

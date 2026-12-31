@@ -9,8 +9,8 @@ public sealed class DurableAudioImportService
     private const int CopyBufferBytes = 128 * 1024;
     private readonly IPrivateFileService _privateFiles;
     private readonly IAppPaths _paths;
-    // Read at each use: the user can choose another folder while the app runs.
-    private string _recordingsDirectory => Path.GetFullPath(_paths.RecordingsDirectory);
+    // Read once per import: the user can choose another folder while the app runs.
+    private string RecordingsDirectory => Path.GetFullPath(_paths.RecordingsDirectory);
     private readonly IAudioNormalizationService _normalizer;
 
     /// <summary>The largest source <see cref="ImportAsync(string, CancellationToken)"/> converts.</summary>
@@ -54,15 +54,16 @@ public sealed class DurableAudioImportService
         IProgress<AudioNormalizationProgress>? progress,
         CancellationToken cancellationToken)
     {
+        var recordings = RecordingsDirectory;
         string? normalizedPath = null;
         try
         {
             var normalized = extension == ".wav"
-                ? await _normalizer.NormalizeAsync(sourcePath, _recordingsDirectory, progress, cancellationToken)
-                : await _normalizer.ConvertForUploadAsync(sourcePath, _recordingsDirectory, progress, cancellationToken);
+                ? await _normalizer.NormalizeAsync(sourcePath, recordings, progress, cancellationToken)
+                : await _normalizer.ConvertForUploadAsync(sourcePath, recordings, progress, cancellationToken);
             if (normalized.IsFailure) return normalized;
             var candidate = Path.GetFullPath(normalized.Value!);
-            var relative = Path.GetRelativePath(_recordingsDirectory, candidate);
+            var relative = Path.GetRelativePath(recordings, candidate);
             if (relative == ".." || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 || Path.IsPathFullyQualified(relative))
                 return PlatformResult<string>.Failure("audio_import.invalid_output_path", "The normalized audio destination was invalid.");
@@ -116,9 +117,10 @@ public sealed class DurableAudioImportService
                 return PlatformResult<string>.Failure("audio_import.file_not_found", "The selected audio file no longer exists.");
             if (source.Length <= 0 || source.Length > maximumBytes)
                 return PlatformResult<string>.Failure("audio_import.invalid_size", "The audio file is empty or exceeds the provider upload limit.");
-            Directory.CreateDirectory(_recordingsDirectory);
+            var recordings = RecordingsDirectory;
+            Directory.CreateDirectory(recordings);
             var extension = Path.GetExtension(source.FullName).ToLowerInvariant();
-            destination = Path.Combine(_recordingsDirectory, $"import-{Guid.NewGuid():N}{extension}");
+            destination = Path.Combine(recordings, $"import-{Guid.NewGuid():N}{extension}");
             var destinationOptions = new FileStreamOptions
             {
                 Mode = FileMode.CreateNew,

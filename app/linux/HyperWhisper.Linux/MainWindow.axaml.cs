@@ -3130,7 +3130,9 @@ public partial class MainWindow : Window
         if (_viewModel.Recording is not { } recording) return;
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
-            QueueErrorToast(() => (recording.ErrorCode, recording.Message), () => recording.ErrorTitle);
+            // Read when it settled: what the user cancelled, or a tap that was dropped, needs no warning.
+            QueueErrorToast(() => (recording.ErrorCode == "workflow.cancelled" ? null : recording.ErrorCode, recording.Message),
+                () => recording.ErrorTitle);
         if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
             or nameof(recording.IsImportWaiting) or nameof(recording.IsImportTranscribing))
             UpdateFileTranscriptionProgressWindow();
