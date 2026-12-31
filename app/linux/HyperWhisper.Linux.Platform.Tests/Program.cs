@@ -369,6 +369,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("private apps give no field text", ScreenContextTests.PrivateAppsGiveNoText),
     ("screen text is read in the user's language", ScreenContextTests.OcrReadsTheUsersLanguage),
     ("screen image is the right monitor", ScreenContextTests.ScreenImageIsTheRightMonitor),
+    ("Escape is held only while it cancels", ScreenContextTests.EscapeIsHeldOnlyWhileItCancels),
+    ("Escape helper gives the key back", ScreenContextTests.EscapeHelperGivesTheKeyBack),
     ("real windows and fields", LiveDesktopTests.RealWindowsAndFields),
 };
 

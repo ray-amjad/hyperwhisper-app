@@ -24,6 +24,8 @@ public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortc
     private readonly IGlobalShortcutDiagnostics? _diagnostics;
     private readonly EvdevShortcutFilter _filter;
     private readonly IGlobalShortcutService? _x11;
+    // An X11 grab already keeps a shortcut from the app in front.
+    private readonly IEscapeHold? _escapeHold;
     private IReadOnlyList<IEvdevSource> _sources = [];
     private CancellationTokenSource? _cancellation;
     private Task[] _readerTasks = [];
@@ -34,7 +36,8 @@ public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortc
 
     /// <param name="modifierOnly">When a modifier-only shortcut fires, on X11 (#1511) and evdev (#1725).</param>
     internal LinuxGlobalShortcutService(X11ModifierOnlyTrigger modifierOnly) : this(new LinuxKeyboardSourceFactory(), null,
-        IsTrueXorgSession() ? new X11GlobalShortcutService(modifierOnly) : null, modifierOnly) { }
+        IsTrueXorgSession() ? new X11GlobalShortcutService(modifierOnly) : null, modifierOnly,
+        IsTrueXorgSession() ? null : SessionEscapeHold.ForSession()) { }
 
     internal LinuxGlobalShortcutService(
         IEvdevSourceFactory sourceFactory,
@@ -42,8 +45,9 @@ public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortc
 
     internal LinuxGlobalShortcutService(IEvdevSourceFactory sourceFactory,
         IGlobalShortcutDiagnostics? diagnostics, IGlobalShortcutService? x11,
-        X11ModifierOnlyTrigger modifierOnly = X11ModifierOnlyTrigger.OnCleanRelease)
+        X11ModifierOnlyTrigger modifierOnly = X11ModifierOnlyTrigger.OnCleanRelease, IEscapeHold? escapeHold = null)
     {
+        _escapeHold = escapeHold;
         _filter = new EvdevShortcutFilter(modifierOnly);
         _sourceFactory = sourceFactory ?? throw new ArgumentNullException(nameof(sourceFactory));
         _diagnostics = diagnostics;
@@ -141,11 +145,20 @@ public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortc
         }
 
         if (output.Values.All(result => result.IsSuccess) && bindings.Count == shortcuts.Count)
+        {
             _filter.ReplaceBindings(bindings);
+            _escapeHold?.Set(SessionEscapeHold.IsNeededFor(shortcuts));
+        }
         return output;
     }
 
-    public void Clear() { if (_x11 is not null) _x11.Clear(); else _filter.ReplaceBindings([]); }
+    public void Clear()
+    {
+        if (_x11 is not null) { _x11.Clear(); return; }
+        _filter.ReplaceBindings([]);
+        _escapeHold?.Set(false);
+    }
+
     public void ResetKeyboardState() { if (_x11 is not null) _x11.ResetKeyboardState(); else _filter.Reset(); }
 
     private async Task ReadSourceAsync(IEvdevSource source, CancellationToken cancellationToken)
@@ -225,6 +238,7 @@ public sealed class LinuxGlobalShortcutService : IGlobalShortcutService, IShortc
             }
 
             _disposed = true;
+            _escapeHold?.Dispose();
             if (_x11 is not null)
             {
                 _x11.ShortcutPressed -= ForwardPressed; _x11.ShortcutReleased -= ForwardReleased;
