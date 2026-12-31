@@ -571,43 +571,57 @@
                      FontFamily="{Binding ShowRawTranscript, Converter={StaticResource TranscriptFontConverter}}"
                      Foreground="{DynamicResource HwTextPrimaryBrush}"/>
           </ScrollViewer>
-          <!-- Playback band. Windows hides the whole band when the audio cannot play and shows a
-               one-line warning in its place, instead of a permanently dead transport. -->
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding IsPlaybackAvailable}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
-                <Panel>
-                  <Path Data="{StaticResource HwIconPlay}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding !IsPlaying}"/>
-                  <Path Data="{StaticResource HwIconPause}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding IsPlaying}"/>
-                </Panel>
+          <!-- Playback band. Windows hides the transport when the audio cannot play and shows a
+               one-line warning in its place, instead of a permanently dead transport. A failed row that
+               never had audio shows why it failed, or no band when its text already says so. -->
+          <Border x:Name="HistoryPlaybackBand" Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0">
+            <Border.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="IsPlaybackAvailable"/>
+                <Binding Path="ShowAudioUnavailableMessage"/>
+                <Binding Path="ShowFailureReason"/>
+              </MultiBinding>
+            </Border.IsVisible>
+            <StackPanel>
+              <!-- The Mac's Show in Finder. It follows the file on disk, not IsPlaybackAvailable, so
+                   a recording that will not play can still be found. -->
+              <Button x:Name="HistoryShowInFolderButton" Classes="outline" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Right"
+                      Click="OnHistoryShowInFolder"
+                      IsVisible="{Binding Selected, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource HwIconFolder}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
+                  <TextBlock Text="{ReflectionBinding [linux.history.audio.show_in_folder], Source={StaticResource Localization}}"
+                             FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
               </Button>
-              <Slider x:Name="HistoryPlaybackSlider" Grid.Column="1" Margin="16,0" Minimum="0" VerticalAlignment="Center"
-                      Maximum="{Binding PlaybackDurationSeconds}" Value="{Binding PlaybackPositionSeconds, Mode=TwoWay}"/>
-              <TextBlock Grid.Column="2" Text="{Binding FormattedPlayback}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
-            </Grid>
-          </Border>
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding ShowAudioUnavailableMessage}">
-            <StackPanel Orientation="Horizontal">
-              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
-              <!-- Windows picks between two catalog strings here: the load failed, or the file was
-                   never there. Both keys already ship in the shared catalog. -->
-              <Panel Margin="8,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{ReflectionBinding [history.audio.notAvailable], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding !PlaybackLoadFailed}"/>
-                <TextBlock Text="{ReflectionBinding [history.audio.loadFailed], Source={StaticResource Localization}}"
-                           FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding PlaybackLoadFailed}"/>
-              </Panel>
+              <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsPlaybackAvailable}">
+                <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
+                  <Panel>
+                    <Path Data="{StaticResource HwIconPlay}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding !IsPlaying}"/>
+                    <Path Data="{StaticResource HwIconPause}" Fill="{DynamicResource HwOnAccentBrush}" Stretch="Uniform" Width="14" Height="14" IsVisible="{Binding IsPlaying}"/>
+                  </Panel>
+                </Button>
+                <Slider x:Name="HistoryPlaybackSlider" Grid.Column="1" Margin="16,0" Minimum="0" VerticalAlignment="Center"
+                        Maximum="{Binding PlaybackDurationSeconds}" Value="{Binding PlaybackPositionSeconds, Mode=TwoWay}"/>
+                <TextBlock Grid.Column="2" Text="{Binding FormattedPlayback}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+              </Grid>
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding ShowAudioUnavailableMessage}">
+                <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+                <!-- Windows picks between two catalog strings here: the load failed, or the file was
+                     never there. Both keys already ship in the shared catalog. -->
+                <Panel Margin="8,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{ReflectionBinding [history.audio.notAvailable], Source={StaticResource Localization}}"
+                             FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding !PlaybackLoadFailed}"/>
+                  <TextBlock Text="{ReflectionBinding [history.audio.loadFailed], Source={StaticResource Localization}}"
+                             FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding PlaybackLoadFailed}"/>
+                </Panel>
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowFailureReason}">
+                <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+                <TextBlock x:Name="HistoryFailureReason" Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedFailureReason}" FontSize="13"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+              </Grid>
             </StackPanel>
-          </Border>
-          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
-                  IsVisible="{Binding ShowFailureReason}">
-            <Grid ColumnDefinitions="Auto,*">
-              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
-              <TextBlock x:Name="HistoryFailureReason" Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedFailureReason}" FontSize="13"
-                         TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-            </Grid>
           </Border>
           <!-- Actions band. Windows paints it on the sidebar surface and puts Delete hard right. -->
           <Border Grid.Row="3" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"

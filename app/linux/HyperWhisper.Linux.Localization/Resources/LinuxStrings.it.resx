@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Impossibile copiare negli appunti.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Mostra nella cartella</value>
+  </data>
 </root>

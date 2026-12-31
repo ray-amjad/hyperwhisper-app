@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Απέτυχε η αντιγραφή στο πρόχειρο.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Εμφάνιση στον φάκελο</value>
+  </data>
 </root>

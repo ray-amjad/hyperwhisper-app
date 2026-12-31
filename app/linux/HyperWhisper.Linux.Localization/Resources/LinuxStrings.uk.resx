@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Не вдалося скопіювати до буфера обміну.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Показати в папці</value>
+  </data>
 </root>

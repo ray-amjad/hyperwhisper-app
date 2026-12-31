@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status. History detail Show in Folder button (linux.history.audio.show_in_folder) added 2026-12-30, same review status.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -112,7 +112,8 @@
       "linux.uiStatus.autostart.executable_missing": "تعذّر العثور على HyperWhisper لتشغيله عند تسجيل الدخول.",
       "linux.uiStatus.sound_effects.disposed": "المؤثرات الصوتية غير متاحة.",
       "linux.uiStatus.sound_effects.invalid_volume": "اختر مستوى صوت للمؤثرات بين 0 و100 بالمئة.",
-      "linux.uiStatus.clipboard.copy_failed": "تعذّر النسخ إلى الحافظة."
+      "linux.uiStatus.clipboard.copy_failed": "تعذّر النسخ إلى الحافظة.",
+      "linux.history.audio.show_in_folder": "عرض في المجلد"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -225,7 +226,8 @@
       "linux.uiStatus.autostart.executable_missing": "HyperWhisper не е намерен за стартиране при вход.",
       "linux.uiStatus.sound_effects.disposed": "Звуковите ефекти са недостъпни.",
       "linux.uiStatus.sound_effects.invalid_volume": "Изберете сила на ефектите между 0 и 100 процента.",
-      "linux.uiStatus.clipboard.copy_failed": "Неуспешно копиране в клипборда."
+      "linux.uiStatus.clipboard.copy_failed": "Неуспешно копиране в клипборда.",
+      "linux.history.audio.show_in_folder": "Покажи в папката"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -338,7 +340,8 @@
       "linux.uiStatus.autostart.executable_missing": "No s’ha pogut trobar HyperWhisper per obrir-lo en iniciar sessió.",
       "linux.uiStatus.sound_effects.disposed": "Efectes de so no disponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Tria un volum dels efectes entre el 0 % i el 100 %.",
-      "linux.uiStatus.clipboard.copy_failed": "No s’ha pogut copiar al porta-retalls."
+      "linux.uiStatus.clipboard.copy_failed": "No s’ha pogut copiar al porta-retalls.",
+      "linux.history.audio.show_in_folder": "Mostra a la carpeta"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -451,7 +454,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nepodařilo se najít HyperWhisper pro spuštění při přihlášení.",
       "linux.uiStatus.sound_effects.disposed": "Zvukové efekty nejsou k dispozici.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitost efektů od 0 do 100 procent.",
-      "linux.uiStatus.clipboard.copy_failed": "Nepodařilo se kopírovat do schránky."
+      "linux.uiStatus.clipboard.copy_failed": "Nepodařilo se kopírovat do schránky.",
+      "linux.history.audio.show_in_folder": "Zobrazit ve složce"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -564,7 +568,8 @@
       "linux.uiStatus.autostart.executable_missing": "Kunne ikke finde HyperWhisper til start ved login.",
       "linux.uiStatus.sound_effects.disposed": "Lydeffekter er ikke tilgængelige.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vælg en lydstyrke for effekter mellem 0 og 100 procent.",
-      "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til udklipsholderen."
+      "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til udklipsholderen.",
+      "linux.history.audio.show_in_folder": "Vis i mappe"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -677,7 +682,8 @@
       "linux.uiStatus.autostart.executable_missing": "HyperWhisper wurde für den automatischen Start bei der Anmeldung nicht gefunden.",
       "linux.uiStatus.sound_effects.disposed": "Soundeffekte sind nicht verfügbar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Wähle eine Effektlautstärke zwischen 0 % und 100 %.",
-      "linux.uiStatus.clipboard.copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen."
+      "linux.uiStatus.clipboard.copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen.",
+      "linux.history.audio.show_in_folder": "Im Ordner anzeigen"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -790,7 +796,8 @@
       "linux.uiStatus.autostart.executable_missing": "Δεν βρέθηκε το HyperWhisper για εκκίνηση κατά τη σύνδεση.",
       "linux.uiStatus.sound_effects.disposed": "Τα ηχητικά εφέ δεν είναι διαθέσιμα.",
       "linux.uiStatus.sound_effects.invalid_volume": "Επιλέξτε ένταση εφέ από 0 έως 100 τοις εκατό.",
-      "linux.uiStatus.clipboard.copy_failed": "Απέτυχε η αντιγραφή στο πρόχειρο."
+      "linux.uiStatus.clipboard.copy_failed": "Απέτυχε η αντιγραφή στο πρόχειρο.",
+      "linux.history.audio.show_in_folder": "Εμφάνιση στον φάκελο"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -903,7 +910,8 @@
       "linux.uiStatus.autostart.executable_missing": "No se pudo encontrar HyperWhisper para abrirlo al iniciar sesión.",
       "linux.uiStatus.sound_effects.disposed": "Efectos de sonido no disponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Elige un volumen de efectos entre el 0 % y el 100 %.",
-      "linux.uiStatus.clipboard.copy_failed": "No se pudo copiar al portapapeles."
+      "linux.uiStatus.clipboard.copy_failed": "No se pudo copiar al portapapeles.",
+      "linux.history.audio.show_in_folder": "Mostrar en la carpeta"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1016,7 +1024,8 @@
       "linux.uiStatus.autostart.executable_missing": "HyperWhisperit ei leitud sisselogimisel käivitamiseks.",
       "linux.uiStatus.sound_effects.disposed": "Heliefektid pole saadaval.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vali heliefektide tugevus vahemikus 0–100 protsenti.",
-      "linux.uiStatus.clipboard.copy_failed": "Lõikelauale kopeerimine nurjus."
+      "linux.uiStatus.clipboard.copy_failed": "Lõikelauale kopeerimine nurjus.",
+      "linux.history.audio.show_in_folder": "Kuva kaustas"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1129,7 +1138,8 @@
       "linux.uiStatus.autostart.executable_missing": "HyperWhisperiä ei löytynyt käynnistettäväksi kirjautumisen yhteydessä.",
       "linux.uiStatus.sound_effects.disposed": "Äänitehosteet eivät ole käytettävissä.",
       "linux.uiStatus.sound_effects.invalid_volume": "Valitse tehosteiden äänenvoimakkuudeksi 0–100 prosenttia.",
-      "linux.uiStatus.clipboard.copy_failed": "Kopiointi leikepöydälle epäonnistui."
+      "linux.uiStatus.clipboard.copy_failed": "Kopiointi leikepöydälle epäonnistui.",
+      "linux.history.audio.show_in_folder": "Näytä kansiossa"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1242,7 +1252,8 @@
       "linux.uiStatus.autostart.executable_missing": "Impossible de trouver HyperWhisper pour le lancer à l’ouverture de session.",
       "linux.uiStatus.sound_effects.disposed": "Effets sonores indisponibles.",
       "linux.uiStatus.sound_effects.invalid_volume": "Choisissez un volume entre 0 % et 100 % pour les effets sonores.",
-      "linux.uiStatus.clipboard.copy_failed": "Impossible de copier dans le presse-papiers."
+      "linux.uiStatus.clipboard.copy_failed": "Impossible de copier dans le presse-papiers.",
+      "linux.history.audio.show_in_folder": "Afficher dans le dossier"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1355,7 +1366,8 @@
       "linux.uiStatus.autostart.executable_missing": "לא ניתן למצוא את HyperWhisper להפעלה בעת הכניסה.",
       "linux.uiStatus.sound_effects.disposed": "אפקטים קוליים אינם זמינים.",
       "linux.uiStatus.sound_effects.invalid_volume": "יש לבחור עוצמה בין 0 ל־100 אחוזים לאפקטים הקוליים.",
-      "linux.uiStatus.clipboard.copy_failed": "לא ניתן להעתיק ללוח."
+      "linux.uiStatus.clipboard.copy_failed": "לא ניתן להעתיק ללוח.",
+      "linux.history.audio.show_in_folder": "הצג בתיקייה"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1468,7 +1480,8 @@
       "linux.uiStatus.autostart.executable_missing": "साइन इन पर शुरू करने के लिए HyperWhisper नहीं मिला।",
       "linux.uiStatus.sound_effects.disposed": "ध्वनि प्रभाव उपलब्ध नहीं हैं।",
       "linux.uiStatus.sound_effects.invalid_volume": "ध्वनि प्रभावों का वॉल्यूम 0 से 100 प्रतिशत के बीच चुनें।",
-      "linux.uiStatus.clipboard.copy_failed": "क्लिपबोर्ड पर कॉपी किया नहीं जा सका।"
+      "linux.uiStatus.clipboard.copy_failed": "क्लिपबोर्ड पर कॉपी किया नहीं जा सका।",
+      "linux.history.audio.show_in_folder": "फ़ोल्डर में दिखाएं"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1581,7 +1594,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nije moguće pronaći HyperWhisper za pokretanje pri prijavi.",
       "linux.uiStatus.sound_effects.disposed": "Zvučni efekti nisu dostupni.",
       "linux.uiStatus.sound_effects.invalid_volume": "Odaberite glasnoću efekata od 0 do 100 posto.",
-      "linux.uiStatus.clipboard.copy_failed": "Nije moguće kopirati u međuspremnik."
+      "linux.uiStatus.clipboard.copy_failed": "Nije moguće kopirati u međuspremnik.",
+      "linux.history.audio.show_in_folder": "Prikaži u mapi"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1694,7 +1708,8 @@
       "linux.uiStatus.autostart.executable_missing": "A HyperWhisper nem található a bejelentkezéskori indításhoz.",
       "linux.uiStatus.sound_effects.disposed": "A hangeffektusok nem érhetők el.",
       "linux.uiStatus.sound_effects.invalid_volume": "Válasszon 0 és 100 százalék közötti hangerőt az effektusokhoz.",
-      "linux.uiStatus.clipboard.copy_failed": "Nem sikerült a vágólapra másolni."
+      "linux.uiStatus.clipboard.copy_failed": "Nem sikerült a vágólapra másolni.",
+      "linux.history.audio.show_in_folder": "Megjelenítés mappában"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -1807,7 +1822,8 @@
       "linux.uiStatus.autostart.executable_missing": "Gagal menemukan HyperWhisper untuk dijalankan saat masuk.",
       "linux.uiStatus.sound_effects.disposed": "Efek suara tidak tersedia.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih volume efek suara antara 0 dan 100 persen.",
-      "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip."
+      "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
+      "linux.history.audio.show_in_folder": "Tampilkan di Folder"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -1920,7 +1936,8 @@
       "linux.uiStatus.autostart.executable_missing": "Ekki tókst að finna HyperWhisper til ræsingar við innskráningu.",
       "linux.uiStatus.sound_effects.disposed": "Hljóðbrellur eru ekki tiltækar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Veldu hljóðstyrk hljóðbrellna á bilinu 0 til 100 prósent.",
-      "linux.uiStatus.clipboard.copy_failed": "Ekki tókst að afrita á klippispjaldið."
+      "linux.uiStatus.clipboard.copy_failed": "Ekki tókst að afrita á klippispjaldið.",
+      "linux.history.audio.show_in_folder": "Sýna í möppu"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2033,7 +2050,8 @@
       "linux.uiStatus.autostart.executable_missing": "Impossibile trovare HyperWhisper per avviarlo all’accesso.",
       "linux.uiStatus.sound_effects.disposed": "Effetti sonori non disponibili.",
       "linux.uiStatus.sound_effects.invalid_volume": "Scegli un volume degli effetti tra 0% e 100%.",
-      "linux.uiStatus.clipboard.copy_failed": "Impossibile copiare negli appunti."
+      "linux.uiStatus.clipboard.copy_failed": "Impossibile copiare negli appunti.",
+      "linux.history.audio.show_in_folder": "Mostra nella cartella"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2146,7 +2164,8 @@
       "linux.uiStatus.autostart.executable_missing": "ログイン時に起動する HyperWhisper が見つかりませんでした。",
       "linux.uiStatus.sound_effects.disposed": "効果音を利用できません。",
       "linux.uiStatus.sound_effects.invalid_volume": "効果音の音量を 0%～100% に設定してください。",
-      "linux.uiStatus.clipboard.copy_failed": "クリップボードにコピーできませんでした。"
+      "linux.uiStatus.clipboard.copy_failed": "クリップボードにコピーできませんでした。",
+      "linux.history.audio.show_in_folder": "フォルダで表示"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2259,7 +2278,8 @@
       "linux.uiStatus.autostart.executable_missing": "로그인 시 실행할 HyperWhisper를 찾을 수 없습니다.",
       "linux.uiStatus.sound_effects.disposed": "효과음을 사용할 수 없습니다.",
       "linux.uiStatus.sound_effects.invalid_volume": "효과음 볼륨을 0퍼센트에서 100퍼센트 사이로 설정하세요.",
-      "linux.uiStatus.clipboard.copy_failed": "클립보드에 복사할 수 없습니다."
+      "linux.uiStatus.clipboard.copy_failed": "클립보드에 복사할 수 없습니다.",
+      "linux.history.audio.show_in_folder": "폴더에서 표시"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2372,7 +2392,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nepavyko rasti „HyperWhisper“, kad programa būtų paleista prisijungus.",
       "linux.uiStatus.sound_effects.disposed": "Garso efektai nepasiekiami.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pasirinkite efektų garsumą nuo 0 iki 100 procentų.",
-      "linux.uiStatus.clipboard.copy_failed": "Nepavyko nukopijuoti į iškarpinę."
+      "linux.uiStatus.clipboard.copy_failed": "Nepavyko nukopijuoti į iškarpinę.",
+      "linux.history.audio.show_in_folder": "Rodyti aplanke"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2485,7 +2506,8 @@
       "linux.uiStatus.autostart.executable_missing": "Neizdevās atrast HyperWhisper palaišanai piesakoties.",
       "linux.uiStatus.sound_effects.disposed": "Skaņas efekti nav pieejami.",
       "linux.uiStatus.sound_effects.invalid_volume": "Izvēlieties efektu skaļumu no 0 līdz 100 procentiem.",
-      "linux.uiStatus.clipboard.copy_failed": "Neizdevās kopēt starpliktuvē."
+      "linux.uiStatus.clipboard.copy_failed": "Neizdevās kopēt starpliktuvē.",
+      "linux.history.audio.show_in_folder": "Rādīt mapē"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -2598,7 +2620,8 @@
       "linux.uiStatus.autostart.executable_missing": "Gagal mencari HyperWhisper untuk dimulakan semasa log masuk.",
       "linux.uiStatus.sound_effects.disposed": "Kesan bunyi tidak tersedia.",
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih kelantangan kesan bunyi antara 0 hingga 100 peratus.",
-      "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip."
+      "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
+      "linux.history.audio.show_in_folder": "Tunjuk dalam Folder"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -2711,7 +2734,8 @@
       "linux.uiStatus.autostart.executable_missing": "Kunne ikke finne HyperWhisper for start ved pålogging.",
       "linux.uiStatus.sound_effects.disposed": "Lydeffekter er utilgjengelige.",
       "linux.uiStatus.sound_effects.invalid_volume": "Velg et effektvolum mellom 0 og 100 prosent.",
-      "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til utklippstavlen."
+      "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til utklippstavlen.",
+      "linux.history.audio.show_in_folder": "Vis i mappe"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -2824,7 +2848,8 @@
       "linux.uiStatus.autostart.executable_missing": "HyperWhisper is niet gevonden voor automatisch starten bij aanmelding.",
       "linux.uiStatus.sound_effects.disposed": "Geluidseffecten zijn niet beschikbaar.",
       "linux.uiStatus.sound_effects.invalid_volume": "Kies een effectvolume tussen 0% en 100%.",
-      "linux.uiStatus.clipboard.copy_failed": "Kopiëren naar het klembord is mislukt."
+      "linux.uiStatus.clipboard.copy_failed": "Kopiëren naar het klembord is mislukt.",
+      "linux.history.audio.show_in_folder": "Toon in map"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -2937,7 +2962,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nie udało się znaleźć HyperWhisper do uruchomienia przy logowaniu.",
       "linux.uiStatus.sound_effects.disposed": "Efekty dźwiękowe są niedostępne.",
       "linux.uiStatus.sound_effects.invalid_volume": "Wybierz głośność efektów od 0 do 100 procent.",
-      "linux.uiStatus.clipboard.copy_failed": "Nie udało się skopiować do schowka."
+      "linux.uiStatus.clipboard.copy_failed": "Nie udało się skopiować do schowka.",
+      "linux.history.audio.show_in_folder": "Pokaż w folderze"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3050,7 +3076,8 @@
       "linux.uiStatus.autostart.executable_missing": "Não foi possível encontrar o HyperWhisper para iniciá-lo ao entrar.",
       "linux.uiStatus.sound_effects.disposed": "Efeitos sonoros indisponíveis.",
       "linux.uiStatus.sound_effects.invalid_volume": "Escolha um volume de efeitos entre 0% e 100%.",
-      "linux.uiStatus.clipboard.copy_failed": "Não foi possível copiar para a área de transferência."
+      "linux.uiStatus.clipboard.copy_failed": "Não foi possível copiar para a área de transferência.",
+      "linux.history.audio.show_in_folder": "Mostrar na pasta"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3163,7 +3190,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nu s-a putut găsi HyperWhisper pentru pornirea la conectare.",
       "linux.uiStatus.sound_effects.disposed": "Efectele sonore nu sunt disponibile.",
       "linux.uiStatus.sound_effects.invalid_volume": "Alege un volum al efectelor între 0% și 100%.",
-      "linux.uiStatus.clipboard.copy_failed": "Nu s-a putut copia în clipboard."
+      "linux.uiStatus.clipboard.copy_failed": "Nu s-a putut copia în clipboard.",
+      "linux.history.audio.show_in_folder": "Afișați în folder"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3276,7 +3304,8 @@
       "linux.uiStatus.autostart.executable_missing": "Не удалось найти HyperWhisper для запуска при входе в систему.",
       "linux.uiStatus.sound_effects.disposed": "Звуковые эффекты недоступны.",
       "linux.uiStatus.sound_effects.invalid_volume": "Выберите громкость эффектов от 0 до 100 процентов.",
-      "linux.uiStatus.clipboard.copy_failed": "Не удалось скопировать в буфер обмена."
+      "linux.uiStatus.clipboard.copy_failed": "Не удалось скопировать в буфер обмена.",
+      "linux.history.audio.show_in_folder": "Показать в папке"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3389,7 +3418,8 @@
       "linux.uiStatus.autostart.executable_missing": "Nepodarilo sa nájsť HyperWhisper na spustenie pri prihlásení.",
       "linux.uiStatus.sound_effects.disposed": "Zvukové efekty nie sú dostupné.",
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitosť efektov od 0 do 100 percent.",
-      "linux.uiStatus.clipboard.copy_failed": "Nepodarilo sa kopírovať do schránky."
+      "linux.uiStatus.clipboard.copy_failed": "Nepodarilo sa kopírovať do schránky.",
+      "linux.history.audio.show_in_folder": "Zobraziť v priečinku"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -3502,7 +3532,8 @@
       "linux.uiStatus.autostart.executable_missing": "Ni bilo mogoče najti programa HyperWhisper za zagon ob prijavi.",
       "linux.uiStatus.sound_effects.disposed": "Zvočni učinki niso na voljo.",
       "linux.uiStatus.sound_effects.invalid_volume": "Izberite glasnost učinkov med 0 in 100 odstotki.",
-      "linux.uiStatus.clipboard.copy_failed": "Ni bilo mogoče kopirati v odložišče."
+      "linux.uiStatus.clipboard.copy_failed": "Ni bilo mogoče kopirati v odložišče.",
+      "linux.history.audio.show_in_folder": "Prikaži v mapi"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -3615,7 +3646,8 @@
       "linux.uiStatus.autostart.executable_missing": "Није могуће пронаћи HyperWhisper за покретање при пријави.",
       "linux.uiStatus.sound_effects.disposed": "Звучни ефекти нису доступни.",
       "linux.uiStatus.sound_effects.invalid_volume": "Изаберите јачину ефеката од 0 до 100 процената.",
-      "linux.uiStatus.clipboard.copy_failed": "Није могуће копирати у оставу."
+      "linux.uiStatus.clipboard.copy_failed": "Није могуће копирати у оставу.",
+      "linux.history.audio.show_in_folder": "Прикажи у фасцикли"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -3728,7 +3760,8 @@
       "linux.uiStatus.autostart.executable_missing": "Det gick inte att hitta HyperWhisper för start vid inloggning.",
       "linux.uiStatus.sound_effects.disposed": "Ljudeffekter är inte tillgängliga.",
       "linux.uiStatus.sound_effects.invalid_volume": "Välj en effektvolym mellan 0 och 100 procent.",
-      "linux.uiStatus.clipboard.copy_failed": "Det gick inte att kopiera till urklipp."
+      "linux.uiStatus.clipboard.copy_failed": "Det gick inte att kopiera till urklipp.",
+      "linux.history.audio.show_in_folder": "Visa i mapp"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -3841,7 +3874,8 @@
       "linux.uiStatus.autostart.executable_missing": "ไม่พบ HyperWhisper สำหรับเริ่มเมื่อเข้าสู่ระบบ",
       "linux.uiStatus.sound_effects.disposed": "เอฟเฟกต์เสียงไม่พร้อมใช้งาน",
       "linux.uiStatus.sound_effects.invalid_volume": "เลือกระดับเสียงเอฟเฟกต์ระหว่าง 0 ถึง 100 เปอร์เซ็นต์",
-      "linux.uiStatus.clipboard.copy_failed": "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้"
+      "linux.uiStatus.clipboard.copy_failed": "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้",
+      "linux.history.audio.show_in_folder": "แสดงในโฟลเดอร์"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -3954,7 +3988,8 @@
       "linux.uiStatus.autostart.executable_missing": "Oturum açıldığında başlatılacak HyperWhisper bulunamadı.",
       "linux.uiStatus.sound_effects.disposed": "Ses efektleri kullanılamıyor.",
       "linux.uiStatus.sound_effects.invalid_volume": "Efektler için yüzde 0 ile 100 arasında bir ses düzeyi seçin.",
-      "linux.uiStatus.clipboard.copy_failed": "Panoya kopyalanamadı."
+      "linux.uiStatus.clipboard.copy_failed": "Panoya kopyalanamadı.",
+      "linux.history.audio.show_in_folder": "Klasörde Göster"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4067,7 +4102,8 @@
       "linux.uiStatus.autostart.executable_missing": "Не вдалося знайти HyperWhisper для запуску під час входу в систему.",
       "linux.uiStatus.sound_effects.disposed": "Звукові ефекти недоступні.",
       "linux.uiStatus.sound_effects.invalid_volume": "Виберіть гучність ефектів від 0 до 100 відсотків.",
-      "linux.uiStatus.clipboard.copy_failed": "Не вдалося скопіювати до буфера обміну."
+      "linux.uiStatus.clipboard.copy_failed": "Не вдалося скопіювати до буфера обміну.",
+      "linux.history.audio.show_in_folder": "Показати в папці"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4180,7 +4216,8 @@
       "linux.uiStatus.autostart.executable_missing": "Không thể tìm HyperWhisper để khởi chạy khi đăng nhập.",
       "linux.uiStatus.sound_effects.disposed": "Hiệu ứng âm thanh không khả dụng.",
       "linux.uiStatus.sound_effects.invalid_volume": "Chọn âm lượng hiệu ứng từ 0 đến 100 phần trăm.",
-      "linux.uiStatus.clipboard.copy_failed": "Không thể sao chép vào bảng nhớ tạm."
+      "linux.uiStatus.clipboard.copy_failed": "Không thể sao chép vào bảng nhớ tạm.",
+      "linux.history.audio.show_in_folder": "Hiển thị trong thư mục"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -4293,7 +4330,8 @@
       "linux.uiStatus.autostart.executable_missing": "找不到要在登录时启动的 HyperWhisper。",
       "linux.uiStatus.sound_effects.disposed": "音效不可用。",
       "linux.uiStatus.sound_effects.invalid_volume": "请将音效音量设为 0％ 至 100％。",
-      "linux.uiStatus.clipboard.copy_failed": "无法复制到剪贴板。"
+      "linux.uiStatus.clipboard.copy_failed": "无法复制到剪贴板。",
+      "linux.history.audio.show_in_folder": "在文件夹中显示"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -4406,7 +4444,8 @@
       "linux.uiStatus.autostart.executable_missing": "找不到要在登入時啟動的 HyperWhisper。",
       "linux.uiStatus.sound_effects.disposed": "音效無法使用。",
       "linux.uiStatus.sound_effects.invalid_volume": "請將音效音量設為 0％ 至 100％。",
-      "linux.uiStatus.clipboard.copy_failed": "無法複製到剪貼簿。"
+      "linux.uiStatus.clipboard.copy_failed": "無法複製到剪貼簿。",
+      "linux.history.audio.show_in_folder": "在資料夾中顯示"
     }
   }
 }

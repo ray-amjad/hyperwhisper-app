@@ -1001,4 +1001,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Could not copy to the clipboard.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Show in Folder</value>
+  </data>
 </root>

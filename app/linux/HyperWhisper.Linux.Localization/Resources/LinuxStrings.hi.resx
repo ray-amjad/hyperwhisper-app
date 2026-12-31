@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>क्लिपबोर्ड पर कॉपी किया नहीं जा सका।</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>फ़ोल्डर में दिखाएं</value>
+  </data>
 </root>

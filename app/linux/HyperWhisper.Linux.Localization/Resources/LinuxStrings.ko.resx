@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>클립보드에 복사할 수 없습니다.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>폴더에서 표시</value>
+  </data>
 </root>

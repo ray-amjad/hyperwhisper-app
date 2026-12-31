@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kopieren in die Zwischenablage fehlgeschlagen.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+  </data>
 </root>

@@ -675,6 +675,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Notify(nameof(HasRawTranscript));
         Notify(nameof(DetailText));
         Notify(nameof(DetailLabel));
+        Notify(nameof(ShowFailureReason));
     }
 
     private void LoadSelectedPlayback()

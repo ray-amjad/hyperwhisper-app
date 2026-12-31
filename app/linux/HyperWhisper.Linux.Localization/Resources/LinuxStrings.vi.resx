@@ -360,4 +360,7 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Không thể sao chép vào bảng nhớ tạm.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Hiển thị trong thư mục</value>
+  </data>
 </root>
