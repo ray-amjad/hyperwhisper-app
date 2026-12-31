@@ -95,6 +95,8 @@ public sealed class CrashAudioRecoveryService(
 
     public async Task<CrashAudioRecoverySummary> RecoverAsync(CancellationToken cancellationToken = default)
     {
+        // Not made here: the folder of an absent drive would become an ordinary folder on this disk.
+        if (!Directory.Exists(_root)) return new(0, 0, 0);
         CreatePrivateDirectory(_root);
         var existing = _history is HistoryRepository repository
             ? (await repository.ListAsync(cancellationToken)).SelectMany(item => new[] { item.AudioFilePath, item.TrimmedAudioFilePath })

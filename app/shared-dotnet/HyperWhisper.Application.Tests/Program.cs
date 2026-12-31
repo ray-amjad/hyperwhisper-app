@@ -543,6 +543,9 @@ try
     Assert(importDuringChange.IsSuccess && File.Exists(importDuringChange.Value!),
         "choosing another recordings folder during an import lost the import");
     var movingHistory = new HistoryRepository(database, movingPaths);
+    var absentPaths = new MovingPaths(root) { RecordingsDirectory = Path.Combine(root, "absent-drive", "recordings") };
+    await new CrashAudioRecoveryService(absentPaths, movingHistory, () => null).RecoverAsync();
+    Assert(!Directory.Exists(Path.Combine(root, "absent-drive")), "the start of the app made the folder of an absent drive");
     var recorder = new HistoryRepository(database, movingPaths);
     var folderThree = Path.Combine(root, "folder-three");
     foreach (var (recorded, next) in new[] { (movingPaths.RecordingsDirectory, folderThree), (folderThree, Path.Combine(root, "folder-four")) })
