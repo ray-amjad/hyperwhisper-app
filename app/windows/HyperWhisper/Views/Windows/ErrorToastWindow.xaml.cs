@@ -77,6 +77,7 @@ public partial class ErrorToastWindow : Window
         Show();
         PositionAboveRecordingDialog();
         AnimateIn();
+        LiveRegion.Announce(ErrorMessage);
 
         _countdownTimer.Start();
 

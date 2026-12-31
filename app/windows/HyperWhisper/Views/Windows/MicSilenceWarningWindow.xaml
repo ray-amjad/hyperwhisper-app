@@ -1,6 +1,8 @@
 <Window x:Class="HyperWhisper.Views.Windows.MicSilenceWarningWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HyperWhisper.Localization"
+        AutomationProperties.Name="{loc:Loc recording.state.recording}"
         Width="200" Height="26"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -21,6 +23,7 @@
             BorderBrush="#66FFC107"
             BorderThickness="1">
         <TextBlock x:Name="WarningText"
+                   AutomationProperties.LiveSetting="Polite"
                    FontSize="11.5"
                    FontWeight="Medium"
                    Foreground="#FFFFC107"

@@ -50,11 +50,14 @@ public partial class MicSilenceWarningWindow : Window
     /// <summary>Shows <paramref name="text"/> centred just above <paramref name="overlay"/>.</summary>
     public void ShowAbove(Window overlay, string text)
     {
+        var isNew = !IsVisible || WarningText.Text != text;
         WarningText.Text = text;
         ToolTip = text;
         if (!IsVisible)
             Show();
         PositionAbove(overlay);
+        if (isNew)
+            LiveRegion.Announce(WarningText);
     }
 
     /// <summary>Follows the overlay when it is dragged or re-placed.</summary>
