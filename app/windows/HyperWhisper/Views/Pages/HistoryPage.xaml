@@ -288,6 +288,9 @@
                             </MenuItem.ItemContainerStyle>
                         </MenuItem>
                         <Separator/>
+                        <MenuItem Header="{loc:Loc settings.storage.showFolder.button}" Command="{Binding ShowInFolderCommand}"
+                                  IsEnabled="{Binding SelectedTranscript.HasAudio, FallbackValue=False}"/>
+                        <Separator/>
                         <MenuItem Header="{loc:Loc common.delete}" Command="{Binding DeleteSelectedCommand}" InputGestureText="Del"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
@@ -573,7 +576,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Left Actions -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <WrapPanel Grid.Column="0">
                             <!-- Copy Button -->
                             <Button Command="{Binding CopyTextCommand}"
                                     Foreground="{DynamicResource TextPrimaryBrush}"
@@ -668,7 +671,13 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
-                        </StackPanel>
+
+                            <!-- Show in Explorer -->
+                            <Button Content="{loc:Loc settings.storage.showFolder.button}"
+                                    Command="{Binding ShowInFolderCommand}"
+                                    Visibility="{Binding SelectedTranscript.HasAudio, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                                    Style="{StaticResource DetailActionButtonStyle}" Margin="0,0,8,0"/>
+                        </WrapPanel>
 
                         <!-- Delete Button (Right aligned) -->
                         <Button Grid.Column="1" Content="{loc:Loc common.delete}"

@@ -94,6 +94,21 @@ internal static class HistoryFilesChecks
             shown.IsRetrying = true;
             Assert(!history.CanEditText, "a row that is retried can be edited");
         }));
+
+        run("folder: the selected recording's file is shown; a file that is gone says so", () => WithRow(row =>
+        {
+            var history = Page(row, (_, _, _, _, _, _, _) => throw new InvalidOperationException("not used"));
+            var shown = new List<string>();
+            var boxes = new List<string>();
+            history.ShowFileOverride = shown.Add;
+            history.ShowRetryFailedOverride = boxes.Add;
+            history.ShowInFolderCommand.Execute(null);
+            Assert(shown.SequenceEqual([row.AudioFilePath!]) && boxes.Count == 0, $"{shown.Count} shown, {boxes.Count} boxes");
+
+            File.Delete(row.AudioFilePath!);
+            history.ShowInFolderCommand.Execute(null);
+            Assert(shown.Count == 1 && boxes.SequenceEqual([Loc.S("history.audio.notAvailable")]), $"{shown.Count} shown, {boxes.Count} boxes");
+        }));
     }
 
     // =========================================================================

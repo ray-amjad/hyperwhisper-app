@@ -12,6 +12,7 @@ using (var db = new HyperWhisperDbContext()) db.Database.EnsureCreated();
 [
     .. TranscribeAgainTests.All,
     .. EditTextTests.All,
+    .. ExplorerFolderTests.All,
 ];
 
 var failures = 0;
