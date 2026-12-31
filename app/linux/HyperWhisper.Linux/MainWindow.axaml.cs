@@ -3804,8 +3804,8 @@ public partial class MainWindow : Window
     {
         if (Program.IsSmokeTest) return;
         if (_viewModel.CustomEndpoints is not { } store) return;
-        await new CustomEndpointWindow((name, url, model, apiKey) =>
-            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
+        await new CustomEndpointWindow((name, url, model, apiKey, tested) =>
+            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey, tested).Error,
                 L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
     }
 
@@ -3817,8 +3817,8 @@ public partial class MainWindow : Window
     {
         if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
             || _viewModel.CustomEndpoints is not { } store) return;
-        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
-            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
+        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey, tested) =>
+            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey, tested).Error,
                 L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
         FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
     }

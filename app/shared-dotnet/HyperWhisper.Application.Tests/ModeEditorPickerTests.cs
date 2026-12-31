@@ -309,7 +309,7 @@ static class ModeEditorPickerTests
         var settings = new PortableSettingsService(new MicrophonePickerTests.DiskPrivateFiles(), Path.Combine(root, "endpoints.json"));
         var keys = new Keys();
         var store = new CustomEndpointStore(settings, keys);
-        var first = store.Add("Home server", url, "llama", "first-key").Value!;
+        var first = store.Add("Home server", url, "llama", "first-key", tested: true).Value!;
         var second = store.Add("Work server", url, "qwen", null).Value!;
         string Row(PortableCustomPostProcessingEndpoint endpoint) => $"custom:{endpoint.Id:D}";
 

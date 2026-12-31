@@ -36,7 +36,7 @@ public partial class CustomEndpointWindow
         foreach (var name in new[] { "EndpointUrlInput", "EndpointModelInput", "EndpointApiKeyInput" })
             if (Field(name) is { } field)
                 field.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && !_isLoading) OnFieldChanged(name); };
-        Closed += (_, _) => { _listing?.Cancel(); _isClosed = true; };
+        Closed += (_, _) => { _listing?.Cancel(); _testing?.Cancel(); _isClosed = true; };
     }
 
     private bool _isClosed;

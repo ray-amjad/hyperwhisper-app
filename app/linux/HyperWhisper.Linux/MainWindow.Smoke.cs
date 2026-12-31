@@ -593,7 +593,7 @@ public partial class MainWindow
             }
 
             var editor = new CustomEndpointWindow(probe, PlatformResult<string?>.Success("smoke-key"),
-                (_, _, _, _) => Task.FromResult<string?>("not stored"));
+                (_, _, _, _, _) => Task.FromResult<string?>("not stored"));
             editor.Show();
             try
             {

@@ -46,7 +46,7 @@ static class EndpointWindowTests
         var existing = new PortableCustomPostProcessingEndpoint(Guid.NewGuid(), "LMStudio",
             "http://localhost:1234/v1/chat/completions", "local-model");
         var window = new CustomEndpointWindow(existing, PlatformResult<string?>.Success(null),
-            (_, _, _, _) => Task.FromResult<string?>(null));
+            (_, _, _, _, _) => Task.FromResult<string?>(null));
         window.Show();
         try
         {
@@ -76,7 +76,7 @@ static class EndpointWindowTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var origin = $"http://{listener.LocalEndpoint}";
-        var window = new CustomEndpointWindow((_, _, _, _) => Task.FromResult<string?>(null));
+        var window = new CustomEndpointWindow((_, _, _, _, _) => Task.FromResult<string?>(null));
         window.Show();
         try
         {
@@ -152,9 +152,11 @@ static class EndpointWindowTests
         listener.Start();
         var origin = $"http://{listener.LocalEndpoint}";
         string? saved = null;
-        var window = new CustomEndpointWindow((_, url, _, _) =>
+        bool? verdict = null;
+        var window = new CustomEndpointWindow((_, url, _, _, tested) =>
         {
             saved = url;
+            verdict = tested;
             return Task.FromResult<string?>(null);
         });
         window.Show();
@@ -167,18 +169,22 @@ static class EndpointWindowTests
         test.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         using var client = await listener.AcceptTcpClientAsync(timeout.Token);
-        using var stream = client.GetStream();
-        using var reader = new StreamReader(stream);
-        var request = await reader.ReadLineAsync(timeout.Token);
-        while (await reader.ReadLineAsync(timeout.Token) is { Length: > 0 }) { }
-        await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), timeout.Token);
+        var request = await ReplyAsync(client, 200, """{"choices":[{"message":{"content":"Hello there"}}]}""", timeout.Token);
         while (!test.IsEnabled) await Task.Delay(10, timeout.Token);
-        if (request?.StartsWith("GET /v1/models ", StringComparison.Ordinal) != true
+        if (!request.StartsWith("POST /v1/chat/completions ", StringComparison.Ordinal) || !request.Contains("\"local-model\"", StringComparison.Ordinal)
+            || window.FindControl<TextBlock>("EndpointTestResultText")!.Text != "Hello there"
             || !window.FindControl<TextBlock>("EndpointTestSuccess")!.IsVisible)
             throw new InvalidOperationException($"{tab} {path} probe failed or requested the wrong route: {request}");
 
         window.FindControl<Button>("EndpointSaveButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         if (saved != origin + "/v1/chat/completions")
             throw new InvalidOperationException($"{tab} {path} saved the wrong route: {saved}");
+        if (verdict != true) throw new InvalidOperationException($"{tab} {path} did not store the test result.");
+        // A changed model was not tested.
+        window.FindControl<TextBox>("EndpointModelInput")!.Text = "another-model";
+        if (window.FindControl<TextBlock>("EndpointTestSuccess")!.IsVisible)
+            throw new InvalidOperationException("The result stays on screen after the model changed.");
+        window.FindControl<Button>("EndpointSaveButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (verdict is not null) throw new InvalidOperationException("An untested model was stored as tested.");
     }
 }

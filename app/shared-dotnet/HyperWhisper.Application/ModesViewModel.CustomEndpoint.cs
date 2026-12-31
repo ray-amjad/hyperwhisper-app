@@ -98,6 +98,10 @@ public sealed partial class ModesViewModel
         var configured = new PortableCustomPostProcessingEndpoint(
             id, CustomEndpointName.Trim(), CustomEndpointUrl.Trim(), CustomEndpointModel.Trim());
         var index = endpoints.FindIndex(item => item.Id == id);
+        // A test result stays only while everything it tested does.
+        if (index >= 0 && endpoints[index] is var old && string.IsNullOrWhiteSpace(CustomEndpointApiKey)
+            && old.EndpointUrl == configured.EndpointUrl && old.ModelName == configured.ModelName)
+            configured = configured with { LastTestedAt = old.LastTestedAt, LastTestSuccess = old.LastTestSuccess };
         if (index < 0) endpoints.Add(configured); else endpoints[index] = configured;
         _settings.Set("customEndpoints", endpoints);
         if (!string.IsNullOrWhiteSpace(CustomEndpointApiKey))

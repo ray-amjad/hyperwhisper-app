@@ -528,10 +528,6 @@
     <value>Testing...</value>
     <comment>Test in progress. CustomEndpointWindow.xaml:137.</comment>
   </data>
-  <data name="linux.endpoint.test.status" xml:space="preserve">
-    <value>HTTP {0} from {1}</value>
-    <comment>Detail line under the test result. Linux-only: Windows shows a provider-specific details panel instead. {0} is the status code, {1} the probed URL.</comment>
-  </data>
   <data name="linux.endpoint.validation.title" xml:space="preserve">
     <value>Validation</value>
     <comment>Title of the validation box. Windows sets this literal from CustomEndpointWindow.xaml.cs.</comment>
@@ -1126,5 +1122,20 @@
   </data>
   <data name="linux.endpoint.models.refresh" xml:space="preserve">
     <value>Refresh models</value>
+  </data>
+  <data name="linux.endpoint.test.httpError" xml:space="preserve">
+    <value>HTTP {0}: {1}</value>
+  </data>
+  <data name="linux.endpoint.test.unknownError" xml:space="preserve">
+    <value>Unknown error</value>
+  </data>
+  <data name="linux.endpoint.test.wrongFormat" xml:space="preserve">
+    <value>The endpoint did not answer in the OpenAI-compatible format.</value>
+  </data>
+  <data name="linux.endpoint.test.timedOut" xml:space="preserve">
+    <value>The endpoint did not answer in time.</value>
+  </data>
+  <data name="linux.endpoint.test.previous" xml:space="preserve">
+    <value>Last tested {0}</value>
   </data>
 </root>

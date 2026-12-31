@@ -1917,7 +1917,14 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" UseLayoutRounding="False">
                           <!-- The name takes the slack and ellipsises, so the pill always sits
                                inside the column instead of running under the Type glyph. -->
-                          <Grid ColumnDefinitions="*,Auto">
+                          <Grid ColumnDefinitions="*,Auto,Auto">
+                            <!-- What Test Connection said last, on an endpoint's row. -->
+                            <Path Name="ModelRowEndpointVerified" Grid.Column="2" IsVisible="{Binding IsEndpointVerified}" Margin="6,0,0,0"
+                                  Data="{StaticResource HwIconCheck}" Fill="{DynamicResource HwSuccessForegroundBrush}" Stretch="Uniform" Width="10" Height="10"
+                                  ToolTip.Tip="{ReflectionBinding [linux.endpoint.test.connected], Source={StaticResource Localization}}"/>
+                            <Path Name="ModelRowEndpointFailed" Grid.Column="2" IsVisible="{Binding IsEndpointFailed}" Margin="6,0,0,0"
+                                  Data="{StaticResource HwIconClose}" Fill="{DynamicResource HwErrorForegroundBrush}" Stretch="Uniform" Width="10" Height="10"
+                                  ToolTip.Tip="{ReflectionBinding [linux.endpoint.test.failed], Source={StaticResource Localization}}"/>
                             <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Medium" MaxWidth="280"
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextPrimaryBrush}"/>

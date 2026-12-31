@@ -124,7 +124,9 @@ public sealed partial class ApplicationBackupService(
         linuxSettings["minimizeToTray"] = _settings.Get("minimizeToTray", true);
         linuxSettings["soundEffectsVolume"] = _settings.Get("soundEffectsVolume", 1d);
         linuxSettings["customEndpoints"] = JsonSerializer.SerializeToNode(
-            _settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []), SerializerOptions);
+            // A test result is about this computer's network and stored key, so it stays here.
+            (_settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? [])
+                .Select(item => item?.WithTest(null)).ToArray(), SerializerOptions);
     }
 
     private void CopySetting<T>(JsonObject source, string key)
