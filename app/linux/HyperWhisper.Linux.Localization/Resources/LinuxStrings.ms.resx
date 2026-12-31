@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Rakaman dihentikan — had {0} minit dicapai</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Alih keluar senyap sebelum transkripsi</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Secara automatik mengesan dan mengeluarkan senyap di awal dan akhir menggunakan pengesanan suara AI. Ini boleh meningkatkan ketepatan transkripsi dan mengurangkan masa pemprosesan.</value>
+  </data>
 </root>

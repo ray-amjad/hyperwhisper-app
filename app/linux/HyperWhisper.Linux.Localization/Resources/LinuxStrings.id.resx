@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Perekaman dihentikan — batas {0} menit tercapai</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Hapus keheningan sebelum transkripsi</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Secara otomatis mendeteksi dan menghapus keheningan awal dan akhir menggunakan deteksi suara AI. Ini dapat meningkatkan akurasi transkripsi dan mengurangi waktu pemrosesan.</value>
+  </data>
 </root>

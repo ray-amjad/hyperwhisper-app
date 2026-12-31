@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Nauhoitus pysäytetty — {0} minuutin raja saavutettu</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Poista hiljaisuus ennen transkriptiota</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tunnistaa ja poistaa automaattisesti alku- ja loppuhiljaisuuden AI-puheentunnistuksella. Tämä voi parantaa transkription tarkkuutta ja vähentää käsittelyaikaa.</value>
+  </data>
 </root>

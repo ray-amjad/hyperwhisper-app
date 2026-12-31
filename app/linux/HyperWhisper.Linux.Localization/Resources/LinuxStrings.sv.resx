@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Inspelningen stoppades — gränsen på {0} minuter uppnådd</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Ta bort tystnad innan transkription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Upptäcker och tar bort automatiskt ledande och avslutande tystnad med AI-röstidentifiering. Detta kan förbättra transkriptionsnoggrannheten och minska bearbetningstiden.</value>
+  </data>
 </root>

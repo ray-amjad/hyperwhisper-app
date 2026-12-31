@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>녹음이 중지되었습니다 — {0}분 제한에 도달했습니다</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>음성 인식 전 무음 제거</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>AI 음성 감지를 사용하여 앞뒤 무음을 자동으로 감지하고 제거합니다. 음성 인식 정확도를 향상시키고 처리 시간을 줄일 수 있습니다.</value>
+  </data>
 </root>

@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Salvestamine peatati — {0}-minutiline piirang saavutatud</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eemalda vaikus enne transkriptsiooni</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Tuvastab ja eemaldab automaatselt algus- ja lõpuvaigistuse AI häältuvastuse abil. See võib parandada transkriptsiooni täpsust ja vähendada töötlemisaega.</value>
+  </data>
 </root>

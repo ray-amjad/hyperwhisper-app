@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Nahrávání zastaveno — dosažen limit {0} minut</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Odstranit ticho pred prepisem</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automaticky detekuje a odstratnuje uvodni a koncove ticho pomoci AI detekce hlasu. To muze zlepsit presnost prepisu a zkratit dobu zpracovani.</value>
+  </data>
 </root>

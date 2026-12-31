@@ -375,4 +375,10 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Запись остановлена — достигнут лимит {0} минут</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Удалить тишину перед транскрипцией</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Автоматически определяет и удаляет начальную и конечную тишину с помощью ИИ для определения голоса. Это может улучшить точность транскрипции и сократить время обработки.</value>
+  </data>
 </root>
