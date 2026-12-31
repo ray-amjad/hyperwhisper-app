@@ -30,7 +30,9 @@ internal sealed partial class LinuxDesktopServices : IDisposable
     {
         Telemetry = telemetry ?? new LinuxSentryService();
         _ownsTelemetry = telemetry is null;
-        Paths = new LinuxAppPaths();
+        var paths = new LinuxAppPaths();
+        Paths = paths;
+        RecordingFolder = new LinuxRecordingFolder(paths);
         TextLog = new DiagnosticTextLog(Path.Combine(Paths.LogsDirectory, "diagnostics"));
         PrivateFiles = new LinuxPrivateFileService();
         CredentialStore = new LinuxCredentialStore();
@@ -68,6 +70,7 @@ internal sealed partial class LinuxDesktopServices : IDisposable
     }
 
     public IAppPaths Paths { get; }
+    public LinuxRecordingFolder RecordingFolder { get; }
     /// <summary>The readable log that Export Logs hands to support.</summary>
     public DiagnosticTextLog TextLog { get; }
     /// <summary>The transport for reading announced versions. Null uses the network; the test harness

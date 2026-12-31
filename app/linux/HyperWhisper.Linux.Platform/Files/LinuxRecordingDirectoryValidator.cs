@@ -5,6 +5,8 @@ namespace HyperWhisper.Linux.Platform.Files;
 /// <summary>Validates a user-selected recording root without exposing file names or contents.</summary>
 public static class LinuxRecordingDirectoryValidator
 {
+    public const string UnwritableCode = "storage.path_unwritable";
+
     public static PlatformResult<string> ValidateAndPrepare(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
@@ -42,7 +44,7 @@ public static class LinuxRecordingDirectoryValidator
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             try { if (File.Exists(probe)) File.Delete(probe); } catch { }
-            return PlatformResult<string>.Failure("storage.path_unwritable", "The recordings directory is not privately writable by this user.");
+            return PlatformResult<string>.Failure(UnwritableCode, "The recordings directory is not privately writable by this user.");
         }
     }
 }

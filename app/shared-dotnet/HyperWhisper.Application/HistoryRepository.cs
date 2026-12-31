@@ -36,7 +36,10 @@ public interface ITranscriptionRetryStore
 public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscriptionRetryStore
 {
     private readonly ApplicationDb _database;
-    private readonly string? _recordingsRoot;
+    private readonly IAppPaths? _paths;
+    // Read at each use: the user can choose another folder while the app runs.
+    private string? _recordingsRoot => _paths is null ? null
+        : Path.GetFullPath(_paths.RecordingsDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
     private static readonly Lock WriteLock = new();
     private static long s_writeGeneration;
     private static Guid? s_lastWrittenId;
@@ -75,7 +78,7 @@ public sealed class HistoryRepository : ITranscriptionHistoryStore, ITranscripti
     public HistoryRepository(ApplicationDb database, IAppPaths? paths = null)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
-        _recordingsRoot = paths is null ? null : Path.GetFullPath(paths.RecordingsDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        _paths = paths;
     }
 
     public async Task<IReadOnlyList<Transcript>> ListAsync(CancellationToken cancellationToken = default)

@@ -195,6 +195,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             return started;
         }
         // Capture is running now: the 2 s "No sound from {mic}" clock starts here, not at the hotkey, unless
+        // A drive that is not connected must not cost the user the recording.
+        if (await Task.Run(_services.RecordingFolder.FallBackWhenUnavailable, CancellationToken.None) is { } folder)
+            _viewModel.Settings.RecordingsDirectory = folder;
         // a block was already heard while the start was still finishing (#2411).
         _micSilence.Start();
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Succeeded);

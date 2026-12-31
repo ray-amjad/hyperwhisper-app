@@ -596,6 +596,9 @@ public partial class MainWindow : Window
             or nameof(SettingsViewModel.DesktopContextStatus)
             or nameof(SettingsViewModel.WaylandPasteWithoutFocusCheckAvailable)) return;
         _settingsAutoSave ??= new DispatcherTimer(
+        // Chosen, restored from a backup, or the fallback itself: new recordings go there from now on.
+        if (e.PropertyName == nameof(SettingsViewModel.RecordingsDirectory))
+            _platformServices.RecordingFolder.Use(_viewModel.Settings.RecordingsDirectory);
             TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, OnSettingsAutoSaveTick);
         _settingsAutoSave.Stop();
         _settingsAutoSave.Start();
@@ -2288,7 +2291,6 @@ public partial class MainWindow : Window
             }
             _viewModel.Settings.RecordingsDirectory = validated.Value!;
             SetStorageError(null);
-            _viewModel.Settings.Status.Success(L("linux.storage.restart_required"));
         }
         catch
         {

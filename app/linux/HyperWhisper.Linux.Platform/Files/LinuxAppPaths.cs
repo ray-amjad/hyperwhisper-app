@@ -27,8 +27,9 @@ public sealed class LinuxAppPaths : IAppPaths
 
         LogsDirectory = Path.Combine(StateDirectory, "logs");
         ModelsDirectory = Path.Combine(DataDirectory, "models");
-        RecordingsDirectory = ResolveRecordingsDirectory(
-            Path.Combine(DataDirectory, "recordings"),
+        DefaultRecordingsDirectory = Path.Combine(DataDirectory, "recordings");
+        _recordingsDirectory = ResolveRecordingsDirectory(
+            DefaultRecordingsDirectory,
             Path.Combine(ConfigDirectory, "settings.json"));
 
         var runtimeHome = AbsoluteOrNull(environment.Get("XDG_RUNTIME_DIR"));
@@ -48,7 +49,11 @@ public sealed class LinuxAppPaths : IAppPaths
     public string StateDirectory { get; }
     public string LogsDirectory { get; }
     public string ModelsDirectory { get; }
-    public string RecordingsDirectory { get; }
+    /// <summary>Changes while the app runs (<see cref="LinuxRecordingFolder"/>): read it at each use.</summary>
+    public string RecordingsDirectory { get => _recordingsDirectory; internal set => _recordingsDirectory = value; }
+    private volatile string _recordingsDirectory;
+    /// <summary>The app's own folder, used when the user chose none.</summary>
+    public string DefaultRecordingsDirectory { get; }
     public string RuntimeDirectory { get; }
     public string TemporaryDirectory { get; }
 
