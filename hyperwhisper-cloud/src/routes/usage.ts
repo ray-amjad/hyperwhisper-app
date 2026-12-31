@@ -3,7 +3,8 @@
 
 import type { Context } from 'hono';
 import { CREDITS_PER_MINUTE, LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
-import { authDiagnosticsForLog, readCreditPoolId, readExpiry, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
+import { authDiagnosticsForLog, readCreditPoolId, readExpiry, readSettlementRef, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
+import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { generateRequestId } from '../lib/request-id';
 import { logEvent } from '../lib/logging';
 import { getCachedLicense, cacheLicense, redis } from '../lib/redis';
@@ -78,10 +79,11 @@ async function getCreditsBalance(
     // Taken BEFORE the request goes out: the pool balance cache orders replies
     // by when the site was asked (#2026), see `WRITE_POOL_BALANCE_SCRIPT`.
     const issuedAtMs = Date.now();
+    const secret = internalSecret();
     const response = await fetch(`${apiBase}/api/license/credits`, {
       method: 'GET',
       // Never in the URL: request logs keep whole URLs (#2012).
-      headers: { Authorization: `Bearer ${licenseKey}` },
+      headers: { Authorization: `Bearer ${licenseKey}`, ...(secret ? { [INTERNAL_SECRET_HEADER]: secret } : {}) },
       signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
     });
 
@@ -106,6 +108,7 @@ async function getCreditsBalance(
       ...(creditPoolId ? { creditPoolId } : {}),
       issuedAtMs,
       ...readExpiry(data),
+      ...readSettlementRef(response.headers),
     });
 
     return { credits };

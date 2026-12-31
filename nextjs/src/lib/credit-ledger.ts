@@ -423,8 +423,7 @@ export async function spendCreditGrantsByProvenance(
 /**
  * Atomically deduct credits from source-tracked grants, flooring at zero.
  *
- * Returns the new cached aggregate balance. The public API response shape is
- * preserved, but the underlying grant rows record which source was consumed.
+ * Returns the balance and the amount the grants actually covered.
  *
  * The floor at zero swallows any part of `amount` the grants cannot cover. That
  * overspend is written off, never carried as a negative balance, and logged as
@@ -432,8 +431,26 @@ export async function spendCreditGrantsByProvenance(
  * cloud logs the same event, with `source: "cloud"`, for overspend it catches
  * before it charges. No account identifier is logged.
  */
-export async function deductCreditBalance(userId: string, amount: number): Promise<number> {
-  const result = await spendCreditGrantsByProvenance(userId, amount);
+export async function deductCreditBalance(
+  userId: string,
+  amount: number,
+  charge?: { accountKeyId: string; idempotencyKey: string },
+) {
+  if (charge && !USE_D1) throw new Error("Credit receipts require D1");
+  const result = charge
+    ? await d1.deductOnce(
+        userId,
+        amount,
+        charge.accountKeyId,
+        charge.idempotencyKey,
+      )
+    : {
+        status: "applied" as const,
+        ...(await spendCreditGrantsByProvenance(userId, amount)),
+      };
+
+  if (result.status !== "applied") return result;
+
   const shortfall = amount - result.deductedAmount;
 
   // Grant amounts are stored to the cent, so anything under one is float noise.
@@ -449,7 +466,7 @@ export async function deductCreditBalance(userId: string, amount: number): Promi
     );
   }
 
-  return result.balance;
+  return result;
 }
 
 /**

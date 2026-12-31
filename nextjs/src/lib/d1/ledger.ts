@@ -5,8 +5,6 @@
  *
  * Amounts in this file are integer hundredths (`src/db/d1/hundredths.ts`).
  */
-import { sql, type SQL } from "drizzle-orm";
-
 import type {
   CreditGrantInsert,
   CreditGrantRefund,
@@ -14,12 +12,18 @@ import type {
   StripeCreditGrantInsert,
 } from "../credit-ledger";
 
+import { createHash } from "node:crypto";
+
+import { sql, type SQL } from "drizzle-orm";
+
 import { runBatch, type Row } from "./client";
 
 import { READ_ONLY } from "@/src/db/backend";
 import { toHundredths } from "@/src/db/d1/hundredths";
 
 const CREDIT_GRANT_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+export const CREDIT_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const credits = (row: Row | undefined, column: string): number =>
   Number(row?.[column] ?? 0) / 100;
@@ -180,15 +184,8 @@ export async function refundCreditGrant(
  * one hold, so each grant gives `amount - before`, up to all it has. Postgres
  * sorts NULL expiries last by default; SQLite has to be told.
  */
-export async function spendCreditGrantsByProvenance(
-  userId: string,
-  amount: number,
-): Promise<{ balance: number; deductedAmount: number }> {
-  const now = Date.now();
-  const wanted = Math.max(0, toHundredths(amount));
-  const [available, , balance] = await runBatch([
-    activeTotal(userId, now),
-    sql`WITH queue AS (
+function spend(userId: string, wanted: number, now: number, guard: SQL): SQL {
+  return sql`WITH queue AS (
         SELECT id AS grant_id,
           coalesce(sum(remaining_amount) OVER (
             ORDER BY expires_at ASC NULLS LAST, created_at ASC, id
@@ -200,13 +197,105 @@ export async function spendCreditGrantsByProvenance(
         remaining_amount = max(0, remaining_amount - (${wanted} - queue.before)),
         updated_at = ${now}
       FROM queue
-      WHERE credit_grants.id = queue.grant_id AND queue.before < ${wanted}`,
+      WHERE credit_grants.id = queue.grant_id AND queue.before < ${wanted}
+        AND ${guard}`;
+}
+
+export async function spendCreditGrantsByProvenance(
+  userId: string,
+  amount: number,
+): Promise<{ balance: number; deductedAmount: number }> {
+  const now = Date.now();
+  const wanted = Math.max(0, toHundredths(amount));
+  const [available, , balance] = await runBatch([
+    activeTotal(userId, now),
+    spend(userId, wanted, now, sql`true`),
     reconcile(sql`SELECT ${userId} AS user_id`, now),
   ]);
 
   return {
     balance: credits(balance[0], "total"),
     deductedAmount: Math.min(credits(available[0], "total"), wanted / 100),
+  };
+}
+
+function receiptHash(idempotencyKey: string): string {
+  return createHash("sha256").update(idempotencyKey).digest("hex");
+}
+
+/** Read only: a key that has lost access must never claim a new charge. */
+export async function findCreditReceipt(
+  accountKeyId: string,
+  amount: number,
+  idempotencyKey: string,
+) {
+  const [[receipt]] = await runBatch([
+    sql`SELECT deducted, remaining FROM credit_deductions
+      WHERE key_hash = ${receiptHash(idempotencyKey)} AND account_key_id = ${accountKeyId}
+        AND amount = ${toHundredths(amount)} AND remaining IS NOT NULL
+        AND created_at > ${Date.now() - CREDIT_RECEIPT_TTL_MS}`,
+  ]);
+
+  if (!receipt) return null;
+
+  return {
+    status: "replayed" as const,
+    balance: credits(receipt, "remaining"),
+    deductedAmount: credits(receipt, "deducted"),
+  };
+}
+
+/**
+ * A NULL remaining balance marks a claim inside this batch only. D1 serializes
+ * batches, so a duplicate sees a finished receipt and skips BOTH writes. A
+ * failed batch rolls back the claim along with any changed grants.
+ */
+export async function deductOnce(
+  userId: string,
+  amount: number,
+  accountKeyId: string,
+  idempotencyKey: string,
+): Promise<
+  | { status: "conflict" }
+  | { status: "applied" | "replayed"; balance: number; deductedAmount: number }
+> {
+  const now = Date.now();
+  const wanted = toHundredths(amount);
+  const hash = receiptHash(idempotencyKey);
+  const pending = sql`key_hash = ${hash} AND remaining IS NULL`;
+  const claimed = sql`EXISTS (SELECT 1 FROM credit_deductions WHERE ${pending})`;
+  // Cloud retries within seconds, so a key reused after seven days is a new
+  // charge. Expire this key atomically even if the daily prune hasn't run yet.
+  const [, inserted, , , , receipts] = await runBatch([
+    sql`DELETE FROM credit_deductions
+      WHERE key_hash = ${hash} AND created_at <= ${now - CREDIT_RECEIPT_TTL_MS}`,
+    sql`INSERT INTO credit_deductions
+        (key_hash, account_key_id, amount, deducted, created_at)
+      SELECT ${hash}, id, ${wanted}, min(${wanted}, (${activeTotal(userId, now)})), ${now}
+      FROM account_keys WHERE id = ${accountKeyId} AND user_id = ${userId}
+        AND status = 'granted' AND (expires_at IS NULL OR expires_at > ${now})
+      ON CONFLICT (key_hash) DO NOTHING RETURNING key_hash`,
+    spend(userId, wanted, now, claimed),
+    reconcile(sql`SELECT ${userId} AS user_id WHERE ${claimed}`, now),
+    sql`UPDATE credit_deductions SET remaining =
+        (SELECT balance FROM credit_balances WHERE user_id = ${userId})
+      WHERE ${pending}`,
+    sql`SELECT account_key_id, amount, deducted, remaining
+      FROM credit_deductions WHERE key_hash = ${hash}`,
+  ]);
+  const receipt = receipts[0];
+
+  if (!receipt || receipt.remaining == null) {
+    throw new Error("Missing credit receipt");
+  }
+  if (receipt.account_key_id !== accountKeyId || receipt.amount !== wanted) {
+    return { status: "conflict" };
+  }
+
+  return {
+    status: inserted.length ? "applied" : "replayed",
+    balance: credits(receipt, "remaining"),
+    deductedAmount: credits(receipt, "deducted"),
   };
 }
 

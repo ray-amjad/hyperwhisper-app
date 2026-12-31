@@ -41,10 +41,10 @@ function compareSecret(req: Request): CallerCheckResult {
 
 /**
  * Logs whether a deduction call identified itself as HyperWhisper Cloud (#2021).
- * It only logs: it returns nothing and never throws, so the charge and its
- * answer are the same whatever it finds. The line holds fixed words only.
+ * Only a verified caller can use the internal settlement protocol. Legacy
+ * charges still work regardless of this check. The log holds fixed words only.
  */
-export function logCallerCheck(req: Request): void {
+export function logCallerCheck(req: Request): boolean {
   let result: CallerCheckResult = "check_failed";
   let caller: CallerKind = "none";
   let path = "unknown";
@@ -59,4 +59,6 @@ export function logCallerCheck(req: Request): void {
   }
 
   console.log(JSON.stringify({ event: CALLER_CHECK_EVENT, result, caller, path }));
+
+  return result === "right";
 }
