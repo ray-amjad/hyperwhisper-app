@@ -1,6 +1,6 @@
 using HyperWhisper.Data.Entities;
 
-namespace HyperWhisper.Services.FileJobs;
+namespace HyperWhisper.Services;
 
 /// <summary>
 /// Whether a dictation can run while a file is transcribed. The app keeps one on-device

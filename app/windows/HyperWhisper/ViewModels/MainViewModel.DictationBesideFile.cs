@@ -3,7 +3,6 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
-using HyperWhisper.Services.FileJobs;
 
 namespace HyperWhisper.ViewModels;
 

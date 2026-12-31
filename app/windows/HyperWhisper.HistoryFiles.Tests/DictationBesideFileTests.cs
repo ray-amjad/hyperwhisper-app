@@ -1,5 +1,5 @@
 using HyperWhisper.Data.Entities;
-using HyperWhisper.Services.FileJobs;
+using HyperWhisper.Services;
 using static HyperWhisper.HistoryFiles.Tests.TestAssert;
 
 namespace HyperWhisper.HistoryFiles.Tests;

@@ -98,6 +98,8 @@ public static class SilenceTrimService
             return;
         }
 
+        // The compression must not delay the text. SaveTrimmedCopy logs its own failures.
+        // ast-grep-ignore: no-discarded-task-run -- SaveTrimmedCopy catches and logs everything.
         _ = Task.Run(() => HistoryService.Instance.SaveTrimmedCopy(id, path, StorageService.Instance.TryConvertWavToM4A));
     }
 
