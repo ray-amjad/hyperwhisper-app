@@ -148,6 +148,18 @@ static class RecordingStartPlatformTests
         again.StartGate.SetResult();
         await WaitAsync(() => again.Stops == 1, "the second press was lost");
         Assert.True(!again.IsActive);
+
+        // And when the tray began the recording.
+        var tray = new ConfirmingSession { StartGate = new TaskCompletionSource() };
+        var keys = new GrabbingShortcuts();
+        using var third = new LinuxInteractionCoordinator(keys, new FakeInteractionPushToTalk(),
+            new FakeInteractionTextInjection(), tray, new ImmediateUiDispatcher());
+        Assert.Success(third.ConfigureAndStart(LinuxInteractionConfiguration.Default));
+        var started = third.StartRecordingAsync();
+        keys.Emit(LinuxInteractionCoordinator.ToggleActionName);
+        tray.StartGate.SetResult();
+        await started;
+        await WaitAsync(() => tray.Stops == 1, "a press during a start from the tray was lost");
     }
 
     private static async Task WaitAsync(Func<bool> condition, string failure)
