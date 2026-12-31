@@ -2789,4 +2789,7 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="common.done" xml:space="preserve">
     <value>Gata</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Scurtat</value>
+  </data>
 </root>

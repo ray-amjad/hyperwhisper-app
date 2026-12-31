@@ -2789,4 +2789,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="common.done" xml:space="preserve">
     <value>Atlikta</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Apkarpyta</value>
+  </data>
 </root>

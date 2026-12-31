@@ -2788,4 +2788,7 @@
   <data name="common.done" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Обрізаний</value>
+  </data>
 </root>

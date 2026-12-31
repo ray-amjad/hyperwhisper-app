@@ -2789,4 +2789,7 @@ Du kan laste den ned igjen senere.</value>
   <data name="common.done" xml:space="preserve">
     <value>Ferdig</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Trimmet</value>
+  </data>
 </root>

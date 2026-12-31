@@ -2789,4 +2789,7 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="common.done" xml:space="preserve">
     <value>Pronto</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Cortado</value>
+  </data>
 </root>

@@ -11,10 +11,10 @@
 // too. When either cannot load, nothing is trimmed and the original is transcribed: there is
 // deliberately no energy-detector fallback, which can cut quiet speech.
 //
-// The trimmed WAV is a scratch file: written to %LOCALAPPDATA%\HyperWhisper\Temp\vad, sent to
-// the provider, and deleted by the caller (DeleteTrimmedCopy in a finally) when the
-// transcription ends. It is never recorded on the History row. Copies a crash left behind are
-// swept on the first trim of the next run.
+// The trimmed WAV is a scratch file: written to %LOCALAPPDATA%\HyperWhisper\Temp\vad and sent to
+// the provider. When the transcription ends the caller keeps it on the History row
+// (KeepTrimmedCopy), so the page can play it, or deletes it (DeleteTrimmedCopy). Copies a crash
+// left behind are swept on the first trim of the next run.
 //
 // Runs for batch recordings, file imports and History retries only. Streaming sessions are
 // never trimmed, as on macOS.
@@ -41,7 +41,7 @@ public static class SilenceTrimService
     /// throws (a cancelled token returns the original; the caller checks the token after). A
     /// trimmed copy is a scratch file in <see cref="ScratchDirectory"/>: the caller transcribes
     /// <see cref="SilenceTrimOutcome.TranscriptionPath"/> and passes the outcome to
-    /// <see cref="DeleteTrimmedCopy"/> in a finally.
+    /// <see cref="KeepTrimmedCopy"/> or <see cref="DeleteTrimmedCopy"/> in a finally.
     /// </summary>
     /// <param name="context">Call-site label for the log ("Recording", "FileImport", "Retry").</param>
     /// <param name="enabled">The setting; null reads <see cref="SettingsService.EnableVAD"/>.</param>
@@ -84,8 +84,26 @@ public static class SilenceTrimService
     }
 
     /// <summary>
-    /// Deletes the trimmed scratch copy once the transcription has ended (success, failure or
-    /// cancel). A no-op when nothing was trimmed. Never throws.
+    /// Keeps the trimmed copy on a History row once its transcription has ended and the row says
+    /// how, as macOS does. Returns at once; the file is compressed (when recordings are) and
+    /// moved in the background. A row that is gone takes the copy with it. A no-op when nothing
+    /// was trimmed. Never throws.
+    /// </summary>
+    public static void KeepTrimmedCopy(Guid? transcriptId, SilenceTrimOutcome? outcome)
+    {
+        if (outcome?.TrimmedAudioPath is not { } path) return;
+        if (transcriptId is not { } id)
+        {
+            DeleteTrimmedCopy(outcome);
+            return;
+        }
+
+        _ = Task.Run(() => HistoryService.Instance.SaveTrimmedCopy(id, path, StorageService.Instance.TryConvertWavToM4A));
+    }
+
+    /// <summary>
+    /// Deletes the trimmed scratch copy of a transcription that ended without a row to keep it
+    /// on, or whose row must stay as it was. A no-op when nothing was trimmed. Never throws.
     /// </summary>
     public static void DeleteTrimmedCopy(SilenceTrimOutcome? outcome)
     {
@@ -169,7 +187,7 @@ public static class SilenceTrimService
             if (!Directory.Exists(directory)) return;
             using var process = System.Diagnostics.Process.GetCurrentProcess();
             var started = process.StartTime.ToUniversalTime();
-            foreach (var file in Directory.EnumerateFiles(directory, "vad-*.wav"))
+            foreach (var file in Directory.EnumerateFiles(directory, "vad-*"))
             {
                 try
                 {

@@ -514,29 +514,41 @@ public partial class HistoryViewModel : ViewModelBase
         IsCopiedRecently = false;
 
         DropTextEdit();
-
-        // Stop playback when selection changes
-        StopPlayback();
         ShowRawText = false;
+        PlayTrimmedAudio = true;
+
+        LoadSelectedAudio();
+
+        OnPropertyChanged(nameof(CurrentDisplayText));
+        OnPropertyChanged(nameof(CanEditText));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(IsPlaybackAvailable));
+        OnPropertyChanged(nameof(ShowAudioUnavailableMessage));
+        OnPropertyChanged(nameof(AudioUnavailableMessage));
+    }
+
+    /// <summary>Stops the player and loads <see cref="SelectedAudioPath"/>.</summary>
+    private void LoadSelectedAudio()
+    {
+        StopPlayback();
 
         // Reset playback state before loading the next file
         PlaybackPosition = TimeSpan.Zero;
         PlaybackDuration = TimeSpan.Zero;
         PlaybackLoadFailed = false;
 
-        // Load audio for new selection
-        if (value?.HasAudio == true)
+        if (SelectedTranscript is { HasAudio: true } value && SelectedAudioPath is { } path)
         {
             // Eagerly seed PlaybackDuration from the stored entity value so the
             // denominator is correct instantly. NAudio's AudioFileReader reports
             // TotalTime synchronously in Load(), so DurationReady will fire and
             // overwrite this with the authoritative value moments later.
-            if (value.Duration > 0)
+            if (value.Duration > 0 && path == value.AudioFilePath)
             {
                 PlaybackDuration = TimeSpan.FromSeconds(value.Duration);
             }
 
-            var loaded = _playbackService.Load(value.AudioFilePath!);
+            var loaded = _playbackService.Load(path);
             if (!loaded)
             {
                 PlaybackPosition = TimeSpan.Zero;
@@ -551,13 +563,6 @@ public partial class HistoryViewModel : ViewModelBase
                 PlaybackDuration = _playbackService.TotalDuration;
             }
         }
-
-        OnPropertyChanged(nameof(CurrentDisplayText));
-        OnPropertyChanged(nameof(CanEditText));
-        OnPropertyChanged(nameof(HasSelection));
-        OnPropertyChanged(nameof(IsPlaybackAvailable));
-        OnPropertyChanged(nameof(ShowAudioUnavailableMessage));
-        OnPropertyChanged(nameof(AudioUnavailableMessage));
     }
 
     partial void OnPlaybackLoadFailedChanged(bool value)
@@ -1003,12 +1008,15 @@ public partial class HistoryViewModel : ViewModelBase
             // vm.ToEntity() here: it writes the view model's stale snapshot
             // back into the entity, and `transcript` is usually that very
             // instance — so the write reverted the update we were handling.
+            var trimmed = vm.TrimmedAudioFilePath;
             vm.ApplyUpdate(transcript);
 
             // If this is the selected transcript, update detail view
             if (SelectedTranscript?.Id == transcript.Id)
             {
                 OnPropertyChanged(nameof(CurrentDisplayText));
+                // A new trimmed file: the one it replaces is about to be deleted.
+                if (trimmed != vm.TrimmedAudioFilePath) LoadSelectedAudio();
             }
         }
     }

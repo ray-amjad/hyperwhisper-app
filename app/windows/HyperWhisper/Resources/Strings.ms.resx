@@ -2789,4 +2789,7 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="common.done" xml:space="preserve">
     <value>Selesai</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Dipangkas</value>
+  </data>
 </root>

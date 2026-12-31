@@ -2809,4 +2809,7 @@ You can re-download it later.</value>
   <data name="common.done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Trimmed</value>
+  </data>
 </root>

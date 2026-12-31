@@ -2789,4 +2789,7 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="common.done" xml:space="preserve">
     <value>Valmis</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Kärbitud</value>
+  </data>
 </root>

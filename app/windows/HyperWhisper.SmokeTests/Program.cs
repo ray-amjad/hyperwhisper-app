@@ -8174,9 +8174,9 @@ internal static class Program
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
                 var trim = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.TrimForTranscriptionAsync), all);
                 Assert(trim != null, "SilenceTrimService.TrimForTranscriptionAsync is gone; update this check");
-                // The trimmed copy is scratch: each flow deletes it once its transcription ends.
-                var delete = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.DeleteTrimmedCopy), all);
-                Assert(delete != null, "SilenceTrimService.DeleteTrimmedCopy is gone; update this check");
+                // Each flow keeps the trimmed copy on its row once its transcription ends.
+                var keep = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.KeepTrimmedCopy), all);
+                Assert(keep != null, "SilenceTrimService.KeepTrimmedCopy is gone; update this check");
                 MethodInfo Method(Type type, string name, params Type[] types) =>
                     (types.Length == 0 ? type.GetMethod(name, all) : type.GetMethod(name, all, types))
                     ?? throw new InvalidOperationException($"{type.Name}.{name} is gone; update this check");
@@ -8184,11 +8184,21 @@ internal static class Program
                 {
                     Method(typeof(MainViewModel), "StopRecordingAndTranscribeAsync"),
                     Method(typeof(MainViewModel), "TranscribeFileAsync", typeof(string), typeof(Mode), typeof(HyperWhisper.Services.FileJobs.FileJobTicket)),
-                    Method(typeof(TranscriptionRetryHandler), nameof(TranscriptionRetryHandler.RetryTranscriptionAsync)),
                 })
                 {
                     Assert(AsyncBodyCalls(flow, trim!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer removes silence before transcribing");
-                    Assert(AsyncBodyCalls(flow, delete!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer deletes its trimmed scratch copy");
+                    Assert(AsyncBodyCalls(flow, keep!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer keeps its trimmed copy");
+                }
+
+                // Retry and Retry With... share one transcription and one place that settles its copy.
+                var shared = Method(typeof(TranscriptionRetryHandler), "TranscribeSavedAudioAsync");
+                var settle = Method(typeof(TranscriptionRetryHandler), "SettleTrimmedCopy");
+                Assert(AsyncBodyCalls(shared, trim!), "a retry no longer removes silence before transcribing");
+                Assert(CalledMethods(settle).Any(m => m.Name == nameof(SilenceTrimService.KeepTrimmedCopy)), "a retry no longer keeps its trimmed copy");
+                foreach (var name in new[] { nameof(TranscriptionRetryHandler.RetryTranscriptionAsync), nameof(TranscriptionRetryHandler.TranscribeNewRowAsync) })
+                {
+                    var retry = Method(typeof(TranscriptionRetryHandler), name);
+                    Assert(AsyncBodyCalls(retry, shared) && AsyncBodyCalls(retry, settle), $"{name} no longer shares the retry's transcription");
                 }
                 Assert(typeof(SettingsService).GetProperty(nameof(SettingsService.EnableVAD)) != null,
                     "SettingsService.EnableVAD is gone; update this check");

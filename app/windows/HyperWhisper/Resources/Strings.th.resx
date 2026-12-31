@@ -2789,4 +2789,7 @@
   <data name="common.done" xml:space="preserve">
     <value>เสร็จ</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>ตัดแล้ว</value>
+  </data>
 </root>

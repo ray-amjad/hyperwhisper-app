@@ -6,7 +6,7 @@ namespace HyperWhisper.Services;
 
 /// <summary>
 /// Writes that belong to one History row: the copy "Retry With..." transcribes, a file job the
-/// user stopped, and a text the user edited.
+/// user stopped, a text the user edited, and the recording without its silence.
 /// </summary>
 public partial class HistoryService
 {
@@ -103,6 +103,92 @@ public partial class HistoryService
         }
 
         LoggingService.Info($"HistoryService: Saved the edited text of transcript {id}");
+        TranscriptUpdated?.Invoke(this, updated);
+        return true;
+    }
+
+    /// <summary>
+    /// Moves the copy a transcription was made from, the recording without its silence, next to
+    /// the recordings and names it on the row, so History can play it. It takes the place of an
+    /// earlier one. Without a row the copy is deleted. Slow for a long recording: call it off
+    /// the UI thread. Never throws.
+    /// </summary>
+    /// <param name="compress">Writes an M4A in place of the WAV, or returns null and keeps it.</param>
+    internal void SaveTrimmedCopy(Guid rowId, string scratchPath, Func<string, string?> compress)
+    {
+        var path = scratchPath;
+        string? kept = null;
+        try
+        {
+            // A cancelled dictation has no row. Do not compress for nothing.
+            if (GetTranscript(rowId) == null) return;
+
+            path = compress(scratchPath) ?? scratchPath;
+            kept = Path.Combine(
+                _storageService.GetRecordingsFolder(), $"{Guid.NewGuid()}_trimmed{Path.GetExtension(path)}");
+            File.Move(path, kept);
+            if (!NameTrimmedCopy(rowId, kept, out var earlier)) return;
+            kept = null;
+            DeleteReleasedFile(earlier);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"HistoryService: Could not keep the trimmed audio of transcript {rowId}: {ex.GetType().Name}");
+        }
+        finally
+        {
+            DeleteAudioFile(kept);
+            try
+            {
+                File.Delete(path);
+                File.Delete(scratchPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LoggingService.Warn($"HistoryService: A trimmed scratch copy could not be deleted ({ex.GetType().Name}); the next run removes it");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Deletes a file the History page may still have open. It lets go of it on the UI thread,
+    /// soon after the row's event.
+    /// </summary>
+    private void DeleteReleasedFile(string? path)
+    {
+        for (var attempt = 0; attempt < 10 && File.Exists(path); attempt++)
+        {
+            if (attempt > 0) Thread.Sleep(300);
+            DeleteAudioFile(path);
+        }
+    }
+
+    /// <summary>Writes the row's trimmed path and nothing else. False when the row is gone.</summary>
+    private bool NameTrimmedCopy(Guid rowId, string path, out string? earlier)
+    {
+        Transcript updated;
+        lock (_lock)
+        {
+            if (Pending.Get(rowId) is { } pending)
+            {
+                earlier = pending.TrimmedAudioFilePath;
+                pending.TrimmedAudioFilePath = path;
+                Pending.Upsert(pending);
+                updated = pending;
+            }
+            else
+            {
+                earlier = null;
+                using var context = NewRowWriteContext();
+                if (context.Transcripts.Find(rowId) is not { } existing) return false;
+                earlier = existing.TrimmedAudioFilePath;
+                existing.TrimmedAudioFilePath = path;
+                context.SaveChanges();
+                updated = existing;
+            }
+        }
+
+        // The page lets go of the earlier file on this event, before it is deleted.
         TranscriptUpdated?.Invoke(this, updated);
         return true;
     }

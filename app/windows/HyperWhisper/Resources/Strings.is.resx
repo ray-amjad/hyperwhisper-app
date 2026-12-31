@@ -2789,4 +2789,7 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="common.done" xml:space="preserve">
     <value>Lokið</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Klippt</value>
+  </data>
 </root>

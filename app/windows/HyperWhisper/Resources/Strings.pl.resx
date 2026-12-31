@@ -2789,4 +2789,7 @@ Możesz pobrać go ponownie później.</value>
   <data name="common.done" xml:space="preserve">
     <value>Gotowe</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Przycięte</value>
+  </data>
 </root>

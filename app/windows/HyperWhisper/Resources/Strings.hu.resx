@@ -2789,4 +2789,7 @@ Később újra letöltheti.</value>
   <data name="common.done" xml:space="preserve">
     <value>Kész</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Vágott</value>
+  </data>
 </root>

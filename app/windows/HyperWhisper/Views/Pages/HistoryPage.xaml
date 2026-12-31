@@ -515,6 +515,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
                         <!-- Play/Pause Button -->
@@ -553,6 +554,19 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                             <Run Text="{Binding FormattedPosition, Mode=OneWay}"/> / <Run Text="{Binding FormattedDuration, Mode=OneWay}"/>
                         </TextBlock>
+
+                        <!-- With or without its silence, when a transcription removed some -->
+                        <CheckBox Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center"
+                                  Content="{loc:Loc history.audio.trimmed}"
+                                  IsChecked="{Binding PlayTrimmedAudio}"
+                                  Visibility="{Binding SelectedTranscript.HasTrimmedAudio, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}">
+                            <CheckBox.ToolTip>
+                                <ToolTip>
+                                    <TextBlock Text="{loc:Loc settings.sound.vad.info}" TextWrapping="Wrap" MaxWidth="360"/>
+                                </ToolTip>
+                            </CheckBox.ToolTip>
+                        </CheckBox>
                     </Grid>
                 </Border>
 

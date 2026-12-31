@@ -13,6 +13,7 @@ using (var db = new HyperWhisperDbContext()) db.Database.EnsureCreated();
     .. TranscribeAgainTests.All,
     .. EditTextTests.All,
     .. StoppedFileJobTests.All,
+    .. TrimmedCopyTests.All,
     .. ExplorerFolderTests.All,
 ];
 

@@ -2839,8 +2839,8 @@ public partial class MainViewModel : ViewModelBase
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
             // RecordingTranscriptionFlow+StopRecording: recordings of 30 s or more are
             // transcribed from a copy with the silence removed. Any failure, or a trim
-            // that does not pass the macOS checks, transcribes the original. The copy is
-            // scratch: the finally below deletes it, and the History row keeps the original.
+            // that does not pass the macOS checks, transcribes the original. The finally
+            // below keeps the copy on the History row, beside the original.
             // After the row exists: a crash while a long recording is trimmed must not leave
             // its audio without one.
             silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
@@ -3026,9 +3026,6 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            // The silence-trimmed scratch copy ends with the transcription, however it ended.
-            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
-
             // SAFETY NET: Ensure the transcript is never left stuck in Processing.
             // If any code path above returned or threw without writing a terminal
             // status, flip it to Failed here so the History row doesn't spin forever.
@@ -3037,6 +3034,9 @@ public partial class MainViewModel : ViewModelBase
             {
                 EnsureTranscriptTerminalStatus(transcript);
             }
+
+            // After the last write to the row.
+            SilenceTrimService.KeepTrimmedCopy(transcriptDeleted ? null : transcript?.Id, silenceTrim);
 
             _hotkeyBlocked = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Hotkey unblocked");

@@ -2789,4 +2789,7 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="common.done" xml:space="preserve">
     <value>Hotovo</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Skrátený</value>
+  </data>
 </root>

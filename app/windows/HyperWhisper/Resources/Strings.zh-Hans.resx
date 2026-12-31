@@ -2793,4 +2793,7 @@
   <data name="common.done" xml:space="preserve">
     <value>完成</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>已修剪</value>
+  </data>
 </root>

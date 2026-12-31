@@ -2788,4 +2788,7 @@ Bạn có thể tải lại sau.</value>
   <data name="common.done" xml:space="preserve">
     <value>Xong</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Đã cắt</value>
+  </data>
 </root>

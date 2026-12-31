@@ -486,8 +486,8 @@ public partial class MainViewModel
             // FileTranscriptionFlow: imports of 30 s or more are transcribed from a copy with
             // the silence removed. Only 16 kHz mono 16-bit PCM WAV can be trimmed: every
             // local-mode import (converted above) and a cloud-mode import that already is one.
-            // Anything else transcribes the original. The copy is scratch: the finally below
-            // deletes it, and the History row keeps the saved import.
+            // Anything else transcribes the original. The finally below keeps the copy on the
+            // History row, beside the saved import.
             silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
                 permanentPath, duration, "FileImport", transcriptionCts.Token);
             transcriptionCts.Token.ThrowIfCancellationRequested();
@@ -660,12 +660,12 @@ public partial class MainViewModel
         }
         finally
         {
-            // The silence-trimmed scratch copy ends with the transcription, however it ended.
-            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
-
             // SAFETY NET: Ensure the transcript is never left stuck in Processing, which
             // would leave the History row spinning forever.
             EnsureTranscriptTerminalStatus(transcript);
+
+            // After the last write to the row.
+            SilenceTrimService.KeepTrimmedCopy(transcript?.Id, silenceTrim);
 
             if (convertedTempPath != null && convertedTempPath != permanentPath && File.Exists(convertedTempPath))
             {

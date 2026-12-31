@@ -2793,4 +2793,7 @@ Puede volver a descargarlo más tarde.</value>
   <data name="common.done" xml:space="preserve">
     <value>Listo</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Recortado</value>
+  </data>
 </root>

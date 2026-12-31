@@ -109,6 +109,29 @@ internal static class HistoryFilesChecks
             history.ShowInFolderCommand.Execute(null);
             Assert(shown.Count == 1 && boxes.SequenceEqual([Loc.S("history.audio.notAvailable")]), $"{shown.Count} shown, {boxes.Count} boxes");
         }));
+
+        run("trimmed: the player and Explorer use the trimmed file until the user unticks it", () => WithRow(row =>
+        {
+            var trimmed = Path.ChangeExtension(row.AudioFilePath!, null) + "_trimmed.wav";
+            File.Copy(row.AudioFilePath!, trimmed);
+            var shown = new List<string>();
+            var history = Page(row, (_, _, _, _, _, _, _) => throw new InvalidOperationException("not used"));
+            history.ShowFileOverride = shown.Add;
+            SetField(history, "_playbackService", new AudioPlaybackService());
+            SetField(history, "_playTrimmedAudio", true);
+            Assert(!history.SelectedTranscript!.HasTrimmedAudio, "a row without a trimmed copy offers one");
+
+            // What the row's event brings once the job has ended.
+            row.TrimmedAudioFilePath = trimmed;
+            history.SelectedTranscript.ApplyUpdate(row);
+            Assert(history.SelectedTranscript.HasTrimmedAudio, "the trimmed copy is not offered");
+            history.ShowInFolderCommand.Execute(null);
+            history.PlayTrimmedAudio = false;
+            history.ShowInFolderCommand.Execute(null);
+            Assert(shown.SequenceEqual([trimmed, row.AudioFilePath!]), $"shown [{string.Join(" | ", shown)}]");
+            ((AudioPlaybackService)history.GetType().GetField("_playbackService", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(history)!).Dispose();
+            File.Delete(trimmed);
+        }));
     }
 
     // =========================================================================

@@ -14,12 +14,12 @@ public partial class HistoryViewModel
     [RelayCommand]
     private void ShowInFolder()
     {
-        if (SelectedTranscript?.AudioFilePath is not { Length: > 0 } path) return;
+        if (SelectedAudioPath is not { Length: > 0 } path) return;
 
         // The file can be gone since the row was drawn. Explorer would open another folder then.
         if (!File.Exists(path))
         {
-            SelectedTranscript.Refresh();
+            SelectedTranscript?.Refresh();
             ShowRetryFailed(Loc.S("history.audio.notAvailable"));
             return;
         }

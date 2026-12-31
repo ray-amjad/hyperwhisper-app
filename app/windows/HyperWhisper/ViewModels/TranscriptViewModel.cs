@@ -81,6 +81,9 @@ public partial class TranscriptViewModel : ObservableObject
     [ObservableProperty]
     private string? _audioFilePath;
 
+    /// <summary>The recording without its silence, or null. Written by the history service only.</summary>
+    public string? TrimmedAudioFilePath => _source.TrimmedAudioFilePath;
+
     [ObservableProperty]
     private TranscriptStatus _status;
 
@@ -146,6 +149,7 @@ public partial class TranscriptViewModel : ObservableObject
         OnPropertyChanged(nameof(CanRetryNow));
         OnPropertyChanged(nameof(CanTranscribeAgain));
         OnPropertyChanged(nameof(HasAudio));
+        OnPropertyChanged(nameof(HasTrimmedAudio));
         OnPropertyChanged(nameof(DisplayText));
     }
 
@@ -196,6 +200,7 @@ public partial class TranscriptViewModel : ObservableObject
             // (#1499). Without this, a later edit's ToEntity would write the deleted
             // WAV path back.
             _source.AudioFilePath = updated.AudioFilePath;
+            _source.TrimmedAudioFilePath = updated.TrimmedAudioFilePath;
             _source.Status = updated.Status;
             _source.FailedReason = updated.FailedReason;
             _source.TranscriptionProvider = updated.TranscriptionProvider;
@@ -372,6 +377,11 @@ public partial class TranscriptViewModel : ObservableObject
     public bool HasAudio =>
         !string.IsNullOrEmpty(AudioFilePath) &&
         File.Exists(AudioFilePath);
+
+    /// <summary>Whether the recording can also be played without its silence.</summary>
+    public bool HasTrimmedAudio =>
+        !string.IsNullOrEmpty(TrimmedAudioFilePath) &&
+        File.Exists(TrimmedAudioFilePath);
 
     /// <summary>
     /// Whether retry info should be displayed (retry count > 0).

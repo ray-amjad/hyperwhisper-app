@@ -2789,4 +2789,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="common.done" xml:space="preserve">
     <value>Bitti</value>
   </data>
+  <data name="history.audio.trimmed" xml:space="preserve">
+    <value>Kırpılmış</value>
+  </data>
 </root>

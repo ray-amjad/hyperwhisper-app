@@ -162,6 +162,7 @@ public class TranscriptionRetryHandler : IDisposable
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
 
+        SilenceTrimOutcome? silenceTrim = null;
         try
         {
             transcript.IsRetrying = true;
@@ -170,6 +171,7 @@ public class TranscriptionRetryHandler : IDisposable
                 transcript.Duration,
                 mode,
                 token => EnsureRecordingIdAsync(transcript, token),
+                trimmed => silenceTrim = trimmed,
                 cancellationToken);
 
             // Update transcript entity with success
@@ -196,6 +198,7 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            SettleTrimmedCopy(transcript.Id, silenceTrim, cancellationToken);
             ActiveRetries.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }
@@ -211,39 +214,59 @@ public class TranscriptionRetryHandler : IDisposable
         // One copy for the request and the History label, as in RetryTranscriptionAsync.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
+        SilenceTrimOutcome? silenceTrim = null;
         try
         {
-            var result = await TranscribeSavedAudioAsync(
-                row.AudioFilePath!,
-                row.Duration,
-                mode,
-                _ => Task.FromResult(row.RecordingId ??= Guid.NewGuid()),
-                cancellationToken);
-            ApplyResult(row, mode, result, modelLabel);
-        }
-        catch (Exception ex) when (cancellationToken.IsCancellationRequested)
-        {
-            if (ex is OperationCanceledException) throw;
-            throw new OperationCanceledException("The transcription was cancelled", ex, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            LoggingService.Error($"TranscriptionRetryHandler: Transcribing row {row.Id} failed: {ex.Message}");
-            ApplyFailure(row, FailureMessage(ex));
-        }
+            try
+            {
+                var result = await TranscribeSavedAudioAsync(
+                    row.AudioFilePath!,
+                    row.Duration,
+                    mode,
+                    _ => Task.FromResult(row.RecordingId ??= Guid.NewGuid()),
+                    trimmed => silenceTrim = trimmed,
+                    cancellationToken);
+                ApplyResult(row, mode, result, modelLabel);
+            }
+            catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+            {
+                if (ex is OperationCanceledException) throw;
+                throw new OperationCanceledException("The transcription was cancelled", ex, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                LoggingService.Error($"TranscriptionRetryHandler: Transcribing row {row.Id} failed: {ex.Message}");
+                ApplyFailure(row, FailureMessage(ex));
+            }
 
-        _saveTranscript(row);
+            _saveTranscript(row);
+        }
+        finally
+        {
+            SettleTrimmedCopy(row.Id, silenceTrim, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The copy without silence stays with the row the transcription wrote. A cancelled one
+    /// wrote nothing, so its copy goes. After the last write to the row.
+    /// </summary>
+    private static void SettleTrimmedCopy(Guid rowId, SilenceTrimOutcome? silenceTrim, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested) SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+        else SilenceTrimService.KeepTrimmedCopy(rowId, silenceTrim);
     }
 
     /// <summary>Loads the mode's model when it needs one and transcribes saved audio. Writes nothing to a row.</summary>
+    /// <param name="trimmed">Receives the copy without silence; the caller settles it (<see cref="SettleTrimmedCopy"/>).</param>
     private async Task<TranscriptionResult> TranscribeSavedAudioAsync(
         string savedAudioPath,
         double durationSeconds,
         Mode mode,
         Func<CancellationToken, Task<Guid>> getRecordingId,
+        Action<SilenceTrimOutcome> trimmed,
         CancellationToken cancellationToken)
     {
-        SilenceTrimOutcome? silenceTrim = null;
         string? convertedPath = null;
         try
         {
@@ -289,10 +312,10 @@ public class TranscriptionRetryHandler : IDisposable
             // TranscriptionRetryController: the retry trims the original audio (or the WAV
             // made from it above) again with the current setting. Nothing is trimmed for a row
             // under 30 s, another MP3 or M4A row, or with the setting off; the original is
-            // transcribed then. The trimmed copy is scratch, deleted in the finally below;
-            // the row never records it.
-            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+            // transcribed then.
+            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
                 audioPath, durationSeconds, "Retry", cancellationToken);
+            trimmed(silenceTrim);
             cancellationToken.ThrowIfCancellationRequested();
 
             var result = await _transcribe(
@@ -308,7 +331,6 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
-            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
             if (convertedPath != null)
             {
                 FileTranscriptionService.DeleteTempFile(convertedPath);
