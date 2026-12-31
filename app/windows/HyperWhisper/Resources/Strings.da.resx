@@ -2798,4 +2798,16 @@ Du kan downloade den igen senere.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Kan ikke nås</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Download lokale modeller?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} af dine gendannede tilstande bruger AI-modeller på enheden, som endnu ikke er downloadet.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Download alle</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Afvis</value>
+  </data>
 </root>

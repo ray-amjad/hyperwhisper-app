@@ -2798,4 +2798,16 @@ Később újra letöltheti.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nem érhető el</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Letölti a helyi modelleket?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>A visszaállított módok közül {0} olyan helyi MI-modellt használ, amely még nincs letöltve.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Az összes letöltése</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Elvetés</value>
+  </data>
 </root>

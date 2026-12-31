@@ -2797,4 +2797,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Недоступний</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Завантажити локальні моделі?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} з ваших відновлених режимів використовують локальні моделі ШІ, які ще не завантажено.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Завантажити всі</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>

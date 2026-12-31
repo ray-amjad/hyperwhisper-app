@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>연결할 수 없음</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>로컬 모델을 다운로드할까요?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>복원된 모드 중 {0}개가 아직 다운로드되지 않은 온디바이스 AI 모델을 사용합니다.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>모두 다운로드</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>닫기</value>
+  </data>
 </root>

@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Недоступно</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Preuzeti lokalne modele?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} vaših vraćenih režima koristi AI modele na uređaju koji još nisu preuzeti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Preuzmi sve</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Odbaci</value>
+  </data>
 </root>

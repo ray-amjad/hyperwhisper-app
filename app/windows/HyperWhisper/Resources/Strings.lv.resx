@@ -2798,4 +2798,16 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nav sasniedzams</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vai lejupielādēt lokālos modeļus?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} no atjaunotajiem režīmiem izmanto ierīcē darbināmus AI modeļus, kas vēl nav lejupielādēti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Lejupielādēt visus</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Aizvērt</value>
+  </data>
 </root>

@@ -56,6 +56,23 @@ internal static class ModesAndModelsChecks
                 $"the second upload was {handler.Uploads[1]}");
         }));
 
+        run("restore: a mode names its on-device speech and clean-up models as the Model Library does", () =>
+        {
+            var mode = new Mode
+            {
+                ProviderType = "local", LocalEngine = "whisper", ModelType = "base",
+                PostProcessingMode = 2, PostProcessingProvider = "local",
+                LocalPostProcessingModel = LocalLlmModelInfo.GetDefault().Id,
+            };
+            Assert(RestoredModeDownloads.LibraryIds(mode)
+                    .SequenceEqual(["whisper-base", $"local-llm-{LocalLlmModelInfo.GetDefault().Id}"]),
+                string.Join(", ", RestoredModeDownloads.LibraryIds(mode)));
+
+            mode.ProviderType = "cloud";
+            mode.PostProcessingMode = 0;
+            Assert(RestoredModeDownloads.LibraryIds(mode).Count == 0, "a cloud mode with no clean-up names a local model");
+        });
+
         run("clean-up key slots: Mistral and Grok are shared with speech, Deepgram is not", () =>
         {
             PostProcessingProvider Sharing(TranscriptionApiKeyType type) =>

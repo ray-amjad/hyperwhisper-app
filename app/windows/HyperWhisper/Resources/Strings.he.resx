@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>לא ניתן להתחבר</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>להוריד מודלים מקומיים?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} מהמצבים ששוחזרו משתמשים במודלי AI מקומיים שטרם הורדו.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>הורד הכול</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>התעלם</value>
+  </data>
 </root>

@@ -460,6 +460,7 @@ public class BackupService
                         importVocabulary ? backup.Vocabulary : null,
                         selection.VocabularyConflict);
                     summary.ModesImported = modesImported;
+                    summary.RestoredModes = modes ?? [];
                     summary.VocabularyAdded = added;
                     summary.VocabularyConflicts = conflicts;
                 }
@@ -1188,6 +1189,8 @@ public sealed class ImportSummary
 {
     public bool SettingsImported { get; set; }
     public int ModesImported { get; set; }
+    /// <summary>The modes this import wrote, for the offer to download their on-device models.</summary>
+    public IReadOnlyList<Mode> RestoredModes { get; set; } = [];
     public int VocabularyAdded { get; set; }
     public int VocabularyConflicts { get; set; }
     public bool ApiKeysImported { get; set; }

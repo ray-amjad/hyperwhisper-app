@@ -2798,4 +2798,16 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Ulaşılamıyor</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Yerel modeller indirilsin mi?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>Geri yüklenen modlarınızdan {0} tanesi henüz indirilmemiş, cihaz üzerinde çalışan yapay zeka modellerini kullanıyor.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tümünü İndir</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
 </root>

@@ -2798,4 +2798,16 @@ Du kan laste den ned igjen senere.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Kan ikke nås</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vil du laste ned lokale modeller?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} av modusene du gjenopprettet, bruker lokale AI-modeller som ikke er lastet ned ennå.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Last ned alle</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Avvis</value>
+  </data>
 </root>

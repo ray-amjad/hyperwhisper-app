@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Недоступен</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Загрузить локальные модели?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>Восстановленных режимов, использующих локальные ИИ-модели, которые ещё не загружены: {0}.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Загрузить все</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
 </root>

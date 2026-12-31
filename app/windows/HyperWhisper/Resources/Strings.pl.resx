@@ -2798,4 +2798,16 @@ Możesz pobrać go ponownie później.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nieosiągalny</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Pobrać modele lokalne?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} przywróconych trybów korzysta z modeli AI działających na urządzeniu, które nie zostały jeszcze pobrane.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Pobierz wszystkie</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
 </root>

@@ -2798,4 +2798,16 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nepasiekiama</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Atsisiųsti vietinius modelius?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} iš jūsų atkurtų režimų naudoja įrenginyje veikiančius DI modelius, kurie dar neatsisiųsti.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Atsisiųsti visus</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Atmesti</value>
+  </data>
 </root>

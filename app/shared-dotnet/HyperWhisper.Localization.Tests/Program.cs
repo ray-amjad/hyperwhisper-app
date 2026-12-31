@@ -212,7 +212,9 @@ static void AllCatalogsLoad()
     // new (Windows asks before a second file job replaces the running one, macOS's keys and translations).
     // 866 -> 871: `provider.status.valid`, `.unauthorized`, `.unreachable`, `.checking` and
     // `.notTested` are new (the Windows key list says what the provider last said about a key).
-    Equal(871, PortableLocalizer.BaseKeyCount, "base key count");
+    // 871 -> 875: `settings.backup.localDownload.title`, `.message`, `.downloadAll` and `.dismiss` are
+    // new (after a restore Windows offers the missing on-device models, macOS's keys and translations).
+    Equal(875, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

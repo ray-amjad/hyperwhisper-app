@@ -2798,4 +2798,16 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Pole kättesaadav</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Kas laadida kohalikud mudelid alla?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} taastatud režiimi kasutavad seadmesisese tehisintellekti mudeleid, mida pole veel alla laaditud.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Laadi kõik alla</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Sulge</value>
+  </data>
 </root>

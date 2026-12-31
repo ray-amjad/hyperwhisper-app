@@ -2798,4 +2798,16 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Går inte att nå</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Hämta lokala modeller?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} av dina återställda lägen använder lokala AI-modeller som inte har hämtats än.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Hämta alla</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorera</value>
+  </data>
 </root>

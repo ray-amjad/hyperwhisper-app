@@ -2798,4 +2798,16 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Tidak dapat dijangkau</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Unduh model lokal?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} mode yang Anda pulihkan menggunakan model AI di perangkat yang belum diunduh.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Unduh Semua</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Abaikan</value>
+  </data>
 </root>

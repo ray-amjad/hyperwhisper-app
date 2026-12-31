@@ -2798,4 +2798,16 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Non raggiungibile</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Scaricare i modelli locali?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} delle modalità ripristinate usano modelli IA su dispositivo non ancora scaricati.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Scarica tutti</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignora</value>
+  </data>
 </root>

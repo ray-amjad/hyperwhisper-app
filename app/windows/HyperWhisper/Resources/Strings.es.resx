@@ -2802,4 +2802,16 @@ Puede volver a descargarlo más tarde.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>No disponible</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>¿Descargar los modelos locales?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} de los modos restaurados usan modelos de IA en el dispositivo que aún no se han descargado.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Descargar todos</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
 </root>

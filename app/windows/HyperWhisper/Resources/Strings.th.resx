@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>เชื่อมต่อไม่ได้</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>ดาวน์โหลดโมเดลในเครื่องหรือไม่?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>โหมดที่กู้คืนมา {0} โหมดใช้โมเดล AI บนอุปกรณ์ที่ยังไม่ได้ดาวน์โหลด</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>ดาวน์โหลดทั้งหมด</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>ปิด</value>
+  </data>
 </root>

@@ -2798,4 +2798,16 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Inacessível</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Transferir modelos locais?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dos modos restaurados usam modelos de IA no dispositivo que ainda não foram transferidos.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Transferir tudo</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
 </root>

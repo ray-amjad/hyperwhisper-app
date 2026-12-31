@@ -2802,4 +2802,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>接続できません</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>ローカルモデルをダウンロードしますか？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>復元したモードのうち {0} 個は、まだダウンロードされていないオンデバイス AI モデルを使用します。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>すべてダウンロード</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
 </root>

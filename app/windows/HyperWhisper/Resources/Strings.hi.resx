@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>पहुँच से बाहर</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>लोकल मॉडल डाउनलोड करें?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>आपके पुनर्स्थापित किए गए {0} मोड ऐसे ऑन-डिवाइस AI मॉडल का उपयोग करते हैं जो अभी डाउनलोड नहीं हुए हैं।</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>सभी डाउनलोड करें</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>खारिज करें</value>
+  </data>
 </root>

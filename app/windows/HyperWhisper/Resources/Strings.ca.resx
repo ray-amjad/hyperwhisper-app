@@ -2798,4 +2798,16 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>No s'hi pot accedir</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Vols baixar els models locals?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dels modes restaurats utilitzen models d'IA locals que encara no s'han baixat.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Baixar-ho tot</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
 </root>

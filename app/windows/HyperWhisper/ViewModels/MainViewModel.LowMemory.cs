@@ -178,7 +178,7 @@ public partial class MainViewModel
     /// PostProcessingService.ProcessAsync routes it: enabled, not a custom
     /// endpoint, provider "local").
     /// </summary>
-    private static bool ModeUsesLocalLlmPostProcessing(Mode mode) =>
+    internal static bool ModeUsesLocalLlmPostProcessing(Mode mode) =>
         mode.PostProcessingMode != 0
         && !CustomPostProcessingEndpoint.IsCustomProviderString(mode.PostProcessingProvider)
         && PostProcessingProviderExtensions.FromString(mode.PostProcessingProvider) == PostProcessingProvider.LocalLlm;

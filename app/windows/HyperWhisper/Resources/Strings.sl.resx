@@ -2798,4 +2798,16 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Ni dosegljivo</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Ali želite prenesti lokalne modele?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} obnovljenih načinov uporablja modele umetne inteligence v napravi, ki še niso preneseni.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Prenesi vse</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Opusti</value>
+  </data>
 </root>

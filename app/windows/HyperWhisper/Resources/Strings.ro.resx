@@ -2798,4 +2798,16 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Inaccesibil</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Descarci modelele locale?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} dintre modurile restaurate folosesc modele AI locale care nu sunt încă descărcate.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Descarcă toate</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ignoră</value>
+  </data>
 </root>

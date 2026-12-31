@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Няма връзка</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Да се изтеглят ли локалните модели?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} от възстановените ви режими използват AI модели на устройството, които още не са изтеглени.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Изтегляне на всички</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Отхвърляне</value>
+  </data>
 </root>

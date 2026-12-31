@@ -2802,4 +2802,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>无法连接</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>要下载本地模型吗？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>在已恢复的模式中，有 {0} 个使用了尚未下载的设备端 AI 模型。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下载</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>忽略</value>
+  </data>
 </root>

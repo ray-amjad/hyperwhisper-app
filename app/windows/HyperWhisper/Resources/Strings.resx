@@ -2818,4 +2818,16 @@ You can re-download it later.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Unreachable</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Download local models?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} of your restored modes use on-device AI models that aren't downloaded yet.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Download All</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
 </root>

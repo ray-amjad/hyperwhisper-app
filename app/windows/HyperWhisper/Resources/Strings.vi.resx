@@ -2797,4 +2797,16 @@ Bạn có thể tải lại sau.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Không kết nối được</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Tải xuống mô hình cục bộ?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} chế độ đã khôi phục của bạn dùng mô hình AI trên thiết bị nhưng chưa được tải xuống.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Tải xuống tất cả</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Bỏ qua</value>
+  </data>
 </root>

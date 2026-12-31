@@ -2798,4 +2798,16 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Onbereikbaar</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Lokale modellen downloaden?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} van je herstelde modi gebruiken lokale AI-modellen die nog niet zijn gedownload.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Download alles</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Negeer</value>
+  </data>
 </root>

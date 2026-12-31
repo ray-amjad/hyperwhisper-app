@@ -2798,4 +2798,16 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Tidak dapat dihubungi</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Muat turun model tempatan?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} daripada mod yang anda pulihkan menggunakan model AI pada peranti yang belum dimuat turun.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Muat Turun Semua</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Ketepikan</value>
+  </data>
 </root>

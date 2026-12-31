@@ -2798,4 +2798,16 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Ei tavoitettavissa</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Ladataanko paikalliset mallit?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} palautetuista tiloistasi käyttää laitteessa toimivia tekoälymalleja, joita ei ole vielä ladattu.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Lataa kaikki</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Sulje</value>
+  </data>
 </root>

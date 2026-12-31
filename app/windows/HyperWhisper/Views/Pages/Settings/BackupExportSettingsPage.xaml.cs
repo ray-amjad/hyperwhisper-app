@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
+using HyperWhisper.Views.Windows;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 
@@ -237,10 +238,32 @@ public partial class BackupExportSettingsPage : Page
         if (result.IsSuccess)
         {
             ApplyImportSuccess(result.Value!, selection);
+            await OfferLocalModelDownloadsAsync(result.Value!);
         }
         else
         {
             ShowStatus(ImportStatusText, result.Error!, isError: true);
+        }
+    }
+
+    /// <summary>
+    /// Offers the on-device models the restored modes use and this PC lacks (macOS parity). A
+    /// failure here is only logged: the restore itself is done.
+    /// </summary>
+    private async Task OfferLocalModelDownloadsAsync(ImportSummary result)
+    {
+        try
+        {
+            var (modeCount, models) = await Task.Run(() => RestoredModeDownloads.Find(result.RestoredModes));
+            if (models.Count == 0 || Window.GetWindow(this) is not { IsVisible: true } owner) return;
+
+            var window = new LocalModelsDownloadWindow(modeCount, models) { Owner = owner };
+            if (window.ShowDialog() != true) return;
+            foreach (var model in models) ModelDownloadService.Instance.TryStartDownload(model);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"BackupExportSettingsPage: Could not offer the missing local models: {ex.Message}");
         }
     }
 

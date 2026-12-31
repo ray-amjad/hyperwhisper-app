@@ -2798,4 +2798,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>يتعذر الوصول</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>تنزيل النماذج المحلية؟</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} من الأوضاع المستعادة تستخدم نماذج ذكاء اصطناعي على الجهاز لم يتم تنزيلها بعد.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>تنزيل الكل</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>تجاهل</value>
+  </data>
 </root>

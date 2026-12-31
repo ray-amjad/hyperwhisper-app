@@ -2797,4 +2797,16 @@
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>無法連線</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>要下載本機模型嗎？</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>你還原的模式中有 {0} 個使用尚未下載的裝置端 AI 模型。</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>全部下載</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>關閉</value>
+  </data>
 </root>

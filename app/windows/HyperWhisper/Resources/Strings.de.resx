@@ -2798,4 +2798,16 @@ Sie können es später erneut herunterladen.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nicht erreichbar</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Lokale Modelle herunterladen?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} Ihrer wiederhergestellten Modi verwenden lokale KI-Modelle, die noch nicht heruntergeladen sind.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Alle herunterladen</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
 </root>

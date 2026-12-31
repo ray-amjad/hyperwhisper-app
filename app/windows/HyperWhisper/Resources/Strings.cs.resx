@@ -2798,4 +2798,16 @@ Později jej můžete znovu stáhnout.</value>
   <data name="provider.status.unreachable" xml:space="preserve">
     <value>Nedostupné</value>
   </data>
+  <data name="settings.backup.localDownload.title" xml:space="preserve">
+    <value>Stáhnout lokální modely?</value>
+  </data>
+  <data name="settings.backup.localDownload.message" xml:space="preserve">
+    <value>{0} z vašich obnovených režimů používá lokální modely AI, které zatím nejsou stažené.</value>
+  </data>
+  <data name="settings.backup.localDownload.downloadAll" xml:space="preserve">
+    <value>Stáhnout vše</value>
+  </data>
+  <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
+    <value>Zavřít</value>
+  </data>
 </root>
