@@ -28151,7 +28151,7 @@ internal static class Program
                 // empty mode list it reports. The mode is checked first; the microphone gets
                 // up to three seconds to come back after that.
                 typeof(MainViewModel).GetField("_modes", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(vm, new System.Collections.ObjectModel.ObservableCollection<Mode>());
+                    .SetValue(vm, new List<Mode>());
                 var toasts = 0;
                 vm.ShowErrorToastRequested += (_, _) => toasts++;
 
