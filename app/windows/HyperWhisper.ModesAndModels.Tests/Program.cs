@@ -7,6 +7,7 @@ var failures = 0;
 var checks = 0;
 
 NewModeDefaultsTests.RunAll(Check);
+LocalTextModelPreloadTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;
