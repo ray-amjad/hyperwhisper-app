@@ -205,7 +205,10 @@ public sealed class CloudAccountViewModel : ViewModelBase
         // until the user found the Refresh button. This is the one moment a key first becomes
         // usable, so the credits are fetched here. RefreshCreditsAsync takes the operation gate
         // itself, which is why it can only run once ActivateCoreAsync has released it.
+        // A removal that waited for the activation has the last word.
+        if (!HasAccount) return;
         await RefreshCreditsAsync(cancellationToken);
+        if (!HasAccount) return;
         // Its success line would otherwise replace the activation confirmation, which is the news
         // the user is actually waiting for. A credit failure keeps its own message.
         if (!Status.HasError) Status.Success(ActivatedMessage);
