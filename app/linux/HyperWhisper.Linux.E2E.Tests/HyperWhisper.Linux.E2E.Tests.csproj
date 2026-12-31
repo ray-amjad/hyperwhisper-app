@@ -31,6 +31,8 @@
     <!-- Compile the production Linux adapter from its authoritative source so
          this independent harness does not depend on the Avalonia executable. -->
     <Compile Include="../HyperWhisper.Linux/LinuxLocalWhisperTranscriber.cs" Link="Production/LinuxLocalWhisperTranscriber.cs" />
+    <Compile Include="../HyperWhisper.Linux/LinuxLocalWhisperTranscriber.Loading.cs" Link="Production/LinuxLocalWhisperTranscriber.Loading.cs" />
+    <Compile Include="../HyperWhisper.Linux/LinuxMemory.cs" Link="Production/LinuxMemory.cs" />
   </ItemGroup>
 
   <Target Name="EnsureSharedCoreNativeLibrary" BeforeTargets="Build">

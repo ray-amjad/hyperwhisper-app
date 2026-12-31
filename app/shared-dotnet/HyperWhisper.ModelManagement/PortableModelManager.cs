@@ -5,7 +5,7 @@ using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.ModelManagement;
 
-public sealed class PortableModelManager
+public sealed partial class PortableModelManager
 {
     private const int MaximumTreePages = 32;
     private const int MaximumTreeArtifacts = 4_096;
@@ -19,23 +19,33 @@ public sealed class PortableModelManager
     private readonly string _modelsRoot;
     private readonly HttpClient _http;
     private readonly Action<string, string>? _beforeDirectoryPromotion;
+    private readonly Func<string, long> _freeBytes;
 
     public PortableModelManager(IAppPaths paths, HttpClient httpClient)
         : this(paths, httpClient, null)
     {
     }
 
-    internal PortableModelManager(IAppPaths paths, HttpClient httpClient, Action<string, string>? beforeDirectoryPromotion)
+    internal PortableModelManager(IAppPaths paths, HttpClient httpClient, Action<string, string>? beforeDirectoryPromotion,
+        Func<string, long>? freeBytes = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _http = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _beforeDirectoryPromotion = beforeDirectoryPromotion;
+        _freeBytes = freeBytes ?? (directory => new DriveInfo(directory).AvailableFreeSpace);
         _modelsRoot = Path.GetFullPath(paths.ModelsDirectory);
         EnsurePrivateDirectory(_modelsRoot);
         EnsureNoSymbolicLinks(_modelsRoot, _modelsRoot);
     }
 
     public string GetInstalledPath(ManagedModel model)
+    {
+        var installedPath = PathOf(model);
+        EnsureNoSymbolicLinks(_modelsRoot, installedPath);
+        return installedPath;
+    }
+
+    private string PathOf(ManagedModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         var kindRoot = model.Kind switch
@@ -45,9 +55,7 @@ public sealed class PortableModelManager
             ManagedModelKind.LocalLlm => Contained(_modelsRoot, "LLM"),
             _ => throw new ArgumentOutOfRangeException(nameof(model))
         };
-        var installedPath = Contained(kindRoot, model.StorageName);
-        EnsureNoSymbolicLinks(_modelsRoot, installedPath);
-        return installedPath;
+        return Contained(kindRoot, model.StorageName);
     }
 
     public bool IsInstalled(ManagedModel model)
@@ -55,6 +63,8 @@ public sealed class PortableModelManager
         try
         {
             var path = GetInstalledPath(model);
+            // Its files look right, and it still would not load.
+            if (LocalModelHealth.IsBroken(path)) return false;
             return model.Layout switch
             {
                 ManagedModelLayout.SingleFile => ValidateSingleFile(model, path),
@@ -83,6 +93,7 @@ public sealed class PortableModelManager
             var finalPath = GetInstalledPath(model);
             var parent = Path.GetDirectoryName(finalPath)!;
             EnsurePrivateDirectory(parent);
+            if (CheckFreeSpace(model, parent) is { } full) return new(null, full);
             var partialPath = Contained(parent, $".{Path.GetFileName(finalPath)}.{Guid.NewGuid():N}.partial");
             var tracker = new DownloadProgressTracker(model, progress);
 
@@ -116,6 +127,7 @@ public sealed class PortableModelManager
                     PromoteDirectoryWithRollback(partialPath, finalPath);
                 }
 
+                LocalModelHealth.ClearBroken(finalPath);
                 if (!IsInstalled(model))
                 {
                     DeletePath(finalPath);
@@ -160,7 +172,9 @@ public sealed class PortableModelManager
         try
         {
             ValidateDescriptor(model);
-            DeletePath(GetInstalledPath(model));
+            var path = GetInstalledPath(model);
+            DeletePath(path);
+            LocalModelHealth.ClearBroken(path);
             return ModelManagementResult<bool>.Success(true);
         }
         catch (ArgumentException ex)

@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>음성 인식 오류</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>잘못된 키</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>확인 중…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>연결할 수 없음</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>테스트 안 됨</value></data>
 </root>

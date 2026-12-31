@@ -7,10 +7,12 @@ public enum ModelManagementError
     Network,
     Cancelled,
     Validation,
-    Storage
+    Storage,
+    DiskSpace
 }
 
-public sealed record ModelManagementFailure(ModelManagementError Code, string Message);
+/// <param name="Arguments">What the message names, for a translated one: model, needed, available.</param>
+public sealed record ModelManagementFailure(ModelManagementError Code, string Message, IReadOnlyList<string>? Arguments = null);
 
 public sealed record ModelManagementResult<T>(T? Value, ModelManagementFailure? Failure)
 {

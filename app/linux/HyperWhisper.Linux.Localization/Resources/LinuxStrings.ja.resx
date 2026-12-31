@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>文字起こしエラー</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>キーが無効</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>確認中...</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>接続できません</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>未テスト</value></data>
 </root>

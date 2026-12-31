@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Грешка Транскрипције</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Неважећи кључ</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Проверавање…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Недоступно</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Није тестирано</value></data>
 </root>

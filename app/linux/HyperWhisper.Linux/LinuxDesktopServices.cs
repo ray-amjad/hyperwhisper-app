@@ -16,7 +16,7 @@ using HyperWhisper.TranscriptionRouting;
 
 namespace HyperWhisper.Linux;
 
-internal sealed class LinuxDesktopServices : IDisposable
+internal sealed partial class LinuxDesktopServices : IDisposable
 {
     private bool _disposed;
     private readonly bool _ownsTelemetry;

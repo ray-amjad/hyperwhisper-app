@@ -6,6 +6,9 @@ namespace HyperWhisper.ModelReadiness;
 
 public sealed class ModelReadinessService
 {
+    /// <summary>The credential account of every row that runs on the HyperWhisper Cloud account.</summary>
+    public const string AccountCredential = "LicenseKey";
+
     private readonly IProviderCredentialSource _credentials;
     private readonly IProviderHealthProbe _probe;
     private readonly ILocalModelReadinessSource _local;
@@ -14,6 +17,8 @@ public sealed class ModelReadinessService
     // key, so a replaced key is never still called rejected, whichever path stored it, and a slow
     // check of the old key cannot clear or overwrite the verdict on the new one.
     private readonly ConcurrentDictionary<(string Account, string Digest), byte> _rejectedKeys = new();
+    // How often each account's key was replaced. An answer about an earlier key is not published.
+    private readonly Dictionary<string, int> _replacements = new(StringComparer.Ordinal);
     private readonly byte[] _digestSecret = RandomNumberGenerator.GetBytes(32);
 
     public ModelReadinessService(
@@ -41,8 +46,12 @@ public sealed class ModelReadinessService
         if (capability.Deployment == ModelDeployment.Local)
         {
             var installed = await _local.IsInstalledAsync(capability, cancellationToken).ConfigureAwait(false);
-            return Publish(capability.Key, installed ? ReadinessState.Installed : ReadinessState.Downloadable);
+            return this.Publish(capability.Key, installed ? ReadinessState.Installed : ReadinessState.Downloadable);
         }
+
+        var replacements = Replacements(capability.CredentialAccount);
+        ModelReadiness Publish(string key, ReadinessState state, string? detail = null) =>
+            this.Publish(key, state, detail, () => Replacements(capability.CredentialAccount) == replacements);
 
         if (capability.RequiresCredential && string.IsNullOrWhiteSpace(capability.CredentialAccount))
             return Publish(capability.Key, ReadinessState.Unsupported, "No credential mapping is available.");
@@ -61,21 +70,52 @@ public sealed class ModelReadinessService
             credential = new ProviderCredential(string.Empty);
         }
 
+        // These rows run on the HyperWhisper Cloud account. The account page checks that key; no
+        // provider is asked about it, as on macOS, where they are never checked either.
+        if (string.Equals(capability.CredentialAccount, AccountCredential, StringComparison.Ordinal))
+            return Publish(capability.Key, ReadinessState.Healthy);
+
         // Meta documents no content-free key validation endpoint. A saved key
         // is configured, but only the first user-requested transcription can
         // validate it. Never upload hidden audio or call the inference route
         // from a readiness screen.
-        if (capability.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase))
+        if (!CanProbe(capability))
             return Publish(capability.Key, ReadinessState.Healthy,
                 "Key saved; validated on first transcription.");
 
         Publish(capability.Key, ReadinessState.Checking);
+        var (state, detail) = await ProbeAsync(capability, credential, cancellationToken).ConfigureAwait(false);
+        return Publish(capability.Key, state, detail);
+    }
+
+    /// <summary>False for a provider that can only judge a key by transcribing with it.</summary>
+    public static bool CanProbe(ModelCapability capability)
+        => !capability.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Asks the provider about a key the user typed and has not saved. Nothing is stored and no row
+    /// changes; <see cref="ReadinessState.Unknown"/> when the provider has no such check.
+    /// </summary>
+    public async ValueTask<ReadinessState> TestKeyAsync(
+        ModelCapability capability, ProviderCredential credential, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(capability);
+        ArgumentNullException.ThrowIfNull(credential);
+        if (!credential.IsPresent) return ReadinessState.MissingCredential;
+        if (!CanProbe(capability)) return ReadinessState.Unknown;
+        return (await ProbeAsync(capability, credential, cancellationToken, keyIsSaved: false).ConfigureAwait(false)).State;
+    }
+
+    private async ValueTask<(ReadinessState State, string? Detail)> ProbeAsync(
+        ModelCapability capability, ProviderCredential credential, CancellationToken cancellationToken,
+        bool keyIsSaved = true)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
         try
         {
             var response = await _probe.CheckAsync(new ProviderHealthRequest(
-                capability.ProviderId, capability.ModelId, capability.Surface, credential, capability.Endpoint),
+                capability.ProviderId, capability.ModelId, capability.Surface, credential, capability.Endpoint, keyIsSaved),
                 timeout.Token).ConfigureAwait(false);
             var detail = ReadinessText.BoundAndRedact(response.Detail, credential);
             var state = response.Outcome switch
@@ -89,15 +129,15 @@ public sealed class ModelReadinessService
                 _ => ReadinessState.Unknown,
             };
             RememberVerdict(capability, credential, state);
-            return Publish(capability.Key, state, detail);
+            return (state, detail);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Publish(capability.Key, ReadinessState.Unreachable, "Provider health check timed out.");
+            return (ReadinessState.Unreachable, "Provider health check timed out.");
         }
         catch (HttpRequestException)
         {
-            return Publish(capability.Key, ReadinessState.Unreachable, "Provider could not be reached.");
+            return (ReadinessState.Unreachable, "Provider could not be reached.");
         }
     }
 
@@ -137,12 +177,20 @@ public sealed class ModelReadinessService
     public void NotifyCredentialChanged(string account)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(account);
+        lock (_replacements) _replacements[account] = _replacements.GetValueOrDefault(account) + 1;
         CredentialInvalidated?.Invoke(this, account);
     }
 
-    private ModelReadiness Publish(string key, ReadinessState state, string? detail = null)
+    private int Replacements(string? account)
+    {
+        if (account is null) return 0;
+        lock (_replacements) return _replacements.GetValueOrDefault(account);
+    }
+
+    private ModelReadiness Publish(string key, ReadinessState state, string? detail = null, Func<bool>? isCurrent = null)
     {
         var readiness = new ModelReadiness(key, state, detail);
+        if (isCurrent?.Invoke() == false) return readiness;
         ReadinessChanged?.Invoke(this, new ModelReadinessChangedEventArgs(readiness));
         return readiness;
     }

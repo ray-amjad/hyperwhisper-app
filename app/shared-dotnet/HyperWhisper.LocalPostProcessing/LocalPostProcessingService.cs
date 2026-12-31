@@ -68,5 +68,11 @@ public sealed class LocalPostProcessingService(ILocalLlmEngine engine) : IAsyncD
         return LocalPostProcessingResult.Applied(evaluation.Text, generation.Runtime!);
     }
 
+    public ValueTask<bool> PrewarmAsync(string modelPath, LocalLlmBackend backend, bool allowCpuFallback,
+        CancellationToken cancellationToken = default) =>
+        _engine.PrewarmAsync(modelPath, backend, allowCpuFallback, cancellationToken);
+
+    public ValueTask<bool> UnloadIfIdleAsync() => _engine.UnloadIfIdleAsync();
+
     public ValueTask DisposeAsync() => _engine.DisposeAsync();
 }

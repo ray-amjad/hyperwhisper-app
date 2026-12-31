@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Chyba prepisu</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Neplatný kľúč</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrolujem…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Nedostupné</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Netestované</value></data>
 </root>

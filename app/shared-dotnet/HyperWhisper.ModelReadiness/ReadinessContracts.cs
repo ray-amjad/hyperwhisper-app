@@ -106,7 +106,9 @@ public sealed record ProviderHealthRequest(
     string ModelId,
     ModelSurface Surface,
     ProviderCredential Credential,
-    Uri? Endpoint = null);
+    Uri? Endpoint = null,
+    // False while the user tests a key they typed: the answer says nothing about the saved one.
+    bool KeyIsSaved = true);
 
 public enum ProviderHealthOutcome { Healthy, Unauthorized, RateLimited, Unreachable, Malformed, Unsupported }
 

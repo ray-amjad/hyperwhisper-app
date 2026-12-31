@@ -15,6 +15,7 @@ static class ModelRatingsTests
     {
         "gemini-3.5-transcribe-live", // Linux live row; no measurement
         "open-mistral-nemo",          // BYOK text row; no measurement
+        "voxtral-small-transcribe-3", // no measurement yet; macOS lists it in cloudNotYetRated
     };
 
     // Rows only the Linux head draws, so only the shared table carries them.

@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Erro de Transcrição</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Chave inválida</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Verificando…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Inacessível</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Não testada</value></data>
 </root>

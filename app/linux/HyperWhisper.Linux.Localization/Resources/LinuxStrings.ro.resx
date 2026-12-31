@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Eroare de transcriere</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Cheie nevalidă</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Se verifică…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Inaccesibil</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Netestată</value></data>
 </root>

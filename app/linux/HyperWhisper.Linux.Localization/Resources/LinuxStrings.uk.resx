@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Помилка транскрипції</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Недійсний ключ</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Перевірка…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Недоступний</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Не перевірено</value></data>
 </root>

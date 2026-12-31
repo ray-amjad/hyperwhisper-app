@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Σφάλμα Μεταγραφής</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Μη έγκυρο κλειδί</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Έλεγχος…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Μη προσβάσιμο</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Δεν έχει δοκιμαστεί</value></data>
 </root>

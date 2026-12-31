@@ -146,4 +146,7 @@ public interface ILocalWhisperService : IAsyncDisposable
     string? Runtime { get; }
     Task<LocalWhisperResult> LoadAsync(LocalWhisperLoadOptions options, CancellationToken cancellationToken = default);
     Task<LocalWhisperResult> TranscribeAsync(LocalWhisperRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Gives the model's memory back. The next <see cref="LoadAsync"/> reads it again.</summary>
+    Task UnloadAsync() => Task.CompletedTask;
 }

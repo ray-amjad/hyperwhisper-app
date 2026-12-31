@@ -5,6 +5,41 @@ using HyperWhisper.ModelManagement;
 using HyperWhisper.Platform.Abstractions;
 
 var failures = 0;
+await CheckAsync("a load that ended the app is remembered, one that was only interrupted is not", () =>
+{
+    var model = Path.Combine(Path.GetTempPath(), $"hw-load-{Guid.NewGuid():N}.bin");
+    var note = model + ".loading";
+    File.WriteAllBytes(model, [1]);
+    try
+    {
+        Assert(!LocalModelLoadGuard.NeverCameBack(model), "a model that was never loaded is blamed");
+        using (LocalModelLoadGuard.Enter(model))
+        {
+            Assert(File.Exists(note), "a running load leaves no note");
+            Assert(!LocalModelLoadGuard.NeverCameBack(model), "a load that still runs is taken for a crash");
+            LocalModelLoadGuard.Enter(model).Dispose();
+            Assert(File.Exists(note), "the first of two loads to finish took the note of the other");
+        }
+        Assert(!File.Exists(note), "a finished load left its note");
+
+        _ = LocalModelLoadGuard.Enter(model);
+        var crashed = File.ReadAllText(note);
+        LocalModelLoadGuard.ForgetOpenLoads();
+        Assert(!File.Exists(note), "quitting during a load blames the model");
+        File.WriteAllText(note, crashed);
+        Assert(LocalModelLoadGuard.NeverCameBack(model), "the file that ended the app is not remembered");
+        if (OperatingSystem.IsLinux())
+        {
+            File.WriteAllText(note, crashed[..crashed.LastIndexOf(' ')] + " another-start-of-the-computer");
+            Assert(!LocalModelLoadGuard.NeverCameBack(model), "a computer that lost power blames the model");
+        }
+        File.WriteAllText(note, crashed);
+        File.WriteAllBytes(model, [1, 2]);
+        Assert(!LocalModelLoadGuard.NeverCameBack(model), "a new download is blamed for the old file");
+    }
+    finally { File.Delete(model); File.Delete(note); }
+    return Task.CompletedTask;
+});
 await CheckAsync("catalog matches authoritative Windows registries", () =>
 {
     Assert(PortableModelCatalog.Whisper.Count == 11, "Whisper catalog count changed");
@@ -345,7 +380,89 @@ await CheckAsync("failed directory promotion restores previous install", async (
     Assert(!Directory.EnumerateDirectories(Path.GetDirectoryName(final)!, "*.replaced").Any(), "backup directory leaked");
 });
 
-Console.WriteLine($"{17 - failures}/17 tests passed");
+await CheckAsync("a download that cannot fit is refused before it starts", async () =>
+{
+    byte[] payload = [.. "GGUF"u8.ToArray(), .. new byte[96]];
+    var model = TestModel("roomy.gguf", payload);
+    foreach (var (free, fits) in new[] { (110L, true), (109L, false) })
+    {
+        using var scope = new Scope(new StaticHandler(payload), freeBytes: _ => free);
+        var result = await scope.Manager.DownloadAsync(model);
+        Assert(result.IsSuccess == fits, $"{free} free bytes for 100: success is {result.IsSuccess}");
+        Assert(fits || result.Failure is { Code: ModelManagementError.DiskSpace, Arguments.Count: 3 },
+            $"a full disk reads as {result.Failure?.Code}");
+        Assert(fits || !scope.Manager.IsInstalled(model), "a refused model is installed");
+    }
+    using var unknown = new Scope(new StaticHandler(payload), freeBytes: _ => throw new IOException("no answer"));
+    Assert((await unknown.Manager.DownloadAsync(model)).IsSuccess, "a disk that gives no answer stopped the download");
+});
+
+await CheckAsync("a crash leaves nothing behind: old partial files go, a model moved aside comes back", () =>
+{
+    using var scope = new Scope(new StaticHandler([1]));
+    var models = scope.Paths.ModelsDirectory;
+    var whisper = PortableModelCatalog.Whisper.Single(model => model.Id == "base");
+    var parakeet = PortableModelCatalog.Parakeet.Single(model => model.Id == "parakeet-v3");
+    var id = Guid.NewGuid().ToString("N");
+    var started = DateTime.UtcNow;
+    string Entry(string folder, string name, bool directory, TimeSpan age)
+    {
+        var path = Path.Combine(models, folder, name);
+        Directory.CreateDirectory(directory ? path : Path.GetDirectoryName(path)!);
+        if (directory) File.WriteAllText(Path.Combine(path, "part"), "x"); else File.WriteAllText(path, "x");
+        if (directory) Directory.SetLastWriteTimeUtc(path, started - age); else File.SetLastWriteTimeUtc(path, started - age);
+        return path;
+    }
+    var old = TimeSpan.FromHours(1);
+    var gone = new[]
+    {
+        Entry("", $".{whisper.StorageName}.{id}.partial", false, old),
+        Entry("Parakeet", $".{parakeet.StorageName}.{id}.partial", true, old),
+        Entry("LLM", $".{PortableModelCatalog.LocalLlm[0].StorageName}.{id}.partial", false, old),
+    };
+    var kept = new[]
+    {
+        Entry("", $".{whisper.StorageName}.{Guid.NewGuid():N}.partial", false, -TimeSpan.FromSeconds(1)), // a running download
+        Entry("", $".{whisper.StorageName}.mine.partial", false, old),
+        Entry("", $".notes.{id}.partial", false, old),
+        Entry("", whisper.StorageName, false, old),
+    };
+    var aside = Entry("Parakeet", $".{parakeet.StorageName}.{id}.replaced", true, old);
+    Assert(scope.Manager.RemoveLeftovers(started) == 4, "not exactly the four leftovers were handled");
+    foreach (var path in gone) Assert(!Path.Exists(path), $"{Path.GetFileName(path)} is still there");
+    foreach (var path in kept) Assert(Path.Exists(path), $"{Path.GetFileName(path)} was removed");
+    Assert(!Path.Exists(aside) && File.Exists(Path.Combine(models, "Parakeet", parakeet.StorageName, "part")),
+        "the model that was moved aside did not come back");
+    // With the model in place, the one moved aside is only waste.
+    Entry("Parakeet", $".{parakeet.StorageName}.{id}.replaced", true, old);
+    Assert(scope.Manager.RemoveLeftovers(started) == 1 && !Path.Exists(aside), "a replaced model stayed on disk");
+    return Task.CompletedTask;
+});
+
+await CheckAsync("a model that would not load is not installed until it is downloaded again or removed", async () =>
+{
+    byte[] payload = [.. "GGUF"u8.ToArray(), 1, 2, 3, 4];
+    var requests = 0;
+    using var scope = new Scope(new CountingHandler(payload, () => requests++));
+    var model = TestModel("damaged.gguf", payload);
+    var path = (await scope.Manager.DownloadAsync(model)).Value!;
+    var told = new List<string>();
+    LocalModelHealth.Changed += told.Add;
+    try
+    {
+        LocalModelHealth.MarkBroken(path);
+        LocalModelHealth.MarkBroken(path);
+        Assert(!scope.Manager.IsInstalled(model), "a model that would not load counts as installed");
+        Assert((await scope.Manager.DownloadAsync(model)).IsSuccess && requests == 2, "the damaged file was not downloaded again");
+        Assert(scope.Manager.IsInstalled(model) && !LocalModelHealth.IsBroken(path), "the new file is still called damaged");
+        LocalModelHealth.MarkBroken(path);
+        Assert(scope.Manager.Delete(model).IsSuccess && !LocalModelHealth.IsBroken(path), "a removed model is still called damaged");
+        Assert(told.SequenceEqual([path, path, path, path]), $"told {told.Count} times");
+    }
+    finally { LocalModelHealth.Changed -= told.Add; }
+});
+
+Console.WriteLine($"{20 - failures}/20 tests passed");
 return failures == 0 ? 0 : 1;
 
 async Task CheckAsync(string name, Func<Task> run)
@@ -384,12 +501,12 @@ static void Assert(bool condition, string message)
 
 sealed class Scope : IDisposable
 {
-    public Scope(HttpMessageHandler handler, Action<string, string>? beforeDirectoryPromotion = null)
+    public Scope(HttpMessageHandler handler, Action<string, string>? beforeDirectoryPromotion = null, Func<string, long>? freeBytes = null)
     {
         Root = Path.Combine(Path.GetTempPath(), $"hw-model-tests-{Guid.NewGuid():N}");
         Paths = new TestPaths(Root);
         Client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
-        Manager = new PortableModelManager(Paths, Client, beforeDirectoryPromotion);
+        Manager = new PortableModelManager(Paths, Client, beforeDirectoryPromotion, freeBytes);
     }
     public string Root { get; }
     public TestPaths Paths { get; }
@@ -418,6 +535,15 @@ sealed class StaticHandler(byte[] payload, long? declaredLength = null) : HttpMe
         var content = new ByteArrayContent(payload);
         content.Headers.ContentLength = declaredLength ?? payload.Length;
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+    }
+}
+
+sealed class CountingHandler(byte[] payload, Action asked) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        asked();
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) });
     }
 }
 

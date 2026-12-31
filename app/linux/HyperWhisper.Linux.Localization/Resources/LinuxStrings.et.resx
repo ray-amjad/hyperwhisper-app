@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkriptsiooni viga</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Vale võti</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Kontrollimine…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Pole kättesaadav</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Testimata</value></data>
 </root>

@@ -414,4 +414,8 @@
   <data name="linux.file.error.title" xml:space="preserve">
     <value>Transkirpsjonsfeil</value>
   </data>
+  <data name="linux.credentials.state.invalid" xml:space="preserve"><value>Ugyldig nøkkel</value></data>
+  <data name="linux.credentials.state.checking" xml:space="preserve"><value>Sjekker…</value></data>
+  <data name="linux.credentials.state.unreachable" xml:space="preserve"><value>Kan ikke nås</value></data>
+  <data name="linux.credentials.state.untested" xml:space="preserve"><value>Ikke testet</value></data>
 </root>

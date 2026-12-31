@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:HyperWhisper.Linux"
         TextOptions.TextRenderingMode="Antialias"
         x:Class="HyperWhisper.Linux.ProviderApiKeyWindow"
         FontFamily="{StaticResource HwUiFont}"
@@ -52,6 +53,7 @@
       <TextBlock FontSize="12" Margin="0,0,0,12" Foreground="{DynamicResource HwTextSecondaryBrush}"
                  Text="{ReflectionBinding [providerApiKey.apiKeyLabel], Source={StaticResource Localization}}"/>
       <TextBox x:Name="ProviderKeyInput" PasswordChar="●"/>
+      <local:ApiKeyTools x:Name="ProviderKeyTools" Margin="0,8,0,0" KeyInput="{Binding #ProviderKeyInput}"/>
       <!-- Windows names the Windows Credential Manager here; on Linux the store is the Secret
            Service, so this is the one line that cannot reuse providerApiKey.secureStorage. -->
       <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"
