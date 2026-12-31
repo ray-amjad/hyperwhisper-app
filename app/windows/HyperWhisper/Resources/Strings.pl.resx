@@ -2810,4 +2810,10 @@ Możesz pobrać go ponownie później.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Zamknij</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zapomniałeś klucza licencji?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Przejdź do portalu klienta</value>
+  </data>
 </root>

@@ -4,16 +4,28 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using HyperWhisper.Data.Entities;
+using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Views.Pages.Settings;
 using HyperWhisper.Views.Windows;
 
 namespace HyperWhisper.SmokeTests;
 
 internal static class ModesAndModelsChecks
 {
-    public static void RunAll(Action<string, Action> run)
+    public static void RunAll(Action<string, Action> run, Func<System.Windows.Application> ensureApplication)
     {
+        run("signed out: the account page links to the portal for a lost key", () =>
+        {
+            ensureApplication();
+            var button = new CloudAccountSettingsPage().RecoverKeyButton;
+            Assert(button.Content as string == Loc.S("settings.license.recovery.button"), $"the button says {button.Content}");
+            for (System.Windows.DependencyObject? at = button; at != null; at = System.Windows.LogicalTreeHelper.GetParent(at))
+                if (at is System.Windows.FrameworkElement { Name: "UnlicensedView" }) return;
+            Assert(false, "the button is not on the signed-out view");
+        });
+
         run("new mode: the editor opens on the installed local model, clean-up off", () =>
         {
             var mode = new Mode();

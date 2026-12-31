@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>닫기</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>라이선스 키를 잊으셨나요?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>고객 포털로 이동</value>
+  </data>
 </root>

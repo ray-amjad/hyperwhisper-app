@@ -2810,4 +2810,10 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ignorera</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Glömt din licensnyckel?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Gå till kundportal</value>
+  </data>
 </root>

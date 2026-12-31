@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>התעלם</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>שכחת את מפתח הרישיון שלך?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>עבור לפורטל לקוחות</value>
+  </data>
 </root>

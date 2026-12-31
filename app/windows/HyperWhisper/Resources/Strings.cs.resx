@@ -2810,4 +2810,10 @@ Později jej můžete znovu stáhnout.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Zavřít</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zapomnneli jste licencni klic?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Prejit na zakaznicky portal</value>
+  </data>
 </root>

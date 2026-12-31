@@ -2810,4 +2810,10 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Sulge</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Unustasid oma litsentsivõtme?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Mine kliendi portaali</value>
+  </data>
 </root>

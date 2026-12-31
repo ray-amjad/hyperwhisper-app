@@ -2830,4 +2830,10 @@ You can re-download it later.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Forgot your license key?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Go to customer portal</value>
+  </data>
 </root>

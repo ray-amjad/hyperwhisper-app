@@ -2810,4 +2810,10 @@ Du kan laste den ned igjen senere.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Avvis</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Glemt lisensnøkkelen din?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Gå til kundeportal</value>
+  </data>
 </root>

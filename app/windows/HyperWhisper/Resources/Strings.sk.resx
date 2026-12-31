@@ -2810,4 +2810,10 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Zavrieť</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Zabudli ste kľúč licencie?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Prejsť na zákaznícky portál</value>
+  </data>
 </root>

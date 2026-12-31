@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>تجاهل</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>هل نسيت مفتاح الترخيص الخاص بك؟</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>انتقل إلى بوابة العملاء</value>
+  </data>
 </root>

@@ -2809,4 +2809,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>忘記您的授權金鑰？</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>前往客戶入口</value>
+  </data>
 </root>

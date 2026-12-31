@@ -2810,4 +2810,10 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ignorer</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Vous avez oublié votre clé de licence ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Aller au portail client</value>
+  </data>
 </root>

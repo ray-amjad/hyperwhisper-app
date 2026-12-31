@@ -2810,4 +2810,10 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Opusti</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Pozabil si svoj ključ licence?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Pojdi na portal za stranke</value>
+  </data>
 </root>

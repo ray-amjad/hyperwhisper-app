@@ -2810,4 +2810,10 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Atmesti</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Pamiršote licencijos raktą?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Eiti prie kliento portalo</value>
+  </data>
 </root>

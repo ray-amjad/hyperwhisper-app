@@ -2810,4 +2810,10 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Sulje</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Unohditko lisenssisi?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Siirry asiakasportaaliin</value>
+  </data>
 </root>

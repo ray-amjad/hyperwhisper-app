@@ -2810,4 +2810,10 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Negeer</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Licentiesleutel vergeten?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Ga naar klantportaal</value>
+  </data>
 </root>

@@ -2810,4 +2810,10 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ketepikan</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Lupa kunci lesen anda?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Pergi ke portal pelanggan</value>
+  </data>
 </root>

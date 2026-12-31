@@ -2814,4 +2814,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>ライセンスキーをお忘れですか？</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>カスタマーポータルを開く</value>
+  </data>
 </root>

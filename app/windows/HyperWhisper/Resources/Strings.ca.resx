@@ -2810,4 +2810,10 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Descartar</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Heu oblidat la vostra clau de llicència?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Anar al portal del client</value>
+  </data>
 </root>

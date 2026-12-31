@@ -2810,4 +2810,10 @@ Később újra letöltheti.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Elvetés</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Elfelejtetted a licenckulcsot?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Ugrás az ügyfél portálra</value>
+  </data>
 </root>

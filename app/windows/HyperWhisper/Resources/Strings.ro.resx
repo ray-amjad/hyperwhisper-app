@@ -2810,4 +2810,10 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Ignoră</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Ați uitat cheia de licență?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Accesați portalul clienților</value>
+  </data>
 </root>

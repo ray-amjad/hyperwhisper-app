@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>खारिज करें</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>अपनी लाइसेंस कुंजी भूल गए?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>ग्राहक पोर्टल पर जाएं</value>
+  </data>
 </root>

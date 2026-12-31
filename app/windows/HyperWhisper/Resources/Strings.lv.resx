@@ -2810,4 +2810,10 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Aizvērt</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Aizmirsat licences atslēgu?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Doties uz klientu portāli</value>
+  </data>
 </root>

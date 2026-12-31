@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Παράβλεψη</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Ξεχάσατε το κλειδί άδειας σας;</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Πηγαίνετε στην πύλη πελάτη</value>
+  </data>
 </root>

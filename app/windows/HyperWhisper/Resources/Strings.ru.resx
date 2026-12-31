@@ -2810,4 +2810,10 @@
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Закрыть</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Забыли лицензионный ключ?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Перейти на портал клиента</value>
+  </data>
 </root>

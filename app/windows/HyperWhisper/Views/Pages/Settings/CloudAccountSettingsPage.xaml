@@ -302,6 +302,23 @@
                                 Click="CreditsAddCredits_Click"/>
                     </StackPanel>
                 </Border>
+
+                <!-- Lost key: the portal signs in by email and shows it -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Loc settings.license.recovery.prompt}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <Button x:Name="RecoverKeyButton" Grid.Column="1"
+                                Content="{loc:Loc settings.license.recovery.button}"
+                                VerticalAlignment="Center" Margin="12,0,0,0"
+                                Click="ManageBilling_Click"/>
+                    </Grid>
+                </Border>
             </StackPanel>
 
         </StackPanel>

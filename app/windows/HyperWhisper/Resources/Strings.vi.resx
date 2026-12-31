@@ -2809,4 +2809,10 @@ Bạn có thể tải lại sau.</value>
   <data name="settings.backup.localDownload.dismiss" xml:space="preserve">
     <value>Bỏ qua</value>
   </data>
+  <data name="settings.license.recovery.prompt" xml:space="preserve">
+    <value>Quên khóa giấy phép của bạn?</value>
+  </data>
+  <data name="settings.license.recovery.button" xml:space="preserve">
+    <value>Đi đến cổng thông tin khách hàng</value>
+  </data>
 </root>
