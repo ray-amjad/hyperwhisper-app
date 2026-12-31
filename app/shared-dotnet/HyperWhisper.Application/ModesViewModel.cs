@@ -32,7 +32,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             // Deliberately does NOT touch Selected: Windows' create dialog leaves the active
             // mode alone. IsCreating is what makes Save insert instead of overwrite.
             IsCreating = true;
-            // The seed values are Windows' own create-mode defaults (ModeEditorWindow.xaml.cs:
+            // With an account, or with no model here, the seed values are Windows' own create-mode defaults (ModeEditorWindow.xaml.cs:
             // 41-58): a new mode opens on HyperWhisper Cloud with auto language and cloud
             // post-processing already on, NOT on a local Whisper model with post-processing off.
             // Linux used to seed the latter, so the create dialog opened on a different segment
@@ -56,6 +56,14 @@ public sealed partial class ModesViewModel : ViewModelBase
             EnglishSpelling = PortableModeDefaults.EnglishSpellingForCurrentRegion();
             Preset = "hyper"; UserPromptEnabled = false;
             ClearCustomEndpointEditor();
+            // Without a working account key HyperWhisper Cloud would refuse the new mode, so it runs
+            // on this computer as soon as a model is here (macOS ModeEditorDefaults.initialProvider).
+            if (Environment is { HasCloudAccount: false } environment
+                && environment.InstalledVoiceModels() is [var installed, ..])
+            {
+                PostProcessingMode = "off";
+                ProviderType = "local"; LocalEngine = EngineOf(installed); TranscriptionModel = installed.Id;
+            }
             NotifyEditorReveals();
             return Task.CompletedTask;
         });

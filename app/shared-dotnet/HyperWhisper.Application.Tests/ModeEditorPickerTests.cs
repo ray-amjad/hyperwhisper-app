@@ -17,6 +17,7 @@ static class ModeEditorPickerTests
         MissingModelsAreNamed(repository);
         LocalCleanUpListsInstalledModels(repository, root);
         await ShellKnowsTheInstalledModelsAsync(root, pathsFor);
+        NewModeRunsWhereItCan(repository);
         Console.WriteLine("Mode editor picker tests passed.");
     }
 
@@ -201,6 +202,26 @@ static class ModeEditorPickerTests
         Check(modes.CreateEditor(modes.Selected).ShowLocalModelMissing, "the dialog does not know the installed models");
         modes.IsHwCloudSource = true;
         Check(!modes.ShowLocalModelMissing, "a cloud mode warns about a download");
+    }
+
+    private static void NewModeRunsWhereItCan(ModeRepository repository)
+    {
+        void Expect(string when, HashSet<string> installed, bool account, string provider, string model, string language, string cleanUp)
+        {
+            var modes = new ModesViewModel(repository) { Environment = Computer(installed, account) };
+            // Over the editor's previous mode, whose values must not leak into the new one.
+            modes.Selected = new Mode { Name = "Before", ProviderType = "local", LocalEngine = "whisper", Model = "tiny.en", ModelType = "tiny.en", Language = "en" };
+            modes.NewCommand.Execute(null);
+            Check(modes.ProviderType == provider && (provider == "cloud" ? modes.IsHwCloudSource : modes.TranscriptionModel == model)
+                && modes.Language == language && modes.PostProcessingMode == cleanUp,
+                $"{when}: a new mode starts on {modes.ProviderType} {modes.TranscriptionModel} {modes.Language}, clean-up {modes.PostProcessingMode}");
+        }
+        Expect("account, model", ["base"], true, "cloud", "", "auto", "cloud");
+        Expect("no account, no model", [], false, "cloud", "", "auto", "cloud");
+        Expect("no account, only a clean-up model", [PortableModelCatalog.LocalLlm[0].Id], false, "cloud", "", "auto", "cloud");
+        Expect("no account, Whisper", ["small", "large-v3"], false, "local", "small", "auto", "off");
+        Expect("no account, English model", ["base.en"], false, "local", "base.en", "en", "off");
+        Expect("no account, Parakeet too", ["base", "parakeet-v3"], false, "local", "parakeet-v3", "auto", "off");
     }
 
     private static void LocalCleanUpListsInstalledModels(ModeRepository repository, string root)
