@@ -136,11 +136,36 @@ static class OverlayPointerTests
 
     private static async Task CheckEveryWorkspace(List<string> failures)
     {
-        var window = await ShowOverlay("GNOME");
-        var handle = window.TryGetPlatformHandle()!.Handle;
-        if (ReadProperty(handle, "_NET_WM_DESKTOP") is not [var desktop] || (desktop & 0xFFFFFFFF) != 0xFFFFFFFF)
-            failures.Add("the bar does not ask to be on every workspace");
-        window.Close();
+        // The root window hears the message a window manager acts on once the bar is on the screen.
+        var listener = XOpenDisplay(IntPtr.Zero);
+        try
+        {
+            _ = XSelectInput(listener, XDefaultRootWindow(listener), 1 << 19);
+            _ = XSync(listener, false);
+            var window = await ShowOverlay("GNOME");
+            var handle = window.TryGetPlatformHandle()!.Handle;
+            if (ReadProperty(handle, "_NET_WM_DESKTOP") is not [var desktop] || (desktop & 0xFFFFFFFF) != 0xFFFFFFFF)
+                failures.Add("the bar does not ask to be on every workspace when it opens");
+            var asked = false;
+            var message = new nint[24];
+            while (XPending(listener) > 0)
+            {
+                _ = XNextEvent(listener, message);
+                asked |= (int)message[0] == 33 && message[4] == handle && (message[7] & 0xFFFFFFFF) == 0xFFFFFFFF
+                    && message[5] == XInternAtom(listener, "_NET_WM_DESKTOP", false);
+            }
+            if (!asked) failures.Add("the open bar does not ask the window manager to be on every workspace");
+
+            // A window manager takes the property away when the bar hides.
+            window.HideBestEffort();
+            _ = XDeleteProperty(listener, handle, XInternAtom(listener, "_NET_WM_DESKTOP", false));
+            _ = XSync(listener, false);
+            window.ShowBestEffort();
+            if (ReadProperty(handle, "_NET_WM_DESKTOP") is not [_])
+                failures.Add("the bar does not ask to be on every workspace the second time");
+            window.Close();
+        }
+        finally { _ = XCloseDisplay(listener); }
     }
 
     private static void SetActiveWindow(nint window)
@@ -214,6 +239,11 @@ static class OverlayPointerTests
     }
 
     [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr name);
+    [DllImport("libX11.so.6")] private static extern int XSelectInput(IntPtr display, nint window, nint mask);
+    [DllImport("libX11.so.6")] private static extern int XSync(IntPtr display, bool discard);
+    [DllImport("libX11.so.6")] private static extern int XPending(IntPtr display);
+    [DllImport("libX11.so.6")] private static extern int XNextEvent(IntPtr display, [Out] nint[] message);
+    [DllImport("libX11.so.6")] private static extern int XDeleteProperty(IntPtr display, nint window, nint property);
     [DllImport("libX11.so.6")] private static extern int XFree(IntPtr data);
     [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]
     private static extern nint XInternAtom(IntPtr display, string name, bool onlyIfExists);

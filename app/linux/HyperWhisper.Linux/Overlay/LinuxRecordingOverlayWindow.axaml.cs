@@ -76,7 +76,10 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
     {
         try
         {
-            if (!IsVisible) Show();
+            if (IsVisible) return;
+            // The window manager takes the hints away when the window hides.
+            LinuxOverlayWindowPolicy.TryApply(this);
+            Show();
         }
         catch { /* Overlay feedback must not block transcription. */ }
     }

@@ -7,6 +7,7 @@ internal static class LinuxOverlayWindowPolicy
 {
     private const long InputHint = 1L;
     private const int PropertyReplace = 0;
+    private const long AllDesktops = 0xFFFFFFFFL;
 
     // In order of preference (EWMH): every window manager takes the first type it knows, NOTIFICATION. Hyprland
     // looks at the whole list, and NOTIFICATION alone does not stop it from focusing a managed window when it
@@ -30,7 +31,8 @@ internal static class LinuxOverlayWindowPolicy
             SetAtomProperty(display, handle.Handle, "_NET_WM_STATE",
                 ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY"]);
             // On every workspace, so it stays in view when the user goes to another one while recording.
-            SetProperty(display, handle.Handle, "_NET_WM_DESKTOP", "CARDINAL", [new IntPtr(0xFFFFFFFFL)]);
+            SetProperty(display, handle.Handle, "_NET_WM_DESKTOP", "CARDINAL", [new IntPtr(AllDesktops)]);
+            RequestAllDesktops(display, handle.Handle);
             var hints = new XWindowManagerHints { Flags = InputHint, Input = 0 };
             _ = XSetWMHints(display, handle.Handle, ref hints);
             if (clickThrough)
@@ -85,6 +87,41 @@ internal static class LinuxOverlayWindowPolicy
         }
         finally { Marshal.FreeHGlobal(native); }
     }
+
+    // A window manager reads the property when the window maps. After that it only listens to this message (EWMH).
+    private static void RequestAllDesktops(IntPtr display, IntPtr window)
+    {
+        var message = new XClientMessage
+        {
+            Type = ClientMessage, Window = window, Format = 32,
+            MessageType = XInternAtom(display, "_NET_WM_DESKTOP", false),
+            Desktop = new IntPtr(AllDesktops), Source = new IntPtr(1),
+        };
+        _ = XSendEvent(display, XDefaultRootWindow(display), false, SubstructureNotify | SubstructureRedirect, ref message);
+    }
+
+    private const int ClientMessage = 33;
+    private const long SubstructureNotify = 1L << 19;
+    private const long SubstructureRedirect = 1L << 20;
+
+    // The size is the one of XEvent, which Xlib copies whole.
+    [StructLayout(LayoutKind.Sequential, Size = 192)]
+    private struct XClientMessage
+    {
+        public int Type;
+        public IntPtr Serial;
+        public int SendEvent;
+        public IntPtr Display;
+        public IntPtr Window;
+        public IntPtr MessageType;
+        public int Format;
+        public IntPtr Desktop;
+        public IntPtr Source;
+    }
+
+    [DllImport("libX11.so.6")] private static extern IntPtr XDefaultRootWindow(IntPtr display);
+    [DllImport("libX11.so.6")] private static extern int XSendEvent(IntPtr display, IntPtr window, bool propagate,
+        long eventMask, ref XClientMessage message);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct XWindowManagerHints
