@@ -553,11 +553,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             {
                 case DictationAction.StartBatch:
                     _startQueued = true;
-                    Dispatch(async token =>
-                    {
-                        try { await StartCoreAsync(InteractionRecordingKind.Batch, token); }
-                        finally { _startQueued = false; }
-                    });
+                    Dispatch(StartQueuedAsync);
                     break;
                 case DictationAction.StopRecording:
                     Dispatch(StopCoreAsync);
@@ -662,7 +658,15 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     public Task StartRecordingAsync(CancellationToken cancellationToken = default) =>
-        RunGuardedAsync(token => StartCoreAsync(InteractionRecordingKind.Batch, token), cancellationToken);
+        RunGuardedAsync(StartQueuedAsync, cancellationToken);
+
+    // From a key, the tray or the first setup: a key pressed before the microphone is open means this start.
+    private async ValueTask StartQueuedAsync(CancellationToken cancellationToken)
+    {
+        _startQueued = true;
+        try { await StartCoreAsync(InteractionRecordingKind.Batch, cancellationToken); }
+        finally { _startQueued = false; }
+    }
 
     public Task StopRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StopCoreAsync(token), cancellationToken);
