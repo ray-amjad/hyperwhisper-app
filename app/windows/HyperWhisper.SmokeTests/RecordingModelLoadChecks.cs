@@ -524,6 +524,13 @@ internal static class RecordingModelLoadChecks
         public int Starts => Volatile.Read(ref _starts);
         public TimeSpan Duration => _inner.Duration;
         public long CapturedAudioBytes => _inner.CapturedAudioBytes;
+        public bool IsCaptureLost => _inner.IsCaptureLost;
+
+        public event Action? CaptureLost
+        {
+            add => _inner.CaptureLost += value;
+            remove => _inner.CaptureLost -= value;
+        }
 
         public void StartRecording(int deviceNumber)
         {
