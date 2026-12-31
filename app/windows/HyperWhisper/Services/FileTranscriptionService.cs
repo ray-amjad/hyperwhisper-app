@@ -20,6 +20,7 @@ namespace HyperWhisper.Services;
 /// SUPPORTED FORMATS (<see cref="SupportedAudioFiles"/>):
 /// - WAV, AIFF - read by NAudio itself
 /// - MP3, M4A, FLAC - decoded by Media Foundation
+/// - OGG (Vorbis or Opus) - decoded by <see cref="OggWaveStream"/>
 /// - MP4, MOV, M4V - the audio track, decoded by Media Foundation
 ///
 /// NAudio PIPELINE:
@@ -38,7 +39,7 @@ public static class FileTranscriptionService
     private const int WhisperSampleRate = 16000;
 
     /// <summary>
-    /// Supported file extensions, all read by NAudio or Media Foundation on Windows.
+    /// Supported file extensions, all read by <see cref="AudioFileDecoder"/>.
     /// </summary>
     public static readonly string[] SupportedExtensions = SupportedAudioFiles.Extensions;
 
@@ -171,7 +172,7 @@ public static class FileTranscriptionService
         if (!SupportedExtensions.Contains(extension))
         {
             LoggingService.Warn("FileTranscriptionService: Unsupported format");
-            return Result<string>.Failure($"Unsupported audio format: {extension}. Please use WAV, MP3, M4A, FLAC, AIFF, MP4, MOV, or M4V.");
+            return Result<string>.Failure($"Unsupported audio format: {extension}. Please use WAV, MP3, M4A, FLAC, AIFF, OGG, MP4, MOV, or M4V.");
         }
 
         // GUARD CLAUSE: An empty file holds no audio

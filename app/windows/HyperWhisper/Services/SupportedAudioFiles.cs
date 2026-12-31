@@ -16,9 +16,8 @@ public static class SupportedAudioFiles
     /// <summary>The video types, whose audio track is transcribed.</summary>
     private static readonly string[] VideoExtensions = { ".mp4", ".mov", ".m4v" };
 
-    // No .ogg: Media Foundation does not decode it in an unpackaged app.
     public static readonly string[] Extensions =
-        [.. UploadedAsIs, ".flac", ".aiff", ".aif", .. VideoExtensions];
+        [.. UploadedAsIs, ".flac", ".aiff", ".aif", ".ogg", .. VideoExtensions];
 
     /// <summary>Filter string for OpenFileDialog.</summary>
     public static string DialogFilter

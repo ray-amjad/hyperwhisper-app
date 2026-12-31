@@ -6,7 +6,8 @@ namespace HyperWhisper.Services;
 /// <summary>
 /// Opens an audio file for decoding the way NAudio's <see cref="AudioFileReader"/> does,
 /// except that a WAVE_FORMAT_EXTENSIBLE WAV whose SubFormat is PCM or IEEE float is read
-/// directly instead of through ACM, and an AIFF goes through <see cref="AiffWaveStream"/>.
+/// directly instead of through ACM, an AIFF goes through <see cref="AiffWaveStream"/>, and an
+/// Ogg file through <see cref="OggWaveStream"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -71,6 +72,12 @@ internal static class AudioFileDecoder
         {
             var aiff = new AiffWaveStream(path);
             return new DecodedAudioFile(aiff, aiff.ToSampleProvider());
+        }
+
+        if (string.Equals(Path.GetExtension(path), ".ogg", StringComparison.OrdinalIgnoreCase))
+        {
+            var ogg = new OggWaveStream(path);
+            return new DecodedAudioFile(ogg, ogg.ToSampleProvider());
         }
 
         var reader = new AudioFileReader(path);

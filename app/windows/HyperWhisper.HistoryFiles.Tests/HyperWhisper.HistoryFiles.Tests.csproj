@@ -15,6 +15,11 @@
   <ItemGroup>
     <!-- The app's EF Core version. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.19" />
+    <!-- The app's Ogg decoders, and the part of NAudio that needs no Windows. -->
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
     <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.Platform.Abstractions\HyperWhisper.Platform.Abstractions.csproj" />
   </ItemGroup>
 
@@ -26,8 +31,13 @@
     <Compile Include="..\HyperWhisper\Services\ExplorerFolder.cs" Link="App\ExplorerFolder.cs" />
     <Compile Include="..\HyperWhisper\Services\HistoryService.cs" Link="App\HistoryService.cs" />
     <Compile Include="..\HyperWhisper\Services\HistoryService.Rows.cs" Link="App\HistoryService.Rows.cs" />
+    <Compile Include="..\HyperWhisper\Services\OggWaveStream.cs" Link="App\OggWaveStream.cs" />
     <Compile Include="..\HyperWhisper\Services\PendingHistoryStore.cs" Link="App\PendingHistoryStore.cs" />
     <Compile Include="..\HyperWhisper\Services\Transcription\TranscribeAgainJob.cs" Link="App\TranscribeAgainJob.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\HyperWhisper.SmokeTests\Fixtures\import-tone-*.ogg" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

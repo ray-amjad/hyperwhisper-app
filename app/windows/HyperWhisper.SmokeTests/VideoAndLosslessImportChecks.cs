@@ -1,12 +1,14 @@
-// TRANSCRIBE FILE: VIDEO, FLAC AND AIFF (macOS parity)
+// TRANSCRIBE FILE: VIDEO, FLAC, AIFF AND OGG (macOS parity)
 //
 // Drives the real decoders and the real Media Foundation MP3 encoder. AIFF files are
-// written here. NAudio writes no FLAC and no video, so Fixtures/import-* are tiny ffmpeg
+// written here. NAudio writes no FLAC, no Ogg and no video, so Fixtures/import-* are tiny ffmpeg
 // files, all made with "-fflags +bitexact -map_metadata -1":
 //   import-tone.flac    -f lavfi -i sine=frequency=440:sample_rate=8000:duration=2.15 -af volume=2
 //   import-tone.mp4/mov the same sine at 16 kHz, plus
 //                       -f lavfi -i testsrc=size=64x64:rate=5:duration=2.15 -c:v libx264 -c:a aac -b:a 24k
 //   import-silent.mp4   the testsrc video alone
+//   import-tone-vorbis/opus.ogg the same sine: 44.1 kHz stereo (pan=stereo|c0=c0|c1=c0) -c:a libvorbis -q:a 0,
+//                       and 48 kHz mono -c:a libopus -b:a 24k
 
 using System.Buffers.Binary;
 using System.IO;
@@ -32,9 +34,9 @@ internal static class VideoAndLosslessImportChecks
 
     public static void RunAll(Action<string, Action> run)
     {
-        run("import: FLAC, MP4 and MOV convert to a 16 kHz mono WAV and to an MP3 with the same audio", () => InFolder(folder =>
+        run("import: FLAC, Ogg, MP4 and MOV convert to a 16 kHz mono WAV and to an MP3 with the same audio", () => InFolder(folder =>
         {
-            foreach (var name in new[] { "import-tone.flac", "import-tone.mp4", "import-tone.mov" })
+            foreach (var name in new[] { "import-tone.flac", "import-tone-vorbis.ogg", "import-tone-opus.ogg", "import-tone.mp4", "import-tone.mov" })
             {
                 AssertConverts(Fixture(folder, name), FixtureSeconds, FixturePeak);
             }
@@ -61,7 +63,7 @@ internal static class VideoAndLosslessImportChecks
             Assert(FileTranscriptionService.VideoNoAudioMessage != "errors.videoNoAudio", "errors.videoNoAudio is missing from Strings.resx");
             AssertFails(Fixture(folder, "import-silent.mp4"), FileTranscriptionService.VideoNoAudioMessage);
 
-            foreach (var extension in new[] { ".mp4", ".mov", ".m4v", ".flac", ".aiff" })
+            foreach (var extension in new[] { ".mp4", ".mov", ".m4v", ".flac", ".aiff", ".ogg" })
             {
                 var text = Path.Combine(folder, "notes" + extension);
                 File.WriteAllText(text, string.Concat(Enumerable.Repeat("These are notes, not media. ", 200)));
@@ -99,9 +101,9 @@ internal static class VideoAndLosslessImportChecks
         run("import: a converted type is measured after the conversion, the others before it", () => InFolder(folder =>
         {
             const long limit = 25L * 1024 * 1024;
-            foreach (var name in new[] { "a.mp4", "a.mov", "a.m4v", "a.flac", "a.aiff", "a.AIF" })
+            foreach (var name in new[] { "a.mp4", "a.mov", "a.m4v", "a.flac", "a.aiff", "a.AIF", "a.ogg" })
                 Assert(FileTranscriptionService.MaxSourceBytes(name, limit) == long.MaxValue, $"{name} is refused for its own size");
-            foreach (var name in new[] { "a.wav", "a.mp3", "a.M4A", "a.ogg" })
+            foreach (var name in new[] { "a.wav", "a.mp3", "a.M4A" })
                 Assert(FileTranscriptionService.MaxSourceBytes(name, limit) == limit, $"{name} lost the provider's limit");
 
             var before = TempFiles();

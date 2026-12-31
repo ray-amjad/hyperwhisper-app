@@ -142,7 +142,7 @@ public static class LoggingService
         // An arbitrary suffix (including a dotfile's entire name) is user input.
         return extension.ToLowerInvariant() switch
         {
-            ".wav" or ".mp3" or ".m4a" or ".flac" or ".aiff" or ".aif" or ".mp4" or ".mov" or ".m4v"
+            ".wav" or ".mp3" or ".m4a" or ".flac" or ".aiff" or ".aif" or ".ogg" or ".mp4" or ".mov" or ".m4v"
                 or ".json" or ".zip" => $"*{extension}",
             _ => "(other extension)",
         };
