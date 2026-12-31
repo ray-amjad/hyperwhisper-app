@@ -163,19 +163,18 @@ export function initErrorTracking(
 }
 
 /**
- * Reports an error the Hono `onError` handler caught. `errorId` is the id the
- * client was given, so a support quote finds the event. A no-op when Sentry was
- * not started.
+ * Only errors returned to the client have a support id. Background credit
+ * writes have no client reply. A no-op when Sentry was not started.
  */
 export function captureServerError(
   err: unknown,
-  context: { errorId: string; route?: string; method?: string },
+  context: { errorId?: string; route?: string; method?: string },
 ): void {
   if (!initialized) return;
   try {
     Sentry.captureException(err, {
       tags: {
-        errorId: context.errorId,
+        ...(context.errorId ? { errorId: context.errorId } : {}),
         ...(context.route ? { route: context.route } : {}),
         ...(context.method ? { method: context.method } : {}),
       },
