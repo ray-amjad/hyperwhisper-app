@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
-    reportRouteFailure(req, "stripe", "Stripe webhook configuration missing");
+    reportRouteFailure(req, "payment", "Stripe webhook configuration missing");
 
     return Response.json(
       { error: "Webhook secret not configured" },
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
       } catch (error) {
         reportRouteFailure(
           req,
-          "stripe",
+          "payment",
           "Stripe webhook: Error processing credit purchase:",
           error,
         );
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
     } catch (error) {
       reportRouteFailure(
         req,
-        "stripe",
+        "payment",
         "Stripe webhook: Error processing refund:",
         error,
       );
@@ -172,7 +172,7 @@ export async function POST(req: Request) {
     } catch (error) {
       reportRouteFailure(
         req,
-        "stripe",
+        "payment",
         "Stripe webhook: Error processing dispute:",
         error,
       );
