@@ -1005,4 +1005,13 @@
     <value>Show in Folder</value>
   </data>
   <data name="linux.error.opened_files_not_transcribed" xml:space="preserve"><value>HyperWhisper did not transcribe the files below. Open them again. If that does not work, quit HyperWhisper, start it, and try once more.</value></data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Recording stopped — {0}-minute limit reached</value>
+  </data>
 </root>

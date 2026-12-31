@@ -366,4 +366,13 @@
   <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
     <value>HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es und versuche es noch einmal.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} Stunden</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Aufnahme gestoppt — {0}-Minuten-Limit erreicht</value>
+  </data>
 </root>

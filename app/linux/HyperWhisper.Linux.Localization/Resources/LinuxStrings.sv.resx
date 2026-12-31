@@ -366,4 +366,13 @@
   <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
     <value>HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Av</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} timmar</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Inspelningen stoppades — gränsen på {0} minuter uppnådd</value>
+  </data>
 </root>

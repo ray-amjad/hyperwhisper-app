@@ -283,6 +283,7 @@ public partial class MainWindow : Window
             else Dispatcher.UIThread.Post(UpdateShortcutHint);
         });
         _interaction.OperationFailed += OnInteractionFailed;
+        _interaction.DurationLimitReached += OnInteractionDurationLimitReached;
         _recordingSession.ActivityChanged += OnRecordingActivityChanged;
         _interaction.ChangeModeRequested += OnChangeModeRequested;
         _platformServices.Tray.ActionRequested += OnTrayActionRequested;
@@ -445,6 +446,7 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged -= OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
         _interaction.OperationFailed -= OnInteractionFailed;
+        _interaction.DurationLimitReached -= OnInteractionDurationLimitReached;
         _recordingSession.ActivityChanged -= OnRecordingActivityChanged;
         if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged -= OnPlatformColorsChanged;
         _statusBarWatch?.Dispose();
@@ -1250,6 +1252,9 @@ public partial class MainWindow : Window
     {
         UpdateShortcutHint();
         var settings = _viewModel.Settings;
+        // First, so a shortcut fault that returns early below can never leave a stale cap in force.
+        // The coordinator reads it when the next recording starts; one already running keeps its own.
+        _interaction.MaximumRecordingDuration = settings.MaxRecordingDuration;
         ApplyTheme();
         _overlay.ApplyPreference();
         var soundVolume = _platformServices.SoundEffects.ConfigureVolume(settings.SoundEffectsVolume);
@@ -1390,6 +1395,18 @@ public partial class MainWindow : Window
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
         _viewModel.Status.Failure(error.Code, error.Message);
+    }
+
+    /// <summary>
+    /// macOS shows <c>recording.maxDuration.reachedToast</c> as a warning toast
+    /// and then stops and transcribes. The Linux toast is the same warning pill every interaction
+    /// failure uses, and the status line carries the same sentence, as it did for the fixed cap.
+    /// </summary>
+    private void OnInteractionDurationLimitReached(object? sender, InteractionDurationLimitReachedEventArgs args)
+    {
+        // The shell failure toasts by itself, each time (#1272).
+        _viewModel.Status.Failure("interaction.recording_duration_limit_reached",
+            LF("recording.maxDuration.reachedToast", args.LimitMinutes));
     }
 
     // =====================================================================================

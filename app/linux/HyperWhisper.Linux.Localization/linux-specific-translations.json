@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status. History detail Show in Folder button (linux.history.audio.show_in_folder) added 2026-12-30, same review status.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Window caption Maximize/Restore (linux.window.caption.*) added 2026-12-20 for #3236, same review status. History detail Show in Folder button (linux.history.audio.show_in_folder) added 2026-12-30, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.off/.hours, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -114,7 +114,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "اختر مستوى صوت للمؤثرات بين 0 و100 بالمئة.",
       "linux.uiStatus.clipboard.copy_failed": "تعذّر النسخ إلى الحافظة.",
       "linux.history.audio.show_in_folder": "عرض في المجلد",
-      "linux.error.opened_files_not_transcribed": "لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة."
+      "linux.error.opened_files_not_transcribed": "لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة.",
+      "settings.storage.maxRecordingDuration.off": "إيقاف",
+      "settings.storage.maxRecordingDuration.hours": "{0} ساعات",
+      "recording.maxDuration.reachedToast": "تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -229,7 +232,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Изберете сила на ефектите между 0 и 100 процента.",
       "linux.uiStatus.clipboard.copy_failed": "Неуспешно копиране в клипборда.",
       "linux.history.audio.show_in_folder": "Покажи в папката",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper не транскрибира файловете по-долу. Отворете ги отново. Ако това не помогне, затворете HyperWhisper, стартирайте го и опитайте пак."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не транскрибира файловете по-долу. Отворете ги отново. Ако това не помогне, затворете HyperWhisper, стартирайте го и опитайте пак.",
+      "settings.storage.maxRecordingDuration.off": "Изключено",
+      "settings.storage.maxRecordingDuration.hours": "{0} часа",
+      "recording.maxDuration.reachedToast": "Записът спря — достигнат е лимит от {0} минути"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -344,7 +350,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Tria un volum dels efectes entre el 0 % i el 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "No s’ha pogut copiar al porta-retalls.",
       "linux.history.audio.show_in_folder": "Mostra a la carpeta",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar.",
+      "settings.storage.maxRecordingDuration.off": "Desactivat",
+      "settings.storage.maxRecordingDuration.hours": "{0} hores",
+      "recording.maxDuration.reachedToast": "Gravació aturada — s'ha arribat al límit de {0} minuts"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -459,7 +468,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitost efektů od 0 do 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Nepodařilo se kopírovat do schránky.",
       "linux.history.audio.show_in_folder": "Zobrazit ve složce",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper nepřepsal níže uvedené soubory. Otevřete je znovu. Pokud to nepomůže, ukončete HyperWhisper, spusťte ho a zkuste to ještě jednou."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nepřepsal níže uvedené soubory. Otevřete je znovu. Pokud to nepomůže, ukončete HyperWhisper, spusťte ho a zkuste to ještě jednou.",
+      "settings.storage.maxRecordingDuration.off": "Vypnuto",
+      "settings.storage.maxRecordingDuration.hours": "{0} hodin",
+      "recording.maxDuration.reachedToast": "Nahrávání zastaveno — dosažen limit {0} minut"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -574,7 +586,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Vælg en lydstyrke for effekter mellem 0 og 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til udklipsholderen.",
       "linux.history.audio.show_in_folder": "Vis i mappe",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det og prøve igen."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det og prøve igen.",
+      "settings.storage.maxRecordingDuration.off": "Fra",
+      "settings.storage.maxRecordingDuration.hours": "{0} timer",
+      "recording.maxDuration.reachedToast": "Optagelse stoppet — {0}-minutters grænse nået"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -689,7 +704,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Wähle eine Effektlautstärke zwischen 0 % und 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen.",
       "linux.history.audio.show_in_folder": "Im Ordner anzeigen",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es und versuche es noch einmal."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es und versuche es noch einmal.",
+      "settings.storage.maxRecordingDuration.off": "Aus",
+      "settings.storage.maxRecordingDuration.hours": "{0} Stunden",
+      "recording.maxDuration.reachedToast": "Aufnahme gestoppt — {0}-Minuten-Limit erreicht"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -804,7 +822,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Επιλέξτε ένταση εφέ από 0 έως 100 τοις εκατό.",
       "linux.uiStatus.clipboard.copy_failed": "Απέτυχε η αντιγραφή στο πρόχειρο.",
       "linux.history.audio.show_in_folder": "Εμφάνιση στον φάκελο",
-      "linux.error.opened_files_not_transcribed": "Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το και δοκιμάστε πάλι."
+      "linux.error.opened_files_not_transcribed": "Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το και δοκιμάστε πάλι.",
+      "settings.storage.maxRecordingDuration.off": "Απενεργοποιημένο",
+      "settings.storage.maxRecordingDuration.hours": "{0} ώρες",
+      "recording.maxDuration.reachedToast": "Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -919,7 +940,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Elige un volumen de efectos entre el 0 % y el 100 %.",
       "linux.uiStatus.clipboard.copy_failed": "No se pudo copiar al portapapeles.",
       "linux.history.audio.show_in_folder": "Mostrar en la carpeta",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo e inténtalo otra vez."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo e inténtalo otra vez.",
+      "settings.storage.maxRecordingDuration.off": "Desactivado",
+      "settings.storage.maxRecordingDuration.hours": "{0} horas",
+      "recording.maxDuration.reachedToast": "Grabación detenida — se alcanzó el límite de {0} minutos"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -1034,7 +1058,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Vali heliefektide tugevus vahemikus 0–100 protsenti.",
       "linux.uiStatus.clipboard.copy_failed": "Lõikelauale kopeerimine nurjus.",
       "linux.history.audio.show_in_folder": "Kuva kaustas",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ja proovige veel kord."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ja proovige veel kord.",
+      "settings.storage.maxRecordingDuration.off": "Väljas",
+      "settings.storage.maxRecordingDuration.hours": "{0} tundi",
+      "recording.maxDuration.reachedToast": "Salvestamine peatati — {0}-minutiline piirang saavutatud"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -1149,7 +1176,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Valitse tehosteiden äänenvoimakkuudeksi 0–100 prosenttia.",
       "linux.uiStatus.clipboard.copy_failed": "Kopiointi leikepöydälle epäonnistui.",
       "linux.history.audio.show_in_folder": "Näytä kansiossa",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ja yritä vielä kerran."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ja yritä vielä kerran.",
+      "settings.storage.maxRecordingDuration.off": "Pois päältä",
+      "settings.storage.maxRecordingDuration.hours": "{0} tuntia",
+      "recording.maxDuration.reachedToast": "Nauhoitus pysäytetty — {0} minuutin raja saavutettu"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -1264,7 +1294,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Choisissez un volume entre 0 % et 100 % pour les effets sonores.",
       "linux.uiStatus.clipboard.copy_failed": "Impossible de copier dans le presse-papiers.",
       "linux.history.audio.show_in_folder": "Afficher dans le dossier",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le et réessayez."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le et réessayez.",
+      "settings.storage.maxRecordingDuration.off": "Désactivé",
+      "settings.storage.maxRecordingDuration.hours": "{0} heures",
+      "recording.maxDuration.reachedToast": "Enregistrement arrêté — limite de {0} minutes atteinte"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -1379,7 +1412,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "יש לבחור עוצמה בין 0 ל־100 אחוזים לאפקטים הקוליים.",
       "linux.uiStatus.clipboard.copy_failed": "לא ניתן להעתיק ללוח.",
       "linux.history.audio.show_in_folder": "הצג בתיקייה",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ונסו פעם נוספת."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ונסו פעם נוספת.",
+      "settings.storage.maxRecordingDuration.off": "כבוי",
+      "settings.storage.maxRecordingDuration.hours": "{0} שעות",
+      "recording.maxDuration.reachedToast": "ההקלטה נעצרה — הגעת למגבלת {0} דקות"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -1494,7 +1530,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "ध्वनि प्रभावों का वॉल्यूम 0 से 100 प्रतिशत के बीच चुनें।",
       "linux.uiStatus.clipboard.copy_failed": "क्लिपबोर्ड पर कॉपी किया नहीं जा सका।",
       "linux.history.audio.show_in_folder": "फ़ोल्डर में दिखाएं",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे शुरू करें और एक बार फिर कोशिश करें।"
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे शुरू करें और एक बार फिर कोशिश करें।",
+      "settings.storage.maxRecordingDuration.off": "बंद",
+      "settings.storage.maxRecordingDuration.hours": "{0} घंटे",
+      "recording.maxDuration.reachedToast": "रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -1609,7 +1648,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Odaberite glasnoću efekata od 0 do 100 posto.",
       "linux.uiStatus.clipboard.copy_failed": "Nije moguće kopirati u međuspremnik.",
       "linux.history.audio.show_in_folder": "Prikaži u mapi",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga i pokušajte još jednom."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga i pokušajte još jednom.",
+      "settings.storage.maxRecordingDuration.off": "Isključeno",
+      "settings.storage.maxRecordingDuration.hours": "{0} sati",
+      "recording.maxDuration.reachedToast": "Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -1724,7 +1766,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Válasszon 0 és 100 százalék közötti hangerőt az effektusokhoz.",
       "linux.uiStatus.clipboard.copy_failed": "Nem sikerült a vágólapra másolni.",
       "linux.history.audio.show_in_folder": "Megjelenítés mappában",
-      "linux.error.opened_files_not_transcribed": "A HyperWhisper nem írta át az alábbi fájlokat. Nyissa meg őket újra. Ha ez nem segít, lépjen ki a HyperWhisperből, indítsa el, és próbálja meg még egyszer."
+      "linux.error.opened_files_not_transcribed": "A HyperWhisper nem írta át az alábbi fájlokat. Nyissa meg őket újra. Ha ez nem segít, lépjen ki a HyperWhisperből, indítsa el, és próbálja meg még egyszer.",
+      "settings.storage.maxRecordingDuration.off": "Kikapcsolva",
+      "settings.storage.maxRecordingDuration.hours": "{0} óra",
+      "recording.maxDuration.reachedToast": "A felvétel leállt — elérte a {0} perces korlátot"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -1839,7 +1884,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih volume efek suara antara 0 dan 100 persen.",
       "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
       "linux.history.audio.show_in_folder": "Tampilkan di Folder",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan kembali, lalu coba sekali lagi."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan kembali, lalu coba sekali lagi.",
+      "settings.storage.maxRecordingDuration.off": "Nonaktif",
+      "settings.storage.maxRecordingDuration.hours": "{0} jam",
+      "recording.maxDuration.reachedToast": "Perekaman dihentikan — batas {0} menit tercapai"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -1954,7 +2002,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Veldu hljóðstyrk hljóðbrellna á bilinu 0 til 100 prósent.",
       "linux.uiStatus.clipboard.copy_failed": "Ekki tókst að afrita á klippispjaldið.",
       "linux.history.audio.show_in_folder": "Sýna í möppu",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það og reyna einu sinni enn."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það og reyna einu sinni enn.",
+      "settings.storage.maxRecordingDuration.off": "Slökkt",
+      "settings.storage.maxRecordingDuration.hours": "{0} klukkustundir",
+      "recording.maxDuration.reachedToast": "Upptöku hætt — {0} mínútna hámarki náð"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -2069,7 +2120,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Scegli un volume degli effetti tra 0% e 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Impossibile copiare negli appunti.",
       "linux.history.audio.show_in_folder": "Mostra nella cartella",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper non ha trascritto i file seguenti. Aprili di nuovo. Se non funziona, chiudi HyperWhisper, avvialo e riprova."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper non ha trascritto i file seguenti. Aprili di nuovo. Se non funziona, chiudi HyperWhisper, avvialo e riprova.",
+      "settings.storage.maxRecordingDuration.off": "Disattivato",
+      "settings.storage.maxRecordingDuration.hours": "{0} ore",
+      "recording.maxDuration.reachedToast": "Registrazione interrotta — raggiunto il limite di {0} minuti"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -2184,7 +2238,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "効果音の音量を 0%～100% に設定してください。",
       "linux.uiStatus.clipboard.copy_failed": "クリップボードにコピーできませんでした。",
       "linux.history.audio.show_in_folder": "フォルダで表示",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper は以下のファイルを文字起こししませんでした。もう一度開いてください。うまくいかない場合は、HyperWhisper を終了し、起動してから、もう一度お試しください。"
+      "linux.error.opened_files_not_transcribed": "HyperWhisper は以下のファイルを文字起こししませんでした。もう一度開いてください。うまくいかない場合は、HyperWhisper を終了し、起動してから、もう一度お試しください。",
+      "settings.storage.maxRecordingDuration.off": "オフ",
+      "settings.storage.maxRecordingDuration.hours": "{0}時間",
+      "recording.maxDuration.reachedToast": "録音を停止しました — {0}分の上限に達しました"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -2299,7 +2356,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "효과음 볼륨을 0퍼센트에서 100퍼센트 사이로 설정하세요.",
       "linux.uiStatus.clipboard.copy_failed": "클립보드에 복사할 수 없습니다.",
       "linux.history.audio.show_in_folder": "폴더에서 표시",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper가 아래 파일을 전사하지 않았습니다. 파일을 다시 여세요. 그래도 안 되면 HyperWhisper를 종료하고 시작한 다음 다시 시도하세요."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper가 아래 파일을 전사하지 않았습니다. 파일을 다시 여세요. 그래도 안 되면 HyperWhisper를 종료하고 시작한 다음 다시 시도하세요.",
+      "settings.storage.maxRecordingDuration.off": "끄기",
+      "settings.storage.maxRecordingDuration.hours": "{0}시간",
+      "recording.maxDuration.reachedToast": "녹음이 중지되었습니다 — {0}분 제한에 도달했습니다"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -2414,7 +2474,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Pasirinkite efektų garsumą nuo 0 iki 100 procentų.",
       "linux.uiStatus.clipboard.copy_failed": "Nepavyko nukopijuoti į iškarpinę.",
       "linux.history.audio.show_in_folder": "Rodyti aplanke",
-      "linux.error.opened_files_not_transcribed": "„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite ir bandykite dar kartą."
+      "linux.error.opened_files_not_transcribed": "„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite ir bandykite dar kartą.",
+      "settings.storage.maxRecordingDuration.off": "Išjungta",
+      "settings.storage.maxRecordingDuration.hours": "{0} val.",
+      "recording.maxDuration.reachedToast": "Įrašymas sustabdytas — pasiekta {0} min. riba"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -2529,7 +2592,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Izvēlieties efektu skaļumu no 0 līdz 100 procentiem.",
       "linux.uiStatus.clipboard.copy_failed": "Neizdevās kopēt starpliktuvē.",
       "linux.history.audio.show_in_folder": "Rādīt mapē",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz.",
+      "settings.storage.maxRecordingDuration.off": "Izslēgts",
+      "settings.storage.maxRecordingDuration.hours": "{0} stundas",
+      "recording.maxDuration.reachedToast": "Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -2644,7 +2710,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Pilih kelantangan kesan bunyi antara 0 hingga 100 peratus.",
       "linux.uiStatus.clipboard.copy_failed": "Gagal menyalin ke papan klip.",
       "linux.history.audio.show_in_folder": "Tunjuk dalam Folder",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan fail di bawah. Buka fail itu semula. Jika tidak berjaya, tutup HyperWhisper, mulakannya dan cuba sekali lagi."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan fail di bawah. Buka fail itu semula. Jika tidak berjaya, tutup HyperWhisper, mulakannya dan cuba sekali lagi.",
+      "settings.storage.maxRecordingDuration.off": "Mati",
+      "settings.storage.maxRecordingDuration.hours": "{0} jam",
+      "recording.maxDuration.reachedToast": "Rakaman dihentikan — had {0} minit dicapai"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -2759,7 +2828,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Velg et effektvolum mellom 0 og 100 prosent.",
       "linux.uiStatus.clipboard.copy_failed": "Kunne ikke kopiere til utklippstavlen.",
       "linux.history.audio.show_in_folder": "Vis i mappe",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberte ikke filene nedenfor. Åpne dem på nytt. Hvis det ikke hjelper, avslutter du HyperWhisper, starter det og prøver en gang til."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberte ikke filene nedenfor. Åpne dem på nytt. Hvis det ikke hjelper, avslutter du HyperWhisper, starter det og prøver en gang til.",
+      "settings.storage.maxRecordingDuration.off": "Av",
+      "settings.storage.maxRecordingDuration.hours": "{0} timer",
+      "recording.maxDuration.reachedToast": "Opptak stoppet — {0}-minutters grense nådd"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -2874,7 +2946,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Kies een effectvolume tussen 0% en 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Kopiëren naar het klembord is mislukt.",
       "linux.history.audio.show_in_folder": "Toon in map",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het en probeer het nog een keer."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het en probeer het nog een keer.",
+      "settings.storage.maxRecordingDuration.off": "Uit",
+      "settings.storage.maxRecordingDuration.hours": "{0} uur",
+      "recording.maxDuration.reachedToast": "Opname gestopt — limiet van {0} minuten bereikt"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -2989,7 +3064,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Wybierz głośność efektów od 0 do 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Nie udało się skopiować do schowka.",
       "linux.history.audio.show_in_folder": "Pokaż w folderze",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go i spróbuj jeszcze raz."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go i spróbuj jeszcze raz.",
+      "settings.storage.maxRecordingDuration.off": "Wyłączone",
+      "settings.storage.maxRecordingDuration.hours": "{0} godzin",
+      "recording.maxDuration.reachedToast": "Nagrywanie zatrzymane — osiągnięto limit {0} minut"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -3104,7 +3182,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Escolha um volume de efeitos entre 0% e 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Não foi possível copiar para a área de transferência.",
       "linux.history.audio.show_in_folder": "Mostrar na pasta",
-      "linux.error.opened_files_not_transcribed": "O HyperWhisper não transcreveu os ficheiros abaixo. Abra-os novamente. Se não resultar, feche o HyperWhisper, inicie-o e tente mais uma vez."
+      "linux.error.opened_files_not_transcribed": "O HyperWhisper não transcreveu os ficheiros abaixo. Abra-os novamente. Se não resultar, feche o HyperWhisper, inicie-o e tente mais uma vez.",
+      "settings.storage.maxRecordingDuration.off": "Desativado",
+      "settings.storage.maxRecordingDuration.hours": "{0} horas",
+      "recording.maxDuration.reachedToast": "Gravação interrompida — limite de {0} minutos atingido"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -3219,7 +3300,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Alege un volum al efectelor între 0% și 100%.",
       "linux.uiStatus.clipboard.copy_failed": "Nu s-a putut copia în clipboard.",
       "linux.history.audio.show_in_folder": "Afișați în folder",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l și încercați încă o dată."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l și încercați încă o dată.",
+      "settings.storage.maxRecordingDuration.off": "Dezactivat",
+      "settings.storage.maxRecordingDuration.hours": "{0} ore",
+      "recording.maxDuration.reachedToast": "Înregistrarea s-a oprit — a fost atinsă limita de {0} minute"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -3334,7 +3418,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Выберите громкость эффектов от 0 до 100 процентов.",
       "linux.uiStatus.clipboard.copy_failed": "Не удалось скопировать в буфер обмена.",
       "linux.history.audio.show_in_folder": "Показать в папке",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его и повторите попытку."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его и повторите попытку.",
+      "settings.storage.maxRecordingDuration.off": "Выключено",
+      "settings.storage.maxRecordingDuration.hours": "{0} часов",
+      "recording.maxDuration.reachedToast": "Запись остановлена — достигнут лимит {0} минут"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -3449,7 +3536,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Vyberte hlasitosť efektov od 0 do 100 percent.",
       "linux.uiStatus.clipboard.copy_failed": "Nepodarilo sa kopírovať do schránky.",
       "linux.history.audio.show_in_folder": "Zobraziť v priečinku",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho a skúste to ešte raz."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho a skúste to ešte raz.",
+      "settings.storage.maxRecordingDuration.off": "Vypnuté",
+      "settings.storage.maxRecordingDuration.hours": "{0} hodín",
+      "recording.maxDuration.reachedToast": "Nahrávanie zastavené — dosiahnutý limit {0} minút"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -3564,7 +3654,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Izberite glasnost učinkov med 0 in 100 odstotki.",
       "linux.uiStatus.clipboard.copy_failed": "Ni bilo mogoče kopirati v odložišče.",
       "linux.history.audio.show_in_folder": "Prikaži v mapi",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper ni prepisal spodnjih datotek. Odprite jih znova. Če to ne pomaga, zaprite HyperWhisper, zaženite ga in poskusite še enkrat."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ni prepisal spodnjih datotek. Odprite jih znova. Če to ne pomaga, zaprite HyperWhisper, zaženite ga in poskusite še enkrat.",
+      "settings.storage.maxRecordingDuration.off": "Izklopljeno",
+      "settings.storage.maxRecordingDuration.hours": "{0} ur",
+      "recording.maxDuration.reachedToast": "Snemanje ustavljeno — doseženo je {0}-minutno omejitev"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -3679,7 +3772,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Изаберите јачину ефеката од 0 до 100 процената.",
       "linux.uiStatus.clipboard.copy_failed": "Није могуће копирати у оставу.",
       "linux.history.audio.show_in_folder": "Прикажи у фасцикли",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper није транскрибовао датотеке наведене испод. Отворите их поново. Ако то не помогне, затворите HyperWhisper, покрените га и покушајте још једном."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper није транскрибовао датотеке наведене испод. Отворите их поново. Ако то не помогне, затворите HyperWhisper, покрените га и покушајте још једном.",
+      "settings.storage.maxRecordingDuration.off": "Искључено",
+      "settings.storage.maxRecordingDuration.hours": "{0} сати",
+      "recording.maxDuration.reachedToast": "Снимање заустављено — достигнуто ограничење од {0} минута"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -3794,7 +3890,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Välj en effektvolym mellan 0 och 100 procent.",
       "linux.uiStatus.clipboard.copy_failed": "Det gick inte att kopiera till urklipp.",
       "linux.history.audio.show_in_folder": "Visa i mapp",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till.",
+      "settings.storage.maxRecordingDuration.off": "Av",
+      "settings.storage.maxRecordingDuration.hours": "{0} timmar",
+      "recording.maxDuration.reachedToast": "Inspelningen stoppades — gränsen på {0} minuter uppnådd"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -3909,7 +4008,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "เลือกระดับเสียงเอฟเฟกต์ระหว่าง 0 ถึง 100 เปอร์เซ็นต์",
       "linux.uiStatus.clipboard.copy_failed": "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้",
       "linux.history.audio.show_in_folder": "แสดงในโฟลเดอร์",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่ แล้วลองอีกครั้ง"
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่ แล้วลองอีกครั้ง",
+      "settings.storage.maxRecordingDuration.off": "ปิด",
+      "settings.storage.maxRecordingDuration.hours": "{0} ชั่วโมง",
+      "recording.maxDuration.reachedToast": "หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -4024,7 +4126,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Efektler için yüzde 0 ile 100 arasında bir ses düzeyi seçin.",
       "linux.uiStatus.clipboard.copy_failed": "Panoya kopyalanamadı.",
       "linux.history.audio.show_in_folder": "Klasörde Göster",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, başlatın ve bir kez daha deneyin."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, başlatın ve bir kez daha deneyin.",
+      "settings.storage.maxRecordingDuration.off": "Kapalı",
+      "settings.storage.maxRecordingDuration.hours": "{0} saat",
+      "recording.maxDuration.reachedToast": "Kayıt durduruldu — {0} dakikalık sınıra ulaşıldı"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -4139,7 +4244,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Виберіть гучність ефектів від 0 до 100 відсотків.",
       "linux.uiStatus.clipboard.copy_failed": "Не вдалося скопіювати до буфера обміну.",
       "linux.history.audio.show_in_folder": "Показати в папці",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper не розшифрував наведені нижче файли. Відкрийте їх ще раз. Якщо це не допоможе, закрийте HyperWhisper, запустіть його й спробуйте знову."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не розшифрував наведені нижче файли. Відкрийте їх ще раз. Якщо це не допоможе, закрийте HyperWhisper, запустіть його й спробуйте знову.",
+      "settings.storage.maxRecordingDuration.off": "Вимкнено",
+      "settings.storage.maxRecordingDuration.hours": "{0} годин",
+      "recording.maxDuration.reachedToast": "Запис зупинено — досягнуто ліміту {0} хв"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -4254,7 +4362,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "Chọn âm lượng hiệu ứng từ 0 đến 100 phần trăm.",
       "linux.uiStatus.clipboard.copy_failed": "Không thể sao chép vào bảng nhớ tạm.",
       "linux.history.audio.show_in_folder": "Hiển thị trong thư mục",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại rồi thử lần nữa."
+      "linux.error.opened_files_not_transcribed": "HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại rồi thử lần nữa.",
+      "settings.storage.maxRecordingDuration.off": "Tắt",
+      "settings.storage.maxRecordingDuration.hours": "{0} giờ",
+      "recording.maxDuration.reachedToast": "Đã dừng ghi âm — đạt giới hạn {0} phút"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -4369,7 +4480,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "请将音效音量设为 0％ 至 100％。",
       "linux.uiStatus.clipboard.copy_failed": "无法复制到剪贴板。",
       "linux.history.audio.show_in_folder": "在文件夹中显示",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper 未转录以下文件。请重新打开这些文件。如果仍然不行，请退出 HyperWhisper，重新启动，然后再试一次。"
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未转录以下文件。请重新打开这些文件。如果仍然不行，请退出 HyperWhisper，重新启动，然后再试一次。",
+      "settings.storage.maxRecordingDuration.off": "关闭",
+      "settings.storage.maxRecordingDuration.hours": "{0} 小时",
+      "recording.maxDuration.reachedToast": "录音已停止 — 已达到 {0} 分钟上限"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -4484,7 +4598,10 @@
       "linux.uiStatus.sound_effects.invalid_volume": "請將音效音量設為 0％ 至 100％。",
       "linux.uiStatus.clipboard.copy_failed": "無法複製到剪貼簿。",
       "linux.history.audio.show_in_folder": "在資料夾中顯示",
-      "linux.error.opened_files_not_transcribed": "HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，重新啟動，然後再試一次。"
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，重新啟動，然後再試一次。",
+      "settings.storage.maxRecordingDuration.off": "關閉",
+      "settings.storage.maxRecordingDuration.hours": "{0} 小時",
+      "recording.maxDuration.reachedToast": "錄音已停止 — 已達到 {0} 分鐘上限"
     }
   }
 }

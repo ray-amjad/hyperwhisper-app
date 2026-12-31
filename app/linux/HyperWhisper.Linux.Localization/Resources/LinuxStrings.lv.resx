@@ -366,4 +366,13 @@
   <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
     <value>HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Izslēgts</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} stundas</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums</value>
+  </data>
 </root>
