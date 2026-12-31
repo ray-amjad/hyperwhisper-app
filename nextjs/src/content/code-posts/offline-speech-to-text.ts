@@ -11,7 +11,7 @@ import type { BlogPost } from "@/src/content/blog";
 // Do not invent ratings, WER, or a C# SDK. Re-read those sources before
 // editing a claim.
 const html = `
-<p><strong>Updated December 17, 2026.</strong> <strong>Offline speech to text</strong> runs on your machine: the audio stays on the device, and you do not need a network for the transcription step. That is what people mean by on-device, local, or private speech-to-text in 2026. <a href="/en/download">HyperWhisper</a> does this with local models on Mac, Windows, and Linux. It is not an iPhone App Store app and not an Android app. This page compares offline options by platform, then points you at a crawlable download.</p>
+<p><strong>Updated December 17, 2026.</strong> <strong>Offline speech to text</strong> runs on your machine: the audio stays on the device, and you do not need a network for the transcription step. That is what people mean by on-device, local, or private speech-to-text in {{YEAR}}. <a href="/en/download">HyperWhisper</a> does this with local models on Mac, Windows, and Linux. It is not an iPhone App Store app and not an Android app. This page compares offline options by platform, then points you at a crawlable download.</p>
 
 <p><a href="/en/download">Download HyperWhisper</a> — free desktop app, local Whisper / Parakeet / other on-device models, no account.</p>
 

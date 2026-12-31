@@ -191,7 +191,7 @@ export const legalTranscriptionSoftware: BlogPost = {
   locale: "en",
   slug: "legal-transcription-software",
   frontMatter: {
-    title: "Legal Transcription Software for Lawyers (2026)",
+    title: "Legal Transcription Software for Lawyers ({{YEAR}})",
     description:
       "Legal transcription software for lawyers: confidential local/offline transcription, legal vocabulary, vs Dragon Legal, Rev, Otter, Trint.",
     date: "2026-12-19T14:00:00.000Z",

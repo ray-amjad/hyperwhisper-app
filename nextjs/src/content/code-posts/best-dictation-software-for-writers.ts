@@ -99,7 +99,7 @@ export const bestDictationSoftwareForWriters: BlogPost = {
   locale: "en",
   slug: "best-dictation-software-for-writers",
   frontMatter: {
-    title: "Best Dictation App for Writers (2026)",
+    title: "Best Dictation App for Writers ({{YEAR}})",
     description:
       "Best dictation software for writers and the best dictation app for writers. HyperWhisper is a desktop app for Mac, Windows, and Linux.",
     date: "2026-11-25T12:00:00.000Z",

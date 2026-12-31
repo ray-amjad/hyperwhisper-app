@@ -120,7 +120,7 @@ export const dictateInGmail: BlogPost = {
   locale: "en",
   slug: "dictate-in-gmail",
   frontMatter: {
-    title: "How to Dictate in Gmail on Mac, Windows & Linux (2026)",
+    title: "How to Dictate in Gmail on Mac, Windows & Linux ({{YEAR}})",
     description:
       "Dictate in Gmail on Mac, Windows, and Linux. OS dictation vs Gmail extensions vs offline desktop dictation. Email drafts stay on your computer.",
     date: "2026-12-23T14:00:00.000Z",
