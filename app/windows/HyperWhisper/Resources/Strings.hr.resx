@@ -2825,4 +2825,7 @@ Kasnije ga možete ponovno preuzeti.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Vaša transkripcija se SAMO šalje na {0} za naknadnu obradu. Nikada nigdje drugdje.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2825,4 +2825,7 @@ Později jej můžete znovu stáhnout.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Vas prepis je POUZE odeslan na {0} pro nasledne zpracovani. Nikdy nikam jinam.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

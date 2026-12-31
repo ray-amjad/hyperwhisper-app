@@ -2825,4 +2825,7 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Sua transcrição é APENAS enviada para {0} para pós-processamento. Nunca para qualquer outro lugar.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

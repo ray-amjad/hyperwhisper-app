@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>התמלול שלך נשלח רק ל-{0} לעיבוד לאחר. לעולם לא לשום מקום אחר.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

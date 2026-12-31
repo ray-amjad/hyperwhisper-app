@@ -2825,4 +2825,7 @@ Możesz pobrać go ponownie później.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Twoja transkrypcja jest wysyłana WYŁĄCZNIE do {0} do przetwarzania końcowego. Nigdy nigdzie indziej.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

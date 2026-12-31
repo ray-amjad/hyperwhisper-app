@@ -2825,4 +2825,7 @@ Anda boleh memuat turunnya semula kemudian.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Transkripsi anda HANYA dihantar ke {0} untuk pasca-pemprosesan. Tidak ke mana-mana lagi.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

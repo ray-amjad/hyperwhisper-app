@@ -2825,4 +2825,7 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Teie transkriptsioon saadetakse AINULT {0}-le järeltöötluseks. Mitte kunagi kuhugi mujale.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

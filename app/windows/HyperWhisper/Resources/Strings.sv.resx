@@ -2825,4 +2825,7 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Din transkription skickas ENDAST till {0} för efterbearbetning. Aldrig någonstans annars.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

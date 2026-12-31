@@ -124,6 +124,16 @@ internal static class ModesAndModelsChecks
             window.Close();
         });
 
+        run("mode card: every preset the editor offers has a name on the card", () =>
+        {
+            var converter = new HyperWhisper.Converters.ModePresetDisplayConverter();
+            foreach (var preset in Enum.GetValues<PresetType>())
+            {
+                var name = converter.Convert(preset.ToStringValue(), typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture) as string;
+                Assert(!string.IsNullOrWhiteSpace(name) && !name!.Contains('.'), $"{preset}: {name}");
+            }
+        });
+
         run("clean-up key slots: Mistral and Grok are shared with speech, Deepgram is not", () =>
         {
             PostProcessingProvider Sharing(TranscriptionApiKeyType type) =>

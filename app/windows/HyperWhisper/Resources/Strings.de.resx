@@ -2825,4 +2825,7 @@ Sie können es später erneut herunterladen.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Ihre Transkription wird NUR zur Nachbearbeitung an {0} gesendet. Nie irgendwo anders.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

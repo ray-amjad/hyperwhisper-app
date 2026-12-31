@@ -17,6 +17,7 @@
             <converters:PostProcessingVisibilityConverter x:Key="PostProcessingVisibilityConverter"/>
             <converters:PostProcessingDisplayConverter x:Key="PostProcessingDisplayConverter"/>
             <converters:ModeOfflineVisibilityConverter x:Key="ModeOfflineVisibilityConverter"/>
+            <converters:ModePresetDisplayConverter x:Key="ModePresetDisplayConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

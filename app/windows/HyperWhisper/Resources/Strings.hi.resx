@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>आपका ट्रांसक्रिप्शन केवल {0} को बाद में प्रोसेसिंग के लिए भेजा जाता है। कहीं नहीं।</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>हाइपर</value>
+  </data>
 </root>

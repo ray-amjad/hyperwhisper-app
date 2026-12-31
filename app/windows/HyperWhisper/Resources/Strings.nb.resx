@@ -2825,4 +2825,7 @@ Du kan laste den ned igjen senere.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Transkripsjonen din sendes KUN til {0} for etterbehandling. Aldri noe annet sted.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

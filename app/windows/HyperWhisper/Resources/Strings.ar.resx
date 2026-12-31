@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>يتم إرسال نسختك فقط إلى {0} للمعالجة اللاحقة. لا تذهب في أي مكان آخر.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

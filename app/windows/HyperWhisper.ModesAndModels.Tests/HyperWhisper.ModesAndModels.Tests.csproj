@@ -15,6 +15,7 @@
   <ItemGroup>
     <Compile Include="..\HyperWhisper\Models\LicenseStatus.cs" Link="App\LicenseStatus.cs" />
     <Compile Include="..\HyperWhisper\Models\ProviderHealth.cs" Link="App\ProviderHealth.cs" />
+    <Compile Include="..\HyperWhisper\Models\PresetType.cs" Link="App\PresetType.cs" />
     <Compile Include="..\HyperWhisper\Services\ModesAndModels\*.cs" Link="App\%(Filename)%(Extension)" />
   </ItemGroup>
 

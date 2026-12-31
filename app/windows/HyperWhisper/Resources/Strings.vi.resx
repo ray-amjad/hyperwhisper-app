@@ -2824,4 +2824,7 @@ Bạn có thể tải lại sau.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Bản chuyển đổi của bạn CHỈ được gửi đến {0} để xử lý sau. Không bao giờ ở nơi khác.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

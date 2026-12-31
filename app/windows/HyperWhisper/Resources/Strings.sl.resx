@@ -2825,4 +2825,7 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Tvoj prepis se SAMO pošlje ponudniku {0} za obdelavo. Nikoli drugam.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

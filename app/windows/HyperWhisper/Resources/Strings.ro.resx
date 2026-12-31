@@ -2825,4 +2825,7 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Transcriere dvs. este DOAR trimisă la {0} pentru post-procesare. Niciodată altundeva.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

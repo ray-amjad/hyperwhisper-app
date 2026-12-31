@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>การสัญลักษณ์ของคุณจะถูกส่งไปยัง {0} สำหรับการประมวลผลหลังจากเท่านั้น ไม่ที่ไหนอื่น</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>ไฮเปอร์</value>
+  </data>
 </root>

@@ -2825,4 +2825,7 @@ Neskôr ho môžete znova stiahnuť.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Váš prepis sa odosiela IBA do {0} na následné spracovanie. Nikdy nikam inde.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2824,4 +2824,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>您的轉錄僅傳送至 {0} 以進行後處理。不會傳送到其他地方。</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

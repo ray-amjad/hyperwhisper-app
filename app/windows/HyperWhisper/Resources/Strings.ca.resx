@@ -2825,4 +2825,7 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>La vostra transcripció NOMÉS s'envia a {0} per al post-processament. Mai a cap altre lloc.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

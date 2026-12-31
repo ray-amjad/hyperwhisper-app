@@ -2825,4 +2825,7 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Jūsu transkripcija tiek SŪTĪTA TIKAI {0} pēcapstrādei. Nekad ne uz citu vietu.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

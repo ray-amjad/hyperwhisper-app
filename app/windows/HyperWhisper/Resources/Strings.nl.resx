@@ -2825,4 +2825,7 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Je transcriptie wordt ALLEEN naar {0} gestuurd voor nabewerking. Nooit ergens anders naartoe.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -219,7 +219,8 @@ static void AllCatalogsLoad()
     // 877 -> 880: `modes.provider.needsKey`, `modes.provider.manageInLibrary` and
     // `modes.postProcessing.privacyNotice` are new (the Windows mode editor's notes on the
     // clean-up provider, macOS's keys and translations).
-    Equal(880, PortableLocalizer.BaseKeyCount, "base key count");
+    // 880 -> 881: `modes.preset.hyper.name` is new (the Windows mode card names the preset, macOS's key).
+    Equal(881, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

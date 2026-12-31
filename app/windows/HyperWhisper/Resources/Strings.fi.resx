@@ -2825,4 +2825,7 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Transkriptiosi lähetetään VAIN {0}:lle jälkikäsittelyä varten. Ei koskaan muualle.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

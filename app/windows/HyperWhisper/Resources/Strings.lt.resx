@@ -2825,4 +2825,7 @@ Vėliau galėsite atsisiųsti iš naujo.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Jūsų transkripija siunčiama TIK {0} post apdorojimui. Niekur kitur.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

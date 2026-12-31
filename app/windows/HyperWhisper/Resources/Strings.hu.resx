@@ -2825,4 +2825,7 @@ Később újra letöltheti.</value>
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Az átírásod CSAK {0} részére kerül elküldésre utófeldolgozásra. Soha máshová.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

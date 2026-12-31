@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Η μεταγραφή σας αποστέλλεται ΜΟΝΟ σε {0} για μετα-επεξεργασία. Ποτέ πουθενά αλλού.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

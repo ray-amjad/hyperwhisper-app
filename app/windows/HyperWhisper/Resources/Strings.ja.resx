@@ -2829,4 +2829,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>{0} にのみ文字起こしを送信して後処理します。その他の場所には送信しません。</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>ハイパー</value>
+  </data>
 </root>

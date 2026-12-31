@@ -2824,4 +2824,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>Ваша транскрипція надсилається ТІЛЬКИ на {0} для постобробки. Нікуди більше.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

@@ -2829,4 +2829,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>你的转写文本仅会发送至 {0} 进行后处理，绝不会发送到其他地方。</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>

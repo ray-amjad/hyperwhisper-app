@@ -2825,4 +2825,7 @@
   <data name="modes.postProcessing.privacyNotice" xml:space="preserve">
     <value>음성 인식은 후처리를 위해 {0}에만 전송됩니다. 다른 곳으로는 절대 전송되지 않습니다.</value>
   </data>
+  <data name="modes.preset.hyper.name" xml:space="preserve">
+    <value>Hyper</value>
+  </data>
 </root>
