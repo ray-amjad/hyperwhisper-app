@@ -77,7 +77,7 @@
       "catalogEntryId": "gemini",
       "providerIdentifier": "gemini",
       "defaultModelId": "gemini-3.8-flash",
-      "creditsPerMinute": 3.0,
+      "creditsPerMinute": 6.0,
       "byokRequestBuilder": true
     },
     {

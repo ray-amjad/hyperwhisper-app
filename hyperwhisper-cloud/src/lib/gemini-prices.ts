@@ -18,13 +18,13 @@ export interface GeminiTokenPrice {
   outputPerToken: number;
 }
 
-// #1019. Google lists ONE input price for 3.8 Flash (audio included), and it is
-// INTRODUCTORY: $0.75/$3.75 through 2026-12-31, $1.50/$7.50 from 2027-01-01.
-// Re-confirm on the first model watch of 2027 and update this price AND the
-// pricePerMInput / pricePerMOutput + priceNote on the gemini-3.8-flash rows in
-// cloud-pp-catalog.json (and the STT reservation in stt-models.ts) together.
+// #1019. Google lists ONE input price for 3.8 Flash (audio included):
+// $1.50/$7.50 since 2027-01-01, when the introductory $0.75/$3.75 ended.
+// When it changes, update this price AND pricePerMInput / pricePerMOutput on the
+// gemini-3.8-flash row in cloud-pp-catalog.json, the STT reservation in
+// stt-models.ts and creditsPerMinute in cloud-stt-catalog.json together.
 export const GEMINI_3_8_FLASH_PRICE: GeminiTokenPrice = {
-  textInputPerToken: 0.75 / M, audioInputPerToken: 0.75 / M, outputPerToken: 3.75 / M,
+  textInputPerToken: 1.50 / M, audioInputPerToken: 1.50 / M, outputPerToken: 7.50 / M,
 };
 
 // STT only since 2026-12-17: 2.5 Flash Lite left the /post-process lineup, so

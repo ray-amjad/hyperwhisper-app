@@ -107,7 +107,7 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // 2026-11-02; Ray, #3009) and gemini-2.5-flash-lite (dropped from the PP lineup
   // 2026-12-17; there is no 3.5 Flash Lite PP row on purpose). 2.5 Flash Lite is
   // still a speech-to-text model (stt-models.ts) — only its PP row is gone.
-  // 3.8 Flash is INTRODUCTORY pricing — $0.75/$3.75 per 1M runs to 2026-12-31.
+  // 3.8 Flash is $1.50/$7.50 per 1M since 2027-01-01.
   // The price is shared with the STT row for the same id (gemini-prices.ts,
   // which says what else changes with it).
   { provider: 'gemini', model: 'gemini-3.8-flash', servedName: 'gemini-3.8-flash', isDefault: true,

@@ -126,9 +126,7 @@ describe('cost functions', () => {
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', oneM)).not.toBeCloseTo(0.10 + 0.40, 6);
     // gemini-3.8-flash has no hand-written price line: its rate is pinned
     // generically, against the catalog, by the parity block in
-    // src/lib/cost-calculator.test.ts, and its introductory price expires
-    // 2026-12-31 (see the priceNote on its cloud-pp-catalog.json row). Restating
-    // the number here would make that expiry a four-file edit.
+    // src/lib/cost-calculator.test.ts.
   });
 
   test('mistral bills per model', () => {
