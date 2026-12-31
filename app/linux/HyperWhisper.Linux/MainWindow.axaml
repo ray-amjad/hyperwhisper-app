@@ -2671,6 +2671,10 @@
                the mode's own provider type. -->
           <local:TranscriptionLabelView Mode="{Binding Modes.Selected}" ShowName="False" Margin="0,0,5,0"/>
           <TextBlock x:Name="StatusModelName" Text="{Binding Modes.Selected, Converter={StaticResource StatusBarModelConverter}, FallbackValue=None, TargetNullValue=None}" Foreground="{DynamicResource HwTextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+          <!-- macOS ModelStatusBar: "(Download)" beside a model that is not there. -->
+          <Button x:Name="StatusModelDownload" Classes="linkAccent" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center"
+                  IsVisible="{Binding IsSelectedModelMissing}" Click="OnStatusModelDownload"
+                  Content="{ReflectionBinding [settings.models.download], Source={StaticResource Localization}}"/>
         </StackPanel>
       </Grid>
     </Border>

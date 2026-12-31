@@ -553,14 +553,14 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
     /// <summary>Windows "Features" menu: available on HyperWhisper Cloud.</summary>
     public bool CloudAvailableFilter { get => _cloudAvailableFilter; set { if (Set(ref _cloudAvailableFilter, value)) ApplyView(); } }
 
-    /// <summary>A BCP-47 code, or null for "any language".</summary>
+    /// <summary>A code of <see cref="ModelLanguageFilter.Languages"/>, or null for "any language".</summary>
     public string? LanguageFilter
     {
         get => _languageFilter;
         set
         {
-            var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-            if (!Set(ref _languageFilter, normalized)) return;
+            if (!Set(ref _languageFilter, ModelLanguageFilter.Known(value))) return;
+            RememberLanguageFilter();
             Notify(nameof(HasLanguageFilter));
             Notify(nameof(LanguageFilterLabel));
             ApplyView();
@@ -568,7 +568,7 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
     }
 
     public bool HasLanguageFilter => _languageFilter is not null;
-    public string LanguageFilterLabel => _languageFilter ?? "Language";
+    public string LanguageFilterLabel => _languageFilter is { } code ? ModelLanguageFilter.NameOf(code) : "Language";
 
     /// <summary>"{n} of {m} support {language}", the count Windows shows beside the globe.</summary>
     public string LanguageCountText { get; private set; } = string.Empty;
@@ -608,6 +608,7 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
         _vocabularyFilter = false;
         _cloudAvailableFilter = false;
         _languageFilter = null;
+        RememberLanguageFilter();
         Notify(nameof(SearchText));
         Notify(nameof(DeploymentFilter));
         Notify(nameof(WorkloadFilter));
@@ -670,16 +671,6 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
 
     private IEnumerable<ManagedModelViewModel> RowsFor(ManagedModel model)
         => _allItems.Where(row => string.Equals(row.Model?.Id, model.Id, StringComparison.Ordinal));
-
-    private static bool SupportsLanguage(ModelCapability capability, string? language)
-    {
-        if (capability.SupportsAllLanguages || string.IsNullOrWhiteSpace(language)
-            || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)) return true;
-        var normalized = language.Trim();
-        return capability.SupportedLanguages.Any(supported =>
-            string.Equals(supported, normalized, StringComparison.OrdinalIgnoreCase)
-            || supported.StartsWith(normalized + "-", StringComparison.OrdinalIgnoreCase));
-    }
 
     private async Task RefreshAsync(IReadOnlyList<ManagedModelViewModel> targets, CancellationToken cancellationToken)
     {
@@ -778,6 +769,9 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
     }
 
     private bool Matches(ManagedModelViewModel item)
+        => MatchesAllButLanguage(item) && ModelLanguageFilter.Supports(item.Capability, _languageFilter);
+
+    private bool MatchesAllButLanguage(ManagedModelViewModel item)
     {
         if (_deploymentFilter is not null && item.Capability.Deployment != _deploymentFilter) return false;
         if (_workloadFilter is not null && item.Capability.Workload != _workloadFilter) return false;
@@ -786,7 +780,6 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
             && !string.Equals(item.ProviderGroup, _providerFilter, StringComparison.OrdinalIgnoreCase)) return false;
         if (_vocabularyFilter && !item.Capability.SupportsCustomVocabulary) return false;
         if (_cloudAvailableFilter && !item.Capability.CloudTierEligible) return false;
-        if (_languageFilter is not null && !SupportsLanguage(item.Capability, _languageFilter)) return false;
         return MatchesSearch(item, _searchText);
     }
 
@@ -827,9 +820,7 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
             ? "No custom endpoints configured. Add a local or hosted OpenAI-compatible chat completions endpoint for post-processing."
             : $"{endpoints} custom endpoint{(endpoints == 1 ? "" : "s")} available in the table. Use the row actions to edit, duplicate, or delete.";
 
-        LanguageCountText = _languageFilter is null
-            ? string.Empty
-            : $"{_allItems.Count(item => SupportsLanguage(item.Capability, _languageFilter))} of {total} support {_languageFilter}";
+        LanguageCountText = LanguageSummary();
         Notify(nameof(LanguageCountText));
 
         var descriptions = ActiveFilterDescriptions().ToList();
@@ -848,7 +839,7 @@ public sealed partial class ModelLibraryViewModel : ViewModelBase, IDisposable
         if (_surfaceFilter is { } surface) yield return surface.ToString();
         if (_vocabularyFilter) yield return "Custom vocabulary";
         if (_cloudAvailableFilter) yield return "On HyperWhisper Cloud";
-        if (_languageFilter is { } language) yield return language;
+        if (_languageFilter is { } language) yield return ModelLanguageFilter.NameOf(language);
     }
 
     private void OnRowPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

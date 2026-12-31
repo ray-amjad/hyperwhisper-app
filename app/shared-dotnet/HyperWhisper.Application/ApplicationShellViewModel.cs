@@ -94,7 +94,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness)
-        { Localize = localize is null ? null : key => localize(key) ?? key };
+        { Settings = settings, Localize = localize is null ? null : key => localize(key) ?? key };
         CustomEndpoints = credentials is null ? null : new CustomEndpointStore(settings, credentials);
         if (CustomEndpoints is not null) CustomEndpoints.Changed += OnCustomEndpointsChanged;
         Backup = new BackupViewModel(new ApplicationBackupService(
@@ -207,11 +207,15 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     /// </summary>
     private void RefreshRestingStatus()
     {
+        Notify(nameof(IsSelectedModelMissing));
         if (!_initialized || _restingStatus is null || Status.IsBusy || Status.HasError) return;
         if (!string.Equals(Status.Message, _restingStatus, StringComparison.Ordinal)) return;
         if (_isRecordingActive?.Invoke() == true) return;
         ShowReadyStatus();
     }
+
+    /// <summary>The status bar offers "(Download)" beside such a model, as on macOS (ModelStatusBar).</summary>
+    public bool IsSelectedModelMissing => MissingLocalModelName() is not null;
 
     /// <summary>
     /// The display name of the selected mode's local voice model when it is not installed, or null.
@@ -284,6 +288,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 await new HistoryRepository(_database).FailOrphanedProcessingAsync(token);
             }, token);
             Settings.Load();
+            Models?.RestoreLanguageFilter();
             Microphone?.Reload();
             RefreshCustomEndpointRows();
             await Task.WhenAll(Home.RefreshAsync(_lifetime.Token), History.RefreshAsync(_lifetime.Token), Vocabulary.RefreshAsync(_lifetime.Token), Modes.RefreshAsync(_lifetime.Token));
@@ -353,6 +358,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     /// A selected local model that is not installed says so instead (#1632).</summary>
     public void ShowReadyStatus()
     {
+        Notify(nameof(IsSelectedModelMissing));
         _restingStatus = MissingLocalModelName() is { } missing
             ? FormatText("errors.modelNotDownloaded", "Model '{0}' not downloaded", missing)
             : Text("linux.status.ready", "Ready");

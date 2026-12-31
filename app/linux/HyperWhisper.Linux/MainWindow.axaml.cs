@@ -782,6 +782,8 @@ public partial class MainWindow : Window
         return null;
     }
 
+    private void OnStatusModelDownload(object? sender, RoutedEventArgs e) => NavigateFromModel("models");
+
     private void NavigateFromModel(string page)
     {
         try
@@ -3766,20 +3768,10 @@ public partial class MainWindow : Window
         var menu = new ContextMenu();
         menu.Items.Add(Checkable(L("linux.models.language.any"), !models.HasLanguageFilter,
             _ => models.LanguageFilter = null));
-        var codes = models.Items
-            .SelectMany(row => row.Capability.SupportedLanguages)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
-            .Take(40)
-            .ToList();
-        if (codes.Count > 0) menu.Items.Add(new Separator());
-        foreach (var code in codes)
-        {
-            var value = code;
-            menu.Items.Add(Checkable(value,
-                string.Equals(models.LanguageFilter, value, StringComparison.OrdinalIgnoreCase),
-                _ => models.LanguageFilter = value));
-        }
+        menu.Items.Add(new Separator());
+        foreach (var language in ModelLanguageFilter.Languages)
+            menu.Items.Add(Checkable(language.DisplayName ?? language.Code,
+                models.LanguageFilter == language.Code, _ => models.LanguageFilter = language.Code));
         Open(menu, button);
     }
 
