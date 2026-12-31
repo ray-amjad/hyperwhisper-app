@@ -18,6 +18,7 @@ using System.Net.Http;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.SharedCore;
 using HyperWhisper.Utilities;
 // LLM completion termination/wrapper policy lives in the shared Rust core so all
@@ -701,6 +702,30 @@ public class PostProcessingService : IDisposable
 
         return (await response.Content.ReadAsStringAsync(cancellationToken), verdict.Model);
     }
+
+    // =========================================================================
+    // LOW MEMORY
+    // =========================================================================
+
+    /// <summary>The injected local LLM or dictation's, without creating one just to ask.</summary>
+    private LocalLlmService? ExistingLocalLlm =>
+        _disposed ? null : _ownedLocalLlm ?? (DictationLlm.IsValueCreated ? DictationLlm.Value : null);
+
+    /// <summary>True while dictation's local LLM holds its weights.</summary>
+    public bool IsLocalLlmLoaded => ExistingLocalLlm?.IsModelLoaded == true;
+
+    /// <summary>True while a load or generation on it is running.</summary>
+    public bool IsLocalLlmBusy => ExistingLocalLlm?.IsBusy == true;
+
+    /// <summary>Frees its weights if no generation is using them. Never waits.</summary>
+    public ModelFreeOutcome TryUnloadLocalLlmIfIdle() =>
+        ExistingLocalLlm?.TryUnloadModelIfIdle() ?? ModelFreeOutcome.NotLoaded;
+
+    /// <summary>True while the Local API's own copy (kept between requests) is in memory.</summary>
+    internal static bool IsLocalApiLlmLoaded => ApiLlm.IsLoaded;
+
+    /// <summary>Frees the Local API's copy if no request holds it. Never waits.</summary>
+    internal static ModelFreeOutcome TryUnloadLocalApiLlmIfIdle() => ApiLlm.TryClearIfIdle();
 
     // =========================================================================
     // IDISPOSABLE

@@ -7012,6 +7012,8 @@ internal static class Program
                     Assert(ReferenceEquals(inference, second.LocalLlm), "the second request lost the model cache");
                     using (var overlapping = PostProcessingService.ForLocalApi(cache))
                         Assert(ReferenceEquals(inference, overlapping.LocalLlm), "overlapping API requests lost the cache");
+                    Assert(cache.TryClearIfIdle() == HyperWhisper.Services.Memory.ModelFreeOutcome.Busy && !await DisposedAsync(inference),
+                        "low memory took the model from an active request");
                     await Task.Delay(500).ConfigureAwait(false);
                     Assert(!await DisposedAsync(inference), "idle unload interrupted an active request");
                 }

@@ -1,3 +1,5 @@
+using HyperWhisper.Services.Memory;
+
 namespace HyperWhisper.Services;
 
 /// <summary>One set of weights for /post-process, held across requests until idle.</summary>
@@ -29,6 +31,24 @@ internal sealed class LocalApiLlmCache(TimeSpan idleTimeout) : IDisposable
             // Timer(TimerCallback) passes the timer itself as the callback state.
             _timer = new System.Threading.Timer(Expire);
             _timer.Change(idleTimeout, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    internal bool IsLoaded
+    {
+        get { lock (_sync) return _service?.IsModelLoaded == true; }
+    }
+
+    /// <summary>Low memory: drops the weights now, unless a request holds them.</summary>
+    internal ModelFreeOutcome TryClearIfIdle()
+    {
+        lock (_sync)
+        {
+            if (_service == null) return ModelFreeOutcome.NotLoaded;
+            if (_requests > 0) return ModelFreeOutcome.Busy;
+            var loaded = _service.IsModelLoaded;
+            Clear();
+            return loaded ? ModelFreeOutcome.Freed : ModelFreeOutcome.NotLoaded;
         }
     }
 

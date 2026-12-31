@@ -15,6 +15,7 @@
 
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.Utilities;
 
 namespace HyperWhisper.Services.Transcription;
@@ -575,6 +576,22 @@ public class TranscriptionOrchestrator : IDisposable
             return rawText;
         }
     }
+
+    // =========================================================================
+    // LOW MEMORY
+    // Dictation's local LLM, through the shared post-processor. The Local API's
+    // /post-process keeps its own copy (LocalApiLlmCache), freed separately.
+    // =========================================================================
+
+    /// <summary>True while the shared post-processor's local LLM holds its weights.</summary>
+    public bool IsLocalLlmLoaded => !_disposed && _postProcessingService.IsLocalLlmLoaded;
+
+    /// <summary>True while that local LLM is loading or generating.</summary>
+    public bool IsLocalLlmBusy => !_disposed && _postProcessingService.IsLocalLlmBusy;
+
+    /// <summary>Frees that local LLM's weights if it is idle. Never waits.</summary>
+    public ModelFreeOutcome TryUnloadLocalLlmIfIdle() =>
+        _disposed ? ModelFreeOutcome.NotLoaded : _postProcessingService.TryUnloadLocalLlmIfIdle();
 
     // =========================================================================
     // DISPOSAL
