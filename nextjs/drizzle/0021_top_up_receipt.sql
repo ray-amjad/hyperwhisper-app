@@ -1,0 +1,1 @@
+ALTER TABLE "credit_grants" ADD COLUMN "top_up_receipt_state" text;

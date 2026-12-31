@@ -176,9 +176,9 @@ export const mostAccurateDictationSoftware: BlogPost = {
   locale: "en",
   slug: "most-accurate-dictation-software",
   frontMatter: {
-    title: "Most Accurate Dictation Software (2026)",
+    title: "Most Accurate Dictation Software ({{YEAR}})",
     description:
-      "Most accurate dictation software in 2026: model choice, custom vocabulary, post-processing, and mic setup. Local vs cloud vs Dragon.",
+      "Most accurate dictation software in {{YEAR}}: model choice, custom vocabulary, post-processing, and mic setup. Local vs cloud vs Dragon.",
     date: "2026-12-25T18:00:00.000Z",
     tags: ["Dictation", "Accuracy", "Vocabulary", "Speech to text"],
     slug: "most-accurate-dictation-software",

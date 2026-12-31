@@ -171,7 +171,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux. Keep cloud modes off when audio must stay on the workstation.</p>
 
-<p>Mac-only comparison: <a href="/en/blog/medical-dictation-software-mac">best medical dictation software for Mac</a>. What to check for a BAA, local vs cloud, and HIPAA-compliant transcription as a buyer category: <a href="/en/blog/hipaa-compliant-transcription">HIPAA-compliant transcription</a>. Desktop dictation in general: <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. Voice-recognition category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
+<p>Mac-only comparison: <a href="/en/blog/medical-dictation-software-mac">best medical dictation software for Mac</a>. What to check for a BAA, local vs cloud, and HIPAA-compliant transcription as a buyer category: <a href="/en/blog/hipaa-compliant-transcription">HIPAA-compliant transcription</a>. Desktop dictation in general: <a href="/en/blog/best-dictation-software">best dictation software ({{YEAR}})</a>. Voice-recognition category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
 
 <h2>FAQ</h2>
 
@@ -213,7 +213,7 @@ export const medicalDragonDictationSoftware: BlogPost = {
   locale: "en",
   slug: "medical-dragon-dictation-software",
   frontMatter: {
-    title: "Dragon Medical One vs Alternatives (2026)",
+    title: "Dragon Medical One vs Alternatives ({{YEAR}})",
     description:
       "Dragon Medical One vs alternatives for medical dictation. Accuracy, on-device privacy, HIPAA/GDPR, price. HyperWhisper is not HIPAA certified.",
     date: "2026-12-15T16:00:00.000Z",

@@ -44,7 +44,7 @@ import { logEvent } from '../lib/logging';
 import { creditsForCost, usdForCredits } from '../lib/cost-calculator';
 import { authDiagnosticsForLog, type AuthContext } from '../middleware/auth';
 import { openRequestGate } from '../middleware/request-gate';
-import { deductCredits, logDeductionFailure, validateCredits } from '../middleware/credits';
+import { deductCredits, logDeductionFailure, refreshRefusedCredits, validateCredits } from '../middleware/credits';
 import { logCreditsShortfall, reserveSessionHold, type CreditHold } from '../middleware/credit-holds';
 import { insufficientCreditsResponse } from '../lib/responses';
 import { isRecord, roundToTenth } from '../lib/utils';
@@ -385,7 +385,7 @@ export function makeStreamingPreflight(
     const creditCheck = await validateCredits(admission.auth, requiredCredits, { hold: false });
     if (!creditCheck.ok) {
       logRejected('insufficient_credits', creditCheck.response.status, {
-        // The rounded balance validateCredits compared, which the 402 body reports too.
+        // The rounded balance validateCredits compared.
         credits: roundToTenth(admission.auth.credits),
         minimumCredits: requiredCredits,
       });
@@ -395,11 +395,20 @@ export function makeStreamingPreflight(
     // Hold the session's first block before the upgrade, so concurrent sessions
     // (and dictations) on one key share the balance instead of each seeing all
     // of it. Anything from the 30 s floor up to one block is accepted.
-    const { hold, outcome } = await reserveSessionHold(
+    const reserve = () => reserveSessionHold(
       admission.auth,
       requiredCredits,
       Math.max(requiredCredits, holdCredits()),
     );
+    let { hold, outcome } = await reserve();
+    if (outcome.kind === 'refused') {
+      const fresh = await refreshRefusedCredits(admission.auth, requiredCredits);
+      if (fresh) {
+        await hold.release();
+        if (!fresh.ok) return fresh.response;
+        ({ hold, outcome } = await reserve());
+      }
+    }
     if (outcome.kind === 'refused') {
       void hold.release();
       const available = roundToTenth(outcome.availableCredits);
@@ -408,7 +417,7 @@ export function makeStreamingPreflight(
         minimumCredits: requiredCredits,
         heldElsewhere: true,
       });
-      return insufficientCreditsResponse(available, requiredCredits);
+      return insufficientCreditsResponse(outcome.availableCredits, requiredCredits);
     }
 
     c.set('wsAuth', admission.auth);
@@ -693,6 +702,7 @@ export function createStreamingEventsFor(
           stt_provider: vendor.billingProvider,
         },
         {
+          requestId,
           exactCredits: creditsUsed,
           // `hold.cover` above already settled it against the session's hold.
           coveredByHold: holdEnforced(),

@@ -865,6 +865,9 @@ export async function grantCreditLotToGrantedKey(
 export {
   grantCreditLot,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   hasProcessedStripeObject,
   refundCreditGrant,
   spendCreditGrantsByProvenance,
@@ -1289,17 +1292,46 @@ export async function getDeviceCountsPerLicense(
 // Emails
 // ---------------------------------------------------------------------------
 
+/** Store the address as submitted. Only the first spelling gets a welcome. */
 export async function upsertEmail(data: {
   email: string;
   source?: string | null;
-}): Promise<void> {
-  await db
-    .insert(emails)
-    .values({
-      email: data.email,
-      source: data.source ?? null,
-    })
-    .onConflictDoNothing({ target: emails.email });
+}): Promise<boolean> {
+  const prefix = data.email.slice(0, data.email.lastIndexOf("@") + 1);
+  const domain = data.email.slice(prefix.length).toLowerCase();
+  // D1's binary email index puts every ASCII domain spelling between these
+  // bounds, with the same case-sensitive local part. Postgres collations vary.
+  const sameLocalPart = USE_D1
+    ? sql`e.email between ${prefix + domain.toUpperCase()} and ${prefix + domain}`
+    : sql`starts_with(e.email, ${prefix})`;
+
+  async function insert(executor: DbExecutor) {
+    const [row] = await executor
+      .insert(emails)
+      .values({ email: data.email, source: data.source ?? null })
+      .onConflictDoNothing({ target: emails.email })
+      .returning({
+        first: sql<boolean>`not exists (
+          select 1 from emails e where ${sameLocalPart}
+            and lower(substr(e.email, ${prefix.length + 1})) = ${domain}
+            and e.email <> ${data.email}
+        )`,
+      });
+
+    return !!row?.first;
+  }
+
+  // D1 serializes writes. On Postgres, serialize domain variants before the
+  // insert takes its snapshot, so concurrent submissions cannot both send.
+  if (USE_D1) return insert(db);
+
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(2951, hashtext(${prefix + domain}))`,
+    );
+
+    return insert(tx);
+  });
 }
 
 // ---------------------------------------------------------------------------

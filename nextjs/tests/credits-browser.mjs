@@ -64,11 +64,17 @@ await withWorker(
         assert.deepEqual((await checkout).postDataJSON(), {
           email: "guest@example.test",
           amount: 10,
+          code: "one",
         });
         await page.waitForURL(checkoutUrl);
+        const lookup = stripe.calls.shift();
+        assert.equal(lookup.route, "GET /v1/promotion_codes");
+        assert.equal(new URLSearchParams(lookup.query).get("code"), "one");
         const call = stripe.calls.pop();
         assert.equal(call.route, "POST /v1/checkout/sessions");
         const fields = new URLSearchParams(call.body);
+        assert.equal(fields.get("discounts[0][promotion_code]"), "promo_one");
+        assert.equal(fields.has("allow_promotion_codes"), false);
         assert.equal(fields.get("customer_email"), "guest@example.test");
         assert.equal(fields.get("metadata[credit_amount]"), "10000");
         assert.equal(fields.get("metadata[account_key_id]"), null);
