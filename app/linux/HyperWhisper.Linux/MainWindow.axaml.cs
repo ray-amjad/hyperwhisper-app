@@ -3316,7 +3316,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async void OnHistoryShowInFolder(object? sender, RoutedEventArgs e)
     {
-        if (_viewModel.History.Selected?.AudioFilePath is not { } path) return;
+        if (_viewModel.History.PlaybackPath is not { } path) return;
         try
         {
             var token = _lifetime.Token;

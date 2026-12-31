@@ -42,6 +42,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private bool _isEditing;
     private bool _reloadingRows;
     private string _editText = string.Empty;
+    private bool _playTrimmed = true;
+    private bool _hasTrimmedAudio;
     private bool _disposed;
     private bool _lastQueryWasFiltered;
     private string _hotkeyInstruction = string.Empty;
@@ -114,6 +116,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             // The error line is about the last action; it goes when the user moves to another row (#3064).
             if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
+            // As on macOS, each row starts with the sound without its silences.
+            if (!sameRow) { _playTrimmed = true; Notify(nameof(PlayTrimmed)); }
             LoadSelectedPlayback();
             if (!HasRawTranscript) _showRawTranscript = false;
             Notify(nameof(ShowRawTranscript));
@@ -172,6 +176,16 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             : "Final transcript";
     public bool DeleteAudio { get => _deleteAudio; set => Set(ref _deleteAudio, value); }
     public bool IsPlaying { get => _isPlaying; private set { if (Set(ref _isPlaying, value)) Notify(nameof(PlayPauseLabel)); } }
+    /// <summary>A copy without the silences was made for this recording, and both files are on disk.</summary>
+    public bool HasTrimmedAudio { get => _hasTrimmedAudio; private set => Set(ref _hasTrimmedAudio, value); }
+    /// <summary>Plays the copy without the silences, not the original recording. Only while there is one.</summary>
+    public bool PlayTrimmed
+    {
+        get => _playTrimmed;
+        set { if (Set(ref _playTrimmed, value)) LoadSelectedPlayback(); }
+    }
+    /// <summary>The file the transport plays and Show in Folder shows.</summary>
+    public string? PlaybackPath => PlayTrimmed && HasTrimmedAudio ? Selected?.TrimmedAudioFilePath : Selected?.AudioFilePath;
     public string PlayPauseLabel => IsPlaying ? "Pause" : "Play";
     public bool PlaybackLoadFailed { get => _playbackLoadFailed; private set { if (Set(ref _playbackLoadFailed, value)) Notify(nameof(IsPlaybackAvailable)); } }
     public bool IsPlaybackAvailable => Selected?.AudioFilePath is not null && _playback?.IsLoaded == true && !PlaybackLoadFailed;
@@ -814,7 +828,10 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         PlaybackDurationSeconds = 0;
         Notify(nameof(FormattedPlaybackDuration));
         Notify(nameof(FormattedPlayback));
-        if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
+        HasTrimmedAudio = Selected is { AudioFilePath: { } original, TrimmedAudioFilePath: { } trimmed }
+            && File.Exists(original) && File.Exists(trimmed);
+        Notify(nameof(PlaybackPath));
+        if (_playback is null || PlaybackPath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
         // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
         if (loaded.IsFailure) PlaybackLoadFailed = File.Exists(path);

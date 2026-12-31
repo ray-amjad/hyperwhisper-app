@@ -42,6 +42,7 @@ try
     await ModeKeyNoticeTests.RunAsync(new ModeRepository(database));
     await RecordingIdTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "recording-id"));
     await HistoryEditTests.RunAsync(path => new TestPaths(path), Path.Combine(root, "history-edit"));
+    TrimmedPlaybackTests.Run(new HistoryRepository(database), new FakeHistoryPlayback(), Path.Combine(root, "trimmed-playback"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);

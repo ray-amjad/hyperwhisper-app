@@ -591,15 +591,24 @@
             <StackPanel>
               <!-- The Mac's Show in Finder. It follows the file on disk, not IsPlaybackAvailable, so
                    a recording that will not play can still be found. -->
+              <Panel>
+              <!-- As on macOS: the original recording, or the copy without its silences. -->
+              <StackPanel x:Name="HistoryTrimmedAudio" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8" HorizontalAlignment="Left" IsVisible="{Binding HasTrimmedAudio}">
+                <TextBlock Text="{ReflectionBinding [history.badge.originalTranscript], Source={StaticResource Localization}}" FontSize="11" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+                <CheckBox x:Name="HistoryPlayTrimmed" IsChecked="{Binding PlayTrimmed, Mode=TwoWay}" VerticalAlignment="Center"
+                          AutomationProperties.Name="{ReflectionBinding [linux.history.audio.trimmed], Source={StaticResource Localization}}"/>
+                <TextBlock Text="{ReflectionBinding [linux.history.audio.trimmed], Source={StaticResource Localization}}" FontSize="11" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
               <Button x:Name="HistoryShowInFolderButton" Classes="outline" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Right"
                       Click="OnHistoryShowInFolder"
-                      IsVisible="{Binding Selected, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
+                      IsVisible="{Binding PlaybackPath, Converter={x:Static local:HistoryAudioFileExistsConverter.Instance}}">
                 <StackPanel Orientation="Horizontal">
                   <Path Data="{StaticResource HwIconFolder}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
                   <TextBlock Text="{ReflectionBinding [linux.history.audio.show_in_folder], Source={StaticResource Localization}}"
                              FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource HwTextSecondaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
+              </Panel>
               <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsPlaybackAvailable}">
                 <Button x:Name="HistoryPlayButton" Classes="playCircle" Command="{Binding PlayCommand}">
                   <Panel>
