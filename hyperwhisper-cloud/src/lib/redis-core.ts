@@ -84,6 +84,8 @@ export interface CachedLicense {
    * sent none; holds are then per key.
    */
   creditPoolId?: string;
+  /** Site-issued reference for internal, idempotent settlement only. */
+  settlementRef?: string;
   /**
    * Epoch ms taken just BEFORE the licence API request whose reply this is was
    * sent (#2026). Orders writes of the pool balance, which several requests
@@ -174,6 +176,7 @@ export async function cacheLicense(
   licenseKey: string,
   license: CachedLicense,
   receivedAtMs: number = Date.now(),
+  poolIssuedAtMs = license.issuedAtMs,
 ): Promise<void> {
   try {
     const redis = store();
@@ -199,7 +202,7 @@ export async function cacheLicense(
       const entry: CreditPoolBalanceEntry = {
         credits: license.credits,
         cachedAt: license.cachedAt,
-        ...(license.issuedAtMs !== undefined ? { issuedAtMs: license.issuedAtMs, receivedAtMs } : {}),
+        ...(poolIssuedAtMs !== undefined ? { issuedAtMs: poolIssuedAtMs, receivedAtMs } : {}),
       };
       writes.push(redis.eval(
         WRITE_POOL_BALANCE_SCRIPT,
@@ -208,7 +211,7 @@ export async function cacheLicense(
           JSON.stringify(entry),
           String(LICENSE_CACHE_TTL_SECONDS),
           String(license.credits),
-          license.issuedAtMs !== undefined ? String(license.issuedAtMs) : '',
+          poolIssuedAtMs !== undefined ? String(poolIssuedAtMs) : '',
           String(receivedAtMs),
         ],
       ));
@@ -216,6 +219,28 @@ export async function cacheLicense(
     await Promise.all(writes);
   } catch (error) {
     console.error('Failed to cache license:', toRedactedLogLine(error, { licenseKey }));
+  }
+}
+
+/** A rolled-back site no longer accepts this reference. Keep the verdict, balance and expiry intact. */
+export async function discardSettlementRef(
+  store: RedisStoreFactory,
+  licenseKey: string,
+  reference: string,
+  issuedAtMs: number,
+): Promise<void> {
+  try {
+    await store().eval(`
+      local raw = redis.call('GET', KEYS[1])
+      if not raw then return end
+      local entry = cjson.decode(raw)
+      if entry.settlementRef ~= ARGV[1] then return end
+      if entry.issuedAtMs and entry.issuedAtMs > tonumber(ARGV[2]) then return end
+      entry.settlementRef = nil
+      redis.call('SET', KEYS[1], cjson.encode(entry), 'KEEPTTL')
+    `, [licenseCacheKey(licenseKey)], [reference, String(issuedAtMs)]);
+  } catch {
+    // A cache failure must not change the site's HTTP refusal into a network failure.
   }
 }
 

@@ -54,7 +54,7 @@ const MUTANTS = [
   { name: "refund: reverse the wrong grant type", from: "sourceType: \"license_bundle\",", to: "sourceType: \"credit_pack\"," },
   { name: "refund: always revoke", from: "if (revokeLicense) {", to: "if (true) {" },
   { name: "refund: never revoke", from: "if (revokeLicense) {", to: "if (false) {" },
-  { name: "refund: sign the acting admin out too", from: "({ revoked } = await revokeAccountKey(licenseKeyId, license.userId, {\n        actingUserId: ctx.user.id,\n      }));", to: "({ revoked } = await revokeAccountKey(licenseKeyId, license.userId, {}));" },
+  { name: "refund: sign the acting admin out too", from: "revocation = await revokeAccountKey(licenseKeyId, license.userId, {\n        actingUserId: ctx.user.id,\n      });", to: "revocation = await revokeAccountKey(licenseKeyId, license.userId, {});" },
   { name: "refund: create the refund on the shared client", from: "await stripeRefundApi.refunds.create(", to: "await stripe.refunds.create(" },
   { name: "refund: retrieve the session on the shared client", from: "await stripeRefundApi.checkout.sessions.retrieve(", to: "await stripe.checkout.sessions.retrieve(" },
   // --- updateEmail ----------------------------------------------------------

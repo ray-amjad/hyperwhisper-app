@@ -3,7 +3,10 @@
 // the in-memory twin of the Lua script; `../lib/redis` is mocked only because
 // `credits.ts` writes the balance cache through it.
 
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
+import { MAX_AUDIO_SIZE_BYTES } from '../lib/constants';
+import { computeUploadTimeoutMs } from '../providers/utils';
 import type { AuthContext } from './auth';
 import type { CreditHoldStore, ReserveHoldRequest, ReserveHoldResult } from '../lib/credit-hold-store';
 import { createMemoryCreditHoldStore, type MemoryCreditHoldStore } from '../lib/credit-hold-store-memory';
@@ -20,6 +23,7 @@ mock.module('../lib/redis', () => ({
 const { deductCredits, drainPendingDeductions, validateCredits } = await import('./credits');
 const {
   CreditHold,
+  REQUEST_HOLD_TTL_MS,
   drainPendingHoldReleases,
   requestHoldFor,
   reserveSessionHold,
@@ -167,6 +171,81 @@ describe('withCreditHoldScope', () => {
   });
 });
 
+describe('long HTTP requests', () => {
+  test('eight of ten credits stay reserved past minute 15 and the largest upload budget', async () => {
+    const clock = spyOn(Date, 'now');
+    const start = Date.now();
+    const budget = computeUploadTimeoutMs(MAX_AUDIO_SIZE_BYTES);
+    try {
+      expect(REQUEST_HOLD_TTL_MS).toBeGreaterThanOrEqual(budget);
+      await withCreditHoldScope(async () => {
+        const first = auth(10);
+        expect((await validateCredits(first, 8)).ok).toBe(true);
+        for (const elapsed of [16 * 60_000, budget]) {
+          clock.mockReturnValue(start + elapsed);
+          const second = await withCreditHoldScope(() => validateCredits(auth(10), 8));
+          expect(!second.ok && second.response.status).toBe(402);
+        }
+        expect(await requestHoldFor(first)!.cover(8)).toBe(8);
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  test('renewal keeps a provisional hold provisional and extends a firm one', async () => {
+    const timer = spyOn(globalThis, 'setTimeout');
+    const start = Date.now();
+    const clock = spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      await withCreditHoldScope(async () => {
+        const first = auth(10);
+        await validateCredits(first, 1, { provisional: true });
+        const hold = requestHoldFor(first)!;
+        const fire = async () => {
+          const [callback, delay] = timer.mock.calls.at(-1)!;
+          expect(Number(delay)).toBeLessThan(REQUEST_HOLD_TTL_MS);
+          (callback as () => void)();
+          await Bun.sleep(0);
+        };
+        await fire();
+        expect([...store.holds(ACCOUNT).keys()]).toEqual([`p:${hold.id}`]);
+        await validateCredits(first, 8);
+        clock.mockReturnValue(start + REQUEST_HOLD_TTL_MS / 3);
+        await fire();
+        clock.mockReturnValue(start + REQUEST_HOLD_TTL_MS + 1);
+        const second = await withCreditHoldScope(() => validateCredits(auth(10), 8));
+        expect(second.ok).toBe(false);
+        expect(store.outstandingMilli(ACCOUNT)).toBe(8000);
+      });
+    } finally {
+      timer.mockRestore();
+      clock.mockRestore();
+    }
+    await settle();
+    expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+  });
+
+  test('a missed renewal cannot settle from an expired local amount', async () => {
+    const start = Date.now();
+    const clock = spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      await withCreditHoldScope(async () => {
+        const first = auth(10);
+        await validateCredits(first, 8);
+        clock.mockReturnValue(start + REQUEST_HOLD_TTL_MS + 1);
+        await withCreditHoldScope(async () => {
+          expect((await validateCredits(auth(10), 8)).ok).toBe(true);
+          expect(await requestHoldFor(first)!.cover(8)).toBe(2);
+          expect(store.outstandingMilli(ACCOUNT)).toBe(10_000);
+        });
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
 describe('settling a hold through deductCredits', () => {
   test('releases the hold only after the licence API answered and the cache was rewritten', async () => {
     const order: string[] = [];
@@ -192,6 +271,28 @@ describe('settling a hold through deductCredits', () => {
 
     expect(order).toEqual(['charge', 'release(cache=1)']);
     expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+  });
+
+  test('a network retry keeps the original hold until the site answers', async () => {
+    const restore = stubEnv('HYPERWHISPER_INTERNAL_SECRET', crypto.randomUUID());
+    const held: number[] = [];
+    globalThis.fetch = mock(async () => {
+      held.push(store.outstandingMilli(ACCOUNT));
+      if (held.length === 1) throw Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+      return Response.json({ credits_remaining: 2 });
+    }) as unknown as typeof fetch;
+    try {
+      await withCreditHoldScope(async () => {
+        const first = { ...auth(10), settlementRef: `${crypto.randomUUID()}.${'a'.repeat(64)}` };
+        await validateCredits(first, 8);
+        void deductCredits(first, 0, {}, { exactCredits: 8, requestId: crypto.randomUUID() });
+      });
+      await settle();
+      expect(held).toEqual([8000, 8000]);
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+    } finally {
+      restore();
+    }
   });
 
   test('a stalled grow reports the uncapped credits after the 2 s deadline, and the charge still settles', async () => {

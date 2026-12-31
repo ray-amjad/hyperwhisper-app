@@ -29,8 +29,29 @@ function source(path: string): string {
   return readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 }
 
-test("the shared rate is 1.67 credits per minute (Ray, #1657)", () => {
-  assert.equal(CREDITS_PER_MINUTE, 1.67);
+test("the portal estimates 5,000 credits at the Scribe v2 base rate", () => {
+  assert.equal(CREDITS_PER_MINUTE, 9.83);
+  assert.equal(Math.floor(5000 / CREDITS_PER_MINUTE), 508);
+});
+
+test("the balance instructions use the same default estimate on every platform", () => {
+  const balance = source("src/content/docs/cloud-credits.mdx")
+    .split("## See your balance")[1]
+    .split("## Buy more credits")[0];
+  assert.ok(
+    balance.includes(`ElevenLabs Scribe v2 (${CREDITS_PER_MINUTE} credits per minute)`),
+  );
+  assert.doesNotMatch(balance, /1\.67|one sixth/);
+});
+
+test("the old license grant is expressed in hours at today's default rate", () => {
+  const grant = source("src/content/docs/going-open-source.mdx")
+    .split("\n")
+    .find((line) => line.includes("**5,000 HyperWhisper Cloud credits**"));
+  assert.ok(grant);
+  const hours = (5000 / CREDITS_PER_MINUTE / 60).toFixed(1);
+  assert.equal(grant.match(/([\d.]+) hours/)?.[1], hours);
+  assert.match(grant, /\/docs\/cloud-credits#/);
 });
 
 for (const path of [ADMIN_PAGE, DASHBOARD_ROUTER]) {

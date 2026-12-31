@@ -8,8 +8,8 @@ import type { BlogPost } from "@/src/content/blog";
 // accuracy percentages, user counts, competitor prices, or a paid HyperWhisper
 // app tier. Re-read those sources before editing a claim.
 const html = `
-<p><strong>Looking for the <a href="/en/blog/best-dictation-software">best dictation software</a>?</strong> That guide is the overall roundup (built-in tools vs dedicated apps vs meeting products). This page is a narrower list: <strong>AI dictation programs</strong> that paste into Gmail, Word, Slack, or a code editor — not only inside one suite — including local, on-device options so the recording does not have to leave the machine.</p>
-<p><strong>Updated December 7, 2026.</strong> Built-in Apple Dictation and Windows <kbd>Win</kbd>+<kbd>H</kbd> already cover short notes in any text field. For a dedicated desktop program with unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is free and open source on Mac, Windows, and Linux.</p>
+<p><strong>Updated December 31, 2026.</strong> The <strong>best dictation programs</strong> in {{YEAR}} paste into Gmail, Word, Slack, or a code editor — not only inside one suite. Built-in Apple Dictation and Windows <kbd>Win</kbd>+<kbd>H</kbd> cover short notes. For unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is free and open source on Mac, Windows, and Linux.</p>
+<p><strong>Looking for the <a href="/en/blog/best-dictation-software">best dictation software</a>?</strong> That guide is the overall roundup (built-in tools vs dedicated apps vs meeting products). This page is the narrower list of <strong>AI dictation programs</strong> that work in any app, including local, on-device options so the recording does not have to leave the machine.</p>
 
 <h2>AI dictation programs compared (any app, local vs cloud)</h2>
 
@@ -114,10 +114,11 @@ export const bestDictationPrograms: BlogPost = {
   locale: "en",
   slug: "best-dictation-programs",
   frontMatter: {
-    title: "AI Dictation Programs for Gmail, Word & Code",
+    title: "Best Dictation Programs ({{YEAR}}): Any App, Local",
     description:
-      "Dictation programs that work in any app — Gmail, Word, Slack, or code. Compare local on-device tools with built-in Apple and Windows dictation.",
+      "Best dictation programs in {{YEAR}}: paste into any app — Gmail, Word, Slack, or code. Local HyperWhisper vs Apple Dictation, Win+H, and Dragon.",
     date: "2026-12-07T16:00:00.000Z",
+    updated: "2026-12-31T12:00:00.000Z",
     tags: ["Dictation", "AI", "Privacy"],
     slug: "best-dictation-programs",
   },

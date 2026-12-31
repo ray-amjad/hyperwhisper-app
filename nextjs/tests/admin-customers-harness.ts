@@ -97,6 +97,7 @@ export const behaviour = {
   refundCreditGrantError: null as unknown,
   /** What `revokeAccountKey` answers: false for a key the owner deleted. */
   revokeRevoked: true,
+  emailResult: { success: true } as { success: boolean; error?: string } | Error,
   /** Charges per Stripe customer id. An Error value makes the list throw. */
   charges: new Map<string, ChargeFixture[] | Error>(),
   disputeStatus: new Map<string, string>(),
@@ -153,6 +154,7 @@ export function resetHarness(): void {
   behaviour.customerPageError = null;
   behaviour.refundCreditGrantError = null;
   behaviour.revokeRevoked = true;
+  behaviour.emailResult = { success: true };
   behaviour.charges = new Map();
   behaviour.disputeStatus = new Map();
   behaviour.unlistedStripeIds = new Map();
@@ -253,7 +255,9 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       options: { actingUserId?: string } = {},
     ) => {
       calls.revokeAccountKey.push({ id, userId, options });
-      return { revoked: behaviour.revokeRevoked };
+      return behaviour.revokeRevoked
+        ? { revoked: true, revokedKey: behaviour.accountsById.get(id)!.key }
+        : { revoked: false };
     },
     getUserById: async (id: string) => {
       calls.getUserById.push(id);
@@ -327,6 +331,8 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
     emailService: {
       sendLicenseKey: async (data: Record<string, unknown>) => {
         calls.sendLicenseKey.push(data);
+        if (behaviour.emailResult instanceof Error) throw behaviour.emailResult;
+        return behaviour.emailResult;
       },
     },
   },

@@ -47,6 +47,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     },
     upsertEmail: async () => {
       if (behaviour.dbError) throw behaviour.dbError;
+      return true;
     },
   },
 });

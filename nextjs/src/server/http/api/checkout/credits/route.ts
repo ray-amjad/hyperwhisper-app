@@ -46,6 +46,7 @@ const MAX_BODY_BYTES = 16 * 1024;
  *   of that key's account (`findSessionKey`). Wins over `licenseKey`.
  * - email (optional): mint path only. Prefills the Stripe checkout email so the
  *   minted key is emailed to that address; ignored when topping up a key.
+ * - code (optional): a customer-facing promotion code to resolve with Stripe.
  *
  * PRICING (two non-bundled line items):
  * - Credits: amount * 100 cents -> amount * 1000 credits
@@ -89,6 +90,31 @@ async function findSessionKey(
     : null;
 }
 
+// Stripe can issue the same code to different customers. Only the server's
+// resolved customer may use a restricted code. Checkout checks redemption rules.
+async function findPromotionId(code: string, customer?: string) {
+  const query = { code, active: true, limit: 1 };
+  let [promotion] = (await stripe.promotionCodes.list(query)).data;
+
+  if (promotion?.customer && customer && promotion.customer !== customer) {
+    [promotion] = (
+      await stripe.promotionCodes.list({ ...query, customer })
+    ).data;
+  }
+  if (
+    !promotion?.active ||
+    promotion.code.toLowerCase() !== code.toLowerCase() ||
+    promotion.customer_account ||
+    (promotion.customer && promotion.customer !== customer)
+  ) {
+    return null;
+  }
+
+  return promotion.id;
+}
+
+const invalidCode = "Check your link. This promotion code can’t be applied.";
+
 const purchase = z.object({
   // Validate amount first, even when both fields are malformed.
   amount: z.unknown().transform((value, ctx) => {
@@ -102,6 +128,7 @@ const purchase = z.object({
   accountKeyId: z.unknown().optional(),
   licenseKey: z.unknown().optional(),
   email: z.unknown().optional(),
+  code: z.string(invalidCode).trim().min(1, invalidCode).optional(),
 }).superRefine(({ accountKeyId, licenseKey }, ctx) => {
     // A present licenseKey must be a string. Anything else (a number, null, an
     // object) used to fall through to the mint path, so the buyer paid for a
@@ -145,7 +172,7 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
     }
-    const { licenseKey, accountKeyId, amount, email } = parsed.data;
+    const { licenseKey, accountKeyId, amount, email, code } = parsed.data;
     const byId = accountKeyId !== undefined;
 
     const { creditAmount, creditCents, feeCents } = computeCreditPurchase(
@@ -276,6 +303,15 @@ export async function POST(req: Request) {
       }
     }
 
+    // Never silently fall back to a full-price session for a promo link.
+    const promotionId = code
+      ? await findPromotionId(code, stripeCustomerId)
+      : null;
+
+    if (code && !promotionId) {
+      return Response.json({ error: invalidCode }, { status: 400 });
+    }
+
     // Create Stripe Checkout Session
     // @ts-expect-error - managed_payments is in private preview
     const session = await stripe.checkout.sessions.create({
@@ -319,8 +355,9 @@ export async function POST(req: Request) {
         },
       ],
 
-      // Allow coupon/promotion codes
-      allow_promotion_codes: true,
+      ...(promotionId
+        ? { discounts: [{ promotion_code: promotionId }] }
+        : { allow_promotion_codes: true }),
 
       // Metadata for webhook processing
       metadata,

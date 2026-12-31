@@ -1,6 +1,7 @@
 // ELEVENLABS SCRIBE PROVIDER
 // High accuracy STT using Scribe v2
 
+import { readAudioContainerDuration } from '../lib/audio-container-duration';
 import { computeElevenLabsTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
@@ -66,21 +67,22 @@ function wavDurationSeconds(audio: ArrayBuffer): number | null {
  * The seconds a successful ElevenLabs request is billed for: the audio's
  * length, never less than the last word's end time. A WAV (every desktop
  * recording, and imported WAVs of any rate, depth or channel count) is read
- * from its header; anything else falls back to `estimateAudioSeconds`, a
- * per-container byte-rate guess (the route's credit hold uses a different,
- * flat estimate). ElevenLabs sends no audio duration of its own.
+ * from its header. Read compressed audio from the file too, without the
+ * reservation floors. Estimate from bytes only when no duration is readable.
  */
 function elevenLabsBilledSeconds(
   lastWordEndSeconds: number,
   audio: ArrayBuffer,
   contentType: string,
-): { seconds: number; source: 'wav_header' | 'estimate' } {
+): { seconds: number; source: 'wav_header' | 'container' | 'estimate' } {
   const wavSeconds = wavDurationSeconds(audio);
-  const audioSeconds = wavSeconds ?? estimateAudioSeconds(audio.byteLength, contentType);
-  return {
-    seconds: Math.max(audioSeconds, lastWordEndSeconds),
-    source: wavSeconds !== null ? 'wav_header' : 'estimate',
-  };
+  if (wavSeconds !== null) return { seconds: Math.max(wavSeconds, lastWordEndSeconds), source: 'wav_header' };
+  const parsed = readAudioContainerDuration(audio, 'billing');
+  const seconds = parsed?.durationSeconds;
+  if (parsed?.container !== 'wav' && seconds !== undefined && Number.isFinite(seconds) && seconds > 0) {
+    return { seconds: Math.max(seconds, lastWordEndSeconds), source: 'container' };
+  }
+  return { seconds: Math.max(estimateAudioSeconds(audio.byteLength, contentType), lastWordEndSeconds), source: 'estimate' };
 }
 
 /**

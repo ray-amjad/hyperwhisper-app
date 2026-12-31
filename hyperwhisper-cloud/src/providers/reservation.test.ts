@@ -115,7 +115,7 @@ describe('maxReservationUsdPerMinute — AssemblyAI sync premium route', () => {
     const medical = maxReservationUsdPerMinute(input({ ...syncEligible, model: 'universal-2', medical: true }));
     expect(medical).toBeLessThan(ASSEMBLYAI_SYNC_USD_PER_MINUTE);
 
-    for (const language of [undefined, 'auto', 'AUTO', '   ']) {
+    for (const language of [undefined, 'auto', 'AUTO', '   ', '-en']) {
       const reserved = maxReservationUsdPerMinute(input({ ...syncEligible, model: 'universal-2', language }));
       expect(reserved).toBe(estimatedUsdPerMinute('assemblyai', 'universal-2'));
     }

@@ -21,6 +21,7 @@ const pgCreditGrants = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     sourceType: text("source_type").notNull(),
     sourceId: text("source_id").notNull(),
+    topUpReceiptState: text("top_up_receipt_state"),
     originalAmount: numeric("original_amount", { precision: 20, scale: 2 })
       .notNull(),
     remainingAmount: numeric("remaining_amount", { precision: 20, scale: 2 })
