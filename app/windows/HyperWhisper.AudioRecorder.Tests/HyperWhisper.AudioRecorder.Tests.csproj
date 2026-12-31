@@ -23,12 +23,14 @@
 
   <ItemGroup>
     <Compile Include="..\HyperWhisper\Models\Result.cs" Link="Linked\Result.cs" />
+    <Compile Include="..\HyperWhisper\Services\AppPaths.cs" Link="Linked\AppPaths.cs" />
     <Compile Include="..\HyperWhisper\Services\AudioDeviceService.cs" Link="Linked\AudioDeviceService.cs" />
     <Compile Include="..\HyperWhisper\Services\AudioLevelMath.cs" Link="Linked\AudioLevelMath.cs" />
     <Compile Include="..\HyperWhisper\Services\AudioRecorderService.cs" Link="Linked\AudioRecorderService.cs" />
     <Compile Include="..\HyperWhisper\Services\CaptureDeviceNameCache.cs" Link="Linked\CaptureDeviceNameCache.cs" />
     <Compile Include="..\HyperWhisper\Services\CaptureHardware.cs" Link="Linked\CaptureHardware.cs" />
     <Compile Include="..\HyperWhisper\Services\IDictationRecorder.cs" Link="Linked\IDictationRecorder.cs" />
+    <Compile Include="..\HyperWhisper\Services\InterruptedRecordingFiles.cs" Link="Linked\InterruptedRecordingFiles.cs" />
     <Compile Include="..\HyperWhisper\Services\MicrophoneSelection.cs" Link="Linked\MicrophoneSelection.cs" />
     <Compile Include="..\..\shared-dotnet\HyperWhisper.Application\MicrophoneSelection.cs" Link="Linked\PortableMicrophoneSelection.cs" />
     <Compile Include="..\HyperWhisper.SmokeTests\MicrophoneRemovalChecks.cs" Link="Linked\MicrophoneRemovalChecks.cs" />

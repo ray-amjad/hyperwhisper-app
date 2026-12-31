@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console harness for dictations a crash cut off. The app project is
+       net10.0-windows WPF, so this compiles the service files directly (with a
+       LoggingService stand-in) instead of referencing it. Plain net10.0, so it
+       builds and runs on Linux too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The app's NAudio version: its WaveFileWriter writes the recordings. -->
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\HyperWhisper\Services\AppPaths.cs" Link="AppPaths.cs" />
+    <Compile Include="..\HyperWhisper\Services\InterruptedRecordingFiles.cs" Link="InterruptedRecordingFiles.cs" />
+    <Compile Include="..\HyperWhisper\Services\InterruptedRecordingRecovery.cs" Link="InterruptedRecordingRecovery.cs" />
+  </ItemGroup>
+
+</Project>

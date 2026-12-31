@@ -3320,6 +3320,7 @@ public partial class MainViewModel : ViewModelBase
                     // FAILURE: Log the error but continue cleanup
                     // The recording may not have been active, which is fine for cancellation
                     LoggingService.Debug($"CancelRecording: StopRecording failed (expected if not recording) - {error}");
+                    if (stopResult.Exception != null) _recorderService.DiscardFailedStop();
                 });
 
             HideOverlayRequested?.Invoke(this, EventArgs.Empty);

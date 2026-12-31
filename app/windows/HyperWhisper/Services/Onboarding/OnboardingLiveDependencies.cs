@@ -104,6 +104,7 @@ public static class OnboardingLiveDependencies
         var deviceService = new AudioDeviceService();
         var recorder = new AudioRecorderService(deviceService)
         {
+            IsOnboarding = true,
             SavedMicrophoneName = () => SettingsService.Instance.LastSelectedMicrophone
         };
 

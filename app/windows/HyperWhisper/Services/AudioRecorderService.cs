@@ -73,6 +73,9 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     // Envelope follower state for audio level visualization
     private float _displayedLevel;
 
+    /// <summary>True for the onboarding recorder, whose audio never reaches History.</summary>
+    internal bool IsOnboarding { get; init; }
+
     public AudioRecorderService(AudioDeviceService devices)
         : this(new WindowsCaptureHardware(devices), TimeSpan.FromMilliseconds(500)) { }
 
@@ -157,7 +160,8 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         {
             LoggingService.Info($"AudioRecorderService: Starting recording on device #{deviceNumber}");
             // Create temp file for recording
-            _tempFilePath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_{Guid.NewGuid()}.wav");
+            _tempFilePath = null; // NewPath can throw, and the catch below deletes this path
+            _tempFilePath = InterruptedRecordingFiles.NewPath(IsOnboarding);
 
             var capture = OpenCapture(deviceNumber);
             var device = _hardware.Identify(deviceNumber);
@@ -952,9 +956,21 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         }
     }
 
+    /// <summary>
+    /// The user cancelled, but <see cref="StopRecording"/> failed with an exception, so the
+    /// caller has no path to delete. Only for that case: the path is the last recording's.
+    /// </summary>
+    internal void DiscardFailedStop()
+    {
+        if (!IsRecording && _tempFilePath is { } path)
+            InterruptedRecordingFiles.Discard(path);
+    }
+
     public void Dispose()
     {
         _hardware.DevicesChanged -= OnDevicesChanged;
-        StopRecording();
+        // Still recording means the app is quitting: the next start puts it in History.
+        if (StopRecording() is { IsSuccess: true, Value: { } path })
+            InterruptedRecordingFiles.MarkInterrupted(path);
     }
 }
