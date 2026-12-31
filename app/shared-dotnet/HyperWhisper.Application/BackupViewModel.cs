@@ -172,6 +172,8 @@ public sealed class BackupViewModel : ViewModelBase
     public ICommand ExportCommand { get; }
     public ICommand ImportCommand { get; }
     public event EventHandler? Imported;
+    /// <summary>The modes the last import brought in, for the offer to download their models.</summary>
+    public IReadOnlyList<Guid> RestoredModeIds { get; private set; } = [];
 
     public async Task InspectAsync(CancellationToken cancellationToken = default)
     {
@@ -301,6 +303,10 @@ public sealed class BackupViewModel : ViewModelBase
             var result = await _service.ImportAsync(_inspectedJson!, CreateImportSelection(), cancellationToken);
             if (result.IsFailure) { InvalidatePreview(); Status.Failure(result.Error!.Code, result.Error.Message); return; }
             var summary = result.Value!;
+            // Read before InvalidatePreview clears the choices.
+            RestoredModeIds = !ImportModes ? []
+                : ReplaceAllModes ? [.. Contents!.Modes.Select(mode => mode.Id)]
+                : [.. ImportModeSelections.Where(mode => mode.IsSelected).Select(mode => mode.Id)];
             OperationSummary = $"Imported settings: {summary.SettingsImported}; modes +{summary.ModesAdded}, "
                 + $"replaced {summary.ModesReplaced}, removed {summary.ModesRemoved}; vocabulary +{summary.VocabularyAdded}, "
                 + $"replaced {summary.VocabularyReplaced}, skipped {summary.VocabularySkipped}; API keys {summary.CredentialsImported}. "
