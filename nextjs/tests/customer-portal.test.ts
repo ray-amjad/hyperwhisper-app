@@ -235,11 +235,11 @@ test("two keys on one account report the pooled balance once", async () => {
     [1_000, 1_000],
   );
   assert.equal(result.totalCredits, 1_000);
-  assert.equal(result.creditsPerMinute, 1.67);
-  assert.equal(result.totalMinutesRemaining, 598); // floor(1000 / 1.67)
+  assert.equal(result.creditsPerMinute, 9.83);
+  assert.equal(result.totalMinutesRemaining, 101); // floor(1000 / 9.83)
   assert.deepEqual(
     result.licenses.map((l) => l.minutesRemaining),
-    [598, 598],
+    [101, 101],
   );
   // The balance read is asked once per DISTINCT owner, not once per key.
   assert.deepEqual(calls.getCreditBalancesForUsers, [["user_1"]]);
@@ -309,7 +309,7 @@ test("a license row is reported field by field, with an ISO creation time", asyn
     canTopUp: true,
     status: "revoked",
     credits: 42,
-    minutesRemaining: 25, // floor(42 / 1.67)
+    minutesRemaining: 4, // floor(42 / 9.83)
     createdAt: "2026-03-04T05:06:07.000Z",
     stripeCustomerId: "cus_visible",
     polarCustomerId: "polar_visible",
@@ -419,7 +419,7 @@ test("an account with no keys skips the balance read entirely", async () => {
 
   assert.deepEqual(result, {
     licenses: [],
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
     totalCredits: 0,
     totalMinutesRemaining: 0,
   });
@@ -461,8 +461,8 @@ test("credits pools the balance across a multi-key account", async () => {
 
   assert.deepEqual(await callCustomer("credits", ctx), {
     totalCredits: 2_340,
-    minutesRemaining: 1_401, // floor(2340 / 1.67)
-    creditsPerMinute: 1.67,
+    minutesRemaining: 238, // floor(2340 / 9.83)
+    creditsPerMinute: 9.83,
   });
   assert.deepEqual(calls.getCreditBalancesForUsers, [["user_1", "user_2"]]);
 });
@@ -470,14 +470,13 @@ test("credits pools the balance across a multi-key account", async () => {
 test("credits floors the minutes rather than rounding them up", async () => {
   const ctx = await contextFor(customerUser());
   behaviour.accountKeys = [accountKeyRow()];
-  behaviour.balances.set("user_1", 1);
+  behaviour.balances.set("user_1", 9);
 
-  // 1 / 1.67 is 0.59 of a minute. A customer with that much must not be told
-  // they have a minute left.
+  // Just under a minute, so rounding to the nearest minute would overstate it.
   assert.deepEqual(await callCustomer("credits", ctx), {
-    totalCredits: 1,
+    totalCredits: 9,
     minutesRemaining: 0,
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
   });
 });
 
@@ -488,7 +487,7 @@ test("credits answers zero for an account with no keys", async () => {
   assert.deepEqual(await callCustomer("credits", ctx), {
     totalCredits: 0,
     minutesRemaining: 0,
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
   });
   assert.deepEqual(calls.getCreditBalancesForUsers, []);
 });

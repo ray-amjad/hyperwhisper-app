@@ -10,6 +10,10 @@ import { before, test } from "node:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
+import {
+  CREDIT_FEE_RATE,
+  MIN_CREDIT_DOLLARS,
+} from "../src/server/http/api/checkout/credits/validation";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 import { seoYear } from "../src/content/seo-year";
@@ -144,53 +148,190 @@ const stored = (slug: string, date: string, html = "<p>Stored</p>") => ({
   updatedAt: new Date(date),
 });
 
-test("the code comparisons are listed by date among stored posts", async () => {
-  rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
-  assert.deepEqual(
-    (await blog.getBlogPosts()).map((post) => post.slug),
-    [
-      VIDEO_TRANSCRIPTION_SLUG,
-      VIDEO_AUDIO_SLUG,
-      MOST_ACCURATE_SLUG,
-      DEPOSITION_SLUG,
-      CODING_VOICE_SLUG,
-      MEDICAL_VOICE_SLUG,
-      MEDICAL_EXAMPLES_SLUG,
-      GMAIL_SLUG,
-      DICTATION_BROKEN_SLUG,
-      HOW_TO_DICTATION_SLUG,
-      LEGAL_SLUG,
-      OFFLINE_SLUG,
-      FREE_SOFTWARE_SLUG,
-      IDENTIFICATION_SLUG,
-      MEDICAL_DRAGON_SLUG,
-      DIARIZATION_SLUG,
-      ACCURACY_SLUG,
-      WHISPER_TTS_SLUG,
-      VOICEMAIL_SLUG,
-      IPHONE_SLUG,
-      WINDOWS_SLUG,
-      TRANSCRIBE_SLUG,
-      PROGRAMS_SLUG,
-      WISPR_FLOW_SLUG,
-      SUPERWHISPER_SLUG,
-      "newer",
-      HIPAA_SLUG,
-      THREE_WAY_SLUG,
-      SPANISH_SLUG,
-      VOICE_TO_TEXT_SLUG,
-      FREE_SLUG,
-      VOICE_SLUG,
-      MEDICAL_MAC_SLUG,
-      VOICEINK_SLUG,
-      UMBRELLA_SLUG,
-      MAC_SLUG,
-      WRITERS_SLUG,
-      SLUG,
-      AQUA_SLUG,
-      "older",
-    ],
+const comparisons = [
+  "hyperwhisper-vs-macwhisper",
+  "hyperwhisper-vs-speechify",
+  "hyperwhisper-vs-typeless",
+  "hyperwhisper-vs-voibe",
+  "hyperwhisper-vs-willow-voice",
+];
+const pricingPosts = [
+  ...comparisons,
+  "best-ai-writing-assistant",
+  "cloud-productivity-apps",
+  "speech-to-text-real-time-streaming-comparison",
+];
+
+const restoredOriginals = [
+  {
+    slug: "audio-file-transcription",
+    date: "2026-06-09T10:11:28.505Z",
+    length: 26025,
+  },
+  {
+    slug: "best-ai-writing-assistant",
+    date: "2026-08-18T10:30:15.742Z",
+    length: 36604,
+  },
+  {
+    slug: "cloud-productivity-apps",
+    date: "2026-05-29T09:41:19.055Z",
+    length: 38147,
+  },
+  {
+    slug: "hyperwhisper-vs-macwhisper",
+    date: "2026-02-18T00:00:00.000Z",
+    length: 15556,
+  },
+  {
+    slug: "hyperwhisper-vs-speechify",
+    date: "2026-02-19T00:00:00.000Z",
+    length: 15448,
+  },
+  {
+    slug: "hyperwhisper-vs-typeless",
+    date: "2026-02-12T00:00:00.000Z",
+    length: 11003,
+  },
+  {
+    slug: "hyperwhisper-vs-voibe",
+    date: "2026-02-16T00:00:00.000Z",
+    length: 13026,
+  },
+  {
+    slug: "hyperwhisper-vs-willow-voice",
+    date: "2026-02-17T00:00:00.000Z",
+    length: 14222,
+  },
+  {
+    slug: "speech-to-text-real-time-streaming-comparison",
+    date: "2026-02-10T00:00:00.000Z",
+    length: 12152,
+  },
+] as const;
+
+test("restored posts keep their original publication dates and at least 85% of the original HTML", async () => {
+  rows = restoredOriginals.map(({ slug }) =>
+    stored(slug, "2026-01-01", "<p>Short stored replacement</p>"),
   );
+  const summaries = await blog.getBlogPosts();
+  for (const { slug, date, length } of restoredOriginals) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.equal(post.frontMatter.date, date, slug);
+    assert.equal(post.frontMatter.updated, "2026-12-31T00:00:00.000Z", slug);
+    assert.ok(
+      post.html.length >= length * 0.85,
+      `${slug}: ${post.html.length} of ${length} original characters`,
+    );
+    assert.ok(post.frontMatter.image, `${slug}: original picture missing`);
+    assert.ok(
+      post.frontMatter.imageAlt,
+      `${slug}: original picture alt missing`,
+    );
+    assert.ok(post.frontMatter.tags?.length, `${slug}: original tags missing`);
+    assert.equal(
+      summaries.filter((item) => item.slug === slug).length,
+      1,
+      slug,
+    );
+  }
+});
+
+test("restored posts contain no retired HyperWhisper price, tier, platform, or streaming claim", async () => {
+  rows = [];
+  for (const { slug } of restoredOriginals) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    const text = [
+      post.frontMatter.title,
+      post.frontMatter.description,
+      post.html,
+    ].join(" ");
+    assert.doesNotMatch(
+      text,
+      /\$39|5\s*min(?:utes)?\s*(?:\/|per |a )day|Pro users|Pro licen[cs]e|license key validation|Windows \(beta\)|native C\+\+|sub-700ms/i,
+      slug,
+    );
+    assert.doesNotMatch(
+      post.html,
+      /HyperWhisper.{0,220}(?:words (?:appear|type|flow)|streaming mode).{0,80}(?:as you speak|while you speak)/i,
+      slug,
+    );
+    assert.match(post.html, /<h2>/, slug);
+    if (slug !== "audio-file-transcription")
+      assert.match(post.html, /role="region"[^>]*>\s*<table/, slug);
+  }
+});
+
+test("pricing posts describe free local use and the actual Cloud checkout", async () => {
+  rows = pricingPosts.map((slug) =>
+    stored(slug, "2026-01-01", "<p>$39 Pro license. 5 min/day.</p>"),
+  );
+  const summaries = await blog.getBlogPosts();
+  for (const slug of pricingPosts) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.deepEqual(
+      summaries
+        .filter((item) => item.slug === slug)
+        .map((item) => item.frontMatter),
+      [post.frontMatter],
+    );
+    assert.match(post.html, /free and open source/i, slug);
+    assert.match(post.html, /unlimited local transcription/i, slug);
+    assert.match(
+      post.html,
+      new RegExp(
+        `Cloud credits (?:from|start at) \\$${MIN_CREDIT_DOLLARS}`,
+        "i",
+      ),
+      slug,
+    );
+    assert.match(
+      post.html,
+      new RegExp(`${CREDIT_FEE_RATE * 100}% processing fee`),
+      slug,
+    );
+  }
+});
+
+test("desktop comparisons and file transcription cover all three platforms", async () => {
+  const slugs = [...comparisons, "audio-file-transcription"];
+  rows = slugs.map((slug) =>
+    stored(slug, "2026-01-01", "<p>macOS and Windows (beta), native C++</p>"),
+  );
+  for (const slug of slugs) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.match(post.html, /macOS, Windows, and Linux/, slug);
+    assert.doesNotMatch(post.html, /C\+\+|Windows \(beta\)/i, slug);
+    if (slug === "hyperwhisper-vs-macwhisper") {
+      assert.match(post.html, /<th>HyperWhisper<\/th>/);
+      assert.match(post.html, /<th>MacWhisper<\/th>/);
+      assert.match(
+        post.html,
+        /Swift on Mac, \.NET\/WPF on Windows, and \.NET\/Avalonia on Linux/,
+      );
+    }
+  }
+});
+
+test("the restored code comparisons list once and sort by original publication date", async () => {
+  rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
+  const posts = await blog.getBlogPosts();
+  for (const { slug, date } of restoredOriginals) {
+    const matches = posts.filter((post) => post.slug === slug);
+    assert.equal(matches.length, 1, slug);
+    assert.equal(matches[0].frontMatter.date, date, slug);
+  }
+  for (let i = 1; i < posts.length; i++) {
+    assert.ok(
+      Date.parse(posts[i - 1].frontMatter.date) >=
+        Date.parse(posts[i].frontMatter.date),
+      `${posts[i - 1].slug} before ${posts[i].slug}`,
+    );
+  }
 });
 
 test("the Spokenly comparison renders with its sources and a scrollable table", async () => {

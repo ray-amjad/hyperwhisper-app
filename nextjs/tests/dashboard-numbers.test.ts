@@ -80,26 +80,26 @@ async function text(card: string, locale: string, props = {}): Promise<string> {
 
 const RICH = {
   topUpKeyId: "test-key-id",
-  creditsPerMinute: 1.67,
+  creditsPerMinute: 9.83,
   totalCredits: 1035373,
-  totalMinutesRemaining: 619984,
+  totalMinutesRemaining: 105327,
 };
 
 test("the balance and every minutes count are grouped", async () => {
   const en = await text("CloudCreditsCard", "en", RICH);
 
   assert.match(en, /\|1,035,373\|/);
-  assert.match(en, /~619,984 minutes remaining/);
-  // The $5 and $10 tiles: 5,000 and 10,000 credits at 1.67 a minute.
-  assert.match(en, /~2,994 min\|/);
-  assert.match(en, /~5,988 min\|/);
+  assert.match(en, /~105,327 minutes remaining/);
+  // The $5 and $10 tiles: 5,000 and 10,000 credits at 9.83 a minute.
+  assert.match(en, /~508 min\|/);
+  assert.match(en, /~1,017 min\|/);
 });
 
 test("they are grouped the way the page's language does", async () => {
   const de = await text("CloudCreditsCard", "de", RICH);
 
   assert.match(de, /\|1\.035\.373\|/);
-  assert.match(de, /~619\.984 Minuten übrig/);
+  assert.match(de, /~105\.327 Minuten übrig/);
 });
 
 test("one credit is singular", async () => {
