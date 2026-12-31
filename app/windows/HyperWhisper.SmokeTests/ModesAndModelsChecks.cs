@@ -59,9 +59,10 @@ internal static class ModesAndModelsChecks
         {
             var handler = new RefuseFormatOnce();
             using var client = new HttpClient(handler);
-            var text = HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
+            // Off this thread: an earlier check left WPF's context on it, and waiting here would block the reply.
+            var text = Task.Run(() => HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
                 client, "azure-mai", "Routed test", audio, "en", null, CancellationToken.None,
-                identity: ("key", true)).GetAwaiter().GetResult();
+                identity: ("key", true))).GetAwaiter().GetResult();
             Assert(text == "hello", $"got '{text}'");
             Assert(handler.Uploads.Count == 2, $"{handler.Uploads.Count} upload(s)");
             Assert(handler.Uploads[1].Type == "audio/wav" && handler.Uploads[1].Bytes != handler.Uploads[0].Bytes,
