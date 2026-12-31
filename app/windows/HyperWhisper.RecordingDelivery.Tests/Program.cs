@@ -13,6 +13,7 @@ KeepAwakeTests.RunAll(Check);
 RecordingStartRulesTests.RunAll(Check);
 ModeCycleTests.RunAll(Check);
 DetectedLanguageTests.RunAll(Check);
+PasteTargetRulesTests.RunAll(Check);
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
 return failures == 0 ? 0 : 1;

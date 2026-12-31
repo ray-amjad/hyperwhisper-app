@@ -38,6 +38,12 @@ public enum PasteOutcome
     /// </summary>
     TargetLost,
 
+    /// <summary>
+    /// The focus is on a button, a list or another element that takes no text, so the
+    /// transcript stayed on the clipboard. Normal use, not a fault.
+    /// </summary>
+    NoFocusedField,
+
     /// <summary>A password field is focused. A deliberate refusal, not a fault.</summary>
     SecureFieldSkipped,
 
@@ -159,6 +165,7 @@ internal static class SmartPasteDiagnostics
         PasteOutcome.ClipboardSetFailed => "clipboard_set_failed",
         PasteOutcome.NoTargetWindow => "no_target_window",
         PasteOutcome.TargetLost => "target_lost",
+        PasteOutcome.NoFocusedField => "no_focused_field",
         PasteOutcome.SecureFieldSkipped => "secure_field_skipped",
         PasteOutcome.KeystrokeFailed => "keystroke_failed",
         _ => throw new ArgumentOutOfRangeException(

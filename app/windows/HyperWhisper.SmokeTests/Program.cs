@@ -2100,6 +2100,9 @@ internal static class Program
                 Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.ClipboardOnly), "clipboard-only is reported as a failure");
                 Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.SecureFieldSkipped), "secure-field refusal is reported as a failure");
 
+                Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.NoFocusedField), "a dictation with no text field active is reported as a failure");
+                Assert(SmartPasteDiagnostics.Slug(PasteOutcome.NoFocusedField) == "no_focused_field", "the slug must match macOS");
+
                 // Every way the transcript fails to arrive must be reportable.
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.EmptyText), "empty text is not reported");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.ClipboardSetFailed), "clipboard failure is not reported");
