@@ -508,10 +508,14 @@ public partial class ShortcutRecorderBox : WpfUserControl
     private void Field_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         HandleFocusGained();
-        KeyboardShortcutService.Current?.SetMouseRecorder(RecordButton);
+        KeyboardShortcutService.Current?.SetRecorder(RecordChord);
     }
 
-    private void RecordButton(KeyboardShortcut shortcut)
+    /// <summary>
+    /// A chord that never reaches this field as key events: one with a mouse button, or one
+    /// this app holds as a system hotkey.
+    /// </summary>
+    internal void RecordChord(KeyboardShortcut shortcut)
     {
         // Close the gesture before any modifier key-up. Keep validation and
         // settings I/O out of the low-level hook.
@@ -555,7 +559,7 @@ public partial class ShortcutRecorderBox : WpfUserControl
     /// </summary>
     private void Field_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        KeyboardShortcutService.Current?.SetMouseRecorder(null);
+        KeyboardShortcutService.Current?.SetRecorder(null);
         HandleFocusLost();
     }
 

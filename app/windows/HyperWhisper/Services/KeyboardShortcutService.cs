@@ -95,7 +95,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     internal Func<int, bool> IsDown { get; init; } = IsKeyPhysicallyDown;
 
     private readonly LowLevelKeyboardHook _hook;
-    private Action<KeyboardShortcut>? _mouseRecorder;
+    private Action<KeyboardShortcut>? _recorder;
     // Pair each swallowed down with its own up, even after a rebind or modifier release.
     private readonly Dictionary<ShortcutButton, (string? Name, KeyboardShortcut Shortcut)> _heldButtons = new();
 
@@ -393,7 +393,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         _suppressedKeyDowns.Clear();
         _heldBareCancel = null;
         _lastRegistrationResults.Clear();
-        _mouseRecorder = null;
+        _recorder = null;
         _heldButtons.Clear();
         _hook.SetMouseEnabled(false);
     }
@@ -442,15 +442,25 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         }
     }
 
-    internal void SetMouseRecorder(Action<KeyboardShortcut>? recorder)
+    /// <summary>
+    /// Hands shortcuts to the field that is recording one. While it has keyboard focus, a
+    /// chord the user types belongs to the field: nothing starts, stops or changes mode (#3417).
+    /// </summary>
+    internal void SetRecorder(Action<KeyboardShortcut>? recorder)
     {
         if (_disposed) return;
-        _mouseRecorder = recorder;
+        _recorder = recorder;
         UpdateMouseHook();
     }
 
+    /// <summary>A shortcut field has keyboard focus, so shortcuts must not act.</summary>
+    internal bool IsRecorderFocused => _recorder != null;
+
+    // Cancel still acts: it only fires while something is running, and Esc never records.
+    private bool BelongsToRecorder(string name) => IsRecorderFocused && name != "cancel";
+
     private void UpdateMouseHook() =>
-        _hook.SetMouseEnabled(_mouseRecorder != null || _heldButtons.Count != 0 ||
+        _hook.SetMouseEnabled(_recorder != null || _heldButtons.Count != 0 ||
             _shortcuts.Values.Any(shortcut => shortcut.IsMouseShortcut));
 
     private bool OnButton(ShortcutButton button, bool down)
@@ -474,7 +484,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             foreach (var gate in _chordGates.Values) gate.KeyDown(withButton);
         }
 
-        if (_mouseRecorder is { } record)
+        if (_recorder is { } record)
         {
             var chord = new KeyboardShortcut
             {
@@ -600,7 +610,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // causing duplicate or stale activations.
             bool hasRegisteredHotkey = _nameToHotkeyId.ContainsKey(name);
 
-            if (shouldBeActive && !isActive && !hasRegisteredHotkey)
+            if (shouldBeActive && !isActive && !hasRegisteredHotkey && !BelongsToRecorder(name))
             {
                 _activeShortcuts.Add(name);
                 LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut})");
@@ -663,6 +673,8 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             }
             return;
         }
+
+        if (BelongsToRecorder(name)) return;
 
         LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut}) on release");
         RaiseShortcutEvent(
@@ -779,7 +791,13 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
             if (_hotkeyIdToName.TryGetValue(id, out var name) && _shortcuts.TryGetValue(name, out var shortcut))
             {
-                if (!_activeShortcuts.Contains(name))
+                if (_recorder is { } record)
+                {
+                    // Windows keeps the final key of a registered hotkey to itself, so the
+                    // field saw only the modifiers and would store those.
+                    record(shortcut);
+                }
+                else if (!_activeShortcuts.Contains(name))
                 {
                     _activeShortcuts.Add(name);
                     LoggingService.Info($"KeyboardShortcutService: WM_HOTKEY triggered '{name}' ({shortcut})");

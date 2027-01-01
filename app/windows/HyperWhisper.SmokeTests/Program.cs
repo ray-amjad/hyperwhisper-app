@@ -1724,9 +1724,9 @@ internal static class Program
                 Assert(Down(1) && Down(1) && Up(1) && !Up(1), "Mouse 4 did not pair down and up");
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
                 KeyboardShortcut? captured = null;
-                shortcuts.SetMouseRecorder(chord => captured = chord);
+                shortcuts.SetRecorder(chord => captured = chord);
                 Assert(Down(2) && Up(2) && captured == five, "capture missed a bound mouse chord");
-                shortcuts.SetMouseRecorder(null);
+                shortcuts.SetRecorder(null);
                 Assert(Down(2), "Ctrl+Mouse 5 missed");
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, VkLControl, 0, IntPtr.Zero);
                 shortcuts.ResetKeyboardState();
@@ -1753,6 +1753,57 @@ internal static class Program
                 System.Windows.Threading.Dispatcher.PushFrame(frame);
                 bound.Stop();
                 Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "mouse PTT stuck");
+            });
+
+            Run("A shortcut typed into a shortcut field goes to the field and does nothing else (#3417)", () =>
+            {
+                var app = EnsureSmokeApplication();
+                using var window = new System.Windows.Interop.HwndSource(
+                    new System.Windows.Interop.HwndSourceParameters("shortcut field test"));
+                using var shortcuts = new KeyboardShortcutService { IsDown = _ => true, CanCancel = () => true };
+                const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+                typeof(KeyboardShortcutService).GetField("_hwndSource", hidden)!.SetValue(shortcuts, window);
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService).GetField("_hook", hidden)!.GetValue(shortcuts)!;
+                var ids = (System.Collections.Concurrent.ConcurrentDictionary<string, int>)typeof(KeyboardShortcutService)
+                    .GetField("_nameToHotkeyId", hidden)!.GetValue(shortcuts)!;
+                var wndProc = typeof(KeyboardShortcutService).GetMethod("WndProc", hidden)!;
+
+                // One chord per road: a system hotkey, a chord of modifiers only, and a bare key.
+                var hotkey = KeyboardShortcut.FromPersistedString("Ctrl+Alt+Shift+F24");
+                Assert(shortcuts.RegisterShortcut("changeMode", hotkey).IsSuccess, "the test hotkey is taken on this computer");
+                shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Ctrl+Alt"));
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                shortcuts.RegisterShortcut("bare", new KeyboardShortcut { Key = Key.F23 });
+
+                var events = new List<string>();
+                shortcuts.ShortcutPressed += (_, e) => events.Add(e.Name);
+                void Type(params int[] keys)
+                {
+                    foreach (var key in keys) hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, key, 0, IntPtr.Zero);
+                    foreach (var key in keys.Reverse()) hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, key, 0, IntPtr.Zero);
+                }
+                void TypeAll()
+                {
+                    events.Clear();
+                    wndProc.Invoke(shortcuts, new object[] { IntPtr.Zero, 0x0312, new IntPtr(ids["changeMode"]), IntPtr.Zero, false });
+                    Type(VkLControl, 0xA4);
+                    Type(0x86);
+                    Type(0x1B);
+                    app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                }
+
+                var captured = new List<KeyboardShortcut>();
+                shortcuts.SetRecorder(captured.Add);
+                TypeAll();
+                Assert(captured.Count == 1 && captured[0] == hotkey,
+                    $"the field gets the whole chord, not its modifiers - got [{string.Join(", ", captured)}]");
+                Assert(events.SequenceEqual(new[] { "cancel" }),
+                    $"only Cancel, which needs something running, still acts - got [{string.Join(", ", events)}]");
+
+                shortcuts.SetRecorder(null);
+                TypeAll();
+                Assert(captured.Count == 1 && events.SequenceEqual(new[] { "changeMode", "toggle", "bare", "cancel" }),
+                    $"all act again once the field loses focus - got [{string.Join(", ", events)}]");
             });
 
             // This injects real desktop input. Run on an interactive Windows
