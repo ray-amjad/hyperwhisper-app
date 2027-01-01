@@ -5756,7 +5756,7 @@ public struct FfiConverterTypeHwPttConfig: FfiConverterRustBuffer {
                 doublePressWindowMs: FfiConverterUInt64.read(from: &buf), 
                 minimumLockMs: FfiConverterUInt64.read(from: &buf), 
                 keyUpDebounceMs: FfiConverterUInt64.read(from: &buf), 
-                doublePressLock: FfiConverterBool.read(from: &buf),
+                doublePressLock: FfiConverterBool.read(from: &buf), 
                 hasHardwareProbe: FfiConverterBool.read(from: &buf)
         )
     }
@@ -11164,6 +11164,80 @@ extension CompletionState: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * How urgent a Cloud balance is.
+ */
+
+public enum CreditBalanceState {
+    
+    case ok
+    case low
+    case exhausted
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCreditBalanceState: FfiConverterRustBuffer {
+    typealias SwiftType = CreditBalanceState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CreditBalanceState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ok
+        
+        case 2: return .low
+        
+        case 3: return .exhausted
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CreditBalanceState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ok:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .low:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .exhausted:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCreditBalanceState_lift(_ buf: RustBuffer) throws -> CreditBalanceState {
+    return try FfiConverterTypeCreditBalanceState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCreditBalanceState_lower(_ value: CreditBalanceState) -> RustBuffer {
+    return FfiConverterTypeCreditBalanceState.lower(value)
+}
+
+
+
+extension CreditBalanceState: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Where the caret sits relative to sentence boundaries (from the platform's
  * native cursor probe). Mirrors `hw_text::CursorContext`.
  */
@@ -15060,7 +15134,7 @@ public struct FfiConverterTypeHwLocalApiErrorCode: FfiConverterRustBuffer {
         case 13: return .rateLimited
         
         case 14: return .timeout
-
+        
         case 15: return .writeFailed
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -15125,7 +15199,8 @@ public struct FfiConverterTypeHwLocalApiErrorCode: FfiConverterRustBuffer {
         
         case .timeout:
             writeInt(&buf, Int32(14))
-
+        
+        
         case .writeFailed:
             writeInt(&buf, Int32(15))
         
@@ -18588,7 +18663,8 @@ public struct FfiConverterTypeHwTranscriptionError: FfiConverterRustBuffer {
         case let .Parse(message):
             writeInt(&buf, Int32(8))
             FfiConverterString.write(message, into: &buf)
-
+            
+        
         case let .ChargedNoSpeech(credits):
             writeInt(&buf, Int32(9))
             FfiConverterDouble.write(credits, into: &buf)
@@ -21968,6 +22044,17 @@ public func hyperwhisperCloudBuildTranscribeRequest(params: TranscribeParams)thr
     )
 })
 }
+/**
+ * The one rule for the low and exhausted credit warnings in every app.
+ */
+public func hyperwhisperCloudCreditBalanceState(creditsRemaining: Double, minutesRemaining: Int64) -> CreditBalanceState {
+    return try!  FfiConverterTypeCreditBalanceState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_credit_balance_state(
+        FfiConverterDouble.lower(creditsRemaining),
+        FfiConverterInt64.lower(minutesRemaining),$0
+    )
+})
+}
 public func hyperwhisperCloudParseCreditsRemaining(resp: HttpResponse) -> Double? {
     return try!  FfiConverterOptionDouble.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_parse_credits_remaining(
@@ -24530,6 +24617,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request() != 49953) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_credit_balance_state() != 45635) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_parse_credits_remaining() != 57658) {

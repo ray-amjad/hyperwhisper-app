@@ -124,6 +124,28 @@ pub fn hyperwhisper_cloud_parse_credits_remaining(resp: HttpResponse) -> Option<
     hw_net::providers::hyperwhisper_cloud::parse_credits_remaining(&resp.into())
 }
 
+/// How urgent a Cloud balance is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CreditBalanceState {
+    Ok,
+    Low,
+    Exhausted,
+}
+
+/// The one rule for the low and exhausted credit warnings in every app.
+#[uniffi::export]
+pub fn hyperwhisper_cloud_credit_balance_state(
+    credits_remaining: f64,
+    minutes_remaining: i64,
+) -> CreditBalanceState {
+    use hw_net::providers::hyperwhisper_cloud as cloud;
+    match cloud::credit_balance_state(credits_remaining, minutes_remaining) {
+        cloud::CreditBalanceState::Ok => CreditBalanceState::Ok,
+        cloud::CreditBalanceState::Low => CreditBalanceState::Low,
+        cloud::CreditBalanceState::Exhausted => CreditBalanceState::Exhausted,
+    }
+}
+
 #[uniffi::export]
 pub fn hyperwhisper_cloud_parse_credits_used(resp: HttpResponse) -> Option<f64> {
     hw_net::providers::hyperwhisper_cloud::parse_credits_used(&resp.into())
@@ -439,4 +461,23 @@ pub fn assemblyai_dictation_languages() -> Vec<String> {
         .iter()
         .map(|s| (*s).into())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    /// The catalog feeds the Windows language picker; the gate refuses anything else.
+    #[test]
+    fn dictation_languages_match_the_model_catalog() {
+        let catalog: BTreeSet<_> = crate::ffi_catalog::models_all_entries()
+            .into_iter()
+            .find(|m| m.provider == "assemblyAI" && m.id == "dictation")
+            .expect("dictation row")
+            .supported_languages
+            .into_iter()
+            .collect();
+        let gate: BTreeSet<_> = super::assemblyai_dictation_languages().into_iter().collect();
+        assert_eq!(catalog, gate);
+    }
 }

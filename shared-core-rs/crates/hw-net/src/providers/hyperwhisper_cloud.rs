@@ -354,6 +354,26 @@ pub fn parse_credits_remaining(resp: &HttpResponse) -> Option<f64> {
         .and_then(|v| v.trim().parse::<f64>().ok())
 }
 
+/// How urgent a Cloud balance is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CreditBalanceState {
+    Ok,
+    Low,
+    Exhausted,
+}
+
+/// Grade a balance. The server floors minutes, so a balance under one minute
+/// arrives as 0 minutes with credits left: that is low, not exhausted.
+pub fn credit_balance_state(credits_remaining: f64, minutes_remaining: i64) -> CreditBalanceState {
+    if credits_remaining <= 0.0 {
+        CreditBalanceState::Exhausted
+    } else if minutes_remaining < 10 {
+        CreditBalanceState::Low
+    } else {
+        CreditBalanceState::Ok
+    }
+}
+
 /// Read credits *used* from the `X-Credits-Used` response header.
 pub fn parse_credits_used(resp: &HttpResponse) -> Option<f64> {
     resp.header("X-Credits-Used")
@@ -489,6 +509,25 @@ mod tests {
             status,
             headers: vec![],
             body: body.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn credit_balance_state_grades_by_credits_then_minutes() {
+        use CreditBalanceState::{Exhausted, Low, Ok};
+        for (credits, minutes, expected) in [
+            (1.5, 0, Low), // under a minute (#2618, #2656)
+            (11.7, 7, Low),
+            (20.0, 9, Low),
+            (20.0, 10, Ok),
+            (0.0, 0, Exhausted),
+            (-1.0, 0, Exhausted),
+        ] {
+            assert_eq!(
+                credit_balance_state(credits, minutes),
+                expected,
+                "{credits} credits, {minutes} minutes"
+            );
         }
     }
 

@@ -208,7 +208,7 @@ public sealed partial class ModesViewModel
         if (!_loadingEditor && IsDictation) CloudDomain = string.Empty;
     }
 
-    public IReadOnlyList<string> DictationLanguages { get; } = ["en", "es", "de", "fr", "it", "pt", "tr", "nl", "sv", "no", "da", "fi", "hi", "vi", "he", "ur", "ko", "ca", "gl", "ru", "ro", "et", "fa", "yue", "af", "mr", "zu", "xh", "nn", "ar", "ja", "zh"];
+    public IReadOnlyList<string> DictationLanguages { get; } = LoadFromCore(SharedCoreBridge.AssemblyAiDictationLanguages);
     public string CloudDomain { get => _cloudDomain; set => Set(ref _cloudDomain, value); }
     public string GeminiPrompt { get => _geminiPrompt; set => Set(ref _geminiPrompt, value); }
     public string CustomVocabulary { get => _customVocabulary; set => Set(ref _customVocabulary, value); }

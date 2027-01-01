@@ -29,6 +29,7 @@
 
 using System;
 using System.Text.Json.Serialization;
+using uniffi.hyperwhisper_core;
 
 namespace HyperWhisper.Models;
 
@@ -123,7 +124,7 @@ public class HyperWhisperCloudCredits
     /// Whether credits are completely exhausted.
     /// </summary>
     [JsonIgnore]
-    public bool IsExhausted => CreditsRemaining <= 0;
+    public bool IsExhausted => BalanceState == CreditBalanceState.Exhausted;
 
     /// <summary>
     /// Whether credits are running low (less than 10 minutes remaining).
@@ -131,7 +132,10 @@ public class HyperWhisperCloudCredits
     /// while credits are still above 0: that is the most urgent low case, not "fine".
     /// </summary>
     [JsonIgnore]
-    public bool IsLow => MinutesRemaining < 10 && CreditsRemaining > 0;
+    public bool IsLow => BalanceState == CreditBalanceState.Low;
+
+    private CreditBalanceState BalanceState =>
+        HyperwhisperCoreMethods.HyperwhisperCloudCreditBalanceState(CreditsRemaining, MinutesRemaining);
 
     /// <summary>
     /// Dollar equivalent of current balance.
